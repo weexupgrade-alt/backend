@@ -9,6 +9,8 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\InventoryLog;
 use App\ModelLog;
+use App\Services\Inventory\Logger\BulkReturnPlanDeleteBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 
@@ -145,6 +147,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                         'commodity_name' => $commodity->declareChineseName,
                         'commodity_barcode' => $commodity->barCode,
                         'deduce_quantity' => $item->mounted_count,
+                        'add_quantity' => 0,
                         'before_quantity' =>  $beforeCount,
                         'after_quantity' => $afterCount,
                         'user_id' =>  $commodity->user_id,
@@ -152,8 +155,20 @@ class ReturnPlanEntryStoragesController extends BaseController
                     $params['event'] = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
                     $params['meta'] = $meta;
 
-                    $container->logs()->save(ModelLog::build($params));
+//                    $container->logs()->save(ModelLog::build($params));
 
+                    $logger = new BulkWarehouseInventoryLogger();
+                    $logger->setBulkCommodity($commodity);
+                    $logger->setWarehouseId($warehouseId);
+                    $logger->setMeta($meta);
+                    $logger->setDeduceQuantity($item->mounted_count);
+                    $logger->setBeforeQuantity($beforeCount);
+                    $logger->setContainers($container->container_id);
+                    $logger->setContainerId($container->id);
+                    $builder = new BulkReturnPlanDeleteBuilder();
+                    $builder->setChangedLog($logger);
+                    $builder->setOldLog($params);
+                    $builder->saveLog();
                     $commodity->deduceWarehouseMountedCount($item->mounted_count, $warehouseId);
 
                     $item->delete();

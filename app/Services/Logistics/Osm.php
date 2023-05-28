@@ -6,13 +6,14 @@ use App\DimensionConverter;
 use App\Exceptions\LogicException;
 use App\Incrementer;
 use App\WeightConverter;
+use App\DimensionWithUnit;
 use App\Helper;
 use App\ShippingChannel;
 use Cache;
 
 class Osm extends LogisticsService
 {
-    const CHANNEL_NAME = 'osm';
+    public const CHANNEL_NAME = 'osm';
 
     public function getMeta()
     {

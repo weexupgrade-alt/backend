@@ -4,6 +4,7 @@ return [
     // 未开通服务
     'unactivated-inventory-transfer-service' => 'Inventory Transfer Service is not Activated',
     'unactivated-bulk-service' => 'Bulk Service is not Activated',
+    'unactivated-truck-service' => 'Truck Service is not Activated',
     'unactivated-support-ticket-service' => 'Message Center is not Activated',
     'unactivated-direct-order-service' => 'ZIPTO Direct Order Service is not Activated',
     'unactivated-return-order-service' => 'Return Claim Service is not Activated',
@@ -33,6 +34,7 @@ return [
     'tracking-required-for' => 'Tracking number is required for :key',
     'tracking-required' => 'Tracking number is required',
     'direct-order-required' => 'Zipto Direct Order number is required',
+    'tracking-repeat' => 'Tracking number is repeated :key',
 
     // 费用
     'deduce-balance-failed' => 'Low Balance Alert: Unable to process your order. Remaining Balance: :beforeAmount, Credit: :credit, Order Total: :amount, Order processing: :remark',

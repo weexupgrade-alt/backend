@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Console\Commands\Sys;
+
+use Illuminate\Console\Command;
+use App\OutboundOrder;
+use App\BulkOutboundOrder;
+use App\Helper;
+use App\Services\Notify\NotifyServer;
+use Illuminate\Support\Facades\Redis;
+use Carbon\Carbon;
+
+class CalculateUserUncharged extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'sys:calculate-user_uncharged';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = '每间隔一段时间计算用户待扣费状态的订单总额';
+
+    protected $outbound_uncharged_state = [
+        OutboundOrder::STATE_UNCHARGED,
+    ];
+
+    protected $bulk_outbound_uncharged_state = [
+        BulkOutboundOrder::STATE_UNCHARGED,
+    ];
+
+    protected $user_group = [];
+
+    public const TYPE_OUTBOUND = 'outbound_uncharged';
+    public const TYPE_BULK_OUTBOUND = 'bulk_outbound_uncharged';
+    public const CACHE_KEY = 'USER_UNCHARGED_TOTAL';
+    public const CACHE_NOTIFY_KEY = 'USER_UNCHARGED_NOTIFY' ;
+
+    /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    /**
+     * Execute the console command.
+     *
+     * @return int
+     */
+    public function handle()
+    {
+        $this->info("[" . date('Y-m-d H:i:s') . "] " . "start script time : " . date('Y-m-d H:i:s'));
+        $notify = false;
+        $error_txt = '--------------- Outbound Order ---------------';
+        $error_txt .= PHP_EOL;
+
+        // 初始化user_group
+        $user_ids = \App\User::whereNotIn('state', ['disabled'])->get()->pluck('id');
+        foreach ($user_ids as $userId) {
+            if (!isset($this->user_group[$userId])) {
+                $this->user_group[$userId] = [
+                    static::TYPE_OUTBOUND => 0,
+                    static::TYPE_BULK_OUTBOUND => 0,
+                ];
+            }
+        }
+
+        // 小包订单
+        $outBoundOrders = OutboundOrder::whereIn('state', $this->outbound_uncharged_state)->get();
+        foreach ($outBoundOrders as $order) {
+            $table = $order->getPriceTable();
+            if (isset($table['error'])) {
+                $notify = true;
+                $msg =  "OrderId:" . $order->orderId . "，计算失败：" . $table['error'] . "。Id:" . $order->id;
+                Helper::writeLog('calc_uncharged', $msg);
+                $error_txt .= $msg . PHP_EOL;
+                continue;
+            }
+            $this->addToUserGroup($order->user_id, static::TYPE_OUTBOUND, $table['sum']);
+        }
+
+        $error_txt .= '-------------- BulkOutboundOrder --------------';
+        $error_txt .= PHP_EOL;
+        // 大宗订单
+        $bulkOutBoundOrders = BulkOutboundOrder::whereIn('state', $this->bulk_outbound_uncharged_state)->get();
+        foreach ($bulkOutBoundOrders as $bulkOrder) {
+            $table = $bulkOrder->getPriceTable();
+            if (isset($table['error'])) {
+                $notify = true;
+                $msg =  "OrderId:" . $bulkOrder->orderId . "，计算失败：" . $table['error'] . "。Id:" . $bulkOrder->id;
+                Helper::writeLog('calc_uncharged', $msg);
+                $error_txt .= $msg . PHP_EOL;
+                continue;
+            }
+            $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);
+        }
+
+        $notified = Redis::get(static::CACHE_NOTIFY_KEY);
+        if ($notify && empty($notified)) {
+            Redis::set(static::CACHE_NOTIFY_KEY, 1);
+            Redis::expire(static::CACHE_NOTIFY_KEY, Carbon::parse("17:00")->addDay(1)->diffInSeconds());
+            NotifyServer::sendError($error_txt);
+        }
+
+        foreach ($this->user_group as $userId => $group) {
+            Redis::set(join('|', [static::CACHE_KEY,static::TYPE_OUTBOUND,$userId]), $group[static::TYPE_OUTBOUND]);
+            Redis::set(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND,$userId]), $group[static::TYPE_BULK_OUTBOUND]);
+        }
+    }
+
+    public function addToUserGroup($userId, $type, $amount)
+    {
+        if (!isset($this->user_group[$userId])) {
+            $this->user_group[$userId] = [
+                static::TYPE_OUTBOUND => 0,
+                static::TYPE_BULK_OUTBOUND => 0,
+            ];
+        }
+        $amount = round($amount, 2);
+        if ($amount > 0) {
+            $this->user_group[$userId][$type] = round($this->user_group[$userId][$type] + $amount, 2);
+        }
+    }
+
+    public static function getUserOutBoundUncharged($userId)
+    {
+        $total = Redis::get(join('|', [static::CACHE_KEY,static::TYPE_OUTBOUND,$userId]));
+        if ($total === null) {
+            $total = 0;
+        }
+        return $total;
+    }
+
+    public static function getUserBulkOutBoundUncharged($userId)
+    {
+        $total = Redis::get(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND,$userId]));
+        if ($total === null) {
+            $total = 0;
+        }
+        return $total;
+    }
+}

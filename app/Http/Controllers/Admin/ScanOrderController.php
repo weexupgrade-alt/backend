@@ -64,24 +64,23 @@ class ScanOrderController extends BaseController
         $from_scan  = $request->json('is_from_scan', 0);
         $res = [
             'success' => 0,
-            'fail' => 0
+            'fail' => count($ids) // 找不到的订单不会出现在下面的循环
         ];
 
-        foreach ($ids as $id) {
-            $order = OutboundOrder::find($id);
-            if (empty($order)) { //扫描页面可能提交两个数据源的订单，如果找不到，跳过
-                $res['fail'] += 1;
-                continue;
+        OutboundOrder::whereIn('id', $ids)->chunk(100, function ($orders) use (&$res) {
+            foreach ($orders as $order) {
+                try {
+                    $order->charge();
+                    $res['success'] += 1;
+                    $res['fail'] -= 1;
+                    // 暂时不处理微信发送模板消息的问题 https://github.com/zipto/backend-app/issues/556
+                    // $this->sendWeChatTpl($order);
+                } catch (ChargeException | UserStatementException | LogicException  | InventoryException $e) {
+                    Helper::WriteLog('batch_charge', "OutbountOrderId:{$order->id},{$e->getMessage()}");
+                    continue;
+                }
             }
-            try {
-                $order->charge();
-                $res['success'] += 1;
-                // 暂时不处理微信发送模板消息的问题 https://github.com/zipto/backend-app/issues/556
-                // $this->sendWeChatTpl($order);
-            } catch (ChargeException | UserStatementException | LogicException  | InventoryException $e) {
-                $res['fail'] += 1;
-            }
-        }
+        });
 
         return $this->response($res);
     }
@@ -106,15 +105,20 @@ class ScanOrderController extends BaseController
         $actualLength = $request->json('actual_length');
         $actualWidth  = $request->json('actual_width');
         $actualHeight = $request->json('actual_height');
-        if (!$actualWeight || !$actualWidth || !$actualHeight) {
+
+
+        if (!$actualLength || !$actualWidth || !$actualHeight) {
+            //如果实际长宽高未填写，且渠道要求必填，抛出异常
+            // if($order->has_volume_weight){
+            // throw new LogicException('实际长宽高必须填写');
+            // }
+            //渠道无要求，且长宽高未填全，全部设置为null
             $actualLength = $actualWidth = $actualHeight = null;
-        }
-        // 长边取最长边
-        $maxLength = max($actualLength, $actualWidth, $actualHeight);
-        if ($actualLength != $maxLength) {
-            $scanParams = [$actualLength, $actualWidth, $actualHeight];
-            rsort($scanParams);
-            list($actualLength, $actualWidth, $actualHeight) = $scanParams;
+        } else {
+            //实际长宽高都填写的情况下进行校正
+            if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
+                [$actualLength, $actualWidth, $actualHeight] = \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
+            }
         }
 
         if ($actualWeight > pow(10, 8) || $actualHeight > pow(10, 8) || $actualWidth > pow(10, 8) || $actualLength > pow(10, 8)) {
@@ -156,6 +160,11 @@ class ScanOrderController extends BaseController
             $order->actual_width = $actualWidth;
             $order->actual_height = $actualHeight;
 
+            // 扫描出库，无法计算运费运费的订单，抛出提示信息
+            if (!isset($order->priceTable['sum'])) {
+                throw new LogicException('订单无法计算价格');
+            }
+
             // 保存扫码出库完成时间
             $order->scan_order_at  = \Carbon\Carbon::now();
             $order->dimension_unit = 'cm';
@@ -189,7 +198,7 @@ class ScanOrderController extends BaseController
         $order->actual_height = $material->height;
         $order->actual_width = $material->width;
         $order->actual_length = $material->length;
-        $order->dimension_unit = 'in';
+        $order->dimension_unit = 'cm';
 
         $order->save();
 
@@ -206,7 +215,6 @@ class ScanOrderController extends BaseController
             if ($order->canRunEvent('deduce_failed')) {
                 $order->runEvent('deduce_failed');
             }
-            $order->changedErrorOrder($e->getMessage());
             throw new LogicException($e->getMessage() . '，订单已进入未扣费状态。');
         }
         $this->sendWeChatTpl($order);

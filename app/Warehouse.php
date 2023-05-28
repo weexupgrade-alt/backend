@@ -5,6 +5,7 @@ namespace App;
 use App\Services\SingletonPool\PoolWarehouse;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Warehouse extends Model implements Auditable
@@ -12,8 +13,10 @@ class Warehouse extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-    const TYPE_OFFICIAL = 'official';
-    const TYPE_JOINED = 'joined';
+    public const DISABLE_WAREHOUSE_KEY = 'disabled_warehouses';
+
+    public const TYPE_OFFICIAL = 'official';
+    public const TYPE_JOINED = 'joined';
 
     protected $fillable = [
         'phone',
@@ -27,6 +30,7 @@ class Warehouse extends Model implements Auditable
         'code',
         'type',
         'gmt_offset',
+        'active',
     ];
 
     public static function singleton($id)
@@ -83,5 +87,70 @@ class Warehouse extends Model implements Auditable
     public function getAddress()
     {
         return $this->state . ' ' . $this->street1;
+    }
+
+
+    /**
+     * @return
+     * 缓存禁用的仓库
+     */
+    public static function cacheDisabledWarehouse()
+    {
+        $disableWarehouseIds = self::where('active', false)->get()
+            ->pluck('id', 'code')->toArray();
+        Cache::set(self::DISABLE_WAREHOUSE_KEY, $disableWarehouseIds);
+        return $disableWarehouseIds;
+    }
+
+    /**
+     * @param $id
+     * @return bool
+     * 通过仓库id, 判断某仓库是否启用
+     */
+    public static function isDisable($id)
+    {
+        if (!Cache::has(self::DISABLE_WAREHOUSE_KEY)) {
+            $disabledWarehouseIds = self::cacheDisabledWarehouse();
+        } else {
+            $disabledWarehouseIds = Cache::get(self::DISABLE_WAREHOUSE_KEY);
+        }
+        return in_array($id, $disabledWarehouseIds);
+    }
+
+    /**
+     * @param $id
+     * @return bool
+     * 通过仓库code, 判断某仓库是否启用
+     */
+    public static function isDisableByCode($code)
+    {
+        if (!Cache::has(self::DISABLE_WAREHOUSE_KEY)) {
+            $disabledWarehouseIds = self::cacheDisabledWarehouse();
+        } else {
+            $disabledWarehouseIds = Cache::get(self::DISABLE_WAREHOUSE_KEY);
+        }
+        return array_key_exists($code, $disabledWarehouseIds);
+    }
+
+
+
+    /**
+     * 读取所有启用的仓库
+     */
+    public static function getActiveWarehouses($columes = [])
+    {
+        $query = Warehouse::where('active', true);
+        if (count($columes) > 0) {
+            $query = $query->select($columes);
+        }
+        return $query->orderBy('code', 'asc')->get();
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        self::saved(function (Warehouse $warehouse) {
+            Warehouse::cacheDisabledWarehouse();
+        });
     }
 }

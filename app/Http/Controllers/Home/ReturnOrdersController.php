@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Services\ExcelWriter\ReturnOrderWriter;
 use Excel;
 use App\Commodity;
 use App\OrderAddress;
@@ -38,11 +39,16 @@ class ReturnOrdersController extends BaseController
         $currentState = $request->input('currentState', ReturnOrder::STATE_DRAFT);
         $queryOrderId = $request->input('queryOrderId');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $exportExcel = $request->input('exportExcel', false);
+        // 精准查询移除时间限制
+        $removeTime = false;
 
         $ordersQuery = $this->baseQuery->where('warehouse_id', $warehouseId);
 
         if ($queryOrderId) {
             $ordersQuery->where('orderId', 'like', '%' . $queryOrderId . '%');
+            // 根据订单查找，属于精确查找，不用限制时间了
+            $removeTime = true;
         }
 
         $countQuery = clone $ordersQuery;
@@ -67,7 +73,22 @@ class ReturnOrdersController extends BaseController
             $ordersQuery->where('state', $currentState);
         }
 
-        $orders = $ordersQuery->orderBy('id', 'desc')->paginate(request('perPage', 20));
+        $ordersQuery->orderBy('id', 'desc');
+
+        if ($exportExcel) {
+            /**
+             * 进行导出操作
+             * 在这里做下查询限制：如果用户提交条件没有关于时间的筛选，那么默认查询最近3个月的单，
+             * 如果用户提交的有时间筛选，那么判断时间是否大于3个月，如果超过3个月则给个提示，不能超过3个月。
+             * 此功能前端暂时没有关于时间的筛选，直接查询最近三个月的数据进行导出
+             */
+            if (!$removeTime) {
+                $ordersQuery->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
+            }
+            return (new ReturnOrderWriter($ordersQuery->get(), '退件订单列表.csv'))->download();
+        }
+
+        $orders = $ordersQuery->paginate(request('perPage', 20));
 
         return $this->response([
             'data' => $orders,
@@ -94,16 +115,8 @@ class ReturnOrdersController extends BaseController
 
     public function show($id)
     {
-        $json = request()->input('json');
-
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
-
-        if ($json) {
-            return $this->response($order);
-        }
-
-        $html = view('home.return-orders.show', compact('order'))->render();
-        return response($html);
+        return $this->response($order->toArray());
     }
 
     public function update($id, Request $request)

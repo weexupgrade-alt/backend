@@ -2,7 +2,6 @@
 
 namespace App\Services\TaskHandlers;
 
-
 use App\ImportTask;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;

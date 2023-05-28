@@ -21,7 +21,10 @@ use Illuminate\Foundation\Bus\Dispatchable;
 
 class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
 
     protected $warehouseId;
 
@@ -66,7 +69,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
      */
     public function uniqueId()
     {
-        return 'InventoryIncreaseJob|' . $this->warehouseId . '|'. $this->commodityId;
+        return 'InventoryIncreaseJob|' . $this->warehouseId . '|' . $this->commodityId;
     }
 
     /**
@@ -74,7 +77,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
      *
      * @return void
      */
-    public function __construct($warehouseId, $commodityId,$type)
+    public function __construct($warehouseId, $commodityId, $type)
     {
         $this->warehouseId = $warehouseId;
         $this->commodityId = $commodityId;
@@ -124,7 +127,9 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                     if (true === $order->isStockSufficiency()) {
                         Helper::WriteLog('inventory', __CLASS__.' LOCKED ONE: '.$order->id);
                         $availableCount = $lockedResult[$commodity->id]['leftAvailableCount'];
-                        if ($availableCount < 1) break; // 如果为 availableCount = 0 说明已经没有可用库存了，就不再尝试后续订单了
+                        if ($availableCount < 1) {
+                            break;
+                        }
                     }
 
                 }catch (\Exception $e) {

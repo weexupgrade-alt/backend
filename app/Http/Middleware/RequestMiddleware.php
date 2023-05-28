@@ -11,7 +11,6 @@ use Throwable;
 
 class RequestMiddleware
 {
-
     public static $dbExecutionTime        = 0;
     public static $dbExecutionCount       = 0;
     public static $dbExecutionSelectCount = 0;

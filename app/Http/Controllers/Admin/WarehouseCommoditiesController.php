@@ -76,9 +76,9 @@ class WarehouseCommoditiesController extends BaseController
             BusinessEventsContainer::addCommodityReleases($data);
             //通知dispatch service释放储位
             $service = app('dispatch_service');
-            $service->commodityStorageTouch($container->id,$container->warehouse_id,$container->container_id);
+            $service->commodityStorageTouch($container->id, $container->warehouse_id, $container->container_id);
 
-            Helper::WriteLog('commodity-storage-trans',  "[commodityId] : {$commodityId}, [oldWarehouse] : {$container->warehouse_id}, [oldContainer] : {$container->container_id},[newWarehouse] : {$newContainer->warehouse_id}, [newContainer] : {$newContainer->container_id}");
+            Helper::WriteLog('commodity-storage-trans', "[commodityId] : {$commodityId}, [oldWarehouse] : {$container->warehouse_id}, [oldContainer] : {$container->container_id},[newWarehouse] : {$newContainer->warehouse_id}, [newContainer] : {$newContainer->container_id}");
         });
 
         return $this->response();
@@ -90,7 +90,8 @@ class WarehouseCommoditiesController extends BaseController
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function index(Request $request){
+    public function index(Request $request)
+    {
         $this->validate($request, [
             'userId' => 'integer',
             'search.containerId' => 'integer',
@@ -100,9 +101,9 @@ class WarehouseCommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $chineseName = $request->input('chineseName');
         $englishName = $request->input('englishName');
-        $warehouseId = $request->input('warehouseId',Commodity::currentWarehouse());
-        $perPage     = $request->input('perPage',20);
-        $page        = $request->input('page',1);
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $perPage     = $request->input('perPage', 20);
+        $page        = $request->input('page', 1);
         $userId      = $request->input('userId');
         $search      = $request->input('search');
         $containerId = isset($search['containerId']) ? $search['containerId'] : null;
@@ -124,7 +125,7 @@ class WarehouseCommoditiesController extends BaseController
                   )
                 group by warehouse_entry_box_items.commodity_id,warehouse_entries.warehouse_id
         ) as a";
-        if($containerId){
+        if ($containerId) {
             $viewSql =
             "(
                 SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null and container_id={$containerId} GROUP BY warehouse_id, commodity_id
@@ -132,39 +133,39 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,c.sorting_count,b.created_at,b.id,b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.state,b.user_id FROM  commodities b"
-             ." left join ". $viewSql ." on a.commodity_id=b.id left join commodity_warehouses c on a.commodity_id=c.commodity_id and c.warehouse_id=a.warehouse_id"
+             . " left join " . $viewSql . " on a.commodity_id=b.id left join commodity_warehouses c on a.commodity_id=c.commodity_id and c.warehouse_id=a.warehouse_id"
             . " where b.deleted_at is null";
 
-        $totalSql = "SELECT count(*) as total FROM commodities b inner join ".$viewSql." on a.commodity_id=b.id where b.deleted_at is null";
+        $totalSql = "SELECT count(*) as total FROM commodities b inner join " . $viewSql . " on a.commodity_id=b.id where b.deleted_at is null";
 
 
-        if($userId){
+        if ($userId) {
             $baseSql .= " and b.user_id=" . $userId ;
             $totalSql .= " and b.user_id=" . $userId ;
         }
 
-        if($barCode) {
+        if ($barCode) {
             $baseSql  .= " and (b.\"SKU\" like '%" . $barCode . "%' or b.\"barCode\" like '%" . $barCode . "%')";
             $totalSql .= " and (b.\"SKU\" like '%" . $barCode . "%' or b.\"barCode\" like '%" . $barCode . "%')";
         }
 
-        if($warehouseId) {
+        if ($warehouseId) {
             $baseSql .= " and a.warehouse_id=" . $warehouseId ;
             $totalSql .= " and a.warehouse_id=" . $warehouseId ;
         }
 
 
         if ($chineseName) {
-            $baseSql .= " and a.\"declareChineseName\" like '%" . $chineseName ."%'" ;
+            $baseSql .= " and a.\"declareChineseName\" like '%" . $chineseName . "%'" ;
         }
 
         if ($englishName) {
-            $baseSql .= " and a.\"declareEnglishName\" like '%" . $englishName ."%'" ;
+            $baseSql .= " and a.\"declareEnglishName\" like '%" . $englishName . "%'" ;
         }
 
-        if($isEnabled){
+        if ($isEnabled) {
             $state = "enabled";
-            if($isEnabled != "true"){
+            if ($isEnabled != "true") {
                 $state = "disabled";
             }
 
@@ -173,31 +174,33 @@ class WarehouseCommoditiesController extends BaseController
         }
 
 
-        if($orderBy == 'in_stock_count'){
-            if($orderDir == 'desc'){
+        if ($orderBy == 'in_stock_count') {
+            if ($orderDir == 'desc') {
                 $baseSql .= " order by a.total desc";
-            }else{
+            } else {
                 $baseSql .= " order by a.total";
             }
+        } else {
+            $baseSql .= " order by b.id desc";
         }
 
-        if(!$exportExcel){
+        if (!$exportExcel) {
             $count = ($page - 1) * $perPage;
             $baseSql .= " limit " . $perPage . " OFFSET " . $count;
         }
 
         $result = DB::select($baseSql);
         $total = DB::select($totalSql);
-        if($total){
+        if ($total) {
             $total = $total[0]->total;
-        }else{
+        } else {
             $total = 0;
         }
 
         // 计算 need_count, sorting_count 即为当前占用数量
-        $need_counts = CommodityWarehouse::where('warehouse_id',$warehouseId)
-            ->whereIn('commodity_id',array_column($result,'id'))
-            ->get()->mapWithKeys(function($item){
+        $need_counts = CommodityWarehouse::where('warehouse_id', $warehouseId)
+            ->whereIn('commodity_id', array_column($result, 'id'))
+            ->get()->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item->sorting_count];
             })->toArray();
 
@@ -210,7 +213,8 @@ class WarehouseCommoditiesController extends BaseController
                 where warehouse_entries.state = 'shipping'
                   and warehouse_entries.deleted_at IS NULL
                   and warehouse_entries.warehouse_id = {$warehouseId}
-                group by warehouse_entry_box_items.commodity_id;");
+                group by warehouse_entry_box_items.commodity_id;"
+        );
 
         $shipping_counts = array_column($shipping_counts, 'shipping_count', "commodity_id");
         foreach ($result as $item) {
@@ -219,9 +223,9 @@ class WarehouseCommoditiesController extends BaseController
 
             $item->container_id = '';
             //获取储位信息
-            $info = WarehousesStorage::query()->where('commodity_id',$item->id)->where('warehouse_id',$warehouseId)->first();
-            if(!empty($info)){
-                 $item->container_id = $info->container_id;
+            $info = WarehousesStorage::query()->where('commodity_id', $item->id)->where('warehouse_id', $warehouseId)->first();
+            if (!empty($info)) {
+                $item->container_id = $info->container_id;
             }
         }
 
@@ -241,23 +245,23 @@ class WarehouseCommoditiesController extends BaseController
      * @author taiguangyin
      * @return \Illuminate\Http\JsonResponse
      */
-    public function batch($id,Request $request)
+    public function batch($id, Request $request)
     {
-        if(empty($id)){
+        if (empty($id)) {
             return $this->response([], '商品ID必传', 400);
         }
 
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $userId =  $request->input('userId');;
+        $userId =  $request->input('userId');
 
         $query = WarehousesStorageCommodity::query()
             ->where('commodity_id', $id)
-            ->where('warehouse_id',$warehouseId);
-        if($userId){
-            $query->where('user_id',$userId);
+            ->where('warehouse_id', $warehouseId);
+        if ($userId) {
+            $query->where('user_id', $userId);
         }
 
-        $resources = $query->paginate(request('perPage', 20));;
+        $resources = $query->paginate(request('perPage', 20));
 
         foreach ($resources as $item) {
             // 计算库龄

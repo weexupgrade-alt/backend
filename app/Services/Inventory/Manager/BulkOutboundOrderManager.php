@@ -9,6 +9,7 @@ use App\ModelLog;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\Logger\BulkOutboundOrderLogBuilder;
 
 class BulkOutboundOrderManager extends InventoryManager
 {
@@ -17,6 +18,7 @@ class BulkOutboundOrderManager extends InventoryManager
     // 库存变更业务: 大宗产品 出库订单
     public function __construct(BulkOutboundOrderDeliveryItem $deliveryItem)
     {
+        $this->loggerBuilder = new BulkOutboundOrderLogBuilder();
         $this->inventoryable = $deliveryItem;
         $this->inventoryChangeCount = $deliveryItem->count;
 
@@ -25,18 +27,18 @@ class BulkOutboundOrderManager extends InventoryManager
 
     public function saveInventoryLog()
     {
+        $this->loggerBuilder->setItem($this->inventoryable);
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
 
         $boxes = collect($this->inventoryable->delivery->boxes)->pluck('id')->all();
 
-        $commodity = $this->inventoryable->commodity;
 
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];
             $meta = array_merge([
-                'commodity_id' => $commodity->id,
+                'commodity_id' => $this->inventoryable->commodity->id,
                 'before_count' => $changed['beforeCount'],
                 'after_count' => $changed['afterCount'],
                 'order_id' => $this->order->id,
@@ -46,28 +48,27 @@ class BulkOutboundOrderManager extends InventoryManager
                 'boxes' => $boxes
             ], $meta);
             $params = [
-                'event' =>InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 'meta' => $meta,
-                'warehouse_id'=> $this->order->warehouse_id,
+                'warehouse_id' => $this->order->warehouse_id,
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
-                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count']: 0,
-                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count']: 0,
+                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
+                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
-                'commodity_id' => $commodity->id,
-                'commodity_name' => $commodity->declareChineseName,
-                'commodity_barcode' => $commodity->barCode,
-                'user_id' => $commodity->user_id,
+                'commodity_id' => $this->inventoryable->commodity->id,
+                'commodity_name' => $this->inventoryable->commodity->declareChineseName,
+                'commodity_barcode' => $this->inventoryable->commodity->barCode,
+                'user_id' => $this->inventoryable->commodity->user_id,
                 'order_id' => $this->order->id,
                 'order_no' => $this->order->orderId,
                 'order_type' => $this->order->type,
                 'container_id' => implode(',', $containerIds),
                 'container' => implode(',', $containers),
             ];
-
-            $log = ModelLog::build($params);
-            $commodity->logs()->save($log);
+            $this->loggerBuilder->setOldLog($params);
         }
+        $this->loggerBuilder->saveLog();
     }
 
     public function saveInventories()
@@ -105,8 +106,17 @@ class BulkOutboundOrderManager extends InventoryManager
         }
 
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
+        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
         $res1 = $this->bulkWarehouseManager->outbound();
 
         return $res1;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getOrder()
+    {
+        return $this->order;
     }
 }

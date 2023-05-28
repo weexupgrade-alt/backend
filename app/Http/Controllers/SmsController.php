@@ -12,10 +12,12 @@ namespace App\Http\Controllers;
 use AlibabaCloud\Client\AlibabaCloud;
 use AlibabaCloud\Client\Exception\ClientException;
 use AlibabaCloud\Client\Exception\ServerException;
+use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\ResponseJSON;
 use App\Helper;
 use App\SmsCode;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class SmsController
 {
@@ -48,7 +50,25 @@ class SmsController
                     $templateType = $type;
                     break;
                 default:
-                    throw new \Exception('No such type defined:'.$type);
+                    throw new \Exception('No such type defined:' . $type);
+            }
+
+            // 频率限制
+            $key = $countryCode . $phone;
+
+            // 是否过了60s
+            if (Cache::get($key)) {
+                throw new LogicException('请求过于频繁请稍后再试');
+            }
+
+            // 当天次数是否已用完
+            $todayCount = SmsCode::query()
+                ->where('phone', $phone)
+                ->where('mobile_country_code', $countryCode)
+                ->whereBetween('created_at', [\now()->startOfDay(), \now()])
+                ->count();
+            if ($todayCount >= 15) {
+                throw new LogicException('您当天发送短信的次数已用完！');
             }
 
             $code = rand(100000, 999999);
@@ -92,6 +112,9 @@ class SmsController
                 'status' => 0,
                 'expire_time' => time() + 900,
             ]);
+
+            // 60s 开始计时
+            Cache::put($key, ['phone' => $phone], now()->addSeconds(60));
 
             return $this->response(['status' => 1]);
         } catch (ClientException $e) {

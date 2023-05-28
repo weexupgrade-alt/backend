@@ -70,6 +70,22 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         }
     }
 
+    public static function getFirstPutOnTimeBatch($entries)
+    {
+        $entries_ids = $entries->pluck('id')->toArray();
+
+        $batch = BulkWarehousesPutStorageBatch::whereIn('source_id', $entries_ids)->where('source', 'bulk_warehouse_entry')
+            ->orderBy('put_at')->get()->groupBy('source_id')->toArray();
+        foreach ($entries as $entry) {
+            if (isset($batch[$entry->id])) {
+                $entry->put_on_at = $batch[$entry->id][0]['put_at'];
+            }
+        }
+        return $entries;
+    }
+
+
+
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
     public function averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport)
     {
@@ -212,7 +228,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $boxMap = [];
 
         $boxIds = [];
-        $itemMap= [];
+        $itemMap = [];
         foreach ($boxItems as $boxItem) {
             $boxIds[] = $boxItem['id'];
             $itemMap[$boxItem['id']] = $boxItem;
@@ -399,6 +415,45 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             static::CHARGE_UNLOADING_THIRDPARTY_PARTLY => new Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingPartlyManager($this),
             static::CHARGE_UNLOADING_THIRDPARTY_EXPRESS => new Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingExpressManager($this),
         ];
+    }
+
+    /**
+     * @param bool $isTruck
+     * @param bool $isTransport
+     * @param $arrivedTruckCount
+     * @param $containerStandard
+     * @return array
+     * 大宗头程上架校验函数
+     */
+    public function validBeforePutAway(bool $isTruck, bool $isTransport, $arrivedTruckCount, $containerStandard)
+    {
+        $valid = true;
+        $message = '';
+        // 实到卡板数校验
+        if ($isTruck && !$isTransport && !$arrivedTruckCount) {
+            $valid = false;
+            $message = '实到卡板数必填';
+        } elseif (!$isTruck && $arrivedTruckCount) {
+            $valid = false;
+            $message = '非卡车批次不可填写实到卡板数';
+        }
+        if (!$containerStandard && $this->entry_type == BulkWarehouseEntry::TYPE_FULL) {
+            $valid = false;
+            $message = '货柜规格必填';
+        }
+        if ($this->state == BulkWarehouseEntry::STATE_ON_SHELVES && $this->is_truck) {
+            $valid = false;
+            $message = '该入库单已上架且为卡车批次，不可重复上架';
+        }
+        if ($this->state == BulkWarehouseEntry::STATE_ON_SHELVES && $this->is_transport != $isTransport) {
+            $valid = false;
+            $message = '该入库单已上架且为转运，不可修改为非转运';
+        }
+        if ($this->state == BulkWarehouseEntry::STATE_ON_SHELVES && $this->container_standard != $containerStandard) {
+            $valid = false;
+            $message = '该入库单已上架且设置货柜规格为' . $this->container_standard . '，不可修改为' . $containerStandard;
+        }
+        return [$valid, $message];
     }
 
     public function hasFullDataAccess($currentWarehouse = null)

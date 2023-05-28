@@ -25,13 +25,13 @@ class OutboundOrdersController extends ApiController
 {
     protected $baseQuery;
 
-    const USERNAME = 'pacificasiana.track';
-    const PASSWORD = 'tbbaewpm';
-    const CLIENT_ID = '35515';
-    const PICKUP_ACCOUNT = '5329356';
-    const DISTRIBUTION_CENTER = 'USORD1';
+    public const USERNAME = 'pacificasiana.track';
+    public const PASSWORD = 'tbbaewpm';
+    public const CLIENT_ID = '35515';
+    public const PICKUP_ACCOUNT = '5329356';
+    public const DISTRIBUTION_CENTER = 'USORD1';
 
-    const ENDPOINTS = [
+    public const ENDPOINTS = [
         'get_token' => 'https://api.dhlglobalmail.com/v2/auth/access_token',
         'get_tack'  => 'https://api.dhlglobalmail.com/v2/mailitems/track'
     ];
@@ -79,7 +79,7 @@ class OutboundOrdersController extends ApiController
             $this->baseQuery->whereIn('orderId', collect($orderIds)->filter());
         }
 
-        $data = $this->baseQuery->paginate($request->get('limit', 15));
+        $data = $this->baseQuery->simplePaginate($request->get('limit', 15));
 
         return response()->json($data->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray());
     }
@@ -436,7 +436,7 @@ class OutboundOrdersController extends ApiController
         }
 
         $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'ZIPTO_EXP_PLUS', 'ZIPTO_EXP', 'USPS_PM'];
-        $dhlChannelKeys = ['DHL_EC_Expedited', 'DHL_EC_Expedited_Max'];
+        $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX'];
         if (in_array($shippingChannelkey, $uspsChannelkeys)) {
             $trackId = $order->tracking_no;
             $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';

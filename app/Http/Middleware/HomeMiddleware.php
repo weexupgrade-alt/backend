@@ -75,15 +75,14 @@ class HomeMiddleware
             }
         }
 
-        $panel = app('user_panel');
-        $user = $panel->getUser($userId);
+        $user = Auth::guard('web')->user();
 
         // 禁止访问
-        if (!isset($user) || $user['status'] == 'disabled') {
+        if ($user->isDisabled()) {
             return $this->response(['redirect' => 'user.dashboard', 'route' => $route], '账户已禁用', 422);
         }
 
-        if (!in_array($userId, $this->keepAliveUser) && $user['status'] == 'limited' && !in_array($route, $limitedExcept) && !$request->isMethod('get')) {
+        if (!in_array($userId, $this->keepAliveUser) && $user->isLimited() && !in_array($route, $limitedExcept) && !$request->isMethod('get')) {
             $message = '您有未付账单，请及时续费！';
 
             // 判断用户今日是否已发送过欠费站内信通知
@@ -95,6 +94,23 @@ class HomeMiddleware
             }
 
             return $this->response(['redirect' => 'user.dashboard'], $message, 422);
+        }
+
+        // 子账户鉴权
+        if ($emplyeeToken = Auth::guard('web')->getPayload()['employee_token']) {
+            if (!Auth::guard('user_employee')->setToken($emplyeeToken)->check()) {
+                return $this->response([], 'Unauthenticated', 401);
+            }
+
+            $employeeUser = \Auth::guard('user_employee')->setToken($emplyeeToken)->user();
+
+            if (!$employeeUser['status']) {
+                return $this->response(['redirect' => 'user.dashboard', 'route' => $route], '该子账户已禁用', 422);
+            }
+
+            if (!$employeeUser->can($route)) {
+                return $this->response(['redirect' => 'user.dashboard', 'err' => 'denied', 'route' => $route], '无权限，操作被拒绝，请联系管理员。', 422);
+            }
         }
 
         return $next($request);

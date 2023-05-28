@@ -47,6 +47,9 @@ class WarehouseEntry extends AppModel implements Auditable
     protected $chargeManager = null;
     protected $chargeType = null;
 
+    private $backendTaskMark = null;
+    private $backendTaskMarkLoaded = null;
+
     protected $fillable = [
         'trackingNumber',
         'delivery',
@@ -137,7 +140,7 @@ class WarehouseEntry extends AppModel implements Auditable
                     $this->beforeFinished();
                 },
                 'after' => function () {
-                    MessageHelper::createEntryReceivedMessages($this->user_id, $this->entryId);
+                    MessageHelper::createEntryReceivedMessages($this->user_id, $this->entryId, $this->warehouse_id);
                 },
             ],
         ];
@@ -226,7 +229,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
     /**
      * 获取首次上架时间
-     * @return void
+     * @return mixed
      */
     public function getFirstPutOnTime($id)
     {
@@ -239,6 +242,25 @@ class WarehouseEntry extends AppModel implements Auditable
         } else {
             return null;
         }
+    }
+
+    /**
+     * @param $entries
+     * @return $entries
+     * 批量获取首次上架时间
+     */
+    public static function getFirstPutOnTimeBatch($entries)
+    {
+        $entries_ids = $entries->pluck('id')->toArray();
+
+        $batch = WarehousesStorageCommodity::whereIn('source_id', $entries_ids)->where('source', 'warehouse-entry')
+            ->orderBy('put_on_at')->get()->groupBy('source_id')->toArray();
+        foreach ($entries as $entry) {
+            if (isset($batch[$entry->id])) {
+                $entry->put_on_at = $batch[$entry->id][0]['put_on_at'];
+            }
+        }
+        return $entries;
     }
 
     protected function getBackendTaskMark($reload = false)
@@ -430,7 +452,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
                 // 库存变更
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
-                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id'=>$this->id]));
+                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id' => $this->id]));
                 $manager->setMeta($this->entryId);
                 $manager->doInventory();
 

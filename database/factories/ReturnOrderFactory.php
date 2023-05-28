@@ -14,7 +14,7 @@ $factory->define(ReturnOrder::class, function (Faker $faker) {
         'tracking_no' => $faker->word(),
         'label_fetched' => $faker->boolean(),
         'state' => "finished",
-        'shipping_channel_key' => "FedEx",
+        'shipping_channel_key' => "FedEx_GRD",
         'ref_no' => $faker->word(),
         'package_type' => 'package',
         'remark' => $faker->word(),
@@ -27,7 +27,10 @@ $factory->define(ReturnOrder::class, function (Faker $faker) {
         'source' => 'ali',
         'extend_info' => [],
         'user_id' => function () {
-            return factory(User::class)->create()->id;
+            return factory(User::class)->create([
+                'confirmed_clause' => true,
+                'email_verify' => true,
+            ])->id;
         },
     ];
 });

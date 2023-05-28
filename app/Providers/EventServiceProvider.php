@@ -2,10 +2,11 @@
 
 namespace App\Providers;
 
-use App\BulkCommodity;
+use App\Observers\DimensionsObserver;
 use App\Commodity;
-use App\Observers\BulkCommodityObserver;
-use App\Observers\CommodityObserver;
+use App\BulkCommodity;
+use App\BulkPackingMaterial;
+use App\PackingMaterial;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
 class EventServiceProvider extends ServiceProvider
@@ -28,6 +29,12 @@ class EventServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+
         parent::boot();
+        //注册尺寸观察者
+        Commodity::observe(DimensionsObserver::class);
+        BulkCommodity::observe(DimensionsObserver::class);
+        PackingMaterial::observe(DimensionsObserver::class);
+        BulkPackingMaterial::observe(DimensionsObserver::class);
     }
 }

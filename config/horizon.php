@@ -161,7 +161,7 @@ return [
                 'processes' => 1,
                 'tries' => 2,
                 'backoff' => 10,
-                'timeout' => 60,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
                 'sleep' => 3,
             ],
             'supervisor-4' => [
@@ -171,7 +171,7 @@ return [
                 'processes' => 1,
                 'tries' => 2,
                 'backoff' => 10,
-                'timeout' => 60,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
                 'sleep' => 2,
             ],
             'supervisor-5' => [
@@ -181,7 +181,7 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => 60,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
                 'retry_after' => 90,
                 'sleep' => 3,
             ],
@@ -192,7 +192,7 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => 60,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
                 'retry_after' => 90,
                 'sleep' => 3,
             ],
@@ -203,7 +203,7 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => 60,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
                 'retry_after' => 1800,
                 'sleep' => 3,
             ],
@@ -214,7 +214,7 @@ return [
                 'processes' => 1,
                 'tries' => 1,
                 'backoff' => 10,
-                'timeout' => 60,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
             'supervisor-9' => [
                 'connection' => 'redis',
@@ -223,7 +223,7 @@ return [
                 'processes' => 1,
                 'tries' => 1,
                 'backoff' => 10,
-                'timeout' => 60,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
         ],
 

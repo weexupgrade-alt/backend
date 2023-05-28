@@ -2,11 +2,6 @@
 
 namespace App\Console\Commands\Manuals\MountedCount;
 
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
-use App\Helper;
 use App\Services\ExcelWriter\ScanStorageCountDiffWriter;
 use App\Warehouse;
 use Illuminate\Console\Command;
@@ -14,13 +9,12 @@ use Illuminate\Support\Facades\Redis;
 
 class OutputMountedGtStorageCount extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'mountedCount:OutputMountedGtStorageCount';
+    protected $signature = 'manuals:mounted-count:output-mounted-gt-storage-count';
 
     /**
      * The console command description.
@@ -57,18 +51,20 @@ class OutputMountedGtStorageCount extends Command
             foreach ($warehouses as $w) {
                 if ($d['warehouses'][$w->code]['mounted_count'] > $d['warehouses'][$w->code]['storage_count']) {
                     $shouldInclude = true;
-                }else {
+                } else {
                     $d['warehouses'][$w->code]['mounted_count'] = '-';
                     $d['warehouses'][$w->code]['storage_count'] = '-';
                 }
             }
 
-            if ($shouldInclude) $data[] = $d;
+            if ($shouldInclude) {
+                $data[] = $d;
+            }
         }
 
         $fileName = 'mounted_count_is_greater.csv';
         $o = new ScanStorageCountDiffWriter($data, $fileName);
         $o->file();
-        $this->comment('DONE. |'.storage_path($fileName));
+        $this->comment('DONE. |' . storage_path($fileName));
     }
 }

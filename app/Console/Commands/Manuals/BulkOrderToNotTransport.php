@@ -2,27 +2,19 @@
 
 namespace App\Console\Commands\Manuals;
 
-use App\AdminUser;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntryBox;
 use App\Helper;
-use App\User;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
-use Illuminate\Support\Facades\Validator;
 
 class BulkOrderToNotTransport extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'BulkOrderToNotTransport';
+    protected $signature = 'manuals:bulk-order-to-not-transport';
 
     /**
      * The console command description.
@@ -58,27 +50,27 @@ class BulkOrderToNotTransport extends Command
         $orders = [
             //['no'=>'B810012106040002', 'user_id'=>81001],
         ];
-        Helper::writeLog('bulk_order_to_not_transport', 'START :'.json_encode($orders));
+        Helper::writeLog('bulk_order_to_not_transport', 'START :' . json_encode($orders));
 
         foreach ($orders as $conf) {
             $order = BulkOutboundOrder::query()->where('orderId', $conf['no'])->first();
             if ($order->user_id !== $conf['user_id']) {
-                throw new \Exception('uid not match.'.json_encode($conf));
+                throw new \Exception('uid not match.' . json_encode($conf));
             }
             if ($order->is_transport !== true) {
-                throw new \Exception('not transport.'.json_encode($conf));
+                throw new \Exception('not transport.' . json_encode($conf));
             }
             if ($order->state !== 'uncharged') {
-                throw new \Exception('state not uncharged.'.json_encode($conf));
+                throw new \Exception('state not uncharged.' . json_encode($conf));
             }
             if ($order->type !== 'fba') {
-            //if ($order->type_backup !== 'fba') {
-                throw new \Exception('type not fba.'.json_encode($conf));
+                //if ($order->type_backup !== 'fba') {
+                throw new \Exception('type not fba.' . json_encode($conf));
             }
 
             \DB::transaction(function () use ($order) {
                 $boxIds = BulkWarehouseEntryBox::where('order_id', $order->id)->pluck('id');
-                Helper::writeLog('bulk_order_to_not_transport', 'ENTRY BOXES RECORD :'.$order->id.'|'.json_encode($boxIds).'|'.json_encode($order->transport_meta));
+                Helper::writeLog('bulk_order_to_not_transport', 'ENTRY BOXES RECORD :' . $order->id . '|' . json_encode($boxIds) . '|' . json_encode($order->transport_meta));
 
                 $boxes = BulkWarehouseEntryBox::where('order_id', $order->id)->get();
                 foreach ($boxes as $box) {
@@ -90,5 +82,4 @@ class BulkOrderToNotTransport extends Command
             });
         }
     }
-
- }
+}

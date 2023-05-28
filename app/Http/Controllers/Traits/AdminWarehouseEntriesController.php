@@ -6,7 +6,9 @@ use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
+use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\WarehouseEntry;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 trait AdminWarehouseEntriesController
@@ -41,6 +43,7 @@ trait AdminWarehouseEntriesController
         $entryType = $request->input('entryType');
         $trackingNumber = $request->input('trackingNumber');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $queryDateRange = $request->input('queryDateRange');
 
         $resourcesQuery = $this->getResourceQuery()
             ->where('id', '>', 0)
@@ -60,35 +63,76 @@ trait AdminWarehouseEntriesController
             $resourcesQuery->where('entry_type', $entryType);
         }
 
-        if ($trackingNumber) {
-            $resourcesQuery->where('trackingNumber', $trackingNumber);
+        // 批量查询entryId ASN编码
+        if ($entryId) {
+            $queryEntryIds = explode(',', $entryId);
+
+            if (count($queryEntryIds) > 1) {
+                $resourcesQuery->where(function ($_query) use ($queryEntryIds) {
+                    $_query->orWhereIn('entryId', $queryEntryIds);
+                });
+            } else {
+                $qEntryId = array_pop($queryEntryIds);
+                $resourcesQuery->where(function ($_query) use ($qEntryId) {
+                    $_query->orWhere('entryId', 'like', '%' . $qEntryId . '%');
+                });
+            }
         }
 
-        if (isset($entryId)) {
-            $resourcesQuery->where(function ($_query) use ($entryId) {
-                $_query->where('entryId', 'like', '%' . $entryId . '%');
-            });
+        // 批量查询trackingNumber 运单号
+        if ($trackingNumber) {
+            $queryTrackingNumbers = explode(',', $trackingNumber);
+
+            if (count($queryTrackingNumbers) > 1) {
+                $resourcesQuery->where(function ($_query) use ($queryTrackingNumbers) {
+                    $_query->orWhereIn('trackingNumber', $queryTrackingNumbers);
+                });
+            } else {
+                $qTrackingNumber = array_pop($queryTrackingNumbers);
+                $resourcesQuery->where(function ($_query) use ($qTrackingNumber) {
+                    $_query->orWhere('trackingNumber', $qTrackingNumber);
+                });
+            }
         }
 
         if (isset($userId)) {
             $resourcesQuery->where('user_id', $userId);
         }
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            $resourcesQuery->whereBetween('created_at', [$from, $to]);
+        }
+
 
         return $resourcesQuery;
     }
 
     public function index(Request $request)
     {
+        $exportExcel = $request->input('exportExcel', false);
         $state = $request->input('state');
         $resourcesQuery = $this->dealCommonQueries($request);
 
+
         if ($state == 'deleted') {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at')->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
         } elseif ($state) {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->where('state', $state)->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
         } else {
-            $resources = $resourcesQuery->orderBy('id', 'desc')->paginate(request('perPage', 20));
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc');
         }
+        if ($exportExcel) {
+            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
+            $entries = $resourcesQuery->limit(8000)->get();
+            $entries = $this->getResourceModelName() == WarehouseEntry::class
+                ? WarehouseEntry::getFirstPutOnTimeBatch($entries)
+                : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
+            return (new WarehouseEntryWriter($entries, $exportName))->download();
+        }
+
+        $resources = $resourcesQuery->paginate(request('perPage', 20));
 
         foreach ($resources as $info) {
             $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
@@ -115,9 +159,8 @@ trait AdminWarehouseEntriesController
      * @param Request $request
      * @param $serviceClass
      * @return \Illuminate\Http\JsonResponse
-     * @throws
      */
-    protected function _spreadBatchCommonDeal(Request $request, $state, $serviceClass)
+    protected function spreadBatchCommonDeal(Request $request, $state, $serviceClass)
     {
         $preCheck = $request->input('preCheck', true);
         $search = $request->all();  //也可能是为了记录在task中，和实际搜索无关。

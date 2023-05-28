@@ -12,15 +12,18 @@ class SupportTicket extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     private $chargeManager = null;
     public $imageCount = 0;
 
-    const TICKET_CREATED = 'created';
-    const TICKET_SYSTEM_REPLY = 'system_reply';
-    const TICKET_CLIENT_REPLY = 'client_reply';
-    const TICKET_CLOSED = 'closed';
-    const TICKET_COMPENSATE = 'compensate';
-    const TICKET_COMPLETE = 'complete';
+    public const TICKET_CREATED = 'created';
+    public const TICKET_SYSTEM_REPLY = 'system_reply';
+    public const TICKET_CLIENT_REPLY = 'client_reply';
+    public const TICKET_CLOSED = 'closed';
+    public const TICKET_COMPENSATE = 'compensate';
+    public const TICKET_COMPLETE = 'complete';
 
     protected $fillable = [
         'sender_id',
@@ -67,7 +70,9 @@ class SupportTicket extends AppModel implements Auditable
         $images = [];
 
         foreach (json_decode($value, true) as $item) {
-            if (!$item || is_array($item)) continue;
+            if (!$item || is_array($item)) {
+                continue;
+            }
             $images[] = Helper::ossUrl($item);
         }
 

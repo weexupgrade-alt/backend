@@ -10,13 +10,14 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\ShippingOrder;
 
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {
     protected $order;
     protected $delivery;
 
-    protected $box;
+    public $box;
     protected $channel;
 
     public $orderId;
@@ -52,18 +53,22 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $packingMaterial = $box->packingMaterial;
 
         // TODO 2021-06-04 转运的出库订单，尺寸固定24*18*16
+        // 2022-12-01 尺寸从 in 改为 cm，尺寸固定 61.0 * 45.7 * 40.6：尺寸转换通过已有程序：
+        // `DimensionWithUnit::dimensionInUnit(new DimensionWithUnit(24, 'in'), 'cm')` 转换
         if ($this->is_transport) {
-            $this->height = new DimensionWithUnit(16, 'in');
-            $this->width = new DimensionWithUnit(18, 'in');
-            $this->length = new DimensionWithUnit(24, 'in');
-        } else if ($packingMaterial) {
-            $this->height = new DimensionWithUnit($packingMaterial->height, 'in');
-            $this->width = new DimensionWithUnit($packingMaterial->width, 'in');
-            $this->length = new DimensionWithUnit($packingMaterial->length, 'in');
-        } else {
-            $this->height = new DimensionWithUnit(1, 'in');
-            $this->width = new DimensionWithUnit(1, 'in');
-            $this->length = new DimensionWithUnit(1, 'in');
+            $this->height = new DimensionWithUnit(40.6, 'cm');
+            $this->width = new DimensionWithUnit(45.7, 'cm');
+            $this->length = new DimensionWithUnit(61.0, 'cm');
+        } elseif ($packingMaterial) {
+            $this->height = new DimensionWithUnit($packingMaterial->height, 'cm');
+            $this->width = new DimensionWithUnit($packingMaterial->width, 'cm');
+            $this->length = new DimensionWithUnit($packingMaterial->length, 'cm');
+        } else { // 非转运、未选择包材的订单装箱，长、宽取装箱产品中长、宽参数的最大值，高取所有装箱产品高度总和
+            $dimensions = ShippingOrder::getDimensions($this->box->items);
+
+            $this->height   = new DimensionWithUnit($dimensions['height'], 'cm');
+            $this->width    = new DimensionWithUnit($dimensions['width'], 'cm');
+            $this->length   = new DimensionWithUnit($dimensions['length'], 'cm');
         }
     }
 
@@ -115,7 +120,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
     public function itemsWeight()
     {
-        $this->weightG();
+        return $this->weightG();
     }
 
     public function weightLBS()

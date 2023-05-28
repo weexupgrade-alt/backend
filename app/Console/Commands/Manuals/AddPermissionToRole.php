@@ -30,35 +30,35 @@ class AddPermissionToRole extends Command
 
         if (count($rule_ids) > 0) {
             $roles = AdminRole::whereIn('id', $rule_ids)->get();
-        }else{
+        } else {
             $roles = AdminRole::all();
         }
 
-        foreach ($roles as $role){
+        foreach ($roles as $role) {
             $current_permission = $role->permissions;
-            Helper::writeLog("role_add_permission", "当前角色权限：".json_encode($current_permission));
-            foreach ($current_permission as $warehouse => &$menu){
+            Helper::writeLog("role_add_permission", "当前角色权限：" . json_encode($current_permission));
+            foreach ($current_permission as $warehouse => &$menu) {
                 // $menu 指的是 1及目录
-                foreach ($add_permissions as $add_menu => $add_item){
-                    if (isset($menu[$add_menu])){ // 如果存在
-                        foreach ($add_item as $add_item_name){
+                foreach ($add_permissions as $add_menu => $add_item) {
+                    if (isset($menu[$add_menu])) { // 如果存在
+                        foreach ($add_item as $add_item_name) {
                             // 如果已经有了，就不添加了
-                            if (in_array($add_item_name, $menu[$add_menu])){
+                            if (in_array($add_item_name, $menu[$add_menu])) {
                                 continue;
                             }
 
                             // note: 有大宗储位查询权限， 才加上大宗库存列表的权限；
                             // 后面如果有具体的添加逻辑，在这里修改代码
-//                            if (in_array('admin.return-plan-entry-storage,admin.bulk-warehouse-commodities', $menu[$add_menu])){
-//                                $menu[$add_menu][] = $add_item_name;
-//                            }
+                            //                            if (in_array('admin.return-plan-entry-storage,admin.bulk-warehouse-commodities', $menu[$add_menu])){
+                            //                                $menu[$add_menu][] = $add_item_name;
+                            //                            }
                         }
                     }
                 }
             }
             $role->permissions = $current_permission;
             $role->save();
-            Helper::writeLog("role_add_permission", "更新权限为：".json_encode($current_permission));
+            Helper::writeLog("role_add_permission", "更新权限为：" . json_encode($current_permission));
         }
     }
 }

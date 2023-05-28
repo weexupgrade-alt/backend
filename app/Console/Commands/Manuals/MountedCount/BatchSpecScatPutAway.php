@@ -3,35 +3,17 @@
 namespace App\Console\Commands\Manuals\MountedCount;
 
 use App\BulkCommodity;
-use App\BulkWarehouseBox;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
-use App\Commodity;
-use App\Exceptions\InventoryException;
-use App\Exceptions\LogicException;
-use App\Exceptions\UserStatementException;
 use App\Helper;
-use App\InventoryLog;
-use App\ModelLog;
-use App\User;
-use App\Warehouse;
-use App\WarehousesStorage;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
-use Illuminate\Support\Facades\Validator;
 
 class BatchSpecScatPutAway extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'mounted:BatchSpecScatPutAway';
+    protected $signature = 'manuals:mounted-count:batch-spec-scat-put-away';
 
     /**
      * The console command description.
@@ -50,7 +32,8 @@ class BatchSpecScatPutAway extends Command
         parent::__construct();
     }
 
-    public static function log($msg) {
+    public static function log($msg)
+    {
         Helper::writeLog('mounted_count', $msg);
     }
 
@@ -94,9 +77,9 @@ class BatchSpecScatPutAway extends Command
                     'for 2022-07-28:09 csv from james.'
                 ];
                 $count = $v['val1'];
-                $this->comment('commodity='.$commodity->id.' |warehouse='.$warehouse->id.' count=|'.$count);
+                $this->comment('commodity=' . $commodity->id . ' |warehouse=' . $warehouse->id . ' count=|' . $count);
                 //SpecNewContainerScatPutAway::deal($commodity->user_id, $commodity->id, $warehouse->id,  $count,  false,  $logMeta);
             }
         });
     }
- }
+}

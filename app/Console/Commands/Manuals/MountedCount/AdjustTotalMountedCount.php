@@ -3,24 +3,18 @@
 namespace App\Console\Commands\Manuals\MountedCount;
 
 use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\Helper;
-use App\Services\ExcelWriter\ScanStorageCountDiffWriter;
 use App\Warehouse;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Redis;
 
 class AdjustTotalMountedCount extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'mountedCount:AdjustTotalMountedCount  {--save=0}';
+    protected $signature = 'manuals:mounted-count:adjust-total-mounted-count  {--save=0}';
 
     /**
      * The console command description.
@@ -57,18 +51,18 @@ class AdjustTotalMountedCount extends Command
             foreach ($warehouses as $w) {
                 $bcw = $trashedCom->warehouses()->where('warehouse_id', $w->id)->first();
                 if ($bcw && $bcw->total_mounted_count !== 0) {
-                    $this->line('TRASHED Bulk Commodity ' . $trashedCom->id . ' Warehouse ' . $w->id .' | ori count='.$bcw->total_mounted_count);
+                    $this->line('TRASHED Bulk Commodity ' . $trashedCom->id . ' Warehouse ' . $w->id . ' | ori count=' . $bcw->total_mounted_count);
                     if ($toSave) {
                         $bcw->total_mounted_count = 0;
                         $bcw->save();
-                        Helper::writeLog(ScanStorageCountDiff::LOG, 'TRASHED Bulk Commodity ' . $trashedCom->id . ' Warehouse ' . $w->id .' | ori count='.$bcw->total_mounted_count);
+                        Helper::writeLog(ScanStorageCountDiff::LOG, 'TRASHED Bulk Commodity ' . $trashedCom->id . ' Warehouse ' . $w->id . ' | ori count=' . $bcw->total_mounted_count);
                         $trashUpdatedCount++;
                     }
                 }
             }
         }
-        Helper::writeLog(ScanStorageCountDiff::LOG, 'DONE. trashUpdatedCount|'.$trashUpdatedCount);
-        $this->comment('DONE. trashUpdatedCount|'.$trashUpdatedCount);
+        Helper::writeLog(ScanStorageCountDiff::LOG, 'DONE. trashUpdatedCount|' . $trashUpdatedCount);
+        $this->comment('DONE. trashUpdatedCount|' . $trashUpdatedCount);
 
         $this->comment('START NORMAL. ');
         $commodities = BulkCommodity::query()->get();
@@ -89,14 +83,16 @@ class AdjustTotalMountedCount extends Command
                 }
 
                 $itemMountedCount = $c->warehouseMountedCountRealTime($w->id);
-                if (!is_numeric($itemMountedCount)) throw new \Exception('itemMountedCount not number:'.$c->id.'|'.$w->id);
+                if (!is_numeric($itemMountedCount)) {
+                    throw new \Exception('itemMountedCount not number:' . $c->id . '|' . $w->id);
+                }
                 $oriBcwCount = $bcw->total_mounted_count;
                 if ($itemMountedCount !== $bcw->total_mounted_count) {
-                    $this->line('ADJUST Bulk Commodity ' . $c->id . ' Warehouse ' . $w->id.' COUNT='.$itemMountedCount. ' oriBcwCount='.$oriBcwCount);
+                    $this->line('ADJUST Bulk Commodity ' . $c->id . ' Warehouse ' . $w->id . ' COUNT=' . $itemMountedCount . ' oriBcwCount=' . $oriBcwCount);
                     if ($toSave) {
                         $bcw->total_mounted_count = $itemMountedCount;
                         $bcw->save();
-                        Helper::writeLog(ScanStorageCountDiff::LOG, 'ADJUST Bulk Commodity ' . $c->id . ' Warehouse ' . $w->id.' COUNT='.$itemMountedCount. ' oriBcwCount='.$oriBcwCount);
+                        Helper::writeLog(ScanStorageCountDiff::LOG, 'ADJUST Bulk Commodity ' . $c->id . ' Warehouse ' . $w->id . ' COUNT=' . $itemMountedCount . ' oriBcwCount=' . $oriBcwCount);
                         $adjustedBcwCount++;
                     }
                 }
@@ -106,8 +102,8 @@ class AdjustTotalMountedCount extends Command
         unset($w);
         unset($bcw);
 
-        Helper::writeLog(ScanStorageCountDiff::LOG, 'DONE. createdBcwCount|'.$createdBcwCount.' | adjustedBcwCount'.$adjustedBcwCount);
-        $this->comment('DONE. trashUpdatedCount|'.$trashUpdatedCount);
-        $this->comment('DONE. createdBcwCount='.$createdBcwCount.' | adjustedBcwCount='.$adjustedBcwCount);
+        Helper::writeLog(ScanStorageCountDiff::LOG, 'DONE. createdBcwCount|' . $createdBcwCount . ' | adjustedBcwCount' . $adjustedBcwCount);
+        $this->comment('DONE. trashUpdatedCount|' . $trashUpdatedCount);
+        $this->comment('DONE. createdBcwCount=' . $createdBcwCount . ' | adjustedBcwCount=' . $adjustedBcwCount);
     }
 }

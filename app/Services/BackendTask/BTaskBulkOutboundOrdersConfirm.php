@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class BTaskBulkOutboundOrdersConfirm extends BackendTaskService
 {
-    CONST TYPE = 'bulk_outbound_orders_confirm';
+    public const TYPE = 'bulk_outbound_orders_confirm';
 
     protected static $type = self::TYPE;
 

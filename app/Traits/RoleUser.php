@@ -2,9 +2,10 @@
 
 namespace App\Traits;
 
-use Auth;
 use App\User;
+use App\UserEmployee;
 use App\Warehouse;
+use Illuminate\Support\Facades\Auth;
 
 trait RoleUser
 {
@@ -47,12 +48,13 @@ trait RoleUser
             "admin.me",
             "admin.login",
             "admin.logout",
-            "admin.qiniu-token",
             "admin.shipping-channels.all",
             "admin.account.change-password",
             "admin.backend-task.index",
             "admin.backend-task.details",
             "admin.backend-task.active-num",
+            "admin.import-82793-bulk-warehouse-entries",
+            "admin.import-82793-bulk-outbound-orders"
         ];
 
         // 指定特殊账号扩展白名单
@@ -87,7 +89,7 @@ trait RoleUser
             ]);
         }
 
-        if ($this->role) {
+        if ($this->role) { /** @phpstan-ignore-line */
             $warehouse = $currentWarehouse ?? Warehouse::find($this->default_warehouse);
             $available = array_merge($available, $this->role->getPermissions($warehouse));
         }
@@ -98,8 +100,15 @@ trait RoleUser
     public function hasPermission($permission, $currentWarehouse = null)
     {
         // TODO 2020-03-30 关闭客户账号权限与子账号功能
-        if (get_class($this) == User::class) {
+        if (get_class($this) == User::class) { /** @phpstan-ignore-line */
             return true;
+        }
+
+        // 子账号鉴权
+        if (get_class($this) == UserEmployee::class) { /** @phpstan-ignore-line */
+            if (in_array($permission, $this->getPermissions())) {
+                return true;
+            }
         }
 
         if (static::isSuperAdmin() && env('FREE_SUPER_ADMIN')) {

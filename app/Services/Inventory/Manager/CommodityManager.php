@@ -10,6 +10,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\Logger\CommodityLogBuilder;
 use App\Services\Inventory\WarehouseManager;
 use App\WarehousesStorage;
 
@@ -22,6 +23,7 @@ class CommodityManager extends InventoryManager
     {
         $this->inventoryable = $commodity;
         $this->inventoryChangeCount = $commodity->transferCount;
+        $this->loggerBuilder = new CommodityLogBuilder();
     }
 
     public function setBulkCommodity(BulkCommodity $bulkCommodity)
@@ -31,6 +33,7 @@ class CommodityManager extends InventoryManager
 
     public function saveInventoryLog()
     {
+        $this->loggerBuilder->setCommodity($this->inventoryable);
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();
@@ -51,8 +54,8 @@ class CommodityManager extends InventoryManager
                 'meta' => $meta,
                 'warehouse_id' => $this->externalData['warehouse_id'],
                 'change_method' => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
-                'add_quantity'  => $changed['type']  == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
-                'deduce_quantity'  => $changed['type']  == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
+                'add_quantity' => $changed['type'] == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
+                'deduce_quantity' => $changed['type'] == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
                 'before_quantity' => $changed['beforeCount'],
                 'after_quantity' => $changed['afterCount'],
                 'commodity_id' => $changed['commodity']->id,
@@ -63,9 +66,9 @@ class CommodityManager extends InventoryManager
                 'container' => implode(',', $containers),
 
             ];
-            $log = ModelLog::build($params);
-            $changed['commodity']->logs()->save($log);
+            $this->loggerBuilder->setOldLog($params);
         }
+        $this->loggerBuilder->saveLog();
     }
 
     public function saveInventories()
@@ -75,7 +78,11 @@ class CommodityManager extends InventoryManager
 
         //读取到储位及最早的上架时间
         $container = WarehousesStorage::findContainer($this->inventoryable->id, $this->externalData['warehouse_id']);
-        $put_on_at = $container->storageCommodity->get(0)->put_on_at;
+        $put_on_at = $container->storageCommodity()
+            ->whereNull('released_at')
+            ->where('mounted_count', '>', 0)
+            ->where('commodity_id', $this->inventoryable->id)
+            ->value('put_on_at') ?? \now();
 
         $res1 = $this->warehouseManager->outbound(
             $this->inventoryable->id,
@@ -110,6 +117,7 @@ class CommodityManager extends InventoryManager
         //$box->setMeta('put_on_at', $put_on_at);
         $box->setMeta('storageBatch', $storageBatch);
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
+        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
         $res2 = $this->bulkWarehouseManager->putAway();
 
         //记录dAONGoing

@@ -17,7 +17,7 @@ class AddtionChargeItem extends ChargeItem
         $this->operation = $operation;
     }
 
-    public function toArray()
+    public function toArray($append = [])
     {
         return [
             'name' => $this->name,

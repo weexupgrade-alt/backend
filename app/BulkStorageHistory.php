@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
@@ -18,12 +19,12 @@ class BulkStorageHistory extends Model implements Auditable
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
+    use \OwenIt\Auditing\Auditable;
+
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
-    use \OwenIt\Auditing\Auditable;
-
-    const FREE_DAYS = 31;
+    public const FREE_DAYS = 31;
 
     private $chargeManager = null;
 
@@ -90,7 +91,7 @@ class BulkStorageHistory extends Model implements Auditable
 
         if ($this->isFromReturn()) {
             $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
-        } else if ($this->isTransport()) {
+        } elseif ($this->isTransport()) {
             $this->chargeManager = new BulkTransportStorageHistoryManager($this);
         }
 
@@ -111,6 +112,79 @@ class BulkStorageHistory extends Model implements Auditable
             UserPanelService::TYPE_BULK_COMMODITY,
             UserPanelService::MODE_DEFAULT
         );
+    }
+
+    /**
+     * 计算库龄（已经上架了多少天，向上取整， 满 24 小时算一天，不足一天算一天 ）
+     * 如果不传时间，就按照当前时间来计算
+     * @param $current_time
+     * @return float
+     * @throws LogicException
+     */
+    public function putOnDays($current_time = null)
+    {
+        if ($this->held_at == null) {
+            throw  new LogicException("没有入库时间");
+        }
+        if (!$current_time) {
+            $current_time = Carbon::now();
+        }
+        $seconds = Carbon::parse($this->held_at)->diffInSeconds($current_time, true);
+        return ceil($seconds / 86400);
+    }
+
+    /**
+     * 根据当前库龄，及货物类型，到价格表中查找当天单价
+     * @param $getDayRange
+     * @return int|mixed|string|null
+     * @throws LogicException
+     */
+    public function getCurrentPrice($getDayRange = false)
+    {
+        $service = app('user_panel');
+        $panelConfig = $service->getVendorConfig(
+            $this->user_id,
+            $this->container->warehouse_id,
+            UserPanelService::NAME_VENDOR_SYS_STORAGE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            'price_table'
+        ) ?: [];
+
+        // 价格表配置文件
+        $priceTableFilePath = config_path() . '/storage/price_table/bulk_storage_transport_histories.csv';
+        $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
+        // 存在自定义价格表则覆盖
+        if (!empty($panelConfig)) {
+            $panelConfig = collect($panelConfig)->filter()->all();
+            $priceTable = array_merge(
+                $priceTable,
+                ["price_table" => $panelConfig]
+            );
+        }
+
+        $originPrice = 0;
+        foreach ($priceTable["price_table"] as $record) {
+            $dayRange = $record['days'];
+
+            $mather = new RangeMatcher($dayRange);
+
+            if ($mather->matching($this->putOnDays())) {
+                try {
+                    // 返回库龄区间，用于获取折扣
+                    if ($getDayRange) {
+                        return Helper::convertProductTypeRangeFormat($dayRange);
+                    }
+                    return $record['default'];
+                } catch (\ErrorException $e) {
+                    throw new \Exception('Cant find price of bulk storage history id ' . $this->id);
+                }
+            }
+        }
+
+        if ($originPrice == 0) {
+            throw new \Exception('Cant find price of bulk storage history id ' . $this->id);
+        }
+        return $originPrice;
     }
 
     public function getStorageChargeDiscount($path = null)

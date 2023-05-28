@@ -12,8 +12,9 @@ use League\Csv\Writer;
 
 class BulkOutboundOrderWriter extends DefaultWriter
 {
-    public static function selectFields() {
-        return ['id', 'orderId', 'type', 'state', 'warehouse_id', 'created_at'];
+    public static function selectFields()
+    {
+        return ['id', 'orderId', 'type', 'state', 'warehouse_id', 'created_at', 'deleted_at'];
     }
 
     protected function header(): array
@@ -26,6 +27,7 @@ class BulkOutboundOrderWriter extends DefaultWriter
             '跟踪号',
             'SKU',
             '状态',
+            '是否删除',
             '仓库ID',
             '创建时间',
         ];
@@ -46,10 +48,10 @@ class BulkOutboundOrderWriter extends DefaultWriter
                 $item->cached_trackings,
                 $item->getCachedSkus(false, 2, true),
                 $item->state,
+                $item->deleted_at ? '是' : '否',
                 $item->warehouse_id,
                 $item->created_at,
             ];
-
         }
         //Helper::logTest(DB::getQueryLog());
         return $res;

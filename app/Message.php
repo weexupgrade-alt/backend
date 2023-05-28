@@ -7,9 +7,9 @@ use GuzzleHttp\Client;
 class Message
 {
     //非全局
-    const TO_USER_TYPE = 'user';
+    public const TO_USER_TYPE = 'user';
     //全局
-    const GLOBAL_TYPE = 'global';
+    public const GLOBAL_TYPE = 'global';
 
     private $baseUrl;
     private $requestClient;
@@ -22,7 +22,7 @@ class Message
 
     //获取消息列表
     public function getAllMessage(
-        $namespace = 'main',
+        $namespace,
         $page = 1,
         $per_page = 20
     ) {
@@ -38,7 +38,7 @@ class Message
     //获取未读消息
     public function getUnreadMessage(
         $userId,
-        $namespace = 'main',
+        $namespace,
         $page = 1,
         $per_page = 20
     ) {
@@ -53,14 +53,18 @@ class Message
     }
 
     //获取用户未读站内信数量
-    public function getUnreadMessageCount($userId, $namespace = 'main', $maxCount = null, $ignoreTime = false)
+    public function getUnreadMessageCount($userId, $namespace = null, $maxCount = null, $ignoreTime = false)
     {
         $params = [
             'user_id' => $userId,
             'namespace' => $namespace,
         ];
-        if (is_int($maxCount) && $maxCount > 0) $params['maxCount'] = $maxCount;
-        if (true === $ignoreTime) $params['ignoreTime'] = 1;
+        if (is_int($maxCount) && $maxCount > 0) {
+            $params['maxCount'] = $maxCount;
+        }
+        if (true === $ignoreTime) {
+            $params['ignoreTime'] = 1;
+        }
 
         $url = $this->buildRequestBaseUrl(
             '/users/{user_id}/unread_messages_count',
@@ -70,14 +74,14 @@ class Message
         try {
             $res = $this->sendGetRequest($url);
         } catch (\Exception $e) {
-            \APP\Helper::writeLog('debug', 'Message response Error:'.$e->getMessage());
+            \APP\Helper::writeLog('debug', 'Message response Error:' . $e->getMessage());
             $res = null;
         }
         return $res;
     }
 
     //获取用户已读站内信
-    public function getUserMessage($userId, $namespace = 'main', $page = 1)
+    public function getUserMessage($userId, $namespace, $page = 1)
     {
         $url = $this->buildRequestBaseUrl('/users/{user_id}/read_messages', [
             'user_id' => $userId,
@@ -127,13 +131,15 @@ class Message
     //获取Merge消息
     public function getMergedMessage(
         $userId,
-        $namespace = 'main',
+        $warehouseId,
+        $namespace,
         $page = 1,
         $per_page = 20
     ) {
         $url = $this->buildRequestBaseUrl('/users/{user_id}/merged_messages', [
             'user_id' => $userId,
             'namespace' => $namespace,
+            'warehouse_id' => $warehouseId,
             'page' => $page,
             'per_page' => $per_page,
         ]);
@@ -144,10 +150,11 @@ class Message
     //获取jsonFilterFields Merge消息
     public function getMergedMessageJsonFilter(
         $userId,
-        $namespace = 'main',
+        $namespace,
         $page = 1,
         $per_page = 20,
-        $json_filter_fields
+        $json_filter_fields = [],
+        $warehouseId = 0
     ) {
         $url = $this->buildRequestBaseUrl('/users/{user_id}/merged_messages', [
             'user_id' => $userId,
@@ -155,6 +162,7 @@ class Message
             'page' => $page,
             'per_page' => $per_page,
             'json_filter_fields' => json_encode($json_filter_fields),
+            'warehouse_id' => $warehouseId
         ]);
 
         return $this->sendGetRequest($url);

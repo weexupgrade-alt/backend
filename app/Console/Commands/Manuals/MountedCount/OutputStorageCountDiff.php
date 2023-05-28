@@ -2,25 +2,18 @@
 
 namespace App\Console\Commands\Manuals\MountedCount;
 
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
-use App\Helper;
 use App\Services\ExcelWriter\ScanStorageCountDiffWriter;
-use App\Warehouse;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
 
 class OutputStorageCountDiff extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'mountedCount:OutputStorageCountDiff';
+    protected $signature = 'manuals:mounted-count:output-storage-count-diff';
 
     /**
      * The console command description.
@@ -53,6 +46,6 @@ class OutputStorageCountDiff extends Command
         $fileName = 'storage_count_vs_mounted_count.csv';
         $o = new ScanStorageCountDiffWriter($data, $fileName);
         $o->file();
-        $this->comment('DONE. |'.storage_path($fileName));
+        $this->comment('DONE. |' . storage_path($fileName));
     }
 }

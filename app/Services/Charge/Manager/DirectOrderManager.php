@@ -3,6 +3,7 @@
 namespace App\Services\Charge\Manager;
 
 use App\DirectOrder;
+use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\Services\Charge\ChargeItem;
 
@@ -17,12 +18,16 @@ class DirectOrderManager extends ChargeManager
     {
         return collect([
             $this->getShippingCharge(),
-            $this->getShippingAdditionalCharge(),
             $this->getSigconCharge(),
             $this->getHandleCharge(),
             $this->getPackingCharge(),
             $this->getServiceCharge(),
             $this->getFuelCharge(),
+            $this->getRemotePrice(),
+            $this->getOverLongPrice(),
+            $this->getOverWeightPrice(),
+            $this->getOverLargePrice(),
+            $this->getBusySeasonCharge()
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
@@ -44,7 +49,7 @@ class DirectOrderManager extends ChargeManager
 
         $this->meta['charged_meta'] = ['direct_order'];
 
-        return new ChargeItem(static::CHARGE_NAME_SHIPPING, $shippingCharge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_SHIPPING'), $shippingCharge, [
             'discount' => [
                 'value' => $this->chargeable->getDirectOrderShippingChargeDiscount(),
                 'operator' => '*'
@@ -52,19 +57,9 @@ class DirectOrderManager extends ChargeManager
         ]);
     }
 
-    public function getShippingAdditionalCharge()
-    {
-        $chargeName = static::CHARGE_NAME_SHIPPING_ADDITIONAL;
-        $channel = $this->chargeable->getShippingChannel();
-
-        $charge = $channel->getExtraPriceWithRemote($this->chargeable);
-
-        return new ChargeItem($chargeName, $charge);
-    }
-
     public function getSigconCharge()
     {
-        $chargeName = static::CHARGE_NAME_SIGCON;
+        $chargeName = static::getChargeName('CHARGE_NAME_SIGCON');
 
         $sigconPrice = $this->chargeable->getShippingChannel()->getSigconPrice();
 
@@ -82,7 +77,7 @@ class DirectOrderManager extends ChargeManager
         $discount = $this->chargeable->getDirectOrderProcessingChargeDiscount();
         $fee = 0.4;
 
-        return new ChargeItem(static::CHARGE_NAME_HANDLE, $fee, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $fee, [
             'discount' => [
                 'value' => $discount,
                 'operator' => "*"
@@ -101,7 +96,7 @@ class DirectOrderManager extends ChargeManager
             $discount = '';
         }
 
-        return new ChargeItem(static::CHARGE_NAME_PACKING, $this->chargeable->packing_charge, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_PACKING'), $this->chargeable->packing_charge, [
             'discount' => [
                 'value' => $discount,
                 'operator' => $operator
@@ -119,7 +114,7 @@ class DirectOrderManager extends ChargeManager
 
         $shippingChargeBaseOnChannel = $this->chargeable->getShippingPrice();
 
-        return new ChargeItem(static::CHARGE_NAME_SERVICE, $shippingChargeBaseOnChannel, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_SERVICE'), $shippingChargeBaseOnChannel, [
             'rate' => [
                 'value' => $this->chargeable->getServiceChargeRate(),
                 'operator' => '*'
@@ -137,11 +132,94 @@ class DirectOrderManager extends ChargeManager
 
         $shippingChargeBaseOnChannel = $this->chargeable->getShippingPrice();
 
-        return new ChargeItem(static::CHARGE_NAME_FUEL, $shippingChargeBaseOnChannel, [
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_FUEL'), $shippingChargeBaseOnChannel, [
             'rate' => [
                 'value' => $fuelRate,
                 'operator' => '*'
             ]
         ]);
+    }
+
+
+    /**
+     * 偏远附加费
+     */
+    public function getRemotePrice()
+    {
+
+        $channel = $this->chargeable->getShippingChannel();
+
+        $charge = $channel->getRemoteExtraPrice($this->chargeable);
+        return new ChargeItem(
+            static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'),
+            $charge
+        );
+    }
+
+    /**
+     * 超长附加费
+     */
+    public function getOverLongPrice()
+    {
+        $channel = $this->chargeable->getShippingChannel();
+        $data = $channel->getExtraPrice($this->chargeable, true);
+        return new ChargeItem(
+            static::getChargeName('CHARGE_NAME_OVER_LONG'),
+            $data['over_long_price']
+        );
+    }
+
+    /**
+     * 超长附加费
+     */
+    public function getOverWeightPrice()
+    {
+        $channel = $this->chargeable->getShippingChannel();
+        $data = $channel->getExtraPrice($this->chargeable, true);
+        return new ChargeItem(
+            static::getChargeName('CHARGE_NAME_OVER_WEIGHT'),
+            $data['over_weight_price']
+        );
+    }
+
+    /**
+     * 超大件附加费
+     */
+    public function getOverLargePrice()
+    {
+        $channel = $this->chargeable->getShippingChannel();
+        $data = $channel->getExtraPrice($this->chargeable, true);
+        return new ChargeItem(
+            static::getChargeName('CHARGE_NAME_OVER_LARGE'),
+            $data['over_large_price']
+        );
+    }
+
+    /**
+     * 旺季附加费
+     * 收费规则：订单有超长或超重附加费时 旺季附加费收 $4.1 ； 订单有超大附加费时 旺季附加费 $47
+     */
+    public function getBusySeasonCharge()
+    {
+
+        if (!$this->isBusySeason()) {
+            return null;
+        }
+        $overLongPrice = $this->getOverLongPrice();
+        $overWeightPrice = $this->getOverWeightPrice();
+        $overLargePrice = $this->getOverLargePrice();
+        if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
+            return new ChargeItem(
+                static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                static::$busySeasonPrice['long_weight']
+            );
+        } elseif ($overLargePrice->price() > 0) {
+            return new ChargeItem(
+                static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                static::$busySeasonPrice['large']
+            );
+        } else {
+            return null;
+        }
     }
 }

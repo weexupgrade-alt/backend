@@ -6,19 +6,29 @@ use App\Exceptions\LogicException;
 use App\ChargeSchedules;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\User;
-use App\ShippingOrder;
 use App\ChargeDetail;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
-use Illuminate\Support\Facades\Redis;
-use malkusch\lock\mutex\PredisMutex;
+use Carbon\Carbon;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ChargeManager
 {
     public $chargeable = null;
     public $callBeforeFn = null;
     public $callAfterFn = null;
+
+    /**
+     * 旺季附加费 收费标准
+     */
+    public static $busySeasonPrice = [
+        'large' => 47, //旺季附加费，超大收取47美金
+        'long_weight' => 4.1  //旺季附加费，超长 或 超重收取4.1美金
+    ];
 
     /**
      * @var ScheduleServer
@@ -39,38 +49,17 @@ class ChargeManager
 
     public $newMessage = [];
 
-    const CHARGE_TERM_PERIODICALLY = 'periodically';
-    const CHARGE_TERM_MUTIPLE = 'mutiple';
-    const CHARGE_TERM_AT_ONCE = 'at_once';
+    public const CHARGE_TERM_PERIODICALLY = 'periodically';
+    public const CHARGE_TERM_MUTIPLE = 'mutiple';
+    public const CHARGE_TERM_AT_ONCE = 'at_once';
 
-    const CHARGE_NAME_SHIPPING = '运费';
-    const CHARGE_NAME_SHIPPING_ADDITIONAL = '运费附加费';
-    const CHARGE_NAME_SIGCON = '签收费';
-    const CHARGE_NAME_HANDLE = '处理费';
-    const CHARGE_NAME_PACKING = '包材费';
-    const CHARGE_NAME_SERVICE = '服务费';
-    const CHARGE_NAME_FUEL = '燃油费';
-    const CHARGE_NAME_CHANGE_BARCODE = '换标费';
-    const CHARGE_NAME_LATE_PAYMENT = '滞纳金';
-    const CHARGE_NAME_CATEGORY = '品类费';
-    const CHARGE_NAME_STORAGE = '仓储费';
-    const CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL = '仓储旺季附加费';
-    const CHARGE_NAME_DISCARD = '弃置费';
-    const CHARGE_NAME_TAKE_PHOTO = '拍照费';
-    const CHARGE_NAME_PICKUP_SELF = '自提费';
-    const CHARGE_NAME_CHECK = '清点费';
-    const CHARGE_NAME_INBOUND_FIRST = '优先入库费';
-    const CHARGE_NAME_OUTBOUND_FIRST = '优先出库费';
-    const CHARGE_NAME_HANDLE_TIMEOUT = '延迟处理费';
-
-    const CHARGE_NAME_UNLOADING = '卸柜费';
-    const CHARGE_NAME_LIVE_UNLOADING = '当场卸柜费';
-    const CHARGE_NAME_UNLOADING_BOXES = '卸柜箱数附加费';
-    const CHARGE_NAME_UNLOADING_SKUS = '卸柜SKU附加费';
+    private $addtionPriceTable = null;
 
     public static function countMoneyByDiscount($money, $discount, $precision = null)
     {
-        if (!is_numeric($money)) throw new \Exception('money must be numeric. |' . $money);
+        if (!is_numeric($money)) {
+            throw new \Exception('money must be numeric. |' . $money);
+        }
         $finalMoney = $money;
         if (!is_null($discount) && is_numeric($discount)) {
             $finalMoney = $money * $discount;
@@ -81,9 +70,33 @@ class ChargeManager
         return $finalMoney;
     }
 
-    public function __construct(ShippingOrder $shippingOrder)
+    public function __construct($shippingOrder)
     {
         $this->chargeable = $shippingOrder;
+    }
+
+    /**
+     * 从用户面板获取费用名称
+     * @param string $name 费用名称 key（由用户面板统一管理之前的常量）
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws ChargeException
+     */
+    public static function getChargeName(string $name)
+    {
+        // 从 user_panel 获取费用名目
+        $chargeNames = (array)app('user_panel')->getChargeNames();
+
+        $chargeName = Arr::first($chargeNames, function ($value, $key) use ($name) {
+            return $name == ($value['key'] ?? null);
+        });
+
+        if (!isset($chargeName['chinese_name'])) {
+            Helper::writeLog('charge_manager', '费用:' . $name . '-未定义');
+            throw new ChargeException('费用:' . $name . '-未定义');
+        }
+
+        return $chargeName['chinese_name'];
     }
 
     public function setChargeType($chargeType)
@@ -153,32 +166,35 @@ class ChargeManager
     // 计扣费校验，默认无校验，返回true
     public function validate()
     {
+
+        ChargeManager::checkDemensions($this->chargeable);
+
         return true;
     }
 
     public static function supportChargeNames()
     {
         return [
-            static::CHARGE_NAME_SHIPPING,
-            static::CHARGE_NAME_HANDLE,
-            static::CHARGE_NAME_PACKING,
-            static::CHARGE_NAME_SERVICE,
-            static::CHARGE_NAME_FUEL,
-            static::CHARGE_NAME_CHANGE_BARCODE,
-            static::CHARGE_NAME_LATE_PAYMENT,
-            static::CHARGE_NAME_CATEGORY,
-            static::CHARGE_NAME_STORAGE,
-            static::CHARGE_NAME_DISCARD,
-            static::CHARGE_NAME_TAKE_PHOTO,
-            static::CHARGE_NAME_PICKUP_SELF,
-            static::CHARGE_NAME_CHECK,
-            static::CHARGE_NAME_INBOUND_FIRST,
-            static::CHARGE_NAME_OUTBOUND_FIRST,
-            static::CHARGE_NAME_HANDLE_TIMEOUT,
-            static::CHARGE_NAME_UNLOADING,
-            static::CHARGE_NAME_LIVE_UNLOADING,
-            static::CHARGE_NAME_UNLOADING_BOXES,
-            static::CHARGE_NAME_UNLOADING_SKUS,
+            static::getChargeName('CHARGE_NAME_SHIPPING'),
+            static::getChargeName('CHARGE_NAME_HANDLE'),
+            static::getChargeName('CHARGE_NAME_PACKING'),
+            static::getChargeName('CHARGE_NAME_SERVICE'),
+            static::getChargeName('CHARGE_NAME_FUEL'),
+            static::getChargeName('CHARGE_NAME_CHANGE_BARCODE'),
+            static::getChargeName('CHARGE_NAME_LATE_PAYMENT'),
+            static::getChargeName('CHARGE_NAME_CATEGORY'),
+            static::getChargeName('CHARGE_NAME_STORAGE'),
+            static::getChargeName('CHARGE_NAME_DISCARD'),
+            static::getChargeName('CHARGE_NAME_TAKE_PHOTO'),
+            static::getChargeName('CHARGE_NAME_PICKUP_SELF'),
+            static::getChargeName('CHARGE_NAME_CHECK'),
+            static::getChargeName('CHARGE_NAME_INBOUND_FIRST'),
+            static::getChargeName('CHARGE_NAME_OUTBOUND_FIRST'),
+            static::getChargeName('CHARGE_NAME_HANDLE_TIMEOUT'),
+            static::getChargeName('CHARGE_NAME_UNLOADING'),
+            static::getChargeName('CHARGE_NAME_LIVE_UNLOADING'),
+            static::getChargeName('CHARGE_NAME_UNLOADING_BOXES'),
+            static::getChargeName('CHARGE_NAME_UNLOADING_SKUS'),
         ];
     }
 
@@ -251,15 +267,17 @@ class ChargeManager
         if ($this->isBoundSchedule()) {
             $this->scheduleService->doChargeBefore();
         }
-        $this->_doChargeBefore();
+        $this->subDoChargeBefore();
     }
 
-    protected function _doChargeBefore()
+    protected function subDoChargeBefore()
     {
+        // 子类中实现
     }
 
     public function doChargeSuccess()
     {
+        // 子类中实现
     }
 
     /**
@@ -280,7 +298,9 @@ class ChargeManager
             call_user_func($this->callBeforeFn['func'], $this->callBeforeFn['params']);
         }
 
-        \DB::transaction(function () use ($chargeType) {
+        $this->validate();
+
+        DB::transaction(function () use ($chargeType) {
             // 设置计费类型
             $this->setChargeTerm($chargeType);
 
@@ -557,9 +577,9 @@ class ChargeManager
             echo '多次扣费:' . json_encode($arrayMutiple, JSON_UNESCAPED_UNICODE) . PHP_EOL;
             echo '扣费Meta:' . json_encode($this->meta(), JSON_UNESCAPED_UNICODE) . PHP_EOL;
         } else {
-            \Log::info('单次扣费:' . json_encode($arrayAtOnce));
-            \Log::info('周期扣费:' . json_encode($arrayPeriodically));
-            \Log::info('多次扣费:' . json_encode($arrayMutiple));
+            Log::info('单次扣费:' . json_encode($arrayAtOnce));
+            Log::info('周期扣费:' . json_encode($arrayPeriodically));
+            Log::info('多次扣费:' . json_encode($arrayMutiple));
         }
     }
 
@@ -686,5 +706,89 @@ class ChargeManager
     public function getUnloadingSkus()
     {
         return null;
+    }
+
+    // 超渠道附加费
+    public function getOverChannelCharge()
+    {
+        return null;
+    }
+
+    //异形附加费
+    public function getAbnormityCharge()
+    {
+        return null;
+    }
+
+    // 危险品附加费
+    public function getDangerCharge()
+    {
+        return null;
+    }
+
+
+    /**
+     * 判断当前是否应收旺季附加费，
+     * 暂定是在 1月1日到12月31日
+     */
+    public function isBusySeason()
+    {
+        $start = Carbon::create(date('Y'), 1, 1);
+        $end = Carbon::create(date('Y'), 12, 31);
+        if (!Carbon::now()->isBetween($start, $end)) {
+            return false;
+        }
+        return true;
+    }
+
+    // 旺季附加费
+    public function getBusySeasonCharge()
+    {
+        return null;
+    }
+
+    // 拒收/召回费
+    public function getRefuseBackCharge()
+    {
+        return null;
+    }
+
+    // 无法派送退回费
+    public function getReturnBackCharge()
+    {
+        return null;
+    }
+
+    // 地址校验更改费
+    public function getAddressChangeCharge()
+    {
+        return null;
+    }
+
+
+    /**
+     * 递归检查chargeable对象是否存在长宽高属性，以及长宽高是否对应最长边，次长边，最短边
+     */
+    public static function checkDemensions($obj)
+    {
+
+        $className = get_class($obj);
+        $id = isset($obj->id) ? $obj->id : '';
+
+        if (
+            isset($obj->length)
+            && isset($obj->width)
+            && isset($obj->height)
+        ) {
+            if (
+                !Helper::isDimensionsCorrect(
+                    $obj->length,
+                    $obj->width,
+                    $obj->height
+                )
+            ) {
+                throw new ChargeException("类名:{$className},ID:{$id},计费失败，长：{$obj->length}，宽：{$obj->width}，高：{$obj->height}，未对应最长边，次长边，最短边");
+            }
+        }
     }
 }

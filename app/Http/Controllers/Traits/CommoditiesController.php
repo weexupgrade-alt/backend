@@ -7,15 +7,17 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\CommodityWriter;
-use Auth;
-use DB;
-use Excel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
 
 trait CommoditiesController
 {
-    use ControllerHelpers, PrintAction, ResponseJSON;
+    use ControllerHelpers;
+    use PrintAction;
+    use ResponseJSON;
 
     public function __construct()
     {
@@ -34,7 +36,7 @@ trait CommoditiesController
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
-
+        $needStorage = $request->input('needStorage');
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
 
@@ -57,7 +59,7 @@ trait CommoditiesController
 
         if ($isEnabled == 'true') {
             $commoditiesQuery = $commoditiesQuery->where('state', 'enabled');
-        } else if ($isEnabled == 'false') {
+        } elseif ($isEnabled == 'false') {
             $commoditiesQuery = $commoditiesQuery->where('state', 'disabled');
         }
 
@@ -70,7 +72,12 @@ trait CommoditiesController
         }
 
         if ($name) {
-            $commoditiesQuery = $commoditiesQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%')->where('user_id', Auth::user()->id)->orderBy('id');
+            $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
+                $query->where('declareChineseName', 'like', '%' . $name . '%')
+                      ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+            })
+            ->where('user_id', Auth::user()->id)
+            ->orderBy('id');
         }
 
         if ($exportExcel) {
@@ -88,6 +95,23 @@ trait CommoditiesController
             $commodities = $commoditiesQuery->get();
         } else {
             $commodities = $commoditiesQuery->paginate(50);
+        }
+
+        // 是否带库存查询
+        if ($needStorage && $this->getResourceModelName() == BulkCommodity::class) {
+            $userId = Auth::user()->id;
+            $baseSql = "
+            select sum(c.mounted_count) as total,c.commodity_id from bulk_warehouse_storages a
+	 inner join bulk_storage_boxes b on a.id=b.container_id
+	 inner join bulk_storage_box_items c on b.id=c.box_id
+     inner join bulk_commodities d on d.id=c.commodity_id
+	 where b.deleted_at is null and d.user_id= $userId
+	 GROUP BY c.commodity_id";
+            $result = DB::select($baseSql);
+            $needCounts = array_column($result, 'total', "commodity_id");
+            foreach ($commodities as $commodity) {
+                $commodity->in_stock_count = key_exists($commodity->id, $needCounts) ? $needCounts[$commodity->id] : 0;
+            }
         }
 
         return $this->response($commodities);
@@ -127,18 +151,19 @@ trait CommoditiesController
         $data = $request->all();
         $image = $request->input('image');
         if ($image) {
-            if(starts_with($image, 'bulk-commodities/') || starts_with($image, 'commodities/')
+            if (
+                starts_with($image, 'bulk-commodities/') || starts_with($image, 'commodities/')
             ) {
                 //pass
             } else {
-                if($this->getResourceModelName() == BulkCommodity::class) {
+                if ($this->getResourceModelName() == BulkCommodity::class) {
                     return $this->response([], 'Image url must starts with bulk-commodities/', 422);
                 }
                 return $this->response([], 'Image url must starts with commodities/', 422);
             }
         }
 
-        $data['user_id'] = Auth::user()->id;
+        $data['user_id'] = \auth()->id();
         $commodity = $this->createCommodity($data);
 
         // 异常货物认领
@@ -155,13 +180,14 @@ trait CommoditiesController
         $image = $request->input('image');
 
         if ($image) {
-            if(starts_with($image, 'bulk-commodities/') ||
+            if (
+                starts_with($image, 'bulk-commodities/') ||
                 starts_with($image, 'images/') ||
                 starts_with($image, 'commodities/')
             ) {
                 //pass
             } else {
-                if($this->getResourceModelName() == BulkCommodity::class) {
+                if ($this->getResourceModelName() == BulkCommodity::class) {
                     return $this->response([], 'Image url must starts with bulk-commodities/', 422);
                 }
                 return $this->response([], 'Image url must starts with commodities/', 422);
@@ -250,7 +276,7 @@ trait CommoditiesController
 
     protected function chainResourceQuery($query)
     {
-        return $query->where('user_id', \Auth::user()->id);
+        return $query->where('user_id', \auth()->id());
     }
 
     protected function findCommodity($id)

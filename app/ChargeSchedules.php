@@ -11,10 +11,10 @@ class ChargeSchedules extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-    CONST STATUS_PLANNED = 200;
-    CONST STATUS_CHARGED = 500;
+    public const STATUS_PLANNED = 200;
+    public const STATUS_CHARGED = 500;
 
-    protected $casts =[
+    protected $casts = [
         'price_table' => 'array',
         //'charge_items' => 'array',
         'supplement' => 'array',
@@ -36,7 +36,8 @@ class ChargeSchedules extends Model implements Auditable
             ->sum('charge_details.amount');
     }
 
-    public static function countPlanPriceSum($inputPriceTable) {
+    public static function countPlanPriceSum($inputPriceTable)
+    {
         if (is_array($inputPriceTable) && isset($inputPriceTable['sum'])) {
             return $inputPriceTable['sum'];
         }
@@ -57,7 +58,7 @@ class ChargeSchedules extends Model implements Auditable
     {
         $ret = [];
         if (isset($this->price_table['items']) && is_array($this->price_table['items'])) {
-            foreach($this->price_table['items'] as $v) {
+            foreach ($this->price_table['items'] as $v) {
                 $ret[] = \App\Services\Charge\ChargeItem::fromArray($v);
             }
         }

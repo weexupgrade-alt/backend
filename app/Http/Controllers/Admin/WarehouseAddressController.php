@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\AdminUser;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderAddress;
 use App\Setting;
@@ -36,20 +37,24 @@ class WarehouseAddressController extends BaseController
             'city' => 'required',
             'street1' => 'required',
             'contact_name' => 'required',
-            'code' => 'required'
+            'code' => 'required',
+            'active' => 'required'
         ], [
             'state.required' => '州必须填写'
         ]);
 
-        $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code']);
+        $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code', 'active']);
 
-        Warehouse::where('id', $id)->update($data);
+        Warehouse::find($id)->update($data);
 
         return $this->response(['redirect' => url('admin.warehouse-address.index')]);
     }
 
     public function setDefaultAddress($id)
     {
+        if (Warehouse::isDisable($id)) {
+            throw new LogicException("不能切换到已禁用仓库");
+        }
         \Auth::guard('admin')->user()->update(['default_warehouse' => $id]);
 
         return $this->response();

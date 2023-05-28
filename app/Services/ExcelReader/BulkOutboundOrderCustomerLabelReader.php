@@ -31,6 +31,7 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
                 '产品条码' => 'barCode',
                 '数量' => 'count',
                 '仓库代码' => 'warehouse_id',
+                '参考号' => 'reference_1',
             ];
             return $map[$value] ?? null;
         });
@@ -66,13 +67,17 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
             throw new LogicException("Line: $rowIndex 仓库代码不能为空, 请检查后重新上传");
         }
         $warehouse = Warehouse::byCode($row['warehouse_id']);
-        if (!$warehouse) throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+        if (!$warehouse) {
+            throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+        }
         $order->warehouse_id = $warehouse->id;
         $order->user_id = \Auth::user()->id;
         $order->type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
         $order->save();
 
-        $delivery = new BulkOutboundOrderDelivery();
+        $delivery = new BulkOutboundOrderDelivery([
+            'reference_1' => $row['reference_1']
+        ]);
         $order->deliveries()->save($delivery);
 
         if (empty($row['tracking_no'])) {
@@ -104,11 +109,13 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
             'commodity_id' => $commodity->id,
             'count' => $row['count']
         ]);
+        /** @psalm-suppress InvalidArgument */
         $delivery->items()->save($deliveryItem);
 
         $boxItem = new BulkOutboundOrderDeliveryBoxItem();
         $boxItem->commodity_id = $commodity->id;
         $boxItem->count = $row['count'];
+        /** @psalm-suppress InvalidArgument */
         $box->items()->save($boxItem);
     }
 

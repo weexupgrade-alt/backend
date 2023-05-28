@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Helper;
 use App\AdminUser;
 use App\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Auth;
 use App\Exceptions\LogicException;
@@ -20,6 +21,7 @@ class UsersController extends BaseController
         $userId = $request->input('userId');
         $phone = $request->input('phone');
         $state = $request->input('state');
+        $queryDateRange = $request->input('queryDateRange');
         $usersQuery = User::orderBy('id', 'desc');
 
         if ($username) {
@@ -39,6 +41,14 @@ class UsersController extends BaseController
             $usersQuery = $usersQuery->where('state', $state);
         }
 
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            $usersQuery->whereBetween('created_at', [$from, $to]);
+        }
+
+
         $users = $usersQuery->paginate(request('perPage', 20));
 
         $userIds = $users->getCollection()->pluck('id')->all();
@@ -57,6 +67,10 @@ class UsersController extends BaseController
                 }
                 if ($current['status'] == 'limited') {
                     $value->state = 'limited';
+                    // 2023-01-02 余额非负时，显示状态为正常
+                    if ($current['balance'] >= 0) {
+                        $value->state = 'active';
+                    }
                 }
             }
             return $value;
@@ -153,6 +167,7 @@ class UsersController extends BaseController
         $user->can_use_direct_order = $request->input('can_use_direct_order', false) ?? false;
         $user->can_use_return_plan = $request->input('can_use_return_plan', false) ?? false;
         $user->can_use_check_repair = $request->input('can_use_check_repair', false) ?? false;
+        $user->can_use_truck_service = $request->input('can_use_truck_service', false) ?? false;
         $user->can_claim = $request->input('can_claim', false) ?? false;
         $user->shipping_insurance = $request->input('shipping_insurance', false) ?? false;
         $user->support_tickets = $request->input('support_tickets', false) ?? false;

@@ -20,11 +20,14 @@ class ZFilesService
 
     public function __construct()
     {
+        $timeout = env('CURL_HTTP_REQUEST_TIMEOUT', 60);
         $this->client = new Client([
-            'base_uri' => config('services.zfiles.server_uri')
+            'base_uri' => config('services.zfiles.server_uri'),
+            'timeout' => $timeout
         ]);
         $this->clientjs = new Client([
-            'base_uri' => config('services.zfiles.server_uri_js')
+            'base_uri' => config('services.zfiles.server_uri_js'),
+            'timeout' => $timeout
         ]);
     }
 
@@ -108,7 +111,7 @@ class ZFilesService
     * @param itemUrls 用来生成PDF的图片或PDF文件
     * @param output 已加水印输出PDF文件名 留空则zfile自动生成
     */
-    function generatePDF($itemUrls, $output = "", $link = true)
+    public function generatePDF($itemUrls, $output = "", $link = true)
     {
         try {
             Helper::WriteLog('zfile-service', "Request[generatePDF]: " . json_encode([$itemUrls, $output]));

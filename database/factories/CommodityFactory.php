@@ -4,7 +4,6 @@ use App\Commodity;
 use App\User;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
-
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(Commodity::class, function (Faker $faker) {
 
@@ -13,7 +12,7 @@ $factory->define(Commodity::class, function (Faker $faker) {
         'barCode' => $faker->word(),
         'declareEnglishName' => $faker->name(),
         'declareChineseName' => $faker->name(),
-        'description' => $faker->text(),
+        'description' => $faker->word(),
         'declareValue' => $faker->numberBetween(100, 2000),
         'weight' => $faker->randomElement([
             $faker->numberBetween(1,10000),
@@ -57,7 +56,7 @@ $factory->define(Commodity::class, function (Faker $faker) {
         'hasBattery' => $faker->boolean(),
         'state' => "enabled",
         'image' => "",
-        'url' => $faker->url(),
+        'url' => "",
         'category_id' => $faker->randomElement(config('commodity_categories'))['id'],
         'sorting_count' => $faker->randomNumber(),
         'created_at' => Carbon::now(),

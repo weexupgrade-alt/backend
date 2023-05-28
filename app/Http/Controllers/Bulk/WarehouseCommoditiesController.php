@@ -29,8 +29,15 @@ class WarehouseCommoditiesController extends BaseController
                 $join->on('bulk_commodity_warehouses.commodity_id', '=', 'bulk_commodities.id')
                     ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId);
             })
-            ->select("bulk_commodities.id", "bulk_commodities.SKU", "bulk_commodities.declareChineseName",
-                "bulk_commodities.declareEnglishName", "bulk_commodities.barCode", "bulk_commodities.user_id","bulk_commodity_warehouses.sorting_count");
+            ->select(
+                "bulk_commodities.id",
+                 "bulk_commodities.SKU",
+                 "bulk_commodities.declareChineseName",
+                "bulk_commodities.declareEnglishName",
+                "bulk_commodities.barCode",
+                "bulk_commodities.user_id",
+                "bulk_commodity_warehouses.sorting_count"
+                );
 
         $orderBy = $request->input('orderBy', 'id');
         $orderDir = $request->input('orderDir', 'asc');
@@ -58,7 +65,7 @@ class WarehouseCommoditiesController extends BaseController
 
         if ($isEnabled == 'true') {
             $commodityQuery = $commodityQuery->where('state', 'enabled');
-        } else if ($isEnabled == 'false') {
+        } elseif ($isEnabled == 'false') {
             $commodityQuery = $commodityQuery->where('state', 'disabled');
         }
 
@@ -71,8 +78,15 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         if ($name) {
-            $commodityQuery = $commodityQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%')->where('user_id', Auth::user()->id)->orderBy('id');
+            $commodityQuery = $commodityQuery->where(function ($query) use ($name) {
+                $query->where('declareChineseName', 'like', '%' . $name . '%')
+                      ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+            })
+            ->where('user_id', Auth::user()->id)
+            ->orderBy('id');
         }
+
+        $commodityQuery = $commodityQuery->orderBy('id');
 
         if ($exportExcel) {
             $resources = $commodityQuery->get();

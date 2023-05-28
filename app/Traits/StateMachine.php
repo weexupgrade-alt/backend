@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Traits;
 
 use App\Exceptions\LogicException;
@@ -28,8 +29,8 @@ trait StateMachine
         $this->states = $states;
         $this->defaultState = $defaultState;
 
-        Event::listen('eloquent.creating: '.static::class, function ($model) {
-            $model->state = $this->defaultState;
+        Event::listen('eloquent.creating: ' . static::class, function ($model) {
+            $model->setAttribute($model->stateColumn(), $this->defaultState);
         });
     }
 
@@ -38,7 +39,7 @@ trait StateMachine
         return $this->getAttribute($this->stateColumn());
     }
 
-    public function changeState($newState, $eventName=null)
+    public function changeState($newState, $eventName = null)
     {
         $fromState = $this->currentState();
         $toState = $newState;
@@ -65,7 +66,7 @@ trait StateMachine
         return $this->currentState() == $state;
     }
 
-    public function runEvent($name, $runCallBack=true)
+    public function runEvent($name, $runCallBack = true)
     {
         if (!$this->canRunEvent($name)) {
             throw new LogicException("Cant run event {$name}, Current State {$this->currentState()}");

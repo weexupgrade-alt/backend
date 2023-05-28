@@ -54,6 +54,6 @@ abstract class DefaultWriter
     final public function hardcodeToStr($value)
     {
         //return '="' . $value . '"';
-        return "\xEF\xBB\xBF".$value;
+        return "\xEF\xBB\xBF" . $value;
     }
 }

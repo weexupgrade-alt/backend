@@ -22,7 +22,7 @@ class RangeMatcher
 
     protected $operator;
 
-    const TAG_SPLITER = ':';
+    public const TAG_SPLITER = ':';
 
     public function __construct($section)
     {
@@ -84,7 +84,7 @@ class RangeMatcher
                 return ($left_result && $right_result);
             },
             '=' => function ($score) {
-                return $score == $this->score;
+                return $score === $this->score;
             }
         ];
 

@@ -6,21 +6,23 @@ use App;
 use App\DataCaches;
 use App\Helper;
 use App\Message;
+use App\Services\AliLog;
 use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\DispatchService;
 use App\Services\SingletonPool\SingletonPoolService;
+use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
+use PayPal\Api\Payment;
 use PayPal\Auth\OAuthTokenCredential;
 use PayPal\Rest\ApiContext;
 use URL;
 
 class AppServiceProvider extends ServiceProvider
 {
-
     public static function appBusinessStart()
     {
         DataCaches::clear();
@@ -65,9 +67,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
 
-        \App::terminating(function () { //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
+        \App::terminating(function () {
+ //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
             //Helper::logTest('App terminating');
             AppServiceProvider::appBusinessEnd();
+            app('AliLog')->sendBatch();
         });
         \Queue::before(function () {
             //Helper::logTest('Queue before');
@@ -76,11 +80,15 @@ class AppServiceProvider extends ServiceProvider
         \Queue::failing(function (JobFailed $event) {
             //Helper::logTest('Queue failing');
             AppServiceProvider::appBusinessEnd();
+            app('AliLog')->sendBatch();
         });
         \Queue::after(function () {
             //Helper::logTest('Queue after');
             AppServiceProvider::appBusinessEnd();
+            app('AliLog')->sendBatch();
         });
+
+        register_shutdown_function([app('AliLog'),'sendBatch']);
     }
 
     /**
@@ -120,8 +128,13 @@ class AppServiceProvider extends ServiceProvider
             return new DispatchService();
         });
 
+        $this->app->singleton(SnowflakeService::class, function () {
+            return new SnowflakeService();
+        });
+
         $this->app->singleton(SingletonPoolService::class, function () {
             $s = new SingletonPoolService();
+            /*** @psalm-suppress UndefinedPropertyAssignment */
             $s->isConstructedAsSingleton = true;
             return $s;
         });
@@ -130,11 +143,28 @@ class AppServiceProvider extends ServiceProvider
             Helper::WriteLog('artisan_command', json_encode($event));
         });
         \Event::listen('Illuminate\Console\Events\CommandFinished', function ($event) {
-            Helper::WriteLog('artisan_command', 'Finished: '.$event->command .' | ExitCode='.$event->exitCode);
+            Helper::WriteLog('artisan_command', 'Finished: ' . $event->command . ' | ExitCode=' . $event->exitCode);
         });
 
         \Horizon::auth(function ($request) {
             return true;
+        });
+
+        $this->app->singleton('AliLog', function () {
+            return new App\Services\AliLog();
+        });
+
+        $this->app->singleton('PaypalPayment', function () {
+            return new Payment();
+        });
+
+        // Paypal 回调时，需要用到，提前绑定到容器中
+        $this->app->singleton('PaypalPaymentFromPaymentId', function ($app, array $parameters) {
+            if (count($parameters) !== 2) {
+                throw new \InvalidArgumentException('PaypalPaymentFromPaymentId needs 2 parameters');
+            }
+            list($paymentId, $apiContext) = $parameters;
+            return Payment::get($paymentId, $apiContext);
         });
     }
 }

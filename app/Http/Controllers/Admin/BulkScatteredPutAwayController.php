@@ -10,16 +10,16 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
 use App\ModelLog;
+use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Traits\RoleUser;
 use Illuminate\Http\Request;
-
 
 /**
  * 大宗商品，零星上下架
  */
 class BulkScatteredPutAwayController extends BaseController
 {
-
     private $container_source = [
         BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY => '退仓',
         BulkWarehouseStorage::SOURCE_FROM_COMMODITY => '小转大',
@@ -50,31 +50,31 @@ class BulkScatteredPutAwayController extends BaseController
         //找到对应的批次
         $batches = BulkStorageBoxItem::where([
             'commodity_id' => $commodity->id,
-        ])->where('mounted_count','>',0)
-            ->with('box','box.container')->get()->filter(function ($item) use ($warehouseId) {
-            if ($item->container()->warehouse_id != $warehouseId){
-                return false;
-            }
-            //只能上下架到非转运头程 或 小转大来源 的储位 或者退仓储位
-            return $item->container()->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY  ||
-                (in_array($item->container()->type,[BulkWarehouseStorage::TYPE_BOX,BulkWarehouseStorage::TYPE_TRUCK])
-                    && $item->container()->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
-                $item->container()->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY || $item->container()->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY;
-        });
-        if ($batches->count() == 0){
+        ])->where('mounted_count', '>', 0)
+            ->with('box', 'box.container')->get()->filter(function ($item) use ($warehouseId) {
+                if ($item->container()->warehouse_id != $warehouseId) {
+                    return false;
+                }
+                //只能上下架到非转运头程 或 小转大来源 的储位 或者退仓储位
+                return $item->container()->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY ||
+                    (in_array($item->container()->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])
+                        && $item->container()->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
+                    $item->container()->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY || $item->container()->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY;
+            });
+        if ($batches->count() == 0) {
             return $this->response([
-                    'commodity' => $commodity,
-                    'containers' => [],
+                'commodity' => $commodity,
+                'containers' => [],
             ], '没有符合条件的储位');
         }
 
         //根据批次提取出储位
         $containers = [];
-        foreach ($batches as $batch){
+        foreach ($batches as $batch) {
             $container_id = $batch->box->container->id;
-            if (isset($containers[$container_id])){
+            if (isset($containers[$container_id])) {
                 $containers[$container_id]['mounted_count'] += $batch->mounted_count;
-            }else{
+            } else {
                 $containers[$container_id] = $batch->box->container;
                 $containers[$container_id]['mounted_count'] = $batch->mounted_count;
                 $containers[$container_id]['source_chinese'] = $this->container_source[$batch->box->container->source];
@@ -94,34 +94,34 @@ class BulkScatteredPutAwayController extends BaseController
         $container_id = $request->input('container_id', null);
         $commodity_id = $request->input('commodity_id', null);
         $warehouse_id = $request->input('warehouse_id', null);
-        if (empty($changeMethod) || !in_array($changeMethod,['add','deduce'])){
+        if (empty($changeMethod) || !in_array($changeMethod, ['add', 'deduce'])) {
             return $this->response([], '选择上架或下架', 422);
         }
-        if (empty($count) || $count <= 0 ){
+        if (empty($count) || $count <= 0) {
             return $this->response([], '请填写数量', 422);
         }
-        if (empty($warehouse_id)){
+        if (empty($warehouse_id)) {
             return $this->response([], '请提交仓库id', 422);
         }
-        if (empty($commodity_id)){
+        if (empty($commodity_id)) {
             return $this->response([], '请传入要上下架的产品', 422);
         }
         // 如果不是特殊管理员，则必须传入储位id
-        if ( ! RoleUser::isSpecialAdmin() && empty($container_id)){
+        if (!RoleUser::isSpecialAdmin() && empty($container_id)) {
             return $this->response([], '请传入储位id', 422);
         }
         // 及时是特殊管理员，但如果是下架，也必须传入储位 id
-        if (RoleUser::isSpecialAdmin() && $changeMethod == 'deduce' && empty($container_id) ){
+        if (RoleUser::isSpecialAdmin() && $changeMethod == 'deduce' && empty($container_id)) {
             return $this->response([], '请传入储位id', 422);
         }
 
         //不能上架到退仓储位
-        if ($changeMethod == 'add' && !empty($container_id) && BulkWarehouseStorage::find($container_id)->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY){
+        if ($changeMethod == 'add' && !empty($container_id) && BulkWarehouseStorage::find($container_id)->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
             return $this->response([], '不能上架到退仓储位', 422);
         }
         if ($changeMethod == 'add') {
             // 如果是超级管理员，可以分配新储位
-            if (RoleUser::isSpecialAdmin() && empty($container_id)){
+            if (RoleUser::isSpecialAdmin() && empty($container_id)) {
                 try {
                     BulkWarehouseStorage::scatterPutawayWithNewContainer($commodity_id, $warehouse_id, $count, [
                         'commodity_id' => $commodity_id,
@@ -133,7 +133,7 @@ class BulkScatteredPutAwayController extends BaseController
                 } catch (\Exception $e) {
                     return $this->response([], $e->getMessage(), 422);
                 }
-            }else{
+            } else {
                 return $this->add($commodity_id, $container_id, $count);
             }
         } elseif ($changeMethod == 'deduce') {
@@ -152,16 +152,16 @@ class BulkScatteredPutAwayController extends BaseController
         $box_items = BulkStorageBoxItem::where([
             'commodity_id' => $commodity_id
         ])->with('box', 'box.container')
-            ->where('mounted_count','>',0)
+            ->where('mounted_count', '>', 0)
             ->orderBy('put_on_at', 'asc')->get() //因为先进先出的原则，先从最老的批次扣减
-        ->filter(function ($item) use ($container_id) {
-            return $item->container()->id == $container_id;
-        });
+            ->filter(function ($item) use ($container_id) {
+                return $item->container()->id == $container_id;
+            });
         $current_count = $box_items->sum('mounted_count');
         if ($current_count < $count) {
             return $this->response([], "没有足够库存，当前库存:{$current_count} ", 422);
         }
-        \DB::transaction(function () use ( $container_id, $commodity_id, $box_items, $count) {
+        \DB::transaction(function () use ($container_id, $commodity_id, $box_items, $count) {
             $commodity = BulkCommodity::findOrFail($commodity_id);
             /** @var BulkWarehouseStorage $container */
             $container = $box_items->first()->container();
@@ -177,14 +177,19 @@ class BulkScatteredPutAwayController extends BaseController
                     $box_item->mounted_count -= $deduceCount;
                     $box_item->save();
                 }
-                $this->saveModelLog($commodity_id,$container_id,$before_count,'deduce',$count);
+                $this->saveModelLog($commodity_id, $container_id, $before_count, 'deduce', $count);
 
                 $log = "储位:{$container_id},类型:{$container->type},来源:{$container->source},商品:{$commodity_id},下架数量{$count}";
                 Helper::writeLog('bulk-scatter', $log);
 
                 //如果都已经走完了，尝试释放 box
                 if ($box_items->sum('mounted_count') == 0) {
-                    $box_items->first()->box->tryRelease();
+                    $box_items->each(function ($item) {
+                        // 因为 box 和 item 为一对多的关系，也许 box 已经被之前的 item 释放了，所以这里判断下，避免出现 box 为 null的情况
+                        if ($item->box) {
+                            $item->box->tryRelease();
+                        }
+                    });
 
                     //如果 container 里 box 都空了，释放 container
                     if ($container->storageBoxes()->count() == 0) {
@@ -194,7 +199,6 @@ class BulkScatteredPutAwayController extends BaseController
 
                 // 减少仓库统计总数
                 $commodity->deduceWarehouseMountedCount($count, $container->warehouse_id);
-
             } catch (LogicException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -217,7 +221,7 @@ class BulkScatteredPutAwayController extends BaseController
                 $box_items = BulkStorageBoxItem::where([
                     'commodity_id' => $commodity_id
                 ])->with('box', 'box.container')
-                    ->where('mounted_count','>',0)
+                    ->where('mounted_count', '>', 0)
                     ->orderBy('put_on_at', 'desc')->get()
                     ->filter(function ($item) use ($container_id) {
                         return $item->container()->id == $container_id;
@@ -234,7 +238,7 @@ class BulkScatteredPutAwayController extends BaseController
                 $commodity->addWarehouseMountedCount($count, $container->warehouse_id);
 
                 //写出入库日志
-                $this->saveModelLog($commodity_id,$container_id,$before_count,'add',$count);
+                $this->saveModelLog($commodity_id, $container_id, $before_count, 'add', $count);
             } catch (LogicException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -245,7 +249,7 @@ class BulkScatteredPutAwayController extends BaseController
     /**
      * 保存出入库日志
      */
-    private function saveModelLog($commodity_id, $container_id,$before_count,$type,$count): void
+    private function saveModelLog($commodity_id, $container_id, $before_count, $type, $count): void
     {
         $container = BulkWarehouseStorage::find($container_id);
 
@@ -266,9 +270,20 @@ class BulkScatteredPutAwayController extends BaseController
             'container_id' => $container->id,
             'container' => $container->container_id,
         ];
-        $bulk_commodity->logs()->save(
-            ModelLog::build($params)
-        );
+
+        $logger = new BulkWarehouseInventoryLogger();
+        $logger->setMeta([]);
+        $logger->setBulkCommodity($bulk_commodity);
+        $logger->setBeforeQuantity($before_count);
+        $type == 'add' && $logger->setAddQuantity($count);
+        $type == 'deduce' && $logger->setDeduceQuantity($count);
+        $logger->setContainerId($container->id);
+        $logger->setContainers($container->container_id);
+        $logger->setWarehouseId($container->warehouse_id);
+        $builder = new BulkScatteredPutAwayLogBuilder();
+        $builder->setChangedLog($logger);
+        $builder->setOldLog($params);
+        $builder->saveLog();
     }
 
     /**
@@ -284,5 +299,4 @@ class BulkScatteredPutAwayController extends BaseController
             });
         return $box_items->sum('mounted_count');
     }
-
 }

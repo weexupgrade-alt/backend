@@ -4,6 +4,7 @@ return [
     // 未开通服务
     'unactivated-inventory-transfer-service' => '未开通退仓服务',
     'unactivated-bulk-service' => '未开通大宗服务',
+    'unactivated-truck-service' => '未开通卡车服务',
     'unactivated-support-ticket-service' => '未开通站内信服务',
     'unactivated-direct-order-service' => '未开通虚拟仓业务',
     'unactivated-return-order-service' => '未开通退件认领功能',
@@ -33,6 +34,7 @@ return [
     'tracking-required-for' => ':key Tracking未填写',
     'tracking-required' => '退仓扫描追踪号tracking不可为空',
     'direct-order-required' => '没有选择虚拟仓订单',
+    'tracking-repeat' => ':key Tracking重复',
 
     // 费用
     'deduce-balance-failed' => '客户余额和信用额度不足，无法扣减余额，客户余额为： :beforeAmount，信用额度： :credit，尝试扣款金额：:amount，扣费原因： :remark',

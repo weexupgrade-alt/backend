@@ -15,15 +15,17 @@ class ReturnOrder extends ShippingOrder implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
-    use StateMachine, SoftDeletes, AssignWarehouse;
+    use StateMachine;
+    use SoftDeletes;
+    use AssignWarehouse;
 
     private $chargeManager = null;
 
-    const STATE_DRAFT = 'draft';
-    const STATE_CONFIRMED = 'confirmed';
-    const STATE_FINISHED = 'finished';
+    public const STATE_DRAFT = 'draft';
+    public const STATE_CONFIRMED = 'confirmed';
+    public const STATE_FINISHED = 'finished';
 
-    const SOURCE_ALI = 'ali';
+    public const SOURCE_ALI = 'ali';
 
     protected $table = 'return_orders';
 
@@ -136,11 +138,11 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
         if ($this->isState(static::STATE_DRAFT)) {
             $actions = array_merge($actions, ['edit', 'confirm', 'delete']);
-        } else if ($this->isState(static::STATE_CONFIRMED)) {
+        } elseif ($this->isState(static::STATE_CONFIRMED)) {
             if (!$this->isUserDefinedChannelOrder()) {
                 $actions = array_merge($actions, ['view', 'download-label']);
             }
-        } else if ($this->isState(static::STATE_FINISHED)) {
+        } elseif ($this->isState(static::STATE_FINISHED)) {
             return ['view'];
         }
 
@@ -344,7 +346,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
     public static function boot()
     {
         parent::boot();
-        static::addGlobalScope(new \App\Scopes\DataAccessScope);
+        static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
         self::creating(function (ReturnOrder $model) {
             if (Helper::isAliUser($model->user_id)) {

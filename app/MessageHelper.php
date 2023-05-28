@@ -43,7 +43,7 @@ class MessageHelper
         );
     }
 
-    public static function createLowerThanStorageMessage($userId, $sku, $count)
+    public static function createLowerThanStorageMessage($userId, $sku, $count, $warehouseId)
     {
         self::sendMessage(
             'setting_sku_insufficient',
@@ -51,16 +51,18 @@ class MessageHelper
             [
                 'sku' => $sku,
                 'count' => $count,
+                'warehouse_id' => $warehouseId,
             ]
         );
     }
 
-    public static function createInsufficientStorageMessage($userId, $sku)
+    public static function createInsufficientStorageMessage($userId, $sku, $warehouseId)
     {
         self::sendMessage(
             'sku_insufficient',
             $userId,
-            ['sku' => $sku]
+            ['sku' => $sku],
+            $warehouseId
         );
     }
 
@@ -73,43 +75,47 @@ class MessageHelper
         );
     }
 
-    public static function createEntryReceivedMessages($userId, $entryId)
+    public static function createEntryReceivedMessages($userId, $entryId, $warehouseId)
     {
         static::sendMessage(
             'entry_received',
             $userId,
-            ['entry_id' => $entryId]
+            ['entry_id' => $entryId],
+            $warehouseId
         );
     }
 
-    public static function createBulkOutboundOrderSubBoxMessage($userId, $orderId)
+    public static function createBulkOutboundOrderSubBoxMessage($userId, $orderId, $warehouseId)
     {
         static::sendMessage(
             'bulk_order_sub_box_processed',
             $userId,
-            ['order_id' => $orderId]
+            ['order_id' => $orderId],
+            $warehouseId
         );
     }
 
-    public static function createReturnPlanErrorCreatedMessage($userId, $entryId)
+    public static function createReturnPlanErrorCreatedMessage($userId, $entryId, $warehouseId)
     {
         static::sendMessage(
             'return_plan_error_created',
             $userId,
-            ['entry_id' => $entryId]
+            ['entry_id' => $entryId],
+            $warehouseId
         );
     }
 
-    public static function createBulkOutboundOrderShippedMessage($userId, $orderId)
+    public static function createBulkOutboundOrderShippedMessage($userId, $orderId, $warehouseId)
     {
         static::sendMessage(
             'bulk_order_shipped',
             $userId,
-            ['order_id' => $orderId]
+            ['order_id' => $orderId],
+            $warehouseId
         );
     }
 
-    public static function createBulkOutboundOrderReadyShippedMessage($userId, $orderId, $orderAmount, $userAmount)
+    public static function createBulkOutboundOrderReadyShippedMessage($userId, $orderId, $orderAmount, $userAmount, $warehouseId)
     {
         static::sendMessage(
             'bulk_order_reay_to_shipping',
@@ -118,7 +124,8 @@ class MessageHelper
                 'orderId' => $orderId,
                 'orderAmount' => $orderAmount,
                 'userAmount' => $userAmount,
-            ]
+            ],
+            $warehouseId
         );
     }
 
@@ -162,16 +169,17 @@ class MessageHelper
         );
     }
 
-    public static function createReturnPlanProcessedMessage($userId, $entryId)
+    public static function createReturnPlanProcessedMessage($userId, $entryId, $warehouseId)
     {
         static::sendMessage(
             'return_plan_processed',
             $userId,
-            ['plan_id' => $entryId]
+            ['plan_id' => $entryId],
+            $warehouseId
         );
     }
 
-    public static function notifyShippingChannelChanged($userId, $orderId, $tracking)
+    public static function notifyShippingChannelChanged($userId, $orderId, $tracking, $warehouseId)
     {
         static::sendMessage(
             'shipping_channel_changed',
@@ -179,11 +187,12 @@ class MessageHelper
             [
                 'order_id' => $orderId,
                 'tracking' => $tracking,
-            ]
+            ],
+            $warehouseId
         );
     }
 
-    public static function notifyReturnPlanLoggedEntryCreated($userId, $tracking, $entryId)
+    public static function notifyReturnPlanLoggedEntryCreated($userId, $tracking, $entryId, $warehouseId)
     {
         static::sendMessageToAdmin(
             'return_plan_logged_entry_created',
@@ -191,7 +200,8 @@ class MessageHelper
                 'user_id' => $userId,
                 'tracking' => $tracking,
                 'entry_id' => $entryId,
-            ]
+            ],
+            $warehouseId
         );
     }
 
@@ -202,7 +212,8 @@ class MessageHelper
         $barCode,
         $count,
         $position,
-        $sourcePosition
+        $sourcePosition,
+        $warehouseId
     ) {
         self::sendMessageToAdmin(
             'bulk_to_common',
@@ -214,7 +225,8 @@ class MessageHelper
                 'count' => $count,
                 'position' => $position,
                 'source_position' => $sourcePosition,
-            ]
+            ],
+            $warehouseId
         );
     }
 
@@ -225,7 +237,8 @@ class MessageHelper
             [
                 'user_id' => $entry->user_id,
                 'entry_id' => $entry->entryId,
-            ]
+            ],
+            $entry->warehouse_id
         );
     }
 
@@ -236,11 +249,12 @@ class MessageHelper
             [
                 'user_id' => $entry->user_id,
                 'plan_id' => $entry->entryId,
-            ]
+            ],
+            $entry->warehouse_id
         );
     }
 
-    public static function notifyReturnPlanCommodityCreated($userId, $planId, $index)
+    public static function notifyReturnPlanCommodityCreated($userId, $planId, $index, $warehouseId)
     {
         static::sendMessageToAdmin(
             'user_create_return_plan_commodity',
@@ -248,11 +262,12 @@ class MessageHelper
                 'user_id' => $userId,
                 'plan_id' => $planId,
                 'index' => $index,
-            ]
+            ],
+            $warehouseId
         );
     }
 
-    public static function notifyUserDiscardRequest($userId, $barCode, $count)
+    public static function notifyUserDiscardRequest($userId, $barCode, $count, $warehouseId)
     {
         static::sendMessageToAdmin(
             'user_bulk_discard',
@@ -260,11 +275,12 @@ class MessageHelper
                 'user_id' => $userId,
                 'bar_code' => $barCode,
                 'count' => $count,
-            ]
+            ],
+            $warehouseId
         );
     }
 
-    public static function notifyUserClaimReturnPlan($userId, $planId, $index, $position)
+    public static function notifyUserClaimReturnPlan($userId, $planId, $index, $position, $warehouseId)
     {
         static::sendMessageToAdmin(
             'user_claim_return_plan',
@@ -273,11 +289,12 @@ class MessageHelper
                 'plan_id' => $planId,
                 'position' => $position,
                 'index' => $index,
-            ]
+            ],
+            $warehouseId
         );
     }
 
-    public static function notifyStorageTrackingExpire($planId, $position, $amount, $date)
+    public static function notifyStorageTrackingExpire($planId, $position, $amount, $date, $warehouseId)
     {
         static::sendMessageToAdmin(
             'container_expire',
@@ -287,7 +304,8 @@ class MessageHelper
                 'position' => $position,
                 'date' => $date,
                 'type' => 2,
-            ]
+            ],
+            $warehouseId
         );
     }
 
@@ -298,11 +316,12 @@ class MessageHelper
             [
                 'user_id' => $entry->user_id,
                 'entry_id' => $entry->entryId,
-            ]
+            ],
+            $entry->warehouse_id
         );
     }
 
-    public static function notifySKUTransfer($barCode, $count, $position)
+    public static function notifySKUTransfer($barCode, $count, $position, $warehouseId)
     {
         static::sendMessageToAdmin(
             'transfer_log',
@@ -310,27 +329,28 @@ class MessageHelper
                 'bar_code' => $barCode,
                 'count' => $count,
                 'position' => $position,
-            ]
+            ],
+            $warehouseId
         );
     }
 
-    public static function sendMessageToAdmin($template, $params)
+    public static function sendMessageToAdmin($template, $params, $warehouseId = 0)
     {
-        if (App::environment('local') or App::environment("testing")){
+        if (App::environment('local') or App::environment("testing")) {
             return;
         }
-        static::sendMessage($template, static::adminIds(), $params);
+        static::sendMessage($template, static::adminIds(), $params, $warehouseId);
     }
 
-    public static function sendMessage($template, $userId, $params)
+    public static function sendMessage($template, $userId, $params, $warehouseId = 0)
     {
-        if (App::environment('local')){
+        if (App::environment('local')) {
             return;
         }
-        \App\Jobs\SendMessage::dispatch($template, $userId, $params)->onQueue('message');
+        \App\Jobs\SendMessage::dispatch($template, $userId, $params, $warehouseId)->onQueue('message');
     }
 
-    public static function doSendMessage($template, $userId, $params)
+    public static function doSendMessage($template, $userId, $params, $warehouseId = 0)
     {
         $messageServer = app('message_server');
 
@@ -347,13 +367,14 @@ class MessageHelper
             'targets' => $userId,
             'sender_id' => 'system',
             'namespace' => !empty(config('message_template.' . $template . '.group')) ? config('message_template.' . $template . '.group') : 'main',
+            'warehouse_id' => $warehouseId,
         ]);
     }
 
     public static function adminIds()
     {
         $role = AdminRole::query()->where('name', '超级管理')->first();
-        $userIds = AdminUser::query()->where('role_id', $role->id)->get()->map(function ($user) {
+        $userIds = AdminUser::query()->where('role_id', $role->id)->groupBy('id')->select('id')->get()->map(function ($user) {
             return $user->messageIdentification();
         })->values()->toArray();
 

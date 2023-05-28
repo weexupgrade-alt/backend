@@ -3,7 +3,6 @@
 namespace App\Traits;
 
 use App\Helper;
-use Qiniu\Storage\UploadManager;
 
 trait WordToPdf
 {
@@ -35,7 +34,7 @@ trait WordToPdf
 
         $temp = \PhpOffice\PhpWord\IOFactory::load($storage . '.docx');
         $pdfWriter = \PhpOffice\PhpWord\IOFactory::createWriter($temp, 'PDF');
-        $pdfWriter->save($storage . '.pdf', true);
+        $pdfWriter->save($storage . '.pdf');
         @unlink($storage . '.docx');
 
         $res = Helper::uploadOss($storage . '.pdf', $filename . '.pdf', 'application/pdf');

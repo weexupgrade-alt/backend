@@ -64,6 +64,20 @@ return [
             'retry_after' => 90,
         ],
 
+        // 增加kafka作为connection
+        'kafka' => [
+            'driver' => 'kafka',
+            //'queue' => env('KAFKA_QUEUE', 'test'),
+            //'queue' => ['topic1','topic2'],
+            //'queue' => 'topic1',
+            'bootstrap_servers' => env('KAFKA_BOOTSTRAP_SERVERS'),
+            //'security_protocol' => env('SECURITY_PROTOCOL'),
+            //'sasl_mechanisms' => env('SASL_MECHANISMS'),
+            //'sasl_username' => env('SASL_USERNAME'),
+            //'sasl_password' => env('SASL_PASSWORD'),
+            'group_id' => env('KAFKA_GROUP_ID'),
+        ]
+
     ],
 
     /*

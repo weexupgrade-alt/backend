@@ -3,49 +3,52 @@
 namespace App\Services\UserPanel;
 
 use DB;
-use Helper;
+use App\Helper;
 use Carbon\Carbon;
 use App\BulkCommodity;
-use App\ChargeDetail;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Warehouse;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Exception\ServerException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 
 class UserPanelService
 {
     protected $client;
 
-    const CHARGE_MODE_ONCE = 'once';
-    const CHARGE_MODE_CYCLE = 'cycle';
-    const CHARGE_MODE_MUTI = 'muti';
+    public const CHARGE_MODE_ONCE = 'once';
+    public const CHARGE_MODE_CYCLE = 'cycle';
+    public const CHARGE_MODE_MUTI = 'muti';
 
-    const NAME_SHIPPING = "shipping";
-    const NAME_HANDLE = "handle";
-    const NAME_PACKING = "packing";
-    const NAME_STORAGE = "storage";
-    const NAME_TRANSPORT_STORAGE = "transport_storage";
-    const NAME_STORAGE_BUSY_SEASON_ADDTION = "storage_busy_season_addtion";
-    const NAME_CHANGE_BARCODE = "change_barcode";
-    const NAME_PICKUP_SELF = "pickup_self";
+    public const NAME_SHIPPING = "shipping";
+    public const NAME_HANDLE = "handle";
+    public const NAME_PACKING = "packing";
+    public const NAME_STORAGE = "storage";
+    public const NAME_TRANSPORT_STORAGE = "transport_storage";
+    public const NAME_STORAGE_BUSY_SEASON_ADDTION = "storage_busy_season_addtion";
+    public const NAME_CHANGE_BARCODE = "change_barcode";
+    public const NAME_PICKUP_SELF = "pickup_self";
+    public const NAME_LIVE_UNLOADING = "live_unloading";
 
-    const MODE_DEFAULT = "default";
-    const MODE_BY_MONTH = "by_month";
-    const MODE_BY_VENDOR = "by_vendor";
-    const MODE_BY_CARGO = "by_cargo";
+    public const MODE_DEFAULT = "default";
+    public const MODE_BY_MONTH = "by_month";
+    public const MODE_BY_VENDOR = "by_vendor";
+    public const MODE_BY_CARGO = "by_cargo";
 
-    const NAME_VENDOR_SYS_STORAGE = "SYS_STORAGE";
+    public const NAME_VENDOR_SYS_STORAGE = "SYS_STORAGE";
 
-    const TYPE_COMMODITY = "commodity";
-    const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
-    const TYPE_BULK_COMMODITY = "bulk_commodity";
+    public const TYPE_COMMODITY = "commodity";
+    public const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
+    public const TYPE_BULK_COMMODITY = "bulk_commodity";
 
-    const KEY_PRODUCT_ACTIVE_MAX = "active_max";
-    const KEY_PRODUCT_HAS_BATTERY = "has_battery";
-    const KEY_PRODUCT_TO_COMMODITY = "tranform_to_commodity";
-    const KEY_PRODUCT_TO_BULK_COMMODITY = "tranform_to_bulk_commodity";
+    public const KEY_PRODUCT_ACTIVE_MAX = "active_max";
+    public const KEY_PRODUCT_HAS_BATTERY = "has_battery";
+    public const KEY_PRODUCT_TO_COMMODITY = "tranform_to_commodity";
+    public const KEY_PRODUCT_TO_BULK_COMMODITY = "tranform_to_bulk_commodity";
 
     public function __construct()
     {
@@ -54,28 +57,141 @@ class UserPanelService
         ]);
     }
 
+    /**
+     * 整理返回用户面板中定义的product_type常量，暂时用途主要用于数据验证
+     * @return string[]
+     */
+    public static function getUserPanelProductTypeList(): array
+    {
+        return [
+            self::TYPE_COMMODITY,
+            self::TYPE_VIRTUAL_COMMODITY,
+            self::TYPE_BULK_COMMODITY,
+        ];
+    }
+
+    /**
+     * 整理返回用户面板中定义的mode常量，暂时用途主要用于数据验证
+     * @return string[]
+     */
+    public static function getUserPanelModeList(): array
+    {
+        return [
+            self::MODE_DEFAULT,
+            self::MODE_BY_MONTH,
+            self::MODE_BY_VENDOR,
+            self::MODE_BY_CARGO,
+        ];
+    }
+
+    /**
+     * 整理返回用户面板中定义的name常量，暂时用途主要用于数据验证
+     * @return string[]
+     */
+    public static function getUserPanelNameList(): array
+    {
+        return [
+            self::NAME_SHIPPING,
+            self::NAME_HANDLE,
+            self::NAME_PACKING,
+            self::NAME_STORAGE,
+            self::NAME_TRANSPORT_STORAGE,
+            self::NAME_STORAGE_BUSY_SEASON_ADDTION,
+            self::NAME_CHANGE_BARCODE,
+            self::NAME_PICKUP_SELF,
+            self::NAME_LIVE_UNLOADING,
+        ];
+    }
+
+    /**
+     * 前端某些请求是直接和用户面板通讯的，所以这里保持原本的用户面板接口的返回数据直接传递给前端。
+     * @param string $name
+     * @param string $method
+     * @param string $url
+     * @param mixed $data
+     * @param string $key
+     * @param mixed|null $default
+     * @return mixed
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function requestAuthentic(string $name, string $method, string $url, mixed $data, string $key = "data", mixed $default = null): mixed
+    {
+        try {
+            Helper::WriteLog("user-service-api", "Request Authentic-{$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
+            $response = $this->client->request($method, $url, $data);
+
+            $body = (string)$response->getBody();
+            // 不做数据解析直接返回, 如果是导出的话，直接返回body
+            if ($default === 'export') {
+                Helper::WriteLog("user-service-api", "Response Authentic-{$name}: file");
+                return $body;
+            }
+            Helper::WriteLog("user-service-api", "Response Authentic-{$name}: " . $body);
+            $responseBody = json_decode($body, true);
+            if (empty($responseBody['data'])) {
+                $responseBody['data'] = [];
+            }
+            return $responseBody;
+        } catch (ClientException $exception) {
+            $exceptionMessage = $exception->getResponse()->getBody()->getContents();
+            $requestBody = json_encode($exception->getRequest());
+            $responseBody = (string)$exception->getResponse()->getBody();
+            $responseBodyData = json_decode($responseBody, true);
+
+            $message = !empty($responseBodyData['message']) ? $responseBodyData['message'] : $exceptionMessage;
+            $code = !empty($responseBodyData['code']) ? $responseBodyData['code'] : '400';
+
+            Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            // 保持原汁原味的错误返回
+            if ($default === 'export') {
+                throw new LogicException($message, $code, $exception);
+            }
+            // 将默认值穿过李，保证response返回给前端必须有code，message，data
+            $responseBodyData['code'] = $code;
+            $responseBodyData['message'] = $message;
+            if (empty($responseBodyData['data'])) {
+                $responseBodyData['data'] = [];
+            }
+            return $responseBodyData;
+        } catch (ServerException $exception) {
+            // 主要处理用户面板异常报错，在这里进行捕获
+            $message = $exception->getResponse()->getBody()->getContents();
+            $requestBody = json_encode($exception->getRequest());
+            Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}");
+            // 返回错误
+            throw new LogicException($message, 500, $exception);
+        }
+    }
+
     public function request($name, $method, $url, $data, $key = "data", $default = null)
     {
         try {
             Helper::WriteLog("user-service-api", "Request {$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
             $response = $this->client->request($method, $url, $data);
             $body = (string)$response->getBody();
+
+            if ('file' == $key) {
+                Helper::WriteLog("user-service-api", "Response {$name}: " . "file");
+                return $body;
+            }
             Helper::WriteLog("user-service-api", "Response {$name}: " . $body);
 
             $res = json_decode($body, true);
 
             return Arr::get($res, $key, $default);
         } catch (ClientException $exception) {
-            $message = $exception->getMessage();
+            $message = $exception->getResponse()->getBody()->getContents();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = (string)$exception->getResponse()->getBody();
+            $res = json_decode($responseBody, true);
+            if (isset($res['message'])) {
+                $message = $res['message'];
+            }
+
             Helper::WriteLog("user-service-api", "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
 
             if ($default == "throw") {
-                $res = json_decode($responseBody, true);
-                if (isset($res['message'])) {
-                    $message = $res['message'];
-                }
                 throw new LogicException($message);
             }
 
@@ -87,7 +203,7 @@ class UserPanelService
     {
         if ($productType == Commodity::class) {
             $productType = 'commodity';
-        } else if ($productType == BulkCommodity::class) {
+        } elseif ($productType == BulkCommodity::class) {
             $productType = 'bulk_commodity';
         }
 
@@ -115,8 +231,12 @@ class UserPanelService
     {
         $json = [];
 
-        if ($userIds) $json["user_id"] = $userIds;
-        if ($status) $json["status"] = $status;
+        if ($userIds) {
+            $json["user_id"] = $userIds;
+        }
+        if ($status) {
+            $json["status"] = $status;
+        }
 
         return $this->request("Users", "POST", "/users/list", [
             "json" => $json,
@@ -145,6 +265,258 @@ class UserPanelService
         return $config;
     }
 
+    /**
+     *
+     * 去用户面板里面拿用户的折扣数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId 用户id
+     * @param array $queryData 查询数据数组
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getOneDiscountForTransfer(int $userId, array $queryData): mixed
+    {
+        return $this->requestAuthentic("Discounts", "GET", "/discounts/u/{$userId}", [
+            'query' => $queryData,
+        ]);
+    }
+
+    /**
+     * 去用户面板里面保存折扣数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId 用户id
+     * @param array $postData 保存折扣数据
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postDiscountSaveForTransfer(int $userId, array $postData): mixed
+    {
+        return $this->requestAuthentic("Discounts", "POST", "/discounts/u/{$userId}/save", [
+            'json' => $postData,
+        ]);
+    }
+
+    /**
+     * 去用户面板里面确认折扣数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData 确认折扣的数据
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postDiscountConfirmForTransfer(array $postData): mixed
+    {
+        return $this->requestAuthentic("Discounts", "POST", "/discounts/confirm", [
+            'json' => $postData,
+        ]);
+    }
+
+    /**
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function deleteRestDiscountForTransfer(array $postData): mixed
+    {
+        return $this->requestAuthentic("Discounts", "DELETE", "/discounts/reset", [
+            'json' => $postData,
+        ]);
+    }
+
+    /**
+     * 去用户面板里面拿取渠道配置数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getVendorsForTransfer(int $userId, array $queryData): mixed
+    {
+        return $this->requestAuthentic("Vendors", "GET", "/vendors/u/{$userId}", [
+            'query' => $queryData,
+        ]);
+    }
+
+    /**
+     * 去用户面板里保存渠道配置数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postVendorsSaveForTransfer(int $userId, array $postData): mixed
+    {
+        return $this->requestAuthentic("Vendors", "POST", "/vendors/u/{$userId}/save", [
+            'json' => $postData,
+        ]);
+    }
+
+    /**
+     * 去用户面板里获取产品配置数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getProductsForTransfer(int $userId, array $queryData): mixed
+    {
+        return $this->requestAuthentic("Products", "GET", "/products/u/{$userId}", [
+            'query' => $queryData,
+        ]);
+    }
+
+    /**
+     * 去用户面板里保存产品配置数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postProductsSaveForTransfer(int $userId, array $postData): mixed
+    {
+        return $this->requestAuthentic("Products", "POST", "/products/u/{$userId}/save", [
+            'json' => $postData,
+        ]);
+    }
+
+    /**
+     * 获取用户的考核参数，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getDiscountTestsForTransfer(int $userId, array $queryData): mixed
+    {
+        return $this->requestAuthentic("DiscountTests", "GET", "/discount_tests/u/{$userId}", [
+            'query' => $queryData,
+        ]);
+    }
+
+    /**
+     * 去用户面板里确认考核参数，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postConfirmDiscountTestsForTransfer(array $postData): mixed
+    {
+        return $this->requestAuthentic("DiscountTests", "POST", "/discount_tests/confirm", [
+            'json' => $postData,
+        ]);
+    }
+
+    /**
+     * 去用户面板里获取账期配置，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getUsersForTransfer(int $userId): mixed
+    {
+        return $this->requestAuthentic("Users", "GET", "/users/{$userId}", []);
+    }
+
+    /**
+     * 去用户面板里保存账期配置，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function saveUsersForTransfer(int $userId, array $postData): mixed
+    {
+        return $this->requestAuthentic("Users", "POST", "/users/{$userId}/save", [
+            'json' => $postData
+        ]);
+    }
+
+    /**
+     * 去用户面板里导出账单的数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param mixed $uuid
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postExportInvoicesForTransfer(mixed $uuid): mixed
+    {
+        return $this->requestAuthentic("Invoices", "POST", "/invoices/{$uuid}/export", []);
+    }
+
+    /**
+     * 去用户面板里获取账单列表，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getInvoicesToBillsForTransfer(array $queryData): mixed
+    {
+        return $this->requestAuthentic("Invoices", "GET", "/invoices/to_bills", [
+            'query' => $queryData
+        ]);
+    }
+
+    /**
+     * 去用户面板里获取用户流水，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getStatementsForTransfer(array $queryData): mixed
+    {
+        return $this->requestAuthentic("Statements", "GET", "/statements", [
+            'query' => $queryData
+        ]);
+    }
+
+    /**
+     * 去用户面板里获取导出用户流水数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postExportStatementsForTransfer(array $postData): mixed
+    {
+        return $this->requestAuthentic("Statements", "POST", "/statements/export", [
+            'json' => $postData
+        ], 'data', 'export');
+    }
+
+    /**
+     * 去用户面板里获取动态的模板，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param $vendorType
+     * @param $name
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getVendorsTemplateForTransfer($vendorType, $name): mixed
+    {
+        return $this->requestAuthentic("Vendors", "GET", "/vendors/{$vendorType}/{$name}", [], 'data', 'export');
+    }
+
+    /**
+     * 去用户面板获取卡车费用， 作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getTruckChargeForTransfer(int $userId, array $queryData): mixed
+    {
+        return $this->requestAuthentic("TruckCharge", "GET", "/truck_charges/u/{$userId}", [
+            'query' => $queryData
+        ]);
+    }
+
+    /**
+     * 去用户面板保存卡车费用， 作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postTruckChargeForTransfer(int $userId, array $postData): mixed
+    {
+        return $this->requestAuthentic("TruckCharge", "POST", "/truck_charges/u/{$userId}/save", [
+            'json' => $postData
+        ]);
+    }
+
     public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
     {
         $discount = $this->request("Discounts", "GET", "/discounts/u/{$userId}", [
@@ -169,7 +541,9 @@ class UserPanelService
             // vendor: {"ZIPTO_EXP": "0.8", "ZIPTO_EXP_PLUS": "0.8"}
             // cargo: {"T25": {"0_30": 0.8}}
             if ($mode == static::MODE_BY_VENDOR || $mode == static::MODE_BY_CARGO) {
-                if (!$path) return null;
+                if (!$path) {
+                    return null;
+                }
                 return Arr::get($discount, $path, null);
             }
         }
@@ -179,8 +553,8 @@ class UserPanelService
 
     public function pushCommodityHandleDiscounts08($userId)
     {
-        // 创建用户时触发，除CA1仓外，所有仓库直接保存小包处理费折扣0.8
-        $warehouseIds = Warehouse::where("code", "!=", "CA1")->pluck("id");
+        // 创建用户时触发，IL1仓库小包处理费折扣0.8
+        $warehouseIds = Warehouse::where("code", "IL1")->pluck("id");
 
         foreach ($warehouseIds as $warehouseId) {
             $discount = $this->request("Discount", "POST", "/discounts/u/{$userId}/save", [
@@ -333,7 +707,7 @@ class UserPanelService
 
             $invoices[] = [
                 "name" => $this->toName($detail->name),
-                "plan_amount" => $detail->plan_amount,
+                "plan_amount" => round($detail->plan_amount, 2),
                 "charged_at" => Carbon::now("UTC"),
                 "identifier_type" => $detail->chargeable_type,
                 "identifier" => (string)$detail->chargeable_id,
@@ -344,57 +718,45 @@ class UserPanelService
         return $invoices;
     }
 
-    private function toName($name)
+    public function getStatements($query)
     {
-        switch ($name) {
-            case "运费":
-                return "SHIPPING";
-            case "运费附加费":
-                return "SHIPPING_ADDITIONAL";
-            case "签收费":
-                return "SIGCON";
-            case "处理费":
-                return "HANDLE";
-            case "包材费":
-                return "PACKING";
-            case "服务费":
-                return "SERVICE";
-            case "燃油费":
-                return "FUEL";
-            case "换标费":
-                return "CHANGE_BARCODE";
-            case "滞纳金":
-                return "LATE_PAYMENT";
-            case "品类费":
-                return "CATEGORY";
-            case "仓储费":
-                return "STORAGE";
-            case "仓储旺季附加费":
-                return "STORAGE_BUSY_SEASON_ADDITIONAL";
-            case "弃置费":
-                return "DISCARD";
-            case "拍照费":
-                return "TAKE_PHOTO";
-            case "自提费":
-                return "PICKUP_SELF";
-            case "清点费":
-                return "CHECK";
-            case "优先入库费":
-                return "INBOUND_FIRST";
-            case "优先出库费":
-                return "OUTBOUND_FIRST";
-            case "延迟处理费":
-                return "HANDLE_TIMEOUT";
-            case "卸柜费":
-                return "UNLOADING";
-            case "当场卸柜费":
-                return "LIVE_UNLOADING";
-            case "卸柜箱数附加费":
-                return "UNLOADING_BOXES";
-            case "卸柜SKU附加费":
-                return "UNLOADING_SKUS";
-            default:
-                return null;
+        return $this->request('statements', 'GET', '/statements', ['query' => $query], 'file', 'throw');
+    }
+
+    public function statementsExport($query)
+    {
+        return $this->request('statements', 'POST', '/statements/export', ['query' => $query], 'file', 'throw');
+    }
+
+    public function getBills($query)
+    {
+        return $this->request('invoices-bills', 'GET', '/invoices/to_bills', ['query' => $query], 'file', 'throw');
+    }
+
+    public function invoicesExportByUuid($bill_uuid)
+    {
+        return $this->request('invoices-bills', 'POST', '/invoices/' . $bill_uuid . '/export', [], 'file', 'throw');
+    }
+
+    public function toName($name)
+    {
+        $chargeNames = self::getChargeNames();
+        $chargeName = Arr::first($chargeNames, function ($value) use ($name) {
+            return $name == ($value['chinese_name'] ?? null);
+        });
+
+        return $chargeName['name'] ?? null;
+    }
+
+    public function getChargeNames()
+    {
+        $chargeNames = Cache::get('charge_names');
+
+        if (!$chargeNames) {
+            $chargeNames = $this->request("charge_names", "get", "/charge_names", [], 'data', 'throw');
+            Cache::put('charge_names', $chargeNames);
         }
+
+        return $chargeNames;
     }
 }

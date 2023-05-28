@@ -14,14 +14,18 @@ use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
 use App\Services\ExcelReader\BulkOutboundOrderCustomerLabelReader;
+use App\Services\ExcelReader\BulkOutboundOrderTransferReader;
+use App\Services\ExcelReader\BulkOutboundOrderVcReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
 use Carbon\Carbon;
-use Excel;
 use Exception;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 class OutboundOrdersController extends BaseController
 {
@@ -29,7 +33,7 @@ class OutboundOrdersController extends BaseController
 
     protected function orderQuery()
     {
-        return BulkOutboundOrder::query()->where('user_id', \Auth::user()->id);
+        return BulkOutboundOrder::query()->where('user_id', \auth()->id());
     }
 
     protected function findOrder($id): BulkOutboundOrder
@@ -41,6 +45,7 @@ class OutboundOrdersController extends BaseController
     {
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
+        $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
 
         $searchOpLimits = [
             'multiEquals' => ['orderId'],
@@ -48,6 +53,14 @@ class OutboundOrdersController extends BaseController
         ];
         $query = $this->chainQueryFromSearch($this->orderQuery(), $search, $searchOpLimits)
             ->where('is_mws', false);
+
+        if ($state) {
+            if ($state == 'deleted') {
+                $query->onlyTrashed();
+            }
+        } else {
+            $query->withTrashed();
+        }
 
         if ($isQueryWarehouse) {
             $query->where('warehouse_id', $warehouseId);
@@ -83,7 +96,7 @@ class OutboundOrdersController extends BaseController
             $query->whereHas('deliveries', function ($q) use ($customChannel) {
                 $q->where('custom_channel', $customChannel);
             });
-            $query->where('type','!=', BulkOutboundOrder::TYPE_VC);
+            $query->where('type', '!=', BulkOutboundOrder::TYPE_VC);
         }
 
         if ($exportExcel) {
@@ -92,8 +105,7 @@ class OutboundOrdersController extends BaseController
             }
             $query->select(BulkOutboundOrderWriter::selectFields());
             $orders = $query->get();
-            return (new BulkOutboundOrderWriter($orders, \Auth::user()->id . '大宗订单列表.csv'))->download();
-
+            return (new BulkOutboundOrderWriter($orders, \auth()->id() . '大宗订单列表.csv'))->download();
         } else {
             $orders = $query->orderBy('created_at', 'desc')
                 ->paginate(request('perPage', 20));
@@ -106,7 +118,7 @@ class OutboundOrdersController extends BaseController
                 ];
                 $orders->makeHidden($hiddenAttribute);
             }
-            foreach($orders as $order) {
+            foreach ($orders as $order) {
                 $trackingsArr = $order->makeCachedTrackings(true);
                 // 转化为前端使用的格式
                 $order->trackings = $order->trackings(true, 2, $trackingsArr);
@@ -114,9 +126,9 @@ class OutboundOrdersController extends BaseController
 
                 $references = [];
                 $has_custom_channel = false;
-                foreach ($order->deliveries as $info){
+                foreach ($order->deliveries as $info) {
                     $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
-                    if($info->custom_channel == 1){
+                    if ($info->custom_channel == 1) {
                         $has_custom_channel = true;
                     }
                 }
@@ -136,19 +148,23 @@ class OutboundOrdersController extends BaseController
         $specificIds = $request->input('specificIds', null);
         if ($specificIds && strlen($specificIds) > 1) {
             $specificIds = explode(',', $specificIds);
-            if (count($specificIds) < 2) throw new LogicException('当前页有错误发生，请刷新重试。');
-            if (count($specificIds) > 50) throw new LogicException('您选择的标的数已超过单页操作上限。');
-            return $this->_spreadBatchCommonDeal($request, $serviceClass, $specificIds);
+            if (count($specificIds) < 2) {
+                throw new LogicException('当前页有错误发生，请刷新重试。');
+            }
+            if (count($specificIds) > 50) {
+                throw new LogicException('您选择的标的数已超过单页操作上限。');
+            }
+            return $this->spreadBatchCommonDeal($request, $serviceClass, $specificIds);
         }
 
         //只有草稿状态的订单可以确认。
         $currentState = $request->input('search-equals-state');
         if (!$currentState || BulkOutboundOrder::STATE_DRAFT !== $currentState) {
             throw new LogicException('请先选择合适的状态。');
-        }else {
+        } else {
             //只选择草稿状态的订单
             $request->merge(['search-equals-state' => BulkOutboundOrder::STATE_DRAFT]);
-            return $this->_spreadBatchCommonDeal($request, $serviceClass);
+            return $this->spreadBatchCommonDeal($request, $serviceClass);
         }
     }
 
@@ -159,8 +175,8 @@ class OutboundOrdersController extends BaseController
         $currentState = $request->input('search-equals-state');
         if (!$currentState || in_array($currentState, BulkOutboundOrder::canNotDeleteStates())) { //注意是canNot的状态
             throw new LogicException('请先选择合适的状态。');
-        }else {
-            return $this->_spreadBatchCommonDeal($request, BTaskBulkOutboundOrdersDelete::class);
+        } else {
+            return $this->spreadBatchCommonDeal($request, BTaskBulkOutboundOrdersDelete::class);
         }
     }
 
@@ -169,15 +185,15 @@ class OutboundOrdersController extends BaseController
      * @return \Illuminate\Http\JsonResponse
      * @throws Exception
      */
-    public function _spreadBatchCommonDeal(Request $request, $serviceClass, $specificIds = [])
+    public function spreadBatchCommonDeal(Request $request, $serviceClass, $specificIds = [])
     {
         $search = $request->all();
 
         if (count($specificIds) > 0) { //如果是指定了一批ID，那么就直接按它们来生成任务
-            $service = $serviceClass::makeNew($specificIds, \Auth::user(), ['search'=>$search]);
+            $service = $serviceClass::makeNew($specificIds, Auth::user(), ['search' => $search]);
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
-            return $this->response(['totalTargetNum'=>$totalTargetNum]);
+            return $this->response(['totalTargetNum' => $totalTargetNum]);
         }
 
         $preCheck = $request->input('preCheck', true);
@@ -189,16 +205,17 @@ class OutboundOrdersController extends BaseController
 
         if ($preCheck) { //只是获取可执行的单位的总数
             $totalTargetNum = $query->count();
-            if ($totalTargetNum > $serviceClass::$maxTargetsNum)
-                throw new LogicException('当前可执行的该类订单数目为'.$totalTargetNum.'，数目过大，请缩小筛选范围。');
-        }else {
+            if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
+                throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+            }
+        } else {
             $originTargets = $query->pluck('id')->all();
-            $service = $serviceClass::makeNew($originTargets, \Auth::user(), ['search'=>$search]);
+            $service = $serviceClass::makeNew($originTargets, Auth::user(), ['search' => $search]);
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
         }
 
-        return $this->response(['totalTargetNum'=>$totalTargetNum]);
+        return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
     public function remarkEdit($id)
@@ -220,7 +237,7 @@ class OutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = $this->orderQuery()->find($id);
+        $order = $this->orderQuery()->withTrashed()->find($id);
 
         $order->load([
                          'deliveries.items.storageItems.box.container',
@@ -236,6 +253,7 @@ class OutboundOrdersController extends BaseController
             $delivery->boxes->each(function ($box) use ($order, $delivery) {
                 $box->current_order = $order;
                 $box->current_delivery = $delivery;
+                $box->label_image_url = null;
             });
         });
 
@@ -269,8 +287,8 @@ class OutboundOrdersController extends BaseController
         if ($order) {
             if ($order->canDelete()) {
                 $order->delete();
-            }else {
-                throw new LogicException('该订单目前状态已无法删除。');
+            } else {
+                throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
             }
         }
 
@@ -279,22 +297,34 @@ class OutboundOrdersController extends BaseController
 
     public function update($id, Request $request)
     {
+        $this->validate($request, [
+            'warehouseId' => 'integer|max:999999999999999999',
+            'refNo'       => 'string|max:255',
+        ]);
+
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $isTransport = $request->input('isTransport', false);
         $billThirdParty = $request->json('billThirdParty', []);
+        $refNo = $request->input('refNo');
 
         $deliveries = $request->json('deliveries', []);
         $boxes = $request->json('boxes');
 
         $order = $this->orderQuery()->find($id);
+        if (count($deliveries) > $order->deliveries->count()) {
+            throw new LogicException("禁止新增发货单");
+        }
 
         if ($order->state != BulkOutboundOrder::STATE_DRAFT) {
             throw new LogicException("State draft required.");
         }
 
-        \DB::transaction(function () use ($order, $deliveries, $boxes, $billThirdParty, $isTransport) {
+        DB::transaction(function () use ($order, $warehouseId, $deliveries, $boxes, $billThirdParty, $isTransport, $refNo) {
             $order->setBillThirdPartyInOrder($billThirdParty);
 
             $order->is_transport = $isTransport;
+            $order->warehouse_id = $warehouseId;
+            $order->ref_no = $refNo;
             $order->transport_meta = $isTransport ? $deliveries : null;
 
             $order->save();
@@ -303,7 +333,7 @@ class OutboundOrdersController extends BaseController
 
             if ($order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
                 $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
-            } else if ($order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+            } elseif ($order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                 $order->createBillToThirdOrderFromData($deliveries);
             } else {
                 $order->createOrderFromData($deliveries, $order->is_transport);
@@ -326,19 +356,27 @@ class OutboundOrdersController extends BaseController
 
     public function store(Request $request)
     {
+        $this->validate($request, [
+            'warehouseId' => 'integer|max:999999999999999999',
+            'refNo'       => 'string|max:255',
+        ]);
+
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $type = $request->input('type');
         $isTransport = $request->input('isTransport', false);
         $billThirdParty = $request->json('billThirdParty', []);
-
+        $refNo = $request->input('refNo');
         $deliveries = $request->json('deliveries');
+        if (!empty($deliveries) && count($deliveries) > 1) {
+            throw new LogicException('禁止创建多个发货单');
+        }
         $boxes = $request->json('boxes');
 
         if (is_null($type) || !in_array($type, BulkOutboundOrder::supportOrderTypes())) {
             throw new LogicException("Unknown order type.");
         }
 
-        \DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $billThirdParty, $isTransport) {
+        DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $billThirdParty, $isTransport, $refNo) {
             $order = new BulkOutboundOrder();
 
             $order->setBillThirdPartyInOrder($billThirdParty);
@@ -350,13 +388,14 @@ class OutboundOrdersController extends BaseController
             }
 
             $order->warehouse_id = $warehouseId;
-            $order->user_id = \Auth::user()->id;
+            $order->user_id = \auth()->id();
             $order->type = $type;
+            $order->ref_no = $refNo;
             $order->save();
 
             if ($order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-                $order->createCustomerLabelOrderFromData($boxes, null, []);
-            } else if ($order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
+            } elseif ($order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                 $order->createBillToThirdOrderFromData($deliveries);
             } else {
                 $order->createOrderFromData($deliveries, $isTransport);
@@ -373,8 +412,12 @@ class OutboundOrdersController extends BaseController
         try {
             if ($type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
                 $orderReader = new BulkOutboundOrderCustomerLabelReader();
-            } else if ($type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+            } elseif ($type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                 $orderReader = new BulkOutboundOrderBillToThirdReader();
+            } elseif ($type == BulkOutboundOrder::TYPE_TRANSFER) {
+                $orderReader = new BulkOutboundOrderTransferReader();
+            } elseif ($type == BulkOutboundOrder::TYPE_VC) {
+                $orderReader = new BulkOutboundOrderVcReader();
             } else {
                 throw new LogicException("Unknown order type.");
             }
@@ -442,11 +485,10 @@ class OutboundOrdersController extends BaseController
                 if (count($order->deliveries) == $count) {
                     $order->runEvent('confirm_tracking');
                     $message = '已确认tracking';
-                }else{
+                } else {
                     throw new LogicException('请确认所有箱子tracking已上传');
                 }
             }
-
         } catch (UserStatementException | LogicException | Exception $e) {
             return $this->response([], $e->getMessage(), 400);
         }
@@ -466,7 +508,7 @@ class OutboundOrdersController extends BaseController
         $delivery = BulkOutboundOrderDelivery::find($id);
         $res_filepath = storage_path('/labels/');
 
-        $res_filepath = $res_filepath . \Auth::user()->id . "_" . $delivery->third_part_order_id . ".zip";
+        $res_filepath = $res_filepath . \auth()->id() . "_" . $delivery->third_part_order_id . ".zip";
 
         $file_basename = basename($res_filepath);
 
@@ -511,10 +553,11 @@ class OutboundOrdersController extends BaseController
         return (new BulkOutboundOrderBoxWriter($data, $order->orderId . '分箱结果.csv'))->download();
     }
 
-    public function lackLabelOrders(Request $request) {
+    public function lackLabelOrders(Request $request)
+    {
         $onlyCount = 1 == $request->input('onlyCount') ? true : false;
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
-        $user = \Auth::user();
+        $user = Auth::user();
         $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
 
         $query = BulkOutboundOrder::query()
@@ -526,9 +569,10 @@ class OutboundOrdersController extends BaseController
             });
         $query->setEagerLoads([]);
         if ($onlyCount) {
-            return $this->response(['total'=>$query->count()]);
+            return $this->response(['total' => $query->count()]);
         }
 
+        /** @var Collection $orders */
         $orders = $query->orderBy('created_at', 'desc')
             ->paginate(request('perPage', 50));
         if ($orders->isNotEmpty()) {
@@ -541,7 +585,7 @@ class OutboundOrdersController extends BaseController
             ];
             $orders->makeHidden($hiddenAttribute);
         }
-        foreach($orders as $order) {
+        foreach ($orders as $order) {
             $order->makeCachedTrackings();
             $order->trackings = rtrim($order->cached_trackings, '; ');
         }

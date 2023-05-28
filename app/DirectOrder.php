@@ -92,12 +92,12 @@ class DirectOrder extends OutboundOrder implements Auditable
 
     public static function normalChannelKeys()
     {
-        return ['ZIPTO_LTWT', 'ZIPTO_EXP', 'FedEx'];
+        return ['ZIPTO_LTWT', 'ZIPTO_EXP', 'FedEx_GRD'];
     }
 
     public static function plusChannelKeys()
     {
-        return ['DHL_EC_Expedited_Max', 'ZIPTO_EXP_PLUS', 'ZIPTO_PS'];
+        return ['DHL_EC_MAX', 'ZIPTO_EXP_PLUS', 'ZIPTO_PS'];
     }
 
     public static function mixChannelKeys()
@@ -121,6 +121,10 @@ class DirectOrder extends OutboundOrder implements Auditable
         parent::boot();
 
         self::creating(function ($model) {
+            $model->order_type = 'direct_order';
+        });
+
+        self::saving(function ($model) {
             $model->order_type = 'direct_order';
         });
 

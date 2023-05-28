@@ -5,15 +5,41 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * Class BulkOutboundOrderDeliveryBox
+ * @package App
+ * @property int $id
+ * @property int $delivery_id
+ * @property string $state
+ * @property array $meta
+ * @property int $packing_material_id
+ * @property float $weight
+ * @property string $weight_unit
+ * @property string $type
+ * @property float|null $base_shipping_charge
+ * @property string|null $tracking_no
+ * @property string $label_image_url
+ * @property \Carbon\Carbon $created_at
+ * @property \Carbon\Carbon $updated_at
+ * @property \App\BulkOutboundOrderDelivery $delivery
+ * @method   \App\BulkOutboundOrderDelivery delivery()
+ * @method   \App\BulkOutboundOrderDeliveryBoxItem items()
+ *
+ */
 class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-    const BULK_LABEL_PRINTED = 'BulkOutboundLabelPrinted|';
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
+    public const BULK_LABEL_PRINTED = 'BulkOutboundLabelPrinted|';
 
     public $current_order;
 
@@ -51,12 +77,12 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                         ->whereHas('delivery.order')
                         ->get();
                     if ($trackingExBoxes->count() > 0) {
-                        $errMsg = 'Tracking '.$model->tracking_no.' 已存在于以下订单: ';
+                        $errMsg = 'Tracking ' . $model->tracking_no . ' 已存在于以下订单: ';
                         $errCount = 0;
                         foreach ($trackingExBoxes as $_box) {
-                            if ($order = $_box->delivery->order) {
+                            if ($order = $_box->delivery->order) { /** @phpstan-ignore-line */
                                 $errCount++;
-                                $errMsg .= $order->orderId.', ';
+                                $errMsg .= $order->orderId . ', ';
                             }
                         }
                         if ($errCount > 0) {
@@ -69,7 +95,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         });
 
         self::created(function (BulkOutboundOrderDeliveryBox $model) {
-            if(strlen($model->tracking_no)>0) { //通知order重新生成冗余信息
+            if (strlen($model->tracking_no) > 0) { //通知order重新生成冗余信息
                 BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
             }
         });
@@ -82,19 +108,21 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
                         ->whereHas('delivery.order')
                         ->count();
-                    if ($trackingExCount > 0) throw new LogicException('Tracking：'.$model->tracking_no.' 已存在。');
+                    if ($trackingExCount > 0) {
+                        throw new LogicException('Tracking：' . $model->tracking_no . ' 已存在。');
+                    }
                 }
             }
         });
         self::updated(function (BulkOutboundOrderDeliveryBox $model) {
-            if($model->wasChanged('tracking_no') || $model->isDirty('tracking_no')) {
+            if ($model->wasChanged('tracking_no') || $model->isDirty('tracking_no')) {
                 //通知order重新生成冗余信息
                 BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
             }
-            if($model->wasChanged('label_image_url')) {
+            if ($model->wasChanged('label_image_url')) {
                 $printedMarkTitle = static::BULK_LABEL_PRINTED;
-                Cache::forget($printedMarkTitle.$model->id);
-                Helper::writeLog('debug', 'PRINT_LABELS_FORGOT_BY_BOX|'.$model->id);
+                Cache::forget($printedMarkTitle . $model->id);
+                Helper::writeLog('debug', 'PRINT_LABELS_FORGOT_BY_BOX|' . $model->id);
             }
         });
         self::deleting(function (BulkOutboundOrderDeliveryBox $model) {
@@ -103,12 +131,20 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         });
     }
 
-    public function items()
+    /**
+     * 获取拥有的发货单装箱明细
+     * HasMany<BulkOutboundOrderDeliveryBoxItem>
+     */
+    public function items(): HasMany
     {
         return $this->hasMany(BulkOutboundOrderDeliveryBoxItem::class, 'box_id');
     }
 
-    public function delivery()
+    /**
+     * 获取所属的发货单
+     * BelongsTo<BulkOutboundOrderDelivery>
+     */
+    public function delivery(): BelongsTo
     {
         return $this->belongsTo(BulkOutboundOrderDelivery::class, 'delivery_id');
     }
@@ -149,7 +185,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         $delivery = $this->current_delivery ?? $this->delivery;
 
         if (!$order) {
-            $order = BulkOutboundOrder::find($this->delivery->order_id);
+            $order = BulkOutboundOrder::withTrashed()->find($this->delivery->order_id);
         }
 
         // 需要打水印的订单；且label url不包含label-image-of；不一定已经打了水印，但一定是个pdf
@@ -183,7 +219,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         }
         $text = trim(implode("\n", $text), "\n");
 
-        $image = imagecreate(200, 30 * count($this->items));
+        $image = imagecreate(250, 30 * count($this->items));
         imagecolorallocate($image, 255, 255, 255);
         $text_color = imagecolorallocate($image, 0, 0, 0);
 
@@ -234,7 +270,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         $weight = 0;
 
         foreach ($this->items as $item) {
-            if (!$item->commodity) {
+            if (!$item->commodity) { /** @phpstan-ignore-line */
                 throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
             }
             $weight += $item->commodity->weight * $item->count;
@@ -248,7 +284,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         $volume = 0;
 
         foreach ($this->items as $item) {
-            if (!$item->commodity) {
+            if (!$item->commodity) { /** @phpstan-ignore-line */
                 throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
             }
             $volume += $item->commodity->width * $item->commodity->height * $item->commodity->length * $item->count;
@@ -260,5 +296,28 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
     public function setLabelImageUrlAttribute($value)
     {
         $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
+    }
+
+    /**
+     * @param array $table1
+     * @param array $table2
+     * @return bool
+     */
+    public static function equalPriceTable(array $table1, array $table2)
+    {
+        if (count($table1) != count($table2)) {
+            return false;
+        }
+        for ($i = 0; $i < count($table1); $i++) {
+            $item1 = $table1[$i];
+            $item2 = $table2[$i];
+            if ($item1['name'] != $item2['name']) {
+                return false;
+            }
+            if ($item1['price'] != $item2['price']) {
+                return false;
+            }
+        }
+        return true;
     }
 }

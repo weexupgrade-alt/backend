@@ -82,8 +82,8 @@ class WarehouseEntriesController extends BaseController
         $currentState = $request->input('state');
         if (!$currentState || !in_array($currentState, WarehouseEntry::adminCanDeleteStates())) {
             throw new LogicException('请先选择合适的状态。');
-        }else {
-            return $this->_spreadBatchCommonDeal($request, $currentState, BTaskAdminWarehouseEntriesDelete::class);
+        } else {
+            return $this->spreadBatchCommonDeal($request, $currentState, BTaskAdminWarehouseEntriesDelete::class);
         }
     }
 

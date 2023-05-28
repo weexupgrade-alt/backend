@@ -17,13 +17,13 @@ class BulkStorageBoxItem extends Model implements Auditable
 
     use HasSnowflakePrimary;
 
+    use \OwenIt\Auditing\Auditable;
+    use SoftDeletes;
+
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
     private $chargeManager = null;
-
-    use \OwenIt\Auditing\Auditable;
-    use SoftDeletes;
 
     protected $fillable = [
         'commodity_id',
@@ -114,7 +114,7 @@ class BulkStorageBoxItem extends Model implements Auditable
             UserPanelService::TYPE_BULK_COMMODITY,
             'price_table'
         ) ?: [];
-        
+
         // 价格表配置文件
         $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
@@ -200,7 +200,9 @@ class BulkStorageBoxItem extends Model implements Auditable
                 return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
             });
 
-        if ($select) $query->select($select);
+        if ($select) {
+            $query->select($select);
+        }
         $query->setEagerLoads([]);
         return $query;
     }

@@ -142,7 +142,7 @@ class WarehousesStorage extends Model implements Auditable
 
         // 通知dispatch-service释放储位
         $service = app('dispatch_service');
-        $service->commodityStorageTouch($this->id,$this->warehouse_id,$this->container_id);
+        $service->commodityStorageTouch($this->id, $this->warehouse_id, $this->container_id);
     }
 
     public function createWarehouseStorageCommodity($count, $changeMethod, $putOnAt = null)
@@ -158,7 +158,6 @@ class WarehousesStorage extends Model implements Auditable
             'warehouse_id' => $this->warehouse_id,
             'source' => $changeMethod,
             'count' => $count,
-            'mounted_count' => $count,
             'commodity_id' => $this->commodity_id,
             'user_id' => $this->commodity->user_id
         ]);

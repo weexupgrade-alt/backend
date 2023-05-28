@@ -16,14 +16,15 @@ Route::post('sms/send-sms', 'SmsController@sendSms');
 
 Auth::routes();
 //用手机重置密码
-Route::post('/password/reset-by-mobile', 'Auth\ResetPasswordController@resetByMobile')->name('password.reset-by-mobile');
+Route::middleware('source')->group(function () {
+    Route::post('/password/reset-by-mobile', 'Auth\ResetPasswordController@resetByMobile')->name('password.reset-by-mobile');
+    Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
+    Route::get('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
+});
 
-Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
-Route::get('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
 
 // TODO 2020-03-30 关闭客户账号权限与子账号功能
-// Route::get('ram/{account_id}/login', 'Home\EmployeeLoginController@loginForm')->name('ram-login');
-// Route::post('ram/{account_id}/login', 'Home\EmployeeLoginController@login')->name('ram-login');
+Route::post('ram/{account_id}/login', 'Home\EmployeeLoginController@login')->name('ram-login');
 
 Route::get('/home/online-charge/paypal', 'Home\OnlineChargeController@paypalCallback')->name('home.online-charge.paypal-callback');
 Route::get('/home/online-charge/join-pay', 'Home\OnlineChargeController@joinpayCallback')->name('home.online-charge.joinpay-callback');
@@ -85,8 +86,11 @@ Route::namespace('WeChat')->group(function () {
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
-Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
+Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home','source']], function () {
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
+    Route::get('ram/me', 'Home\EmployeeLoginController@me')->name('home.ram.me');
+    Route::delete('ram/logout', 'Home\EmployeeLoginController@logout')->name('home.ram.logout');
+    Route::post('ram/refresh', 'Home\EmployeeLoginController@refresh')->name('home.ram.refresh');
     Route::get('bar', 'HomeController@bar')->name('home.bar');
 
     Route::get('personal-tokens', 'HomeController@personalTokens')->name('home.account.personal-tokens');
@@ -96,7 +100,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
     Route::namespace('Home')->group(function () {
         Route::get('/shipping-charge-calculator', 'ShippingChargeCalculateController@index')->name('user.shipping-charge-calculator.index');
-        Route::post('/shipping-charge-calculator', 'ShippingChargeCalculateController@store')->name('user.shipping-charge-calculator.index');
+        Route::post('/shipping-charge-calculator', 'ShippingChargeCalculateController@store')->name('user.shipping-charge-calculator.store');
 
         Route::get('/online-charge', 'OnlineChargeController@index')->name('home.online-charge.index');
         Route::get('/online-charge/search', 'OnlineChargeController@search')->name('home.online-charge.search');
@@ -151,7 +155,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 认证信息
         Route::get('certificate', 'CertificateController@index')->name('home.certificate.index');
-        Route::patch('certificate', 'CertificateController@update');
+        Route::patch('certificate', 'CertificateController@update')->name('home.certificate.update');
 
         // 渠道列表
         Route::get('shipping-channels', 'ShippingChannelsController@all')->name('home.shipping-channels.all');
@@ -159,7 +163,10 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 流水
         Route::resource('user-statements', 'UserStatementsController', ['as' => 'home']);
+
+        // 已出账单
         Route::get('user-statements/bills/list', 'UserStatementsController@bill')->name('home.user-statements.bill');
+        Route::post('invoices/{bill_uuid}/export', 'UserStatementsController@invoicesExportByUuid')->name('home.user-statements.bill.export');
 
         // 修改密码
         Route::patch('change-password', 'AccountController@changePassword')->name('home.account.change-password');
@@ -213,10 +220,14 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
 Route::post('admin/login', 'Admin\Auth\LoginController@login')->name('admin.login');
 
-Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['auth.guard:admin', 'auth', 'admin']], function () {
+Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['auth.guard:admin', 'auth', 'admin','source']], function () {
     Route::resource('import-tasks', 'ImportTasksController', ['only' => ['store', 'show']]);
     Route::post('/import-osm-tracking', 'HomeController@importOsmTracking')->name('admin.import-osm-tracking');
     Route::post('/submit-dhl-manifest', 'HomeController@submitDhlManifest')->name('admin.submit-dhl-manifest');
+
+    // 82793 出库入库数据处理
+    Route::post('/import-bulk-warehouse-entries-for-82793', 'Special\U82793\ImportController@importBulkWarehouseEntries')->name('admin.import-82793-bulk-warehouse-entries');
+    Route::post('/import-bulk-outbound-orders-for-82793', 'Special\U82793\ImportController@importBulkOutboundOrders')->name('admin.import-82793-bulk-outbound-orders');
 
     Route::delete('logout', 'Auth\LoginController@logout')->name('admin.logout');
     Route::get('users/{id}/login', 'Auth\LoginController@loginAsUser')->name('admin.users.login');
@@ -245,6 +256,51 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('users/{id}/review-discounts', 'UsersController@reviewDiscounts')->name('admin.users.reviewDiscounts');
     Route::patch('users/{id}/review-discounts', 'UsersController@submitReviewDiscounts')->name('admin.users.reviewDiscounts');
     Route::patch('users/{id}/discounts', 'UsersController@saveDiscounts')->name('admin.users.saveDiscounts');
+
+    /**
+     * 转发前端请求调用用户面板数据
+     * --Start
+     */
+    // 用户面板-获取or处理用户的折扣数据
+    Route::get('user-panel/discounts/u/{id}', 'UserPanelController@takeDiscountsTransfer')->name('admin.user-panel.take-discounts-transfer');
+    Route::post('user-panel/discounts/u/{id}/save', 'UserPanelController@saveDiscountsTransfer')->name('admin.user-panel.save-discounts-transfer');
+    Route::post('user-panel/discounts/confirm', 'UserPanelController@confirmDiscountsTransfer')->name('admin.user-panel.confirm-discounts-transfer');
+    Route::delete('user-panel/discounts/reset', 'UserPanelController@resetDiscountsTransfer')->name('admin.user-panel.reset-discounts-transfer');
+
+    // 用户面板-获取渠道配置相关
+    Route::get('user-panel/vendors/u/{id}', 'UserPanelController@takeVendorsTransfer')->name('admin.user-panel.take-vendors-transfer');
+    Route::post('user-panel/vendors/u/{id}/save', 'UserPanelController@saveVendorsTransfer')->name('admin.user-panel.save-vendors-transfer');
+
+    // 用户面板-产品配置相关
+    Route::get('user-panel/products/u/{id}', 'UserPanelController@takeProductsTransfer')->name('admin.user-panel.take-products-transfer');
+    Route::post('user-panel/products/u/{id}/save', 'UserPanelController@saveProductsTransfer')->name('admin.user-panel.save-products-transfer');
+
+    // 用户面板-考核参数相关
+    Route::get('user-panel/discount_tests/u/{id}', 'UserPanelController@takeDiscountTestsTransfer')->name('admin.user-panel.take-discount-tests-transfer');
+    Route::post('user-panel/discount_tests/confirm', 'UserPanelController@confirmDiscountTestsTransfer')->name('admin.user-panel.confirm-discount-tests-transfer');
+
+    // 用户面板-账期相关
+    Route::get('user-panel/users/{id}', 'UserPanelController@getUsersTransfer')->name('admin.user-panel.get-users-transfer');
+    Route::post('user-panel/users/{id}/save', 'UserPanelController@saveUsersTransfer')->name('admin.user-panel.save-users-transfer');
+
+    // 用户面板-账单相关
+    Route::post('user-panel/invoices/{bill_uuid}/export', 'UserPanelController@exportInvoicesTransfer')->name('admin.user-panel.export-invoices-transfer');
+    Route::get('user-panel/invoices/to_bills', 'UserPanelController@takeInvoicesToBillsTransfer')->name('admin.user-panel.take-invoices-to-bills-transfer');
+
+    // 用户面板-流水相关
+    Route::get('user-panel/statements', 'UserPanelController@takeStatementsTransfer')->name('admin.user-panel.take-statements-transfer');
+    Route::post('user-panel/statements/export', 'UserPanelController@exportStatementsTransfer')->name('admin.user-panel.export-statements-transfer');
+
+    // 用户面板-动态显示模板
+    Route::get('user-panel/vendors/{vendorType}/{name}', 'UserPanelController@takeVendorsTemplateTransfer')->name('admin.user-panel.take-vendors-template-transfer');
+
+    // 用户面板-卡车收费项相关
+    Route::get('user-panel/truck_charges/u/{id}', 'UserPanelController@takeTruckChargesTransfer')->name('admin.user-panel.take-truck-charges-transfer');
+    Route::post('user-panel/truck_charges/u/{id}/save', 'UserPanelController@saveTruckChargesTransfer')->name('admin.user-panel.save-truck-charges-transfer');
+    /**
+     * 转发前端请求调用用户面板数据
+     * --End
+     */
 
     Route::resource('users', 'UsersController', ['as' => 'admin']);
 
@@ -291,6 +347,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('batch-outbound-orders/bulk-print-labels', 'BatchOutboundOrdersController@bulkPrintLabels')->name('admin.batch-outbound-orders.bulk-print-labels');
     Route::patch('batch-outbound-orders/{id}/finish', 'BatchOutboundOrdersController@finish')->name('admin.batch-outbound-orders.finish');
     Route::patch('batch-outbound-orders/{id}/cancel', 'BatchOutboundOrdersController@cancel')->name('admin.batch-outbound-orders.cancel');
+    Route::get('batch-outbound-orders/{id}/print-pick-list', 'BatchOutboundOrdersController@printPickList')->name('admin.batch-outbound-orders.print-pick-list');
     Route::resource('batch-outbound-orders', 'BatchOutboundOrdersController', ['as' => 'admin']);
 
     // 上架
@@ -376,7 +433,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 大宗订单 扫描出库
     Route::get('bulk-scan-order/search', 'BulkScanOrderController@search')->name('admin.bulk-scan-order.search');
+    Route::patch('bulk-scan-order/batch-charge', 'BulkScanOrderController@batchCharge')->name('admin.bulk-scan-order.batch-charge');
+    Route::patch('bulk-scan-order/{id}', 'BulkScanOrderController@update')->name('admin.bulk-scan-order.update');
     Route::patch('bulk-scan-order/{id}/charge', 'BulkScanOrderController@charge')->name('admin.bulk-scan-order.charge');
+    Route::patch('bulk-scan-order/{id}/revert', 'BulkScanOrderController@revert')->name('admin.bulk-scan-order.revert');
 
     // 大宗订单 特殊费用
     Route::get('bulk-outbound-orders/{id}/create-addtion-price', 'BulkOutboundOrdersController@createAddtionPrice')->name('admin.bulk-outbound-orders.create-addtion-price');
@@ -425,6 +485,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('bulk-commodities', 'BulkCommoditiesController', ['as' => 'admin']);
     Route::get('bulk-commodities/storage/records', 'BulkCommoditiesController@storageRecords')->name('admin.bulk-commodities.storage-records');
     Route::get('bulk-commodities/discard/records', 'BulkCommoditiesController@discardRecords')->name('admin.bulk-commodities.discard-records');
+
+    Route::get('bulk-commodity-discard', 'BulkCommodityDiscardController@index')->name('admin.bulk-commodity-discard.index');
+    Route::put('bulk-commodity-discard/finish/{id}', 'BulkCommodityDiscardController@finish')->name('admin.bulk-commodity-discard.finish');
+    Route::delete('bulk-commodity-discard/{id}', 'BulkCommodityDiscardController@cancel')->name('admin.bulk-commodity-discard.cancel');
 
     Route::get('return-plan-entries/box/{id}', 'ReturnPlanEntriesController@showBox')->name('admin.return-plan-entries.show-box');
     Route::get('return-plan-entries/search', 'ReturnPlanEntriesController@search')->name('admin.return-plan-entries.search');

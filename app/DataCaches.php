@@ -19,12 +19,12 @@ class DataCaches extends Model
     ];
 
     protected static $tableFields = [
-        'field1' => ['type'=>'text'],
-        'field2' => ['type'=>'text'],
-        'field3' => ['type'=>'jsonb'],
-        'field4' => ['type'=>'jsonb'],
-        'field5' => ['type'=>'jsonb'],
-        'field6' => ['type'=>'text'],
+        'field1' => ['type' => 'text'],
+        'field2' => ['type' => 'text'],
+        'field3' => ['type' => 'jsonb'],
+        'field4' => ['type' => 'jsonb'],
+        'field5' => ['type' => 'jsonb'],
+        'field6' => ['type' => 'text'],
     ];
 
     protected static $types = [];
@@ -35,7 +35,7 @@ class DataCaches extends Model
 
     protected static function types()
     {
-        if(empty(static::$types)) {
+        if (empty(static::$types)) {
             static::$types = config('data_caches.types');
         }
         return static::$types;
@@ -48,12 +48,14 @@ class DataCaches extends Model
 
     protected static function singleton($type, $typeId)
     {
-        if(!array_key_exists($type, static::types())) throw new \Exception('No such type defined in DataCaches: '.$type);
+        if (!array_key_exists($type, static::types())) {
+            throw new \Exception('No such type defined in DataCaches: ' . $type);
+        }
         $id = static::generateId($type, $typeId);
         $sPool = PoolDataCaches::i();
-        if(!$sPool->exists($id)) {
+        if (!$sPool->exists($id)) {
             $instance = DataCaches::findOrNew($id);
-            if(!$instance->exists) {
+            if (!$instance->exists) {
                 $instance->id = $id;
                 $instance->version = [];
                 $instance->type_name = static::types()[$type]['name'];
@@ -77,17 +79,19 @@ class DataCaches extends Model
         $markValue = true; //暂时只支持布尔值，有需要再改
         $d = static::singleton($type, $typeId);
         //同样的标记在一个进程内会写入两次：第一次更新通知（后续相同通知都不写入）、以及进程尾会自动再写入一次
-        if(!isset($d->version[$field]) || $markValue !== $d->version[$field]) {
+        if (!isset($d->version[$field]) || $markValue !== $d->version[$field]) {
             $versions = $d->version;
             $versions[$field] = $markValue;
             $d->version = $versions;
             $d->save();
 
-            if(true === $markValue) {
-                if(!isset(static::$doubleMarkList[$d->id])) static::$doubleMarkList[$d->id] = [];
+            if (true === $markValue) {
+                if (!isset(static::$doubleMarkList[$d->id])) {
+                    static::$doubleMarkList[$d->id] = [];
+                }
                 static::$doubleMarkList[$d->id][$field] = $markValue;
             }
-            Helper::writeLog('cache_debug', 'DataCaches markForUpdate:'.$d->id .'|'.$field);
+            Helper::writeLog('cache_debug', 'DataCaches markForUpdate:' . $d->id . '|' . $field);
         }
     }
 
@@ -97,17 +101,19 @@ class DataCaches extends Model
      */
     public static function doubleMarkAndClear()
     {
-        if(!empty(static::$doubleMarkList)) {
-            foreach(static::$doubleMarkList as $_id=>$_v) {
+        if (!empty(static::$doubleMarkList)) {
+            foreach (static::$doubleMarkList as $_id => $_v) {
                 $model = DataCaches::find($_id); //绝不从单例读取，1是为了不覆盖中途其它进程的写入，2是此时单例池可能已经清空了！
-                if(!$model) continue;
+                if (!$model) {
+                    continue;
+                }
                 $versions = $model->version;
-                foreach($_v as $_field=>$_markValue) {
+                foreach ($_v as $_field => $_markValue) {
                     $versions[$_field] = $_markValue;
                 }
                 $model->version = $versions;
                 $model->save();
-                Helper::writeLog('cache_debug', 'DataCaches doubleMark:'.$model->id .'|'.json_encode($_v));
+                Helper::writeLog('cache_debug', 'DataCaches doubleMark:' . $model->id . '|' . json_encode($_v));
             }
         }
 
@@ -118,7 +124,9 @@ class DataCaches extends Model
     public static function clear()
     {
         static::$doubleMarkList = [];
-        if(isset(static::$pool)) static::$pool = [];
+        if (isset(static::$pool)) {
+            static::$pool = [];
+        }
     }
 
     /**
@@ -131,7 +139,7 @@ class DataCaches extends Model
     public static function getRefreshFlag($type, $typeId, $field)
     {
         list($dataCache, $mark) = static::getMark($type, $typeId, $field);
-        if(false === $mark) {
+        if (false === $mark) {
             return [$dataCache, false];
         }
         return [$dataCache, true];
@@ -148,7 +156,7 @@ class DataCaches extends Model
     {
         $dataVersion = static::singleton($type, $typeId);
         $mark = null;
-        if(isset($dataVersion->version[$field])) {
+        if (isset($dataVersion->version[$field])) {
             $mark = $dataVersion->version[$field];
         }
         return [$dataVersion, $mark];
@@ -167,10 +175,10 @@ class DataCaches extends Model
 
     protected function tableField($field)
     {
-        return 'field'.static::types()[$this->type]['fields'][$field]['mapFieldNum'];
+        return 'field' . static::types()[$this->type]['fields'][$field]['mapFieldNum'];
     }
 
-    public function updateCache($field, $cacheValue, $markValue=false)
+    public function updateCache($field, $cacheValue, $markValue = false)
     {
         $tableField = $this->tableField($field);
         $this->{$tableField} = $cacheValue;
@@ -178,15 +186,15 @@ class DataCaches extends Model
         $versions[$field] = $markValue;
         $this->version = $versions;
         $this->save();
-        Helper::writeLog('cache_debug', 'DataCaches updated cache:'.$this->id .'|'.$field.'|'.json_encode($cacheValue));
+        Helper::writeLog('cache_debug', 'DataCaches updated cache:' . $this->id . '|' . $field . '|' . json_encode($cacheValue));
     }
 
     public function getCache($field)
     {
         $tableField = $this->tableField($field);
-        if(static::$tableFields[$tableField]['type'] == 'jsonb') {
+        if (static::$tableFields[$tableField]['type'] == 'jsonb') {
             //[现在应该是没有这个逻辑了，都cast了] 强制使用到的字段才转换成数组
-            if(!is_array($this->{$tableField})) {
+            if (!is_array($this->{$tableField})) {
                 $this->{$tableField} = json_decode($this->{$tableField}, true);
             }
         }

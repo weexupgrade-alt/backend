@@ -30,8 +30,7 @@ class BulkScanOrderController extends BaseController
 
         $deliveryBoxes = BulkOutboundOrderDeliveryBox::query()
             ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
-            ->where(function ($query) use ($query1, $query2)
-            {
+            ->where(function ($query) use ($query1, $query2) {
                 $query->orWhere('tracking_no', $query1)
                     ->orWhere('tracking_no', $query2);
             })
@@ -79,7 +78,7 @@ class BulkScanOrderController extends BaseController
         $newItems = [];
         $boxes = $order->boxes;
         if ($order->scanTypeButIgnore($boxes)) { //历史订单：如果一个订单有多个box，其中有tracking不相同的box。
-            return $this->response([], '订单：' . $order->orderId .' 里的箱子包含有两种以上的tracking，请到大宗订单列表中操作发货。', 422);
+            return $this->response([], '订单：' . $order->orderId . ' 里的箱子包含有两种以上的tracking，请到大宗订单列表中操作发货。', 422);
         }
         foreach ($boxes as $_box) {
             foreach ($_box->items as $item) {
@@ -112,15 +111,87 @@ class BulkScanOrderController extends BaseController
      */
     public function charge($id)
     {
+        $this->doCharge($id);
+
+        return $this->response([], '添加待扣费队列成功');
+    }
+
+    public function batchCharge(Request $request)
+    {
+        $ids = $request->json('ids');
+
+        if (!$ids or !is_array($ids)) {
+            throw new LogicException('ids 参数格式不正确');
+        }
+
+        $res = [
+            'success' => 0,
+            'fail' => 0
+        ];
+
+        foreach ($ids as $id) {
+            $order = BulkOutboundOrder::find($id);
+            if (empty($order)) { //扫描页面可能提交两个数据源的订单，如果找不到，跳过
+                $res['fail'] += 1;
+                continue;
+            }
+            try {
+                $this->doCharge($id);
+                $res['success'] += 1;
+            } catch (ChargeException | UserStatementException | LogicException  | InventoryException $e) {
+                $res['fail'] += 1;
+            }
+        }
+
+        return $this->response($res);
+    }
+
+    public function update($id, Request $request)
+    {
+        $order = BulkOutboundOrder::findOrFail($id);
+
+        if (!$order) {
+            throw new LogicException("Order not found.");
+        }
+
+        if (!in_array($order->type, BulkOutboundOrder::typesForScan())) {
+            throw new LogicException('该订单类型不能通过扫描来发货。');
+        }
+
+        Helper::WriteLog('debug', "Bulk: finish order after scan:" . $order->id);
+
+        \DB::transaction(function () use (&$order) {
+            $order->scan_order_at  = \Carbon\Carbon::now();
+            $order->save();
+
+            if ($order->canRunEvent('check_finish')) {
+                $order->runEvent('check_finish');
+            }
+        });
+
+        return $this->response($order);
+    }
+
+    public function revert($id, Request $request)
+    {
+        $order = BulkOutboundOrder::find($id);
+        if (!$order->canRunEvent('check_revert')) {
+            throw new LogicException('订单不是未扣费状态');
+        }
+
+        $order->runEvent('check_revert');
+
+        return $this->response();
+    }
+
+    public function doCharge($id)
+    {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
 
         $order = BulkOutboundOrder::findOrFail($id);
         if (!in_array($order->type, BulkOutboundOrder::typesForScan())) {
             throw new LogicException('该订单类型不能通过扫描来发货。');
         }
-        Helper::WriteLog('debug', "Bulk: go charge after scan:" . $order->id);
-        $order->scan_order_at  = \Carbon\Carbon::now();
-        $order->save();
 
         try {
             $order->charge();
@@ -134,8 +205,6 @@ class BulkScanOrderController extends BaseController
 
             throw new UserStatementException($e->getMessage());
         }
-
-        $message = '添加待扣费队列成功';
 
         try {
             $wxUser = WxUser::where('user_id', $order->user_id)->first();
@@ -172,7 +241,5 @@ class BulkScanOrderController extends BaseController
         } catch (\Exception $exception) {
             Helper::WriteLog('send_error', "Bulk:" . $exception->getMessage());
         }
-
-        return $this->response([], $message);
     }
 }

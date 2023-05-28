@@ -6,10 +6,11 @@ use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\MessageHelper;
+use App\Services\Inventory\Logger\Logger;
+use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
+use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\Lock\SimpleRoughLock;
 use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
-use LogicException;
 
 class WarehouseManager
 {
@@ -26,7 +27,13 @@ class WarehouseManager
 
             $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $putOnAt);
 
-            $log = new InventoryLog([
+            $log = WarehousePutAwayLogBuilder::getInstance();
+            $log->setWarehousesStorageCommodity($storageCommodity);
+            $log->setChangeMethod($changeMethod);
+            $log->setBeforeQuantity($beforeQuantity);
+            $log->setAddQuantity($count);
+            $log->setRemark($remark);
+            $log->setOldLogData([
                 'storage_area' => $storageCommodity->id,
                 'changeMethod' => $changeMethod,
                 'beforeQuantity' => $beforeQuantity,
@@ -40,8 +47,7 @@ class WarehouseManager
                 'remark' => $remark,
                 'total_quantity' => $afterQuantity
             ]);
-
-            $log->save();
+            $log->saveLog();
 
             $storageCommodity->remark = $remark;
             $storageCommodity->source_id = $sourceId;
@@ -93,12 +99,12 @@ class WarehouseManager
         $remainAvailableCount = $availableCount - $needCount;
         // 库存不足
         if ($remainAvailableCount < 0 || $remainCount < 0) {
-            MessageHelper::createInsufficientStorageMessage($commodity->user_id, $commodity->SKU);
+            MessageHelper::createInsufficientStorageMessage($commodity->user_id, $commodity->SKU, $warehouseId);
             throw new InventoryException('剩余可用库存不足');
         }
         // 库存低于产品最低库存数
         if ($remainAvailableCount < $commodity->lower_than || $remainCount < $commodity->lower_than) {
-            MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than);
+            MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than, $warehouseId);
         }
 
         $remainNeedCount = $needCount;
@@ -118,8 +124,13 @@ class WarehouseManager
                 $beforeQuantity = $mountedTotalCount;
                 // 储位当前总库存减去出库数量
                 $afterQuantity = $beforeQuantity - $currentDeduceCount;
-
-                $log = new InventoryLog([
+                $log = WarehouseOutboundLogBuilder::getInstance();
+                $log->setWarehousesStorageCommodity($storageCommodity);
+                $log->setChangeMethod($changeMethod);
+                $log->setBeforeQuantity($beforeQuantity);
+                $log->setDeduceQuantity($currentDeduceCount);
+                $log->setRemark($remark);
+                $log->setOldLogData([
                     'storage_area' => $storageCommodity->id,
                     'changeMethod' => $changeMethod,
                     'beforeQuantity' => $beforeQuantity,
@@ -133,7 +144,7 @@ class WarehouseManager
                     'remark' => $remark,
                     'total_quantity' => $afterQuantity
                 ]);
-                $log->save();
+                $log->saveLog();
 
                 $storageCommodity->mounted_count = $storageCommodityCount - $currentDeduceCount;
                 $storageCommodity->save();

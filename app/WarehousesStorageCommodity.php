@@ -35,7 +35,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'user_id'
     ];
 
-    const FREE_DAYS = 31;
+    public const FREE_DAYS = 31;
     private $chargeManager = null;
 
     public function container()

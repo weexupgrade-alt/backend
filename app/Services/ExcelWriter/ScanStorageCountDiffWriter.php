@@ -48,7 +48,7 @@ class ScanStorageCountDiffWriter extends DefaultWriter
         foreach ($this->data as $v) {
             if (is_array($v)) {
                 $item = $v;
-            }else {
+            } else {
                 $item = json_decode($v, true);
             }
             $item['userId'] = BulkCommodity::query()->where('id', $item['commodityId'])->value('user_id');
@@ -61,8 +61,10 @@ class ScanStorageCountDiffWriter extends DefaultWriter
             ];
 
             foreach ($warehouses as $w) {
-                if ($item['warehouses'][$w->code]['mounted_count'] == 0
-                    && $item['warehouses'][$w->code]['storage_count'] == 0) {
+                if (
+                    $item['warehouses'][$w->code]['mounted_count'] == 0
+                    && $item['warehouses'][$w->code]['storage_count'] == 0
+                ) {
                     $item['warehouses'][$w->code]['mounted_count'] = '-';
                     $item['warehouses'][$w->code]['storage_count'] = '-';
                 }

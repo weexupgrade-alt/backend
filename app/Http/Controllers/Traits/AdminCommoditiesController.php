@@ -16,7 +16,8 @@ use Illuminate\Validation\Rule;
 
 trait AdminCommoditiesController
 {
-    use ControllerHelpers, ResponseJSON;
+    use ControllerHelpers;
+    use ResponseJSON;
 
     public function __construct()
     {
@@ -76,7 +77,7 @@ trait AdminCommoditiesController
 
         if ($isEnabled == 'true') {
             $commoditiesQuery = $commoditiesQuery->where('state', 'enabled');
-        } else if ($isEnabled == 'false') {
+        } elseif ($isEnabled == 'false') {
             $commoditiesQuery = $commoditiesQuery->where('state', 'disabled');
         }
 
@@ -93,7 +94,10 @@ trait AdminCommoditiesController
         }
 
         if ($name) {
-            $commoditiesQuery = $commoditiesQuery->where('declareChineseName', 'like', '%' . $name . '%')->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+            $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
+                $query->where('declareChineseName', 'like', '%' . $name . '%')
+                      ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+            });
         }
 
         if ($exportExcel) {
@@ -148,13 +152,14 @@ trait AdminCommoditiesController
 
         $image = $request->input('image');
         if ($image) {
-            if(starts_with($image, 'bulk-commodities/') ||
+            if (
+                starts_with($image, 'bulk-commodities/') ||
                 starts_with($image, 'images/') ||
                 starts_with($image, 'commodities/')
             ) {
                 //pass
             } else {
-                if($this->getResourceModelName() == BulkCommodity::class) {
+                if ($this->getResourceModelName() == BulkCommodity::class) {
                     return $this->response([], 'Image url must starts with bulk-commodities/', 422);
                 }
                 return $this->response([], 'Image url must starts with commodities/', 422);

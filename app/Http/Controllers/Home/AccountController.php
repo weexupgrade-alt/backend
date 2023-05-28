@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\Console\Commands\User\SendVerifyEmail;
 use App\EmailCode;
 use App\Helper;
 use App\SmsCode;

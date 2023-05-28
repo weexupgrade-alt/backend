@@ -15,11 +15,11 @@ class BulkStorageBox extends Model implements Auditable
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
-    public $cacheFor = 3600 * 6;
-    protected static $flushCacheOnUpdate = true;
-
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
+
+    public $cacheFor = 3600 * 6;
+    protected static $flushCacheOnUpdate = true;
 
     protected $fillable = [
         'container_id',
@@ -99,7 +99,7 @@ class BulkStorageBox extends Model implements Auditable
             $entry = $_entryBox->entry;
             if ($entry->is_transport && $entry->is_truck) {
                 $_entryBox->disable();
-            } else if ($entry->is_transport) {
+            } elseif ($entry->is_transport) {
                 $_entryBox->disable();
             }
         }

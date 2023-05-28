@@ -34,7 +34,7 @@ final class SingletonPoolService
      */
     public function getPool($poolClassName)
     {
-        if(!isset($this->poolInstance[$poolClassName]) || !is_object($this->poolInstance[$poolClassName])) {
+        if (!isset($this->poolInstance[$poolClassName]) || !is_object($this->poolInstance[$poolClassName])) {
             $this->poolInstance[$poolClassName] = new $poolClassName($this);
             //Helper::writeLog('singleton_debug', 'SERVICE add pool : '.$poolClassName.' |'.$this->sid);
         }
@@ -44,7 +44,7 @@ final class SingletonPoolService
     public function clear()
     {
         //Helper::writeLog('singleton_debug', 'SERVICE clear.'.$this->sid);
-        foreach($this->poolInstance as $key=>&$_v) {
+        foreach ($this->poolInstance as $key => &$_v) {
             $_v->clear();
             $_v = null;
             unset($this->poolInstance[$key]);

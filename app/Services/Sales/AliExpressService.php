@@ -12,34 +12,34 @@ use Illuminate\Support\Facades\Http;
 
 class AliExpressService
 {
-    const ALI_LOGISTICS_STATUS_SHIPPING = "SHIPPING"; // 已揽件
-    const ALI_LOGISTICS_STATUS_RECEIVECODE = "RECEIVECODE"; // 接收取件码
-    const ALI_LOGISTICS_STATUS_SENTOUT = "SENTOUT"; // 已出库
-    const ALI_LOGISTICS_STATUS_ONTHEWAY = "ONTHEWAY";   // 运输中
-    const ALI_LOGISTICS_STATUS_DISPATCHING = "DISPATCHING"; // 派件中
-    const ALI_LOGISTICS_STATUS_SIGNED = "SIGNED";   // 已签收
+    public const ALI_LOGISTICS_STATUS_SHIPPING = "SHIPPING"; // 已揽件
+    public const ALI_LOGISTICS_STATUS_RECEIVECODE = "RECEIVECODE"; // 接收取件码
+    public const ALI_LOGISTICS_STATUS_SENTOUT = "SENTOUT"; // 已出库
+    public const ALI_LOGISTICS_STATUS_ONTHEWAY = "ONTHEWAY";   // 运输中
+    public const ALI_LOGISTICS_STATUS_DISPATCHING = "DISPATCHING"; // 派件中
+    public const ALI_LOGISTICS_STATUS_SIGNED = "SIGNED";   // 已签收
 
     protected static $cacheAccessTokenKey = 'aliexpress_access_token';
 
     // TEST
-    const URL = 'https://140.143.140.201:8065/inforomNew/';
-    const APP_KEY = '6f697a2f-b896-4851-a96a-6982c0b91344';
+    public const URL = 'https://140.143.140.201:8065/inforomNew/';
+    public const APP_KEY = '6f697a2f-b896-4851-a96a-6982c0b91344';
 
     // PRODUCTION
-    const PRODUCTION_URL = 'https://140.143.178.21:8065/inforomNew/';
-    const PRODUCTION_APP_KEY = '2f2695a2-3480-4032-a9a0-3324825caab5';
+    public const PRODUCTION_URL = 'https://140.143.178.21:8065/inforomNew/';
+    public const PRODUCTION_APP_KEY = '2f2695a2-3480-4032-a9a0-3324825caab5';
 
-    const STORE_CODE = '';
-    const LOCATION_ID = '';
+    public const STORE_CODE = '';
+    public const LOCATION_ID = '';
 
-    const BUSINESS_CODE = '01006';
-    const USERNAME = 'aliexpress2020';
-    const PASSWORD = 'Ali2@2@123';
+    public const BUSINESS_CODE = '01006';
+    public const USERNAME = 'aliexpress2020';
+    public const PASSWORD = 'Ali2@2@123';
 
-    const PRODUCTION_USERNAME = 'smt_us_lt1';
-    const PRODUCTION_PASSWORD = 'Smt@lt1$';
+    public const PRODUCTION_USERNAME = 'smt_us_lt1';
+    public const PRODUCTION_PASSWORD = 'Smt@lt1$';
 
-    const ACTIONS = [
+    public const ACTIONS = [
         'login'                  => 'v1/rest/authLogin.vc', // 1.1
         //        'get-orders'             => 'v1/rest/returnOrders.vc', // 2.2
         'get-orders'             => 'v1/smt/returnOrders.vc', // 2.11

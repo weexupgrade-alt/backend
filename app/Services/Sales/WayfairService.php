@@ -3,7 +3,6 @@
 namespace App\Services\Sales;
 
 use App\Helper;
-use Qiniu\Storage\UploadManager;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Facades\Cache;
@@ -13,7 +12,7 @@ class WayfairService
 {
     protected static $accessTokenKey = 'wayfair_access_token';
 
-    const AUTH_URL = 'https://sso.auth.wayfair.com/oauth/token';
+    public const AUTH_URL = 'https://sso.auth.wayfair.com/oauth/token';
 
     protected $client;
     protected $clientId;

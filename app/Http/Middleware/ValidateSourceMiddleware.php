@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Helper;
+use App\Http\Controllers\Traits\ResponseJSON;
+use App\User;
+use Carbon\Carbon;
+use Closure;
+use Illuminate\Http\Request;
+use Auth;
+
+// 验证请求来源
+class ValidateSourceMiddleware
+{
+    use ResponseJSON;
+
+    // AES加密秘钥
+    public const ENCRYPT_KEY = '99e150aabc154d1d9a8b0115d310cdf1';
+    // AES加密方法
+    public const ENCRYPT_METHOD = 'aes-256-cbc';
+    // 请求有效时限(s)
+    public const REQUEST_TIME_LIMIT = 60;
+    protected $except = [
+        'user.dashboard',
+        'home.account.confirmed-clause',
+        'home.me',
+        'home.bar',
+        'home.backend-task.active-num',
+        'home.account.send-email-code',
+        'home.account.change-email',
+        'home.account.check-email-verify',
+        'home.account.send-email-verify'
+    ];
+    // 白名单，不受限制
+    private $whiteList = [];
+
+    public function handle(Request $request, Closure $next)
+    {
+        /** @var User|null $user */
+        $user = Auth::guard('web')->user();
+        if (!$user) {
+            return $next($request);
+        }
+        /**
+         * @psalm-suppress NoInterfaceProperties
+         */
+        $userId = $user->id;
+        if (in_array($userId, $this->whiteList)) {
+            return $next($request);
+        }
+        if (in_array($request->route()->getName(), $this->except)) {
+            return $next($request);
+        }
+        $signature = $request->header('signature') ? $request->header('signature') : $request->input('signature');
+        if ($signature) {
+            $timestamp = self::decryptString($signature);
+            if ($timestamp === false) {
+                return $this->response([], 'Forbidden ', 403);
+            }
+            if (Carbon::now()->timestamp - $timestamp > self::REQUEST_TIME_LIMIT) {
+                return $this->response([], 'Forbidden ', 403);
+            }
+        } else {
+            // return $this->response([], 'Forbidden ', 403);
+            // TODO::暂时先去除，等待前端对接测试 记录未传签名的路径
+            Helper::writeLog('validate_source', $request->path());
+            return $next($request);
+        }
+        return $next($request);
+    }
+
+    public function encryptString($value)
+    {
+        // 生成IV, iv长度固定16
+        $ivLength = openssl_cipher_iv_length(self::ENCRYPT_METHOD);
+        $iv = openssl_random_pseudo_bytes($ivLength, $isStrong);
+        if (false === $iv && false === $isStrong) {
+            die('IV generate failed');
+        }
+        $encrypted = bin2hex(openssl_encrypt($value, self::ENCRYPT_METHOD, self::ENCRYPT_KEY, 1, $iv));
+        $iv = bin2hex($iv);
+        return json_encode(compact('iv', 'encrypted'), JSON_UNESCAPED_SLASHES);
+    }
+
+    public function decryptString($value)
+    {
+        $payload = json_decode($value, true);
+        $iv = hex2bin($payload['iv']);
+        return openssl_decrypt(hex2bin($payload['encrypted']), self::ENCRYPT_METHOD, self::ENCRYPT_KEY, 1, $iv);
+    }
+}

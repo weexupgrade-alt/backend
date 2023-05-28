@@ -13,17 +13,17 @@ class BatchOutboundOrder extends Model implements Auditable
     use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
-    public $cacheFor = 3600 * 6;
-    protected static $flushCacheOnUpdate = true;
-
     use \OwenIt\Auditing\Auditable;
     use StateMachine;
     use SoftDeletes;
 
-    const STATE_SORTING = 'sorting';
-    const STATE_SORTED = 'sorted';
+    public $cacheFor = 3600 * 6;
+    protected static $flushCacheOnUpdate = true;
 
-    const CACHE_FIELD_ORDER_ITEMS_COUNT = 'cached_order_items_count';
+    public const STATE_SORTING = 'sorting';
+    public const STATE_SORTED = 'sorted';
+
+    public const CACHE_FIELD_ORDER_ITEMS_COUNT = 'cached_order_items_count';
 
     public function __construct(array $attributes = [])
     {
@@ -65,7 +65,7 @@ class BatchOutboundOrder extends Model implements Auditable
     }*/
 
     //从缓存中读取批次的三个数据：订单数、sku数、商品数；如果检查到缓存需要更新，则更新后再读取
-    public function makeCachedOrderItemsCount($appendFields=false, $forceRefresh = false)
+    public function makeCachedOrderItemsCount($appendFields = false, $forceRefresh = false)
     {
         $field = static::CACHE_FIELD_ORDER_ITEMS_COUNT;
         //获取关联的dataCache实例用来存取缓存，以及缓存是否需要更新的flag。如果flag不为false，则需要更新缓存。
@@ -78,7 +78,7 @@ class BatchOutboundOrder extends Model implements Auditable
         $this->{$field} = $dataCache->getCache($field);
 
         //根据业务需要的其它逻辑
-        if($appendFields) {
+        if ($appendFields) {
             $this->order_count = $this->{$field}['order_count'];
             $this->sku_count = $this->{$field}['sku_count'];
             $this->commodity_count = $this->{$field}['commodity_count'];
@@ -101,21 +101,21 @@ class BatchOutboundOrder extends Model implements Auditable
             ->setEagerLoads([])
             ->where('batch_id', $this->id)
             ->get();
-        foreach($orders as $order) {
+        foreach ($orders as $order) {
             $order->setAppends([]);
-            foreach($order->items as $item) {
-                if(!isset($commodityList[$item->commodity_id])) {
+            foreach ($order->items as $item) {
+                if (!isset($commodityList[$item->commodity_id])) {
                     $commodityList[$item->commodity_id] = true;
                 }
                 $commodityCount += $item->count;
             }
-            $orderCount ++;
+            $orderCount++;
         }
         $skuCount = count($commodityList);
         return [
-            'order_count'=>$orderCount,
-            'sku_count'=>$skuCount,
-            'commodity_count'=>$commodityCount
+            'order_count' => $orderCount,
+            'sku_count' => $skuCount,
+            'commodity_count' => $commodityCount
         ];
     }
 }

@@ -7,49 +7,67 @@ $watermarkParams = [
 ];
 
 return [
-    'FedEx' => [
-        'name' => 'FedEx',
-        'chinese_name' => 'FedEx',
-        'english_name' => 'FedEx',
+    'FedEx_GRD' => [
+        'name' => 'FedEx GROUND',
+        'chinese_name' => 'FedEx 地面服务',
+        'english_name' => 'FedEx GROUND',
         'api' => 'fedex', // 默认使用官方接口
         'api_params' => [
             'Service' => [
                 'Code' => 'ULC',
             ],
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
-                $priceList = [0];
+                $OVER_LONG_PRICE = 16.5; // 超长附加费
+                $OVER_WEIGHT_PRICE = 20; // 超重附加费
+                $OVER_LARGE_PRICE = 100; // 超大件附加费
+
+                // 几个附加费，初始化为0
+                $priceList = [
+                    'over_long_price' => 0,
+                    'over_weight_price' => 0,
+                    'over_large_price' => 0,
+                ];
 
                 $lengthArr = [$length, $width, $height];
                 rsort($lengthArr);
 
                 $calcLength = $length + ($width + $height) * 2;
 
-                $overlength = $calcLength > 330 && $calcLength <= 419;
-                $overlength2 = $calcLength > 267 && $calcLength <= 330;
+                $overlength = $calcLength > 330 && $calcLength < 419;
+                $overlength2 = $calcLength >= 266 && $calcLength <= 330;
+                // 90lb = 40500g
                 $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
 
                 $calcWeight = max($weight, $overlengthWeight);
+                // 50lb = 22500g
                 $overWeight = $calcWeight > 50;
 
-                // 超长超重附加费；虽然和重量没关系，但就叫这个名字；
-                if ($overlength || $lengthArr[0] > 243) {
-                    $priceList[] = 160;
-                }
 
                 // 超长附加费
-                if ($lengthArr[0] > 121 || $lengthArr[1] > 76 || $overlength2) {
-                    $priceList[] = 17.5;
+                if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
+                    $priceList['over_long_price'] = $OVER_LONG_PRICE;
                 }
 
                 // 超重附加费
                 if ($overWeight) {
-                    $priceList[] = 22.5;
+                    $priceList['over_weight_price'] = $OVER_WEIGHT_PRICE;
                 }
 
+                // 超大件附加费；
+                if ($overlength || $lengthArr[0] > 243) {
+                    $priceList['over_large_price'] = $OVER_LARGE_PRICE;
+                }
+
+                // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
                 $price = max($priceList);
+                foreach ($priceList as $key => $value) {
+                    if ($value != $price) {
+                        $priceList[$key] = 0;
+                    }
+                }
 
                 if ($withOverResults) {
-                    return [
+                    return array_merge([
                         "extra_price" => $price,
                         "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
                         "over_long_weight" => $overlengthWeight,
@@ -62,13 +80,12 @@ return [
                             'height' => $height,
                             'calc_length' => $calcLength,
                         ],
-                    ];
+                    ],$priceList);
                 }
-
                 return $price;
             },
             // 自有FedEx渠道，支持签名费
-            'sigconPrice' => 5.5,
+            'sigconPrice' => 6,
             'requiredMeta' => ['service'],
             'switch' => [
                 [
@@ -88,22 +105,23 @@ return [
                 ],
             ],
         ],
-        'weight_limit' => '0-150',
-        'weight_limit_unit' => 'lb',
+        'weight_limit' => '0-67500)',
+        'weight_limit_unit' => 'g',
         'length_limit' => '<274',
         'width_limit' => '<274',
         'height_limit' => '<274',
         'dimension_equation' => 'L+2(W+H)',
         'dimension_limit' => '<419',
-        'dimension_limit_unit' => 'in',
+        'dimension_limit_unit' => 'cm',
         'vol_weight_parameter' => 7000,
         'zone_table' => 'fedex_zone',
         'use_warehouse_zone' => 'true',
         'use_remote_zone' => 'true',
         'remote_extra_table' => 'fedex_zone',
         'remote_extra_price' => [
-            'zonea' => 4.5,
-            'zoneb' => 5.5,
+            'zonea' => 6.5,
+            'zoneb' => 8.5,
+            'mountainous' => 16,
         ],
         'price_table' => 'fedex_ground',
         'price_table_weight_unit' => 'g',

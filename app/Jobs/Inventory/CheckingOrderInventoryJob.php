@@ -18,7 +18,10 @@ use Illuminate\Support\Facades\Cache;
 
 class CheckingOrderInventoryJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
 
     protected $order;
 

@@ -2,7 +2,6 @@
 
 namespace App\Services\BusinessEvents;
 
-
 use App\Helper;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\OutboundOrder;
@@ -15,12 +14,12 @@ class BusinessEventsInventory extends BusinessEventsAbstract
         $i = (int)substr($userId, -1);
         if ($i == 0 || ($i % 2) === 0) {
             $queue .= '2';
-        }else {
+        } else {
             $queue .= '1';
         }
         Helper::writeLog('inventory', 'fireInventoryIncreaseEvent, queue='.$queue.' | warehouse='.$warehouseId.'|commodity='.$commodityId . '|type=' . $type);
         AvaiInventoryIncreaseJob::dispatch($warehouseId, $commodityId, $type)
             ->onQueue($queue)
-            ->afterCommit();
+            ->delay(\now()->addSecond(60));
     }
 }

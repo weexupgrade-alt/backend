@@ -25,10 +25,9 @@ use PayPal\Exception\PayPalConnectionException;
 
 class OnlineChargeController extends Controller
 {
-
-    const JOINPAY_UNION = "joinpay-union"; // 网银支付
-    const JOINPAY_WECHAT = "joinpay-wechat";
-    const PAYPAL = "paypal";
+    public const JOINPAY_UNION = "joinpay-union"; // 网银支付
+    public const JOINPAY_WECHAT = "joinpay-wechat";
+    public const PAYPAL = "paypal";
 
     public function index()
     {
@@ -47,7 +46,7 @@ class OnlineChargeController extends Controller
         $amount = $request->input('amount');
         $payment = $request->input('payment');
         $bank = $request->input('bank');
-        if ($payment == self::JOINPAY_UNION && empty($bank)){
+        if ($payment == self::JOINPAY_UNION && empty($bank)) {
             throw new LogicException('请选择银行', 400);
         }
 
@@ -55,9 +54,9 @@ class OnlineChargeController extends Controller
 
         if ($payment == self::PAYPAL) {
             return $this->requestPaypalPayment($amount);
-        }else if ($payment == self::JOINPAY_WECHAT){
+        } elseif ($payment == self::JOINPAY_WECHAT) {
             return $this->requestJoinpayWechat($amount);
-        }else{
+        } else {
             return $this->requestJoinpayBank($amount, $bank);
         }
     }
@@ -144,7 +143,8 @@ class OnlineChargeController extends Controller
     /**
      * 网银支付回调
      */
-    public function joinpayCallbackBank(Request $request){
+    public function joinpayCallbackBank(Request $request)
+    {
         $params = $request->all();
         Helper::writeLog('payment', 'joinpay-callback-bank: ' . json_encode($params));
         return JoinPayBankService::joinpayCallback($request);
@@ -152,6 +152,7 @@ class OnlineChargeController extends Controller
 
     public function paypalCallback(Request $request)
     {
+
         $url = Helper::frontendUrl();
 
         $paymentId = $request->input('paymentId');
@@ -160,7 +161,7 @@ class OnlineChargeController extends Controller
 
         $apiContext = app('paypal_api');
 
-        $payment = Payment::get($paymentId, $apiContext);
+        $payment = app('PaypalPaymentFromPaymentId', [$paymentId,$apiContext]);
 
         $execution = new PaymentExecution();
         $execution->setPayerId($payerId);
@@ -190,8 +191,8 @@ class OnlineChargeController extends Controller
         } catch (PayPalConnectionException $exception) {
             $message = $exception->getMessage();
             $data = $exception->getData();
-            \Log::error('paypal exception: ' . $data . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
-            NotifyServer::sendError('paypalCallback exception: ' . $data . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
+            Helper::writeLog('paypal', 'paypal exception: data: ' . $data . 'message:' . $message . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
+            NotifyServer::sendError('paypalCallback exception: ' . $data . 'message:' . $message . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
 
             return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
         }
@@ -219,9 +220,9 @@ class OnlineChargeController extends Controller
             $sign = JoinPayUniService::sign($params);
 
             if (strtolower($sign) != strtolower($hmac)) { // hmac 可能为大写，而 sign 为小写， 所以都转为小写比较
-                 NotifyServer::sendError('requestJoinpayPayment sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
-                 Helper::writeLog('payment', 'joinpay-wechat-response-sign-err, sign:' . $sign . ', hmac: ' . $hmac);
-                 return response()->json(['message' => '签名验证失败，请重新提交'], 400);
+                NotifyServer::sendError('requestJoinpayPayment sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
+                Helper::writeLog('payment', 'joinpay-wechat-response-sign-err, sign:' . $sign . ', hmac: ' . $hmac);
+                return response()->json(['message' => '签名验证失败，请重新提交'], 400);
             }
 
             return response()->json([
@@ -241,7 +242,7 @@ class OnlineChargeController extends Controller
     {
         $html = JoinPayBankService::requestJoinPay($amount, \Auth::user()->id, $bank);
         // 如果是 json，则是参数有问题，记录日志，并且返回错误信息
-        if (Helper::is_json($html)){
+        if (Helper::is_json($html)) {
             $data = json_decode($html, true);
             Helper::writeLog('payment', 'joinpay-bank-error: ' . json_encode($data));
             NotifyServer::sendError('joinpay bank error: ' . json_encode($data));
@@ -279,7 +280,7 @@ class OnlineChargeController extends Controller
         $redirectUrl = new RedirectUrls();
         $redirectUrl->setReturnUrl(route('home.online-charge.paypal-callback', ['u' => \Auth::user()->id]))->setCancelUrl(route('home.online-charge.index', ['u' => \Auth::user()->id]));
 
-        $payment = new Payment();
+        $payment = app('PaypalPayment');
         $payment->setIntent('sale')
             ->setPayer($payper)
             ->setRedirectUrls($redirectUrl)
@@ -290,9 +291,12 @@ class OnlineChargeController extends Controller
             $approval_url = $payment->getApprovalLink();
             return redirect()->away($approval_url);
         } catch (PayPalConnectionException $exception) {
-            $data = $exception->getData();
-            \Log::error('paypal exception: ' . $data);
-            NotifyServer::sendError('paypal exception: ' . $data);
+            $info = [
+                'data' => $exception->getData(),
+                'message' => $exception->getMessage(),
+            ];
+            Helper::writeLog('paypal', 'paypal exception: ' . json_encode($info));
+            NotifyServer::sendError('paypal exception: ' . json_encode($info));
             throw new LogicException('PayPalConnectionException ' . $exception->getMessage());
         }
     }
