@@ -1,6 +1,31 @@
 parameters:
 	ignoreErrors:
 		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$isUserDefinedChannelOrder\\.$#"
+			count: 1
+			path: app/OutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$hasScanOrderAt\\.$#"
+			count: 1
+			path: app/OutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$label\\.$#"
+			count: 1
+			path: app/OutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$trackUrl\\.$#"
+			count: 1
+			path: app/OutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$shipping_channel_detail\\.$#"
+			count: 1
+			path: app/OutboundOrder.php
+
+		-
 			message: "#^Access to an undefined property App\\\\AccountChargeOrder\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/AccountChargeOrder.php
@@ -2689,7 +2714,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$items\\.$#"
-			count: 9
+			count: 10
 			path: app/OutboundOrder.php
 
 		-
