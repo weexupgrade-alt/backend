@@ -23,6 +23,11 @@ class BatchOutboundOrder extends Model implements Auditable
     public const STATE_SORTING = 'sorting';
     public const STATE_SORTED = 'sorted';
 
+    public const BULK_PRINT_ERR = 'bulk_print_err'; //大宗批量打印失败
+    public const BULK_PRINT_SUCCESS = 'bulk_print_success'; //大宗批量打印成功
+    public const BULK_PRINTING = 'bulk_printing'; //大宗批量打印中
+
+
     public const CACHE_FIELD_ORDER_ITEMS_COUNT = 'cached_order_items_count';
 
     public function __construct(array $attributes = [])
@@ -117,5 +122,25 @@ class BatchOutboundOrder extends Model implements Auditable
             'sku_count' => $skuCount,
             'commodity_count' => $commodityCount
         ];
+    }
+
+
+    /**
+     * 大宗批量打印成功时的回调
+     */
+    public function bulkPrintSuccess()
+    {
+        $this->bulk_print_state = static::BULK_PRINT_SUCCESS;
+        $this->save();
+    }
+
+    /**
+     * 大宗批量打印失败时的回调
+     * @param $msg 失败时候的信息：比如xxx订单的 第x个箱子打印失败
+     */
+    public function bulkPrintError($msg){
+        $this->bulk_print_state = static::BULK_PRINT_ERR;
+        $this->bulk_print_error = $msg;
+        $this->delete();
     }
 }

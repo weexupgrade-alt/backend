@@ -184,7 +184,9 @@ class BatchOutboundOrdersController extends BaseController
         $warehouseId = Commodity::currentWarehouse();
         $queryState = $request->input('queryState', BatchOutboundOrder::STATE_SORTING);
         $type = $request->input('type', 'outbound_order');
-        $batchQuery = BatchOutboundOrder::where('warehouse_id', $warehouseId)->orderBy('id', 'desc');
+        $isDeleted = $request->input('isDeleted', false);
+        $batchQuery = $isDeleted ? BatchOutboundOrder::onlyTrashed() : BatchOutboundOrder::withoutTrashed();
+        $batchQuery = $batchQuery->where('warehouse_id', $warehouseId)->orderBy('id', 'desc');
 
         if ($queryState) {
             $batchQuery = $batchQuery->where('state', $queryState);
@@ -417,14 +419,11 @@ where id in
         }
         $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
 
-        $label = $this->bulkPrintLabelsByOrders($orders);
-        if (empty($label)) {
-            throw new LogicException('无法打印订单');
-        }
-
-        DB::transaction(function () use ($orders, $ids) {
+        $batch = null;
+        DB::transaction(function () use ($orders, &$batch) {
             $batch = new BatchOutboundOrder();
             $batch->batchable_type = BulkOutboundOrder::class;
+            $batch->bulk_print_state = BatchOutboundOrder::BULK_PRINTING;
             $batch->save();
 
             $batch->orders()->saveMany($orders);
@@ -437,7 +436,7 @@ where id in
                 if ($warehouseId !== $order->warehouse->id) {
                     throw new LogicException('批次只能从同一个仓库的订单中来创建。' . $warehouseId . ' | ' . $order->warehouse->id);
                 }
-                $order->runEvent('sort');
+                $order->runEvent('sort'); // 会检测库存是否充足
             }
             $batch->warehouse_id = $warehouseId;
             $batch->save();
@@ -450,9 +449,12 @@ where id in
             if ($orderShippingChannelKeys->count() > 1 && $orderShippingChannelKeys->contains('PAC_SS')) {
                 throw new LogicException('自定义渠道不能和非自定义渠道订单一起分拣');
             }
+
+            //todo: 调用瑞超提供的批量打印接口
+
         });
 
-        return $this->response();
+        return $this->response(['batch' => $batch]);
     }
 
     public function printPickList($id)
