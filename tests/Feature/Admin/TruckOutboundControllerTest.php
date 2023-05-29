@@ -701,8 +701,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             'phone' => $this->faker->numerify('###########'),
             ]
         );
-        $inbound->state = TruckInboundOrder::STATE_SUBMITTED;
-        $inbound->save();
+        $inbound->runEvent('submit');
         $outbound->state = TruckOutboundOrder::STATE_WAITING_FOR_SHIP;
         $outbound->save();
         $this->adminSignIn()->patchJson(
@@ -725,8 +724,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         factory(TruckOutboundOrder::class, 3)->create(
             ['inbound_id' => $inbound->id]
         );
-        $inbound->state = TruckInboundOrder::STATE_SUBMITTED;
-        $inbound->save();
+        $inbound->runEvent('submit');
         $skip = true;
         foreach ($inbound->outboundOrders as $outbound) {
             factory(OrderAddress::class)->create(
@@ -766,6 +764,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             'email' => $this->faker->lexify('??????@example.com'),
             ]
         );
+        $inbound->runEvent('submit');
         $inbound->state = TruckInboundOrder::STATE_FINISHED;
         $inbound->save();
         $outbound->state = TruckOutboundOrder::STATE_WAITING_FOR_SHIP;
@@ -799,6 +798,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
             'email' => $this->faker->lexify('??????@example.com'),
             ]
         );
+        $inbound->runEvent('submit');
         $inbound->state = TruckInboundOrder::STATE_FINISHED;
         $inbound->plan_shipping_time = Carbon::now()->subDays($storageDay + 1);
         $inbound->actual_shipping_time = Carbon::now()->subDays($storageDay);
@@ -891,7 +891,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
     public function testOutboundGetStorageWithNullShippingTimeFail()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
-        $inbound = TruckInboundOrder::find($outbound->inbound_id);
+        $inbound = $outbound->inboundOrder;
         $inbound->actual_shipping_time = null;
         $inbound->save();
         $this->expectExceptionMessage("实际入库时间尚未填写");
@@ -1051,6 +1051,85 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $this->assertTrue($outbound->isState(TruckOutboundOrder::STATE_SORTED));
     }
     /**
+     * 出单修改发货类型失败 - 不能修改为暂存类型
+     *
+     * @group TruckService
+     */
+    public function testOutboundChangeTypeHoldFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create(
+            [
+            'outbound_type' => TruckOutboundOrder::TYPE_TRUCK,
+            ]
+        );
+        factory(OrderAddress::class)->create(
+            [
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+            ]
+        );
+        $outbound->changeState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP);
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            ['outbound_type' => TruckOutboundOrder::TYPE_HOLD]
+        )->assertStatus(422)
+        ->assertSeeText("\u6682\u5b58\u8d27\u7269\u9700\u8981\u7531CLIENT\u7533\u8bf7"); // 暂存货物需要由CLIENT申请
+    }
+    /**
+     * 出单修改自提类型成功 - 清空自提费和运费
+     *
+     * @group TruckService
+     */
+    public function testOutboundChangeIsCustomTypeSuccess()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create(
+            [
+            'is_custom' => true,
+            ]
+        );
+        factory(OrderAddress::class)->create(
+            [
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+            ]
+        );
+        $outbound->changeState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP);
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            ['is_custom' => false]
+        )->assertStatus(200);
+        $outbound->refresh();
+        $this->assertEquals(0, $outbound->shopping_fee);
+        $this->assertEquals(0, $outbound->custom_fee);
+    }
+    /**
+     * 出单修改自提类型失败 - 不能修改的状态
+     *
+     * @group TruckService
+     */
+    public function testOutboundChangeIsCustomTypeFail()
+    {
+        $outbound = factory(TruckOutboundOrder::class)->create(
+            [
+            'is_custom' => true,
+            ]
+        );
+        factory(OrderAddress::class)->create(
+            [
+            'orderable_type' => TruckOutboundOrder::class,
+            'orderable_id' => $outbound->id,
+            'phone' => $this->faker->numerify('###########'),
+            ]
+        );
+        $outbound->changeState(TruckOutboundOrder::STATE_WAITING_CONFIRM_CUSTOM_PICK);
+        $this->adminSignIn()->patchJson(
+            route("admin.truck.outbound-orders.update", ['outbound_order' => $outbound->id]),
+            ['is_custom' => false]
+        )->assertStatus(422)->assertSeeText('\u4e0d\u80fd\u4fee\u6539\u81ea\u63d0\u7c7b\u578b'); // 不能修改自提类型
+    }
+    /**
      * 出单操作等待发货失败 - 暂存类型不能发货
      *
      * @group TruckService
@@ -1166,7 +1245,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $lastWeekDay = Carbon::now()->subDays(14);
         $inbound = $outbound->inboundOrder;
         $inbound->actual_shipping_time = $lastWeekDay->next(Carbon::MONDAY);
-        $inbound->changeState(TruckInboundOrder::STATE_SUBMITTED);
+        $inbound->runEvent('submit');
         $outbound->changeState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP);
         $outbound->checkChargeTable()->save();
         $this->adminSignIn()->patchJson(
@@ -1191,7 +1270,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $lastWeekDay = Carbon::now()->subDays(14);
         $inbound = $outbound->inboundOrder;
         $inbound->actual_shipping_time = $lastWeekDay->next(Carbon::FRIDAY);
-        $inbound->changeState(TruckInboundOrder::STATE_SUBMITTED);
+        $inbound->runEvent('submit');
         $outbound->changeState(TruckOutboundOrder::STATE_WAITING_FOR_SHIP);
         $outbound->checkChargeTable()->save();
         $this->adminSignIn()->patchJson(

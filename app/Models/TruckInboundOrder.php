@@ -48,6 +48,7 @@ class TruckInboundOrder extends Model implements Auditable
         'actual_shipping_time',
     ];
     protected $casts = [
+        'saved_charges' => 'array',
         'charge_table' => 'array',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
@@ -82,6 +83,7 @@ class TruckInboundOrder extends Model implements Auditable
                 'to' => self::STATE_SUBMITTED,
                 'before' => function () {
                     $this->canRunSubmitEvent();
+                    $this->saveDefaultCharges();
                     $this->submitSubOrders();
                 }
             ],
@@ -132,6 +134,11 @@ class TruckInboundOrder extends Model implements Auditable
         );
     }
 
+    protected function saveDefaultCharges()
+    {
+        $this->saved_charges = $this->getDefaultChargeItems();
+        $this->save();
+    }
     public function isFinished()
     {
         $state = $this->currentState();
@@ -203,14 +210,20 @@ class TruckInboundOrder extends Model implements Auditable
     }
     public function getDefaultChargeItems()
     {
-        $config = config('truck_outbound_charge');
-        if (!isset($config[$this->warehouse_id])) {
-            throw new LogicException("仓库ID：{$this->warehouse_id}尚未配置收费项目");
+        if (is_null($this->currentState()) || $this->isState(self::STATE_DRAFT)) {
+            $config = config('truck_outbound_charge');
+            if (!isset($config[$this->warehouse_id])) {
+                throw new LogicException("仓库ID：{$this->warehouse_id}尚未配置收费项目");
+            }
+            $defaultItems = $config[$this->warehouse_id];
+            $userService = app('user_panel');
+            $configItems = $userService->getTruckChargesWithDefault($defaultItems, $this->user_id, $this->warehouse_id, 'truck_outbound');
+            return empty($configItems) ? $defaultItems : $configItems;
         }
-        $defaultItems = $config[$this->warehouse_id];
-        $userService = app('user_panel');
-        $configItems = $userService->getTruckChargesWithDefault($defaultItems, $this->user_id, $this->warehouse_id, 'truck_outbound');
-        return empty($configItems) ? $defaultItems : $configItems;
+        if (empty($this->saved_charges)) {
+            throw new LogicException("库内操作单价格表出错");
+        }
+        return $this->saved_charges;
     }
     public function getUnloadingChargeName()
     {

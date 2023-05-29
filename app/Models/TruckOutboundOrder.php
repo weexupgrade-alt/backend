@@ -152,6 +152,13 @@ class TruckOutboundOrder extends Model implements Auditable
         'custom_mobile' => 'nullable|regex:/.*/|max:15',
     ];
 
+    protected $changeTypeAvailableState = [
+        self::STATE_PAUSED,
+        self::STATE_WAITING_FOR_SORT,
+        self::STATE_SORTED,
+        self::STATE_WAITING_FOR_SHIP,
+    ];
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -410,18 +417,22 @@ class TruckOutboundOrder extends Model implements Auditable
 
     public function checkOutboundTypeChange()
     {
-        $availableState = [
-            self::STATE_PAUSED,
-            self::STATE_WAITING_FOR_SORT,
-            self::STATE_SORTED,
-            self::STATE_WAITING_FOR_SHIP,
-        ];
-        if (!in_array($this->currentState(), $availableState)) {
+        if (!in_array($this->currentState(), $this->changeTypeAvailableState)) {
             throw new LogicException("不能修改发货类型");
         }
         if ($this->isState(self::STATE_WAITING_FOR_SHIP)) {
             $this->changeState(self::STATE_SORTED);
         }
+    }
+
+    public function checkIsCustomChange()
+    {
+        if (!in_array($this->currentState(), $this->changeTypeAvailableState)) {
+            throw new LogicException("不能修改自提类型");
+        }
+        $this->custom_fee = 0;
+        $this->shipping_fee = 0;
+        $this->save();
     }
 
     public function checkActualCount()

@@ -14,7 +14,7 @@ class ChargeTableTraitWithOverrideTest extends TestCase
 
     public function getDefaultChargeItems()
     {
-        return config('truck_charge_details');
+        return config('truck_delivery_charge');
     }
     /**
      * 获取不到对应项目时，抛异常

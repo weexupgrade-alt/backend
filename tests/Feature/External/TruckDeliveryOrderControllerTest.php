@@ -37,9 +37,13 @@ class TruckDeliveryOrderControllerTest extends FeatureTestCase
             'linkable_type' => TruckDeliveryOrder::class,
             'redirect_to' => route('external.truck-delivery-order-detail', ['code' => $code])
         ]);
-        $this->get(route('external.truck-delivery-order-detail', ['code' => $code]))->assertStatus(200);
-        $link->refresh();
-        $this->assertFalse($link->isValid());
+        $res = $this->get(route('external.truck-delivery-order-detail', ['code' => $code]))
+            ->assertStatus(200)->decodeResponseJson();
+        $this->assertFalse($link->refresh()->isValid());
+        // 返回的上传码是有效的
+        $this->assertTrue(isset($res['data']['upload_code']));
+        $newLink = ExternalShortLink::where('code', $res['data']['upload_code'])->first();
+        $this->assertTrue($newLink->isValid());
     }
     /**
      * 访问卡车送货单失败 - Code不正确

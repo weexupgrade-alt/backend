@@ -1545,6 +1545,10 @@
     <UndefinedMagicPropertyFetch occurrences="1">
       <code>$order-&gt;user_id</code>
     </UndefinedMagicPropertyFetch>
+    <TooManyArguments occurrences="2">
+      <code>only</code>
+      <code>only</code>
+    </TooManyArguments>
   </file>
   <file src="app/Http/Controllers/Traits/TruckQueryOrderTrait.php">
     <UndefinedMagicPropertyFetch occurrences="1">

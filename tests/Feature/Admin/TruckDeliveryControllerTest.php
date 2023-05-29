@@ -61,7 +61,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     public function testUpdateDeliveryChargeDetailSuccess()
     {
         $chargeItems = [];
-        foreach (config('truck_charge_details') as $item) {
+        foreach (config('truck_delivery_charge') as $item) {
             if (empty($item['mutex'])) {
                 $item['amount'] = 1;
                 $item['final_price'] = $item['price'];

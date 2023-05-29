@@ -29,7 +29,7 @@ class TruckDeliveryOrderTest extends TestCase
             $mock->shouldReceive('email')->withAnyArgs()->andReturn([]);
         });
 
-        $defaultItems = config('truck_charge_details');
+        $defaultItems = config('truck_delivery_charge');
         $changedItems = $defaultItems;
         foreach ($changedItems as &$item) {
             $item['price'] = $this->faker->numberBetween(100, 200);

@@ -124,27 +124,6 @@ class TruckInboundControllerTest extends FeatureTestCase
         ->assertSeeText("\u5e93\u5185\u64cd\u4f5c\u5355\u5df2\u5b8c\u6210\u6216\u672a\u6263\u8d39\u4e0d\u80fd\u4f5c\u5e9f"); // 库内操作单已完成或未扣费不能作废;
     }
     /**
-     * 入单卸柜费获取成功
-     * @group TruckService
-     */
-    public function testInboundGetManipulateChargeItemSuccess()
-    {
-        $inbound = factory(TruckInboundOrder::class)->create();
-        $item = $inbound->getUnloadingChargeItem();
-        $this->assertEquals($item['price'], $item['final_price']);
-    }
-    /**
-     * 入单获取卸柜费失败
-     * @group TruckService
-     */
-    public function testInboundGetChargeTableFail()
-    {
-        $outbound = factory(TruckOutboundOrder::class)->create();
-        $inbound = $outbound->inboundOrder;
-        $this->expectException(LogicException::class);
-        $inbound->getChargeTable();
-    }
-    /**
      * 所有出单完成后，入单完成
      * @group TruckService
      */
@@ -157,8 +136,7 @@ class TruckInboundControllerTest extends FeatureTestCase
         factory(TruckOutboundOrder::class)->create([
             'inbound_id' => $inbound->id
         ]);
-        $inbound->state = TruckInboundOrder::STATE_SUBMITTED;
-        $inbound->save();
+        $inbound->runEvent('submit');
         foreach ($inbound->outboundOrders as $outbound) {
             factory(OrderAddress::class)->create([
                 'orderable_type' => TruckOutboundOrder::class,

@@ -116,7 +116,7 @@ trait TruckOutboundOrderTrait
             throw new LogicException("您不能编辑这个操作条目");
         }
         foreach ($order->getFillable() as $key) {
-            if ($request->input($key)) {
+            if ($request->has($key)) { // 传过来的值可能是 false
                 $tmp = $request->input($key);
                 if (!is_null($tmp)) {
                     if (ends_with($key, '_time')) {
@@ -157,7 +157,13 @@ trait TruckOutboundOrderTrait
             }
         } else { // HOST
             if ($order->isDirty('outbound_type')) {
+                if ($order->outbound_type == TruckOutboundOrder::TYPE_HOLD) {
+                    throw new LogicException("暂存货物需要由CLIENT申请");
+                }
                 $order->checkOutboundTypeChange();
+            }
+            if ($order->isDirty('is_custom')) {
+                $order->checkIsCustomChange();
             }
             if ($request->has('shipping_fee')) {
                 $shippingFee = round($request->input('shipping_fee'), 2);

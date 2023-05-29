@@ -17,6 +17,9 @@ class AddSavedChargesToTruckDeliveryOrder extends Migration
         Schema::table('truck_delivery_orders', function (Blueprint $table) {
             $table->json('saved_charges')->nullable()->comment('创建送货单的当下时间的费用信息');
         });
+        Schema::table('truck_inbound_orders', function (Blueprint $table) {
+            $table->json('saved_charges')->nullable()->comment('提交库内操作单的当下时间的费用信息');
+        });
     }
 
     /**
@@ -27,6 +30,9 @@ class AddSavedChargesToTruckDeliveryOrder extends Migration
     public function down()
     {
         Schema::table('truck_delivery_orders', function (Blueprint $table) {
+            $table->dropColumn('saved_charges');
+        });
+        Schema::table('truck_inbound_orders', function (Blueprint $table) {
             $table->dropColumn('saved_charges');
         });
     }

@@ -307,7 +307,7 @@ class TruckQueryOrder extends Model implements Auditable
 
     public function getDefaultChargeItems()
     {
-        $defaultItems = config('truck_charge_details');
+        $defaultItems = config('truck_delivery_charge');
         $userService = app('user_panel');
         $warehouseId = $this->warehouseId ?? 0;
         $configItems = $userService->getTruckChargesWithDefault($defaultItems, $this->userId, $warehouseId, 'truck_delivery', $this->dock);

@@ -649,7 +649,7 @@ class UserPanelServiceTest extends TestCase
             "mode" => "truck_delivery",
             'config' => [ 'value' => $this->faker->numberBetween(1, 100)]
         ];
-        $defaultItems = config('truck_charge_details');
+        $defaultItems = config('truck_delivery_charge');
         $userService = $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode([
                 'data' => [$data]
@@ -672,7 +672,7 @@ class UserPanelServiceTest extends TestCase
      */
     public function testUserPanelGetTruckChargeWithEmptySuccess()
     {
-        $defaultItems = config('truck_charge_details');
+        $defaultItems = config('truck_delivery_charge');
         $userService = $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode([
                 'data' => []
