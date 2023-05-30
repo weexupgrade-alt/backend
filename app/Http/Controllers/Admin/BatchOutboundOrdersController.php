@@ -331,6 +331,11 @@ where id in
     public function finish($id)
     {
         $batchOrder = BatchOutboundOrder::find($id);
+
+        if ($batchOrder->batchable_type == BulkOutboundOrder::class && $batchOrder->bulk_print_state != BatchOutboundOrder::BULK_PRINT_SUCCESS) {
+            throw new LogicException('Label 未合成成功，不能完成批次');
+        }
+
         $batchOrder->runEvent('finish_sort');
 
         return $this->response();
