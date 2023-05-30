@@ -68,6 +68,7 @@ class BulkOutboundOrderManager extends InventoryManager
             ];
             $this->loggerBuilder->setOldLog($params);
         }
+        /** @psalm-suppress UndefinedMethod  */
         $this->loggerBuilder->saveLog();
     }
 

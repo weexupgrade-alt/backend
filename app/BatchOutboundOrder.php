@@ -138,9 +138,11 @@ class BatchOutboundOrder extends Model implements Auditable
      * 大宗批量打印失败时的回调
      * @param $msg 失败时候的信息：比如xxx订单的 第x个箱子打印失败
      */
-    public function bulkPrintError($msg){
+    public function bulkPrintError($msg)
+    {
         $this->bulk_print_state = static::BULK_PRINT_ERR;
         $this->bulk_print_error = $msg;
+        $this->save();
         $this->delete();
     }
 }
