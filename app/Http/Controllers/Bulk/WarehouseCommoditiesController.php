@@ -25,7 +25,7 @@ class WarehouseCommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $userId = Auth::user()->id;
         $commodityQuery = BulkCommodity::query()->where("bulk_commodities.user_id", $userId)
-            ->leftJoin('bulk_commodity_warehouses', function ($join) use ($warehouseId) {
+            ->join('bulk_commodity_warehouses', function ($join) use ($warehouseId) {
                 $join->on('bulk_commodity_warehouses.commodity_id', '=', 'bulk_commodities.id')
                     ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId);
             })
