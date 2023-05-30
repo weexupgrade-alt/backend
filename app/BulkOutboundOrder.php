@@ -276,6 +276,22 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
         $events = [
             [
+                'name' => 'mark_label', // 确认中，也就是打水印
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_CONFIRMING,
+                'before' => function () {
+                    $this->validateLable();
+                    $this->validateShippingChannel();
+                    if (!$this->autoGetLable()) {
+                        throw new LogicException('get label failed.');
+                    }
+                    // todo: 在这里打水印
+                },
+                'after' => function (){
+                    $this->runEvent('to_lock_and_sort'); // 成功后，触发等待分拣的逻辑
+                }
+            ],
+            [
                 'name' => 'to_lock_and_sort', //锁定进入等待分拣
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_ACCOUNTING_INVENTORY,
