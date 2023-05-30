@@ -65,7 +65,7 @@ class PollAndCheckOrderInventory extends Command
         }
         //如果超过确认后5分钟还不能锁定库存的，要发飞书
         if (is_null($order->stock_sufficiency) && $now > Carbon::parse($order->confirm_at)->addSeconds(300)) {
-            $msg = '小包订单 ['.$order->orderId.'] 超过5分钟仍未能完成“核算库存”。';
+            $msg = '订单 ['.$order->orderId.'] 超过5分钟仍未能完成“核算库存”。';
             if ($_error) $msg .= '最后错误信息为：'.Helper::exceptionSimpleMsg($_error);
             NotifyServer::sendError($msg);
         }

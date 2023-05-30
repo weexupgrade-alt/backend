@@ -285,11 +285,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                     if (!$this->autoGetLable()) {
                         throw new LogicException('get label failed.');
                     }
-                    // todo: 在这里打水印
+                    $this->markBarcodesToPDF(); // 打水印
                 },
-                'after' => function (){
-                    $this->runEvent('to_lock_and_sort'); // 成功后，触发等待分拣的逻辑
-                }
+                'after' => function () {}
             ],
             [
                 'name' => 'to_lock_and_sort', //锁定进入等待分拣
@@ -397,16 +395,10 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'from' => static::STATE_SORTED,
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'before' => function () {
-                    $this->validateLable();
-                    $this->validateShippingChannel();
-                    if (!$this->autoGetLable()) {
-                        throw new LogicException('get label failed.');
-                    }
                 },
                 'after' => function () {
                     $this->saveStateTable();
                     $this->performWarehouseHandleItems();
-                    $this->markBarcodesToPDF();
                 }
             ],
             [

@@ -101,7 +101,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             $sortingCount = $commodity->sortingCountByWarehouse($this->warehouseId); // 获取锁定数
         }elseif ($this->type == BulkOutboundOrder::class){
             $commodity = BulkCommodity::find($this->commodityId);
-            $totalCount = $commodity->warehouseMountedCountRealTime($this->warehouseId);   // 获取总数
+            $totalCount = $commodity->warehouseNotTransportMountedCountRealTime($this->warehouseId);   // 获取总数
             $sortingCount = $commodity->sortingCountByWarehouse($this->warehouseId);   // 获取总数
         }
 

@@ -212,12 +212,12 @@ class BulkCommodity extends Commodity implements Auditable
 
 
     /**
-     * 可用库存数量： total_mounted_count - sorting_count
+     * 锁库存可用数量：非转运储位数量 - 分拣中数量
      */
     public function availableCount($warehouseId)
     {
         $warehouse = $this->commodityWarehouse($warehouseId);
-        return $warehouse->total_mounted_count - $warehouse->sorting_count;
+        return $this->warehouseNotTransportMountedCountRealTime($warehouseId) - $warehouse->sorting_count;
     }
 
     public function sortingCountByWarehouse($warehouseId)
