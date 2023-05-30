@@ -758,7 +758,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
      * 是否是第三方上传和直连
      * note：当前类，类似这种判断的代码还要好几个，后面可以重构调用此方法
      */
-    public function is_third()
+    public function isThird()
     {
         return in_array($this->type, [
             static::TYPE_CUSTOMER_LABEL,
@@ -769,7 +769,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     /**
      * 有时候需要静态调用，判断类型是否是第三方上传和直连
      */
-    public static function is_third_static($type)
+    public static function isThirdStatic($type)
     {
         return in_array($type, [
             static::TYPE_CUSTOMER_LABEL,
@@ -956,7 +956,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
     public function confirm()
     {
-        if ($this->is_third()){ //第三方订单走分拣流程
+        if ($this->isThird()){ //第三方订单走分拣流程
             $this->runEvent('to_lock_and_sort');
         }else{
             $this->decideAndDoConfirm(); //其他订单不变
@@ -968,7 +968,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
      */
     public function decideAndDoConfirm()
     {
-        if ($this->is_third()) {
+        if ($this->isThird()) {
             $this->runEvent('waiting_for_ship_confirm');
         } elseif ($this->canTransport()) {
             $this->runEvent('waiting_for_packing_slip_confirm');

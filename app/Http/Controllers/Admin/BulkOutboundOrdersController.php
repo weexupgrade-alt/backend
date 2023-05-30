@@ -486,7 +486,6 @@ class BulkOutboundOrdersController extends BaseController
         Helper::writeLog('kafka_bulk_print_labels', json_encode($ids) . ' | the host changed to old version ');
 
         $ids = explode(',', $ids);
-
         $printedMarkTitle = BulkOutboundOrderDeliveryBox::BULK_LABEL_PRINTED;
 
         $printOrders = [];
@@ -496,7 +495,6 @@ class BulkOutboundOrdersController extends BaseController
             ->get();
 
         $labelUrls = [];
-        $orderByLabel = [];
         $fileKey = "";
 
         foreach ($orders as $order) {
@@ -525,7 +523,6 @@ class BulkOutboundOrdersController extends BaseController
                             $currentPrintOrderId[] = $order->id;
                         }
                         $labelUrls[] = $box->label_image_url;
-                        $orderByLabel[$box->label_image_url] = $order->orderId;
                         $fileKey .= $box->label_image_url;
                     }
                 }
@@ -553,22 +550,11 @@ class BulkOutboundOrdersController extends BaseController
 
             if (!file_exists($localFilePath)) {
                 $service = new ZFilesService();
-                $response = $service->generatePDF($labelUrls, $fileName);
-                if (in_array($response['data']['return_type'],[
-                    ZFilesService::GENERATE_PDF_DOWNLOAD_ERR,
-                    ZFilesService::GENERATE_PDF_DOWNLOAD_ERR,
-                ])){
-                    throw new LogicException("生成文件失败：" . $response['data']['return_type']);
-                }
-                if (in_array($response['data']['return_type'],[
-                    ZFilesService::GENERATE_PDF_FILE_ERR,
-                    ZFilesService::GENERATE_PDF_GENERATE_ERR,
-                ])){
-                    $path = $response['data']['path'];
-                    throw new LogicException("文件错误，无法生成PDF, 失败订单：" . $orderByLabel[$path] . "，失败原因：" . $response['data']['return_type'] . "，失败文件：" . $path);
-                }
+                $markedUrl = $service->generatePDF($labelUrls, $fileName);
 
-                $markedUrl = $response['data']['path'];
+                if (!$markedUrl) {
+                    throw new LogicException(json_encode([$labelUrls, $fileKey, $fileName]));
+                }
 
                 file_put_contents($localFilePath, file_get_contents($markedUrl, false, stream_context_create([
                     "ssl" => [
