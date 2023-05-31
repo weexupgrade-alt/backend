@@ -44,16 +44,17 @@ class AdminBatchOutboundOrderBulkPrintLabels extends KafkaJob implements ShouldQ
      */
     public function handle()
     {
-        $log = self::class;
+
+        $log = 'job data :' . json_encode($this->data);
 
         $taskHash = $this->data->taskHash;
 
         $task = BackendTask::query()->whereJsonContains('params', ['taskHash' => $taskHash])->first();
 
         if (!$task) {
-            $log .= 'task not found, data :' . json_encode($this->data);
-            \App\Helper::writeLog("kafka_errors", $log);
-            throw new LogicException($log, 400);
+            $log .= ' task not found';
+            \App\Helper::writeLog("kafka_bulk_outbound_order_create_batch", $log);
+            return;
         }
 
         $task->params = $this->data;
@@ -62,25 +63,26 @@ class AdminBatchOutboundOrderBulkPrintLabels extends KafkaJob implements ShouldQ
         $batchOrder = BatchOutboundOrder::find($id);
         if (isset($this->data->progress->result) && $this->data->progress->result == 100) {
             $task->status = BackendTask::STATUS_ENDED;
+            $log .= ' task finished，';
             $task->ended_at = (string) Carbon::now();
             if (isset($this->data->fileUrls)) {
                 $task->progress_current = $task->succeed_num = count($this->data->fileUrls);
             }
             // todo: 如果合成完成，标记为成功，并记录 label_url
-//            $batchOrder->bulkPrintSuccess($this->data->fileUrls);
+            $batchOrder->bulkPrintSuccess($this->data->result->pdf->oss);
+            $log .= ' save label image to batch order';
         } else {
             if (isset($this->data->error)) {
+                $log .= 'task  error :' . json_encode($this->data->error);
+
                 $batchOrder->bulkPrintError($this->data->error);
-
-                \App\Helper::writeLog("kafka_bulk_print_labels_error", $this->data->error);
-
                 $task->status = BackendTask::STATUS_ENDED;
             }
         }
 
         $task->save();
 
-        $log .= 'task handled , data :' . json_encode($this->data);
-        \App\Helper::writeLog("kafka_jobs", $log);
+        $log .= 'handled ';
+        \App\Helper::writeLog("kafka_bulk_outbound_order_create_batch", $log);
     }
 }

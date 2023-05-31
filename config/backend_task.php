@@ -20,6 +20,7 @@ use App\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
+use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 
 return [
     'types' => [
@@ -103,7 +104,11 @@ return [
         ],
         BTaskAdminBatchOutboundOrderBulkPrintLabels::TYPE => [
             'class' => BTaskAdminBatchOutboundOrderBulkPrintLabels::class,
-            'name'  => '大宗拣货出库批量打印',
+            'name'  => '大宗拣货出库创建批次',
+        ],
+        BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE => [
+            'class' => BTaskAdminBulkBatchOutboundOrderPrintLabels::class,
+            'name'  => '大宗拣货出库多批次批量打印',
         ]
     ],
 

@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
+use Illuminate\Support\Str;
 
 /**
  * App\BulkOutboundOrder
@@ -293,7 +294,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'to_lock_and_sort', //锁定进入等待分拣
-                'from' => static::STATE_DRAFT,
+                'from' => static::STATE_CONFIRMING,
                 'to' => static::STATE_ACCOUNTING_INVENTORY,
                 'before' => function () {
                     SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
@@ -317,7 +318,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
             [
                 'name' => 'cancel_confirm',
-                'from' => static::STATE_WAITING_FOR_SORT,
+                'from' => static::STATE_CONFIRMING,
                 'to' => static::STATE_DRAFT,
                 'before' => function () {
                     $this->cancelConfirm();
@@ -958,7 +959,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public function confirm()
     {
         if ($this->isThird()) { //第三方订单走分拣流程
-            $this->runEvent('to_lock_and_sort');
+            $this->runEvent('mark_label');
         } else {
             $this->decideAndDoConfirm(); //其他订单不变
         }
@@ -2098,14 +2099,32 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     {
 
         if (!$this->canMarkBarcodes()) {
-            return 0;
+            return -1;
         }
 
+        $dataId = $this->id;
+        $orderId = $this->orderId;
+        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id:{$orderId} start");
+
+        //箱子总数，用来统计任务结束
+        $boxCount = count($this->deliveryBoxes());
+        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box count:{$boxCount}");
+
+        $boxSkiped = 0; // 跳过的箱子数
+
+        $boxLabels = [];
         foreach ($this->deliveryBoxes() as $box) {
             $pdfUrl = $box->getLabelImageUrl('pdf');
 
-            //$pdfUrl = 'https://zipto-stage.oss-cn-hongkong.aliyuncs.com/label-of-pdfs/2023/02/label-of-pdfs-3195-B811492302150001.pdf';
             if ($pdfUrl == null) {
+                \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$box->id} pdfUrl is null");
+                $boxSkiped++;
+                continue;
+            }
+
+            if (str::contains($pdfUrl, 'pdf-watermark')) {
+                \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$box->id} pdfUrl is watermaked");
+                $boxSkiped++;
                 continue;
             }
 
@@ -2115,6 +2134,11 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             }
             $watermarkText = trim(implode("\n", $text), "\n");
 
+            $boxLabels[] = ['id' => $box->id, 'pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
+        }
+        foreach ($boxLabels as $label) {
+            list($boxId, $pdfUrl, $watermarkText) = array_values($label);
+
             $taskHash = hash('sha256', $pdfUrl);
 
             //生产消息提交给Kafka
@@ -2122,7 +2146,10 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             $message['taskHash'] = $taskHash;
             $message['taskType'] = 'BulkOutboundOrderMarkBarcodes';
             $message['apiType'] = 'pdf-watermark';
-            $message['ids'] = $box->id;
+            $message['dataId'] = $dataId;
+            $message['orderId'] = $orderId;
+            $message['boxCount'] = $boxCount;
+            $message['ids'] = $boxId;
             $message['fileUrls'] = [$pdfUrl];
             $message['watermark'] = [
                 'type' => 'text',
@@ -2136,10 +2163,11 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             ];
 
             AdminBulkOutboundOrderMarkBarcodes::dispatch($message);
-            return 2;
-        }
 
-        return 1;
+            \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$boxId} dispatched");
+        }
+        Redis::set('bulk_outbound_order_watermark_counter_' . $orderId, $boxSkiped);
+        return $boxCount;
     }
 
 
