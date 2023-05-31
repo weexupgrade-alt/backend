@@ -17,7 +17,7 @@ class BusinessEventsInventory extends BusinessEventsAbstract
         } else {
             $queue .= '1';
         }
-        Helper::writeLog('inventory', 'fireInventoryIncreaseEvent, queue='.$queue.' | warehouse='.$warehouseId.'|commodity='.$commodityId . '|type=' . $type);
+        Helper::writeLog('inventory', 'fireInventoryIncreaseEvent, queue=' . $queue . ' | warehouse=' . $warehouseId . '|commodity=' . $commodityId . '|type=' . $type);
         AvaiInventoryIncreaseJob::dispatch($warehouseId, $commodityId, $type)
             ->onQueue($queue)
             ->delay(\now()->addSecond(60));

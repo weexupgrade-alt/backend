@@ -93,13 +93,13 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
      */
     public function handle()
     {
-        Helper::WriteLog('inventory', __CLASS__.' Start: '.$this->warehouseId.'|'.$this->commodityId);
+        Helper::WriteLog('inventory', __CLASS__ . ' Start: ' . $this->warehouseId . '|' . $this->commodityId);
 
-        if ($this->type == OutboundOrder::class){
+        if ($this->type == OutboundOrder::class) {
             $commodity = Commodity::findOrFail($this->commodityId);
             $totalCount = $commodity->totalCountByWarehouse($this->warehouseId);   // 获取总数
             $sortingCount = $commodity->sortingCountByWarehouse($this->warehouseId); // 获取锁定数
-        }elseif ($this->type == BulkOutboundOrder::class){
+        } elseif ($this->type == BulkOutboundOrder::class) {
             $commodity = BulkCommodity::find($this->commodityId);
             $totalCount = $commodity->warehouseNotTransportMountedCountRealTime($this->warehouseId);   // 获取总数
             $sortingCount = $commodity->sortingCountByWarehouse($this->warehouseId);   // 获取总数
@@ -125,15 +125,14 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                 try {
                     $lockedResult = $order->tryLockStockSufficiency(); //尝试锁订单
                     if (true === $order->isStockSufficiency()) {
-                        Helper::WriteLog('inventory', __CLASS__.' LOCKED ONE: '.$order->id);
+                        Helper::WriteLog('inventory', __CLASS__ . ' LOCKED ONE: ' . $order->id);
                         $availableCount = $lockedResult[$commodity->id]['leftAvailableCount'];
                         if ($availableCount < 1) {
                             break;
                         }
                     }
-
-                }catch (\Exception $e) {
-                    Helper::WriteLog('inventory', __CLASS__.' ERROR: '.Helper::exceptionSimpleMsg($e));
+                } catch (\Exception $e) {
+                    Helper::WriteLog('inventory', __CLASS__ . ' ERROR: ' . Helper::exceptionSimpleMsg($e));
                     $errorCount++;
                     //如果是DB上锁或Cache上锁失败，或提示性错误，就跳过；否则就发飞书通知
                     if (!$e instanceof QueryException && !$e instanceof LogicException && !$e instanceof InventoryException) {
@@ -148,8 +147,8 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             if ($errorCount > 0 && $availableCount > 0) {
                 // 有错且有货，就继续试下一次，反正下一次是重新查询出只符合条件的订单
                 // 要注意不能死循环。用$tries控制
-                $msg = 'try again with errorCount='.$errorCount.', availableCount='.$availableCount;
-                Helper::WriteLog('inventory', __CLASS__.' AGAIN: '.$msg);
+                $msg = 'try again with errorCount=' . $errorCount . ', availableCount=' . $availableCount;
+                Helper::WriteLog('inventory', __CLASS__ . ' AGAIN: ' . $msg);
                 throw new LogicException($msg);
             }
         }

@@ -99,7 +99,7 @@ class BatchOutboundOrder extends Model implements Auditable
         $commodityList = [];
         if ($this->batchable_type == OutboundOrder::class) {
             $query = OutboundOrder::query();
-        }else{
+        } else {
             $query = BulkOutboundOrder::query();
         }
         $orders = $query

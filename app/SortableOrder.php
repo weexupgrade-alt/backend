@@ -10,6 +10,13 @@ use App\Services\Lock\SimpleRoughLock;
 /**
  * 分拣类，在此类中处理分拣逻辑，尽可能屏蔽大宗和小包的差异
  * 大宗和小包订单继承自此类
+ * @property int $warehouse_id
+ * @property bool|null $stock_sufficiency
+ * @property array|null $items
+ * @property int $user_id
+ * @property string|null $orderId
+ * @property int|null $batch_id
+ * @method array|null $items
  */
 class SortableOrder extends AppModel
 {
@@ -25,7 +32,8 @@ class SortableOrder extends AppModel
      * 判断是否大宗订单
      * @return bool
      */
-    private function isBulkOrder(){
+    private function isBulkOrder()
+    {
         return get_class($this) == BulkOutboundOrder::class;
     }
 
@@ -33,7 +41,8 @@ class SortableOrder extends AppModel
      * 判断是否小包订单
      * @return bool
      */
-    private function isOrder(){
+    private function isOrder()
+    {
         return get_class($this) == OutboundOrder::class;
     }
 
@@ -42,7 +51,7 @@ class SortableOrder extends AppModel
      */
     public function getOrder($orderId)
     {
-        if ($this->isBulkOrder()){
+        if ($this->isBulkOrder()) {
             return BulkOutboundOrder::find($orderId);
         }
         return OutboundOrder::find($orderId);
@@ -54,14 +63,15 @@ class SortableOrder extends AppModel
      * 判断某个商品库存是否充足
      * return bool
      */
-    private function getAvaiableCount($commodity_id,$warehouse_id){
+    private function getAvaiableCount($commodity_id, $warehouse_id)
+    {
 
-        if ($this->isOrder()){
+        if ($this->isOrder()) {
             $commodity = Commodity::withTrashed()->where('id', $commodity_id)->first();
             $totalCount = $commodity->totalCountByWarehouse($warehouse_id);
             $availableCount = $totalCount - $commodity->sortingCountByWarehouse($warehouse_id);
             return $availableCount;
-        }else{
+        } else {
             $bulkCommodity = BulkCommodity::find($commodity_id);
             $availableCount = $bulkCommodity->availableCount($warehouse_id);
             return $availableCount;
@@ -79,9 +89,13 @@ class SortableOrder extends AppModel
         //进入等待分拣状态的订单，如果成功锁到库存（确认时当前实际库存-sorting_count>=当前订单需要的库存数）则标记有货，否则标记缺货；
         //如果一个订单包含多个SKU，如SKU1有10个，SKU2有5个；
         //假设SKU1剩余可用库存数为10个，而SKU2剩余可用库存数不足5个，则该订单一个库存都锁不了；
-        if (true === $this->stock_sufficiency && !$forceRecount) return false;
+        if (true === $this->stock_sufficiency && !$forceRecount) {
+            return false;
+        }
         $orderItems = $this->items()->get();
-        if (!$orderItems || $orderItems->count() < 1) return false;
+        if (!$orderItems || $orderItems->count() < 1) {
+            return false;
+        }
 
         Helper::WriteLog('inventory', json_encode($orderItems));
 
@@ -144,7 +158,7 @@ class SortableOrder extends AppModel
                         $this->warehouse_id
                     );
                     $type = $this->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class;
-                    BusinessEventsInventory::availableIncreaseEvent($this->user_id, $this->warehouse_id, $item->commodity_id,$type);
+                    BusinessEventsInventory::availableIncreaseEvent($this->user_id, $this->warehouse_id, $item->commodity_id, $type);
                 });
             }
             $this->stock_sufficiency = null;
@@ -162,7 +176,9 @@ class SortableOrder extends AppModel
         // ***注意! 当订单处于未确认等情况下，只能返回null，无法返回true or false
         // ***所以，判断是否库存充足，必须用 是否 === bool
         $r = $this->stock_sufficiency;
-        if (is_null($r)) return null;
+        if (is_null($r)) {
+            return null;
+        }
         return $r;
     }
 
@@ -201,9 +217,9 @@ class SortableOrder extends AppModel
     //取消分拣
     public function cancelSort()
     {
-        if ($this->isBulkOrder()){
+        if ($this->isBulkOrder()) {
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
-        }else{
+        } else {
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
         }
 
@@ -214,7 +230,6 @@ class SortableOrder extends AppModel
     // 完成分拣
     public function finishSort()
     {
-
     }
 
 
@@ -223,5 +238,4 @@ class SortableOrder extends AppModel
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
     }
-
 }

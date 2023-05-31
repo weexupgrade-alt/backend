@@ -84,9 +84,9 @@ class BulkOutboundOrderManager extends InventoryManager
             $commodity->warehouseNotTransportMountedCountRealTime($warehouseId);
 
         // 如果是三方面单，取消 sortingCount 占用
-        if ($this->order->isThird()){
+        if ($this->order->isThird()) {
             $commodity->deduceSortingCount($this->inventoryChangeCount, $warehouseId);
-        }else if (!$isTransport){
+        } elseif (!$isTransport) {
             // 如果是非三方面单 的非转运订单，要确保占用了 sortingCount 的库存能够出库，所以可用库存要减去 sortingCount
             $sorting_count = $commodity->sortingCountByWarehouse($warehouseId);
             $availableCount -= $sorting_count;

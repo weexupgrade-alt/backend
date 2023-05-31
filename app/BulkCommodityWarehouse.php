@@ -37,6 +37,5 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
                 BusinessEventsInventory::availableIncreaseEvent($model->user_id, $model->warehouse_id, $model->commodity_id, BulkOutboundOrder::class);
             }
         });
-
     }
 }

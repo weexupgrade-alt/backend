@@ -671,10 +671,10 @@ where id in
         foreach ($ids as $id) {
             $batch = BatchOutboundOrder::withTrashed()->find($id);
             if (!$batch) {
-                throw new LogicException($id. '批次不存在');
+                throw new LogicException($id . '批次不存在');
             }
             if ($batch->bulk_print_state != BatchOutboundOrder::BULK_PRINT_SUCCESS) {
-                throw new LogicException($id . '大宗label未合成，不能打印标签，状态为：'. $batch->bulk_print_state);
+                throw new LogicException($id . '大宗label未合成，不能打印标签，状态为：' . $batch->bulk_print_state);
             }
         }
 
@@ -697,5 +697,4 @@ where id in
 
         return redirect($task->params['result']['pdf']['oss']);
     }
-
 }

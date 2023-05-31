@@ -66,7 +66,7 @@ class AdminBatchOutboundOrderBulkPrintLabels extends KafkaJob implements ShouldQ
             if (isset($this->data->fileUrls)) {
                 $task->progress_current = $task->succeed_num = count($this->data->fileUrls);
             }
-            $batchOrder->bulkPrintSuccess();
+            $batchOrder->bulkPrintSuccess($this->data->fileUrls);
         } else {
             if (isset($this->data->error)) {
                 $batchOrder->bulkPrintError($this->data->error);

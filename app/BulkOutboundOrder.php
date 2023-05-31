@@ -287,7 +287,8 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                     }
                     $this->markBarcodesToPDF(); // 打水印
                 },
-                'after' => function () {}
+                'after' => function () {
+                }
             ],
             [
                 'name' => 'to_lock_and_sort', //锁定进入等待分拣
@@ -310,7 +311,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                     $this->tryLockStockSufficiency();
                 },
                 'after' => function () {
-
                 },
             ],
 
@@ -956,9 +956,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
     public function confirm()
     {
-        if ($this->isThird()){ //第三方订单走分拣流程
+        if ($this->isThird()) { //第三方订单走分拣流程
             $this->runEvent('to_lock_and_sort');
-        }else{
+        } else {
             $this->decideAndDoConfirm(); //其他订单不变
         }
     }
@@ -2893,10 +2893,11 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                         }
                     }
                 }
-            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
+                SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
             // 作废订单 释放占用数量
-            $model->freeStockSufficiency();
-            });
+                $model->freeStockSufficiency();
+            }
+        );
 
         self::created(
             function (BulkOutboundOrder $model) {

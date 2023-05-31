@@ -69,10 +69,10 @@ class CheckingOrderInventoryJob implements ShouldQueue
         if (!$this->order || $this->order->state !== SortableOrder::STATE_ACCOUNTING_INVENTORY) {
             return;
         }
-        Helper::WriteLog('inventory', __CLASS__.' Start: '.$this->order->id);
+        Helper::WriteLog('inventory', __CLASS__ . ' Start: ' . $this->order->id);
 
         $order = $this->order;
-        Cache::lock(LockDefine::invOrderChecking($this->order->id), 50)->get(function() use($order) {
+        Cache::lock(LockDefine::invOrderChecking($this->order->id), 50)->get(function () use ($order) {
             \DB::transaction(function () use ($order) {
                 $order->runEvent('accounting_inventory');
             });
