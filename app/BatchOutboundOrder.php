@@ -6,6 +6,7 @@ use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BatchOutboundOrder extends Model implements Auditable
@@ -128,9 +129,10 @@ class BatchOutboundOrder extends Model implements Auditable
     /**
      * 大宗批量打印成功时的回调
      */
-    public function bulkPrintSuccess()
+    public function bulkPrintSuccess($label)
     {
         $this->bulk_print_state = static::BULK_PRINT_SUCCESS;
+        $this->label_url = $label;
         $this->save();
     }
 
@@ -140,9 +142,14 @@ class BatchOutboundOrder extends Model implements Auditable
      */
     public function bulkPrintError($msg)
     {
-        $this->bulk_print_state = static::BULK_PRINT_ERR;
-        $this->bulk_print_error = $msg;
-        $this->save();
-        $this->delete();
+        DB::transaction(function () use ($msg) {
+            $this->orders->each(function ($order) {
+                $order->runEvent('cancel_sort');
+            });
+            $this->bulk_print_state = static::BULK_PRINT_ERR;
+            $this->bulk_print_error = $msg;
+            $this->save();
+            $this->delete();
+        });
     }
 }

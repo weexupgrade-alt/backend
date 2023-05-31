@@ -186,8 +186,10 @@ class BatchOutboundOrdersController extends BaseController
         $warehouseId = Commodity::currentWarehouse();
         $queryState = $request->input('queryState', BatchOutboundOrder::STATE_SORTING);
         $type = $request->input('type', 'outbound_order');
-        $isDeleted = $request->input('isDeleted', false);
-        $batchQuery = $isDeleted ? BatchOutboundOrder::onlyTrashed() : BatchOutboundOrder::withoutTrashed();
+        $isDeleted = $request->input('isDeleted', false); //是否查看异常订单
+        $batchQuery = $isDeleted ? BatchOutboundOrder::onlyTrashed()->where([
+            'bulk_print_state' => BatchOutboundOrder::BULK_PRINT_ERR,
+        ]) : BatchOutboundOrder::withoutTrashed();
         $batchQuery = $batchQuery->where('warehouse_id', $warehouseId)->orderBy('id', 'desc');
 
         if ($queryState) {
