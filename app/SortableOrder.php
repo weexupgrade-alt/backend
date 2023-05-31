@@ -6,17 +6,18 @@ use App\Exceptions\LogicException;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Lock\SimpleRoughLock;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * 分拣类，在此类中处理分拣逻辑，尽可能屏蔽大宗和小包的差异
  * 大宗和小包订单继承自此类
- * @property int $warehouse_id
+ * @property int|string $warehouse_id
  * @property bool|null $stock_sufficiency
- * @property array|null $items
+ * @property Collection|null $items
  * @property int $user_id
  * @property string|null $orderId
  * @property int|null $batch_id
- * @method array|null $items
+ * @method Collection|mixed items()
  */
 class SortableOrder extends AppModel
 {

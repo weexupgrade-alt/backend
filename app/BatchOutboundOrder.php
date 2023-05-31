@@ -6,9 +6,17 @@ use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property string|null $bulk_print_state
+ * @property string|null $batchable_type
+ * @property string|null $label_url
+ * @property string|null $bulk_print_error
+ * @property Collection|null $orders
+ */
 class BatchOutboundOrder extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
@@ -56,6 +64,9 @@ class BatchOutboundOrder extends Model implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
     public function orders()
     {
         if ($this->batchable_type == OutboundOrder::class) {

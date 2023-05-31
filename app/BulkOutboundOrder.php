@@ -260,6 +260,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
         $states = [
             static::STATE_DRAFT,
+            static::STATE_CONFIRMING,
             static::STATE_ACCOUNTING_INVENTORY, //核算库存中
             static::STATE_WAITING_FOR_SORT, //等待分拣
             static::STATE_SORTING, // 分拣中

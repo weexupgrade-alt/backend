@@ -40,18 +40,9 @@ parameters:
 			count: 1
 			path: app/BatchOutboundOrder.php
 
-		-
-			message: "#^Access to an undefined property App\\\\BatchOutboundOrder\\:\\:\\$orders\\.$#"
-			count: 1
-			path: app/BatchOutboundOrder.php
 
 		-
 			message: "#^Access to an undefined property App\\\\BatchOutboundOrder\\:\\:\\$sku_count\\.$#"
-			count: 1
-			path: app/BatchOutboundOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$items\\.$#"
 			count: 1
 			path: app/BatchOutboundOrder.php
 
@@ -625,10 +616,6 @@ parameters:
 			count: 1
 			path: app/Console/Commands/Manuals/Import/ImportOSMOrder.php
 
-		-
-			message: "#^Property App\\\\OutboundOrder\\:\\:\\$warehouse_id \\(int\\) does not accept array\\|bool\\|string\\|null\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Import/ImportOSMOrder.php
 
 		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 74$#"
@@ -856,11 +843,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Match/MatchCommoditySortingCount.php
 
 		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchOutboundOrderWarehouseID.php
-
-		-
 			message: "#^Comparison operation \"\\!\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
 			count: 4
 			path: app/Console/Commands/Manuals/Match/MatchOutboundOrderWarehouseID.php
@@ -894,7 +876,6 @@ parameters:
 			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/MountedCount/ScanStorageCountDiff.php
-
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkWarehouseStorage\\:\\:\\$storageBoxes\\.$#"
@@ -1087,11 +1068,6 @@ parameters:
 			path: app/Console/Commands/Ones/CreateWarehouseEntry.php
 
 		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/DealLockOutboundOrderErrorCommand.php
-
-		-
 			message: "#^Comparison operation \"\\<\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Ones/Fixtures/AddWIdToBatchOutboundOrders.php
@@ -1151,10 +1127,6 @@ parameters:
 			count: 1
 			path: app/Console/Commands/Ones/Fixtures/MismatchBox/DealVoidEntryBox.php
 
-		-
-			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/ProcessAliOrdersCharge.php
 
 		-
 			message: "#^Unreachable statement \\- code above always terminates\\.$#"
@@ -1307,6 +1279,11 @@ parameters:
 			path: app/Console/Commands/Ones/Handle82793BulkWarehousePutAway.php
 
 		-
+			message: "#^Strict comparison using \\=\\=\\= between string\\|false and null will always evaluate to false\\.$#"
+			count: 2
+			path: app/Console/Commands/Sys/CalculateUserUncharged.php
+
+		-
 			message: "#^Method App\\\\Console\\\\Commands\\\\Sys\\\\CalculateUserUncharged\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
 			count: 1
 			path: app/Console/Commands/Sys/CalculateUserUncharged.php
@@ -1314,11 +1291,6 @@ parameters:
 		-
 			message: "#^Method Carbon\\\\Carbon\\:\\:addDay\\(\\) invoked with 1 parameter, 0 required\\.$#"
 			count: 1
-			path: app/Console/Commands/Sys/CalculateUserUncharged.php
-
-		-
-			message: "#^Strict comparison using \\=\\=\\= between string\\|false and null will always evaluate to false\\.$#"
-			count: 2
 			path: app/Console/Commands/Sys/CalculateUserUncharged.php
 
 		-
@@ -1461,7 +1433,6 @@ parameters:
 			count: 1
 			path: app/Helper.php
 
-
 		-
 			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Auth\\\\StatefulGuard\\:\\:factory\\(\\)\\.$#"
 			count: 1
@@ -1482,10 +1453,6 @@ parameters:
 			count: 1
 			path: app/Http/Controllers/Admin/BaseResourcesController.php
 
-		-
-			message: "#^Access to an undefined property App\\\\BatchOutboundOrder\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\BatchOutboundOrder\\>\\:\\:\\$orders\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$commodity\\.$#"
@@ -1506,6 +1473,7 @@ parameters:
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
+
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
@@ -1663,6 +1631,11 @@ parameters:
 			path: app/Http/Controllers/Admin/OrderItemsController.php
 
 		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\OutboundOrder\\>\\:\\:\\$user\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/ReturnOrdersController.php
+
+		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
@@ -1676,16 +1649,6 @@ parameters:
 			message: "#^Relation 'items' is not found in App\\\\OutboundOrder model\\.$#"
 			count: 3
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\OutboundOrder\\>\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/ReturnOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/ReturnOrdersController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$entryBox\\.$#"
@@ -2683,11 +2646,6 @@ parameters:
 			path: app/Jobs/Inventory/AvaiInventoryIncreaseJob.php
 
 		-
-			message: "#^Relation 'items' is not found in App\\\\OutboundOrder model\\.$#"
-			count: 1
-			path: app/Jobs/Inventory/AvaiInventoryIncreaseJob.php
-
-		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 42$#"
 			count: 1
 			path: app/Jobs/Inventory/CheckingOrderInventoryJob.php
@@ -2710,11 +2668,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$chargeDetails\\.$#"
 			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$items\\.$#"
-			count: 10
 			path: app/OutboundOrder.php
 
 		-
@@ -2759,11 +2712,6 @@ parameters:
 
 		-
 			message: "#^Negated boolean expression is always true\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Property App\\\\OutboundOrder\\:\\:\\$batch_id \\(int\\) does not accept null\\.$#"
 			count: 1
 			path: app/OutboundOrder.php
 
@@ -2816,11 +2764,6 @@ parameters:
 			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Auth\\\\StatefulGuard\\:\\:setToken\\(\\)\\.$#"
 			count: 1
 			path: app/Resolvers/UserResolver.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$items\\.$#"
-			count: 3
-			path: app/ReturnOrder.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$shipFrom\\.$#"
@@ -3146,11 +3089,6 @@ parameters:
 			message: "#^PHPDoc tag @param has invalid value \\(\\[type\\] \\$warehouseId\\)\\: Unexpected token \"\\[\", expected type at offset 51$#"
 			count: 4
 			path: app/Services/DispatchService.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Services/EBay/EBayService.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$warehouse\\.$#"
@@ -3668,27 +3606,12 @@ parameters:
 			path: app/ShippingChannel.php
 
 		-
-			message: "#^Access to an undefined property \\$this\\(App\\\\ShippingOrder\\)\\:\\:\\$shipping_channel_key\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$charged_meta\\.$#"
 			count: 1
 			path: app/ShippingOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$items\\.$#"
-			count: 9
-			path: app/ShippingOrder.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$label_fetched\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$orderId\\.$#"
 			count: 1
 			path: app/ShippingOrder.php
 
@@ -3699,7 +3622,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$shipping_channel_key\\.$#"
-			count: 13
+			count: 14
 			path: app/ShippingOrder.php
 
 		-
@@ -3720,16 +3643,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$user\\.$#"
 			count: 6
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$user_id\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$warehouse_id\\.$#"
-			count: 2
 			path: app/ShippingOrder.php
 
 		-
@@ -3791,6 +3704,7 @@ parameters:
 			message: "#^Unreachable statement \\- code above always terminates\\.$#"
 			count: 3
 			path: app/ShippingOrder.php
+
 
 		-
 			message: "#^Property App\\\\SupportTicket\\:\\:\\$chargeManager is never read, only written\\.$#"
@@ -3894,3 +3808,13 @@ parameters:
 			message: "#^Unreachable statement \\- code above always terminates\\.$#"
 			count: 1
 			path: app/WarehousesStorageCommodity.php
+
+		-
+			message: "#^Call to an undefined static method App\\\\Http\\\\Controllers\\\\WeChat\\\\IndexController\\:\\:responseMsg\\(\\)\\.$#"
+			count: 1
+			path: app/Http/Controllers/WeChat/IndexController.php
+
+		-
+			message: "#^Call to an undefined static method Illuminate\\\\Support\\\\Facades\\\\Cache\\:\\:set\\(\\)\\.$#"
+			count: 1
+			path: app/Warehouse.php

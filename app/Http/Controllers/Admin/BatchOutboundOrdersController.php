@@ -334,6 +334,7 @@ where id in
      */
     public function finish($id)
     {
+        /** @var BatchOutboundOrder $batchOrder */
         $batchOrder = BatchOutboundOrder::find($id);
 
         if ($batchOrder->batchable_type == BulkOutboundOrder::class && $batchOrder->bulk_print_state != BatchOutboundOrder::BULK_PRINT_SUCCESS) {
@@ -669,10 +670,8 @@ where id in
 
         // 遍历每一个id，查到批次，校验看是否都打印完成
         foreach ($ids as $id) {
+            /** @var BatchOutboundOrder $batch */
             $batch = BatchOutboundOrder::withTrashed()->find($id);
-            if (!$batch) {
-                throw new LogicException($id . '批次不存在');
-            }
             if ($batch->bulk_print_state != BatchOutboundOrder::BULK_PRINT_SUCCESS) {
                 throw new LogicException($id . '大宗label未合成，不能打印标签，状态为：' . $batch->bulk_print_state);
             }

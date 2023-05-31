@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property BulkCommodity $commodity
+ */
 class BulkCommodityWarehouse extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -34,7 +37,7 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
         self::updated(function (BulkCommodityWarehouse $model) {
             if ($model->total_mounted_count > $model->getOriginal('total_mounted_count')) {
                 Helper::writeLog('inventory', 'dispatch by BulkCommodityWarehouse update:' . $model->id . '|' . $model->commodity_id);
-                BusinessEventsInventory::availableIncreaseEvent($model->user_id, $model->warehouse_id, $model->commodity_id, BulkOutboundOrder::class);
+                BusinessEventsInventory::availableIncreaseEvent($model->commodity->user_id, $model->warehouse_id, $model->commodity_id, BulkOutboundOrder::class);
             }
         });
     }
