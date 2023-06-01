@@ -589,7 +589,7 @@ where id in
             throw new LogicException('批次ID为空，无法查询', 400);
         }
 
-        $batch = BatchOutboundOrder::find($batchId);
+        $batch = BatchOutboundOrder::withTrashed()->find($batchId);
 
         if (!$batch) {
             throw new LogicException('批次不存在');
@@ -610,13 +610,13 @@ where id in
             throw new LogicException('批量打印任务不存在', 400);
         }
 
-        if ($task->status == BackendTask::STATUS_ENDED) {
+        if ($task->status == BackendTask::STATUS_ENDED && !isset($task->params['error'])) {
             $result = [];
             $result['status'] = 'finished';
             $result['url'] = $task->params['result']['pdf']['oss'];
             return $this->response($result);
         } else {
-            if (!isset($task->params['result']['error'])) {
+            if (!isset($task->params['error'])) {
                 $result = [];
                 $result['status'] = 'printing';
                 $result['progress'] = isset($task->params['progress']) ? (int)$task->params['progress']['result'] : 0;
@@ -624,7 +624,7 @@ where id in
             } else {
                 $result = [];
                 $result['status'] = 'failed';
-                $result['error'] = $task->params['result']['error'];
+                $result['error'] = $task->params['error'];
                 return $this->response($result);
             }
         }
@@ -698,7 +698,13 @@ where id in
             /** @var \App\BatchOutboundOrder $batch  */
             $batch = BatchOutboundOrder::find($ids[0]);
             if ($batch->bulk_print_state == BatchOutboundOrder::BULK_PRINT_SUCCESS) {
-                redirect($batch->label_url);
+                if ($batch->label_url) {
+                    echo '<a href="' . $batch->label_url . '">下载标签</a>';
+                } else {
+                    echo '标签地址为空，无法下载';
+                }
+            } else {
+                echo '批次状态异常，无法下载标签';
             }
         } else {
             return $this->batchPrintLabelsByKafka($ids, $request);
