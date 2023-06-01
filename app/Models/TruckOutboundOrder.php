@@ -189,12 +189,12 @@ class TruckOutboundOrder extends Model implements Auditable
             ],
             [
                 'name' => 'request_pause' ,
-                'from' => [self::STATE_WAITING_FOR_SORT,self::STATE_SORTED],
+                'from' => [self::STATE_WAITING_FOR_SORT,self::STATE_SORTED,self::STATE_WAITING_FOR_SHIP],
                 'to' => self::STATE_REQUEST_PAUSE,
             ],
             [
                 'name' => 'confirm_pause' ,
-                'from' => [self::STATE_REQUEST_PAUSE,self::STATE_WAITING_FOR_SORT,self::STATE_WAITING_FOR_SHIP],
+                'from' => [self::STATE_REQUEST_PAUSE,self::STATE_WAITING_FOR_SORT],
                 'to' => self::STATE_PAUSED,
                 'before' => function () {
                     $this->checkShippingTime();

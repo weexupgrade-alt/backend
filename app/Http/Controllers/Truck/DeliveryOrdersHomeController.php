@@ -60,6 +60,9 @@ class DeliveryOrdersHomeController extends Controller
         $order = $this->getOrder($id);
         $order->queryOrder;
         $order->makeVisible('deliveryFiles');
+        if ($order->isState(TruckDeliveryOrder::STATE_DRAFT)) {
+            $order->checkdetails()->save(); // 草稿状态可能更新价格表
+        }
         $order->chargeTable = $order->old_charge_table;
         return $this->response($order);
     }

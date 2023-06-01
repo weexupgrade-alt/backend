@@ -489,8 +489,6 @@ class TruckDeliveryOrder extends Model implements Auditable
             $item['final_price'] = $item['price'];
             $table[] = $item;
         }
-        // 询价单中的柜型
-        $queryStd = $this->queryOrder->getContainerStd();
         foreach ($this->chargeTable as $item) {
             $key = $item['name'];
             if ($key == $this->getDrayageChargeName()) {
