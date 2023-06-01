@@ -122,9 +122,9 @@ return [
                 'Code' => '02',
             ],
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
-                $OVER_LONG_PRICE = 13; // 超长附加费
-                $OVER_WEIGHT_PRICE = 17.5; // 超重附加费
-                $OVER_LARGE_PRICE = 85; // 超大件附加费
+                $OVER_LONG_PRICE = 18; // 超长附加费
+                $OVER_WEIGHT_PRICE = 22.5; // 超重附加费
+                $OVER_LARGE_PRICE = 95; // 超大件附加费
 
                 // 几个附加费，初始化为0
                 $priceList = [
