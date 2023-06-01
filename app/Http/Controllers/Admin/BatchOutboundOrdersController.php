@@ -189,10 +189,13 @@ class BatchOutboundOrdersController extends BaseController
         $queryState = $request->input('queryState', BatchOutboundOrder::STATE_SORTING);
         $type = $request->input('type', 'outbound_order');
         $isDeleted = $request->input('isDeleted', false); //是否查看异常订单
-        // 如果 isDeleted 为 true, 则查询已删除的 BULK_PRINT_ERR 批次； 否则查询未删除的 BULK_PRINT_SUCCESS 批次
+        // 如果 isDeleted 为 true, 则查询已删除的 BULK_PRINT_ERR 批次； 否则查询未删除的 BULK_PRINT_SUCCESS / null  批次
         $batchQuery = $isDeleted ? BatchOutboundOrder::onlyTrashed()->where([
             'bulk_print_state' => BatchOutboundOrder::BULK_PRINT_ERR,
-        ]) : BatchOutboundOrder::withoutTrashed()->where(['bulk_print_state' => BatchOutboundOrder::BULK_PRINT_SUCCESS]);
+        ]) : BatchOutboundOrder::withoutTrashed()->where(function ($query) {
+            $query->whereNull('bulk_print_state')->orWhere('bulk_print_state', BatchOutboundOrder::BULK_PRINT_SUCCESS);
+        })->orderBy('id', 'desc');
+
         $batchQuery = $batchQuery->where('warehouse_id', $warehouseId)->orderBy('id', 'desc');
 
         if ($queryState) {

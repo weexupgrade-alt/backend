@@ -2122,11 +2122,11 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 continue;
             }
 
-            if (str::contains($pdfUrl, 'pdf-watermark')) {
-                \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$box->id} pdfUrl is watermaked");
-                $boxSkiped++;
-                continue;
-            }
+//            if (str::contains($pdfUrl, 'pdf-watermark')) {
+//                \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$box->id} pdfUrl is watermaked");
+//                $boxSkiped++;
+//                continue;
+//            }
 
             $text = [];
             foreach ($box->items as $item) {
