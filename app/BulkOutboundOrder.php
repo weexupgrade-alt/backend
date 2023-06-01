@@ -318,7 +318,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
             [
                 'name' => 'cancel_confirm',
-                'from' => static::STATE_CONFIRMING,
+                'from' => [static::STATE_CONFIRMING, static::STATE_WAITING_FOR_SORT],
                 'to' => static::STATE_DRAFT,
                 'before' => function () {
                     $this->cancelConfirm();
