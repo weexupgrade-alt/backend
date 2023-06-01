@@ -189,9 +189,10 @@ class BatchOutboundOrdersController extends BaseController
         $queryState = $request->input('queryState', BatchOutboundOrder::STATE_SORTING);
         $type = $request->input('type', 'outbound_order');
         $isDeleted = $request->input('isDeleted', false); //是否查看异常订单
+        // 如果 isDeleted 为 true, 则查询已删除的 BULK_PRINT_ERR 批次； 否则查询未删除的 BULK_PRINT_SUCCESS 批次
         $batchQuery = $isDeleted ? BatchOutboundOrder::onlyTrashed()->where([
             'bulk_print_state' => BatchOutboundOrder::BULK_PRINT_ERR,
-        ]) : BatchOutboundOrder::withoutTrashed();
+        ]) : BatchOutboundOrder::withoutTrashed()->where(['bulk_print_state' => BatchOutboundOrder::BULK_PRINT_SUCCESS]);
         $batchQuery = $batchQuery->where('warehouse_id', $warehouseId)->orderBy('id', 'desc');
 
         if ($queryState) {
@@ -321,7 +322,7 @@ where id in
         if ($queryUserId) {
             $query = $query->where('user_id', $queryUserId);
         }
-        $query = $query->orderBy('stock_sufficiency', 'desc');
+        $query = $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
 
         $orders = $query->paginate(request('perPage', 20));
         return $this->response($orders);
@@ -678,6 +679,15 @@ where id in
 
         if (!$count || !$ids) {
             throw new LogicException('请选择分拣批次');
+        }
+
+        // 遍历每一个id，查到批次，校验看是否都打印完成
+        foreach ($ids as $id) {
+            /** @var BatchOutboundOrder $batch */
+            $batch = BatchOutboundOrder::withTrashed()->find($id);
+            if ($batch->bulk_print_state != BatchOutboundOrder::BULK_PRINT_SUCCESS) {
+                throw new LogicException($id . '大宗label未合成，不能打印标签，状态为：' . $batch->bulk_print_state);
+            }
         }
 
         if ($count == 1) {
