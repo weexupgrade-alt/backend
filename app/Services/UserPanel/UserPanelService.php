@@ -759,4 +759,25 @@ class UserPanelService
 
         return $chargeNames;
     }
+    public function getTruckChargesWithDefault($defaultItems, $userId, $warehouseId, $mode, $dockPiers = null)
+    {
+        $configItems = $this->request("TruckCharges", "GET", "/truck_charges/u/{$userId}", [
+            "query" => [
+                "warehouse_id" => $warehouseId,
+                "dock_piers" => $dockPiers,
+                "mode" => $mode,
+            ],
+        ], 'data', []);
+        foreach ($configItems as $configItem) {
+            $price = round(array_get($configItem, 'config.value'), 2);
+            if ($price > 0) {
+                foreach ($defaultItems as &$defaultItem) {
+                    if ($defaultItem['name'] == $configItem['name']) {
+                        $defaultItem['price'] = $price;
+                    }
+                }
+            }
+        }
+        return $defaultItems;
+    }
 }

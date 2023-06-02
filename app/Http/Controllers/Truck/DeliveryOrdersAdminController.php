@@ -35,33 +35,6 @@ class DeliveryOrdersAdminController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-        $data = $request->toArray();
-        $vali = validator($data, TruckDeliveryOrder::$rules);
-        if ($vali->fails()) {
-            throw new LogicException($vali->errors()->first());
-        }
-        $order = $this->createOrder($data);
-        return $this->response(['orderId' => $order->id,'deliverySN' => $order->deliverySN]);
-    }
-
-    /**
      * Display the specified resource.
      *
      * @param  int  $id
@@ -72,18 +45,8 @@ class DeliveryOrdersAdminController extends Controller
         $order = $this->getOrder($id);
         $order->queryOrder;
         $order->makeVisible('deliveryFiles');
+        $order->chargeTable = $order->old_charge_table;
         return $this->response($order);
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
     }
 
     /**
@@ -99,16 +62,5 @@ class DeliveryOrdersAdminController extends Controller
         $order->adminId = $this->adminId;
         $this->editOrder($order, $request);
         return $this->response();
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        //
     }
 }

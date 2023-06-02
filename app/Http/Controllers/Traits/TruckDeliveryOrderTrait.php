@@ -10,37 +10,58 @@ use Illuminate\Http\Request;
 
 trait TruckDeliveryOrderTrait
 {
+    protected $userId;
+    protected $isUser = false;
     protected function buildQuery($query, Request $request)
     {
+        $request->validate([
+            'state' => 'string|in:draft,submitted,appointed,loaded,delivered,unloaded,returned,finished,uncharged',
+            'userId' => 'numeric|gte:80000',
+            'user_id' => 'numeric|gte:80000',
+            'deliverySN' => 'alpha_num|max:16',
+            'delivery_sn' => 'alpha_num|max:16',
+            'containerNumber' => 'alpha_num|max:11',
+            'container_number' => 'alpha_num|max:11',
+            'arrivedAtRange' => 'string|max:23',
+            'arrived_at_range' => 'string|max:23',
+            'orderBy' => 'string|in:state,created_at,arrivedAt,shipUnloadAt,freeChargeUntil',
+            'orderDir' => 'string|in:asc,desc'
+        ]);
         // 送货单状态
         $state = $request->input('state');
         if ($state) {
             $query->where('state', $state);
         }
         // 关联的 CLIENT_ID
-        $user_id = $request->input('userId') ?? $request->input('user_id');
-        if ($user_id) {
-            $query->where('userId', $user_id);
+        $userId = $request->input('userId') ?? $request->input('user_id');
+        if ($userId) {
+            $query->where('userId', $userId);
         }
         // 送货单号
-        $delivery_sn = $request->input('deliverySN') ?? $request->input('delivery_sn');
-        if ($delivery_sn) {
-            $query->where('deliverySN', 'like', '%' . $delivery_sn . '%');
+        $deliverySN = $request->input('deliverySN') ?? $request->input('delivery_sn');
+        if ($deliverySN) {
+            $query->where('deliverySN', 'like', '%' . $deliverySN . '%');
         }
         // 柜号
-        $container_number = $request->input('containerNumber') ?? $request->input('container_number');
-        if ($container_number) {
-            $query->where('containerNumber', 'like', '%' . $container_number . '%');
+        $containerNumber = $request->input('containerNumber') ?? $request->input('container_number');
+        if ($containerNumber) {
+            $query->where('containerNumber', 'like', '%' . $containerNumber . '%');
         }
         // 到港时间
-        $arrived_at_range = $request->input('arrivedAtRange') ?? $request->input('arrived_at_range');
-        if ($arrived_at_range) {
-            list($startDate, $endDate) = explode(' - ', $arrived_at_range);
+        $arrivedAtRange = $request->input('arrivedAtRange') ?? $request->input('arrived_at_range');
+        if ($arrivedAtRange) {
+            list($startDate, $endDate) = explode(' - ', $arrivedAtRange);
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
             $query->whereBetween('arrivedAt', [$from, $to]);
         }
         $query->with('queryOrder:id,querySN');
+
+        if ($request->has('orderBy')) {
+            $query->orderBy($request->input('orderBy'), $request->input('orderDir', 'desc'));
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
 
         return $query;
     }
@@ -48,22 +69,27 @@ trait TruckDeliveryOrderTrait
     {
         $order = TruckDeliveryOrder::find($id);
         if (empty($order)) {
-            throw new LogicException("Order not found");
+            throw new LogicException("送货单未找到");
+        }
+        if ($this->isUser && $order->userId != $this->userId) {
+            throw new LogicException("您不能访问这个送货单");
         }
         return $order;
     }
     protected function editOrder(TruckDeliveryOrder $order, Request $request)
     {
         foreach ($order->getFillable() as $key) {
-            if ($request->input($key)) {
+            if ($request->has($key)) {
                 $tmp = $request->input($key);
-                if ($key == 'arrivedAt' || $key == 'shipUnloadAt' || $key == 'freeChargeUntil') {
-                    $tmp = Carbon::parse($request->input($key));
-                }
-                if ($key == 'email') {
-                    $emailVali = validator(['emails' => explode(',', $request->input('email'))], ['emails.*' => 'required|email']);
-                    if ($emailVali->fails()) {
-                        throw new LogicException('Invalid email address');
+                if (!is_null($tmp)) {
+                    if ($key == 'freeChargeUntil' || ends_with($key, '_at') || ends_with($key, 'At')) {
+                        $tmp = Carbon::parse($request->input($key))->timezone(config('app.timezone'));
+                    }
+                    if ($key == 'email') {
+                        $emailVali = validator(['emails' => explode(',', $request->input('email'))], ['emails.*' => 'required|email']);
+                        if ($emailVali->fails()) {
+                            throw new LogicException('邮件地址不正确');
+                        }
                     }
                 }
                 $order->editable($key)->updateAndSaveHistory($key, $tmp);
@@ -72,40 +98,37 @@ trait TruckDeliveryOrderTrait
         if ($request->input('dourl')) {
             $order->saveDourl($request->input('dourl'));
         }
+        $order->checkDetails();
         $vali = validator($order->toArray(), TruckDeliveryOrder::$rules);
         if ($vali->fails()) {
             throw new LogicException($vali->errors()->first());
         }
         if ($request->input('extra_files') === []) {
             // extra_files 不能提交空数组
-            throw new LogicException('Overweight extra files must be specified');
+            throw new LogicException('超重文件不能为空');
         }
-        if ($order->isOverWeight() && empty($order->extra_files)) {
-            throw new LogicException('Overweight extra files required');
+        if ($order->requireOverweightFile()) {
+            throw new LogicException('请提交超重文件');
         }
-        if (!$order->isOverWeight()) {
-            // 送货单不超重清空extra_files
-            $order->extra_files = null;
+        if ($request->has('event')) {
+            $event = $request->input('event');
+            if (!in_array($event, ['submit','appoint','load','deliver','unload','return','finish'])) {
+                throw new LogicException('您不能执行当前事件');
+            }
+            $order->runEvent($event);
         }
-        if ($request->input('event')) {
-            $order->runEvent($request->input('event'));
-        }
-        $order->checkDetails()->save();
+        $order->save();
     }
     protected function createOrder($validatedData)
     {
         $query = TruckQueryOrder::find($validatedData['queryId']);
         if (empty($query)) {
-            throw new LogicException("Query order not found");
-        }
-        if (!$query->isAnswered()) {
-            throw new LogicException("Query order must be answered");
+            throw new LogicException("询价单未找到");
         }
         $query->valid();
-
         $emailVali = validator(['emails' => explode(',', $validatedData['email'])], ['emails.*' => 'required|email']);
         if ($emailVali->fails()) {
-            throw new LogicException('Invalid email address');
+            throw new LogicException('邮件地址不正确');
         }
         $order = new TruckDeliveryOrder($validatedData);
         if (isset($validatedData['arrivedAt'])) {
@@ -113,9 +136,6 @@ trait TruckDeliveryOrderTrait
         }
         if (isset($validatedData['shipUnloadAt'])) {
             $order->shipUnloadAt = Carbon::parse($validatedData['shipUnloadAt']);
-        }
-        if (isset($validatedData['dourl'])) {
-            $order->saveDourl($validatedData['dourl']);
         }
         $order->chargeTable = $query->charge_items;
         $order->userId = $query->userId;

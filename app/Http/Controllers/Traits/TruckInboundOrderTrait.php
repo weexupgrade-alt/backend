@@ -1,0 +1,245 @@
+<?php
+
+namespace App\Http\Controllers\Traits;
+
+use Carbon\Carbon;
+use App\Warehouse;
+use App\OrderAddress;
+use Illuminate\Http\Request;
+use App\Models\TruckInboundOrder;
+use App\Models\TruckOutboundOrder;
+use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Services\ExcelReader\TruckInboundOrderReader;
+
+trait TruckInboundOrderTrait
+{
+    protected $isUser = false;
+    protected $userId = null;
+    protected function getOrder($id)
+    {
+        $order = TruckInboundOrder::find($id);
+        if (empty($order)) {
+            throw new LogicException("库内操作单未找到");
+        }
+        if ($this->isUser && $order->user_id != $this->userId) {
+            throw new LogicException("您不能访问这个库内操作单");
+        }
+        return $order;
+    }
+    protected function buildQuery($query, Request $request)
+    {
+        $valid = $request->validate([
+            'user_id' => 'numeric|gte:80000',
+            'state' => 'string|in:draft,submitted,processing,finished,uncharged',
+            'inbound_type' => 'string|in:express,partly,full',
+            'inbound_sn' => 'alpha_num|max:16',
+            'container_number' => 'alpha_num|max:11',
+            'warehouse_id' => 'numeric|gt:0',
+            'shipping_mark' => 'alpha_num|max:30',
+            'orderDir' => 'string|in:asc,desc',
+            'orderBy' => 'string|in:state,created_at',
+        ]);
+        // 关联的 CLIENT_ID
+        if (isset($this->userId) || isset($valid['user_id'])) {
+            $userId =  isset($this->userId) ? $this->userId : $valid['user_id'] ;
+            $query->where('user_id', $userId);
+        }
+        // 状态
+        if (isset($valid['state'])) {
+            $query->where('state', $valid['state']);
+        }
+        // 来货方式
+        if (isset($valid['inbound_type'])) {
+            $query->where('inbound_type', $valid['inbound_type']);
+        }
+        // 库内操作单号
+        if (isset($valid['inbound_sn'])) {
+            $query->where('inbound_sn', 'like', "%{$valid['inbound_sn']}%");
+        }
+        // 柜号
+        if (isset($valid['container_number'])) {
+            $query->where('container_number', 'like', "%{$valid['container_number']}%");
+        }
+        // 仓库ID
+        if (isset($valid['warehouse_id'])) {
+            $query->where('warehouse_id', $valid['warehouse_id']);
+        }
+        // 外箱唛
+        if (isset($valid['shipping_mark'])) {
+            $query->whereHas('outboundOrders', function ($sub) use ($valid) {
+                $sub->where('shipping_mark', 'like', "%{$valid['shipping_mark']}%");
+            });
+        }
+        if (isset($valid['orderBy'])) {
+            $query->orderBy($valid['orderBy'], $valid['orderDir'] ?? 'desc');
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+        $query->with('outboundOrders');
+        return $query;
+    }
+    protected function createOrder(Request $request)
+    {
+        if (!$this->userId) {
+            throw new LogicException("用户未找到");
+        }
+        $validatedData = array_except($request->validate(TruckInboundOrder::$rules), ['plan_shipping_time','actual_shipping_time']);
+        $validatedData['user_id'] = $this->userId;
+        $outboundOrders = $validatedData['outbound_orders'] ?? [];
+        if (count($outboundOrders) < 1) {
+            throw new LogicException('至少需要包含1个操作条目');
+        }
+        $order = null;
+        DB::transaction(function () use ($validatedData, $outboundOrders, &$order) {
+            $order = TruckInboundOrder::create($validatedData);
+            foreach ($outboundOrders as $outboundOrder) {
+                $outboundOrder['inbound_id'] = $order->id;
+                $outboundOrder['user_id'] = $order->user_id;
+                $outboundOrder['container_number'] = $order->container_number;
+                $outboundOrder['warehouse_id'] = $order->warehouse_id;
+                $vali = validator($outboundOrder, TruckOutboundOrder::$rules);
+                if ($vali->fails()) {
+                    throw new LogicException($vali->errors()->first());
+                }
+                $created = TruckOutboundOrder::create($outboundOrder);
+                if ($created->requireAddress() || isset($outboundOrder['street1'])) {
+                    $created->storeAddress($outboundOrder);
+                }
+            }
+        });
+        return $order;
+    }
+    protected function editOrder(TruckInboundOrder $order, Request $request)
+    {
+        foreach ($order->getFillable() as $key) {
+            if ($this->isUser && in_array($key, ['plan_shipping_time', 'actual_shipping_time'])) {
+                continue;
+            }
+            if ($request->has($key)) {
+                $tmp = $request->input($key);
+                if (!is_null($tmp)) {
+                    if (ends_with($key, '_time')) {
+                        $tmp = Carbon::parse($request->input($key))->timezone(config('app.timezone'));
+                    }
+                    $order->setAttribute($key, $tmp);
+                }
+            }
+        }
+        if ($request->has('tracking_number')) {
+            $order->container_number = $request->input('tracking_number');
+        }
+
+        $vali = validator($order->toArray(), TruckInboundOrder::$rules);
+        if ($vali->fails()) {
+            throw new LogicException($vali->errors()->first());
+        }
+        if ($order->isDirty()) {
+            if (
+                $order->currentState() == TruckInboundOrder::STATE_FINISHED ||
+                $order->currentState() == TruckInboundOrder::STATE_UNCHARGED
+            ) {
+                throw new LogicException("您不能编辑这个库内操作单");
+            }
+            if (
+                ($order->isDirty('container_number') || $order->isDirty('warehouse_id')) &&
+                $order->currentState() !== TruckInboundOrder::STATE_DRAFT
+            ) {
+                throw new LogicException("已提交的库内操作单不能编辑");
+            }
+            DB::transaction(function () use ($order) {
+                if ($order->isDirty('container_number')) {
+                    if (
+                        $order->inbound_type === TruckInboundOrder::TYPE_FULL &&
+                        !preg_match("/^[a-zA-Z]{4}\d{7}$/", $order->container_number)
+                    ) {
+                        throw new LogicException("填写的柜号不正确");
+                    }
+                    if (
+                        !empty($order->container_number) &&
+                        TruckInboundOrder::where('container_number', $order->container_number)->count() > 0
+                    ) {
+                        throw new LogicException("填写的柜号/运单号在系统中重复");
+                    }
+
+                    TruckOutboundOrder::where('inbound_id', $order->id)->update(['container_number' => $order->container_number]);
+                }
+                if ($order->isDirty('warehouse_id')) {
+                    $warehouse = Warehouse::find($order->warehouse_id);
+                    if (!$warehouse || $warehouse->has_truck_service === false) {
+                        throw new LogicException('未找到填写的仓库,或该仓库没有卡车业务');
+                    }
+                    TruckOutboundOrder::where('inbound_id', $order->id)->update(['warehouse_id' => $warehouse->id]);
+                }
+                $order->save();
+            });
+        }
+        if ($request->has('event')) {
+            $event = $request->validate(['event' => 'string|in:submit,finish'])['event'];
+            $order->runEvent($event);
+        }
+    }
+    protected function deleteOrder(TruckInboundOrder $order)
+    {
+        if ($this->isUser && $order->currentState() != TruckInboundOrder::STATE_DRAFT) {
+            throw new LogicException("您不能作废这个库内操作单");
+        }
+        if (
+            $order->currentState() == TruckInboundOrder::STATE_UNCHARGED ||
+            $order->currentState() == TruckInboundOrder::STATE_FINISHED
+        ) {
+            throw new LogicException("库内操作单已完成或未扣费不能作废");
+        }
+        DB::transaction(function () use ($order) {
+            foreach ($order->outboundOrders as $outbound) {
+                if ($outbound->address) {
+                    // TruckOutboundOrder address 属性中限制了不返回 id (前端需求)，故不能以传统方式删除
+                    OrderAddress::where('orderable_id', $outbound->id)->where('orderable_type', TruckOutboundOrder::class)->delete();
+                }
+                $outbound->delete();
+            }
+            $order->delete();
+        });
+    }
+
+    protected function importFromExcel(Request $request)
+    {
+        if (!$this->userId) {
+            throw new LogicException("User not found");
+        }
+        $count = 0;
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            $data = new TruckInboundOrderReader();
+            Excel::import($data, $file);
+            DB::transaction(function () use ($data, &$count) {
+                $warehouse = Warehouse::where('code', $data->getZiptoWarehouse())->where('has_truck_service', true)->first();
+                if (!$warehouse) {
+                    throw new LogicException('未找到填写的仓库,或该仓库没有卡车业务');
+                }
+                $order = TruckInboundOrder::create([
+                    'inbound_type' => 'full',
+                    'container_number' => $data->getContainerNumber(),
+                    'warehouse_id' => $warehouse->id,
+                    'user_id' => $this->userId,
+                ]);
+                if (count($data->getSheetData()) < 1) {
+                    throw new LogicException('当前导入至少需要包含1个操作条目');
+                }
+                foreach ($data->getSheetData() as $outboundOrder) {
+                    $count++;
+                    $outboundOrder['inbound_id'] = $order->id;
+                    $outboundOrder['user_id'] = $order->user_id;
+                    $outboundOrder['container_number'] = $order->container_number;
+                    $outboundOrder['warehouse_id'] = $order->warehouse_id;
+                    $created = TruckOutboundOrder::create($outboundOrder);
+                    if (empty($outboundOrder['zipto_ref'])) {
+                        $created->storeAddress($outboundOrder);
+                    }
+                }
+            });
+        }
+        return $count;
+    }
+}
