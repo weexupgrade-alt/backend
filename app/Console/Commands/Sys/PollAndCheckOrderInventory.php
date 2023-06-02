@@ -2,12 +2,14 @@
 
 namespace App\Console\Commands\Sys;
 
+use App\BulkOutboundOrder;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\Lock\LockDefine;
 use App\Services\Notify\NotifyServer;
+use App\SortableOrder;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Console\Command;
@@ -40,6 +42,39 @@ class PollAndCheckOrderInventory extends Command
         parent::__construct();
     }
 
+
+    private function deal($order)
+    {
+        $now = Carbon::now();
+        $_error = null;
+        try {
+            Cache::lock(LockDefine::invOrderChecking($order->id), 50)->get(function () use ($order) {
+                Helper::writeLog('inventory', 'PollAndCheckOrderInventory order=' . $order->id);
+                \DB::transaction(function () use ($order) {
+                    $order->runEvent('accounting_inventory');
+                });
+            });
+        } catch (\Exception $e) {
+            Helper::writeLog('inventory', 'PollAndCheckOrderInventory ERROR:' . Helper::exceptionSimpleMsg($e));
+
+            //如果是DB上锁或Cache上锁失败，或提示性错误，就跳过；否则就发飞书通知
+            if (!$e instanceof QueryException && !$e instanceof LogicException && !$e instanceof InventoryException) {
+                NotifyServer::sendError($e);
+            }
+
+            $_error = $e;
+        }
+        //如果超过确认后5分钟还不能锁定库存的，要发飞书
+        if (is_null($order->stock_sufficiency) && $now > Carbon::parse($order->confirm_at)->addSeconds(300)) {
+            $msg = '订单 [' . $order->orderId . '] 超过5分钟仍未能完成“核算库存”。';
+            if ($_error) {
+                $msg .= '最后错误信息为：' . Helper::exceptionSimpleMsg($_error);
+            }
+            NotifyServer::sendError($msg);
+        }
+    }
+
+
     /**
      * Execute the console command.
      * @throws
@@ -47,38 +82,20 @@ class PollAndCheckOrderInventory extends Command
      */
     public function handle()
     {
-        $now = Carbon::now();
-        $orders = OutboundOrder::where('state', OutboundOrder::STATE_ACCOUNTING_INVENTORY)
+        $orders = OutboundOrder::where('state', SortableOrder::STATE_ACCOUNTING_INVENTORY)
             ->orderBy('confirm_at', 'asc')
             ->limit(100)
             ->get();
         foreach ($orders as $order) {
-            $_error = null;
-            try {
-                Cache::lock(LockDefine::invOrderChecking($order->id), 50)->get(function () use ($order) {
-                    Helper::writeLog('inventory', 'PollAndCheckOrderInventory order=' . $order->id);
-                    \DB::transaction(function () use ($order) {
-                        $order->runEvent('accounting_inventory');
-                    });
-                });
-            } catch (\Exception $e) {
-                Helper::writeLog('inventory', 'PollAndCheckOrderInventory ERROR:' . Helper::exceptionSimpleMsg($e));
+            $this->deal($order);
+        }
 
-                //如果是DB上锁或Cache上锁失败，或提示性错误，就跳过；否则就发飞书通知
-                if (!$e instanceof QueryException && !$e instanceof LogicException && !$e instanceof InventoryException) {
-                    NotifyServer::sendError($e);
-                }
-
-                $_error = $e;
-            }
-            //如果超过确认后5分钟还不能锁定库存的，要发飞书
-            if (is_null($order->stock_sufficiency) && $now > Carbon::parse($order->confirm_at)->addSeconds(300)) {
-                $msg = '小包订单 [' . $order->orderId . '] 超过5分钟仍未能完成“核算库存”。';
-                if ($_error) {
-                    $msg .= '最后错误信息为：' . Helper::exceptionSimpleMsg($_error);
-                }
-                NotifyServer::sendError($msg);
-            }
+        $bulk_orders = BulkOutboundOrder::where('state', SortableOrder::STATE_ACCOUNTING_INVENTORY)
+            ->orderBy('confirm_at', 'asc')
+            ->limit(100)
+            ->get();
+        foreach ($bulk_orders as $order) {
+            $this->deal($order);
         }
     }
 }

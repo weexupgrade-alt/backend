@@ -441,8 +441,14 @@ class OutboundOrdersController extends BaseController
 
         try {
             if ($eventName == 'confirm') {
-                $order->decideAndDoConfirm();
+                $order->confirm();
                 $message = '确认成功';
+            }
+
+            // 退回草稿
+            if ($eventName == 'cancel_confirm') {
+                $order->runEvent('cancel_confirm');
+                $message = '退回成功';
             }
 
             if ($eventName == 'confirm-sub-box') {

@@ -4,10 +4,11 @@ namespace App\Services\BusinessEvents;
 
 use App\Helper;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
+use App\OutboundOrder;
 
 class BusinessEventsInventory extends BusinessEventsAbstract
 {
-    public static function availableIncreaseEvent($userId, $warehouseId, $commodityId)
+    public static function availableIncreaseEvent($userId, $warehouseId, $commodityId, $type = OutboundOrder::class)
     {
         $queue = 'inventory_';
         $i = (int)substr($userId, -1);
@@ -16,8 +17,8 @@ class BusinessEventsInventory extends BusinessEventsAbstract
         } else {
             $queue .= '1';
         }
-        Helper::writeLog('inventory', 'fireInventoryIncreaseEvent, queue=' . $queue . ' | warehouse=' . $warehouseId . '|commodity=' . $commodityId);
-        AvaiInventoryIncreaseJob::dispatch($warehouseId, $commodityId)
+        Helper::writeLog('inventory', 'fireInventoryIncreaseEvent, queue=' . $queue . ' | warehouse=' . $warehouseId . '|commodity=' . $commodityId . '|type=' . $type);
+        AvaiInventoryIncreaseJob::dispatch($warehouseId, $commodityId, $type)
             ->onQueue($queue)
             ->delay(\now()->addSecond(60));
     }

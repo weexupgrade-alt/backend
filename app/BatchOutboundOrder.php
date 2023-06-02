@@ -6,8 +6,17 @@ use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property string|null $bulk_print_state
+ * @property string|null $batchable_type
+ * @property string|null $label_url
+ * @property string|null $bulk_print_error
+ * @property Collection|null $orders
+ */
 class BatchOutboundOrder extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
@@ -22,6 +31,11 @@ class BatchOutboundOrder extends Model implements Auditable
 
     public const STATE_SORTING = 'sorting';
     public const STATE_SORTED = 'sorted';
+
+    public const BULK_PRINT_ERR = 'bulk_print_err'; //大宗批量打印失败
+    public const BULK_PRINT_SUCCESS = 'bulk_print_success'; //大宗批量打印成功
+    public const BULK_PRINTING = 'bulk_printing'; //大宗批量打印中
+
 
     public const CACHE_FIELD_ORDER_ITEMS_COUNT = 'cached_order_items_count';
 
@@ -50,9 +64,16 @@ class BatchOutboundOrder extends Model implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
     public function orders()
     {
-        return $this->hasMany(OutboundOrder::class, 'batch_id')->withTrashed();
+        if ($this->batchable_type == OutboundOrder::class) {
+            return $this->hasMany(OutboundOrder::class, 'batch_id')->withTrashed();
+        } else {
+            return $this->hasMany(BulkOutboundOrder::class, 'batch_id')->withTrashed();
+        }
     }
 
     /*public static function markOrderItemsCountUpdate($orderId) {
@@ -87,7 +108,12 @@ class BatchOutboundOrder extends Model implements Auditable
         $orderCount = 0;
         $commodityCount = 0;
         $commodityList = [];
-        $orders = OutboundOrder::query()
+        if ($this->batchable_type == OutboundOrder::class) {
+            $query = OutboundOrder::query();
+        } else {
+            $query = BulkOutboundOrder::query();
+        }
+        $orders = $query
             ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
             ->setEagerLoads([])
             ->where('batch_id', $this->id)
@@ -108,5 +134,33 @@ class BatchOutboundOrder extends Model implements Auditable
             'sku_count' => $skuCount,
             'commodity_count' => $commodityCount
         ];
+    }
+
+
+    /**
+     * 大宗批量打印成功时的回调
+     */
+    public function bulkPrintSuccess($label)
+    {
+        $this->bulk_print_state = static::BULK_PRINT_SUCCESS;
+        $this->label_url = $label;
+        $this->save();
+    }
+
+    /**
+     * 大宗批量打印失败时的回调
+     * @param $msg 失败时候的信息：比如xxx订单的 第x个箱子打印失败
+     */
+    public function bulkPrintError($msg)
+    {
+        DB::transaction(function () use ($msg) {
+            $this->orders->each(function ($order) {
+                $order->runEvent('cancel_sort');
+            });
+            $this->bulk_print_state = static::BULK_PRINT_ERR;
+            $this->bulk_print_error = $msg;
+            $this->save();
+            $this->delete();
+        });
     }
 }
