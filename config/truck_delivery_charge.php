@@ -87,7 +87,7 @@ return [
     ],
     [
         'name' => 'TRUCK/DETENTION',
-        'chinese_name' => '卡车/卸货等待费',
+        'chinese_name' => '卡车/等时费',
         'price' => 80,
         'amount' => 0,
         'unit' => '小时',
@@ -167,7 +167,7 @@ return [
     ],
     [
         'name' => 'TRUCK/PORT_CONGESTION',
-        'chinese_name' => '卡车/拥堵费',
+        'chinese_name' => '卡车/码头拥堵费',
         'price' => 150,
         'amount' => 0,
         'unit' => '次',
@@ -247,7 +247,7 @@ return [
     ],
     [
         'name' => 'TRUCK/HAZMATSURCHARGE20',
-        'chinese_name' => '卡车/9类危险品附加费',
+        'chinese_name' => '卡车/危险品附加费',
         'price' => 125,
         'amount' => 0,
         'unit' => '次',
@@ -257,7 +257,7 @@ return [
     ],
     [
         'name' => 'TRUCK/HAZMATSURCHARGE40',
-        'chinese_name' => '卡车/9类危险品附加费',
+        'chinese_name' => '卡车/危险品附加费',
         'price' => 225,
         'amount' => 0,
         'unit' => '次',
