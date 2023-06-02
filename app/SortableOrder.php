@@ -64,7 +64,7 @@ class SortableOrder extends AppModel
      * 判断某个商品库存是否充足
      * return bool
      */
-    private function getAvaiableCount($commodity_id, $warehouse_id)
+    public function getAvaiableCount($commodity_id, $warehouse_id)
     {
 
         if ($this->isOrder()) {
