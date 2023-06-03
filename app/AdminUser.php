@@ -8,6 +8,8 @@ use App\Traits\RoleUser;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Lauthz\Facades\Enforcer;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
@@ -39,11 +41,46 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
     protected $hidden = ['password', 'remember_token'];
 
-    protected $appends = ['warehouse_code', 'role_name', 'is_special_admin'];
+    protected $appends = [
+        'warehouse_code',
+        'role_name',
+        'is_special_admin',
+        'admin_user_permissions',
+    ];
 
     public function role()
     {
         return $this->belongsTo(AdminRole::class, 'role_id');
+    }
+
+    public function adminUserPermissions()
+    {
+        return $this->hasMany(AdminUserPermission ::class, 'admin_user_id', 'id');
+    }
+
+    public function getAdminUserPermissionsAttribute()
+    {
+        $permissionsGroupByWarehouse = \array_flip(
+            $this->adminUserPermissions()->groupBy('warehouse_id')
+                ->pluck('warehouse_id')
+                ->toArray()
+        );
+
+        foreach ($permissionsGroupByWarehouse as $key => $v) {
+            $permissionsGroupByWarehouse[$key] = $this->adminUserPermissions()
+                ->where('warehouse_id', $key)
+                ->orderBy('id')
+                ->get()
+                ->makeHidden([
+                    'id',
+                    'admin_user_id',
+                    'warehouse_id',
+                    'parent_id'
+                ])
+                ->toTree();
+        }
+
+        return $permissionsGroupByWarehouse;
     }
 
     public function users()
@@ -68,7 +105,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
     public function getRoleNameAttribute()
     {
-        return $this->role->name;
+        return $this->role->name ?? '';
     }
 
     public function getIsSpecialAdminAttribute()
@@ -150,5 +187,104 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     {
         $messageServer = app('message_server')->getUnreadMessage($this->messageIdentification(), 'main', 1, $limit);
         return $messageServer ? $messageServer['data'] : 0;
+    }
+
+    /**
+     * 分配角色
+     * @param int $roleId
+     * @return void
+     */
+    public function addRole(int $roleId)
+    {
+        Enforcer::addRoleForUser((string)$this->id, 'r_' . $roleId);
+    }
+
+    /**
+     * 移除角色
+     * @param int $roleId
+     * @return void
+     */
+    public function deleteRole(int $roleId)
+    {
+        Enforcer::deleteRoleForUser((string)$this->id, 'r_' . $roleId);
+    }
+
+    /**
+     * 同步管理员权限
+     * @param array $adminUserPermissionsGroupByWarehouse 以仓库 id 为下标对的权限列表
+     * @return void
+     */
+    public function syncPermissions(array $adminUserPermissionsGroupByWarehouse)
+    {
+        DB::transaction(function () use ($adminUserPermissionsGroupByWarehouse)
+        {
+            $this->adminUserPermissions()->delete();
+
+            // 插入角色 permissions 到新表
+            foreach ($adminUserPermissionsGroupByWarehouse as $warehouse_id => $groups) {
+                foreach ($groups as $group) {
+                    $groupPermission = AdminUserPermission::create([
+                        'admin_user_id' => $this->id,
+                        'warehouse_id'  => $warehouse_id,
+                        'group'         => $group['group'],
+                        'permission'    => $group['permission'],
+                        'ismenu'        => $group['ismenu'],
+                    ]);
+                    foreach ($group['children'] as $permissions) {
+                        $subGroupPermission = AdminUserPermission::create(
+                            [
+                                'admin_user_id' => $this->id,
+                                'warehouse_id'  => $warehouse_id,
+                                'group'         => $permissions['group'],
+                                'permission'    => $permissions['permission'],
+                                'ismenu'        => $permissions['ismenu'],
+                            ],
+                            $groupPermission
+                        );
+                        foreach ($permissions['children'] as $permission) {
+                            AdminUserPermission::create(
+                                [
+                                    'admin_user_id'     => $this->id,
+                                    'warehouse_id'      => $warehouse_id,
+                                    'group'             => $permission['group'],
+                                    'permission'        => $permission['permission'],
+                                    'admin_attributes'  => $permission['admin_attributes'],
+                                    'attributes'        => $permission['attributes'],
+                                    'effect'            => $permission['effect'] ?? 'allow',
+                                ],
+                                $subGroupPermission
+                            );
+                        }
+                    }
+                }
+            }
+
+            Enforcer::deletePermissionsForUser((string)$this->id);
+            $this->adminUserPermissions()->where('ismenu', false)->chunkById(100, function ($adminUserPermissions)
+            {
+                foreach ($adminUserPermissions as $permission) {
+                    Enforcer::addPermissionForUser(
+                        (string)$permission->admin_user_id,
+                        (string)$permission->warehouse_id,
+                        $permission->permission,
+                        $permission->admin_attributes,
+                        $permission->effect,
+                    );
+                }
+            });
+        });
+    }
+
+    /**
+     * 删除管理员权限
+     * @return void
+     */
+    public function deletePermissions()
+    {
+        DB::transaction(function ()
+        {
+            $this->adminUserPermissions()->delete();
+            Enforcer::deletePermissionsForUser($this->id);
+        });
     }
 }

@@ -408,6 +408,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('admin-users/assign-user/{id}', 'AdminUsersController@assignUser')->name('admin.admin-users.assign-user');
 
     Route::resource('admin-users', 'AdminUsersController', ['as' => 'admin']);
+    Route::patch('admin-users/{id}/sync-permissions', 'AdminUsersController@syncPermissions')->name('admin.admin-users.sync-permissions');
 
     // 用户组管理
     Route::resource('admin-roles', 'AdminRolesController', ['as' => 'admin']);

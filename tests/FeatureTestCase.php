@@ -9,6 +9,7 @@ use Mockery\MockInterface;
 use Tests\Traits\SignIn;
 use Tests\Traits\Asserts;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Lauthz\Facades\Enforcer;
 
 class FeatureTestCase extends TestCase
 {
@@ -22,6 +23,15 @@ class FeatureTestCase extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
+
+        // 插入一条鉴权策略，避免策略表为空时程序报错
+        Enforcer::addPermissionForUser(
+            'r_test',
+            '0',
+            'test',
+            'r.admin_rule.password_verify == 1',
+            'allow'
+        );
     }
 
     /**

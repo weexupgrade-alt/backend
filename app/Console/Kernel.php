@@ -5,6 +5,7 @@ namespace App\Console;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
+use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Manuals\MountedCount\AdjustTotalMountedCount;
 use App\Console\Commands\Manuals\MountedCount\BatchSpecScatPutAway;
 use App\Console\Commands\Manuals\MountedCount\OutputMountedGtStorageCount;
@@ -249,6 +250,7 @@ class Kernel extends ConsoleKernel
 
         // 尺寸校正
         DimensionsCorrect::class,
+
         // --- manual 手动命令 结束 ---
 
         // --- ones 一次性命令 开始 ---
@@ -258,6 +260,7 @@ class Kernel extends ConsoleKernel
         Handle82793BulkOrderOut::class,
         Handle81924BulkOutboundOrderChangeTrackingAndCharge::class,
         DealLockOutboundOrderErrorCommand::class,
+        ConvertHostPermissionsToNewType::class,
 
         // 单次执行数据修复
         AddWIdToBatchOutboundOrders::class,

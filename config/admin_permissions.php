@@ -35,6 +35,12 @@ return [
                 ],
             ],
             [
+                'name' => '自定义管理员权限',
+                'values' => [
+                    'admin.admin-users.sync-permissions',
+                ],
+            ],
+            [
                 'name' => '删除管理员',
                 'values' => [
                     'admin.admin-users.destroy'

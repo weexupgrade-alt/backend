@@ -1,0 +1,218 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\AdminRole;
+use App\AdminUser;
+use Tests\Traits\SignIn;
+use Tests\FeatureTestCase;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+
+class AdminUsersControllerTest extends FeatureTestCase
+{
+    use SignIn;
+    use WithFaker;
+
+    private $formData;
+    private $permissions;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+
+        $this->formData = [
+            'username' => 'testadmin8',
+            'name' => '测试管理员8',
+            'password' => 'Test!234',
+            'default_warehouse' => 2,
+            'role_id' => AdminRole::query()->orderByDesc('id')->value('id')
+        ];
+
+        $this->permissions = [
+            '1' => [
+                [
+                    'group' => 'tools',
+                    'permission' => 'tools',
+                    'admin_attributes' => null,
+                    'attributes' => null,
+                    'ismenu' => true,
+                    'children' => [
+                        [
+                            'group' => 'tools',
+                            'permission' => '0',
+                            'admin_attributes' => null,
+                            'attributes' => null,
+                            'ismenu' => true,
+                            'children' => [
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.warehouse-address.set-default',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            '2' => [
+                [
+                    'group' => 'tools',
+                    'permission' => 'tools',
+                    'admin_attributes' => null,
+                    'attributes' => null,
+                    'ismenu' => true,
+                    'children' => [
+                        [
+                            'group' => 'tools',
+                            'permission' => '0',
+                            'admin_attributes' => null,
+                            'attributes' => null,
+                            'ismenu' => true,
+                            'children' => [
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.warehouse-address.set-default',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+        $this->adminSignIn()->postJson(route('admin.admin-roles.store'), [
+            'name'        => '测试管理员角色3',
+            'permissions' => [
+                'CA1' => []
+            ],
+            'role_permissions' => $this->permissions
+        ]);
+    }
+
+    /**
+     * 管理员 - 创建 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testAdminUserStoreSuccess()
+    {
+        $response = $this->adminSignIn()->postJson(route('admin.admin-users.store'), $this->formData);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 管理员角色 - 编辑页面（详情） - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testAdminUserEditSuccess()
+    {
+        $response = $this->adminSignIn()->get(
+            route(
+                'admin.admin-users.edit',
+                AdminUser::query()->orderByDesc('id')->value('id')
+            )
+        );
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 管理员 - 更新 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testAdminUserUpdateSuccess()
+    {
+        $this->adminSignIn()->postJson(route('admin.admin-users.store'), $this->formData);
+        $this->formData['role_id'] = 1;
+
+        $response = $this->adminSignIn()->patchJson(
+            route(
+                'admin.admin-users.update',
+                AdminUser::query()->orderByDesc('id')->value('id')
+            ),
+            $this->formData
+        );
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 管理员 - 自定义权限 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testAdminUserSyncPermissionsSuccess()
+    {
+        $this->adminSignIn()->postJson(route('admin.admin-users.store'), $this->formData);
+
+        $response = $this->adminSignIn()->patchJson(
+            route(
+                'admin.admin-users.sync-permissions',
+                AdminUser::query()->orderByDesc('id')->value('id')
+            ),
+            [
+                'permissions' => $this->permissions
+            ]
+        );
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 管理员 - 自定义权限 - 管理员不存在
+     * @test
+     * @group feature/admin
+     */
+    public function testAdminUserSyncPermissionsAdminNotFound()
+    {
+        $response = $this->adminSignIn()->patchJson(
+            route(
+                'admin.admin-users.sync-permissions',
+                $this->faker()->numberBetween(100,10000000)
+            ),
+            [
+                'permissions' => $this->permissions
+            ]
+        );
+        $response->assertStatus(422)
+            ->assertJson([
+                'message' => '管理员不存在'
+            ]);
+    }
+
+    /**
+     * 管理员 - 删除 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testAdminUserDeleteSuccess()
+    {
+        $this->adminSignIn()->postJson(route('admin.admin-users.store'), $this->formData);
+
+        $adminUserId = AdminUser::query()->orderByDesc('id')->value('id');
+
+        $this->adminSignIn()->patchJson(
+            route(
+                'admin.admin-users.sync-permissions',
+                $adminUserId
+            ),
+            [
+                'permissions' => $this->permissions
+            ]
+        );
+
+        $response = $this->adminSignIn()->delete(
+            route(
+                'admin.admin-users.destroy',
+                $adminUserId
+            )
+        );
+        $response->assertStatus(200);
+    }
+}
