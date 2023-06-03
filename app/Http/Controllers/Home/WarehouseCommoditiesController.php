@@ -55,8 +55,18 @@ class WarehouseCommoditiesController extends BaseController
         $totalSql = "SELECT count(*) as total FROM commodities b left join " . $viewSql . " on a.commodity_id=b.id where b.deleted_at is null and b.user_id=" . $userId;
 
         if ($barCode) {
-            $baseSql  .= " and (b.\"SKU\" like '%" . $barCode . "%' or b.\"barCode\" like '%" . $barCode . "%')";
-            $totalSql .= " and (b.\"SKU\" like '%" . $barCode . "%' or b.\"barCode\" like '%" . $barCode . "%')";
+            $queryBarCodes = explode(',', $barCode);
+            $queryBarCodesSql = collect($queryBarCodes)->map(fn($item) => "'$item'")->toArray();
+            $queryBarCodesSql = implode(',', $queryBarCodesSql);
+
+            if (count($queryBarCodes) > 1) {
+                $baseSql .= " and (b.\"SKU\" in ({$queryBarCodesSql}) or b.\"barCode\" in ({$queryBarCodesSql}))";
+                $totalSql .= " and (b.\"SKU\" in ({$queryBarCodesSql}) or b.\"barCode\" in ({$queryBarCodesSql}))";
+            } else {
+                $qBarCode = array_pop($queryBarCodes);
+                $baseSql  .= " and (b.\"SKU\" like '%" . $qBarCode . "%' or b.\"barCode\" like '%" . $qBarCode . "%')";
+                $totalSql .= " and (b.\"SKU\" like '%" . $qBarCode . "%' or b.\"barCode\" like '%" . $qBarCode . "%')";
+            }
         }
 
         if ($warehouseId) {

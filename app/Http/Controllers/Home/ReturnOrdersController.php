@@ -46,7 +46,18 @@ class ReturnOrdersController extends BaseController
         $ordersQuery = $this->baseQuery->where('warehouse_id', $warehouseId);
 
         if ($queryOrderId) {
-            $ordersQuery->where('orderId', 'like', '%' . $queryOrderId . '%');
+            $queryOrderIds = explode(',', $queryOrderId);
+
+            if (count($queryOrderIds) > 1) {
+                $ordersQuery->where(function ($_query) use ($queryOrderIds) {
+                    $_query->orWhereIn('orderId', $queryOrderIds);
+                });
+            } else {
+                $qOrderId = array_pop($queryOrderIds);
+                $ordersQuery->where(function ($_query) use ($qOrderId) {
+                    $_query->orWhere('orderId', 'like', '%' . $qOrderId . '%');
+                });
+            }
             // 根据订单查找，属于精确查找，不用限制时间了
             $removeTime = true;
         }
