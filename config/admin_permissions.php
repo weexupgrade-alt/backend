@@ -399,6 +399,44 @@ return [
         ]
     ],
     [
+        'key' => 'bulk-order-batch',
+        'name' => '大宗分拣出库',
+        'children' => [
+            [
+                'name' => '大宗分拣中/已分拣列表',
+                'values' => ['admin.batch-outbound-orders.index'],
+            ],
+            [
+                'name' => '大宗待分拣列表',
+                'values' => ['admin.batch-outbound-orders.wait-sort'],
+            ],
+            [
+                'name' => '大宗创建分拣批次',
+                'values' => ['admin.batch-outbound-orders.bulk-store'],
+            ],
+            [
+                'name' => '打印状态',
+                'values' => ['admin.batch-outbound-orders.bulk-print-state'],
+            ],
+            [
+                'name' => '批量打印标签',
+                'values' => ['admin.batch-outbound-orders.bulk-print-labels'],
+            ],
+            [
+                'name' => '拣货批次详情',
+                'values' => ['admin.batch-outbound-orders.show'],
+            ],
+            [
+                'name' => '取消拣货批次',
+                'values' => ['admin.batch-outbound-orders.cancel'],
+            ],
+            [
+                'name' => '完成拣货批次',
+                'values' => ['admin.batch-outbound-orders.finish'],
+            ],
+        ]
+    ],
+    [
         'key' => 'return-orders',
         'name' => '退件订单',
         'children' => [
@@ -858,6 +896,34 @@ return [
                     'admin.truck.deliveries.update'
                 ],
             ],
+            [
+                'name' => '库内操作单查询',
+                'values' => [
+                    'admin.truck.inbound-orders.index',
+                    'admin.truck.inbound-orders.view',
+                    'admin.truck.inbound-orders.show'
+                ],
+            ],
+            [
+                'name' => '库内操作单操作',
+                'values' => [
+                    'admin.truck.inbound-orders.update',
+                    'admin.truck.inbound-orders.destroy',
+                ],
+            ],
+            [
+                'name' => '操作条目查询',
+                'values' => [
+                    'admin.truck.outbound-orders.index',
+                    'admin.truck.outbound-orders.view',
+                ],
+            ],
+            [
+                'name' => '操作条目操作',
+                'values' => [
+                    'admin.truck.outbound-orders.update',
+                ],
+            ],
         ],
     ],
     [
@@ -995,7 +1061,7 @@ return [
             [
                 'name' => '导出用户账单',
                 'values' => [
-                    'admin.user-panel.export-invoices-transfer',
+                    'admin.user-panel.export-invoices-transfer.export-excel',
                 ],
             ],
             [
@@ -1007,7 +1073,7 @@ return [
             [
                 'name' => '导出用户流水',
                 'values' => [
-                    'admin.user-panel.export-statements-transfer',
+                    'admin.user-panel.export-statements-transfer.export-excel',
                 ],
             ],
             [

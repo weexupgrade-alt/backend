@@ -22,6 +22,9 @@ class SaveTruckChargesTransferRequest extends FormRequest
                 'string',
                 'required',
             ],
+            'dock_piers' => [
+                'string',
+            ],
             'config' => [
                 'array',
                 'required',

@@ -98,8 +98,7 @@ class ReturnOrdersController extends BaseController
     public function show($id)
     {
         $order = ReturnOrder::withTrashed()->with('items.commodity')->find($id);
-        $html = view('admin.return-orders.show', compact('order'))->render();
-        return response($html);
+        return $this->response($order->toArray());
     }
 
     public function claim(Request $request)

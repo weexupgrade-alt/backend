@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Unit\Jobs\Kafka;
+
 use Tests\TestCase;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -13,7 +15,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
      */
     public function testQueue()
     {
-        Queue::fake();
+        \Queue::fake();
 
         $taskHash = md5('AdminBulkOutboundOrderMarkBarcodes');
 
@@ -27,8 +29,8 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
 
         AdminBulkOutboundOrderMarkBarcodes::dispatch($data);
 
-        Queue::assertPushedOn('file-service', AdminBulkOutboundOrderMarkBarcodes::class);
-        Queue::assertPushed(AdminBulkOutboundOrderMarkBarcodes::class, function ($job) use ($taskHash) {
+        \Queue::assertPushedOn('file-service', AdminBulkOutboundOrderMarkBarcodes::class);
+        \Queue::assertPushed(AdminBulkOutboundOrderMarkBarcodes::class, function ($job) use ($taskHash) {
             return $job->data['taskHash'] === $taskHash;
         });
     }
@@ -47,7 +49,10 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
                         'oss' => 'http://www.baidu.com',
                     ]
                 ],
-            ]
+            ],
+            'dataId' => '1',
+            'orderId' => '1',
+            'boxCount' => 1,
         ];
 
         \App\BulkOutboundOrderDeliveryBox::unsetEventDispatcher();
@@ -80,13 +85,16 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
      */
     public function testBoxNutExists()
     {
-        $this->expectException(\Exception::class);
-        $this->expectExceptionCode(400);
         $data = [
             'ids' => 2, //不存在的箱子id
+            'dataId' => '1',
+            'orderId' => '1',
+            'boxCount' => 1,
+
         ];
         $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
-        $job->handle();
+        $return = $job->handle();
+        $this->assertEquals(-2, $return);
     }
 
     private function assertStringContains($needle, $haystack)

@@ -51,7 +51,12 @@ return [
     'userpanel' => [
         'server_uri' => env("USERPANEL_URI", "http://127.0.0.1:8000/")
     ],
-
+    'sender' => [
+        'server_uri' => env("SENDERSERVICE_URI", "http://127.0.0.1:8081/")
+    ],
+    'shortlink' => [
+        'server_uri' => env("SHORTLINK_URI"),
+    ],
     'dispatch_service' => [
         'server_uri' => env("DISPATCHSERVICE_URI", "http://127.0.0.1:8000/")
     ],

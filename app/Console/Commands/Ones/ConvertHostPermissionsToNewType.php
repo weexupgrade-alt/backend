@@ -1,4 +1,5 @@
 <?php
+
 /*
  * @Author: wangdeer admin@toomore.us
  * @Date: 2023-05-25 12:29:22
@@ -111,8 +112,7 @@ class ConvertHostPermissionsToNewType extends Command
                     Enforcer::addRoleForUser((string)$adminUser->id, 'r_' . $role->id);
                 }
 
-                AdminRolePermission::query()->where('ismenu', false)->chunk(100, function ($adminRolePermissions)
-                {
+                AdminRolePermission::query()->where('ismenu', false)->chunk(100, function ($adminRolePermissions) {
                     foreach ($adminRolePermissions as $permission) {
                         Enforcer::addPermissionForUser(
                             'r_' . $permission->role_id,

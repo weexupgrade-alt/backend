@@ -174,7 +174,7 @@ class AdminUsersControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->patchJson(
             route(
                 'admin.admin-users.sync-permissions',
-                $this->faker()->numberBetween(100,10000000)
+                $this->faker()->numberBetween(100, 10000000)
             ),
             [
                 'permissions' => $this->permissions

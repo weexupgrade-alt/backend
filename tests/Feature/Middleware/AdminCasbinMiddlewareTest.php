@@ -190,5 +190,4 @@ class AdminCasbinMiddlewareTest extends FeatureTestCase
         );
         $response->assertStatus(200);
     }
-
 }

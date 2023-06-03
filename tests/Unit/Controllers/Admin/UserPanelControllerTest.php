@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Services\UserPanel\UserPanelService;
 use Database\Seeders\AdminUserSeeder;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\ServerException;
 use GuzzleHttp\Handler\MockHandler;
@@ -63,6 +64,10 @@ class UserPanelControllerTest extends FeatureTestCase
             $mock->shouldReceive('getVendorsTemplateForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('getTruckChargeForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('postTruckChargeForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('getStatements')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('statementsExport')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('getBills')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('invoicesExportByUuid')->withAnyArgs()->andReturn($returnData);
         });
     }
 
@@ -138,6 +143,29 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $userService->requestAuthentic('name', 'get', 'test', []);
 
         $this->assertEquals('error message', $response['message']);
+        $this->assertEquals('400', $response['code']);
+    }
+
+    /**
+     * @test
+     * @group zpc-user-panel
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testItTestFailAndClientForExportException(): void
+    {
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(400, [], json_encode(['message' => 'error message']))
+        ]);
+
+        try {
+            $userService->requestAuthentic('name', 'get', 'test', [], 'data', 'export');
+        } catch (LogicException $e) {
+            $this->assertEquals('400', $e->getCode());
+            $this->assertEquals('error message', $e->getMessage());
+
+            $this->assertInstanceOf(ClientException::class, $e->getPrevious());
+        }
     }
 
     /**
@@ -951,7 +979,7 @@ class UserPanelControllerTest extends FeatureTestCase
     }
 
     /**
-     * 保存卡车费用-请求通过
+     * 保存卡车一阶段费用-请求通过
      * @group user-panel
      * @test
      * @return void
@@ -959,11 +987,11 @@ class UserPanelControllerTest extends FeatureTestCase
      */
     public function testItSaveTruckChargeTransfer(): void
     {
-
         $data = [
-            'warehouse_id' => 1,
-            'name' => 'asd',
+            'warehouse_id' => 0,
+            'name' => 'TRUCK/CHASSIS',
             'mode' => 'truck_delivery',
+            'dock_piers' => 'Los Angeles/Long Beach',
             'config' => [
                 'value' => 2.00,
             ],
@@ -982,5 +1010,119 @@ class UserPanelControllerTest extends FeatureTestCase
         $userService = $this->takeMockObject($requestHandler);
         $response = $userService->postTruckChargeForTransfer(80000, $data);
         $this->assertIsArray($response);
+    }
+    /**
+     * 保存卡车二阶段费用-请求通过
+     * @group user-panel
+     * @test
+     * @return void
+     * @throws GuzzleException
+     */
+    public function testItSaveTruckChargeWithDockPierTransfer(): void
+    {
+        $data = [
+            'warehouse_id' => 1,
+            'name' => 'UNLOADING',
+            'mode' => 'truck_outbound',
+            'config' => [
+                'value' => 2.00,
+            ],
+        ];
+        $response = $this->adminSignIn()->post(route('admin.user-panel.save-truck-charges-transfer', ['id' => 80000]), $data);
+        $response->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/truck_charges/u/80000/save', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postTruckChargeForTransfer(80000, $data);
+        $this->assertIsArray($response);
+    }
+
+    /**
+     * 测试client获取用户面板相关的失败
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function testItTestClientStatementsFail(): void
+    {
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(400, [], json_encode(['message' => 'error message']))
+        ]);
+        try {
+            $userService->getStatements([]);
+        } catch (LogicException $e) {
+            $this->assertEquals('error message', $e->getMessage());
+        }
+
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(400, [], json_encode(['message' => 'error message']))
+        ]);
+        try {
+            $userService->statementsExport([]);
+        } catch (LogicException $e) {
+            $this->assertEquals('error message', $e->getMessage());
+        }
+
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(400, [], json_encode(['message' => 'error message']))
+        ]);
+        try {
+            $userService->getBills([]);
+        } catch (LogicException $e) {
+            $this->assertEquals('error message', $e->getMessage());
+        }
+
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(400, [], json_encode(['message' => 'error message']))
+        ]);
+        try {
+            $userService->invoicesExportByUuid("uuid");
+        } catch (LogicException $e) {
+            $this->assertEquals('error message', $e->getMessage());
+        }
+    }
+
+    /**
+     * 测试client获取用户流水相关的
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function testItTestClientStatementsOk(): void
+    {
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode(['message' => 'message']))
+        ]);
+        $result = $userService->getStatements([]);
+        $result = json_decode($result, true);
+        $this->assertEquals('message', $result['message']);
+
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode(['message' => 'message']))
+        ]);
+        $result = $userService->statementsExport([]);
+        $result = json_decode($result, true);
+        $this->assertEquals('message', $result['message']);
+
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode(['message' => 'message']))
+        ]);
+        $result = $userService->getBills([]);
+        $result = json_decode($result, true);
+        $this->assertEquals('message', $result['message']);
+
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode(['message' => 'message']))
+        ]);
+        $result = $userService->invoicesExportByUuid("uuid");
+        $result = json_decode($result, true);
+        $this->assertEquals('message', $result['message']);
     }
 }

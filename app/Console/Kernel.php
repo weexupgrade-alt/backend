@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\LockBulkWaitShipOrderCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
@@ -277,6 +278,7 @@ class Kernel extends ConsoleKernel
         FixPutOnAtWhenCommodityToBulk20230215::class,
         FixOutboundActualDImensions::class,
         // --- ones 一次性命令 结束 ---
+        LockBulkWaitShipOrderCommand::class,
     ];
 
     /**

@@ -182,7 +182,7 @@ services:
 
   zfiles:
     container_name: zipto-zfiles
-    image: registry.cn-shanghai.aliyuncs.com/iannil/zipto-files:latest
+    image: registry.cn-shanghai.aliyuncs.com/iannil/zipto-files:dev
     expose:
       - "80"
     environment:

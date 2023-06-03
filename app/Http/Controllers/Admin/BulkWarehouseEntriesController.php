@@ -153,7 +153,8 @@ class BulkWarehouseEntriesController extends BaseController
                 "bulk_commodities.declareChineseName",
                 "bulk_commodities.declareEnglishName",
                 "bulk_commodities.barCode",
-                "bulk_commodities.user_id"
+                "bulk_commodities.user_id",
+                "bulk_commodity_warehouses.sorting_count"
             );
 
         $orderBy = $request->input('orderBy', 'id');

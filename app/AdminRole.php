@@ -100,8 +100,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
      */
     public function syncPermissions(array $rolePermissionsGroupByWarehouse)
     {
-        DB::transaction(function () use ($rolePermissionsGroupByWarehouse)
-        {
+        DB::transaction(function () use ($rolePermissionsGroupByWarehouse) {
             $this->rolePermissions()->delete();
 
             // 插入角色 permissions 到新表
@@ -144,8 +143,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
             }
 
             Enforcer::deletePermissionsForUser('r_' . $this->id);
-            $this->rolePermissions()->where('ismenu', false)->chunk(100, function ($adminRolePermissions)
-            {
+            $this->rolePermissions()->where('ismenu', false)->chunk(100, function ($adminRolePermissions) {
                 foreach ($adminRolePermissions as $permission) {
                     Enforcer::addPermissionForUser(
                         'r_' . $permission->role_id,
@@ -165,8 +163,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
      */
     public function deletePermissions()
     {
-        DB::transaction(function ()
-        {
+        DB::transaction(function () {
             $this->rolePermissions()->delete();
             $roleHasAdmins = Enforcer::getUsersForRole('r_' . $this->id);
             foreach ($roleHasAdmins as $admin) {

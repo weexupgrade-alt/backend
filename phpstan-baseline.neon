@@ -1,6 +1,31 @@
 parameters:
 	ignoreErrors:
 		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$isUserDefinedChannelOrder\\.$#"
+			count: 1
+			path: app/OutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$hasScanOrderAt\\.$#"
+			count: 1
+			path: app/OutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$label\\.$#"
+			count: 1
+			path: app/OutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$trackUrl\\.$#"
+			count: 1
+			path: app/OutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$shipping_channel_detail\\.$#"
+			count: 1
+			path: app/OutboundOrder.php
+
+		-
 			message: "#^Access to an undefined property App\\\\AccountChargeOrder\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/AccountChargeOrder.php
@@ -15,18 +40,9 @@ parameters:
 			count: 1
 			path: app/BatchOutboundOrder.php
 
-		-
-			message: "#^Access to an undefined property App\\\\BatchOutboundOrder\\:\\:\\$orders\\.$#"
-			count: 1
-			path: app/BatchOutboundOrder.php
 
 		-
 			message: "#^Access to an undefined property App\\\\BatchOutboundOrder\\:\\:\\$sku_count\\.$#"
-			count: 1
-			path: app/BatchOutboundOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$items\\.$#"
 			count: 1
 			path: app/BatchOutboundOrder.php
 
@@ -600,10 +616,6 @@ parameters:
 			count: 1
 			path: app/Console/Commands/Manuals/Import/ImportOSMOrder.php
 
-		-
-			message: "#^Property App\\\\OutboundOrder\\:\\:\\$warehouse_id \\(int\\) does not accept array\\|bool\\|string\\|null\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Import/ImportOSMOrder.php
 
 		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 74$#"
@@ -831,11 +843,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Match/MatchCommoditySortingCount.php
 
 		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchOutboundOrderWarehouseID.php
-
-		-
 			message: "#^Comparison operation \"\\!\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
 			count: 4
 			path: app/Console/Commands/Manuals/Match/MatchOutboundOrderWarehouseID.php
@@ -869,7 +876,6 @@ parameters:
 			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/MountedCount/ScanStorageCountDiff.php
-
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkWarehouseStorage\\:\\:\\$storageBoxes\\.$#"
@@ -1062,11 +1068,6 @@ parameters:
 			path: app/Console/Commands/Ones/CreateWarehouseEntry.php
 
 		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/DealLockOutboundOrderErrorCommand.php
-
-		-
 			message: "#^Comparison operation \"\\<\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Ones/Fixtures/AddWIdToBatchOutboundOrders.php
@@ -1126,10 +1127,6 @@ parameters:
 			count: 1
 			path: app/Console/Commands/Ones/Fixtures/MismatchBox/DealVoidEntryBox.php
 
-		-
-			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/ProcessAliOrdersCharge.php
 
 		-
 			message: "#^Unreachable statement \\- code above always terminates\\.$#"
@@ -1282,6 +1279,11 @@ parameters:
 			path: app/Console/Commands/Ones/Handle82793BulkWarehousePutAway.php
 
 		-
+			message: "#^Strict comparison using \\=\\=\\= between string\\|false and null will always evaluate to false\\.$#"
+			count: 2
+			path: app/Console/Commands/Sys/CalculateUserUncharged.php
+
+		-
 			message: "#^Method App\\\\Console\\\\Commands\\\\Sys\\\\CalculateUserUncharged\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
 			count: 1
 			path: app/Console/Commands/Sys/CalculateUserUncharged.php
@@ -1289,11 +1291,6 @@ parameters:
 		-
 			message: "#^Method Carbon\\\\Carbon\\:\\:addDay\\(\\) invoked with 1 parameter, 0 required\\.$#"
 			count: 1
-			path: app/Console/Commands/Sys/CalculateUserUncharged.php
-
-		-
-			message: "#^Strict comparison using \\=\\=\\= between string\\|false and null will always evaluate to false\\.$#"
-			count: 2
 			path: app/Console/Commands/Sys/CalculateUserUncharged.php
 
 		-
@@ -1436,7 +1433,6 @@ parameters:
 			count: 1
 			path: app/Helper.php
 
-
 		-
 			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Auth\\\\StatefulGuard\\:\\:factory\\(\\)\\.$#"
 			count: 1
@@ -1457,10 +1453,6 @@ parameters:
 			count: 1
 			path: app/Http/Controllers/Admin/BaseResourcesController.php
 
-		-
-			message: "#^Access to an undefined property App\\\\BatchOutboundOrder\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\BatchOutboundOrder\\>\\:\\:\\$orders\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$commodity\\.$#"
@@ -1481,6 +1473,7 @@ parameters:
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
+
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
@@ -1638,6 +1631,11 @@ parameters:
 			path: app/Http/Controllers/Admin/OrderItemsController.php
 
 		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\OutboundOrder\\>\\:\\:\\$user\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/ReturnOrdersController.php
+
+		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
@@ -1651,16 +1649,6 @@ parameters:
 			message: "#^Relation 'items' is not found in App\\\\OutboundOrder model\\.$#"
 			count: 3
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\OutboundOrder\\>\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/ReturnOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/ReturnOrdersController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$entryBox\\.$#"
@@ -1793,6 +1781,11 @@ parameters:
 			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
 
 		-
+			message: "#^Access to an undefined property App\\\\Models\\\\ExternalShortLink\\:\\:\\$linkable\\.$#"
+			count: 1
+			path: app/Http/Controllers/External/TruckDeliveryOrderController.php
+
+		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$commodities\\.$#"
 			count: 1
 			path: app/Http/Controllers/Api/V1/AliExpress/ReturnOrdersController.php
@@ -1801,11 +1794,6 @@ parameters:
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 5
 			path: app/Http/Controllers/Api/V1/AliExpress/ReturnOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkCommodityWarehouse\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V1/BulkCommoditiesController.php
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
@@ -1938,6 +1926,47 @@ parameters:
 			path: app/Http/Controllers/Api/V1/TruckDeliveryOrderController.php
 
 		-
+			message: "#^Access to an undefined property App\\\\Models\\\\TruckInboundOrder\\:\\:\\$outboundOrders\\.$#"
+			count: 1
+			path: app/Http/Controllers/Api/V1/TruckInboundOrderController.php
+
+		-
+			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_truck_service\\.$#"
+			count: 1
+			path: app/Http/Controllers/Api/V1/TruckInboundOrderController.php
+
+		-
+			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
+			count: 1
+			path: app/Http/Controllers/Api/V1/TruckInboundOrderController.php
+
+		-
+			message: "#^Expression \"\\$order\\-\\>outboundOrders\" on a separate line does not do anything\\.$#"
+			count: 1
+			path: app/Http/Controllers/Api/V1/TruckInboundOrderController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\TruckOutboundOrder\\:\\:\\$address\\.$#"
+			count: 2
+			path: app/Http/Controllers/Api/V1/TruckOutboundOrderController.php
+
+		-
+			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_truck_service\\.$#"
+			count: 1
+			path: app/Http/Controllers/Api/V1/TruckOutboundOrderController.php
+
+		-
+			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
+			count: 1
+			path: app/Http/Controllers/Api/V1/TruckOutboundOrderController.php
+
+
+		-
+			message: "#^Expression \"\\$order\\-\\>address\" on a separate line does not do anything\\.$#"
+			count: 1
+			path: app/Http/Controllers/Api/V1/TruckOutboundOrderController.php
+
+		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_truck_service\\.$#"
 			count: 1
 			path: app/Http/Controllers/Api/V1/TruckQueryOrderController.php
@@ -1956,11 +1985,6 @@ parameters:
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 5
 			path: app/Http/Controllers/Api/V2/AliExpress/ReturnOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkCommodityWarehouse\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/Http/Controllers/Api/V2/BulkCommoditiesController.php
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
@@ -2338,6 +2362,56 @@ parameters:
 			path: app/Http/Controllers/Home/SupportTicketsController.php
 
 		-
+			message: "#^Expression \"\\$order\\-\\>queryOrder\" on a separate line does not do anything\\.$#"
+			count: 1
+			path: app/Http/Controllers/Truck/DeliveryOrdersHomeController.php
+
+		-
+			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_truck_service\\.$#"
+			count: 1
+			path: app/Http/Controllers/Truck/HomeController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\TruckInboundOrder\\:\\:\\$outboundOrders\\.$#"
+			count: 1
+			path: app/Http/Controllers/Truck/InboundOrdersAdminController.php
+
+		-
+			message: "#^Expression \"\\$order\\-\\>outboundOrders\" on a separate line does not do anything\\.$#"
+			count: 1
+			path: app/Http/Controllers/Truck/InboundOrdersAdminController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\TruckInboundOrder\\:\\:\\$outboundOrders\\.$#"
+			count: 1
+			path: app/Http/Controllers/Truck/InboundOrdersHomeController.php
+
+		-
+			message: "#^Expression \"\\$order\\-\\>address\" on a separate line does not do anything\\.$#"
+			count: 1
+			path: app/Http/Controllers/Truck/InboundOrdersHomeController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\TruckOutboundOrder\\:\\:\\$address\\.$#"
+			count: 2
+			path: app/Http/Controllers/Truck/OutboundOrdersAdminController.php
+
+		-
+			message: "#^Expression \"\\$order\\-\\>address\" on a separate line does not do anything\\.$#"
+			count: 1
+			path: app/Http/Controllers/Truck/OutboundOrdersAdminController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\TruckOutboundOrder\\:\\:\\$address\\.$#"
+			count: 2
+			path: app/Http/Controllers/Truck/OutboundOrdersHomeController.php
+
+		-
+			message: "#^Expression \"\\$order\\-\\>address\" on a separate line does not do anything\\.$#"
+			count: 2
+			path: app/Http/Controllers/Truck/OutboundOrdersHomeController.php
+
+		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 3
 			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
@@ -2456,81 +2530,6 @@ parameters:
 			message: "#^Expression \"\\$order\\-\\>queryOrder\" on a separate line does not do anything\\.$#"
 			count: 1
 			path: app/Http/Controllers/Truck/DeliveryOrdersAdminController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\DeliveryOrdersAdminController\\:\\:create\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/DeliveryOrdersAdminController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\DeliveryOrdersAdminController\\:\\:destroy\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/DeliveryOrdersAdminController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\DeliveryOrdersAdminController\\:\\:edit\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/DeliveryOrdersAdminController.php
-
-		-
-			message: "#^Expression \"\\$order\\-\\>queryOrder\" on a separate line does not do anything\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/DeliveryOrdersHomeController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\DeliveryOrdersHomeController\\:\\:create\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/DeliveryOrdersHomeController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\DeliveryOrdersHomeController\\:\\:destroy\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/DeliveryOrdersHomeController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\DeliveryOrdersHomeController\\:\\:edit\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/DeliveryOrdersHomeController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_truck_service\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/HomeController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\QueryOrdersAdminController\\:\\:create\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/QueryOrdersAdminController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\QueryOrdersAdminController\\:\\:destroy\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/QueryOrdersAdminController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\QueryOrdersAdminController\\:\\:edit\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/QueryOrdersAdminController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\QueryOrdersAdminController\\:\\:store\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/QueryOrdersAdminController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\QueryOrdersHomeController\\:\\:create\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/QueryOrdersHomeController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\QueryOrdersHomeController\\:\\:destroy\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/QueryOrdersHomeController.php
-
-		-
-			message: "#^Method App\\\\Http\\\\Controllers\\\\Truck\\\\QueryOrdersHomeController\\:\\:edit\\(\\) should return Illuminate\\\\Http\\\\Response but return statement is missing\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/QueryOrdersHomeController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\WxUser\\:\\:\\$user\\.$#"
@@ -2658,11 +2657,6 @@ parameters:
 			path: app/Jobs/Inventory/AvaiInventoryIncreaseJob.php
 
 		-
-			message: "#^Relation 'items' is not found in App\\\\OutboundOrder model\\.$#"
-			count: 1
-			path: app/Jobs/Inventory/AvaiInventoryIncreaseJob.php
-
-		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 42$#"
 			count: 1
 			path: app/Jobs/Inventory/CheckingOrderInventoryJob.php
@@ -2671,6 +2665,56 @@ parameters:
 			message: "#^Class App\\\\Helper referenced with incorrect case\\: APP\\\\Helper\\.$#"
 			count: 1
 			path: app/Message.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\TruckDeliveryOrder\\:\\:\\$queryOrder\\.$#"
+			count: 4
+			path: app/Models/TruckDeliveryOrder.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$freeChargeUntil\\.$#"
+			count: 1
+			path: app/Models/TruckDeliveryOrder.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$shipUnloadAt\\.$#"
+			count: 1
+			path: app/Models/TruckDeliveryOrder.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\TruckInboundOrder\\:\\:\\$outboundOrders\\.$#"
+			count: 5
+			path: app/Models/TruckInboundOrder.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\TruckOutboundOrder\\:\\:\\$address\\.$#"
+			count: 1
+			path: app/Models/TruckOutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\TruckOutboundOrder\\:\\:\\$inboundOrder\\.$#"
+			count: 11
+			path: app/Models/TruckOutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$outbound_dest\\.$#"
+			count: 2
+			path: app/Models/TruckOutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$outbound_sn\\.$#"
+			count: 1
+			path: app/Models/TruckOutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$user_id\\.$#"
+			count: 1
+			path: app/Models/TruckOutboundOrder.php
+
+		-
+			message: "#^Access to an undefined property object\\|object\\|object\\:\\:\\$outbound_dest\\.$#"
+			count: 1
+			path: app/Models/TruckOutboundOrder.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$commodity\\.$#"
@@ -2685,11 +2729,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$chargeDetails\\.$#"
 			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$items\\.$#"
-			count: 9
 			path: app/OutboundOrder.php
 
 		-
@@ -2734,11 +2773,6 @@ parameters:
 
 		-
 			message: "#^Negated boolean expression is always true\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Property App\\\\OutboundOrder\\:\\:\\$batch_id \\(int\\) does not accept null\\.$#"
 			count: 1
 			path: app/OutboundOrder.php
 
@@ -2791,11 +2825,6 @@ parameters:
 			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Auth\\\\StatefulGuard\\:\\:setToken\\(\\)\\.$#"
 			count: 1
 			path: app/Resolvers/UserResolver.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$items\\.$#"
-			count: 3
-			path: app/ReturnOrder.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$shipFrom\\.$#"
@@ -3121,11 +3150,6 @@ parameters:
 			message: "#^PHPDoc tag @param has invalid value \\(\\[type\\] \\$warehouseId\\)\\: Unexpected token \"\\[\", expected type at offset 51$#"
 			count: 4
 			path: app/Services/DispatchService.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Services/EBay/EBayService.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$warehouse\\.$#"
@@ -3643,27 +3667,12 @@ parameters:
 			path: app/ShippingChannel.php
 
 		-
-			message: "#^Access to an undefined property \\$this\\(App\\\\ShippingOrder\\)\\:\\:\\$shipping_channel_key\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$charged_meta\\.$#"
 			count: 1
 			path: app/ShippingOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$items\\.$#"
-			count: 9
-			path: app/ShippingOrder.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$label_fetched\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$orderId\\.$#"
 			count: 1
 			path: app/ShippingOrder.php
 
@@ -3674,7 +3683,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$shipping_channel_key\\.$#"
-			count: 13
+			count: 14
 			path: app/ShippingOrder.php
 
 		-
@@ -3695,16 +3704,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$user\\.$#"
 			count: 6
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$user_id\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$warehouse_id\\.$#"
-			count: 2
 			path: app/ShippingOrder.php
 
 		-
@@ -3767,6 +3766,7 @@ parameters:
 			count: 3
 			path: app/ShippingOrder.php
 
+
 		-
 			message: "#^Property App\\\\SupportTicket\\:\\:\\$chargeManager is never read, only written\\.$#"
 			count: 1
@@ -3791,11 +3791,6 @@ parameters:
 			message: "#^Method App\\\\UserEmployee\\:\\:getPermissions\\(\\) invoked with 1 parameter, 0 required\\.$#"
 			count: 1
 			path: app/UserEmployee.php
-
-		-
-			message: "#^Call to an undefined static method Illuminate\\\\Support\\\\Facades\\\\Cache\\:\\:set\\(\\)\\.$#"
-			count: 1
-			path: app/Warehouse.php
 
 		-
 			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
@@ -3874,3 +3869,13 @@ parameters:
 			message: "#^Unreachable statement \\- code above always terminates\\.$#"
 			count: 1
 			path: app/WarehousesStorageCommodity.php
+
+		-
+			message: "#^Call to an undefined static method Illuminate\\\\Support\\\\Facades\\\\Cache\\:\\:set\\(\\)\\.$#"
+			count: 1
+			path: app/Warehouse.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$result\\.$#"
+			count: 1
+			path: app/Jobs/Kafka/AdminBatchOutboundOrderBulkPrintLabels.php

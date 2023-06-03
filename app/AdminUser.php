@@ -216,8 +216,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
      */
     public function syncPermissions(array $adminUserPermissionsGroupByWarehouse)
     {
-        DB::transaction(function () use ($adminUserPermissionsGroupByWarehouse)
-        {
+        DB::transaction(function () use ($adminUserPermissionsGroupByWarehouse) {
             $this->adminUserPermissions()->delete();
 
             // 插入角色 permissions 到新表
@@ -260,8 +259,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
             }
 
             Enforcer::deletePermissionsForUser((string)$this->id);
-            $this->adminUserPermissions()->where('ismenu', false)->chunkById(100, function ($adminUserPermissions)
-            {
+            $this->adminUserPermissions()->where('ismenu', false)->chunkById(100, function ($adminUserPermissions) {
                 foreach ($adminUserPermissions as $permission) {
                     Enforcer::addPermissionForUser(
                         (string)$permission->admin_user_id,
@@ -281,8 +279,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
      */
     public function deletePermissions()
     {
-        DB::transaction(function ()
-        {
+        DB::transaction(function () {
             $this->adminUserPermissions()->delete();
             Enforcer::deletePermissionsForUser($this->id);
         });

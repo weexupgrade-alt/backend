@@ -122,34 +122,45 @@ class UserPanelService
             $response = $this->client->request($method, $url, $data);
 
             $body = (string)$response->getBody();
-            Helper::WriteLog("user-service-api", "Response Authentic-{$name}: " . $body);
             // 不做数据解析直接返回, 如果是导出的话，直接返回body
             if ($default === 'export') {
+                Helper::WriteLog("user-service-api", "Response Authentic-{$name}: file");
                 return $body;
             }
+            Helper::WriteLog("user-service-api", "Response Authentic-{$name}: " . $body);
             $responseBody = json_decode($body, true);
             if (empty($responseBody['data'])) {
                 $responseBody['data'] = [];
             }
             return $responseBody;
         } catch (ClientException $exception) {
-            $message = $exception->getMessage();
+            $exceptionMessage = $exception->getResponse()->getBody()->getContents();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = (string)$exception->getResponse()->getBody();
+            $responseBodyData = json_decode($responseBody, true);
+
+            $message = !empty($responseBodyData['message']) ? $responseBodyData['message'] : $exceptionMessage;
+            $code = !empty($responseBodyData['code']) ? $responseBodyData['code'] : '400';
+
             Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
             // 保持原汁原味的错误返回
-            $responseBody = json_decode($responseBody, true);
-            if (empty($responseBody['data'])) {
-                $responseBody['data'] = [];
+            if ($default === 'export') {
+                throw new LogicException($message, $code, $exception);
             }
-            return $responseBody;
+            // 将默认值穿过李，保证response返回给前端必须有code，message，data
+            $responseBodyData['code'] = $code;
+            $responseBodyData['message'] = $message;
+            if (empty($responseBodyData['data'])) {
+                $responseBodyData['data'] = [];
+            }
+            return $responseBodyData;
         } catch (ServerException $exception) {
             // 主要处理用户面板异常报错，在这里进行捕获
-            $message = $exception->getMessage();
+            $message = $exception->getResponse()->getBody()->getContents();
             $requestBody = json_encode($exception->getRequest());
-            Helper::WriteLog("user-service-api", "UserPanel-Error: {$message}, Request: {$requestBody}");
+            Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}");
             // 返回错误
-            throw new LogicException($message, 0, $exception);
+            throw new LogicException($message, 500, $exception);
         }
     }
 
@@ -170,16 +181,17 @@ class UserPanelService
 
             return Arr::get($res, $key, $default);
         } catch (ClientException $exception) {
-            $message = $exception->getMessage();
+            $message = $exception->getResponse()->getBody()->getContents();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = (string)$exception->getResponse()->getBody();
+            $res = json_decode($responseBody, true);
+            if (isset($res['message'])) {
+                $message = $res['message'];
+            }
+
             Helper::WriteLog("user-service-api", "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
 
             if ($default == "throw") {
-                $res = json_decode($responseBody, true);
-                if (isset($res['message'])) {
-                    $message = $res['message'];
-                }
                 throw new LogicException($message);
             }
 
@@ -708,22 +720,22 @@ class UserPanelService
 
     public function getStatements($query)
     {
-        return $this->request('statements', 'GET', '/statements', ['query' => $query], 'file');
+        return $this->request('statements', 'GET', '/statements', ['query' => $query], 'file', 'throw');
     }
 
     public function statementsExport($query)
     {
-        return $this->request('statements', 'POST', '/statements/export', ['query' => $query], 'file');
+        return $this->request('statements', 'POST', '/statements/export', ['query' => $query], 'file', 'throw');
     }
 
     public function getBills($query)
     {
-        return $this->request('invoices-bills', 'GET', '/invoices/to_bills', ['query' => $query], 'file');
+        return $this->request('invoices-bills', 'GET', '/invoices/to_bills', ['query' => $query], 'file', 'throw');
     }
 
     public function invoicesExportByUuid($bill_uuid)
     {
-        return $this->request('invoices-bills', 'POST', '/invoices/' . $bill_uuid . '/export', [], 'file');
+        return $this->request('invoices-bills', 'POST', '/invoices/' . $bill_uuid . '/export', [], 'file', 'throw');
     }
 
     public function toName($name)
@@ -746,5 +758,26 @@ class UserPanelService
         }
 
         return $chargeNames;
+    }
+    public function getTruckChargesWithDefault($defaultItems, $userId, $warehouseId, $mode, $dockPiers = null)
+    {
+        $configItems = $this->request("TruckCharges", "GET", "/truck_charges/u/{$userId}", [
+            "query" => [
+                "warehouse_id" => $warehouseId,
+                "dock_piers" => $dockPiers,
+                "mode" => $mode,
+            ],
+        ], 'data', []);
+        foreach ($configItems as $configItem) {
+            $price = round(array_get($configItem, 'config.value'), 2);
+            if ($price > 0) {
+                foreach ($defaultItems as &$defaultItem) {
+                    if ($defaultItem['name'] == $configItem['name']) {
+                        $defaultItem['price'] = $price;
+                    }
+                }
+            }
+        }
+        return $defaultItems;
     }
 }

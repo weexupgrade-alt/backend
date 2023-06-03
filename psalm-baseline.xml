@@ -1087,11 +1087,29 @@
       <code>$user-&gt;id</code>
     </NoInterfaceProperties>
   </file>
+  <file src="app/Http/Controllers/Api/V1/TruckInboundOrderController.php">
+    <NoInterfaceProperties occurrences="2">
+      <code>$user-&gt;can_use_truck_service</code>
+      <code>$user-&gt;id</code>
+    </NoInterfaceProperties>
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$order-&gt;user_id</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Http/Controllers/Api/V1/TruckOutboundOrderController.php">
+    <NoInterfaceProperties occurrences="2">
+      <code>$user-&gt;can_use_truck_service</code>
+      <code>$user-&gt;id</code>
+    </NoInterfaceProperties>
+  </file>
   <file src="app/Http/Controllers/Api/V1/TruckQueryOrderController.php">
     <NoInterfaceProperties occurrences="2">
       <code>$user-&gt;can_use_truck_service</code>
       <code>$user-&gt;id</code>
     </NoInterfaceProperties>
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$order-&gt;status</code>
+    </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Http/Controllers/Api/V2/AliExpress/ReturnOrdersController.php">
     <NoInterfaceProperties occurrences="6">
@@ -1511,6 +1529,32 @@
       <code>\Auth::user()-&gt;id</code>
     </NoInterfaceProperties>
   </file>
+  <file src="app/Http/Controllers/Traits/TruckDeliveryOrderTrait.php">
+    <UndefinedMagicPropertyFetch occurrences="3">
+      <code>$order-&gt;userId</code>
+      <code>$query-&gt;charge_items</code>
+      <code>$query-&gt;userId</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Http/Controllers/Traits/TruckInboundOrderTrait.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$order-&gt;user_id</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Http/Controllers/Traits/TruckOutboundOrderTrait.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$order-&gt;user_id</code>
+    </UndefinedMagicPropertyFetch>
+    <TooManyArguments occurrences="2">
+      <code>only</code>
+      <code>only</code>
+    </TooManyArguments>
+  </file>
+  <file src="app/Http/Controllers/Traits/TruckQueryOrderTrait.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$order-&gt;userId</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
   <file src="app/Http/Controllers/Shopify/AuthController.php">
     <NoInterfaceProperties occurrences="3">
       <code>$user-&gt;id</code>
@@ -1606,12 +1650,6 @@
     <UndefinedClass occurrences="1">
       <code>BulkCommodity</code>
     </UndefinedClass>
-  </file>
-  <file src="app/Http/Controllers/Traits/TruckDeliveryOrderTrait.php">
-    <UndefinedMagicPropertyFetch occurrences="2">
-      <code>$query-&gt;charge_items</code>
-      <code>$query-&gt;userId</code>
-    </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Http/Controllers/Traits/WarehouseEntriesController.php">
     <AssignmentToVoid occurrences="1">

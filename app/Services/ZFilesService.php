@@ -118,7 +118,6 @@ class ZFilesService
             ]);
 
             $body = (string) $response->getBody();
-            // {"data":{"hash":"FsECUX4ZnG_aGSZhL_HdBs_bQHJg","persistentId":"","key":"output-1"},"status":true}
             Helper::WriteLog('zfile-service', "Response[generatePDF]: " . $body);
 
             $jo = json_decode($body, true);
@@ -132,7 +131,6 @@ class ZFilesService
                 Helper::WriteLog('zfile-service', "Response[generatePDF]: " . $url);
                 return $url;
             }
-
             return $jo;
         } catch (ClientException $exception) {
             $message = $exception->getMessage();

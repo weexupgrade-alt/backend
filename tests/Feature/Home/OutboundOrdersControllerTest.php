@@ -54,7 +54,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $order->changeState($state);
             $this->signIn($order->user)->get(
                 route('home.outbound-orders.show', ['outbound_order' => $order->id])
-            )->assertStatus(200);
+            )->assertStatus(200)
+                ->assertSee($order->id);
         }
     }
     /**

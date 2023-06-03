@@ -110,6 +110,6 @@ class Rule extends Model
      */
     protected function config($key = null, $default = null)
     {
-        return config('lauthz.'.$this->guard.'.'.$key, $default);
+        return config('lauthz.' . $this->guard . '.' . $key, $default);
     }
 }
