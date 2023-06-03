@@ -67,7 +67,13 @@ class BulkOutboundOrdersController extends BaseController
             $query->whereHas(
                 'items.commodity',
                 function ($q) use ($SKU) {
-                    $q->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
+                    $querySkus = explode(',', $SKU);
+                    if (count($querySkus) > 1) {
+                        $q->whereIn('SKU', $querySkus)->orWhereIn('barCode', $querySkus);
+                    } else {
+                        $qSku = array_pop($querySkus);
+                        $q->where('SKU', 'like', '%' . $qSku . '%')->orWhere('barCode', 'like', '%' . $qSku . '%');
+                    }
                 }
             );
         }
