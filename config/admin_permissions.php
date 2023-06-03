@@ -393,6 +393,44 @@ return [
         ]
     ],
     [
+        'key' => 'bulk-order-batch',
+        'name' => '大宗分拣出库',
+        'children' => [
+            [
+                'name' => '大宗分拣中/已分拣列表',
+                'values' => ['admin.batch-outbound-orders.index'],
+            ],
+            [
+                'name' => '大宗待分拣列表',
+                'values' => ['admin.batch-outbound-orders.wait-sort'],
+            ],
+            [
+                'name' => '大宗创建分拣批次',
+                'values' => ['admin.batch-outbound-orders.bulk-store'],
+            ],
+            [
+                'name' => '打印状态',
+                'values' => ['admin.batch-outbound-orders.bulk-print-state'],
+            ],
+            [
+                'name' => '批量打印标签',
+                'values' => ['admin.batch-outbound-orders.bulk-print-labels'],
+            ],
+            [
+                'name' => '拣货批次详情',
+                'values' => ['admin.batch-outbound-orders.show'],
+            ],
+            [
+                'name' => '取消拣货批次',
+                'values' => ['admin.batch-outbound-orders.cancel'],
+            ],
+            [
+                'name' => '完成拣货批次',
+                'values' => ['admin.batch-outbound-orders.finish'],
+            ],
+        ]
+    ],
+    [
         'key' => 'return-orders',
         'name' => '退件订单',
         'children' => [
