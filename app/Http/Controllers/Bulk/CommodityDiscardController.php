@@ -67,7 +67,7 @@ class CommodityDiscardController extends BaseController
             return $this->response([], '当前状态不能修改', 400);
         }
         $commodity = BulkCommodity::find($commodityDiscard->commodity_id);
-        $warehouseMountedCount = $commodity->warehouseNotTransportMountedCountRealTime($warehouseId);
+        $warehouseMountedCount = $commodity->availableCount($warehouseId);
         if ($count > $warehouseMountedCount) {
             return $this->response([], '商品库存不足(只能从非转运储位弃置)', 400);
         }
@@ -91,7 +91,7 @@ class CommodityDiscardController extends BaseController
         $count = $request->get('count', 0);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $warehouseMountedCount = $commodity->warehouseNotTransportMountedCountRealTime($warehouseId);
+        $warehouseMountedCount = $commodity->availableCount($warehouseId);
         Helper::writeLog('debug', 'DISCARD start: comId=' . $commodityId . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
         if ($count > $warehouseMountedCount) {
             return $this->response([], '商品库存不足(只能从非转运储位弃置)', 400);

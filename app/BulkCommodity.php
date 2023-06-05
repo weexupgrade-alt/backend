@@ -212,7 +212,8 @@ class BulkCommodity extends Commodity implements Auditable
 
 
     /**
-     * 锁库存可用数量：非转运储位数量 - 分拣中数量
+     * 非转运储位可用数量：
+     * 非转运储位数量 - 分拣中数量
      */
     public function availableCount($warehouseId)
     {
