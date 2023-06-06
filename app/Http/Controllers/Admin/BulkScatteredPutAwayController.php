@@ -259,8 +259,10 @@ class BulkScatteredPutAwayController extends BaseController
      */
     private function saveModelLog($commodity_id, $container_id, $before_count, $type, $count): void
     {
+        /** @var BulkWarehouseStorage $container */
         $container = BulkWarehouseStorage::find($container_id);
 
+        /** @var BulkCommodity $bulk_commodity */
         $bulk_commodity = BulkCommodity::find($commodity_id);
         //之所以在这里重新取 box_items，因为这里要获取上下架前数量，之前的box_item是按照储位过滤了的，不一定全，这里取指定 warehouse 的所有 box_items
         $params = [
