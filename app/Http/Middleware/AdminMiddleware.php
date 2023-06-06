@@ -2,10 +2,11 @@
 
 namespace App\Http\Middleware;
 
-use Auth;
+use App\AdminRolePermission;
+use App\AdminUserPermission;
 use Closure;
-use App\Helper;
 use App\Http\Controllers\Traits\ResponseJSON;
+use Illuminate\Support\Facades\Auth;
 
 class AdminMiddleware
 {
@@ -24,8 +25,13 @@ class AdminMiddleware
             return $this->response([], 'Unauthenticated', 401);
         }
 
+        /**
+         * @var \App\AdminUser $currentAdmin
+         */
         $currentAdmin = Auth::guard('admin')->user();
-        $route = $request->route()->getName();
+        $route = $request->route() instanceof \Illuminate\Routing\Route
+                ? $request->route()->getName()
+                : null;
 
         // {{{ 密码不达标准，则强制修改密码
         $passwordVerify = $currentAdmin->password_verify;
@@ -55,6 +61,41 @@ class AdminMiddleware
 
         if (!$currentAdmin->can($route, $currentWarehouse)) {
             return $this->response(['redirect' => 'admin.dashboard', 'err' => 'denied'], '无权限，操作被拒绝，请联系管理员。', 422);
+        }
+
+        // 按权限筛选条件构造查询参数
+        $queryAttributes = AdminUserPermission::query()
+            ->where([
+                ['admin_user_id', $currentAdmin->id],
+                ['warehouse_id', $currentWarehouse],
+                ['permission', $route],
+                ['ismenu', false],
+                ['effect', 'allow'],
+            ])
+            ->orderByDesc('id')
+            ->first()
+            ->attributes ?? null;
+
+        if (!$queryAttributes) {
+            $queryAttributes = AdminRolePermission::query()
+            ->where([
+                ['role_id', $currentAdmin->role_id],
+                ['warehouse_id', $currentWarehouse],
+                ['permission', $route],
+                ['ismenu', false],
+                ['effect', 'allow'],
+            ])
+            ->orderByDesc('id')
+            ->first()
+            ->attributes ?? null;
+        }
+
+        if ($queryAttributes) {
+            $queryAttributes = \explode('&', $queryAttributes);
+            foreach ($queryAttributes as $queryAttribute) {
+                list($querycolumn, $queryValue) = \explode('=', $queryAttribute);
+                $request->offsetSet($querycolumn, $queryValue);
+            }
         }
 
         return $next($request);

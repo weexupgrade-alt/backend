@@ -118,6 +118,9 @@ class AdminUsersController extends BaseController
             ]),
         ]);
 
+        /**
+         * @var \App\AdminUser $user
+         */
         $user = AdminUser::find($id);
 
         if ($request->input('password')) {
@@ -154,8 +157,11 @@ class AdminUsersController extends BaseController
 
     public function destroy($id)
     {
+        /**
+         * @var \App\AdminUser $user
+         */
         $user = AdminUser::find($id);
-        if ($user) {
+        if ($user) { /** @phpstan-ignore-line */
             $user->deleteRole($user->role_id);
             $user->deletePermissions();
             $user->delete();

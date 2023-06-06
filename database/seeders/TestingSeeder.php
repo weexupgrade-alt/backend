@@ -104,6 +104,15 @@ class TestingSeeder extends Seeder
             'updated_at' => Carbon::now(),
         ]);
 
+        DB::table('admin_roles')->insertOrIgnore([
+            'id' => 2,
+            'name' => '测试管理员角色',
+            'description' => '',
+            'permissions' => '{}',
+            'created_at' => Carbon::now(),
+            'updated_at' => Carbon::now(),
+        ]);
+
         // 4, 创建管理员
         DB::table('admin_users')->insertOrIgnore([
             'id' => 1 ,
@@ -126,7 +135,7 @@ class TestingSeeder extends Seeder
             'remember_token' => null,
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
-            'role_id' => 1,
+            'role_id' => 2,
             'parent_admin_id' => null,
             'default_warehouse' => 2
         ]);

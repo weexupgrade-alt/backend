@@ -4,6 +4,7 @@ namespace App;
 
 use App\Interfaces\RoleUserContract;
 use App\Services\SingletonPool\PoolAdminUserOwnUsers;
+use App\Traits\AdminRoleUser;
 use App\Traits\RoleUser;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use App\Traits\HasSnowflakePrimary;
@@ -18,7 +19,10 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @package App
  *
  * @property \App\AdminRole|null $role
+ * @property int $id
  * @property string $email
+ * @property int $role_id
+ * @property int $password_verify
  * @property int $default_warehouse
  * @method static \Illuminate\Notifications\RoutesNotifications|User notify($value)
  */
@@ -27,7 +31,9 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-    use RoleUser;
+    // 暂时保留原有鉴权方式，切换时替换对应的 trait 类及调用
+    // use RoleUser;
+    use AdminRoleUser;
 
     protected $fillable = [
         'username',
@@ -110,7 +116,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
     public function getIsSpecialAdminAttribute()
     {
-        return RoleUser::isSpecialAdmin();
+        return AdminRoleUser::isSpecialAdmin();
     }
 
     public function getJWTIdentifier()

@@ -25,15 +25,6 @@ class FeatureTestCase extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
-
-        // 插入一条鉴权策略，避免策略表为空时程序报错
-        Enforcer::addPermissionForUser(
-            'r_test',
-            '0',
-            'test',
-            'r.admin_rule.password_verify == 1',
-            'allow'
-        );
     }
 
     /**
@@ -50,6 +41,16 @@ class FeatureTestCase extends TestCase
             $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('pay')->withAnyArgs();
+            $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn(
+                User::query()
+                    ->limit(10)
+                    ->get()
+                    ->map(function (User $user) {
+                        $user->status = 'active';
+                        $user->balance = \random_int(100, 10000);
+                    })
+                    ->toArray()
+            );
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn($userInfo);
             $mock->shouldReceive('getStatements')->withAnyArgs()->andReturn();
             $mock->shouldReceive('statementsExport')->withAnyArgs()->andReturn();

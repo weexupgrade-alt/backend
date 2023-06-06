@@ -1,19 +1,29 @@
 <?php
 
-namespace Tests\Feature\Middleware;
+namespace Tests\Unit\Traits;
 
 use App\AdminRole;
 use App\AdminUser;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Lauthz\Facades\Enforcer;
 use Tests\FeatureTestCase;
 
-class AdminCasbinMiddlewareTest extends FeatureTestCase
+class AdminRoleUserTest extends FeatureTestCase
 {
     public function setUp(): void
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
+
+        $user = factory(User::class)
+            ->make([
+                'balance' => \random_int(100, 10000),
+                'credit' => \random_int(100, 10000),
+                'confirmed_clause' =>  true,
+                'email_verify' => 1
+            ]);
+        $this->mockUserPanel($user->getAttributes());
 
         // 给管理员 2 添加角色、权限
         Enforcer::addRoleForUser('2', 'manager');
@@ -23,7 +33,7 @@ class AdminCasbinMiddlewareTest extends FeatureTestCase
     /**
      * 超级管理员 1 不赋予任何权限访问接口-成功
      * @test
-     * @group feature/middleware
+     * @group unit/traits
      */
     public function testSuperAdminSuccess()
     {
@@ -38,12 +48,13 @@ class AdminCasbinMiddlewareTest extends FeatureTestCase
     /**
      * 非超级管理员-不赋予任何权限访问接口-失败
      * @test
-     * @group feature/middleware
+     * @group unit/traits
      */
     public function testUnSuperAdminFail()
     {
         $adminUser = \factory(AdminUser::class)->create([
-            'default_warehouse' => 1
+            'default_warehouse' => 1,
+            'role_id' => 2,
         ]);
 
         $response = $this->adminSignIn($adminUser)->get(
@@ -64,7 +75,7 @@ class AdminCasbinMiddlewareTest extends FeatureTestCase
     /**
      * 验证是否拥有切换仓库的权限 - 是
      * @test
-     * @group feature/middleware
+     * @group unit/traits
      */
     public function testHasPermissionToSetWarehouseSuccess()
     {
@@ -83,7 +94,7 @@ class AdminCasbinMiddlewareTest extends FeatureTestCase
     /**
      * 验证是否拥有切换仓库的权限 - 否
      * @test
-     * @group feature/middleware
+     * @group unit/traits
      */
     public function testHasPermissionToSetWarehouseFail()
     {
@@ -107,7 +118,7 @@ class AdminCasbinMiddlewareTest extends FeatureTestCase
     /**
      * 同一个接口如果既有 allow 又有 deny 策略，则拒绝访问-成功
      * @test
-     * @group feature/middleware
+     * @group unit/traits
      */
     public function testHasDenyPermissionDeniedSuccess()
     {
@@ -134,7 +145,7 @@ class AdminCasbinMiddlewareTest extends FeatureTestCase
     /**
      * 根据权限配置的属性添加查询参数-成功
      * @test
-     * @group feature/middleware
+     * @group unit/traits
      */
     public function testAddQueryArrtibutesFromPermissionsSuccess()
     {
