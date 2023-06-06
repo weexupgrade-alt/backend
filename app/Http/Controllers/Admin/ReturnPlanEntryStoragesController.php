@@ -119,7 +119,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                 $items = BulkStorageBoxItem::where('box_id', $id)->get();
                 foreach ($items as $item) {
                     $commodity = BulkCommodity::find($item->commodity_id);
-                    $beforeCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+                    $beforeCount = $commodity->availableCount($warehouseId);
                     $afterCount = $beforeCount - $item->mounted_count;
 
                     if ($afterCount < 0) {

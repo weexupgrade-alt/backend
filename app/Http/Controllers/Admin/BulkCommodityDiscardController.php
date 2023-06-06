@@ -66,10 +66,10 @@ class BulkCommodityDiscardController extends BaseController
         $warehouseId = $commodityDiscard->warehouse_id;
 
         $commodity = BulkCommodity::find($commodityDiscard->commodity_id);
-        $warehouseMountedCount = $commodity->warehouseNotTransportMountedCountRealTime($warehouseId);
+        $warehouseMountedCount = $commodity->availableCount($warehouseId);
         Helper::writeLog('debug', 'DISCARD start: comId=' . $commodity->id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
         if ($count > $warehouseMountedCount) {
-            return $this->response([], '商品库存不足', 400);
+            return $this->response([], '商品库存不足(只能从非转运储位,且未锁定部分弃置)', 400);
         }
         DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {
             $commodity->transferCount = $count;

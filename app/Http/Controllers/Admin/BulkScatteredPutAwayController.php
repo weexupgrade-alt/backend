@@ -149,6 +149,13 @@ class BulkScatteredPutAwayController extends BaseController
      */
     public function deduce($commodity_id, $container_id, $count): \Illuminate\Http\JsonResponse
     {
+        // 先校验，除去锁定的库存，够不够扣减
+        $bulkCommodity = BulkCommodity::findOrFail($commodity_id);
+        $container = BulkWarehouseStorage::find($container_id);
+        $availableCount = $bulkCommodity->availableCount($container->warehouse_id);
+        if ($count > $availableCount) {
+            return $this->response([], '没有足够库存(只能从非转运储位,且未锁定部分扣减库存)，当前库存:' . $availableCount, 400);
+        }
         $box_items = BulkStorageBoxItem::where([
             'commodity_id' => $commodity_id
         ])->with('box', 'box.container')
@@ -158,6 +165,7 @@ class BulkScatteredPutAwayController extends BaseController
                 return $item->container()->id == $container_id;
             });
         $current_count = $box_items->sum('mounted_count');
+        // 再校验要扣减的储位，有无足够库存
         if ($current_count < $count) {
             return $this->response([], "没有足够库存，当前库存:{$current_count} ", 422);
         }
@@ -251,8 +259,10 @@ class BulkScatteredPutAwayController extends BaseController
      */
     private function saveModelLog($commodity_id, $container_id, $before_count, $type, $count): void
     {
+        /** @var BulkWarehouseStorage $container */
         $container = BulkWarehouseStorage::find($container_id);
 
+        /** @var BulkCommodity $bulk_commodity */
         $bulk_commodity = BulkCommodity::find($commodity_id);
         //之所以在这里重新取 box_items，因为这里要获取上下架前数量，之前的box_item是按照储位过滤了的，不一定全，这里取指定 warehouse 的所有 box_items
         $params = [
