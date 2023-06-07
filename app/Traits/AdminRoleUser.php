@@ -10,19 +10,11 @@ trait AdminRoleUser
 {
     public static function isSpecialAdmin()
     {
-        if (Auth::guard('admin')->guest()) {
-            return false;
-        }
-
         return in_array(Auth::guard('admin')->user()->username, ["deepdevelop", "james.xu", "hugh.zhang"]);
     }
 
     public static function isSuperAdmin()
     {
-        if (Auth::guard('admin')->guest()) {
-            return false;
-        }
-
         $role = Auth::guard('admin')->user()->role;
         if ($role) {
             return $role->isSuperAdmin();

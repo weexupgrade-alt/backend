@@ -201,4 +201,18 @@ class AdminRoleUserTest extends FeatureTestCase
         );
         $response->assertStatus(200);
     }
+
+    /**
+     * Guest 请求 - 失败
+     * @test
+     * @group unit/traits
+     */
+    public function testGuestRequestFail()
+    {
+        $response = $this->get(
+            route('admin.users.index')
+        );
+
+        $response->assertStatus(302);
+    }
 }

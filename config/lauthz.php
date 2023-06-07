@@ -45,7 +45,7 @@ return [
 
         'cache' => [
             // changes whether Lauthz will cache the rules.
-            'enabled' => false,
+            'enabled' => true,
 
             // cache store
             'store' => 'default',

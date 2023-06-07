@@ -51,8 +51,7 @@ class AdminMiddleware
             return $this->response(['redirect' => 'admin.dashboard', 'err' => 'set-warehouse'], '无权限，操作被拒绝，请联系管理员。', 422);
         }
 
-        $route = $request->route()->getName();
-        $currentWarehouse = $request->input("warehouseId");
+        $currentWarehouse = $request->input("warehouseId") ?? $currentAdmin->default_warehouse;
 
         // 导出Excel的权限独立于查看列表
         if ($request->input("exportExcel", false)) {
