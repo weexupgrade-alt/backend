@@ -115,7 +115,7 @@ class BulkStorageBox extends Model implements Auditable
         foreach ($this->boxMap as $_map) {
             $entryBox = $_map->entryBox;
             if (!empty($entryBox->entry) && $entryBox->entry->is_transport) {
-                $chainedEntryBoxes[] = $entryBox;
+                $chainedEntryBoxes[] = $entryBox->entry->withoutRelations(); // entry 中如果包含 delivery 会循环引用
             }
         }
         return $chainedEntryBoxes;
