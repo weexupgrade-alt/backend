@@ -6,6 +6,7 @@ use App\AdminRole;
 use App\AdminUser;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\DB;
 use Lauthz\Facades\Enforcer;
 use Tests\FeatureTestCase;
 
@@ -196,10 +197,25 @@ class AdminRoleUserTest extends FeatureTestCase
             ]
         );
 
+        DB::enableQueryLog();
         $response = $this->adminSignIn($adminUser)->get(
             route('admin.users.index')
         );
         $response->assertStatus(200);
+
+        // 断言查询条件是否追加成功
+        $found = false;
+        foreach (DB::getQueryLog() as $log) {
+            if (
+                isset($log['query'])
+                && 'select count(*) as aggregate from "users" where "username"::text like ? and "state" = ? and "created_at" between ? and ?' == $log['query']
+            ) {
+                $found = true;
+                break;
+            }
+        }
+
+        $this->assertTrue($found);
     }
 
     /**

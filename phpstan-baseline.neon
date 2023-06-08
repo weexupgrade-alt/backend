@@ -968,11 +968,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Send/SendShippingRequest.php
 
 		-
-			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Sync/SyncCommodityStockCount.php
-
-		-
 			message: "#^Comparison operation \"\\>\" between App\\\\CommodityWarehouse and 0 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Sync/SyncCommodityStockCount.php
@@ -3791,11 +3786,6 @@ parameters:
 			message: "#^Method App\\\\UserEmployee\\:\\:getPermissions\\(\\) invoked with 1 parameter, 0 required\\.$#"
 			count: 1
 			path: app/UserEmployee.php
-
-		-
-			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
-			count: 1
-			path: app/Warehouse.php
 
 		-
 			message: "#^PHPDoc tag @return has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 18$#"

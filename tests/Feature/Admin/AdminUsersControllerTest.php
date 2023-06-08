@@ -4,10 +4,12 @@ namespace Tests\Feature\Admin;
 
 use App\AdminRole;
 use App\AdminUser;
+use App\AdminUserPermission;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Lauthz\Models\Rule;
 
 class AdminUsersControllerTest extends FeatureTestCase
 {
@@ -86,14 +88,6 @@ class AdminUsersControllerTest extends FeatureTestCase
                 ]
             ]
         ];
-
-        $this->adminSignIn()->postJson(route('admin.admin-roles.store'), [
-            'name'        => '测试管理员角色3',
-            'permissions' => [
-                'CA1' => []
-            ],
-            'role_permissions' => $this->permissions
-        ]);
     }
 
     /**
@@ -105,6 +99,15 @@ class AdminUsersControllerTest extends FeatureTestCase
     {
         $response = $this->adminSignIn()->postJson(route('admin.admin-users.store'), $this->formData);
         $response->assertStatus(200);
+
+        // 角色关系是否创建成功
+        $this->assertEquals(1, Rule::query()
+        ->where([
+            'ptype' => 'g',
+            'v0'    => AdminUser::query()->orderByDesc('id')->value('id'),
+            'v1'    => 'r_' . $this->formData['role_id'],
+        ])
+        ->count());
     }
 
     /**
@@ -131,6 +134,7 @@ class AdminUsersControllerTest extends FeatureTestCase
     public function testAdminUserUpdateSuccess()
     {
         $this->adminSignIn()->postJson(route('admin.admin-users.store'), $this->formData);
+        $oldRoleId = $this->formData['role_id'];
         $this->formData['role_id'] = 1;
 
         $response = $this->adminSignIn()->patchJson(
@@ -141,6 +145,24 @@ class AdminUsersControllerTest extends FeatureTestCase
             $this->formData
         );
         $response->assertStatus(200);
+
+        // 新角色关系是否创建成功
+        $this->assertEquals(1, Rule::query()
+        ->where([
+            'ptype' => 'g',
+            'v0'    => AdminUser::query()->orderByDesc('id')->value('id'),
+            'v1'    => 'r_' . $this->formData['role_id'],
+        ])
+        ->count());
+
+        // 旧的角色关系是否删除成功
+        $this->assertEquals(0, Rule::query()
+        ->where([
+            'ptype' => 'g',
+            'v0'    => AdminUser::query()->orderByDesc('id')->value('id'),
+            'v1'    => 'r_' . $oldRoleId,
+        ])
+        ->count());
     }
 
     /**
@@ -162,6 +184,32 @@ class AdminUsersControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(200);
+
+        $this->assertEquals(1, AdminUserPermission::query()
+        ->where([
+            'admin_user_id' => AdminUser::query()->orderByDesc('id')->value('id'),
+            'warehouse_id' => 1,
+            'group' => 'tools',
+            'ismenu' => false,
+        ])
+        ->count());
+
+        $this->assertEquals(1, Rule::query()
+        ->where([
+            'ptype' => 'p',
+            'v0'    => AdminUser::query()->orderByDesc('id')->value('id'),
+            'v1'    => 1,
+        ])
+        ->count());
+
+        $this->assertEquals(2, AdminUserPermission::query()
+        ->where([
+            'admin_user_id' => AdminUser::query()->orderByDesc('id')->value('id'),
+            'warehouse_id' => 1,
+            'group' => 'tools',
+            'ismenu' => true,
+        ])
+        ->count());
     }
 
     /**
@@ -214,5 +262,20 @@ class AdminUsersControllerTest extends FeatureTestCase
             )
         );
         $response->assertStatus(200);
+
+        $this->assertEquals(0, AdminUserPermission::query()
+        ->where([
+            'admin_user_id' => AdminUser::query()->orderByDesc('id')->value('id'),
+            'warehouse_id' => 1
+        ])
+        ->count());
+
+        $this->assertEquals(0, Rule::query()
+        ->where([
+            'ptype' => 'p',
+            'v0'    => AdminUser::query()->orderByDesc('id')->value('id'),
+            'v1'    => 1,
+        ])
+        ->count());
     }
 }

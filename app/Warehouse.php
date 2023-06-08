@@ -8,6 +8,48 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * \App\Warehouse
+ *
+ * @property int $id
+ * @property string|null $phone
+ * @property string|null $postal_code
+ * @property string|null $state
+ * @property string|null $city
+ * @property string|null $street1
+ * @property string|null $street2
+ * @property string|null $contact_name
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property string|null $country
+ * @property string|null $code
+ * @property string $type
+ * @property string $gmt_offset
+ * @property bool $active
+ * @property bool $has_truck_service 是否有卡车服务
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
+ * @property-read int|null $audits_count
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse query()
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereActive($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereCity($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereCode($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereContactName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereCountry($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereGmtOffset($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereHasTruckService($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse wherePhone($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse wherePostalCode($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereState($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereStreet1($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereStreet2($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereUpdatedAt($value)
+ * @mixin \Eloquent
+ */
 class Warehouse extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
