@@ -3,6 +3,8 @@
 namespace Tests\Feature\Bulk;
 
 use App\BulkCommodity;
+use App\BulkCommodityWarehouse;
+use App\BulkWarehouseStorage;
 use App\User;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
@@ -86,12 +88,67 @@ class CommoditiesControllerTest extends FeatureTestCase
     {
         $response = $this->signIn($this->user)->get(
             route('bulk.commodities.index', [
-                'warehouseId'   =>  1,
-                'isEnabled'     =>  true,
-                'needStorage'   =>  true,
+                'warehouseId' => 1,
+                'isEnabled' => true,
+                'needStorage' => true,
             ])
         );
 
         $response->assertStatus(200);
+    }
+
+    /**
+     * 测试库存被锁住，应当无法转换为小包
+     */
+    public function testToCommodityWhileLockStorage()
+    {
+        $this->mockUserPanel([]);
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        //构建一个空储位
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'type' => 'box',
+            'warehouse_id' => 1,
+            'user_id' => null,
+            'source' => null,
+        ]);
+
+        $this->mock("dispatch_service", function ($mock) use ($container) {
+            $mock->shouldReceive('getBulkStorage')->withAnyArgs()->andReturn([
+                [
+                    'id' => 1,
+                    'type' => 'box',
+                    'warehouse_id' => 1,
+                    'container_id' => $container->container_id
+                ]
+            ]);
+            $mock->shouldReceive('bulkStorageHold')->withAnyArgs();
+        });
+
+        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'from' => 'special_admin_scatter_putaway',
+        ]);
+
+        // 锁住库存
+        $storage = BulkCommodityWarehouse::where([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+        ])->first();
+        $storage->sorting_count = 1;
+        $storage->save();
+        $response = $this->signIn($this->user)->patchJson(
+            route('bulk.commodities.change-type', [
+                'id' => $bulkCommodity->id,
+            ]),
+            [
+                'warehouseId' => 1,
+                'count' => 1,
+            ]
+        );
+        $response->assertStatus(400)->assertSee('只能从非转运储位,且未锁定部分扣减库存');
     }
 }

@@ -47,9 +47,9 @@ class CommoditiesController extends BaseController
             return $this->response([], '转换失败, 转换数量必须大于0. ', 400);
         }
 
-        $commodityTotalCount = $bulkCommodity->warehouseMountedCountRealTime($warehouseId);
+        $commodityTotalCount = $bulkCommodity->availableCount($warehouseId);
         if ($changeCount > $commodityTotalCount) {
-            return $this->response([], '转换失败 数量不足 库存数量为' . $commodityTotalCount, 400);
+            return $this->response([], '转换失败 数量不足(只能从非转运储位,且未锁定部分扣减库存)，库存数量为' . $commodityTotalCount, 400);
         }
 
         DB::transaction(function () use ($bulkCommodity, $changeCount, $warehouseId) {
@@ -313,7 +313,7 @@ class CommoditiesController extends BaseController
 
         Helper::writeLog('debug', 'DISCARD start: comId=' . $id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
         if ($count > $warehouseMountedCount) {
-            return $this->response([], '只能从非转运储位弃置，当前商品库存不足', 400);
+            return $this->response([], '商品库存不足(只能从非转运储位,且未锁定部分扣减库存)', 400);
         }
 
         DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {

@@ -31,10 +31,10 @@ class UnloadingFullManager extends ChargeManager
             ],
             // 某规格的箱子，其分箱数大于某数，收对应费用
             static::getChargeName('CHARGE_NAME_UNLOADING_BOXES') => [
-                '20GP' => 250,
-                '40GP' => 650,
-                '40HQ' => 650,
-                '45HQ' => 700,
+                '20GP' => 500,
+                '40GP' => 750,
+                '40HQ' => 750,
+                '45HQ' => 1000,
             ],
             // 某规格的箱子，其SKU数大于某数，收对应费用
             static::getChargeName('CHARGE_NAME_UNLOADING_SKUS') => [

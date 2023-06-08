@@ -59,7 +59,7 @@ class WarehouseCommoditiesController extends BaseController
             });
             $orderRaw = "sum(bulk_storage_box_items.mounted_count) $orderDir";
             $orderRaw .= $orderDir == "desc" ? " nulls last" : " nulls first"; # 正确处理 null 值的顺序
-            $commodityQuery = $commodityQuery->groupBy('bulk_commodities.id')
+            $commodityQuery = $commodityQuery->groupBy(['bulk_commodities.id', 'bulk_commodity_warehouses.sorting_count'])
                 ->orderByRaw($orderRaw)->orderBy('id');
         }
 
