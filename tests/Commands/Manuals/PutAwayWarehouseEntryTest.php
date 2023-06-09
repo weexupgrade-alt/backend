@@ -17,6 +17,7 @@ use App\WarehouseEntryBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Redis;
+use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use Tests\TestCase;
 
@@ -54,6 +55,10 @@ class PutAwayWarehouseEntryTest extends FeatureTestCase
                 ],
             ]);
             $mock->shouldReceive('commodityStorageHold')->withAnyArgs();
+        });
+        // mock message service
+        $this->mock('message_server', function (MockInterface $mock) {
+            $mock->shouldReceive('createMessage')->withAnyArgs()->andReturn([]);
         });
     }
 
