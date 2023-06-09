@@ -84,6 +84,7 @@ class BulkStorageBox extends Model implements Auditable
                 !is_null($_entryBox->order_id)
                 && !$_entryBox->order->isState(BulkOutboundOrder::STATE_FINISHED)
             ) {
+                $_entryBox->order->makeHidden(['deliveries']); // 阻止循环调用
                 $this->occupiedByOrder = $_entryBox->order->id;
             }
         }
@@ -115,7 +116,7 @@ class BulkStorageBox extends Model implements Auditable
         foreach ($this->boxMap as $_map) {
             $entryBox = $_map->entryBox;
             if (!empty($entryBox->entry) && $entryBox->entry->is_transport) {
-                $chainedEntryBoxes[] = $entryBox->entry->withoutRelations(); // entry 中如果包含 delivery 会循环引用
+                $chainedEntryBoxes[] = $entryBox;
             }
         }
         return $chainedEntryBoxes;

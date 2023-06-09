@@ -13,6 +13,9 @@ use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\BulkCommodityWarehouse;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use Database\Seeders\TestingSeeder;
@@ -37,6 +40,67 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $this->user = User::query()->first();
     }
 
+    public function factoryBaseData()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+        ]);
+        $bulkStorageBox = factory(BulkStorageBox::class)->create([
+            'container_id' =>  $bulkWarehouseStorage->id,
+        ]);
+        /**
+         *                此处构建循环引用问题
+         *   BulkOutboundOrder       ->     BulkOutboundOrderDelivery
+         *          |                                    |
+         * BulkOutboundOrderDelivery <- BulkOutboundOrderDeliveryBox
+         */
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'type' => 'fba',
+            'user_id' => $this->user->id,
+            'price_table' => json_encode(['sum' => 0, 'items' => []])
+        ]);
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        $bulkOutboundOrderDeliveryBox = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id
+        ]);
+        /**                 循环引用问题 end                       */
+        $bulkWarehouseEntry = factory(BulkWarehouseEntry::class)->create([
+            'is_transport' => true
+        ]);
+        $bulkWarehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $bulkWarehouseEntry->id,
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        $bulkSotrageBoxMap = factory(BulkStorageBoxMap::class)->create([
+            'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
+            'bulk_storage_box_id' => $bulkStorageBox->id
+        ]);
+        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+            'box_id' => $bulkStorageBox->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+            'mounted_count' => 1,
+        ]);
+        return compact(
+            'bulkCommodity',
+            'bulkWarehouseStorage',
+            'bulkStorageBox',
+            'bulkOutboundOrder',
+            'bulkOutboundOrderDelivery',
+            'bulkOutboundOrderDeliveryBox',
+            'bulkWarehouseEntry',
+            'bulkWarehouseEntryBox',
+            'bulkSotrageBoxMap',
+            'bulkStorageBoxItem'
+        );
+    }
     /**
      * 库存被锁住，应当无法清空储位
      * @group ReturnPlanEntryStorage
@@ -115,43 +179,31 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
     }
 
     /**
+     * 退仓入库删除储位失败，被占用
+     * @group ReturnPlanEntryStorage
+     */
+    public function testDeleteStorageOccupiedFail()
+    {
+        $array = $this->factoryBaseData();
+        $box = $array['bulkStorageBox'];
+        $this->adminSignIn()->get(
+            route('admin.return-plan-entry-tracking.delete', [
+                'ids' => $box->id,
+            ])
+        )->assertStatus(422)->assertSee('The storage box is occupied by an order');
+    }
+    /**
      * 查看退仓入库储位成功
      * @group ReturnPlanEntryStorage
      */
     public function testReturnPlanEntryWarehouseStorageSuccess()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
-            'warehouse_id' => 1,
-            'user_id' => $this->user->id,
-        ]);
-        $box = factory(BulkStorageBox::class)->create([
-            'container_id' =>  $container->id,
-        ]);
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
-            'is_transport' => true
-        ]);
-        $entryBox = factory(BulkWarehouseEntryBox::class)->create([
-            'entry_id' => $warehouseEntry->id
-        ]);
-        factory(BulkStorageBoxMap::class)->create([
-            'bulk_warehouse_entry_box_id' => $entryBox->id,
-            'bulk_storage_box_id' => $box->id
-        ]);
-        factory(BulkStorageBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => $bulkCommodity->id,
-            'count' => 1,
-            'mounted_count' => 1,
-        ]);
-
+        $array = $this->factoryBaseData();
+        $entryBox = $array['bulkWarehouseEntryBox'];
         $this->adminSignIn()->get(
             route('admin.return-plan-entry.tracking')
-        )->assertSee($warehouseEntry->id);
+        )->assertStatus(200)->assertSee($entryBox->order_id);
     }
-
     /**
      * 退仓入库删除储位失败，扣费锁定
      * @group ReturnPlanEntryStorage
