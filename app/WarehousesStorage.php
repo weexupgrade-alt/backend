@@ -100,6 +100,7 @@ class WarehousesStorage extends Model implements Auditable
             throw new InventoryException('没有更多的容器了');
         }
 
+
         $commmodityStorageIds = array_column($commodityStorage, 'container_id');
         $container = self::whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)

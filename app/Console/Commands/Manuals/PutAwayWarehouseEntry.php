@@ -88,7 +88,7 @@ class PutAwayWarehouseEntry extends Command
                     ->where('remark', $entry->entryId)->get();
                 /** @var Commodity $commodity */
                 $commodity = Commodity::find($items->first()->commodity_id);
-                $this->infoAndLog("对比 {$commodity['SKU']} - {$commodity['barCode']} 上架数量，应上架：{$items->sum('count')}，实际上架：{$batch->sum('mounted_count')}");
+                $this->infoAndLog("对比 {$commodity['SKU']} - {$commodity['barCode']} 上架数量，应上架：{$items->sum('count')}，实际上架：{$batch->sum('count')}");
                 if ($batch->count() === 0) { //走头程上架
                     $this->infoAndLog("{$commodity['SKU']} - {$commodity['barCode']} 未上架, 走头程上架");
                     $entry->runCharge([[[
@@ -97,21 +97,21 @@ class PutAwayWarehouseEntry extends Command
                         'unqualified_count' => 0,
                         'boxid' => $items->first()->box_id
                     ]], $containerStandard, $hasLiveUnloadingCharge]);
-                } elseif ($batch->sum('mounted_count') < $items->sum('count')) { // 走零星上架
-                    $this->infoAndLog("{$commodity['SKU']} - {$commodity['barCode']} 少上架了, 需求 {$items->sum('count')}，实际上架 {$batch->sum('mounted_count')}");
-                    $diff = $items->sum('count') - $batch->sum('mounted_count');
-                    $remark = "$entry->entryId 上架数量修正，应上架:{$items->sum('count')}，实际上架:{$batch->sum('mounted_count')},通过零星上架:$diff";
+                } elseif ($batch->sum('count') < $items->sum('count')) { // 走零星上架
+                    $this->infoAndLog("{$commodity['SKU']} - {$commodity['barCode']} 少上架了, 需求 {$items->sum('count')}，实际上架 {$batch->sum('count')}");
+                    $diff = $items->sum('count') - $batch->sum('count');
+                    $remark = "$entry->entryId 上架数量修正，应上架:{$items->sum('count')}，实际上架:{$batch->sum('count')},通过零星上架:$diff";
                     $commodity->addCount($diff, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $entry->warehouse_id, $remark);
-                } elseif ($batch->sum('mounted_count') > $items->sum('count')) { //走零星下架
-                    $diff = $batch->sum('mounted_count') - $items->sum('count');
-                    $remark = "$entry->entryId 上架数量修正，应上架:{$items->sum('count')}，实际上架:{$batch->sum('mounted_count')},通过零星下架:$diff";
+                } elseif ($batch->sum('count') > $items->sum('count')) { //走零星下架
+                    $diff = $batch->sum('count') - $items->sum('count');
+                    $remark = "$entry->entryId 上架数量修正，应上架:{$items->sum('count')}，实际上架:{$batch->sum('count')},通过零星下架:$diff";
                     $commodity->deduceCount(
                         $diff,
                         InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
                         $entry->warehouse_id,
                         $remark
                     );
-                    $this->infoAndLog("{$commodity['SKU']} - {$commodity['barCode']} 多上架, 需求 {$items->sum('count')}，实际上架 {$batch->sum('mounted_count')}");
+                    $this->infoAndLog("{$commodity['SKU']} - {$commodity['barCode']} 多上架, 需求 {$items->sum('count')}，实际上架 {$batch->sum('count')}");
                 } else { //数量一致，不做处理
                     $this->infoAndLog("{$commodity['SKU']} - {$commodity['barCode']} 数量一致，无需处理");
                 }
