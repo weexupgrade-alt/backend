@@ -103,7 +103,7 @@ class TestingSeeder extends Seeder
         ]);
 
         // 5, 创建几个小包储位
-        for($i=1; $i<=100; $i++) {
+        for ($i = 1; $i <= 100; $i++) {
             WarehousesStorage::withoutEvents(function () use ($i) {
                 WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => 1]);
             });
