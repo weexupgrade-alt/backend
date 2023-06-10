@@ -116,9 +116,9 @@ class PutAwayWarehouseEntry extends Command
                     $this->infoAndLog("{$commodity['SKU']} - {$commodity['barCode']} 数量一致，无需处理");
                 }
 
-                // 把 item 的 real_count 修正为 count， 这样头程的实到数时，才正确
+                // 把 item 的 real_count 修正为 count，这样统计头程的实到数，才正确
                 $items->each(function ($boxItem) {
-                    $this->infoAndLog("修改 boxItem {$boxItem->id} 的 real_count， 原值：{$boxItem->real_count}，新值：{$boxItem->count}");
+                    $this->infoAndLog("修正 boxItem{$boxItem->id}的real_count，应当与 count 一致，当前数量：{$boxItem->real_count}，修正为：{$boxItem->count}");
                     $boxItem->real_count = $boxItem->count;
                     $boxItem->save();
                 });
