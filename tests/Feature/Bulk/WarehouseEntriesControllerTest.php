@@ -3,6 +3,9 @@
 namespace Tests\Feature\Bulk;
 
 use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\BulkWarehouseEntry;
+use App\BulkWarehouseEntryBox;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
@@ -90,5 +93,43 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         );
 
         $response->assertStatus(200);
+    }
+
+    /**
+     * 测试大宗头程列表， FilterZeroBoxEntry 这个参数
+     * 结合 isTransport , 应当能过滤掉那些所有 box 都发完的头程
+     */
+    public function testFilterZeroBoxEntry()
+    {
+        $entry = factory(BulkWarehouseEntry::class)->create([
+            'user_id' => $this->user->id,
+            'is_transport' => true,
+            'warehouse_id' => 1,
+        ]);
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+        ]);
+        factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'order_id' => $order->id // 假设已经被前面的订单发走了
+        ]);
+
+        // 当没有过滤条件时，应当能看到这个头程
+        $response = $this->signIn($this->user)->get(route('bulk.warehouse-entries.index'));
+        $response->assertSee($entry->entryId);
+
+        // 当过滤 is_transport 时，应当看这个头程
+        $response = $this->signIn($this->user)->get(route('bulk.warehouse-entries.index', [
+            'isTransport' => true,
+        ]));
+        $response->assertSee($entry->entryId);
+
+        // 当过滤 is_transport + filterZeroBoxEntry 时，应当看不到这个头程
+        $response = $this->signIn($this->user)->get(route('bulk.warehouse-entries.index', [
+            'isTransport' => true,
+            'filterZeroBoxEntry' => true
+        ]));
+        $response->assertDontSee($entry->entryId);
     }
 }

@@ -2,7 +2,6 @@
 
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
-
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
@@ -17,5 +16,6 @@ $factory->define(BulkWarehouseEntryBox::class, function (Faker $faker) {
         'entry_id' => function () {
             return factory(BulkWarehouseEntry::class)->create()->id;
         },
+        'order_id' => null,
     ];
 });
