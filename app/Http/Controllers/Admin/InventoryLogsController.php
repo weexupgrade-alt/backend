@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\InventoryLog;
+use App\WarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -24,7 +25,7 @@ class InventoryLogsController extends BaseController
         $startDate = null;
         $endDate = null;
 
-        $logsQuery = InventoryLog::with('commodity')
+        $logsQuery = WarehouseInventoryLog::query()->with('commodity')
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->whereHas('commodity', function ($query) use ($queryUserId, $queryBarcode, $querySKU) {
@@ -51,11 +52,11 @@ class InventoryLogsController extends BaseController
         }
 
         if ($queryType == 'in') {
-            $logsQuery->where('addQuantity', '>', 0);
+            $logsQuery->where('add_quantity', '>', 0);
         }
 
         if ($queryType == 'out') {
-            $logsQuery->where('deduceQuantity', '>', 0);
+            $logsQuery->where('deduce_quantity', '>', 0);
         }
 
         $logs = $logsQuery->paginate(request('perPage', 20));

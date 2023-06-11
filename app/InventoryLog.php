@@ -121,7 +121,7 @@ class InventoryLog extends AppModel
 
     public function humanChangeMethod()
     {
-        switch ($this->changeMethod) {
+        switch ($this->change_method) {
             case static::CHANGE_METHOD_SCATTERED_PUT_AWAY:
                 return '零星上下架';
             case static::CHANGE_METHOD_WARE_HOUSE_ENTRY:
@@ -141,7 +141,7 @@ class InventoryLog extends AppModel
             case static::CHANGE_METHOD_TO_BULK_COMMODITY:
                 return '小转大';
             default:
-                return $this->changeMethod;
+                return $this->change_method;
         }
     }
 

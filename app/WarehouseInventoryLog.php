@@ -21,4 +21,13 @@ class WarehouseInventoryLog extends InventoryLog
         'user_id',
         'request_id'
     ];
+
+    protected $hidden = [
+        'change_method'
+    ];
+
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class, 'commodity_id');
+    }
 }

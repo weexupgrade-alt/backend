@@ -16,6 +16,7 @@ use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
+// Note: 这个文件应该废弃了
 class ProcessBulkStorageRecord extends Command
 {
     /**

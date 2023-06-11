@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Bulk;
 use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
+use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -214,8 +215,9 @@ class CommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
 
-        $query = ModelLog::whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
-            ->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
+        $query = BulkWarehouseInventoryLog::whereIn('event', [
+            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE
+        ])->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
 
         if ($queryCommodityName) {
             $query->where('commodity_barcode', $queryCommodityName);
