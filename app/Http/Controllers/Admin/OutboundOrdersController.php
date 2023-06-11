@@ -89,7 +89,7 @@ class OutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = OutboundOrder::withTrashed()->with('items.commodity')->find($id);
+        $order = OutboundOrder::withTrashed()->with(['items.commodity','shipTo'])->find($id);
         return $this->response($order->appendShowAttribute());
     }
 
