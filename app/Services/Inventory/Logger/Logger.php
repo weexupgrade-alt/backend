@@ -69,7 +69,9 @@ abstract class Logger
 
     public static function getInstance()
     {
-        if (empty(self::$instance)) {
+        // note: 在通过脚本跑任务，单例模式下，写入多个出入库日志时，会导致一些数据叠加。
+        // 所以脚本运行时不用单例
+        if (empty(self::$instance) || app()->runningInConsole()) {
             self::$instance = new (get_called_class());
             self::$instance->logModel = new (self::$instance->getTableName());
         }
