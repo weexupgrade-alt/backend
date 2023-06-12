@@ -387,7 +387,6 @@ class BulkCommodity extends Commodity implements Auditable
                 $logBuilder->setChangedLog($logger);
                 $logBuilder->setOldLog($params);
                 $logBuilder->saveLog();
-
             }
         });
     }
