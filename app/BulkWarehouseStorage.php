@@ -52,6 +52,11 @@ class BulkWarehouseStorage extends Model implements Auditable
         ];
     }
 
+    public function logs()
+    {
+        return $this->morphMany(ModelLog::class, 'logable');
+    }
+
     public function bulkWarehouseLogs()
     {
         return $this->morphMany(BulkWarehouseInventoryLog::class, 'logable');
