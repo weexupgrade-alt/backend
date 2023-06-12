@@ -104,6 +104,9 @@ class BulkCommoditiesController extends BaseController
                     case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
                         $log['type'] =  $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
                         break;
+                    case InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED:
+                        $log['type'] =  $isChinese ? '异常货物认领' : 'ERROR COMMODITY MATCHED';
+                        break;
                     default:
                         $log['type'] = $log->change_method;
                 }
