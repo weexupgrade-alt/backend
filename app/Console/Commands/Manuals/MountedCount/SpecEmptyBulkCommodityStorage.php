@@ -26,6 +26,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * 根据历史信息，这个脚本应该是：https://github.com/zipto/backend-app/issues/503 这个需求创建的
+ * 应当需要废弃了
+ */
 class SpecEmptyBulkCommodityStorage extends Command
 {
     /**
