@@ -521,7 +521,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     $log->after_quantity = $item->mounted_count - $remainNeedCount;
 
                     $log->meta = $logMeta;
-                    $container->logs()->save($log);
+//                    $container->logs()->save($log);
 
                     $cache->cacheChangedStorage(
                         $container->id,
@@ -548,7 +548,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                     $log->after_quantity = 0;
 
                     $log->meta = $logMeta;
-                    $container->logs()->save($log);
+//                    $container->logs()->save($log);
 
                     $remainNeedCount = -$itemRemainCount;
 

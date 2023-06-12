@@ -103,7 +103,7 @@ class InventoryLog extends AppModel
 
     public function scopeHideAutoOperation($query)
     {
-        return $query->whereRaw(sprintf("\"changeMethod\"||'' in ('%s')", implode("','", $this->hideAutoOperationChangeMethod)));
+        return $query->whereRaw(sprintf("\"change_method\"||'' in ('%s')", implode("','", $this->hideAutoOperationChangeMethod)));
     }
 
     public function humanWarehouseArea()

@@ -23,6 +23,7 @@ class WarehouseManager
             $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count);
 
             $beforeQuantity = WarehousesStorage::currentTotalCount($container->container_id, $container->warehouse_id);
+            $afterQuantity = $beforeQuantity + $count;
 
             $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $putOnAt);
 
