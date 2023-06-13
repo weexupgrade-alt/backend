@@ -5,6 +5,9 @@ namespace App;
 use App\Observers\UserDisableObserver;
 use App\Traits\HasSnowflakePrimary;
 
+/**
+ * @property string $change_method
+ */
 class InventoryLog extends AppModel
 {
     use HasSnowflakePrimary;

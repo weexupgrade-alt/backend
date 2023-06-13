@@ -6,6 +6,9 @@ use App\Observers\UserDisableObserver;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 
+/**
+ * @property array $meta
+ */
 class BulkWarehouseInventoryLog extends ModelLog
 {
     use HasSnowflakePrimary;
