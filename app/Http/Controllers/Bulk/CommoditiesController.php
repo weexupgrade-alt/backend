@@ -234,13 +234,16 @@ class CommoditiesController extends BaseController
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
             // 导出时限制查询范围不能超过三个月
-            if ($exportExcel && $from->copy()->endOfDay()->diffInMonths($to) > 3) {
+            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
                 throw new LogicException('导出时间范围不能超过三个月');
             }
             $query->whereBetween('created_at', [$from, $to]);
         }
 
         if ($exportExcel) {
+            if (!$queryDateRange) {
+                throw new LogicException('导出时必须选择时间范围');
+            }
             $query->select(BulkCommodityStorageRecordsWriter::selectFields());
             $records = $query->get();
             return (new BulkCommodityStorageRecordsWriter($records, \auth()->id() . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();

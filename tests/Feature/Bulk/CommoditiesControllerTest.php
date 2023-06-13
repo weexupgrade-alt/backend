@@ -183,7 +183,7 @@ class CommoditiesControllerTest extends FeatureTestCase
                 'queryCommodityName' => 'rem',
                 'queryType' => 'transfer',
                 'warehouseId' => 1,
-                'queryDateRange' => '2023-01-01 - 2023-03-31',
+                'queryDateRange' => '2023-01-01 - 2023-04-01',
                 'exportExcel' => true
             ])
         );
@@ -212,6 +212,30 @@ class CommoditiesControllerTest extends FeatureTestCase
             ->assertJsonFragment(
                 [
                     'message' => '导出时间范围不能超过三个月'
+                ]
+            );
+    }
+
+    /**
+     * 导出大宗商品出入库记录 - 不传时间范围 - 失败
+     * @test
+     * @group feature/bulk
+     */
+    public function testExportStorageRecordsWithOutQueryDateRangeFail()
+    {
+        $response = $this->signIn($this->user)->get(
+            route('bulk.commodities.storage-records', [
+                'queryCommodityName' => 'rem',
+                'queryType' => 'transfer',
+                'warehouseId' => 1,
+                'exportExcel' => true
+            ])
+        );
+
+        $response->assertStatus(422)
+            ->assertJsonFragment(
+                [
+                    'message' => '导出时必须选择时间范围'
                 ]
             );
     }
