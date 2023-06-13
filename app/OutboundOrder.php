@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
+use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 
 /**
  * App\OutboundOrder
@@ -624,6 +625,59 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         $this->confirm_at = Carbon::now();
+    }
+
+    /**
+     * 获取Label
+     * @return bool
+     */
+    public function getLabel()
+    {
+        parent::getLabel();
+        return $this->labelImageToPdfByKafka();
+    }
+
+    /**
+     * label图片转pdf
+     * @return bool
+     */
+    public function labelImageToPdfByKafka()
+    {
+        if ($this->isUserDefinedChannelOrder()) {
+            Helper::WriteLog(
+                'kafka_outbound_label_to_pdf',
+                "skiped OrderId : " . $this->getOrderId() . " isUserDefinedChannelOrder  "
+            );
+            return false;
+        }
+
+        $url = $this->sort_image_url;
+
+        if ($url == null) {
+            Helper::WriteLog(
+                'kafka_outbound_label_to_pdf',
+                "skiped OrderId : " . $this->getOrderId() . " sort_image_url is null "
+            );
+            return false;
+        }
+
+        $taskHash = hash('sha256', 'outboundorder_label' . $url);
+
+        //生产消息提交给Kafka
+        $message = array();
+        $message['taskHash'] = $taskHash;
+        $message['taskType'] = 'OutboundOrderLabelImageToPdf';
+        $message['apiType'] = 'image-convert';
+        $message['ids'] = $this->id;
+        $message['fileUrls'] = [$url];
+
+        Helper::WriteLog(
+            'kafka_outbound_label_to_pdf',
+            "OrderId : " . $this->getOrderId() . " dispatched message to kafka :  " . json_encode($message)
+        );
+
+        OutboundOrderLabelImageToPdf::dispatch($message);
+        return true;
     }
 
     public function validateOrderItems()

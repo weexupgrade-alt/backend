@@ -115,7 +115,7 @@ class ReturnOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
+        $order = $this->baseQuery->withTrashed()->with(['items.commodity','shipFrom'])->find($id);
         return $this->response($order->toArray());
     }
 

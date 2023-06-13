@@ -120,6 +120,71 @@ abstract class BackendTaskService
     /**
      * @param array $originTargets
      * @param $user
+     * @return void
+     * @throws \Exception
+     */
+    protected static function checkMakeNewVaild(array $originTargets, $user)
+    {
+        // 基础快速验证
+        if (!static::$type) {
+            throw new LogicException('can run only in concrete class.');
+        }
+        if ($user->getMorphClass() !== static::$userType) {
+            throw new LogicException(__CLASS__ . 'this user type is not supported.');
+        }
+        $originTotal = count($originTargets);
+        if ($originTotal > static::$maxTargetsNum) {
+            throw new LogicException('当前可执行的标的数目为' . $originTotal . '，数目过大，请缩小筛选范围。');
+        }
+        if ($originTotal <= 0) {
+            throw new LogicException('当前可执行的标的数目为0。');
+        }
+    }
+
+    /**
+     * @param $user
+     * @param array $originParams
+     * @param string $now
+     * @return void
+     * @throws \Exception
+     */
+    protected static function checkMakeNewLimit($user, array $originParams, $now)
+    {
+        //判断当前该用户是否已经有在运行中的同类型任务，如果有，则可能拒绝
+        //如果是HOST，那么所有admin共用一个限制? [先这样限制]
+        $predecessorQ = BackendTask::query();
+        if (User::class === static::$userType) {
+            $predecessorQ->where('user_id', $user->id);
+        }
+        $predecessorQ->where('user_type', static::$userType);
+        //如果是有同组的操作存在，也一样禁止。例如：用户一般是选择“草稿”状态的订单来确认或废弃的，那么这两种跨页操作就不应该允许同时创建。
+        $exclusiveTypes = static::exclusiveTypes(static::$type);
+        if (!empty($exclusiveTypes)) {
+            $predecessorQ->whereIn('type', $exclusiveTypes);
+        } else {
+            $predecessorQ->where('type', static::$type);
+        }
+        $predecessorQ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
+            ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600 * 3));
+
+        if (!isset($originParams['concurrency'])) {
+            if ($predecessorQ->first()) {
+                if (AdminUser::class === static::$userType) {
+                    throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
+                } else {
+                    throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
+                }
+            }
+        } else {
+            if ($predecessorQ->count() >= $originParams['concurrency']) {
+                throw new LogicException('已有' . $predecessorQ->count() . '个同类型任务在进行中，已达上限，请稍后再试。');
+            }
+        }
+    }
+
+    /**
+     * @param array $originTargets
+     * @param $user
      * @param array $originParams
      * @return static
      * @throws \Exception
@@ -133,86 +198,46 @@ abstract class BackendTaskService
             Helper::WriteLog(BackendTaskService::$logFile, 'isSubsequenceTask=true. count=' . count($originTargets));
         }
 
-        // 基础快速验证
-        if (!static::$type) {
-            throw new \Exception('can run only in concrete class.');
-        }
-        if ($user->getMorphClass() !== static::$userType) {
-            throw new \Exception(__CLASS__ . 'this user type is not supported.');
-        }
-        $originTotal = count($originTargets);
-        if ($originTotal > static::$maxTargetsNum) {
-            throw new LogicException('当前可执行的标的数目为' . $originTotal . '，数目过大，请缩小筛选范围。');
-        }
-        if ($originTotal <= 0) {
-            throw new LogicException('当前可执行的标的数目为0。');
-        }
+        static::checkMakeNewVaild($originTargets, $user);
 
         $service = new static();
 
-        Cache::lock(LockDefine::backendTaskUser($user), 50)->get(function () use ($originTargets, $user, $originParams, $service, $isSubsequenceTask) {
-            $now = Carbon::now();
+        $lock = Cache::lock(LockDefine::backendTaskUser($user), 50);
+        if (!$lock->get()) {
+            throw new LogicException('当前有相同类型的任务正在创建中，请重试。');
+        }
 
-            if (!$isSubsequenceTask) {
-                //{{{ 判断当前该用户是否已经有在运行中的同类型任务，如果有，则可能拒绝
-                //（ 如果是HOST，那么所有admin共用一个限制? [先这样限制] ）
-                $predecessorQ = BackendTask::query();
-                if (User::class === static::$userType) {
-                    $predecessorQ->where('user_id', $user->id);
-                }
-                $predecessorQ->where('user_type', static::$userType);
-                //如果是有同组的操作存在，也一样禁止。例如：用户一般是选择“草稿”状态的订单来确认或废弃的，那么这两种跨页操作就不应该允许同时创建。
-                $exclusiveTypes = static::exclusiveTypes(static::$type);
-                if (!empty($exclusiveTypes)) {
-                    $predecessorQ->whereIn('type', $exclusiveTypes);
-                } else {
-                    $predecessorQ->where('type', static::$type);
-                }
-                $predecessorQ->whereIn('status', [BackendTask::STATUS_INIT, BackendTask::STATUS_PROCESSING])
-                    ->where('created_at', '>', Carbon::parse($now)->subSeconds(3600 * 3));
+        $now = Carbon::now();
 
-                if (!isset($originParams['concurrency'])) {
-                    if ($predecessorQ->first()) {
-                        if (AdminUser::class === static::$userType) {
-                            throw new LogicException('当前在各管理员中已经有一个同类型的批量操作在进行中，请稍后再试。');
-                        } else {
-                            throw new LogicException('当前您已经有一个同类型的批量操作在进行中，请稍后再试。');
-                        }
-                    }
-                } else {
-                    if ($predecessorQ->count() >= $originParams['concurrency']) {
-                        throw new LogicException('已有' . $predecessorQ->count() . '个同类型任务在进行中，已达上限，请稍后再试。');
-                    }
-                }
-                //}}}
+        if (!$isSubsequenceTask) {
+            static::checkMakeNewLimit($user, $originParams, $now);
+        }
+
+        Helper::WriteLog(BackendTaskService::$logFile, 'Make New Start: ' . static::$type . '|' . $user->id . '|' . json_encode($originParams));
+
+        \DB::transaction(function () use ($service, $originTargets, $user, $originParams, $now) {
+
+            list($targets, $params, $progressTotal) = $service->validAndInitData($originTargets, $user, $originParams);
+            foreach ($targets as &$_t) {
+                $_t['status'] = BackendTask::TARGET_STATUS_INIT;
             }
 
-            Helper::WriteLog(BackendTaskService::$logFile, 'Make New Start: ' . static::$type . '|' . $user->id . '|' . json_encode($originParams));
-
-            \DB::transaction(function () use ($service, $originTargets, $user, $originParams, $now) {
-
-                list($targets, $params, $progressTotal) = $service->validAndInitData($originTargets, $user, $originParams);
-                foreach ($targets as &$_t) {
-                    $_t['status'] = BackendTask::TARGET_STATUS_INIT;
-                }
-
-                $model = new BackendTask();
-                $model->type = static::$type;
-                $model->user_type = $user->getMorphClass();
-                $model->user_id = $user->id;
-                $model->status = BackendTask::STATUS_INIT;
-                $model->targets = $targets;
-                $model->params = $params;
-                $model->progress_total = $progressTotal;
-                $model->progress_current = 0;
-                $model->succeed_num = 0;
-                $model->failed_ids = [];
-                $model->save();
-                $service->model = $model;
-                Helper::WriteLog(BackendTaskService::$logFile, 'Make New Succeed: ' . static::$type . '|' . $user->id . '|' . $model->id);
-            });
+            $model = new BackendTask();
+            $model->type = static::$type;
+            $model->user_type = $user->getMorphClass();
+            $model->user_id = $user->id;
+            $model->status = BackendTask::STATUS_INIT;
+            $model->targets = $targets;
+            $model->params = $params;
+            $model->progress_total = $progressTotal;
+            $model->progress_current = 0;
+            $model->succeed_num = 0;
+            $model->failed_ids = [];
+            $model->save();
+            $service->model = $model;
+            Helper::WriteLog(BackendTaskService::$logFile, 'Make New Succeed: ' . static::$type . '|' . $user->id . '|' . $model->id);
         });
-
+        $lock->release();
         return $service;
     }
 
@@ -403,6 +428,7 @@ abstract class BackendTaskService
 
     public function endAllByTimeout()
     {
+        /** @var string $now */
         $now = Carbon::now();
         $newTargets = $this->model->targets;
         $newFailedIds = $this->model->failed_ids;
