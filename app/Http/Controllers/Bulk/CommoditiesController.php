@@ -242,7 +242,10 @@ class CommoditiesController extends BaseController
 
         if ($exportExcel) {
             if (!$queryDateRange) {
-                throw new LogicException('导出时必须选择时间范围');
+                $to = \now()->endOfDay();
+                $from = $to->copy()->addMonths(-3)->startOfDay();
+                $query->whereBetween('created_at', [$from, $to]);
+                $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
             }
             $query->select(BulkCommodityStorageRecordsWriter::selectFields());
             $records = $query->get();

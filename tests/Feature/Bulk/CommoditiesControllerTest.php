@@ -10,6 +10,7 @@ use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\DB;
 
 class CommoditiesControllerTest extends FeatureTestCase
 {
@@ -217,12 +218,13 @@ class CommoditiesControllerTest extends FeatureTestCase
     }
 
     /**
-     * 导出大宗商品出入库记录 - 不传时间范围 - 失败
+     * 导出大宗商品出入库记录 - 不传时间范围 - 默认导出三个月 - 成功
      * @test
      * @group feature/bulk
      */
-    public function testExportStorageRecordsWithOutQueryDateRangeFail()
+    public function testExportStorageRecordsInThreeMonthsWhenWithOutQueryDateRangeSuccess()
     {
+        DB::enableQueryLog();
         $response = $this->signIn($this->user)->get(
             route('bulk.commodities.storage-records', [
                 'queryCommodityName' => 'rem',
@@ -231,12 +233,12 @@ class CommoditiesControllerTest extends FeatureTestCase
                 'exportExcel' => true
             ])
         );
+        $response->assertStatus(200);
 
-        $response->assertStatus(422)
-            ->assertJsonFragment(
-                [
-                    'message' => '导出时必须选择时间范围'
-                ]
-            );
+        // 断言是否查询的三个月
+        $to = \now()->endOfDay();
+        $from = $to->copy()->addMonths(-3)->startOfDay();
+        $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
+        $response->assertHeader('content-disposition', 'attachment; filename="80000-1-' . $queryDateRange . '-大宗商品出入库记录.csv"');
     }
 }
