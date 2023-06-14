@@ -40,5 +40,9 @@ class BulkWarehouseInventoryBuilderTest extends TestCase
         $param['event'] = 2;
         $builder->checkAndSaveOld($new, $param, $bulkCommodity);
         $this->expectOutputString('');
+
+        // 断言：由于 saveToOld 置为 false , 则 bulk_warehouse_inventory_logs 表没有数据
+        $this->assertDatabaseCount('bulk_warehouse_inventory_logs', 0);
+
     }
 }
