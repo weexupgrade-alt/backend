@@ -52,6 +52,5 @@ class LoggerTest extends TestCase
 
         // 断言：由于 saveToOld 置为 false , 则 inventory_log 表没有数据
         $this->assertDatabaseCount('inventory_logs', 0);
-
     }
 }

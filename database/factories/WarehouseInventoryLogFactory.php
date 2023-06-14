@@ -7,7 +7,7 @@ use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(WarehouseInventoryLog::class, function (Faker $faker){
+$factory->define(WarehouseInventoryLog::class, function (Faker $faker) {
     $warehouse_id = Warehouse::query()->first()->id;
     return [
         'warehouse_id' => $warehouse_id,

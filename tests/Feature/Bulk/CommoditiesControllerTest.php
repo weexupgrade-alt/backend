@@ -177,6 +177,7 @@ class CommoditiesControllerTest extends FeatureTestCase
                         return factory(BulkWarehouseStorage::class)->create([
                             'source' => 'return_plan_entry',
                             'warehouse_id' => 1,
+                            'user_id' => $this->user->id,
                         ])->id;
                     },
                 ])->tracking_no;

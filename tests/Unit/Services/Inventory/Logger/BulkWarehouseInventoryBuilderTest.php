@@ -43,6 +43,5 @@ class BulkWarehouseInventoryBuilderTest extends TestCase
 
         // 断言：由于 saveToOld 置为 false , 则 bulk_warehouse_inventory_logs 表没有数据
         $this->assertDatabaseCount('bulk_warehouse_inventory_logs', 0);
-
     }
 }

@@ -51,6 +51,6 @@ class MessagesControllerTest extends FeatureTestCase
         ]);
 
         $sourcePosition = $this->findSourcePosition($commodity->id);
-        $this->assertEquals($sourcePosition, $container->container_id."($warehouseId)");
+        $this->assertEquals($sourcePosition, $container->container_id . "($warehouseId)");
     }
 }

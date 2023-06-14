@@ -6,7 +6,7 @@ use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(\App\BulkWarehouseInventoryLog::class, function (Faker $faker){
+$factory->define(\App\BulkWarehouseInventoryLog::class, function (Faker $faker) {
     return [
         'logable_type' => $faker->word(),
         'logable_id' => $faker->word(),
