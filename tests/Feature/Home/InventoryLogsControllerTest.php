@@ -27,6 +27,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
         $user->balance = 100;
         $user->credit = 100;
         $user->save();
+        $this->mockUserPanel([]);
         $this->user = $user;
     }
 
