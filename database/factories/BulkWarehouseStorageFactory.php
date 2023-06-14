@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 $factory->define(BulkWarehouseStorage::class, function (Faker $faker) {
     return [
         'container_id' => $faker->word(),
-        'user_id' => User::query()->first()->id,
+        'user_id' => $faker->randomNumber(),
         'type' => $faker->randomElement(['box','truck','transport_box','transport_truck']),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
