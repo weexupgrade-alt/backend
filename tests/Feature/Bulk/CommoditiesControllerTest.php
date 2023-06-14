@@ -5,6 +5,7 @@ namespace Tests\Feature\Bulk;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
+use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\ReturnPlanEntryError;
@@ -19,7 +20,6 @@ class CommoditiesControllerTest extends FeatureTestCase
 {
     use SignIn;
     use WithFaker;
-    use DatabaseTransactions;
 
     private $user = null;
 
@@ -200,5 +200,28 @@ class CommoditiesControllerTest extends FeatureTestCase
             'add_quantity' => 1,
             'after_quantity' => 1,
         ]);
+    }
+
+
+    /**
+     * 测试大宗出入库日志列表
+     */
+    public function testBulkInventoryLog()
+    {
+        // 主要为了确保，切换新表，也能正常读到数据
+        $log = factory(BulkWarehouseInventoryLog::class)->create([
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+            'commodity_id' => 1,
+        ]);
+
+        $this->signIn($this->user)
+            ->get(route('bulk.commodities.storage-records', [
+                'warehouseId' => 1,
+                'commodityId' => $log->commodity_id,
+            ]))
+            ->assertSee($log->id);
     }
 }

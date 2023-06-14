@@ -9,7 +9,6 @@ use App\Helper;
 use App\BulkStorageBoxItem;
 use App\BulkCommodity;
 use App\InventoryLog;
-use App\ModelLog;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -127,6 +126,7 @@ trait MessagesController
             foreach ($logs as $log) {
                 $containerIds[] = $log->meta['container_id'];
             }
+//            dd($containerIds);
         }
 
         $containerIds = collect($containerIds)->unique();
