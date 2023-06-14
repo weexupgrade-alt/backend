@@ -4,8 +4,12 @@ namespace Tests\Feature\Bulk;
 
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
+use App\BulkStorageBox;
 use App\BulkWarehouseStorage;
+use App\InventoryLog;
+use App\ReturnPlanEntryError;
 use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
@@ -15,6 +19,7 @@ class CommoditiesControllerTest extends FeatureTestCase
 {
     use SignIn;
     use WithFaker;
+    use DatabaseTransactions;
 
     private $user = null;
 
@@ -150,5 +155,50 @@ class CommoditiesControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400)->assertSee('只能从非转运储位,且未锁定部分扣减库存');
+    }
+
+
+    /**
+     * 测试异常货物认领 及其生成的出入库日志
+     */
+    public function testReturnErrorMatch()
+    {
+        // 创建一条异常货物信息
+        $barcode = 'bulk_fetch_error_' . date('Y-m-d');
+        $error = factory(ReturnPlanEntryError::class)->create([
+            'user_id' => $this->user->id,
+            'barcode' => $barcode,
+            'new_barcode' => null,
+            'state' => 'waiting_for_process',
+            'count' => 1,
+            'tracking' => function () {
+                return factory(BulkStorageBox::class)->create([
+                    'container_id' => function () {
+                        return factory(BulkWarehouseStorage::class)->create([
+                            'source' => 'return_plan_entry',
+                            'warehouse_id' => 1,
+                        ])->id;
+                    },
+                ])->tracking_no;
+            },
+
+        ]);
+
+        $commodity = factory(BulkCommodity::class)->make([
+            'user_id' => $this->user->id,
+            'barCode' => $barcode,
+            'state' => 'enabled',
+        ]);
+
+        $this->signIn($this->user)
+            ->post(route('bulk.commodities.store', $commodity->toArray()));
+
+        // 断言有一条出入库日志， 且出入库日志各项字段都能对上：
+        $this->assertDatabaseHas('bulk_warehouse_inventory_logs', [
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\BulkWarehouseStorage;
+use App\User;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
@@ -8,7 +9,7 @@ use Illuminate\Support\Carbon;
 $factory->define(BulkWarehouseStorage::class, function (Faker $faker) {
     return [
         'container_id' => $faker->word(),
-        'user_id' => $faker->randomNumber(),
+        'user_id' => User::query()->first()->id,
         'type' => $faker->randomElement(['box','truck','transport_box','transport_truck']),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
