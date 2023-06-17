@@ -120,9 +120,9 @@ class ReturnPlanEntryStoragesController extends BaseController
                 foreach ($items as $item) {
                     $commodity = BulkCommodity::find($item->commodity_id);
 
-                    if (in_array($container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])){
+                    if (in_array($container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])) {
                         $beforeCount = $commodity->availableCount($warehouseId);
-                    }else{
+                    } else {
                         $beforeCount = $commodity->warehouseTransportMountedCountRealTime($warehouseId);
                     }
 
