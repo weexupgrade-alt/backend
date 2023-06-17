@@ -264,6 +264,26 @@ class BulkCommodity extends Commodity implements Auditable
             ->sum('mounted_count');
     }
 
+    /**
+     * 统计转运储位的实时库存
+     * @param $warehouseId
+     * @return int
+     */
+    public function warehouseTransportMountedCountRealTime($warehouseId)
+    {
+        return BulkStorageBoxItem::query()
+            ->whereHas('box', function ($query) {
+                return $query->whereNotNull('container_id');
+            })
+            ->whereHas('box.container', function ($query) use ($warehouseId) {
+                return $query->where('warehouse_id', $warehouseId)
+                    ->whereIn('type', [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK]);
+            })
+            ->where('commodity_id', $this->id)
+            ->where('mounted_count', '>', 0)
+            ->sum('mounted_count');
+    }
+
     // 占用的储位ID
     public function warehouseStorageId($warehouseId)
     {
