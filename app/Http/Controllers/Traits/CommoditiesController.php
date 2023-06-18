@@ -67,14 +67,10 @@ trait CommoditiesController
             $queryBarCode = explode(',', $barCode);
 
             if (count($queryBarCode) > 1) {
-                $commoditiesQuery->where(function ($_query) use ($queryBarCode) {
-                    $_query->whereIn('SKU', $queryBarCode)->orWhereIn('barCode', $queryBarCode);
-                });
+                $commoditiesQuery = $commoditiesQuery->bySKU($queryBarCode);
             } else {
                 $qBarCode = array_pop($queryBarCode);
-                $commoditiesQuery->where(function ($_query) use ($qBarCode) {
-                    $_query->where('SKU', 'like', '%' . $qBarCode . '%')->orWhere('barCode', 'like', '%' . $qBarCode . '%');
-                });
+                $commoditiesQuery = $commoditiesQuery->bySKU($qBarCode);
             }
         }
 

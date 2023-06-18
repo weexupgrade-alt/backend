@@ -158,6 +158,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function scopeBySKU($query, $SKU)
     {
+        if (is_array($SKU)) {
+            return $query->whereIn('SKU', $SKU)->orWhereIn('barCode', $SKU);
+        }
         return $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
     }
 

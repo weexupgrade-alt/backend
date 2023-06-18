@@ -68,10 +68,7 @@ class WarehouseCommoditiesController extends BaseController
             $queryBarCode = explode(',', $barCode);
             if (count($queryBarCode) > 1) {
                 // 多选
-                $commodityQuery = $commodityQuery->where(function ($query) use ($queryBarCode) {
-                    $query->whereIn('SKU', $queryBarCode)
-                        ->orWhereIn('barCode', $queryBarCode);
-                });
+                $commodityQuery = $commodityQuery->bySKU($queryBarCode);
             } else {
                 // 单选
                 $qBarCode = array_pop($queryBarCode);
