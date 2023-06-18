@@ -63,7 +63,7 @@ parameters:
 
 		-
 			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
-			count: 8
+			count: 6
 			path: app/BulkCommodity.php
 
 		-
