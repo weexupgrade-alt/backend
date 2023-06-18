@@ -2412,11 +2412,6 @@ parameters:
 			path: app/Http/Controllers/Truck/OutboundOrdersHomeController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 3
-			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
-
-		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php

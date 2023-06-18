@@ -59,7 +59,7 @@ class OutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
+        $order = $this->baseQuery->withTrashed()->with(['items.commodity','shipTo'])->find($id);
 
         if (!$order) {
             throw new LogicException('找不到订单' . $id);
