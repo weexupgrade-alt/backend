@@ -1,4 +1,5 @@
 <?php
+
 $watermarkParams = [
     'g' => 'ne',
     'x' => '46',

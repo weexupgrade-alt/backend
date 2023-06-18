@@ -352,6 +352,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'to' => static::STATE_SORTED,
                 'before' => function () {
                     $this->finishSort();
+                    $this->setPrintedState();
                 },
                 'after' => function () {
                     $this->decideAndDoConfirm();
@@ -514,6 +515,22 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         ];
 
         $this->createMachine($states, static::STATE_DRAFT, $events);
+    }
+
+    public function setPrintedState()
+    {
+        if (
+            in_array(
+                $this->type,
+                [
+                    static::TYPE_BILL_TO_THIRD,
+                    static::TYPE_CUSTOMER_LABEL
+                ]
+            ) && $this->state == static::STATE_SORTING
+        ) {
+            $this->last_printed_at = Carbon::now();
+            $this->save();
+        }
     }
 
     public function logistics()

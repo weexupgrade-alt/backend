@@ -8,7 +8,7 @@ use App\BulkWarehouseStorage;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\InventoryLog;
-use App\ModelLog;
+use App\Services\Lock\SimpleRoughLock;
 use App\Services\Inventory\Logger\BulkReturnPlanDeleteBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use Illuminate\Http\Request;
@@ -101,6 +101,8 @@ class ReturnPlanEntryStoragesController extends BaseController
 
     public function deletePlan(Request $request)
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+
         $ids = $request->get('ids');
         $ids = explode(",", $ids);
 

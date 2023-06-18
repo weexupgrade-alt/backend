@@ -1,5 +1,7 @@
 <?php
 
+use App\User;
+use App\Warehouse;
 use App\BulkWarehouseStorage;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
@@ -8,12 +10,16 @@ use Illuminate\Support\Carbon;
 $factory->define(BulkWarehouseStorage::class, function (Faker $faker) {
     return [
         'container_id' => $faker->word(),
-        'user_id' => $faker->randomNumber(),
         'type' => $faker->randomElement(['box','truck','transport_box','transport_truck']),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
-        'warehouse_id' => $faker->randomNumber(),
         'source' => $faker->randomElement(['from_commodity','return_plan_entry','bulk_warehouse_entry']),
         'numeric_container_id' => $faker->randomNumber(),
+        'user_id' => function () {
+            return factory(User::class)->create()->id;
+        },
+        'warehouse_id' => function () {
+            return factory(Warehouse::class)->create()->id;
+        },
     ];
 });
