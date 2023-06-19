@@ -10,6 +10,7 @@ use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\DB;
 
 class CommoditiesControllerTest extends FeatureTestCase
 {
@@ -150,5 +151,94 @@ class CommoditiesControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400)->assertSee('只能从非转运储位,且未锁定部分扣减库存');
+    }
+
+    /**
+     * 查询大宗商品出入库记录 - 成功
+     * @test
+     * @group feature/bulk
+     */
+    public function testStorageRecordsSuccess()
+    {
+        $response = $this->signIn($this->user)->get(
+            route('bulk.commodities.storage-records', [
+                'queryCommodityName' => 'rem',
+                'queryType' => 'transfer',
+                'warehouseId' => 1,
+                'queryDateRange' => '2023-01-01 - 2023-06-08'
+            ])
+        );
+
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 导出大宗商品出入库记录 - 三个月以内 - 成功
+     * @test
+     * @group feature/bulk
+     */
+    public function testExportStorageRecordsInThressMonthsSuccess()
+    {
+        $response = $this->signIn($this->user)->get(
+            route('bulk.commodities.storage-records', [
+                'queryCommodityName' => 'rem',
+                'queryType' => 'transfer',
+                'warehouseId' => 1,
+                'queryDateRange' => '2023-01-01 - 2023-04-01',
+                'exportExcel' => true
+            ])
+        );
+
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 导出大宗商品出入库记录 - 超出三个月 - 失败
+     * @test
+     * @group feature/bulk
+     */
+    public function testExportStorageRecordsOutThressMonthsFail()
+    {
+        $response = $this->signIn($this->user)->get(
+            route('bulk.commodities.storage-records', [
+                'queryCommodityName' => 'rem',
+                'queryType' => 'transfer',
+                'warehouseId' => 1,
+                'queryDateRange' => '2023-01-01 - 2023-06-31',
+                'exportExcel' => true
+            ])
+        );
+
+        $response->assertStatus(422)
+            ->assertJsonFragment(
+                [
+                    'message' => '导出时间范围不能超过三个月'
+                ]
+            );
+    }
+
+    /**
+     * 导出大宗商品出入库记录 - 不传时间范围 - 默认导出三个月 - 成功
+     * @test
+     * @group feature/bulk
+     */
+    public function testExportStorageRecordsInThreeMonthsWhenWithOutQueryDateRangeSuccess()
+    {
+        DB::enableQueryLog();
+        $response = $this->signIn($this->user)->get(
+            route('bulk.commodities.storage-records', [
+                'queryCommodityName' => 'rem',
+                'queryType' => 'transfer',
+                'warehouseId' => 1,
+                'exportExcel' => true
+            ])
+        );
+        $response->assertStatus(200);
+
+        // 断言是否查询的三个月
+        $to = \now()->endOfDay();
+        $from = $to->copy()->addMonths(-3)->startOfDay();
+        $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
+        $response->assertHeader('content-disposition', 'attachment; filename="80000-1-' . $queryDateRange . '-大宗商品出入库记录.csv"');
     }
 }

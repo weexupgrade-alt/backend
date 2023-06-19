@@ -916,6 +916,7 @@ return [
                 'values' => [
                     'admin.truck.outbound-orders.index',
                     'admin.truck.outbound-orders.view',
+                    'admin.truck.outbound-orders.show',
                 ],
             ],
             [

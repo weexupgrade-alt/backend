@@ -1,4 +1,5 @@
 <?php
+
 $watermarkParams = [
     'g' => 'ne',
     'x' => '46',
@@ -51,7 +52,7 @@ return [
             'sigconPrice' => 3.25,
             'requiredMeta' => ['service'],
         ],
-        'weight_limit' => '0-11250)',
+        'weight_limit' => '450-11250)',
         'weight_limit_unit' => 'g',
         'longest_side' => '0-50)',
         'second_long_side' => '>0',

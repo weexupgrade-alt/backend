@@ -245,23 +245,48 @@ class BulkCommodity extends Commodity implements Auditable
     }
 
     /**
+     * @param $warehouseId
+     * @return int
+     * 通过 $isTransport 参数，统计转运 或 非转运的库存
+     */
+    public function warehouseMountedCountRealTimeByType($warehouseId, $isTransport = false)
+    {
+        if ($isTransport) {
+            $container_type = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
+        } else {
+            $container_type = [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
+        }
+        return BulkStorageBoxItem::query()
+            ->whereHas('box', function ($query) {
+                return $query->whereNotNull('container_id');
+            })
+            ->whereHas('box.container', function ($query) use ($container_type, $warehouseId) {
+                return $query->where('warehouse_id', $warehouseId)
+                    ->whereIn('type', $container_type);
+            })
+            ->where('commodity_id', $this->id)
+            ->where('mounted_count', '>', 0)
+            ->sum('mounted_count');
+    }
+
+    /**
      * 统计非转运储位的实时库存
      * @param $warehouseId
      * @return int
      */
     public function warehouseNotTransportMountedCountRealTime($warehouseId)
     {
-        return BulkStorageBoxItem::query()
-            ->whereHas('box', function ($query) {
-                return $query->whereNotNull('container_id');
-            })
-            ->whereHas('box.container', function ($query) use ($warehouseId) {
-                return $query->where('warehouse_id', $warehouseId)
-                    ->whereIn('type', [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK]);
-            })
-            ->where('commodity_id', $this->id)
-            ->where('mounted_count', '>', 0)
-            ->sum('mounted_count');
+        return $this->warehouseMountedCountRealTimeByType($warehouseId, false);
+    }
+
+    /**
+     * 统计转运储位的实时库存
+     * @param $warehouseId
+     * @return int
+     */
+    public function warehouseTransportMountedCountRealTime($warehouseId)
+    {
+        return $this->warehouseMountedCountRealTimeByType($warehouseId, true);
     }
 
     // 占用的储位ID

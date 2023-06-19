@@ -6,9 +6,8 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
 use App\WarehousesStorageCommodity;
-use Auth;
-use DB;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class WarehouseCommoditiesController extends BaseController
 {
@@ -31,7 +30,7 @@ class WarehouseCommoditiesController extends BaseController
         $orderBy   = $request->input('orderBy', "created_at");
         $orderDir   = $request->input('orderDir', "desc");
 
-        $userId = Auth::user()->id;
+        $userId = \auth()->id();
 
         $viewSql = "(
         SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null and user_id={$userId} GROUP BY warehouse_id, commodity_id
@@ -133,7 +132,7 @@ class WarehouseCommoditiesController extends BaseController
         if ($exportExcel) {
             return (new WarehouseCommodityHomeWriter(
                 ['resources' => $result, 'warehouseId' => $warehouseId],
-                Auth::user()->id . '库存列表.csv'
+                \auth()->id() . '库存列表.csv'
             ))->download();
         }
 
@@ -152,11 +151,10 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $userId = Auth::user()->id;
 
         $resources = WarehousesStorageCommodity::query()
             ->where('commodity_id', $id)
-            ->where('user_id', $userId)
+            ->where('user_id', \auth()->id())
             ->where('warehouse_id', $warehouseId)
             ->paginate(request('perPage', 20));
 

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Home;
 
+use App\OrderAddress;
 use App\ReturnOrder;
+use App\User;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
@@ -16,8 +18,10 @@ class ReturnOrdersControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $user = factory(User::class)->make(['balance' => 100, 'credit' => 100, 'confirmed_clause' =>  true, 'email_verify' => 1]);
+        $this->mockUserPanel($user->getAttributes());
+        $user->save();
+        $this->user = $user;
     }
 
     /**
@@ -26,9 +30,15 @@ class ReturnOrdersControllerTest extends FeatureTestCase
      */
     public function testReturnOrdersShowSuccess()
     {
+        $this->withoutExceptionHandling();
         $order = factory(ReturnOrder::class)->create();
+        $address = factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => ReturnOrder::class
+        ]);
         $this->signIn($order->user)->get(
             route('home.return-orders.show', ['return_order' => $order->id])
-        )->assertStatus(200)->assertSee($order->id);
+        )->assertStatus(200)->assertSee($order->id)
+            ->assertSee($address->id);
     }
 }
