@@ -55,6 +55,13 @@ class AdminRole extends AppModel implements RoleContract, Auditable
         );
 
         foreach ($permissionsGroupByWarehouse as $key => $v) {
+            if (
+                Warehouse::isDisableByCode(Warehouse::find($key)->code)
+            ) {
+                unset($permissionsGroupByWarehouse[$key]);
+                continue;
+            }
+
             $permissionsGroupByWarehouse[$key] = $this->rolePermissions()
                 ->where('warehouse_id', $key)
                 ->orderBy('id')

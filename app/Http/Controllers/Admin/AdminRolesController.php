@@ -27,15 +27,6 @@ class AdminRolesController extends BaseController
         }
         $role['permissions'] = $permissions;
 
-        $rolePermissions = $role['role_permissions'];
-        foreach ($rolePermissions as $warehouseId => $item) {
-            if (
-                Warehouse::isDisableByCode(Warehouse::find($warehouseId)->code)
-            ) {
-                unset($rolePermissions[$warehouseId]);
-            }
-        }
-
         return $this->response($role);
     }
 

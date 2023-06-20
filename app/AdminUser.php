@@ -73,6 +73,13 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
         );
 
         foreach ($permissionsGroupByWarehouse as $key => $v) {
+            if (
+                Warehouse::isDisableByCode(Warehouse::find($key)->code)
+            ) {
+                unset($permissionsGroupByWarehouse[$key]);
+                continue;
+            }
+
             $permissionsGroupByWarehouse[$key] = $this->adminUserPermissions()
                 ->where('warehouse_id', $key)
                 ->orderBy('id')

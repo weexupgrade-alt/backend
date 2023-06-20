@@ -161,6 +161,8 @@ class AdminRolesControllerTest extends FeatureTestCase
             )
         );
         $response->assertStatus(200);
+        $rolePermissions = \json_decode($response->getContent(), true)['data']['role_permissions'];
+        $this->assertArrayNotHasKey('1', $rolePermissions);
     }
 
     /**

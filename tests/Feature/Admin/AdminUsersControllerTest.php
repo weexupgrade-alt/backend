@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\AdminRole;
 use App\AdminUser;
 use App\AdminUserPermission;
+use App\Warehouse;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
@@ -117,6 +118,23 @@ class AdminUsersControllerTest extends FeatureTestCase
      */
     public function testAdminUserEditSuccess()
     {
+        $this->adminSignIn()->patchJson(
+            route(
+                'admin.admin-users.sync-permissions',
+                AdminUser::query()->orderByDesc('id')->value('id')
+            ),
+            [
+                'permissions' => $this->permissions
+            ]
+        );
+
+        Warehouse::query()
+            ->where('id', 1)
+            ->update([
+                'active' => false
+            ]);
+        Warehouse::cacheDisabledWarehouse();
+
         $response = $this->adminSignIn()->get(
             route(
                 'admin.admin-users.edit',
@@ -124,6 +142,9 @@ class AdminUsersControllerTest extends FeatureTestCase
             )
         );
         $response->assertStatus(200);
+
+        $adminUserPermissions = \json_decode($response->getContent(), true)['data']['admin_user_permissions'];
+        $this->assertArrayNotHasKey('1', $adminUserPermissions);
     }
 
     /**
