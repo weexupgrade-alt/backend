@@ -607,7 +607,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function sendEmailVerification()
     {
-        $url = route('home.verify-email', ['token' => $this->email_verify_token]);
+        $url = config('app.frontend_url') . "/external/verify-email?code={$this->email_verify_token}";
         return Mail::to($this->email)->send(new UserRegister($this, $url));
     }
 
