@@ -11,6 +11,7 @@ class SimpleRoughLock
     public const TYPE_CHARGE_SCHEDULES_BULK_MAKING = 'TYPE_CHARGE_SCHEDULES_BULK_MAKING';
 
     public const TYPE_SMALL_ORDER_CHANGE_STATE = 'TYPE_SMALL_ORDER_CHANGE_STATE';
+    public const TYPE_BULK_ORDER_CHANGE_STATE = 'TYPE_BULK_ORDER_CHANGE_STATE';
 
     private static function key($type)
     {
@@ -72,16 +73,4 @@ class SimpleRoughLock
         $key = static::key($type);
         Redis::del($key);
     }
-
-    /*private static function lockingTargetsKey($type)
-    {
-        return 'LOCKS:SimpleRoughLock:TargetsCount:'.$type;
-    }
-
-    public static function setLockingTargetsCount($type, $count, $timeout=10)
-    {
-        $key = static::lockingTargetsKey($type);
-        Redis::set($key, $count);
-        Redis::expire($key, $timeout);
-    }*/
 }

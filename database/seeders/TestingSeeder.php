@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Commodity;
 use App\User;
+use App\WarehousesStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +49,7 @@ class TestingSeeder extends Seeder
             'street1' => '4101',
             'street2' => ' W 42nd  Pl',
             'contact_name' => 'PAC_IL',
+            'has_truck_service' => true,
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
             'country' => 'US',
@@ -99,5 +101,12 @@ class TestingSeeder extends Seeder
             'parent_admin_id' => null,
             'default_warehouse' => 1
         ]);
+
+        // 5, 创建几个小包储位
+        for ($i = 1; $i <= 100; $i++) {
+            WarehousesStorage::withoutEvents(function () use ($i) {
+                WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => 1]);
+            });
+        }
     }
 }

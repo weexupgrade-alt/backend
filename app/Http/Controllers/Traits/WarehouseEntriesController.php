@@ -49,10 +49,25 @@ trait WarehouseEntriesController
         return view('home.warehouse-entries.print', compact('warehouse_entry', 'is_bulk'));
     }
 
+    protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
+    {
+        $resourcesQuery->where('entryId', 'like', 'BA%');
+        if ($isTransport) {
+            $resourcesQuery->where('is_transport', $isTransport);
+            if ($filterZeroBoxEntry) { // 过滤掉所有箱子都发完的 头程 #1443
+                $resourcesQuery->whereHas('boxes', function ($q) {
+                    $q->whereDoesntHave('order');
+                });
+            }
+        }
+        return $resourcesQuery;
+    }
+
     protected function dealCommonQueries(Request $request)
     {
         $entryId = $request->input('entryId', null);
         $isTransport = $request->input('isTransport');
+        $filterZeroBoxEntry = $request->input('filterZeroBoxEntry', false); // 用来和 isTransport 一起过滤掉没有箱子的入库单
         $isOfficialShipper = $request->input('isOfficialShipper');
         $entryType = $request->input('entryType');
         $trackingNumber = $request->input('trackingNumber');
@@ -63,14 +78,9 @@ trait WarehouseEntriesController
             ->where('warehouse_id', $warehouseId)
             ->where('user_id', Auth::user()->id);
 
-        if (WarehouseEntry::class === $this->getResourceModelName()) {
-            $resourcesQuery->where('entryId', 'like', 'A%');
-        } else {
-            $resourcesQuery->where('entryId', 'like', 'BA%');
-            if ($isTransport) {
-                $resourcesQuery->where('is_transport', $isTransport);
-            }
-        }
+        $resourcesQuery = WarehouseEntry::class === $this->getResourceModelName() ?
+            $resourcesQuery->where('entryId', 'like', 'A%') :
+            $this->dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry);
 
         if ($isOfficialShipper == 'true') {
             $resourcesQuery->where('is_official_shipper', true);
@@ -82,13 +92,37 @@ trait WarehouseEntriesController
             $resourcesQuery->where('entry_type', $entryType);
         }
 
-        if ($trackingNumber) {
-            $resourcesQuery->where('trackingNumber', $trackingNumber);
+        // 批量查询entryId ASN编码
+        if ($entryId) {
+            $queryEntryIds = explode(',', $entryId);
+
+            if (count($queryEntryIds) > 1) {
+                $resourcesQuery->where(function ($_query) use ($queryEntryIds) {
+                    $_query->orWhereIn('entryId', $queryEntryIds);
+                });
+            } else {
+                $qEntryId = array_pop($queryEntryIds);
+                $resourcesQuery->where(function ($_query) use ($qEntryId) {
+                    $_query->orWhere('entryId', 'like', '%' . $qEntryId . '%');
+                });
+            }
         }
 
-        if (isset($entryId)) {
-            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
+        if ($trackingNumber) {
+            $queryTrackingNumbers = explode(',', $trackingNumber);
+
+            if (count($queryTrackingNumbers) > 1) {
+                $resourcesQuery->where(function ($_query) use ($queryTrackingNumbers) {
+                    $_query->orWhereIn('trackingNumber', $queryTrackingNumbers);
+                });
+            } else {
+                $qTrackingNumber = array_pop($queryTrackingNumbers);
+                $resourcesQuery->where(function ($_query) use ($qTrackingNumber) {
+                    $_query->orWhere('trackingNumber', $qTrackingNumber);
+                });
+            }
         }
+
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();

@@ -14,6 +14,14 @@ use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use Carbon\Carbon;
 
+/**
+ * App\BulkStorageHistory
+ * @property int $id
+ * @property int $container_id
+ * @property int $user_id
+ * @property string $type
+ * @property string $source
+ */
 class BulkStorageHistory extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;

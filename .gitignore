@@ -28,6 +28,7 @@ Homestead.yaml
 /storage/*.csv
 /local_docker/c-version.yml
 /local_docker/.env
+/local_docker/file-service-env-local.env
 !/storage/labels/.gitkeeper
 /.sync
 /public/plugins/*

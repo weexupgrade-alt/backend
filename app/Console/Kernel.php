@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\LockBulkWaitShipOrderCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
@@ -50,6 +51,7 @@ use App\Console\Commands\Manuals\Match\MatchBulkStorageTruckToNormal;
 use App\Console\Commands\Manuals\Match\MatchBulkWarehouseStorage;
 use App\Console\Commands\Manuals\Match\MatchCommoditySortingCount;
 use App\Console\Commands\Manuals\Match\MatchOutboundOrderWarehouseID;
+use App\Console\Commands\Manuals\PutAwayWarehouseEntry;
 use App\Console\Commands\Manuals\Scan\ScanBulkWarehousesPutStorageBatch;
 use App\Console\Commands\Manuals\Scan\ScanOutboundOrder;
 use App\Console\Commands\Manuals\Send\SendShippingRequest;
@@ -250,6 +252,7 @@ class Kernel extends ConsoleKernel
         // 尺寸校正
         DimensionsCorrect::class,
         // --- manual 手动命令 结束 ---
+        PutAwayWarehouseEntry::class,
 
         // --- ones 一次性命令 开始 ---
         CreateWarehouseEntry::class,
@@ -274,6 +277,7 @@ class Kernel extends ConsoleKernel
         FixPutOnAtWhenCommodityToBulk20230215::class,
         FixOutboundActualDImensions::class,
         // --- ones 一次性命令 结束 ---
+        LockBulkWaitShipOrderCommand::class,
     ];
 
     /**

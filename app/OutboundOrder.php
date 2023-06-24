@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
+use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 
 /**
  * App\OutboundOrder
@@ -48,14 +49,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     private $backendTaskMark = null;
     private $backendTaskMarkLoaded = null;
 
-    public const STATE_DRAFT = 'draft';
-    public const STATE_ACCOUNTING_INVENTORY = 'accounting_inventory';
-    public const STATE_WAITING_FOR_SORT = 'waiting_for_sort';
-    public const STATE_SORTING = 'sorting';
-    public const STATE_SORTED = 'sorted';
-    public const STATE_UNCHARGED = 'uncharged';
-    public const STATE_CHARGING = 'charging';
-    public const STATE_FINISHED = 'finished';
+    const STATE_DRAFT = 'draft';
+    const STATE_UNCHARGED = 'uncharged';
+    const STATE_CHARGING = 'charging';
+    const STATE_FINISHED = 'finished';
 
     public const TYPE_DIRECT_ORDER = 'direct_order';
     public const TYPE_OUTBOUND_ORDER = 'outbound_order';
@@ -141,10 +138,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $r;
     }
 
-    protected function confirmToState()
-    {
-        return static::STATE_ACCOUNTING_INVENTORY;
-    }
 
     public function __construct(array $attributes = [])
     {
@@ -167,7 +160,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             [
                 'name' => 'confirm',
                 'from' => static::STATE_DRAFT,
-                'to' => $this->confirmToState(),
+                'to' => static::STATE_ACCOUNTING_INVENTORY,
                 'before' => function () {
                     $this->beforeConfirm();
                 },
@@ -617,135 +610,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $actions;
     }
 
-
-    public function fireConfirmedEvent()
-    {
-        $queue = 'inventory_';
-        $i = (int)substr($this->user_id, -1);
-        if ($i == 0 || ($i % 2) === 0) {
-            $queue .= '2';
-        } else {
-            $queue .= '1';
-        }
-        Helper::writeLog('inventory', 'CheckingOrderInventoryJob queue:' . $queue);
-        CheckingOrderInventoryJob::dispatch($this->id)
-            ->onQueue($queue)
-            ->afterCommit();
-    }
-
-    //开始分拣
-    public function startSort()
-    {
-        if (true !== $this->isStockSufficiency()) {
-            throw new LogicException(__("exceptions.not-enough-inventory-for", ['key' => $this->orderId]));
-        }
-    }
-
-    public function tryLockStockSufficiency($forceRecount = false)
-    {
-        //进入等待分拣状态的订单，如果成功锁到库存（确认时当前实际库存-sorting_count>=当前订单需要的库存数）则标记有货，否则标记缺货；
-        //如果一个订单包含多个SKU，如SKU1有10个，SKU2有5个；
-        //假设SKU1剩余可用库存数为10个，而SKU2剩余可用库存数不足5个，则该订单一个库存都锁不了；
-        if (true === $this->stock_sufficiency && !$forceRecount) {
-            return false;
-        }
-        $orderItems = $this->items()->get();
-        if (!$orderItems || $orderItems->count() < 1) {
-            return false;
-        }
-
-        $commodityNeeds = [];
-        foreach ($orderItems as $item) {
-            if (!isset($commodityNeeds[$item->commodity_id])) {
-                $commodityNeeds[$item->commodity_id] = 0;
-            }
-            $commodityNeeds[$item->commodity_id] += $item->count;
-        }
-        $canLockSufficiency = true;
-        $lockedResult = []; // 如果锁库存成功，则返回所有商品的剩余可用库存
-        foreach ($commodityNeeds as $_cId => $_needCount) {
-            $commodity = Commodity::withTrashed()->where('id', $_cId)->first();
-            $totalCount = $commodity->totalCountByWarehouse($this->warehouse_id);
-            $availableCount = $totalCount - $commodity->sortingCountByWarehouse($this->warehouse_id);
-            if ($availableCount < $_needCount) {
-                $canLockSufficiency = false;
-                break;
-            }
-            $lockedResult[$_cId] = [
-                'leftAvailableCount' => $availableCount - $_needCount,
-            ];
-        }
-        \DB::transaction(function () use ($orderItems, $canLockSufficiency) {
-            if ($canLockSufficiency) {
-                foreach ($orderItems as $item) {
-                    $item->commodity->addSortingCount(
-                        $item->count,
-                        $this->warehouse_id
-                    );
-                }
-                $this->stock_sufficiency = true;
-            } else {
-                $this->stock_sufficiency = false; //缺货也必须要记录
-            }
-            $this->save();
-        });
-
-        if (true === $this->stock_sufficiency) {
-            return $lockedResult;
-        }
-        return [];
-    }
-
-    public function freeStockSufficiency()
-    {
-        \DB::transaction(function () {
-            if (true === $this->stock_sufficiency) {
-                $this->items->each(function ($item) {
-                    $item->commodity->deduceSortingCount(
-                        $item->count,
-                        $this->warehouse_id
-                    );
-                    BusinessEventsInventory::availableIncreaseEvent($this->user_id, $this->warehouse_id, $item->commodity_id);
-                });
-            }
-            $this->stock_sufficiency = null;
-            $this->save();
-        });
-    }
-
-    /**
-     * 订单是否库存充足。
-     * @return bool|null
-     */
-    public function isStockSufficiency(): ?bool
-    {
-        // ***注意! 当订单处于未确认等情况下，只能返回null，无法返回true or false
-        // ***所以，判断是否库存充足，必须用 是否 === bool
-        $r = $this->stock_sufficiency;
-        if (is_null($r)) {
-            return null;
-        }
-        return $r;
-    }
-
-    public function cancelConfirm()
-    {
-        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
-    }
-
-    //取消分拣
-    public function cancelSort()
-    {
-        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
-
-        $this->batch_id = null;
-    }
-
-    // 完成分拣
-    public function finishSort()
-    {
-    }
-
     public function beforeConfirm()
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
@@ -761,6 +625,59 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         $this->confirm_at = Carbon::now();
+    }
+
+    /**
+     * 获取Label
+     * @return bool
+     */
+    public function getLabel()
+    {
+        parent::getLabel();
+        return $this->labelImageToPdfByKafka();
+    }
+
+    /**
+     * label图片转pdf
+     * @return bool
+     */
+    public function labelImageToPdfByKafka()
+    {
+        if ($this->isUserDefinedChannelOrder()) {
+            Helper::WriteLog(
+                'kafka_outbound_label_to_pdf',
+                "skiped OrderId : " . $this->getOrderId() . " isUserDefinedChannelOrder  "
+            );
+            return false;
+        }
+
+        $url = $this->sort_image_url;
+
+        if ($url == null) {
+            Helper::WriteLog(
+                'kafka_outbound_label_to_pdf',
+                "skiped OrderId : " . $this->getOrderId() . " sort_image_url is null "
+            );
+            return false;
+        }
+
+        $taskHash = hash('sha256', 'outboundorder_label' . $url);
+
+        //生产消息提交给Kafka
+        $message = array();
+        $message['taskHash'] = $taskHash;
+        $message['taskType'] = 'OutboundOrderLabelImageToPdf';
+        $message['apiType'] = 'image-convert';
+        $message['ids'] = $this->id;
+        $message['fileUrls'] = [$url];
+
+        Helper::WriteLog(
+            'kafka_outbound_label_to_pdf',
+            "OrderId : " . $this->getOrderId() . " dispatched message to kafka :  " . json_encode($message)
+        );
+
+        OutboundOrderLabelImageToPdf::dispatch($message);
+        return true;
     }
 
     public function validateOrderItems()
@@ -1588,6 +1505,30 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             'osmOrders' => $orders,
             'totalCount' => $orders->count(),
         ];
+    }
+
+    /**
+     * @return $this
+     * @throws LogicException
+     */
+    public function appendShowAttribute()
+    {
+        $this->isUserDefinedChannelOrder = $this->isUserDefinedChannelOrder();
+        $this->hasScanOrderAt = $this->hasScanOrderAt();
+        $this->trackUrl = $this->getTrackUrl();
+        $this->shipping_channel_detail = $this->getShippingChannel();
+        $this->label = null;
+        if ($this->label_image_url) {
+            $this->label = str_contains($this->label_image_url, 'label-of-pdfs') || $this->isUserDefinedChannelOrder() ? $this->getLabelImageUrlAttribute() :
+                route('images-to-pdf', ['image-urls' => $this->printLabelImages()]);
+        }
+        foreach ($this->items as &$item) {
+            $item->commodity->totalCountByWarehouse = $item->commodity->totalCountByWarehouse($this->warehouse_id);
+            $item->otherSortingCount = $item->otherSortingCount();
+        }
+        unset($item);
+        $this->makeHidden(['price_table', 'label_image_url']);
+        return $this;
     }
 
     public static function boot()

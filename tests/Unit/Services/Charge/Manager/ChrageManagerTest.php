@@ -27,7 +27,7 @@ class ChrageManagerTest extends UserPanelServiceTest
     public function testGetChargeNameFail()
     {
         $this->testGetChargeNames();
-        $this->expectDeprecationMessage('费用:CHARGE_NAME_SHIPPINGxx-未定义');
+        $this->expectExceptionMessage('费用:CHARGE_NAME_SHIPPINGxx-未定义');
         ChargeManager::getChargeName('CHARGE_NAME_SHIPPINGxx');
     }
 

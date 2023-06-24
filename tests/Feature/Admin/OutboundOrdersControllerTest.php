@@ -71,4 +71,22 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
     }
+
+
+    /**
+     * 小包出库查看订单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersShowSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        $address = factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $this->adminSignIn()->get(
+            route('admin.outbound-orders.show', ['outbound_order' => $order->id])
+        )->assertStatus(200)
+            ->assertSee($order->id)
+            ->assertSee($address->id);
+    }
 }

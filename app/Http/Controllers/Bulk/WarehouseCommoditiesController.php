@@ -25,13 +25,18 @@ class WarehouseCommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $userId = Auth::user()->id;
         $commodityQuery = BulkCommodity::query()->where("bulk_commodities.user_id", $userId)
+            ->join('bulk_commodity_warehouses', function ($join) use ($warehouseId) {
+                $join->on('bulk_commodity_warehouses.commodity_id', '=', 'bulk_commodities.id')
+                    ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId);
+            })
             ->select(
                 "bulk_commodities.id",
                 "bulk_commodities.SKU",
                 "bulk_commodities.declareChineseName",
                 "bulk_commodities.declareEnglishName",
                 "bulk_commodities.barCode",
-                "bulk_commodities.user_id"
+                "bulk_commodities.user_id",
+                "bulk_commodity_warehouses.sorting_count"
             );
 
         $orderBy = $request->input('orderBy', 'id');
@@ -54,7 +59,7 @@ class WarehouseCommoditiesController extends BaseController
             });
             $orderRaw = "sum(bulk_storage_box_items.mounted_count) $orderDir";
             $orderRaw .= $orderDir == "desc" ? " nulls last" : " nulls first"; # 正确处理 null 值的顺序
-            $commodityQuery = $commodityQuery->groupBy('bulk_commodities.id')
+            $commodityQuery = $commodityQuery->groupBy(['bulk_commodities.id', 'bulk_commodity_warehouses.sorting_count'])
                 ->orderByRaw($orderRaw)->orderBy('id');
         }
 
@@ -80,6 +85,8 @@ class WarehouseCommoditiesController extends BaseController
             ->where('user_id', Auth::user()->id)
             ->orderBy('id');
         }
+
+        $commodityQuery = $commodityQuery->orderBy('id');
 
         if ($exportExcel) {
             $resources = $commodityQuery->get();

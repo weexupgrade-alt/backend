@@ -257,6 +257,51 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('users/{id}/review-discounts', 'UsersController@submitReviewDiscounts')->name('admin.users.reviewDiscounts');
     Route::patch('users/{id}/discounts', 'UsersController@saveDiscounts')->name('admin.users.saveDiscounts');
 
+    /**
+     * 转发前端请求调用用户面板数据
+     * --Start
+     */
+    // 用户面板-获取or处理用户的折扣数据
+    Route::get('user-panel/discounts/u/{id}', 'UserPanelController@takeDiscountsTransfer')->name('admin.user-panel.take-discounts-transfer');
+    Route::post('user-panel/discounts/u/{id}/save', 'UserPanelController@saveDiscountsTransfer')->name('admin.user-panel.save-discounts-transfer');
+    Route::post('user-panel/discounts/confirm', 'UserPanelController@confirmDiscountsTransfer')->name('admin.user-panel.confirm-discounts-transfer');
+    Route::delete('user-panel/discounts/reset', 'UserPanelController@resetDiscountsTransfer')->name('admin.user-panel.reset-discounts-transfer');
+
+    // 用户面板-获取渠道配置相关
+    Route::get('user-panel/vendors/u/{id}', 'UserPanelController@takeVendorsTransfer')->name('admin.user-panel.take-vendors-transfer');
+    Route::post('user-panel/vendors/u/{id}/save', 'UserPanelController@saveVendorsTransfer')->name('admin.user-panel.save-vendors-transfer');
+
+    // 用户面板-产品配置相关
+    Route::get('user-panel/products/u/{id}', 'UserPanelController@takeProductsTransfer')->name('admin.user-panel.take-products-transfer');
+    Route::post('user-panel/products/u/{id}/save', 'UserPanelController@saveProductsTransfer')->name('admin.user-panel.save-products-transfer');
+
+    // 用户面板-考核参数相关
+    Route::get('user-panel/discount_tests/u/{id}', 'UserPanelController@takeDiscountTestsTransfer')->name('admin.user-panel.take-discount-tests-transfer');
+    Route::post('user-panel/discount_tests/confirm', 'UserPanelController@confirmDiscountTestsTransfer')->name('admin.user-panel.confirm-discount-tests-transfer');
+
+    // 用户面板-账期相关
+    Route::get('user-panel/users/{id}', 'UserPanelController@getUsersTransfer')->name('admin.user-panel.get-users-transfer');
+    Route::post('user-panel/users/{id}/save', 'UserPanelController@saveUsersTransfer')->name('admin.user-panel.save-users-transfer');
+
+    // 用户面板-账单相关
+    Route::post('user-panel/invoices/{bill_uuid}/export', 'UserPanelController@exportInvoicesTransfer')->name('admin.user-panel.export-invoices-transfer');
+    Route::get('user-panel/invoices/to_bills', 'UserPanelController@takeInvoicesToBillsTransfer')->name('admin.user-panel.take-invoices-to-bills-transfer');
+
+    // 用户面板-流水相关
+    Route::get('user-panel/statements', 'UserPanelController@takeStatementsTransfer')->name('admin.user-panel.take-statements-transfer');
+    Route::post('user-panel/statements/export', 'UserPanelController@exportStatementsTransfer')->name('admin.user-panel.export-statements-transfer');
+
+    // 用户面板-动态显示模板
+    Route::get('user-panel/vendors/{vendorType}/{name}', 'UserPanelController@takeVendorsTemplateTransfer')->name('admin.user-panel.take-vendors-template-transfer');
+
+    // 用户面板-卡车收费项相关
+    Route::get('user-panel/truck_charges/u/{id}', 'UserPanelController@takeTruckChargesTransfer')->name('admin.user-panel.take-truck-charges-transfer');
+    Route::post('user-panel/truck_charges/u/{id}/save', 'UserPanelController@saveTruckChargesTransfer')->name('admin.user-panel.save-truck-charges-transfer');
+    /**
+     * 转发前端请求调用用户面板数据
+     * --End
+     */
+
     Route::resource('users', 'UsersController', ['as' => 'admin']);
 
     // 商品
@@ -296,7 +341,11 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('warehouse-entries', 'WarehouseEntriesController', ['as' => 'admin']);
 
     // 批次
+    Route::get('batch-outbound-orders/bulk_wait_sort', 'BatchOutboundOrdersController@bulkWaitSort', ['as' => 'admin'])->name('admin.batch-outbound-orders.wait-sort'); //大宗待分拣
+    Route::post('batch-outbound-orders/bulk_store', 'BatchOutboundOrdersController@bulkStore', ['as' => 'admin'])->name('admin.batch-outbound-orders.bulk-store'); //大宗创建分拣
+    Route::get('batch-outbound-orders/bulk-print-state', 'BatchOutboundOrdersController@bulkPrintState')->name('admin.batch-outbound-orders.bulk-print-state');// 大宗打印状态查询
     Route::get('batch-outbound-orders/print-labels', 'BatchOutboundOrdersController@printLabels')->name('admin.batch-outbound-orders.print-labels');
+    Route::get('batch-outbound-orders/bulk-print-labels', 'BatchOutboundOrdersController@bulkPrintLabels')->name('admin.batch-outbound-orders.bulk-print-labels');
     Route::patch('batch-outbound-orders/{id}/finish', 'BatchOutboundOrdersController@finish')->name('admin.batch-outbound-orders.finish');
     Route::patch('batch-outbound-orders/{id}/cancel', 'BatchOutboundOrdersController@cancel')->name('admin.batch-outbound-orders.cancel');
     Route::get('batch-outbound-orders/{id}/print-pick-list', 'BatchOutboundOrdersController@printPickList')->name('admin.batch-outbound-orders.print-pick-list');

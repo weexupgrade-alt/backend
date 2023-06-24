@@ -34,7 +34,7 @@ class BulkOutboundOrderTest extends TestCase
 
         $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
 
-        $this->assertEquals(0, $result);
+        $this->assertEquals(-1, $result);
 
         $bulkOutboundOrder->type = BulkOutboundOrder::TYPE_BILL_TO_THIRD;
 
@@ -44,7 +44,7 @@ class BulkOutboundOrderTest extends TestCase
         $this->assertTrue($canMarkBarcodes);
 
         $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(1, $result);
+        $this->assertEquals(0, $result);
     }
 
     public function testmarkBarcodesToPDFByKafkaWithBox()
@@ -81,7 +81,7 @@ class BulkOutboundOrderTest extends TestCase
 
         $this->assertEquals(1, count($boxes));
         $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(2, $result);
+        $this->assertEquals(1, $result);
 
         Queue::assertPushedOn('file-service', AdminBulkOutboundOrderMarkBarcodes::class);
     }
@@ -100,6 +100,23 @@ class BulkOutboundOrderTest extends TestCase
 
         $this->assertEquals(0, count($boxes));
         $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(1, $result);
+        $this->assertEquals(0, $result);
+    }
+
+    /**
+     * 测试订单完成分拣后，是否会更新最后打印时间
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testOrderPrintedSuccess()
+    {
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'user_id' => 80000,
+            'state' => BulkOutboundOrder::STATE_SORTING,
+        ]);
+        $bulkOutboundOrder->runEvent('finish_sort');
+        $this->assertNotNull($bulkOutboundOrder->last_printed_at);
     }
 }

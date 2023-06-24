@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\PackingMaterial;
 use App\OutboundOrder;
+use Illuminate\Support\Facades\DB;
 
 class ScanOutboundOrder extends Command
 {
@@ -64,6 +65,13 @@ class ScanOutboundOrder extends Command
             return;
         }
 
+        // PAC_SS 渠道,未填写价格不允许执行扣费
+        if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
+            $this->warn("订单：" . $pid . ' 为 PAC_SS 渠道，未添加费用，不能扫描出库。');
+            Helper::writeLog('scan_outbound_order', "订单：" . $pid . ' 为 PAC_SS 渠道，未添加费用，不能扫描出库。');
+            return false;
+        }
+
         if ($weight == 0) {
             $weight = $order->weight;
             $this->line("未指定重量，使用订单默认重量$weight");
@@ -87,7 +95,7 @@ class ScanOutboundOrder extends Command
         }
 
         try {
-            $res = \DB::transaction(function () use ($order, $weight, $length, $width, $height, $materialId, $isValidateShippingChannel) {
+            $res = DB::transaction(function () use ($order, $weight, $length, $width, $height, $materialId, $isValidateShippingChannel, $pid) {
                 if ($weight > pow(10, 8) || $height > pow(10, 8) || $width > pow(10, 8) || $length > pow(10, 8)) {
                     throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
                 }
@@ -108,6 +116,7 @@ class ScanOutboundOrder extends Command
 
                 if ($materialId == 0 && $order->is_package) {
                     $this->error('请选择包材');
+                    Helper::WriteLog('scan_outbound_order', '订单：' . $pid . '请选择包材');
 
                     return false;
                 }
@@ -133,6 +142,11 @@ class ScanOutboundOrder extends Command
                 $order->actual_length = $length;
                 $order->actual_width = $width;
                 $order->actual_height = $height;
+
+                // 扫描出库，无法计算运费运费的订单，抛出提示信息
+                if (!isset($order->priceTable['sum'])) {
+                    throw new LogicException('订单无法计算价格');
+                }
 
                 // 保存扫码出库完成时间
                 $order->scan_order_at = \Carbon\Carbon::now();

@@ -47,15 +47,15 @@ class CommoditiesController extends BaseController
             return $this->response([], '转换失败, 转换数量必须大于0. ', 400);
         }
 
-        $commodityTotalCount = $bulkCommodity->warehouseMountedCountRealTime($warehouseId);
+        $commodityTotalCount = $bulkCommodity->availableCount($warehouseId);
         if ($changeCount > $commodityTotalCount) {
-            return $this->response([], '转换失败 数量不足 库存数量为' . $commodityTotalCount, 400);
+            return $this->response([], '转换失败 数量不足(只能从非转运储位,且未锁定部分扣减库存)，库存数量为' . $commodityTotalCount, 400);
         }
 
-        \DB::transaction(function () use ($bulkCommodity, $changeCount, $warehouseId) {
+        DB::transaction(function () use ($bulkCommodity, $changeCount, $warehouseId) {
             $commonCommodity = Commodity::where('SKU', $bulkCommodity->SKU)->first();
 
-            if ($commonCommodity && $commonCommodity->user_id != \Auth::user()->id) {
+            if ($commonCommodity && $commonCommodity->user_id != \auth()->id()) {
                 throw new LogicException("SKU is exists, please choose new one.");
             }
 
@@ -214,9 +214,8 @@ class CommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
 
-        $user = Auth::user();
         $query = ModelLog::whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
-            ->where('warehouse_id', $warehouseId)->where('user_id', $user->id);
+            ->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
 
         if ($queryCommodityName) {
             $query->where('commodity_barcode', $queryCommodityName);
@@ -234,16 +233,23 @@ class CommoditiesController extends BaseController
             [$startDate, $endDate] = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
-            if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
-                throw new LogicException('查询时间范围不能超过三个月');
+            // 导出时限制查询范围不能超过三个月
+            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
+                throw new LogicException('导出时间范围不能超过三个月');
             }
             $query->whereBetween('created_at', [$from, $to]);
         }
 
         if ($exportExcel) {
+            if (!$queryDateRange) {
+                $to = \now()->endOfDay();
+                $from = $to->copy()->addMonths(-3)->startOfDay();
+                $query->whereBetween('created_at', [$from, $to]);
+                $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
+            }
             $query->select(BulkCommodityStorageRecordsWriter::selectFields());
             $records = $query->get();
-            return (new BulkCommodityStorageRecordsWriter($records, \Auth::user()->id . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();
+            return (new BulkCommodityStorageRecordsWriter($records, \auth()->id() . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();
         }
 
         $logs = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
@@ -314,7 +320,7 @@ class CommoditiesController extends BaseController
 
         Helper::writeLog('debug', 'DISCARD start: comId=' . $id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
         if ($count > $warehouseMountedCount) {
-            return $this->response([], '只能从非转运储位弃置，当前商品库存不足', 400);
+            return $this->response([], '商品库存不足(只能从非转运储位,且未锁定部分扣减库存)', 400);
         }
 
         DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {
@@ -355,7 +361,7 @@ class CommoditiesController extends BaseController
             }
         });
 
-        MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count, $warehouseId);
+        MessageHelper::notifyUserDiscardRequest(\auth()->id(), $commodity->barCode, $count, $warehouseId);
 
         return $this->response();
     }

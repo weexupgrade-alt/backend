@@ -14,10 +14,9 @@ class DeliveryOrdersHomeController extends Controller
 {
     use TruckDeliveryOrderTrait;
 
-    protected $userId;
-
     public function __construct()
     {
+        $this->isUser = true;
         $this->userId = auth()->id();
     }
 
@@ -31,16 +30,6 @@ class DeliveryOrdersHomeController extends Controller
         $query = TruckDeliveryOrder::where('userId', $this->userId);
         $res = $this->buildQuery($query, $request)->paginate(request('perPage', 20));
         return $this->response($res);
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
     }
 
     /**
@@ -69,23 +58,13 @@ class DeliveryOrdersHomeController extends Controller
     public function show($id)
     {
         $order = $this->getOrder($id);
-        if ($order->userId != $this->userId) {
-            throw new LogicException("You don't have permission to access this order");
-        }
         $order->queryOrder;
         $order->makeVisible('deliveryFiles');
+        if ($order->isState(TruckDeliveryOrder::STATE_DRAFT)) {
+            $order->checkdetails()->save(); // 草稿状态可能更新价格表
+        }
+        $order->chargeTable = $order->old_charge_table;
         return $this->response($order);
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
     }
 
     /**
@@ -98,21 +77,42 @@ class DeliveryOrdersHomeController extends Controller
     public function update(Request $request, $id)
     {
         $order = $this->getOrder($id);
-        if ($order->userId != $this->userId) {
-            throw new LogicException("You don't have permission to access this order");
-        }
         $this->editOrder($order, $request);
         return $this->response();
     }
 
     /**
-     * Remove the specified resource from storage.
-     *
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function destroy($id)
+    public function getExternalCode($id)
     {
-        //
+        $order = $this->getOrder($id);
+        return $this->response($order->sendEmail());
+    }
+
+    public function duplicate(Request $request)
+    {
+        $id = $request->input('delivery_id');
+        $originOrder = $this->getOrder($id);
+        $originOrder->queryOrder->valid();
+        $new = new TruckDeliveryOrder([
+            'queryId' => $originOrder->queryId,
+            'email' => $originOrder->email,
+            'chargeTable' => $originOrder->chargeTable,
+            'shipUnloadAt' => $originOrder->shipUnloadAt,
+            'freeChargeUntil' => $originOrder->freeChargeUntil,
+            'freePerDiemUntil' => $originOrder->freePerDiemUntil,
+            'containerNumber' => $originOrder->containerNumber,
+            'punumber' => $originOrder->punumber,
+            'history_change' => $originOrder->history_change,
+            'extra_files' => $originOrder->extra_files,
+        ]);
+        $new->userId = $originOrder->userId;
+        $new->arrivedAt = $originOrder->arrivedAt;
+        $new->deliverySN = TruckDeliveryOrder::generateSN($originOrder->userId);
+        $new->checkDetails()->save();
+        $originOrder->queryOrder->checkUse();
+        return $this->response($new);
     }
 }

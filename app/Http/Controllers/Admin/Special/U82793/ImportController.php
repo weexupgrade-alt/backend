@@ -365,11 +365,13 @@ class ImportController extends BaseController
                             "commodity_id" => $box["commodity_id"],
                             "count" => $box["qty"],
                         ]);
+                        /** @psalm-suppress InvalidArgument */
                         $delivery->items()->save($deliveryItem);
 
                         $boxItem = new \App\BulkOutboundOrderDeliveryBoxItem();
                         $boxItem->commodity_id = $box["commodity_id"];
                         $boxItem->count = $box["qty"];
+                        /** @psalm-suppress InvalidArgument */
                         $newBox->items()->save($boxItem);
                     }
                 });

@@ -8,7 +8,7 @@ use App\BulkWarehouseStorage;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\InventoryLog;
-use App\ModelLog;
+use App\Services\Lock\SimpleRoughLock;
 use App\Services\Inventory\Logger\BulkReturnPlanDeleteBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use Illuminate\Http\Request;
@@ -101,6 +101,8 @@ class ReturnPlanEntryStoragesController extends BaseController
 
     public function deletePlan(Request $request)
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+
         $ids = $request->get('ids');
         $ids = explode(",", $ids);
 
@@ -119,7 +121,13 @@ class ReturnPlanEntryStoragesController extends BaseController
                 $items = BulkStorageBoxItem::where('box_id', $id)->get();
                 foreach ($items as $item) {
                     $commodity = BulkCommodity::find($item->commodity_id);
-                    $beforeCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+
+                    if (in_array($container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])) {
+                        $beforeCount = $commodity->availableCount($warehouseId);
+                    } else {
+                        $beforeCount = $commodity->warehouseTransportMountedCountRealTime($warehouseId);
+                    }
+
                     $afterCount = $beforeCount - $item->mounted_count;
 
                     if ($afterCount < 0) {

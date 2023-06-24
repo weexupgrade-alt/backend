@@ -84,6 +84,7 @@ class BulkStorageBox extends Model implements Auditable
                 !is_null($_entryBox->order_id)
                 && !$_entryBox->order->isState(BulkOutboundOrder::STATE_FINISHED)
             ) {
+                $_entryBox->order->makeHidden(['deliveries']); // 阻止循环调用
                 $this->occupiedByOrder = $_entryBox->order->id;
             }
         }

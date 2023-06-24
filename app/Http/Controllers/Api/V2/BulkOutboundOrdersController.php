@@ -10,8 +10,7 @@ use App\User;
 use App\Helper;
 use App\Exceptions\LogicException;
 use Carbon\Carbon;
-use Auth;
-use DB;
+use Illuminate\Support\Facades\DB;
 use OSS\OssClient;
 
 class BulkOutboundOrdersController extends ApiController
@@ -21,7 +20,7 @@ class BulkOutboundOrdersController extends ApiController
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
-            $this->baseQuery = BulkOutboundOrder::where('user_id', Auth::user()->id);
+            $this->baseQuery = BulkOutboundOrder::where('user_id', \auth()->id());
             return $next($request);
         });
     }
@@ -93,7 +92,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $box = BulkOutboundOrderDeliveryBox::query()
             ->whereHas('delivery.order', function ($query) {
-                $query->where('user_id', \Auth::user()->id);
+                $query->where('user_id', \auth()->id());
             })
             ->where('tracking_no', $tracking)
             ->first();
@@ -130,7 +129,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $delivery = $box->delivery;
 
-        if (!$delivery) {
+        if (!$delivery) { /** @phpstan-ignore-line */
             return response()->json(['message' => '找不到订单(Delivery)，请重新确认Tracking'], 400);
         }
 
@@ -217,7 +216,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $res = null;
 
-        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $packingSlip, $orderMeta, $deliveries, $boxes, $orderSource, &$res) {
+        DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $packingSlip, $orderMeta, $deliveries, $boxes, $orderSource, &$res) {
             try {
                 $order = new BulkOutboundOrder();
                 $order->erp_name = $erpName;
@@ -228,13 +227,13 @@ class BulkOutboundOrdersController extends ApiController
                 }
 
                 $order->warehouse_id = $warehouseId;
-                $order->user_id = \Auth::user()->id;
+                $order->user_id = \auth()->id();
                 $order->source = $orderSource;
                 $order->type = BulkOutboundOrder::sourceToType($order->source);
                 $order->save();
 
                 $order->createCustomerLabelOrderFromData($boxes, $packingSlip);
-                $order->runEvent('waiting_for_ship_confirm');
+                $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
@@ -271,7 +270,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $res = null;
 
-        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $boxes, $type, &$res) {
+        DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $boxes, $type, &$res) {
             try {
                 $order = new BulkOutboundOrder();
                 $order->erp_name = $erpName;
@@ -282,12 +281,12 @@ class BulkOutboundOrdersController extends ApiController
                 }
 
                 $order->warehouse_id = $warehouseId;
-                $order->user_id = \Auth::user()->id;
+                $order->user_id = \auth()->id();
                 $order->type = $type;
                 $order->save();
 
                 $order->createCustomerLabelOrderFromData($boxes);
-                $order->runEvent('waiting_for_ship_confirm');
+                $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {
@@ -325,7 +324,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $res = null;
 
-        \DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $billThirdParty, $deliveries, $type, &$res) {
+        DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $billThirdParty, $deliveries, $type, &$res) {
             try {
                 $order = new BulkOutboundOrder();
                 $order->setBillThirdPartyInOrder($billThirdParty);
@@ -333,12 +332,12 @@ class BulkOutboundOrdersController extends ApiController
                 $order->erp_order_id = $erpOrderId;
 
                 $order->warehouse_id = $warehouseId;
-                $order->user_id = \Auth::user()->id;
+                $order->user_id = \auth()->id();
                 $order->type = $type;
                 $order->save();
 
                 $order->createBillToThirdOrderFromData($deliveries);
-                $order->runEvent('waiting_for_ship_confirm');
+                $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {

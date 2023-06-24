@@ -37,7 +37,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testOutboundOrdersShowSuccess()
     {
         $order = factory(OutboundOrder::class)->create();
-        factory(OrderAddress::class)->create([
+        $address = factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
         $states = [
@@ -54,7 +54,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $order->changeState($state);
             $this->signIn($order->user)->get(
                 route('home.outbound-orders.show', ['outbound_order' => $order->id])
-            )->assertStatus(200);
+            )->assertStatus(200)
+                ->assertSee($order->id)
+                ->assertSee($address->id);
         }
     }
     /**

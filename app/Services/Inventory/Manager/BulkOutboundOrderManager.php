@@ -34,6 +34,7 @@ class BulkOutboundOrderManager extends InventoryManager
 
         $boxes = collect($this->inventoryable->delivery->boxes)->pluck('id')->all();
 
+
         foreach ($this->bulkWarehouseManager->changedCount as $changed) {
             $meta = is_array($this->meta) ? $this->meta : [$this->meta];
             $meta = array_merge([
@@ -67,6 +68,7 @@ class BulkOutboundOrderManager extends InventoryManager
             ];
             $this->loggerBuilder->setOldLog($params);
         }
+        /** @psalm-suppress UndefinedMethod  */
         $this->loggerBuilder->saveLog();
     }
 
@@ -77,9 +79,21 @@ class BulkOutboundOrderManager extends InventoryManager
         $warehouseId = $this->order->warehouse_id;
         $isTransport = $this->order->is_transport;
 
-        $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
-        if ($this->inventoryChangeCount > $warehouseMountedCount) {
-            throw new InventoryException('发货信息' . ($deliveryIndex + 1) . '中SKU为 ' . $commodity->SKU . ' 的商品库存不足，现有 ' . $warehouseMountedCount . ' 需求 ' . $this->inventoryChangeCount);
+        $availableCount = $isTransport ?
+            $commodity->warehouseMountedCountRealTime($warehouseId) :
+            $commodity->warehouseNotTransportMountedCountRealTime($warehouseId);
+
+        // 如果是三方面单，取消 sortingCount 占用
+        if ($this->order->isThird()) {
+            $commodity->deduceSortingCount($this->inventoryChangeCount, $warehouseId);
+        } elseif (!$isTransport) {
+            // 如果是非三方面单 的非转运订单，要确保占用了 sortingCount 的库存能够出库，所以可用库存要减去 sortingCount
+            $sorting_count = $commodity->sortingCountByWarehouse($warehouseId);
+            $availableCount -= $sorting_count;
+        }
+
+        if ($this->inventoryChangeCount > $availableCount) {
+            throw new InventoryException('发货信息' . ($deliveryIndex + 1) . '中SKU为 ' . $commodity->SKU . ' 的商品库存不足，现有 ' . $availableCount . ' 需求 ' . $this->inventoryChangeCount);
         }
 
         // 扣减大宗产品库存

@@ -69,7 +69,6 @@ class CommodityManager extends InventoryManager
             $this->loggerBuilder->setOldLog($params);
         }
         $this->loggerBuilder->saveLog();
-
     }
 
     public function saveInventories()

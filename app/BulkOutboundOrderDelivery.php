@@ -6,6 +6,8 @@ use App\Exceptions\LogicException;
 use App\Services\Logistics\Carrier;
 use App\Services\Logistics\Ups;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -38,6 +40,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read int|null $items_count
  * @property-read \App\BulkOutboundOrder|null $order
  * @property-read \App\OrderAddress|null $shipTo
+ * @property-read \App\BulkOutboundOrder $order
+ * @method \App\BulkOutboundOrder order()
+ * @method \App\BulkOutboundOrderDeliveryItem items()
  * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery query()
@@ -109,7 +114,11 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         return $this->morphOne(OrderAddress::class, 'orderable');
     }
 
-    public function items()
+    /**
+     * 获取拥有的发货单明细
+     * HasMany<BulkOutboundOrderDeliveryItem>
+     */
+    public function items(): HasMany
     {
         return $this->hasMany(BulkOutboundOrderDeliveryItem::class, 'delivery_id');
     }
@@ -119,7 +128,11 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         return $this->hasMany(BulkOutboundOrderDeliveryBox::class, 'delivery_id')->orderBy('id');
     }
 
-    public function order()
+    /**
+     * 获取所属的订单
+     * BelongsTo<BulkOutboundOrder>
+     */
+    public function order(): BelongsTo
     {
         return $this->belongsTo(BulkOutboundOrder::class, 'order_id');
     }

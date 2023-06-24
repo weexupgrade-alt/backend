@@ -1,0 +1,749 @@
+<?php
+
+namespace App\Models;
+
+use App\User;
+use Exception;
+use App\Helper;
+use App\Warehouse;
+use Carbon\Carbon;
+use App\Incrementer;
+use App\ChargeDetail;
+use App\OrderAddress;
+use App\WarehouseEntry;
+use App\BulkWarehouseEntry;
+use App\Traits\ChargeTable;
+use App\Traits\StateMachine;
+use App\Models\TruckInboundOrder;
+use App\Exceptions\LogicException;
+use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Contracts\Auditable;
+use OwenIt\Auditing\Auditable as AuditableTrait;
+use App\Services\Charge\Manager\TruckOutboundOrderManager;
+
+class TruckOutboundOrder extends Model implements Auditable
+{
+    use ChargeTable;
+    use StateMachine;
+    use AuditableTrait;
+    use HasSnowflakePrimary;
+
+    public const STATE_DRAFT = 'draft';
+    public const STATE_WAITING_FOR_SORT = 'waiting_for_sort';
+    public const STATE_SORTED = 'sorted';
+    public const STATE_REQUEST_PAUSE = 'request_pause';
+    public const STATE_PAUSED = 'paused';
+    public const STATE_WAITING_FOR_SHIP = 'waiting_for_ship';
+    public const STATE_WAITING_CONFIRM_CUSTOM_PICK = 'waiting_confirm_custom_pick';
+    public const STATE_REJECTED_CUSTOM_PICK = 'rejected_custom_pick';
+    public const STATE_CONFIRMED_CUSTOM_PICK = 'confirmed_custom_pick';
+    public const STATE_FINISHED = 'finished';
+    public const STATE_UNCHARGED = 'uncharged';
+
+    public const TYPE_EXPRESS = 'express';  // 快递
+    public const TYPE_TRUCK = 'truck';  // 卡车派送
+    public const TYPE_HOLD = 'hold'; // 暂存
+    public const TYPE_OTHER = 'other'; // 其他
+
+    public const DEST_AMAZON = 'amazon'; // 配送至亚马逊
+    public const DEST_ZIPTO = 'zipto'; // 至美通头程
+    public const DEST_PRIVATE = 'private'; // 配送至私人地址
+
+    public const OUTBOUND_ORDER_PREFIX = 'TO';
+
+    public const STORAGE_FREE_DAYS = 7;
+
+    protected $chargeManager;
+
+    protected $appends = [
+        'pallet_size_l',
+        'pallet_size_w',
+        'pallet_size_h',
+        'sub_total',
+        'charge_items'
+    ];
+
+    protected $casts = [
+        'charge_table'      => 'array',
+        'created_at'        => 'datetime',
+        'updated_at'        => 'datetime',
+        'plan_fba_time'     => 'datetime',   // 计划FBA时间
+        'actual_fba_time'   => 'datetime',   // 实际FBA时间
+        'pallet_time'       => 'datetime',   // 打托完成时间
+        'shipping_time'     => 'datetime',   // 交付时间
+        'pickup_time'       => 'datetime',   // 揽收时间
+        'ready_time'        => 'datetime',   // 等待发货时间
+        'paused_time'       => 'datetime',   // 暂存时间
+        'cargo_receipt'     => 'array',
+        'proof_of_delivery' => 'array',
+        'bill_of_landing'   => 'array',
+    ];
+    protected $fillable = [
+        'inbound_id',
+        'container_number',
+        'outbound_type',
+        'shipping_mark',
+        'shipment_id',
+        'is_custom',
+        'amazon_ref',
+        'warehouse_code',
+        'tracking_number',
+        'zipto_ref',
+        'count',
+        'volume',
+        'actual_weight',
+        'actual_count',
+        'remark',
+        'charge_table',
+        'user_id',
+        'warehouse_id',
+        'cargo_receipt',
+        'proof_of_delivery',
+        'pallet_time',
+        'pallet_count',
+        'pallet_size',
+        'plan_fba_time',
+        'actual_fba_time',
+        'shipping_time',
+        'pickup_time',
+        'paused_time',
+        'bill_of_landing',
+        'custom_fee',
+        'custom_pick_time',
+        'custom_contact',
+        'custom_mobile',
+    ];
+    public static $rules = [
+        'inbound_id' => 'required|numeric|gt:0',
+        'container_number' => 'nullable|string',
+        'outbound_type' => 'required|string|in:express,truck,hold,other',
+        'shipping_mark' => 'required|alpha_dash|between:1,30',
+        'is_custom' => 'required|boolean',
+        'shipment_id' => 'nullable|alpha_num|max:12',
+        'amazon_ref' => 'nullable|alpha_num|max:8',
+        'warehouse_code' => 'nullable|string|max:4',
+        'tracking_number' => 'nullable|string|max:1024',
+        'zipto_ref' => 'nullable|string|max:17',
+        'count' => 'required|integer|between:1,10000',
+        'volume' => 'required|numeric|between:0.01,10000',
+        'actual_weight' => 'required|numeric|between:0.01,10000',
+        'actual_count' => 'nullable|integer|gte:0',
+        'shipping_fee' => 'nullable|numeric|gte:0',
+        'custom_fee' => 'nullable|numeric|gte:0',
+        'remark' => 'nullable|string|max:255',
+        'charge_table' => 'nullable|array',
+        'user_id' => 'required|numeric|gte:80000',
+        'warehouse_id' => 'required|numeric|gt:0',
+        'cargo_receipt' => 'nullable|array',
+        'proof_of_delivery' => 'nullable|array',
+        'pallet_count' => 'nullable|integer|between:1,10000',
+        'pallet_size' => 'nullable|regex:/\d{1,3},\d{1,3},\d{1,3}/',
+        'plan_fba_time' => 'nullable|date',
+        'actual_fba_time' => 'nullable|date|after_or_equal:plan_fba_time',
+        'pallet_time' => 'nullable|date',
+        'ready_time' => 'nullable|date', // TODO: pallet_time 手动填写，read_time 系统填写当前时间，pallet_time 如果晚于当前时间会卡死流程
+        'shipping_time' => 'nullable|date|after_or_equal:ready_time',
+        'pickup_time' => 'nullable|date|after_or_equal:shipping_time',
+        'paused_time' => 'nullable|date',
+        'bill_of_landing' => 'nullable|array',
+        'custom_pick_time' => 'nullable|date|after:now',
+        'custom_contact' => 'nullable|string|max:30',
+        'custom_mobile' => 'nullable|regex:/.*/|max:15',
+    ];
+
+    protected $changeTypeAvailableState = [
+        self::STATE_PAUSED,
+        self::STATE_WAITING_FOR_SORT,
+        self::STATE_SORTED,
+        self::STATE_WAITING_FOR_SHIP,
+    ];
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+        $states = [
+            self::STATE_DRAFT,
+            self::STATE_WAITING_FOR_SORT,
+            self::STATE_SORTED,
+            self::STATE_REQUEST_PAUSE,
+            self::STATE_PAUSED,
+            self::STATE_WAITING_FOR_SHIP,
+            self::STATE_UNCHARGED,
+            self::STATE_FINISHED,
+        ];
+        $events = [
+            [
+                'name' => 'submit' ,
+                'from' => self::STATE_DRAFT,
+                'to' => self::STATE_WAITING_FOR_SORT,
+            ],
+            [
+                'name' => 'sort' ,
+                'from' => self::STATE_WAITING_FOR_SORT,
+                'to' => self::STATE_SORTED,
+                'before' => function () {
+                    $this->checkShippingTime();
+                    $this->checkActualCount();
+                }
+            ],
+            [
+                'name' => 'request_pause' ,
+                'from' => [self::STATE_WAITING_FOR_SORT,self::STATE_SORTED,self::STATE_WAITING_FOR_SHIP],
+                'to' => self::STATE_REQUEST_PAUSE,
+            ],
+            [
+                'name' => 'confirm_pause' ,
+                'from' => [self::STATE_REQUEST_PAUSE,self::STATE_WAITING_FOR_SORT],
+                'to' => self::STATE_PAUSED,
+                'before' => function () {
+                    $this->checkShippingTime();
+                    $this->checkActualCount();
+                },
+                'after' => function () {
+                    $this->paused_time = Carbon::now();
+                    $this->save();
+                    $this->inboundOrder->checkFinish();
+                }
+            ],
+            [
+                'name' => 'continue' ,
+                'from' => self::STATE_PAUSED,
+                'to' => self::STATE_SORTED,
+                'before' => function () {
+                    $this->checkOutboundTypeNotHold();
+                },
+            ],
+            [
+                'name' => 'ready' ,
+                'from' => self::STATE_SORTED,
+                'to' => self::STATE_WAITING_FOR_SHIP,
+                'before' => function () {
+                    $this->ready_time = Carbon::now();
+                    $this->canRunReadyEvent();
+                }
+            ],
+            [
+                'name' => 'request_custom_pick' ,
+                'from' => [self::STATE_WAITING_FOR_SHIP,self::STATE_REJECTED_CUSTOM_PICK],
+                'to' => self::STATE_WAITING_CONFIRM_CUSTOM_PICK,
+                'before' => function () {
+                    $this->canRunRequestCustomPickEvent();
+                }
+            ],
+            [
+                'name' => 'reject_custom_pick' ,
+                'from' => self::STATE_WAITING_CONFIRM_CUSTOM_PICK,
+                'to' => self::STATE_REJECTED_CUSTOM_PICK,
+            ],
+            [
+                'name' => 'confirm_custom_pick' ,
+                'from' => self::STATE_WAITING_CONFIRM_CUSTOM_PICK,
+                'to' => self::STATE_CONFIRMED_CUSTOM_PICK,
+                'before' => function () {
+                    $this->canRunConfirmCustomPickEvent();
+                }
+            ],
+            [
+                'name' => 'uncharge',
+                'from' => [self::STATE_CONFIRMED_CUSTOM_PICK,self::STATE_WAITING_FOR_SHIP],
+                'to' => self::STATE_UNCHARGED,
+            ],
+            [
+                'name' => 'finish' ,
+                'from' => [self::STATE_WAITING_FOR_SHIP,self::STATE_CONFIRMED_CUSTOM_PICK,self::STATE_UNCHARGED],
+                'to' => self::STATE_FINISHED,
+                'before' => function () {
+                    $this->canRunFinishEvent();
+                    if ($this->inboundOrder->isFinished()) {
+                        $this->charge();
+                    }
+                },
+                'after' => function () {
+                    if ($this->currentState() == self::STATE_FINISHED) {
+                        $this->inboundOrder->checkFinish();
+                    }
+                }
+            ],
+        ];
+
+        $this->createMachine($states, self::STATE_DRAFT, $events);
+    }
+    protected static function boot()
+    {
+        parent::boot();
+        static::creating(
+            function ($model) {
+                if (empty($model->inbound_id)) {
+                    throw new LogicException("库内操作单ID必填");
+                }
+                $model->outbound_sn = self::generateSN($model->user_id);
+
+                // 确定配送目的地
+                if (!empty($model->amazon_ref) || !empty($model->shipment_id) || !empty($model->warehouse_code)) {
+                    $model->outbound_dest = TruckOutboundOrder::DEST_AMAZON;
+                } elseif (!empty($model->zipto_ref)) {
+                    $model->outbound_dest = TruckOutboundOrder::DEST_ZIPTO;
+                } else {
+                    $model->outbound_dest = TruckOutboundOrder::DEST_PRIVATE;
+                }
+            }
+        );
+    }
+
+    public function checkValid()
+    {
+        $warehouse = Warehouse::find($this->warehouse_id);
+        if (!$warehouse || $warehouse->has_truck_service === false) {
+            throw new LogicException("选定的仓库不可用或没有卡车服务");
+        }
+        // 非至美通头程、非暂存需包含地址
+        if ($this->requireAddress()) {
+            if (!$this->address) {
+                throw new LogicException("{$this->outbound_sn}:地址详情必填");
+            }
+            if (empty($this->address->phone) && empty($this->address->email)) {
+                throw new LogicException("{$this->outbound_sn}:电话或邮件至少填写一个");
+            }
+        }
+        if ($this->outbound_dest == self::DEST_ZIPTO) {
+            // 校验至美通 大宗\小包 头程订单
+            if (empty($this->zipto_ref)) {
+                throw new LogicException("{$this->outbound_sn}:至美通头程单号缺失");
+            }
+            if (!preg_match("/^(BA|A)8\d{14}$/", $this->zipto_ref)) {
+                throw new LogicException("{$this->outbound_sn}:至美通头程单号填写不正确");
+            }
+            $isBulk = starts_with($this->zipto_ref, 'BA');
+            $entryOrder = null;
+            $entryState = '';
+            if ($isBulk) {
+                $entryOrder = BulkWarehouseEntry::where('entryId', $this->zipto_ref)->first();
+                $entryState = BulkWarehouseEntry::STATE_ON_SHELVES;
+            } else {
+                $entryOrder = WarehouseEntry::where('entryId', $this->zipto_ref)->first();
+                $entryState = WarehouseEntry::STATE_ON_SHELVES;
+            }
+            if (empty($entryOrder)) {
+                throw new LogicException("{$this->outbound_sn}:至美通头程单未找到");
+            }
+            if ($entryOrder->currentState() == $entryState) {
+                throw new LogicException("{$this->outbound_sn}:至美通头程单已上架");
+            }
+        }
+        if ($this->outbound_dest == self::DEST_AMAZON) {
+            // 亚马逊关联检查
+            if (empty($this->warehouse_code)) {
+                throw new LogicException("{$this->outbound_sn}:仓库编码必填");
+            }
+            if (empty($this->shipment_id)) {
+                throw new LogicException("{$this->outbound_sn}:SHIPMENT ID必填");
+            }
+            if (empty($this->amazon_ref)) {
+                throw new LogicException("{$this->outbound_sn}: REF ID 必填");
+            }
+            if (!preg_match("/^(FBA)[\w]{9}$/", $this->shipment_id)) {
+                throw new LogicException("{$this->outbound_sn}:shipment_id格式不正确");
+            }
+        }
+    }
+    public function requireAddress()
+    {
+        return (empty($this->zipto_ref) && $this->outbound_type != self::TYPE_HOLD);
+    }
+
+    public function checkOutboundTypeNotHold()
+    {
+        if ($this->outbound_type == self::TYPE_HOLD) {
+            throw new LogicException("请修改发货类型");
+        }
+    }
+
+    public function sortEventOnType()
+    {
+        if ($this->outbound_type == self::TYPE_HOLD) {
+            $this->runEvent('confirm_pause');
+        } else {
+            $this->runEvent('sort');
+        }
+    }
+
+    public function storeAddress($data)
+    {
+        $vali = validator(
+            $data,
+            [
+            'country' => 'required|string|max:2',
+            'state' => 'required|string|max:2',
+            'city' => 'required|string|max:30',
+            'street1' => 'required|string|max:255',
+            'street2' => 'nullable|string|max:255',
+            'postal_code' => 'required|alpha_num|between:5,10',
+            'phone' => 'nullable|regex:/.*/|max:15',
+            'email' => 'nullable|email',
+            ]
+        );
+        if ($vali->fails()) {
+            throw new LogicException($vali->errors()->first());
+        }
+        if (empty($data['phone']) && empty($data['email'])) {
+            throw new LogicException("电话和邮件地址必须填写一个");
+        }
+        $address = new OrderAddress(
+            [
+            'country' => $data['country'],
+            'state' => $data['state'],
+            'city' => $data['city'],
+            'postal_code' => $data['postal_code'],
+            'street1' => $data['street1'],
+            'street2' => $data['street2'] ?? null,
+            'phone' => $data['phone'] ?? null,
+            'email' => $data['email'] ?? null,
+            ]
+        );
+        $address->orderable_type = self::class;
+        $address->orderable_id = $this->id;
+        $address->save();
+    }
+
+    public static function generateSN($userId)
+    {
+        $today = date('ymd');
+        $namespace = 'truck_outbound_order' . $userId . $today;
+        $id = str_pad(Incrementer::nextVal($namespace), 3, '0', STR_PAD_LEFT);
+
+        return self::OUTBOUND_ORDER_PREFIX . $userId . $today . $id;
+    }
+
+    public function checkOutboundTypeChange()
+    {
+        if (!in_array($this->currentState(), $this->changeTypeAvailableState)) {
+            throw new LogicException("不能修改发货类型");
+        }
+        if ($this->isState(self::STATE_WAITING_FOR_SHIP)) {
+            $this->changeState(self::STATE_SORTED);
+        }
+    }
+
+    public function checkIsCustomChange()
+    {
+        if (!in_array($this->currentState(), $this->changeTypeAvailableState)) {
+            throw new LogicException("不能修改自提类型");
+        }
+        $this->custom_fee = 0;
+        $this->shipping_fee = 0;
+        $this->save();
+    }
+
+    public function checkActualCount()
+    {
+        if ($this->actual_count <= 0) {
+            // 实际数量可能超过预报数量，装错或填写错误
+            throw new LogicException("实际数量填写错误");
+        }
+    }
+    public function checkShippingTime()
+    {
+        if (!$this->inboundOrder->actual_shipping_time) {
+            throw new LogicException("实际入库时间尚未填写");
+        }
+    }
+    public function canRunReadyEvent()
+    {
+        $this->checkValid();
+        if ($this->outbound_type == self::TYPE_HOLD) {
+            throw new LogicException("请选择发货类型");
+        }
+        if ($this->outbound_type == self::TYPE_TRUCK) {
+            if (empty($this->pallet_time)) {
+                throw new LogicException("请填写打托时间");
+            }
+            if (empty($this->pallet_count)) {
+                throw new LogicException("请填写卡板数");
+            }
+            if (empty($this->pallet_size)) {
+                throw new LogicException("请填写卡板尺寸");
+            }
+        }
+    }
+    public function canRunRequestCustomPickEvent()
+    {
+        if (!$this->is_custom) {
+            throw new LogicException("非自提不能执行此事件");
+        }
+        if (empty($this->custom_pick_time)) {
+            throw new LogicException("请填写提货时间");
+        }
+        if ($this->outbound_type == self::TYPE_TRUCK) {
+            if (empty($this->custom_contact)) {
+                throw new LogicException("请填写提货联系人");
+            }
+            if (empty($this->custom_mobile)) {
+                throw new LogicException("请填写提货联系电话");
+            }
+        }
+    }
+
+    public function canRunConfirmCustomPickEvent()
+    {
+        if (!$this->is_custom) {
+            throw new LogicException("非自提不能执行此事件");
+        }
+        if ($this->outbound_type == self::TYPE_TRUCK) {
+            if (empty($this->bill_of_landing)) {
+                throw new LogicException("请上传BOL");
+            }
+        }
+    }
+
+    public function canRunFinishEvent()
+    {
+        if ($this->is_custom) {
+            if (!$this->isState(self::STATE_CONFIRMED_CUSTOM_PICK)) {
+                throw new LogicException("当前自提订单不能完成");
+            }
+            if (round($this->custom_fee) <= 0) {
+                throw new LogicException("请填写自提费");
+            }
+        } else {
+            if (!$this->isState(self::STATE_WAITING_FOR_SHIP)) {
+                throw new LogicException("当前非自提订单不能完成");
+            }
+            if (round($this->shipping_fee) <= 0) {
+                throw new LogicException("请填写运费");
+            }
+        }
+        if ($this->inboundOrder->isState(TruckInboundOrder::STATE_SUBMITTED)) {
+            $this->inboundOrder->runEvent('process');
+        }
+        if ($this->outbound_type == self::TYPE_TRUCK) {
+            if (
+                ($this->outbound_dest == self::DEST_AMAZON || $this->outbound_dest == self::DEST_PRIVATE)
+                && (empty($this->plan_fba_time) || empty($this->actual_fba_time))
+            ) {
+                throw new LogicException("请填写FBA时间");
+            }
+            $this->pickup_time = Carbon::now();
+            if (empty($this->proof_of_delivery)) {
+                throw new LogicException("请上传货物收据");
+            }
+        } elseif ($this->outbound_type == self::TYPE_EXPRESS) {
+            // 默认时间为提柜到仓第二天交付，遇到周末顺延至周一交付
+            // 此处提柜到仓使用卸柜入库的时间，交付时间为系统中的发货时间
+            $actualShippingTime = Carbon::parse($this->inboundOrder->actual_shipping_time);
+            $this->shipping_time = $actualShippingTime->addDays(1);
+            if (Carbon::parse($this->shipping_time)->isWeekend()) {
+                $this->shipping_time = $actualShippingTime->next(Carbon::MONDAY);
+            }
+        }
+    }
+
+    public function getPalletSizeLAttribute()
+    {
+        if (empty($this->pallet_size)) {
+            return 48;
+        }
+        return intval(explode(',', $this->pallet_size)[0]);
+    }
+    public function getPalletSizeWAttribute()
+    {
+        if (empty($this->pallet_size)) {
+            return 40;
+        }
+        return intval(explode(',', $this->pallet_size)[1]);
+    }
+    public function getPalletSizeHAttribute()
+    {
+        if (empty($this->pallet_size)) {
+            return 0;
+        }
+        return intval(explode(',', $this->pallet_size)[2]);
+    }
+    public function getShippingChargeName()
+    {
+        return TruckOutboundOrderManager::getChargeName('CHARGE_NAME_SHIPPING', 'name');
+    }
+    public function getStorageChargeName()
+    {
+        return TruckOutboundOrderManager::getChargeName('CHARGE_NAME_STORAGE', 'name');
+    }
+    public function getUnloadingChargeName()
+    {
+        return TruckOutboundOrderManager::getChargeName('CHARGE_NAME_UNLOADING', 'name');
+    }
+
+    public function getPickupSelfChargeName()
+    {
+        // 自提费
+        return TruckOutboundOrderManager::getChargeName('CHARGE_NAME_PICKUP_SELF', 'name');
+    }
+    public function getSkipChargeArray()
+    {
+        return [
+            $this->getShippingChargeName(),
+            $this->getStorageChargeName(),
+            $this->getPickupSelfChargeName(),
+            $this->getUnloadingChargeName(),
+        ];
+    }
+    public function getDefaultChargeItems()
+    {
+        return $this->inboundOrder->getDefaultChargeItems();
+    }
+    public function getChargeTable()
+    {
+        return $this->charge_table ?? [];
+    }
+    public function checkChargeTable()
+    {
+        $chargeTable = [];
+        if ($this->is_custom) {
+            $chargeTable[] = $this->getCustomFee();
+        } else {
+            $chargeTable[] = $this->getShippingFee();
+        }
+        if (!is_null($this->paused_time)) {
+            $chargeTable[] = $this->getStorage();
+        }
+        $skip = $this->getSkipChargeArray();
+        foreach ($this->getChargeTable() as $charge) {
+            if (in_array($charge['name'], $skip)) {
+                continue;
+            }
+            $merged = $this->checkAndMergeItem($charge);
+            if (!is_null($merged)) {
+                $chargeTable[] = $merged;
+            }
+        }
+        $this->charge_table = $chargeTable;
+        return $this;
+    }
+
+    public function getStorage()
+    {
+        if (!$this->inboundOrder->actual_shipping_time) {
+            throw new LogicException("实际入库时间尚未填写");
+        }
+        $startTime = Carbon::parse($this->inboundOrder->actual_shipping_time);
+        if (Carbon::now()->isBefore($startTime)) {
+            throw new LogicException("实际入库时间填写错误");
+        }
+        $diffDays = Carbon::now()->diffInDays($startTime);
+        $calculatedDays = max($diffDays - self::STORAGE_FREE_DAYS, 0);
+        $storageCharge = $this->getStorageOriginCharge();
+        $storageFee = bcmul((string)$calculatedDays, (string)$storageCharge, 2);
+        $storageAmount = $this->getStorageAmount();
+        $finalPrice = bcmul((string)$storageAmount, (string)$storageFee, 2);
+
+        $item = $this->getChargeItem($this->getStorageChargeName());
+        $item['price'] = $storageFee;
+        $item['amount'] = $storageAmount;
+        $item['final_price'] = $finalPrice;
+        $item['note'] = "暂存{$diffDays}天,前" . self::STORAGE_FREE_DAYS . "天免费";
+        return $item;
+    }
+
+    public function getShippingFee()
+    {
+        $shipping = round($this->shipping_fee, 2);
+        if ($shipping < 0) {
+            throw new LogicException("运费填写错误");
+        }
+        $item = $this->getChargeItem($this->getShippingChargeName());
+        $item['amount'] = 1;
+        $item['price'] = $shipping;
+        $item['final_price'] = $shipping;
+        return $item;
+    }
+    public function getCustomFee()
+    {
+        $customFee = round($this->custom_fee, 2);
+        if ($customFee < 0) {
+            throw new LogicException("自提费填写错误");
+        }
+        $item = $this->getChargeItem($this->getPickupSelfChargeName());
+        $item['amount'] = 1;
+        $item['price'] = $customFee;
+        $item['final_price'] = $customFee;
+        return $item;
+    }
+    public function getStorageOriginCharge()
+    {
+        $charges = $this->getDefaultChargeItems();
+        foreach ($charges as $item) {
+            if ($item['name'] == $this->getStorageChargeName()) {
+                return round($item['price'], 2);
+            }
+        }
+        throw new LogicException("获取仓储费项目失败");
+    }
+    public function getStorageAmount()
+    {
+        $item = $this->getChargeItem($this->getStorageChargeName());
+        $amount = intval($item['amount']);
+        return $amount > 0 ? $amount : intval($this->count);
+    }
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+    public function inboundOrder()
+    {
+        return $this->belongsTo(TruckInboundOrder::class, 'inbound_id');
+    }
+    public function address()
+    {
+        return $this->morphOne(OrderAddress::class, 'orderable')->select('country', 'state', 'city', 'street1', 'street2', 'postal_code', 'phone', 'email');
+    }
+    public function getSubTotalAttribute()
+    {
+        return $this->getPrice();
+    }
+    public function getChargeItemsAttribute()
+    {
+        $result = [];
+        foreach ($this->getDefaultChargeItems() as $item) {
+            if ($item['name'] == $this->getUnloadingChargeName()) {
+                continue;
+            }
+            if (is_null($this->paused_time) && $item['name'] == $this->getStorageChargeName()) {
+                continue;
+            }
+            $result[] = $item;
+        }
+        return $result;
+    }
+    public function getOrderId()
+    {
+        return (string)$this->outbound_sn;
+    }
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new TruckOutboundOrderManager($this);
+        }
+        return $this->chargeManager;
+    }
+    public function charge()
+    {
+        try {
+            $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $this->inboundOrder->warehouse_id]);
+            $chargeManager->doCharge();
+        } catch (Exception $e) {
+            Helper::writeLog('truck-service-error', $e->getMessage());
+            throw $e;
+        } finally {
+            if (
+                $this->isState(self::STATE_WAITING_FOR_SHIP)
+                || $this->isState(self::STATE_CONFIRMED_CUSTOM_PICK)
+            ) {
+                $this->runEvent('uncharge');
+            }
+        }
+    }
+}

@@ -130,7 +130,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $delivery = $box->delivery;
 
-        if (!$delivery) {
+        if (!$delivery) { /** @phpstan-ignore-line */
             return response()->json(['message' => '找不到订单(Delivery)，请重新确认Tracking'], 400);
         }
 
@@ -234,7 +234,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->save();
 
                 $order->createCustomerLabelOrderFromData($boxes, $packingSlip);
-                $order->runEvent('waiting_for_ship_confirm');
+                $order->confirm();
 
                 $res = ["orderId" => $order->orderId];
             } catch (\Exception $ex) {

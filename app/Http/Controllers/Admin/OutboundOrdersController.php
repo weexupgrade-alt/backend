@@ -89,16 +89,8 @@ class OutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $json = request()->input('json');
-
-        $order = OutboundOrder::withTrashed()->with('items.commodity')->find($id);
-
-        if ($json) {
-            return $this->response($order);
-        }
-
-        $html = view('admin.outbound-orders.show', compact('order'))->render();
-        return response($html);
+        $order = OutboundOrder::withTrashed()->with(['items.commodity','shipTo'])->find($id);
+        return $this->response($order->appendShowAttribute());
     }
 
     protected function dealCommonQueries(Request $request, bool $isQueryWarehouse)

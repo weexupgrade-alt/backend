@@ -82,21 +82,21 @@ class ChargeManager
      * @throws BindingResolutionException
      * @throws ChargeException
      */
-    public static function getChargeName(string $name)
+    public static function getChargeName(string $name, string $type = 'chinese_name')
     {
         // 从 user_panel 获取费用名目
         $chargeNames = (array)app('user_panel')->getChargeNames();
 
-        $chargeName = Arr::first($chargeNames, function ($value, $key) use ($name) {
+        $chargeName = Arr::first($chargeNames, function ($value) use ($name) {
             return $name == ($value['key'] ?? null);
         });
 
-        if (!isset($chargeName['chinese_name'])) {
-            Helper::writeLog('charge_manager', '费用:' . $name . '-未定义');
+        if (!isset($chargeName[$type])) {
+            Helper::writeLog('charge_manager', '费用:' . $name . $type . '-未定义');
             throw new ChargeException('费用:' . $name . '-未定义');
         }
 
-        return $chargeName['chinese_name'];
+        return $chargeName[$type];
     }
 
     public function setChargeType($chargeType)

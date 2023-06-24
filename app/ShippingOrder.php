@@ -15,7 +15,7 @@ use App\Services\UserPanel\UserPanelService;
  * Shipping something from somewhere to somewhere
  * @package App
  */
-abstract class ShippingOrder extends AppModel implements ShippingOrderInterface, Auditable
+abstract class ShippingOrder extends SortableOrder implements ShippingOrderInterface, Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasPriceTable;

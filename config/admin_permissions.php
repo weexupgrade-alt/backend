@@ -1,4 +1,5 @@
 <?php
+
 return [
     [
         'key' => 'accounts',
@@ -388,6 +389,44 @@ return [
                     'admin.scan-order.apply-packing-material',
                     'admin.scan-order.update'
                 ],
+            ],
+        ]
+    ],
+    [
+        'key' => 'bulk-order-batch',
+        'name' => '大宗分拣出库',
+        'children' => [
+            [
+                'name' => '大宗分拣中/已分拣列表',
+                'values' => ['admin.batch-outbound-orders.index'],
+            ],
+            [
+                'name' => '大宗待分拣列表',
+                'values' => ['admin.batch-outbound-orders.wait-sort'],
+            ],
+            [
+                'name' => '大宗创建分拣批次',
+                'values' => ['admin.batch-outbound-orders.bulk-store'],
+            ],
+            [
+                'name' => '打印状态',
+                'values' => ['admin.batch-outbound-orders.bulk-print-state'],
+            ],
+            [
+                'name' => '批量打印标签',
+                'values' => ['admin.batch-outbound-orders.bulk-print-labels'],
+            ],
+            [
+                'name' => '拣货批次详情',
+                'values' => ['admin.batch-outbound-orders.show'],
+            ],
+            [
+                'name' => '取消拣货批次',
+                'values' => ['admin.batch-outbound-orders.cancel'],
+            ],
+            [
+                'name' => '完成拣货批次',
+                'values' => ['admin.batch-outbound-orders.finish'],
             ],
         ]
     ],
@@ -851,6 +890,35 @@ return [
                     'admin.truck.deliveries.update'
                 ],
             ],
+            [
+                'name' => '库内操作单查询',
+                'values' => [
+                    'admin.truck.inbound-orders.index',
+                    'admin.truck.inbound-orders.view',
+                    'admin.truck.inbound-orders.show'
+                ],
+            ],
+            [
+                'name' => '库内操作单操作',
+                'values' => [
+                    'admin.truck.inbound-orders.update',
+                    'admin.truck.inbound-orders.destroy',
+                ],
+            ],
+            [
+                'name' => '操作条目查询',
+                'values' => [
+                    'admin.truck.outbound-orders.index',
+                    'admin.truck.outbound-orders.view',
+                    'admin.truck.outbound-orders.show',
+                ],
+            ],
+            [
+                'name' => '操作条目操作',
+                'values' => [
+                    'admin.truck.outbound-orders.update',
+                ],
+            ],
         ],
     ],
     [
@@ -907,6 +975,120 @@ return [
                     'admin.support-tickets.update',
                 ],
             ],
+        ],
+    ],
+    [
+        'key' => 'user-panel-transfer',
+        'name' => '转发前端对应用户面板的请求',
+        'children' => [
+            [
+                'name' => '完整数据访问',
+                'values' => [
+                    'admin.user-panel.full-access',
+                ],
+            ],
+            [
+                'name' => '删除/重置用户折扣数据',
+                'values' => [
+                    'admin.user-panel.reset-discounts-transfer',
+                ],
+            ],
+            [
+                'name' => '获取用户折扣数据',
+                'values' => [
+                    'admin.user-panel.take-discounts-transfer',
+                ],
+            ],
+            [
+                'name' => '保存用户折扣数据',
+                'values' => [
+                    'admin.user-panel.save-discounts-transfer',
+                ],
+            ],
+            [
+                'name' => '审核用户折扣数据',
+                'values' => [
+                    'admin.user-panel.confirm-discounts-transfer',
+                ],
+            ],
+            [
+                'name' => '获取用户渠道配置',
+                'values' => [
+                    'admin.user-panel.take-vendors-transfer',
+                ],
+            ],
+            [
+                'name' => '保存用户渠道配置',
+                'values' => [
+                    'admin.user-panel.save-vendors-transfer',
+                ],
+            ],
+            [
+                'name' => '获取用户考核参数',
+                'values' => [
+                    'admin.user-panel.take-discount-tests-transfer',
+                ],
+            ],
+            [
+                'name' => '确认用户考核参数',
+                'values' => [
+                    'admin.user-panel.confirm-discount-tests-transfer',
+                ],
+            ],
+            [
+                'name' => '获取用户账期',
+                'values' => [
+                    'admin.user-panel.get-users-transfer',
+                ],
+            ],
+            [
+                'name' => '保存用户账期',
+                'values' => [
+                    'admin.user-panel.save-users-transfer',
+                ],
+            ],
+            [
+                'name' => '获取用户账单',
+                'values' => [
+                    'admin.user-panel.take-invoices-to-bills-transfer',
+                ],
+            ],
+            [
+                'name' => '导出用户账单',
+                'values' => [
+                    'admin.user-panel.export-invoices-transfer.export-excel',
+                ],
+            ],
+            [
+                'name' => '查看用户流水',
+                'values' => [
+                    'admin.user-panel.take-statements-transfer',
+                ],
+            ],
+            [
+                'name' => '导出用户流水',
+                'values' => [
+                    'admin.user-panel.export-statements-transfer.export-excel',
+                ],
+            ],
+            [
+                'name' => '动态获取设置显示模板',
+                'values' => [
+                    'admin.user-panel.take-vendors-template-transfer',
+                ],
+            ],
+            [
+                'name' => '获取卡车收费项',
+                'values' => [
+                    'admin.user-panel.take-truck-charges-transfer'
+                ],
+            ],
+            [
+                'name' => '保存卡车收费项',
+                'values' => [
+                    'admin.user-panel.save-truck-charges-transfer'
+                ],
+            ]
         ],
     ],
     [

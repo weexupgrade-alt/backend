@@ -10,6 +10,7 @@ use App\Setting;
 use App\Warehouse;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Auth;
 
 class WarehouseAddressController extends BaseController
 {
@@ -43,7 +44,7 @@ class WarehouseAddressController extends BaseController
             'state.required' => '州必须填写'
         ]);
 
-        $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code', 'active']);
+        $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code', 'active','has_truck_service']);
 
         Warehouse::find($id)->update($data);
 
@@ -55,7 +56,12 @@ class WarehouseAddressController extends BaseController
         if (Warehouse::isDisable($id)) {
             throw new LogicException("不能切换到已禁用仓库");
         }
-        \Auth::guard('admin')->user()->update(['default_warehouse' => $id]);
+        $user = Auth::guard('admin')->user();
+        if ($user && $user instanceof AdminUser) {
+            $user->update(['default_warehouse' => $id]);
+        } else {
+            throw new LogicException("管理员用户未找到");
+        }
 
         return $this->response();
     }
