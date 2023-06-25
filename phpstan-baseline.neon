@@ -1601,11 +1601,6 @@ parameters:
 			path: app/Http/Controllers/Admin/ImportTasksController.php
 
 		-
-			message: "#^Relation 'commodity' is not found in App\\\\InventoryLog model\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/InventoryLogsController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/MessagesController.php
@@ -2259,11 +2254,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 2
-			path: app/Http/Controllers/Home/InventoryLogsController.php
-
-		-
-			message: "#^Relation 'commodity' is not found in App\\\\InventoryLog model\\.$#"
-			count: 1
 			path: app/Http/Controllers/Home/InventoryLogsController.php
 
 		-

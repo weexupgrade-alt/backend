@@ -44,21 +44,13 @@ class LoggerTest extends TestCase
             'warehouse_id' => 1,
             'user_id' => 10
         ];
-        $logger->expects($this->once())->method('getLogData')->willReturn($fakeNew);
-        $logger->expects($this->once())->method('getOldLogData')->willReturn($fakeOld);
+        $logger->expects($this->any())->method('getLogData')->willReturn($fakeNew);
+        $logger->expects($this->any())->method('getOldLogData')->willReturn($fakeOld);
 
-
-        $logger->checkAndSaveOld(); // 不会抛出异常
+        $logger->checkAndSaveOld(); // 不会抛出异常， 因为 saveToOld 为 false ，函数随即就返回了；
         $this->expectOutputString('');
 
-        $logger = $this->getMockBuilder(WarehouseOutboundLogBuilder::class)
-            ->onlyMethods(['getLogData', 'getOldLogData','setLogData'])
-            ->getMock();
-        $fakeOld['remark'] = 'remark2';
-        $logger->expects($this->once())->method('getLogData')->willReturn($fakeNew);
-        $logger->expects($this->once())->method('getOldLogData')->willReturn($fakeOld);
-
-        $this->expectException(\App\Exceptions\LogicException::class);
-        $logger->checkAndSaveOld();
+        // 断言：由于 saveToOld 置为 false , 则 inventory_log 表没有数据
+        $this->assertDatabaseCount('inventory_logs', 0);
     }
 }

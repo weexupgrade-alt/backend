@@ -44,7 +44,7 @@ class BulkWarehouseInventoryBuilder
     /**
      * @var bool 配置是否写入旧表
      */
-    public bool $saveToOld = true;
+    public bool $saveToOld = false;
 
     public function __construct()
     {
