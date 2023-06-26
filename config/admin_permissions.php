@@ -963,6 +963,12 @@ return [
                 ],
             ],
             [
+                'name' => '保存用户考核参数',
+                'values' => [
+                    'admin.user-panel.save-discount-tests-transfer',
+                ],
+            ],
+            [
                 'name' => '确认用户考核参数',
                 'values' => [
                     'admin.user-panel.confirm-discount-tests-transfer',

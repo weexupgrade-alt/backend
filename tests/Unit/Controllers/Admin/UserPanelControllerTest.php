@@ -60,6 +60,7 @@ class UserPanelControllerTest extends FeatureTestCase
             $mock->shouldReceive('getUsersForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('postExportInvoicesForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('getDiscountTestsForTransfer')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('postSaveDiscountTestsForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('deleteRestDiscountForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('getVendorsTemplateForTransfer')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('getTruckChargeForTransfer')->withAnyArgs()->andReturn($returnData);
@@ -247,6 +248,59 @@ class UserPanelControllerTest extends FeatureTestCase
         $this->assertIsArray($response);
     }
 
+
+    /**
+     * 测试保存用户考核参数 - 成功
+     * @group user-panel-zpc
+     * @test
+     * @return void
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function testItTestSaveDiscountTestsTransferOk(): void
+    {
+        $data = [
+            'name' => 'shipping',
+            'product_type' => 'commodity',
+            'protected_term' => '30',
+            'test_term' => '40',
+            'test_amount' => '50',
+        ];
+
+        $response = $this->adminSignIn()->post(route('admin.user-panel.save-discount-tests-transfer', ['id' => 80000]), $data);
+        $response->assertStatus(200);
+
+        // 判断{请求参数，请求方法，请求路径}是否正确
+        $testCaseObj = $this;
+        $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
+
+            $testCaseObj->assertEquals('POST', $request->getMethod());
+            $testCaseObj->assertEquals('/discount_tests/u/80000/save', $request->getUri()->getPath());
+            $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
+            return $request;
+        });
+
+        $userService = $this->takeMockObject($requestHandler);
+        $response = $userService->postSaveDiscountTestsForTransfer(80000, $data);
+        $this->assertIsArray($response);
+    }
+
+    /**
+     * 测试保存用户考核参数 - 失败
+     * @group user-panel-zpc
+     * @test
+     * @return void
+     */
+    public function testItTestSaveDiscountTestsTransferNotOk(): void
+    {
+        $data = [
+            'name' => 'shipping',
+        ];
+
+        $response = $this->adminSignIn()->post(route('admin.user-panel.save-discount-tests-transfer', ['id' => 80000]), $data);
+        $response->assertStatus(400);
+    }
+
     /**
      * 测试获取用户考核参数
      * @group user-panel
@@ -324,6 +378,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->getJson('/admin/user-panel/discounts/u/80000?' . http_build_query($data));
         $response->assertStatus(400);
     }
+
 
     /**
      * 确认审核用户折扣-请求通过

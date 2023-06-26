@@ -278,6 +278,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 用户面板-考核参数相关
     Route::get('user-panel/discount_tests/u/{id}', 'UserPanelController@takeDiscountTestsTransfer')->name('admin.user-panel.take-discount-tests-transfer');
     Route::post('user-panel/discount_tests/confirm', 'UserPanelController@confirmDiscountTestsTransfer')->name('admin.user-panel.confirm-discount-tests-transfer');
+    Route::post('user-panel/discount_tests/u/{id}/save', 'UserPanelController@saveDiscountTestsTransfer')->name('admin.user-panel.save-discount-tests-transfer');
 
     // 用户面板-账期相关
     Route::get('user-panel/users/{id}', 'UserPanelController@getUsersTransfer')->name('admin.user-panel.get-users-transfer');
