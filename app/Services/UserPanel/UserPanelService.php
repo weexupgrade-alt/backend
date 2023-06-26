@@ -2,6 +2,8 @@
 
 namespace App\Services\UserPanel;
 
+use App\AdminUser;
+use App\User;
 use DB;
 use App\Helper;
 use Carbon\Carbon;
@@ -104,6 +106,66 @@ class UserPanelService
     }
 
     /**
+     * 根据仓库获取币种
+     * @return void
+     */
+    public function beforeRequestGetCurrenyForWarehouse(int $warehouseId, mixed &$data)
+    {
+        if (!empty($data['currency'])) {
+            return;
+        }
+
+        /** @var Warehouse $warehouse */
+        $warehouse = Warehouse::query()->find($warehouseId);
+        $data['currency'] = $warehouse->currency;
+    }
+
+    /**
+     * 在去请求用户面板之前，所有请求参数加上币种相关
+     * @return void
+     */
+    public function beforeRequestParamsHandle(string $method, mixed &$data, string $type, $isVerifyMethod = true)
+    {
+        // 批量处理 GET 请求类型， POST 修改数据大部分需要手动来处理,
+        if ($isVerifyMethod === true) {
+            if ($method !== 'GET') {
+                return ;
+            }
+        }
+
+        // 如果在请求之前已经单独处理过币种参数，那么这里则不用管
+        if (!empty($data['json']['currency']) || !empty($data['query']['currency'])) {
+            return ;
+        }
+
+        switch ($type) {
+            case 'HOST':
+                // 拿取当前用户，
+                /** @var AdminUser $adminUser */
+                $adminUser = auth('admin')->user();
+                $currency = $adminUser->getDefaultWarehouseCurrency();
+
+                if ($method == 'GET') {
+                    $data['query']['currency'] = $currency;
+                } elseif ($method == 'POST') {
+                    $data['json']['currency'] = $currency;
+                }
+                break;
+            case 'CLIENT':
+                /** @var User $user */
+                $user = auth()->user();
+                $currency = $user->getDefaultWarehouseCurrency();
+
+                if ($method == 'GET') {
+                    $data['query']['currency'] = $currency;
+                } elseif ($method == 'POST') {
+                    $data['json']['currency'] = $currency;
+                }
+                break;
+        }
+    }
+
+    /**
      * 前端某些请求是直接和用户面板通讯的，所以这里保持原本的用户面板接口的返回数据直接传递给前端。
      * @param string $name
      * @param string $method
@@ -118,6 +180,7 @@ class UserPanelService
     public function requestAuthentic(string $name, string $method, string $url, mixed $data, string $key = "data", mixed $default = null): mixed
     {
         try {
+            $this->beforeRequestParamsHandle($method, $data, 'HOST');
             Helper::WriteLog("user-service-api", "Request Authentic-{$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
             $response = $this->client->request($method, $url, $data);
 
@@ -167,6 +230,7 @@ class UserPanelService
     public function request($name, $method, $url, $data, $key = "data", $default = null)
     {
         try {
+            $this->beforeRequestParamsHandle($method, $data, 'CLIENT');
             Helper::WriteLog("user-service-api", "Request {$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
             $response = $this->client->request($method, $url, $data);
             $body = (string)$response->getBody();
@@ -662,7 +726,7 @@ class UserPanelService
         $this->pushCommodityHandleDiscounts08($user->id);
     }
 
-    public function pay($user, $warehouseId, $mode, $details, $amount, $orderId = null, $tracking = null, $remark = null, $meta = null, $forceCost = false)
+    public function pay($user, $warehouseId, $mode, $details, $amount, $currency, $orderId = null, $tracking = null, $remark = null, $meta = null, $forceCost = false)
     {
         return $this->request("User Pay", "POST", "/users/{$user->id}/pay", [
             "json" => [
@@ -673,12 +737,13 @@ class UserPanelService
                 "tracking_number" => "" . $tracking,
                 "remark" => $remark,
                 "meta" => $meta,
-                "force_cost" => $forceCost
+                "force_cost" => $forceCost,
+                "currency" => $currency,
             ],
         ], 'data', 'throw');
     }
 
-    public function charge($user, $amount, $isOnline = true, $orderId = null, $remark = null, $meta = null)
+    public function charge($user, $amount, $currency, $isOnline = true, $orderId = null, $remark = null, $meta = null)
     {
         return $this->request("User Charge", "POST", "/users/{$user->id}/charge", [
             "json" => [
@@ -687,6 +752,7 @@ class UserPanelService
                 "remark" => $remark,
                 "meta" => $meta,
                 "is_online" => $isOnline,
+                'currency' => $currency
             ],
         ], 'data', 'throw');
     }
@@ -725,7 +791,9 @@ class UserPanelService
 
     public function statementsExport($query)
     {
-        return $this->request('statements', 'POST', '/statements/export', ['query' => $query], 'file', 'throw');
+        $data = ['query' => $query];
+        $this->beforeRequestParamsHandle('POST', $data, 'CLIENT', false);
+        return $this->request('statements', 'POST', '/statements/export', $data, 'file', 'throw');
     }
 
     public function getBills($query)
@@ -753,7 +821,11 @@ class UserPanelService
         $chargeNames = Cache::get('charge_names');
 
         if (!$chargeNames) {
-            $chargeNames = $this->request("charge_names", "get", "/charge_names", [], 'data', 'throw');
+            $chargeNames = $this->request("charge_names", "get", "/charge_names", [
+                'query' => [
+                    'currency' => Warehouse::CURRENCY_USD,
+                ]
+            ], 'data', 'throw');
             Cache::put('charge_names', $chargeNames);
         }
 

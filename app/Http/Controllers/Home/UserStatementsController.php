@@ -20,6 +20,7 @@ class UserStatementsController extends BaseController
         $exportExcel    = $request->input('exportExcel', false);
         $page           = $request->input('page', 1);
         $perPage        = $request->input('perPage', 50);
+        $currency       = $request->input('currency');
 
         $query = [
             'user_id'   => Auth::user()->id,
@@ -30,6 +31,7 @@ class UserStatementsController extends BaseController
         $statementId    && $query['statement_id']   = $statementId;
         $orderId        && $query['order_id']       = $orderId;
         $direction      && $query['direction']      = $direction;
+        $currency       && $query['currency']       = $currency;
         if ($queryDateRange) {
             [$createdFrom, $createdTo] = explode(' - ', $queryDateRange);
 

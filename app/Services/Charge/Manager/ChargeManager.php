@@ -10,6 +10,7 @@ use App\ChargeDetail;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
+use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Arr;
@@ -437,7 +438,14 @@ class ChargeManager
         }
 
         $owner = $this->getChargeOwner();
-        return $owner->deduceBalance($this->meta()['warehouse_id'], $this->getMode(), $this->invoices, $totalPrice, $message, $orderId, $tracking, $meta, $force);
+        $currency = Warehouse::CURRENCY_USD;
+        if ($this->meta()['warehouse_id'] && $this->meta()['warehouse_id'] > 0) {
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->findOrFail($this->meta()['warehouse_id']);
+            $currency = $warehouse->currency;
+        }
+
+        return $owner->deduceBalance($this->meta()['warehouse_id'], $this->getMode(), $this->invoices, $totalPrice, $message, $currency, $orderId, $tracking, $meta, $force);
     }
 
     public function createUserBillSelected()

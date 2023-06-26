@@ -22,7 +22,7 @@ class JoinPayBankService
     /**
      * 向 joinpay 发起请求
      */
-    public static function requestJoinPay($amount, $userId, $bank)
+    public static function requestJoinPay($amount, $userId, $bank, $currency)
     {
         $originAmount = $amount;
         $today = date('ymd');
@@ -30,7 +30,7 @@ class JoinPayBankService
         $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
         # 获取汇率
         $rateTimeBefore = microtime(true);
-        $exchangeRate = ExchangeRate::getRate();
+        $exchangeRate = ExchangeRate::getRate($currency);
         $rateTimeAfter = microtime(true);
         Helper::writeLog('payment', '获取汇率耗时：' . ($rateTimeAfter - $rateTimeBefore) . '秒');
 
@@ -56,6 +56,7 @@ class JoinPayBankService
             'callback_param' => json_encode([
                 'user_id' => $userId,
                 'amount' => $originAmount,
+                'currency' => $currency
             ]),
             "order_desc" => 'Zipto （' . $userId . '）, ' . $exchangeRate,
         ];
@@ -82,7 +83,6 @@ class JoinPayBankService
         return RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey, true);
     }
 
-
     /**
      * 从 joinpay 获取回调
      */
@@ -92,7 +92,7 @@ class JoinPayBankService
 
         $sortedString = SignUtil::getSortedStringByArr($data);
 
-        $verify = RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
+        $verify =  RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
         Helper::writeLog('payment', 'joinpay-callback-bank: 签名校验' .  ($verify ? '成功' : '失败'));
 
         if (!$verify) {
@@ -116,7 +116,7 @@ class JoinPayBankService
                 if (is_null($order)) {
                     $order = new AccountChargeOrder([
                         'amount' => $callback_para['amount'],
-                        'currency' => 'USD',
+                        'currency' => $callback_para['currency'],
                         'payment' => 'joinpay',
                         'user_id' => $callback_para['user_id'],
                         'payment_id' => $orderNumber,
@@ -124,7 +124,7 @@ class JoinPayBankService
                     ]);
 
                     $bank_code = $data['data']['bank_code'] . '_' . $data['data']['product_type'];
-                    $bank_name = self::get_bank_name($bank_code);
+                    $bank_name = self::getBankName($bank_code);
 
                     $order->save();
                     $order->pay("joinpay: 网银支付，银行：{$bank_name}，订单号：{$orderNumber}");
@@ -139,7 +139,7 @@ class JoinPayBankService
         return 'success';
     }
 
-    private static function get_bank_name($bank_code)
+    private static function getBankName($bank_code)
     {
         $name = "未知银行";
         // 去配置文件中找对应的银行名称

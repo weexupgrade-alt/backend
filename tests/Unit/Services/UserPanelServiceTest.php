@@ -32,7 +32,14 @@ class UserPanelServiceTest extends TestCase
         }
         $mock = new MockHandler($response);
         $handlerStack = HandlerStack::create($mock);
-        $userService = new UserPanelService();
+
+        $userService = $this->getMockBuilder(UserPanelService::class)
+            ->setMethods(['beforeRequestParamsHandle'])
+            ->getMock();
+        $userService->method('beforeRequestParamsHandle')
+            ->willReturn('');
+
+//        $userService = new UserPanelService();
         $this->setPrivateValue($userService, 'client', new Client(['handler' => $handlerStack]));
         return $userService;
     }
@@ -79,11 +86,19 @@ class UserPanelServiceTest extends TestCase
      */
     public function testUserPanelServiceUnreachable()
     {
-        $userService = new UserPanelService();
+        $userService = $this->getMockBuilder(UserPanelService::class)
+            ->setMethods(['beforeRequestParamsHandle'])
+            ->getMock();
+        $userService->expects($this->once())
+            ->method('beforeRequestParamsHandle')
+            ->willReturn('');
+//        $userService = new UserPanelService();
         $this->expectException(ConnectException::class);
         $userService->request("name", "get", "test", []);
     }
+
     /**
+     *
      * 用户面板获取用户信息成功
      * @group Unit/Services
      */
@@ -520,7 +535,8 @@ class UserPanelServiceTest extends TestCase
             1,
             UserPanelService::CHARGE_MODE_ONCE,
             $details,
-            $amount
+            $amount,
+            Warehouse::CURRENCY_USD,
         );
         $this->assertEquals($result, $user);
     }
@@ -557,7 +573,8 @@ class UserPanelServiceTest extends TestCase
             1,
             UserPanelService::CHARGE_MODE_ONCE,
             $details,
-            $amount
+            $amount,
+            Warehouse::CURRENCY_USD
         );
         $this->assertEquals($result, $user);
     }
@@ -584,6 +601,7 @@ class UserPanelServiceTest extends TestCase
         $result = $userService->charge(
             (object)$user,
             $amount,
+            Warehouse::CURRENCY_USD,
         );
         $this->assertEquals($result, $user);
     }

@@ -12,6 +12,7 @@ namespace App\Http\Controllers\Admin;
 use App\MessageHelper;
 use App\SupportTicket;
 use App\User;
+use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -135,7 +136,7 @@ class SupportTicketsController extends BaseController
 
     public function compensate(Request $request, $id)
     {
-        $ticket = SupportTicket::find($id);
+        $ticket = SupportTicket::query()->find($id);
 
         if ($request->isMethod('post')) {
             if ($ticket->status == SupportTicket::TICKET_CLOSED) {
@@ -144,6 +145,14 @@ class SupportTicketsController extends BaseController
 
             $user = User::find($ticket->user_id);
             $amount = $request->get('money');
+            $currency = $request->get('currency');
+            if (empty($currency)) {
+                return $this->response([], '请选择赔付货币币种', 422);
+            }
+            if (!in_array($currency, Warehouse::getCurrencyList())) {
+                return $this->response([], '选择的币种不合法', 422);
+            }
+
             $remark = "工单：" . $ticket->ticket_id . ", ";
             if ($ticket->order_number) {
                 $remark .= "订单：" . $ticket->order_number;
@@ -155,7 +164,7 @@ class SupportTicketsController extends BaseController
 
             $remark .= "赔付";
 
-            $user->addBalance($amount, $remark, false, null);
+            $user->addBalance($amount, $remark, $currency, false, null);
 
             $ticket->compensate_status = 1;
             $ticket->compensate_time = Carbon::now()->toDateTimeString();

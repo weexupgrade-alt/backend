@@ -8,6 +8,9 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property string $currency  仓库对应货币参数
+ */
 class Warehouse extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -17,6 +20,12 @@ class Warehouse extends Model implements Auditable
 
     public const TYPE_OFFICIAL = 'official';
     public const TYPE_JOINED = 'joined';
+
+    /**
+     * 仓库涉及到的两个币种
+     */
+    public const CURRENCY_USD = 'USD';
+    public const CURRENCY_CAD = 'CAD';
 
     protected $fillable = [
         'phone',
@@ -31,8 +40,45 @@ class Warehouse extends Model implements Auditable
         'type',
         'gmt_offset',
         'active',
-        'has_truck_service'
+        'has_truck_service',
+        'currency',
     ];
+
+    /**
+     *  返回多币种列表，多用于参数验证
+     */
+    public static function getCurrencyList()
+    {
+        return [
+            Warehouse::CURRENCY_USD,
+            Warehouse::CURRENCY_CAD
+        ];
+    }
+
+    /**
+     * 获取币种的名称
+     * @return string[]
+     */
+    public static function getCurrencyName()
+    {
+        return [
+            self::CURRENCY_USD => '美元',
+            self::CURRENCY_CAD => '加拿大元',
+        ];
+    }
+
+    /**
+     * 返回默认的币种，由于仓库开始默认的时候是没有币种的，所以默认返回是 USD，
+     * 如果已经存的有币种，那么就正常返回
+     * @return string
+     */
+    public function getCurrencyAttribute($value)
+    {
+        if (empty($value)) {
+            $value = self::CURRENCY_USD;
+        }
+        return $value;
+    }
 
     public static function singleton($id)
     {
@@ -90,7 +136,6 @@ class Warehouse extends Model implements Auditable
         return $this->state . ' ' . $this->street1;
     }
 
-
     /**
      * @return
      * 缓存禁用的仓库
@@ -132,8 +177,6 @@ class Warehouse extends Model implements Auditable
         }
         return array_key_exists($code, $disabledWarehouseIds);
     }
-
-
 
     /**
      * 读取所有启用的仓库

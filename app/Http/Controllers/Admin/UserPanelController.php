@@ -180,7 +180,10 @@ class UserPanelController extends BaseController
      */
     public function saveDiscountsTransfer(SaveDiscountsTransferRequest $request, int $id)
     {
-        $retDat = $this->userPanel->postDiscountSaveForTransfer($id, $request->validated());
+        $data = $request->validated();
+        $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
+
+        $retDat = $this->userPanel->postDiscountSaveForTransfer($id, $data);
 
         return $this->response($retDat['data'], $retDat['message'], $retDat['code']);
     }
@@ -257,7 +260,6 @@ class UserPanelController extends BaseController
     public function confirmDiscountsTransfer(ConfirmDiscountsTransferRequest $request)
     {
         $retData = $this->userPanel->postDiscountConfirmForTransfer($request->validated());
-
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
@@ -456,8 +458,11 @@ class UserPanelController extends BaseController
      */
     public function saveVendorsTransfer(SaveVendorsTransferRequest $request, int $id)
     {
-        $retData = $this->userPanel->postVendorsSaveForTransfer($id, $request->validated());
 
+        $data = $request->validated();
+        $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
+
+        $retData = $this->userPanel->postVendorsSaveForTransfer($id, $data);
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
@@ -583,8 +588,10 @@ class UserPanelController extends BaseController
      */
     public function saveProductsTransfer(SaveProductsTransferRequest $request, int $id)
     {
-        $retData = $this->userPanel->postProductsSaveForTransfer($id, $request->validated());
+        $data = $request->validated();
+        $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
 
+        $retData = $this->userPanel->postProductsSaveForTransfer($id, $data);
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
@@ -1137,7 +1144,10 @@ class UserPanelController extends BaseController
      */
     public function exportStatementsTransfer(ExportStatementsTransferRequest $request)
     {
-        $retData = $this->userPanel->postExportStatementsForTransfer($request->validated());
+        $data = $request->validated();
+        $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
+
+        $retData = $this->userPanel->postExportStatementsForTransfer($data);
         return $this->response($retData);
     }
 
@@ -1193,7 +1203,10 @@ class UserPanelController extends BaseController
      */
     public function saveTruckChargesTransfer(SaveTruckChargesTransferRequest $request, $id)
     {
-        $retData = $this->userPanel->postTruckChargeForTransfer($id, $request->validated());
+        $data = $request->validated();
+        $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
+
+        $retData = $this->userPanel->postTruckChargeForTransfer($id, $data);
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 }

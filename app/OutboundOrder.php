@@ -1298,6 +1298,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                 $priceDifference = $newPrice['sum'] - $beforePrice['sum'];
 
+                $warehouse = Warehouse::query()->findOrFail($this->warehouse_id);
                 // 新渠道费用更高，补扣
                 if ($priceDifference > 0) {
                     $this->user->deduceBalance(
@@ -1306,6 +1307,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $this->chargeDetails,
                         $priceDifference,
                         '订单变更渠道',
+                        $warehouse->currency,
                         $this->orderId,
                         $this->tracking_no
                     );
@@ -1316,6 +1318,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->user->addBalance(
                         -$priceDifference,
                         '订单变更渠道',
+                        $warehouse->currency,
                         false,
                         $this->orderId
                     );
