@@ -39,7 +39,8 @@ class FeatureTestCase extends TestCase
         $this->mock('user_panel', function (MockInterface $mock) use ($userInfo, $mockParam, $chargeNamesMockData) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn([]);
-            $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn([]);
+            $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);
+            $mock->shouldReceive('getDiscount')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('pay')->withAnyArgs();
             $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn(
                 User::query()

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Home;
 use App\Commodity;
 use App\InventoryLog;
 use App\Services\ExcelWriter\InventoryLogWriter;
+use App\WarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Auth;
@@ -24,7 +25,7 @@ class InventoryLogsController extends BaseController
         $startDate = null;
         $endDate = null;
 
-        $logsQuery = InventoryLog::with('commodity')
+        $logsQuery = WarehouseInventoryLog::query()->with('commodity')
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->hideAutoOperation()
@@ -49,11 +50,11 @@ class InventoryLogsController extends BaseController
         }
 
         if ($queryType == 'in') {
-            $logsQuery->where('addQuantity', '>', 0);
+            $logsQuery->where('add_quantity', '>', 0);
         }
 
         if ($queryType == 'out') {
-            $logsQuery->where('deduceQuantity', '>', 0);
+            $logsQuery->where('deduce_quantity', '>', 0);
         }
 
         if ($exportExcel) {

@@ -2,6 +2,8 @@
 
 namespace App;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 class WarehouseInventoryLog extends InventoryLog
 {
     protected $table = 'warehouse_inventory_logs';
@@ -21,4 +23,13 @@ class WarehouseInventoryLog extends InventoryLog
         'user_id',
         'request_id'
     ];
+
+    protected $hidden = [
+        'change_method'
+    ];
+
+    public function commodity(): BelongsTo
+    {
+        return $this->belongsTo(Commodity::class, 'commodity_id');
+    }
 }

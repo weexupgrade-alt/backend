@@ -624,7 +624,7 @@ return [
     [
         "name" => "Amazon",
         "warehouse_code" => "MDW6",
-        "address1" => "1135 W REMINGTON BLVD",
+        "address1" => "1125 W REMINGTON BLVD",
         "address2" => "",
         "city" => "Romeoville",
         "state" => "IL",
