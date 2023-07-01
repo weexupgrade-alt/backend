@@ -17,9 +17,9 @@ $factory->define(UserEmployee::class, function (Faker $faker) {
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
 
-        'role_id' => function () {
+        /*'role_id' => function () {
             return factory(UserEmployeeRole::class)->create()->id;
-        },
+        },*/
         'user_id' => function () {
             return factory(User::class)->create()->id;
         },
