@@ -57,6 +57,7 @@ class WarehouseCommoditiesController extends BaseController
 
             //更新旧储位库存到新储位
             $storageCommodites = WarehousesStorageCommodity::where('container_id', $container->container_id)
+                ->whereNull('released_at')
                 ->where("warehouse_id", $warehouseId)
                 ->get();
 
