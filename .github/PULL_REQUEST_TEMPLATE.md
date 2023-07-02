@@ -4,7 +4,7 @@ Fixes # (issue)
 
 ## PR类型
 
-- [x] Bug fix (修复BUG) 
+- [ ] Bug fix (修复BUG) 
 - [ ] New feature (添加新功能)
 - [ ] Style (格式化代码、如：空白、缩进、换行等)
 - [ ] Refactor (重构，单选此项代表不涉及功能变化)
@@ -41,7 +41,7 @@ Fixes # (issue)
 
 #### 如果有SQL提交
 - [ ] 确认SQL有新增`database/migrations`升级文件。
-- [ ] 确认升级SQL后在大数据量下的业务涉及到对应字段的模块能正常运行，且已添加上索引。
+- [ ] 确认升级SQL后在大数据量下业务涉及到对应字段的模块能正常运行，且已添加上索引。
 
 #### 如果有新路由URL提交
 
