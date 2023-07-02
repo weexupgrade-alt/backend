@@ -390,6 +390,21 @@ class UserPanelService
     }
 
     /**
+     * 保存用户的考核参数，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function postSaveDiscountTestsForTransfer(int $userId, array $postData): mixed
+    {
+        return $this->requestAuthentic("DiscountTests", "POST", "/discount_tests/u/{$userId}/save", [
+            'json' => $postData
+        ]);
+    }
+
+    /**
      * 去用户面板里确认考核参数，作为前端中转接口，直接将数据进行返回，不进行额外加工
      * @param array $postData
      * @return mixed
