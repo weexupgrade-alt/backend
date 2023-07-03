@@ -163,7 +163,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public function getWeightAttribute()
     {
-        return (new WeightConverter($this->calculateBoxTotalWeight(), 'g'))->getWeightInUnit('lb');
+        return $this->calculateBoxTotalWeight();
     }
 
     public function getLabelImageUrlAttribute()
