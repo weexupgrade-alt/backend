@@ -1,0 +1,287 @@
+<?php
+
+namespace Tests\Feature\Http\Controllers\Admin;
+
+use App\BatchOutboundOrder;
+use App\OrderItem;
+use App\OutboundOrder;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
+use Mockery\MockInterface;
+use Tests\FeatureTestCase;
+
+/**
+ * original_file = /www/zipto/app/Http/Controllers/Admin/BatchOutboundOrdersController.php
+ */
+class BatchOutboundOrdersControllerTest extends FeatureTestCase
+{
+    use DatabaseTransactions;
+
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+    }
+
+    /**
+     * @return void
+     */
+    public function testPrintLabels()
+    {
+        Queue::fake();
+        putenv("KAFKA_ENABLE=true");
+
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'label_image_url' => 'http://baidu.com/label-of-pdfs'
+        ]);
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $outboundOrder->id,
+        ]);
+        $this->mock('zfiles_service', function (MockInterface $mock) {
+            $mock->shouldReceive('batchPrintLabels')->withAnyArgs()->andReturn('http://baidu.com/label-of-pdfs');
+        });
+
+        $bodyList = array(
+            0 =>
+                array(
+                    'ids' =>
+                        array(
+                            0 => $batchOutboundOrder->id,
+                        ),
+                    'language' => 'zh_CN',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/batch-outbound-orders/print-labels
+             * method = GET
+             * body = [{"ids":["487618848040816640"],"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgxNTY0MDgwLCJleHAiOjE2ODE2NTA0ODAsIm5iZiI6MTY4MTU2NDA4MCwianRpIjoid2tybEMwbTZqQmJrWTlWRyIsInN1YiI6IjQ0OTkyMTk5NTM0NjQxNTYxNiIsInBydiI6ImQ0NWY0ZGI2ODhjYjdlY2U5NzI2NWZhZGEwY2NhYmE5YTVjMWI3ZGYifQ.e3dakHR7XXhB3RmAv67BzD9nASi9U6pOx2q4vG-9gcM","language":"zh_CN"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders/print-labels', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    public function testFinish()
+    {
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+            'state' => BatchOutboundOrder::STATE_SORTING,
+        ]);
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/batch-outbound-orders/483572253909454848/finish
+             * method = PATCH
+             * body = [[]]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    public function testCancel()
+    {
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+            'state' => BatchOutboundOrder::STATE_SORTING,
+        ]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+        ]);
+        $outboundOrder->state = OutboundOrder::STATE_SORTING;
+        $outboundOrder->save();
+
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/batch-outbound-orders/484358855107678208/cancel
+             * method = PATCH
+             * body = [[]]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    public function testPrintPickList()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'language' => 'zh_CN',
+                ),
+        );
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+        ]);
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $outboundOrder->id,
+        ]);
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/batch-outbound-orders/485112878605668352/print-pick-list
+             * method = GET
+             * body = [{"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgwODgxMjA1LCJleHAiOjE2ODA5Njc2MDUsIm5iZiI6MTY4MDg4MTIwNSwianRpIjoiTllYUFhFUkVDNE0xN1N6OSIsInN1YiI6IjQ1IiwicHJ2IjoiZDQ1ZjRkYjY4OGNiN2VjZTk3MjY1ZmFkYTBjY2FiYTlhNWMxYjdkZiJ9.lxlcgNQexGhU8hXumquGKkgJM_irf4Sxp9su2FCeijA","language":"zh_CN"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/print-pick-list', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    public function testIndex()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'state' => 'sorting',
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
+            1 =>
+                array(
+                    'queryState' => 'sorted',
+                    'state' => 'sorted',
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/batch-outbound-orders
+             * method = GET
+             * body = [{"state":"sorting","perPage":"50","page":"1"},{"queryState":"sorted","state":"sorted","perPage":"50","page":"1"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    public function testCreate()
+    {
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+            'state' => BatchOutboundOrder::STATE_SORTING,
+        ]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+        ]);
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $outboundOrder->id,
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'perPage' => '100',
+                    'page' => '1',
+                ),
+            1 =>
+                array(
+                    'perPage' => '100',
+                    'page' => '1',
+                    'queryOrderId' => 'O810012304030001',
+                ),
+            2 =>
+                array(
+                    'state' => 'create',
+                    'perPage' => '100',
+                    'page' => '1',
+                ),
+            3 =>
+                array(
+                    'state' => 'create',
+                    'perPage' => '100',
+                    'page' => '1',
+                    'queryUserId' => '82688',
+                ),
+            4 =>
+                array(
+                    'state' => 'create',
+                    'perPage' => '100',
+                    'page' => '1',
+                    'queryUserId' => '80050',
+                    'queryIsMultiOrder' => 'true',
+                ),
+            5 =>
+                array(
+                    'state' => 'create',
+                    'perPage' => '300',
+                    'page' => '1',
+                    'queryIsMultiOrder' => null,
+                    'queryShippingChannel' => 'UPS_GRD',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/batch-outbound-orders/create
+             * method = GET
+             * body = [{"perPage":"100","page":"1"},{"perPage":"100","page":"1","queryOrderId":"O810012304030001"},{"state":"create","perPage":"100","page":"1"},{"state":"create","perPage":"100","page":"1","queryUserId":"82688"},{"state":"create","perPage":"100","page":"1","queryUserId":"80050","queryIsMultiOrder":"true"},{"state":"create","perPage":"300","page":"1","queryUserId":null,"queryIsMultiOrder":null,"queryShippingChannel":"UPS_GRD"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders/create', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    public function testStore()
+    {
+        $ids = [];
+        for ($a = 0; $a <= 5; $a++) {
+            $outboundOrder = factory(OutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+            ]);
+            $outboundOrder->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+            $outboundOrder->stock_sufficiency = true;
+            $outboundOrder->save();
+            $ids[] = $outboundOrder->id;
+        }
+        $bodyList = array(
+            0 =>
+                array(
+                    'ids' => $ids
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/batch-outbound-orders
+             * method = POST
+             * body = [{"ids":["483487387163430912","482792662320156672","482794169350361088","482792093845164032","482791575127199744","482791156028149760","482792299718381568","482791830560313344","483487566058885120","483487808040865792","483488307267899392","483486772794363904"]}]
+             */
+            $response = $this->adminSignIn()->json('POST', 'admin/batch-outbound-orders', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    public function testShow()
+    {
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+        ]);
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $outboundOrder->id,
+        ]);
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/batch-outbound-orders/483661526054604800
+             * method = GET
+             * body = [[]]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+}

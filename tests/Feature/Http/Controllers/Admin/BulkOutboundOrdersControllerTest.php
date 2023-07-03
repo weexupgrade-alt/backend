@@ -1,0 +1,707 @@
+<?php
+
+namespace Tests\Feature\Http\Controllers\Admin;
+
+use App\BulkCommodity;
+use App\BulkCommodityWarehouse;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
+use App\BulkOutboundOrderDeliveryBoxItem;
+use App\BulkOutboundOrderDeliveryItem;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\BulkStorageHistory;
+use App\BulkWarehouseStorage;
+use App\OrderAddress;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Tests\FeatureTestCase;
+
+/**
+ * original_file = /www/zipto/app/Http/Controllers/Admin/BulkOutboundOrdersController.php
+ */
+class BulkOutboundOrdersControllerTest extends FeatureTestCase
+{
+    use DatabaseTransactions;
+
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+    }
+
+    /**
+     * @return void
+     */
+    public function testGetLabel()
+    {
+        Queue::fake();
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        putenv("KAFKA_ENABLE=true");
+        $address = factory(OrderAddress::class)->make();
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $bulkOutboundOrderDelivery->shipTo()->save($address);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'label_image_url' => 'http://baidu.com/label-of-pdfs',
+            'meta' => ['ups_label' => true]
+        ]);
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/483841504696209408/get-label
+             * method = POST
+             * body = [[]]
+             */
+            $response = $this->adminSignIn()->json('POST', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id . '/get-label', $body);
+            //服务不可用，请联系物流渠道
+            $response->assertStatus(422);
+        }
+    }
+
+    public function testSubBox()
+    {
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        $this->mockMessageServer();
+        $commodity = factory(BulkCommodity::class)->create();
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX;
+        $bulkOutboundOrder->save();
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        $item = factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        ]);
+        $boxItem = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/483523607931260928/sub-box
+             * method = POST
+             * body = [[]]
+             */
+            $response = $this->adminSignIn()->json('POST', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id . '/sub-box', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testChangeState()
+    {
+        DB::enableQueryLog();// 开启日志支持
+        $this->mockDispatchService();
+        $this->mockMessageServer();
+        $bulkOutboundOrders = [];
+        for ($a = 0; $a <= 1; $a++) {
+            $commodity = factory(BulkCommodity::class)->create();
+            $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+                'warehouse_id' => 1,
+                'type' => BulkWarehouseStorage::TYPE_BOX,
+                'user_id' => 80000
+            ]);
+            factory(BulkStorageHistory::class)->create([
+                'container_id' => $bulkWarehouseStorage->id,
+                'released_at' => null,
+                'user_id' => 80000
+            ]);
+            $bulkStorageBox = factory(BulkStorageBox::class)->create([
+                'container_id' => $bulkWarehouseStorage->id,
+            ]);
+            $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+                'commodity_id' => $commodity->id,
+                'box_id' => $bulkStorageBox->id,
+                'mounted_count' => 1,
+            ]);
+
+            $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+                'type' => BulkOutboundOrder::TYPE_VC,
+                'warehouse_id' => 1,
+                'user_id' => 80000
+            ]);
+            $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+            $bulkOutboundOrder->save();
+            $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $bulkOutboundOrder->id
+            ]);
+            $item = factory(BulkOutboundOrderDeliveryItem::class)->create([
+                'delivery_id' => $bulkOutboundOrderDelivery->id,
+                'commodity_id' => $commodity->id,
+                'count' => 1,
+            ]);
+            $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+                'delivery_id' => $bulkOutboundOrderDelivery->id,
+            ]);
+            $boxItem = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+                'box_id' => $box->id,
+                'commodity_id' => $commodity->id,
+                'count' => 1,
+            ]);
+            $bulkOutboundOrders[] = $bulkOutboundOrder->id;
+        }
+        $bodyList = array(
+            0 =>
+                array(
+                    'event' => 'confirm-ship',
+                ),
+            1 =>
+                array(
+                    'ids' =>
+                        array(
+                            0 => '482445396250071040',
+                            1 => '482201241355685888',
+                            2 => '482201236192497664',
+                            3 => '481784950857797632',
+                            4 => '479831908960833536',
+                            5 => '479816003241512960',
+                            6 => '479576635444695042',
+                            7 => '479576630415724544',
+                            8 => '479486312722862080',
+                            9 => '479484785316728832',
+                            10 => '479129657267064832',
+                            11 => '478471422944088064',
+                            12 => '478401224249577472',
+                            13 => '478398067163402240',
+                            14 => '472225496797679616',
+                            15 => '468670421005373440',
+                            16 => '468606175949230080',
+                            17 => '466111980848156672',
+                            18 => '466111981070454784',
+                            19 => '461766963484561408',
+                        ),
+                    'event' => 'confirm-ship',
+                ),
+        );
+        foreach ($bodyList as $k => $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/482421623274737664/change-state
+             * method = PATCH
+             * body = [{"event":"confirm-ship"},{"ids":["482445396250071040","482201241355685888","482201236192497664","481784950857797632","479831908960833536","479816003241512960","479576635444695042","479576630415724544","479486312722862080","479484785316728832","479129657267064832","478471422944088064","478401224249577472","478398067163402240","472225496797679616","468670421005373440","468606175949230080","466111980848156672","466111981070454784","461766963484561408"],"event":"confirm-ship"}]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-outbound-orders/' . $bulkOutboundOrders[$k] . '/change-state', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    public function testGetLabels()
+    {
+        Queue::fake();
+        $bodyList = array(
+            0 =>
+                array(
+                    'language' => 'zh_CN',
+                ),
+        );
+        putenv("KAFKA_ENABLE=true");
+        $this->mockUserPanel([]);
+
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'label_image_url' => 'http://baidu.com/label-of-pdfs',
+            'meta' => ['ups_label' => true]
+        ]);
+
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/489035255022489600/get-labels
+             * method = GET
+             * body = [{"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgxOTExNDQ5LCJleHAiOjE2ODE5OTc4NDksIm5iZiI6MTY4MTkxMTQ0OSwianRpIjoiY09BOUZPNDZPcjZIZVhkZCIsInN1YiI6IjciLCJwcnYiOiJkNDVmNGRiNjg4Y2I3ZWNlOTcyNjVmYWRhMGNjYWJhOWE1YzFiN2RmIn0.24OIeReQ3GmyyWOYT0M3K3PlNx6mlj8e2H3SBtZySzo","language":"zh_CN"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id . '/get-labels', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    public function testPrintPickList()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'language' => 'zh_CN',
+                ),
+        );
+        $this->mockUserPanel([]);
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder->state = $bulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX;
+        $bulkOutboundOrder->save();
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/483623629008015360/print-pick-list
+             * method = GET
+             * body = [{"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgwNDk5OTU0LCJleHAiOjE2ODA1ODYzNTQsIm5iZiI6MTY4MDQ5OTk1NCwianRpIjoiZTNXWmNLYmRBVWx5Q2VWSiIsInN1YiI6IjM1MDM1MTQwNzgzMDAxNjAwMCIsInBydiI6ImQ0NWY0ZGI2ODhjYjdlY2U5NzI2NWZhZGEwY2NhYmE5YTVjMWI3ZGYifQ._TeZSsXmyU12wwLwf6bmGGWIEdhfU1j7dQReQXqAJXc","language":"zh_CN"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id . '/print-pick-list', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testPrintSubBoxList()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'language' => 'zh_CN',
+                ),
+        );
+        $this->mockUserPanel([]);
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder->state = $bulkOutboundOrder::STATE_WAITING_FOR_TRACKING;
+        $bulkOutboundOrder->save();
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        ]);
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/483563243667853312/print-subbox-list
+             * method = GET
+             * body = [{"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgwNDk5OTU0LCJleHAiOjE2ODA1ODYzNTQsIm5iZiI6MTY4MDQ5OTk1NCwianRpIjoiZTNXWmNLYmRBVWx5Q2VWSiIsInN1YiI6IjM1MDM1MTQwNzgzMDAxNjAwMCIsInBydiI6ImQ0NWY0ZGI2ODhjYjdlY2U5NzI2NWZhZGEwY2NhYmE5YTVjMWI3ZGYifQ._TeZSsXmyU12wwLwf6bmGGWIEdhfU1j7dQReQXqAJXc","language":"zh_CN"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id . '/print-subbox-list', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testStoreAddtionPrice()
+    {
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'price' => 76.8,
+                    'name' => '附加换标费',
+                    'remark' => '附加换标费',
+                    'charge_name' => '处理费',
+                ),
+            1 =>
+                array(
+                    'name' => '包材',
+                    'price' => 3,
+                    'charge_name' => '处理费',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/483893319324274688/store-addtion-price
+             * method = PATCH
+             * body = [{"price":76.8,"name":"\u9644\u52a0\u6362\u6807\u8d39","remark":"\u9644\u52a0\u6362\u6807\u8d39","charge_name":"\u5904\u7406\u8d39"},{"name":"\u5305\u6750","price":3,"charge_name":"\u5904\u7406\u8d39"}]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id . '/store-addtion-price', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testDestroyAddtionPrice()
+    {
+        $priceTable = [
+            "处理费" => [
+                [
+                    "name" => "附加换标费",
+                    "base" => 76.8,
+                    "remark" => "附加换标费",
+                    "operation" => [],
+                    "price" => 76.8,
+                ],
+                [
+                    "name" => "包材",
+                    "base" => 3,
+                    "remark" => null,
+                    "operation" => [],
+                    "price" => 3,
+                ],
+            ]
+        ];
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'addtion_price_table' => $priceTable,
+        ]);
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'charge_name' => '处理费',
+                    'name' => '包材',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/477411850514993152/destroy-addtion-price
+             * method = PATCH
+             * body = [{"charge_name":"\u5904\u7406\u8d39","name":"\u81ea\u63d0"}]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id . '/destroy-addtion-price', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testCheckInventories()
+    {
+        $commodity = factory(BulkCommodity::class)->create();
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'warehouse_id' => 1,
+        ]);
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        $item = factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        ]);
+        $boxItem = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        factory(BulkCommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'ids' => $bulkOutboundOrder->id,
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/check-inventories
+             * method = GET
+             * body = [{"ids":"482720981262143488,482719727723089920,482719075286519808"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/bulk-outbound-orders/check-inventories', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testPrintLabels()
+    {
+        Queue::fake();
+        putenv("KAFKA_ENABLE=true");
+        $this->mockUserPanel([]);
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
+        ]);
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'label_image_url' => 'http://baidu.com/label-of-pdfs',
+            'meta' => ['ups_label' => true]
+        ]);
+
+        $bodyList = array(
+            0 =>
+                array(
+                    'ids' => $bulkOutboundOrder->id,
+                    'language' => 'zh_CN',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/print-labels
+             * method = GET
+             * body = [{"ids":"487487181410144256","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgxNTY0MDgwLCJleHAiOjE2ODE2NTA0ODAsIm5iZiI6MTY4MTU2NDA4MCwianRpIjoid2tybEMwbTZqQmJrWTlWRyIsInN1YiI6IjQ0OTkyMTk5NTM0NjQxNTYxNiIsInBydiI6ImQ0NWY0ZGI2ODhjYjdlY2U5NzI2NWZhZGEwY2NhYmE5YTVjMWI3ZGYifQ.e3dakHR7XXhB3RmAv67BzD9nASi9U6pOx2q4vG-9gcM","language":"zh_CN"},{"ids":"488595466422980608,488596971381198848,488597166399557632,488602632487833600,488610325122387968,488610484644352000,488610685903835136,488610852954574848,488611038657384448,488611192466706432,488611354383618048,488611509656752128,488611660177739776,488611840398594048,488612034561314816,488612188219641856,488612354897088512,488615907812315136,488616068001173504,488616233948811264,488616428006674432,488616600543563776,488616776217792512,488616972775460864,488617131232071680,488617296349237248,488617447633588224,488617614298451968,488617788836024320,488617999121649664,488618186011447296,488618372062384128,488618569723154432,488618733842075648,488618935399354368,488619925330595840,488620099335491584,488620289542983680,488620476063682560,488620640266489856,488622459973668864,488622643860344832,488622926334136320,488623143087378432,488623322167382016,488623493492117504,488630296879697920,488630437657317376,488630594666893312,488630734106529792,488630910137274368,488631046972248064,488631180271423488,488631348404293632,488631514888802304,488631707935838208,488631934755409920,488632091156811776,488632298451898368,488632469025853440,488632674127319040,488632821699710976,488632997462020096,488633195554803712,488633365138903040,488633520328151040,488633677211897856,488633823081402368,488634056595083264,488634187998433280,488634508141268992,488635226227085312,488635460432826368,488635663248396288,488635858287726592,488636057047404544,488636254917890048,488636510090956800,488636788848594944,488636992255561728,488637165027332096,488637377078759424,488639939752366080,488640104433324032,488640263489720320,488640400177893376,488640571414548480,488640726041759744,488640860850884608,488648722855628800,488648914057170944,488649101802606592,488649324599840768,488649585435217920,488649769888124928,488649958166237184,488650166497316864,488650336756699136,488650561101631488,488650763657154560,488650977625378816,488651260208222208,488651966516432896,488652160586878976,488652431715078144,488652722132881408,488652936658948096,488653130339323904,488653343707762688,488653696738136064,488653949428174848,488654130911514624,488654367654809600,488654567391760384,488654788221865984,488655025934045184,488655185980297216,488655357116289024,488655775561027584,488655945531002880,488656192479039488,488656404819873792,488656591952941056,488656779337666560,488657641745289216,488657848721608704,488658099071225856,488658311244288000,488658535354339328,488658999923838976,488659260973125632,488659431404474368,488659611998621696,488659863203876864,488660111657668608","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgxNzM5Mzk5LCJleHAiOjE2ODE4MjU3OTksIm5iZiI6MTY4MTczOTM5OSwianRpIjoiMkM2endMNWhncDZMRnRKeiIsInN1YiI6IjM1IiwicHJ2IjoiZDQ1ZjRkYjY4OGNiN2VjZTk3MjY1ZmFkYTBjY2FiYTlhNWMxYjdkZiJ9.wd_OZK7a-mfgrbTsXcEr9ThcUKX4Dsy85e2AeSKkZxs","language":"zh_CN","retry":"488710662617436160"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/bulk-outbound-orders/print-labels', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testGetLastPrintedAt()
+    {
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'ids' => $bulkOutboundOrder->id,
+                    'language' => 'zh_CN',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/last-printed-at
+             * method = GET
+             * body = [{"ids":"482719075286519808,482719727723089920,482720981262143488","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgwNDU5OTU5LCJleHAiOjE2ODA1NDYzNTksIm5iZiI6MTY4MDQ1OTk1OSwianRpIjoiZjBCczZhTmh0dXJhaGFiUCIsInN1YiI6IjM1IiwicHJ2IjoiZDQ1ZjRkYjY4OGNiN2VjZTk3MjY1ZmFkYTBjY2FiYTlhNWMxYjdkZiJ9.TdGHmc5VzwHC1aJs7iaHaySTaeu-Qphy7oJlEW4Xamc","language":"zh_CN"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/bulk-outbound-orders/last-printed-at', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testIndex()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'g' => '1680305131746',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'search-multiEquals-orderId' => null,
+                    'search-equals-user_id' => '82294',
+                ),
+            1 =>
+                array(
+                    'g' => '1680309601534',
+                    'perPage' => '20',
+                    'page' => '1',
+                ),
+            2 =>
+                array(
+                    'g' => '1680309601534',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'warehouseId' => '2',
+                    'search-equals-user_id' => '82229',
+                    'search-equals-state' => 'waiting_for_ship',
+                ),
+            3 =>
+                array(
+                    'g' => '1680310734970',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'search-equals-user_id' => '81924',
+                ),
+            4 =>
+                array(
+                    'g' => '1680295479022',
+                    'perPage' => '200',
+                    'page' => '1',
+                    'search-equals-user_id' => '82837',
+                    'search-equals-type' => 'customer_label',
+                    'search-equals-state' => 'waiting_for_ship',
+                    'is_printed' => 'false',
+                    'SKU' => null,
+                ),
+            5 =>
+                array(
+                    'g' => '1680295479022',
+                    'perPage' => '200',
+                    'page' => '1',
+                    'search-equals-user_id' => '82837',
+                    'search-equals-type' => null,
+                    'search-equals-state' => 'waiting_for_ship',
+                    'is_printed' => 'true',
+                    'SKU' => null,
+                    'queryDateRange' => '2023-03-31 - 2023-04-01',
+                ),
+            6 =>
+                array(
+                    'g' => '1680312446958',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'search-multiEquals-orderId' => null,
+                    'warehouseId' => '2',
+                    'search-relatesMultiEquals-boxes|tracking_no' => null,
+                    'SKU' => '774144574184',
+                ),
+            7 =>
+                array(
+                    'g' => '1680295479022',
+                    'perPage' => '200',
+                    'page' => '1',
+                    'search-equals-user_id' => null,
+                    'search-equals-type' => null,
+                    'search-equals-state' => null,
+                    'is_printed' => null,
+                    'SKU' => null,
+                    'queryDateRange' => null,
+                    'search-multiEquals-orderId' => null,
+                    'search-relatesMultiEquals-boxes|tracking_no' => '1ZAX64710393701757,1ZAX64710392356785,1ZAX64710394626828,1ZAX64710391477003,1ZAX64710391821194,1ZAX64710391080217,1ZAX64710391967779,1ZAX64710393645738,1ZAX64710393093147,1ZAX64710391578163,1ZAX64710391551959,1ZAX64710391293729,1ZAX64710393161117,1ZAX64710391650093,1ZAX64710392811907,1ZAX64710394319688,1ZAX64710393104670,1ZAX64710390756856,1ZAX64710394878637,1ZAX64710391329066,1ZAX64710392992043,1ZB3F6230306884946',
+                ),
+            8 =>
+                array(
+                    'perPage' => '200',
+                    'page' => '1',
+                    'search-equals-user_id' => '82362',
+                    'search-equals-type' => 'customer_label',
+                    'search-equals-state' => 'waiting_for_ship',
+                    'is_printed' => 'false',
+                    'SKU' => '502Q-CREAM',
+                    'queryDateRange' => null,
+                    'search-multiEquals-orderId' => null,
+                    'search-relatesMultiEquals-boxes|tracking_no' => null,
+                ),
+            9 =>
+                array(),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders
+             * method = GET
+             * body = [{"g":"1680305131746","perPage":"20","page":"1","search-multiEquals-orderId":null,"search-equals-user_id":"82294"},{"g":"1680309601534","perPage":"20","page":"1"},{"g":"1680309601534","perPage":"20","page":"1","warehouseId":"2","search-equals-user_id":"82229","search-equals-state":"waiting_for_ship"},{"g":"1680310734970","perPage":"20","page":"1","search-equals-user_id":"81924"},{"g":"1680295479022","perPage":"200","page":"1","search-equals-user_id":"82837","search-equals-type":"customer_label","search-equals-state":"waiting_for_ship","is_printed":"false","SKU":null},{"g":"1680295479022","perPage":"200","page":"1","search-equals-user_id":"82837","search-equals-type":null,"search-equals-state":"waiting_for_ship","is_printed":"true","SKU":null,"queryDateRange":"2023-03-31 - 2023-04-01"},{"g":"1680312446958","perPage":"20","page":"1","search-multiEquals-orderId":null,"warehouseId":"2","search-relatesMultiEquals-boxes|tracking_no":null,"SKU":"774144574184"},{"g":"1680295479022","perPage":"200","page":"1","search-equals-user_id":null,"search-equals-type":null,"search-equals-state":null,"is_printed":null,"SKU":null,"queryDateRange":null,"search-multiEquals-orderId":null,"search-relatesMultiEquals-boxes|tracking_no":"1ZAX64710393701757,1ZAX64710392356785,1ZAX64710394626828,1ZAX64710391477003,1ZAX64710391821194,1ZAX64710391080217,1ZAX64710391967779,1ZAX64710393645738,1ZAX64710393093147,1ZAX64710391578163,1ZAX64710391551959,1ZAX64710391293729,1ZAX64710393161117,1ZAX64710391650093,1ZAX64710392811907,1ZAX64710394319688,1ZAX64710393104670,1ZAX64710390756856,1ZAX64710394878637,1ZAX64710391329066,1ZAX64710392992043,1ZB3F6230306884946"},{"perPage":"200","page":"1","search-equals-user_id":"82362","search-equals-type":"customer_label","search-equals-state":"waiting_for_ship","is_printed":"false","SKU":"502Q-CREAM","queryDateRange":null,"search-multiEquals-orderId":null,"search-relatesMultiEquals-boxes|tracking_no":null},[]]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/bulk-outbound-orders', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testShow()
+    {
+        $this->mockUserPanel([
+            'id' => 80000,
+            'username' => 'test_user',
+            'name' => 'test_user',
+            'email' => 'test_user@gmail.com',
+            'balance' => 0,
+            'credit' => 0,
+        ]);
+        $commodity = factory(BulkCommodity::class)->create();
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'warehouse_id' => 1,
+        ]);
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        $item = factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        ]);
+        $boxItem = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        factory(BulkCommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'mergeMeta' => 'true',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/482161507837284352
+             * method = GET
+             * body = [{"mergeMeta":"true"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testUpdate()
+    {
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'warehouse_id' => 1,
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'tray_count' => 0,
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/482421623274737664
+             * method = PATCH
+             * body = [{"tray_count":0}]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testDestroy()
+    {
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_FINISHED;
+        $bulkOutboundOrder->save();
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/482469986204520448
+             * method = DELETE
+             * body = [[]]
+             */
+            $response = $this->adminSignIn()->json('DELETE', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+}

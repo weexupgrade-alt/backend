@@ -1,0 +1,203 @@
+<?php
+
+namespace Tests\Feature\Http\Controllers\Admin;
+
+use App\OrderAddress;
+use App\OutboundOrder;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\FeatureTestCase;
+
+/**
+ * original_file = /www/zipto/app/Http/Controllers/Admin/ScanOrderController.php
+ */
+class ScanOrderControllerTest extends FeatureTestCase
+{
+    use DatabaseTransactions;
+
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+    }
+
+    /**
+     * @return void
+     */
+    public function testUnchargedOrders()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'g' => '1680317820123',
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
+            1 =>
+                array(
+                    'g' => '1680487616475',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'warehouseId' => '1',
+                ),
+            2 =>
+                array(
+                    'g' => '1680487616475',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'warehouseId' => '1',
+                    'queryUserId' => '82670',
+                ),
+            3 =>
+                array(
+                    'g' => '1682385768680',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'warehouseId' => '1',
+                    'queryUserId' => '82227',
+                    'queryOrderId' => null,
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/scan-order/uncharged
+             * method = GET
+             * body = [{"g":"1680317820123","perPage":"50","page":"1"},{"g":"1680487616475","perPage":"50","page":"1","warehouseId":"1"},{"g":"1680487616475","perPage":"50","page":"1","warehouseId":"1","queryUserId":"82670"},{"g":"1682385768680","perPage":"50","page":"1","warehouseId":"1","queryUserId":"82227","queryOrderId":null}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/scan-order/uncharged', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testBatchCharge()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'ids' =>
+                        array(
+                            0 => '482381770629713920',
+                            1 => '482382766923714560',
+                            2 => '482381769526611968',
+                            3 => '482381541578772480',
+                            4 => '482381514957524992',
+                            5 => '482502427086557184',
+                        ),
+                    'is_from_scan' => 1,
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/scan-order/batch-charge
+             * method = PATCH
+             * body = [{"ids":["482381770629713920","482382766923714560","482381769526611968","482381541578772480","482381514957524992","482502427086557184"],"is_from_scan":1}]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/batch-charge', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testUpdate()
+    {
+        $this->mockUserPanel([
+            'credit' => 1000,
+            'balance' => 1000,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $bodyList = array(
+            0 =>
+                array(
+                    'actual_weight' => null,
+                    'actual_height' => null,
+                    'actual_length' => null,
+                    'actual_width' => null,
+                    'material_id' => null,
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/scan-order/482381770629713920
+             * method = PATCH
+             * body = [{"actual_weight":null,"actual_height":null,"actual_length":null,"actual_width":null,"material_id":null}]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testCharge()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->state = OutboundOrder::STATE_UNCHARGED;
+        $order->save();
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/scan-order/482799460355805184/charge
+             * method = PATCH
+             * body = [[]]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testRevert()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->state = OutboundOrder::STATE_UNCHARGED;
+        $order->save();
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/scan-order/483507320668688384/revert
+             * method = PATCH
+             * body = [[]]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/revert', $body);
+            $response->assertStatus(200);
+        }
+    }
+}

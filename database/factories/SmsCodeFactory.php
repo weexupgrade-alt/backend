@@ -9,8 +9,8 @@ $factory->define(SmsCode::class, function (Faker $faker) {
     return [
         'phone' => $faker->phoneNumber(),
         'code' => $faker->word(),
-        'status' => $faker->randomNumber(),
-        'expire_time' => $faker->randomNumber(),
+        'status' => 0,
+        'expire_time' => Carbon::now()->addDays()->unix(),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
     ];

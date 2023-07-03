@@ -1,0 +1,225 @@
+<?php
+
+namespace Tests\Feature\Http\Controllers\Admin;
+
+use App\OrderAddress;
+use App\OutboundOrder;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\FeatureTestCase;
+
+/**
+ * original_file = /www/zipto/app/Http/Controllers/Admin/OutboundOrdersController.php
+ */
+class OutboundOrdersControllerTest extends FeatureTestCase
+{
+    use DatabaseTransactions;
+
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+        $this->mockMessageServer();
+    }
+
+    /**
+     * @return void
+     */
+    public function testSearch()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create();
+        $outboundOrder->state = OutboundOrder::STATE_SORTED;
+        $outboundOrder->save();
+        $bodyList = array(
+            0 =>
+                array(
+                    'query1' => $outboundOrder->orderId,
+                    'query2' => $outboundOrder->orderId,
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/outbound-orders/search
+             * method = GET
+             * body = [{"query1":"9632080400654902070400396443702880","query2":"396443702880"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/search', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testChangeShippingChannel()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create();
+        $bodyList = array(
+            0 =>
+                array(
+                    'commit' => 'commit',
+                    'orderId' => $outboundOrder->orderId,
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/outbound-orders/change-shipping-channel
+             * method = GET
+             * body = [{"commit":"commit","orderId":"9374810912401901906747"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/change-shipping-channel', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testChangeOrderShippingChannel()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create();
+        $bodyList = array(
+            0 =>
+                array(
+                    'newChannelKey' => 'DHL_EC_EXP',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/outbound-orders/483115014249648128/change-shipping-channel
+             * method = PATCH
+             * body = [{"newChannelKey":"DHL_EC_EXP"}]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-orders/' . $outboundOrder->id . '/change-shipping-channel', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testIndex()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'g' => '1680310939554',
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
+            1 =>
+                array(
+                    'g' => '1680310939554',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'queryMultiOrderId' => '1Z585F520320821475',
+                ),
+            2 =>
+                array(
+                    'g' => '1680310939554',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'queryMultiOrderId' => '1Z585F520320821475',
+                    'warehouseId' => '2',
+                ),
+            3 =>
+                array(
+                    'g' => '1680484768921',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'queryUserId' => '81672',
+                    'warehouseId' => null,
+                    'queryState' => 'sorted',
+                ),
+            4 =>
+                array(
+                    'g' => '1680485236176',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'queryMultiOrderId' => null,
+                    'warehouseId' => '2',
+                    'queryUserId' => '81595',
+                    'queryState' => 'sorted',
+                ),
+            5 =>
+                array(
+                    'g' => '1680573104255',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'queryMultiOrderId' => null,
+                    'warehouseId' => null,
+                    'queryDateRange' => '2023-02-23 - 2023-04-04',
+                    'queryUserId' => '82294',
+                    'queryState' => 'finished',
+                ),
+            6 =>
+                array(
+                    'g' => '1681700389635',
+                    'perPage' => '20',
+                    'page' => '1',
+                    'queryMultiOrderId' => 'O818522304130008',
+                    'warehouseId' => '11',
+                    'SKU' => '51510C-C-1',
+                    'queryState' => 'sorted',
+                    'search-multiEquals-orderId' => null,
+                    'search-equals-type' => null,
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/outbound-orders
+             * method = GET
+             * body = [{"g":"1680310939554","perPage":"50","page":"1"},{"g":"1680310939554","perPage":"50","page":"1","queryMultiOrderId":"1Z585F520320821475"},{"g":"1680310939554","perPage":"50","page":"1","queryMultiOrderId":"1Z585F520320821475","warehouseId":"2"},{"g":"1680484768921","perPage":"50","page":"1","queryUserId":"81672","warehouseId":null,"queryState":"sorted"},{"g":"1680485236176","perPage":"50","page":"1","queryMultiOrderId":null,"warehouseId":"2","queryUserId":"81595","queryState":"sorted"},{"g":"1680573104255","perPage":"50","page":"1","queryMultiOrderId":null,"warehouseId":null,"queryDateRange":"2023-02-23 - 2023-04-04","queryUserId":"82294","queryState":"finished"},{"g":"1681700389635","perPage":"20","page":"1","queryMultiOrderId":"O818522304130008","warehouseId":"11","SKU":"51510C-C-1","queryState":"sorted","search-multiEquals-orderId":null,"search-equals-type":null}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testShow()
+    {
+        $address = factory(OrderAddress::class)->make();
+        $outboundOrder = factory(OutboundOrder::class)->create();
+        $outboundOrder->shipTo()->save($address);
+        $bodyList = array(
+            0 =>
+                array(),
+            1 =>
+                array(
+                    'json' => 'true',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/outbound-orders/478436040080756736
+             * method = GET
+             * body = [[],{"json":"true"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/' . $outboundOrder->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    public function testDestroy()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create();
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/outbound-orders/478750619302236160
+             * method = DELETE
+             * body = [[]]
+             */
+            $response = $this->adminSignIn()->json('DELETE', 'admin/outbound-orders/' . $outboundOrder->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+}
