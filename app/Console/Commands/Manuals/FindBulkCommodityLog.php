@@ -6,6 +6,9 @@ use App\BulkCommodity;
 use Illuminate\Console\Command;
 use App\ModelLog;
 
+/**
+ * note: 这个文件应该废弃了
+ */
 class FindBulkCommodityLog extends Command
 {
     /**

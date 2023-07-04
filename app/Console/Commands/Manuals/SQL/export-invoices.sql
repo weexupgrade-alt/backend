@@ -1,0 +1,75 @@
+-- name	cn_name	user_id	warehouse_id	plan_amount	direction	statement_id	remark	created_at
+select invoices.name,
+       case invoices.name
+           when 'CHARGING_ONLINE' then '在线充值'
+           when 'CHARGING_MANUAL' then '人工充值'
+           when 'SHIPPING' then '运费'
+           when 'SHIPPING_ADDITIONAL' then '运费附加费'
+           when 'SIGCON' then '签收费'
+           when 'HANDLE' then '处理费'
+           when 'PACKING' then '包材费'
+           when 'SERVICE' then '服务费'
+           when 'FUEL' then '燃油费'
+           when 'CHANGE_BARCODE' then '换标费'
+           when 'LATE_PAYMENT' then '滞纳金'
+           when 'CATEGORY' then '品类费'
+           when 'STORAGE' then '仓储费'
+           when 'STORAGE_BUSY_SEASON_ADDITIONAL' then '仓储旺季附加费'
+           when 'DISCARD' then '弃置费'
+           when 'TAKE_PHOTO' then '拍照费'
+           when 'PICKUP_SELF' then '自提费'
+           when 'CHECK' then '清点费'
+           when 'INBOUND_FIRST' then '优先入库费'
+           when 'OUTBOUND_FIRST' then '优先出库费'
+           when 'HANDLE_TIMEOUT' then '延迟处理费'
+           when 'UNLOADING' then '卸柜费'
+           when 'LIVE_UNLOADING' then '当场卸柜费'
+           when 'UNLOADING_BOXES' then '卸柜箱数附加费'
+           when 'UNLOADING_SKUS' then '卸柜SKU附加费'
+           when 'RESIDENCE' then '住宅地址附加费'
+           when 'OVER_LONG' then '超长附加费'
+           when 'OVER_WEIGHT' then '超重附加费'
+           when 'OVER_LARGE' then '超大件附加费'
+           when 'ADDRESS_REMOTE' then '偏远地址附加费'
+           when 'OVER_CHANNEL' then '超渠道附加费'
+           when 'ABNORMITY' then '异形附加费'
+           when 'DANGER' then '危险品附加费'
+           when 'BUSY_SEASON' then '旺季附加费'
+           when 'REFUSE_BACK' then '拒收/召回费'
+           when 'RETURN_BACK' then '无法派送退回费'
+           when 'ADDRESS_CHARGE' then '地址校验更改费'
+           when 'CALSUR' then '加州地区附加费'
+           when 'USERBILL_TRANSFER' then '转移汇总'
+           when 'USER_TRANSFER' then '转移汇总'
+           when 'TRUCK/DRAYAGE' then '卡车/拖车费'
+           when 'TRUCK/CHASSIS' then '卡车/车架费'
+           when 'TRUCK/TRI_AXLE' then '卡车/车架费(三轴)'
+           when 'TRUCK/CHASSIS_SPLIT' then '卡车/车架分离费'
+           when 'TRUCK/PIER_PASS' then '卡车/疏港费'
+           when 'TRUCK/PRE_PULL' then '卡车/预提费'
+           when 'TRUCK/DRY_RUN' then '卡车/空跑费'
+           when 'TRUCK/YARD_STORAGE' then '卡车/存柜费'
+           when 'TRUCK/DETENTION' then '卡车/等时费'
+           when 'TRUCK/OVERWEIGHT' then '卡车/超重费'
+           when 'TRUCK/PORT_CONGESTION' then '卡车/码头拥堵费'
+           when 'TRUCK/RUSH' then '卡车/加急费'
+           when 'TRUCK/SERVICE_DEMURRAGE' then '卡车/代缴Demurrage'
+           when 'TRUCK/SERVICE_DETENTION' then '卡车/代缴Detention'
+           when 'TRUCK/HAZMATSURCHARGE' then '卡车/危险品附加费'
+           when 'TRUCK/SCALE_CHARGE' then '卡车/称重费'
+           when 'TRUCK/CLEANING' then '卡车/清洁费'
+           when 'TRUCK/CANCEL' then '卡车/取消费'
+           when 'TRUCK/SPECIAL_LOCATION_RETURN_CHARGE' then '卡车/特殊地点还柜费'
+           else '未知'
+           end as cn_name,
+       invoices.user_id,
+       invoices.warehouse_id,
+       invoices.plan_amount,
+       invoices.direction,
+       s.statement_id,
+       s.remark,
+       s.created_at
+from invoices
+         left join statements s on s.id = invoices.statement_id
+where s.created_at >= '2023-03-01 00:00:00'
+  and s.created_at < '2023-04-01 00:00:00';

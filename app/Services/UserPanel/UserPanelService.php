@@ -390,6 +390,21 @@ class UserPanelService
     }
 
     /**
+     * 保存用户的考核参数，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param int $userId
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function postSaveDiscountTestsForTransfer(int $userId, array $postData): mixed
+    {
+        return $this->requestAuthentic("DiscountTests", "POST", "/discount_tests/u/{$userId}/save", [
+            'json' => $postData
+        ]);
+    }
+
+    /**
      * 去用户面板里确认考核参数，作为前端中转接口，直接将数据进行返回，不进行额外加工
      * @param array $postData
      * @return mixed
@@ -517,7 +532,19 @@ class UserPanelService
         ]);
     }
 
-    public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
+    /**
+     * @param $userId
+     * @param $warehouseId
+     * @param $name
+     * @param $productType
+     * @param $mode
+     * @return array|\ArrayAccess|mixed|string|null
+     * @throws LogicException
+     * @wuhuaji : 一个函数应当只做一件事，getOneDiscount 函数因为还有额外的处理逻辑
+     * 所以这里提出一个 getDiscount 函数，只从面板中获取某一个折扣。
+     * 使得 从面板获取得的折扣，存在复用的可能。
+     */
+    public function getDiscount($userId, $warehouseId, $name, $productType, $mode): mixed
     {
         $discount = $this->request("Discounts", "GET", "/discounts/u/{$userId}", [
             "query" => [
@@ -527,28 +554,32 @@ class UserPanelService
                 "mode" => $mode,
             ],
         ], "data.0.config", null);
+        return $discount;
+    }
 
+    public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
+    {
+        $discount = $this->getDiscount($userId, $warehouseId, $name, $productType, $mode);
+
+        $result = null;
         if ($discount) {
             if ($mode == static::MODE_DEFAULT) {
-                return isset($discount["value"]) ? $discount["value"] : null;
+                $result = isset($discount["value"]) ? $discount["value"] : null;
             }
 
             if ($mode == static::MODE_BY_MONTH) {
                 $month = "month_" . Carbon::now("UTC")->month;
-                return isset($discount[$month]) ? $discount[$month] : null;
+                $result = isset($discount[$month]) ? $discount[$month] : null;
             }
 
             // vendor: {"ZIPTO_EXP": "0.8", "ZIPTO_EXP_PLUS": "0.8"}
             // cargo: {"T25": {"0_30": 0.8}}
-            if ($mode == static::MODE_BY_VENDOR || $mode == static::MODE_BY_CARGO) {
-                if (!$path) {
-                    return null;
-                }
-                return Arr::get($discount, $path, null);
+            if ($path && ($mode == static::MODE_BY_VENDOR || $mode == static::MODE_BY_CARGO)) {
+                $result = Arr::get($discount, $path, null);
             }
         }
 
-        return null;
+        return $result;
     }
 
     public function pushCommodityHandleDiscounts08($userId)

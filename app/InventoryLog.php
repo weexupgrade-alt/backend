@@ -5,6 +5,9 @@ namespace App;
 use App\Observers\UserDisableObserver;
 use App\Traits\HasSnowflakePrimary;
 
+/**
+ * @property string $change_method
+ */
 class InventoryLog extends AppModel
 {
     use HasSnowflakePrimary;
@@ -36,6 +39,9 @@ class InventoryLog extends AppModel
 
     //弃置
     public const CHANGE_METHOD_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
+
+    //异常货物认领
+    public const CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED = 'error-commodity-matched';
 
     public const CHANGE_METHOD_AUTO_TRANSFER = 'auto-transfer';
     public const CHANGE_METHOD_SCATTERED_PUT_AWAY = 'scattered-put-away';
@@ -103,7 +109,7 @@ class InventoryLog extends AppModel
 
     public function scopeHideAutoOperation($query)
     {
-        return $query->whereRaw(sprintf("\"changeMethod\"||'' in ('%s')", implode("','", $this->hideAutoOperationChangeMethod)));
+        return $query->whereRaw(sprintf("\"change_method\"||'' in ('%s')", implode("','", $this->hideAutoOperationChangeMethod)));
     }
 
     public function humanWarehouseArea()
@@ -121,7 +127,7 @@ class InventoryLog extends AppModel
 
     public function humanChangeMethod()
     {
-        switch ($this->changeMethod) {
+        switch ($this->change_method) {
             case static::CHANGE_METHOD_SCATTERED_PUT_AWAY:
                 return '零星上下架';
             case static::CHANGE_METHOD_WARE_HOUSE_ENTRY:
@@ -141,7 +147,7 @@ class InventoryLog extends AppModel
             case static::CHANGE_METHOD_TO_BULK_COMMODITY:
                 return '小转大';
             default:
-                return $this->changeMethod;
+                return $this->change_method;
         }
     }
 

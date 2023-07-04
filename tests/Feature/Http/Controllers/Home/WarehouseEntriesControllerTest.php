@@ -1,0 +1,442 @@
+<?php
+
+namespace Tests\Feature\Http\Controllers\Home;
+
+use App\Commodity;
+use App\OrderAddress;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\User;
+use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+
+/**
+ * original_file = /www/zipto/app/Http/Controllers/Home/WarehouseEntriesController.php
+ */
+class WarehouseEntriesControllerTest extends FeatureTestCase
+{
+    use DatabaseTransactions;
+    use WithFaker;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+        $userInfo = User::where(['id' => 80000])->first();
+        $this->signIn($userInfo);
+    }
+
+    /**
+     * @return void
+     * @todo 上传文件暂不支持测试
+     */
+    public function testBatchStore()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'language' => 'zh_CN',
+                    'file' =>
+                        array(),
+                ),
+        );
+        foreach ($bodyList as $body) {
+            $response = $this->json('POST', 'home/warehouse-entries/batch-create', $body);
+            $response->assertStatus(422);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testPrint()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+            'is_official_shipper' => true,
+        ]);
+        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'entry_id' => $entry->id,
+            'warehouse_id' => 1,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => OutboundOrder::class
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => OutboundOrder::class
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'language' => 'zh_CN',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /home/warehouse-entries/482735105882853376/print
+             * method = GET
+             * body = [{"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgwMzE1NTUxLCJleHAiOjE2ODA0MDE5NTEsIm5iZiI6MTY4MDMxNTU1MSwianRpIjoiZFdvNXdza2tCbGFieGhlZyIsInN1YiI6IjgyMDIyIiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSJ9.3e8b80iNoqdsD6vsAktnAz0i-qOBYxHuv_5h5k0ISCw","language":"zh_CN"}]
+             */
+            $response = $this->json('GET', 'home/warehouse-entries/' . $entry->id . '/print', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testChangeState()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+            'is_official_shipper' => true,
+        ]);
+        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'entry_id' => $entry->id,
+            'warehouse_id' => 1,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => OutboundOrder::class
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => OutboundOrder::class
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'event' => 'confirm_shipping',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /home/warehouse-entries/480308596404523008/change-state
+             * method = PATCH
+             * body = [{"event":"confirm_shipping"}]
+             */
+            $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/change-state', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    public function testIndex()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'state' => 'on_shelves',
+                    'exportExcel' => 'true',
+                    'language' => 'zh_CN',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /home/warehouse-entries
+             * method = HEAD
+             * body = [{"state":"on_shelves","exportExcel":"true","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgyMjk4MjY4LCJleHAiOjE2ODIzODQ2NjgsIm5iZiI6MTY4MjI5ODI2OCwianRpIjoiV2k2RUdIdzFucDR0dThEOSIsInN1YiI6IjgyMTk5IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSIsImVtcGxveWVlX3Rva2VuIjpudWxsfQ.kd7x2pYxY0GCsO4jnEg_EfT4WJ-xG-f2EhrDCg3uwbw","language":"zh_CN"}]
+             */
+            $response = $this->json('HEAD', 'home/warehouse-entries', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testStore()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'data' =>
+                        array(
+                            'isOfficialShipper' => false,
+                            'entryType' => 'express',
+                            'trackingNumber' => '00000000',
+                            'boxes' =>
+                                array(
+                                    0 =>
+                                        array(
+                                            'box_id' => $warehouseEntryBox->id,
+                                            'items' =>
+                                                array(
+                                                    0 =>
+                                                        array(
+                                                            'id' => $commodity->id,
+                                                            'count' => 1,
+                                                        ),
+                                                ),
+                                        ),
+                                ),
+                        ),
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /home/warehouse-entries
+             * method = POST
+             * body = [{"data":{"isOfficialShipper":false,"entryType":"express","trackingNumber":"00000000","boxes":[{"box_id":1,"items":[{"id":"367491692334551040","count":1}]},{"box_id":2,"items":[{"id":"367491692334551040","count":1}]},{"box_id":3,"items":[{"id":"367491692334551040","count":1}]},{"box_id":4,"items":[{"id":"367491692334551040","count":1}]},{"box_id":5,"items":[{"id":"367491692334551040","count":1}]},{"box_id":6,"items":[{"id":"367491692334551040","count":1}]},{"box_id":7,"items":[{"id":"359961550552961024","count":1}]},{"box_id":8,"items":[{"id":"359961550552961024","count":1}]},{"box_id":9,"items":[{"id":"359961550552961024","count":1}]},{"box_id":10,"items":[{"id":"359961550552961024","count":1}]}]}}]
+             */
+            $response = $this->json('POST', 'home/warehouse-entries', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testShow()
+    {
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+        ]);
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /home/warehouse-entries/482041698856341504
+             * method = GET
+             * body = [[]]
+             */
+            $response = $this->json('GET', 'home/warehouse-entries/' . $entry->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testUpdate()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'data' =>
+                        array(
+                            'isOfficialShipper' => false,
+                            'entryType' => 'express',
+                            'trackingNumber' => '1ZCC78500302010099',
+                            'commercialInvoiceUrl' => null,
+                            'packingListUrl' => null,
+                            'customsFileUrl' => null,
+                            'remark' => '温生海运，编号A-13箱，',
+                            'boxes' =>
+                                array(
+                                    0 =>
+                                        array(
+                                            'box_id' => $warehouseEntryBox->id,
+                                            'items' =>
+                                                array(
+                                                    0 =>
+                                                        array(
+                                                            'id' => $commodity->id,
+                                                            'count' => 50,
+                                                        ),
+                                                ),
+                                        ),
+                                ),
+                        ),
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /home/warehouse-entries/481397543712985088
+             * method = PATCH
+             * body = [{"data":{"isOfficialShipper":false,"entryType":"express","trackingNumber":"1ZCC78500302010099","commercialInvoiceUrl":null,"packingListUrl":null,"customsFileUrl":null,"remark":"\u6e29\u751f\u6d77\u8fd0\uff0c\u7f16\u53f7A-13\u7bb1\uff0c","boxes":[{"box_id":1,"items":[{"id":"422656831962353664","count":50}]},{"box_id":2,"items":[{"id":"422661642166341632","count":35}]},{"box_id":3,"items":[{"id":"422661642166341632","count":35}]},{"box_id":4,"items":[{"id":122271,"count":60}]},{"box_id":5,"items":[{"id":113720,"count":14},{"id":110808,"count":54}]},{"box_id":6,"items":[{"id":113720,"count":14},{"id":110808,"count":54}]},{"box_id":7,"items":[{"id":124171,"count":35},{"id":122495,"count":40},{"id":110545,"count":100}]},{"box_id":8,"items":[{"id":116065,"count":98}]},{"box_id":9,"items":[{"id":"352295336548634624","count":50},{"id":110810,"count":100},{"id":110198,"count":100},{"id":116064,"count":30},{"id":116065,"count":2}]},{"box_id":10,"items":[{"id":130935,"count":50},{"id":122574,"count":30},{"id":"477326281244020736","count":50},{"id":"352295762639589376","count":80}]},{"box_id":11,"items":[{"id":124069,"count":180}]},{"box_id":12,"items":[{"id":"478474464221335552","count":60},{"id":118115,"count":20},{"id":124069,"count":120}]},{"box_id":13,"items":[{"id":113720,"count":18},{"id":118115,"count":80}]}]}}]
+             */
+            $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testDestroy()
+    {
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+        ]);
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /home/warehouse-entries/482504152564502528
+             * method = DELETE
+             * body = [[]]
+             */
+            $response = $this->json('DELETE', 'home/warehouse-entries/' . $entry->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testEntryDetail()
+    {
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'g' => '1680316651844',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /home/warehouse-entries/479168337214050304/detail
+             * method = GET
+             * body = [{"g":"1680316651844"}]
+             */
+            $response = $this->json('GET', 'home/warehouse-entries/' . $entry->id . '/detail', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testUpdateBeforeShipping()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+        $entry->state = WarehouseEntry::STATE_CONFIRMED;
+        $entry->save();
+        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+        $bodyList = array(
+            0 =>
+                array(
+                    'isOfficialShipper' => false,
+                    'entryType' => 'express',
+                    'trackingNumber' => '396444130537',
+                    'commercialInvoiceUrl' => null,
+                    'packingListUrl' => null,
+                    'customsFileUrl' => null,
+                    'remark' => null,
+                    'boxes' =>
+                        array(
+                            0 =>
+                                array(
+                                    'box_id' => $warehouseEntryBox->id,
+                                    'items' =>
+                                        array(
+                                            0 =>
+                                                array(
+                                                    'id' => $commodity->id,
+                                                    'count' => 60,
+                                                ),
+                                        ),
+                                ),
+                        ),
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /home/warehouse-entries/482041698856341504/update-before-shipping
+             * method = PATCH
+             * body = [{"isOfficialShipper":false,"entryType":"express","trackingNumber":"396444130537","commercialInvoiceUrl":null,"packingListUrl":null,"customsFileUrl":null,"remark":null,"boxes":[{"box_id":1,"items":[{"id":"425200370168500224","count":60}]},{"box_id":2,"items":[{"id":"425200370168500224","count":60}]},{"box_id":3,"items":[{"id":"425200370168500224","count":60}]},{"box_id":4,"items":[{"id":"425200370168500224","count":60}]},{"box_id":5,"items":[{"id":"425200370168500224","count":60}]},{"box_id":6,"items":[{"id":"425200370168500224","count":60}]},{"box_id":7,"items":[{"id":"425200370168500224","count":60}]},{"box_id":8,"items":[{"id":"425200370168500224","count":60}]},{"box_id":9,"items":[{"id":"413201418497953792","count":120}]},{"box_id":10,"items":[{"id":"413201418497953792","count":120}]},{"box_id":11,"items":[{"id":130944,"count":14}]},{"box_id":12,"items":[{"id":"479533926201823232","count":40},{"id":130944,"count":10}]},{"box_id":13,"items":[{"id":130948,"count":10},{"id":130950,"count":3}]},{"box_id":14,"items":[{"id":130954,"count":5},{"id":"479535391595171840","count":6}]},{"box_id":15,"items":[{"id":130951,"count":8}]},{"box_id":16,"items":[{"id":134990,"count":18}]},{"box_id":17,"items":[{"id":134990,"count":18}]},{"box_id":18,"items":[{"id":134990,"count":18}]},{"box_id":19,"items":[{"id":126751,"count":24}]},{"box_id":20,"items":[{"id":126751,"count":24}]},{"box_id":21,"items":[{"id":126751,"count":24}]}]}]
+             */
+            $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/update-before-shipping', $body);
+            $response->assertStatus(200);
+        }
+    }
+}
