@@ -15,5 +15,6 @@ $factory->define(PackingMaterial::class, function (Faker $faker) {
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
         'barcode'   => 'BOX_' . $faker->numberBetween(1, 100),
+        'weight' => $faker->numberBetween(1, 100),
     ];
 });

@@ -4,6 +4,7 @@ namespace App\Console;
 
 use App\Console\Commands\LockBulkWaitShipOrderCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
+use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
 use App\Console\Commands\Manuals\MountedCount\AdjustTotalMountedCount;
@@ -251,6 +252,8 @@ class Kernel extends ConsoleKernel
 
         // 尺寸校正
         DimensionsCorrect::class,
+        BulkOutboundOrderDeliveryBoxWeightIdentify::class, // 大宗出库单箱子重量单位识别
+
         // --- manual 手动命令 结束 ---
         PutAwayWarehouseEntry::class,
 
