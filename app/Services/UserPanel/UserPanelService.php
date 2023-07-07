@@ -271,10 +271,13 @@ class UserPanelService
             $productType = 'bulk_commodity';
         }
 
+        $user = User::query()->findOrFail($userId);
+
         $query = [
             "user_id" => $userId,
             "warehouse_id" => $warehouseId,
             "product_type" => $productType,
+            'currency' => $user->getDefaultWarehouseCurrency(),
         ];
 
         if ($state == "active" && $compared) {
@@ -291,7 +294,7 @@ class UserPanelService
         return $this->getStatedProducts("active", $userId, $warehouseId, $productType, true);
     }
 
-    public function getUsers($userIds = null, $status = null)
+    public function getUsers($userIds = null, $status = null, $currency = null)
     {
         $json = [];
 
@@ -301,25 +304,64 @@ class UserPanelService
         if ($status) {
             $json["status"] = $status;
         }
+        if ($currency) {
+            $json['currency'] = $currency;
+        }
 
-        return $this->request("Users", "POST", "/users/list", [
-            "json" => $json,
-        ], "data", []);
+        $jsonData = [
+            'json' => $json
+        ];
+
+        // 获取用户列表，如果手动选择了币种参数，那么根据选择的币种参数来
+        // 如果没有选择币种参数：
+        // 返回回来的用户币种数据根据当前管理员的默认仓库币种来决定
+        $this->beforeRequestParamsHandle('POST', $jsonData, 'HOST', false);
+        return $this->requestAuthentic("Users", "POST", "/users/list", $jsonData, "data", []);
     }
 
-    public function getUser($userId)
+    /**
+     * 从用户面板获取用户信息
+     * @param $userId
+     * @param string $currency 新增币种信息，方便后续查找用户对应币种信息，不涉及其他逻辑变动
+     * @return array|\ArrayAccess|mixed|string|null
+     * @throws LogicException
+     */
+    public function getUser($userId, $currency = null)
     {
-        return $this->request("User", "GET", "/users/{$userId}", [], "data", []);
+        /**
+         * 根据用户默认仓库的币种信息来获取用户对应信息
+         * 获取到的信息包含用户默认仓库对应的币种信息
+         */
+        if ($currency) {
+            $query = [
+                'query' => [
+                    'currency' => $currency,
+                ]
+            ];
+        }
+
+        if (empty($query['query']['currency'])) {
+            $user = User::query()->findOrFail($userId);
+            $query = [
+                'query' => [
+                    'currency' => $user->getDefaultWarehouseCurrency()
+                ]
+            ];
+        }
+        return $this->request("User", "GET", "/users/{$userId}", $query, "data", []);
     }
 
     public function getVendorConfig($userId, $warehouseId, $name, $mode = "shipping", $path = null)
     {
+        $query = [
+            "warehouse_id" => $warehouseId,
+            "name" => $name,
+            "mode" => $mode,
+        ];
+        // 获取仓库对应的配置信息，那么应该以仓库对应的币种为主
+        $this->beforeRequestGetCurrenyForWarehouse($warehouseId, $query);
         $config = $this->request("Vendors", "GET", "/vendors/u/{$userId}", [
-            "query" => [
-                "warehouse_id" => $warehouseId,
-                "name" => $name,
-                "mode" => $mode,
-            ],
+            "query" => $query,
         ], "data.0.config", []);
 
         if ($config && $path) {
@@ -583,13 +625,17 @@ class UserPanelService
 
     public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
     {
+        $query = [
+            "warehouse_id" => $warehouseId,
+            "name" => $name,
+            "product_type" => $productType,
+            "mode" => $mode,
+        ];
+        // 获取仓库对应的配置信息，那么应该以仓库对应的币种为主
+        $this->beforeRequestGetCurrenyForWarehouse($warehouseId, $query);
+
         $discount = $this->request("Discounts", "GET", "/discounts/u/{$userId}", [
-            "query" => [
-                "warehouse_id" => $warehouseId,
-                "name" => $name,
-                "product_type" => $productType,
-                "mode" => $mode,
-            ],
+            "query" => $query,
         ], "data.0.config", null);
 
         if ($discount) {
@@ -646,12 +692,16 @@ class UserPanelService
 
     public function getOneProduct($userId, $warehouseId, $mode, $key = null)
     {
+        $query = [
+            "warehouse_id" => $warehouseId,
+            "mode" => $mode,
+            "name" => "commodity",
+        ];
+        // 获取仓库对应的配置信息，那么应该以仓库对应的币种为主
+        $this->beforeRequestGetCurrenyForWarehouse($warehouseId, $query);
+
         $product = $this->request("Products", "GET", "/products/u/{$userId}", [
-            "query" => [
-                "warehouse_id" => $warehouseId,
-                "mode" => $mode,
-                "name" => "commodity",
-            ],
+            "query" => $query,
         ], "data.0.config", null);
 
         if ($product) {

@@ -30,6 +30,29 @@ class UserStatementsControllerTest extends \Tests\TestCase
 
         $this->seed(AdminUserSeeder::class);
         $this->seed(TestingSeeder::class);
+
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
+    }
+
+    /**
+     * @group home-user-statements-bill
+     * @return void
+     */
+    public function testBill()
+    {
+        $this->mock('user_panel', function ($mock) {
+            $mock->shouldReceive('getBills')->withAnyArgs()->andReturn([]);
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([]);
+            $mock->shouldReceive('beforeRequestParamsHandle')->withAnyArgs()->andReturn([]);
+        });
+
+        $user = User::query()->first();
+        $this->signIn($user)->get(route('home.user-statements.bill'))->assertOk();
+        $this->signIn($user)->get(route('home.user-statements.bill', [
+            'currency' => Warehouse::CURRENCY_USD
+        ]))->assertOk();
     }
 
     /**

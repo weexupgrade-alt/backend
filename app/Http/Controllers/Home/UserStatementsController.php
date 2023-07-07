@@ -64,6 +64,7 @@ class UserStatementsController extends BaseController
         $billed_ended_at    = $request->input('billed_ended_at');
         $page               = $request->input('page', 1);
         $per_page           = $request->input('per_page', 50);
+        $currency           = $request->input('currency');
 
         $query = [
             'user_id'   => Auth::user()->id,
@@ -78,6 +79,9 @@ class UserStatementsController extends BaseController
         if ($billed_started_at && $billed_ended_at) {
             $query['billed_started_at'] = $billed_started_at;
             $query['billed_ended_at'] = $billed_ended_at;
+        }
+        if ($currency) {
+            $query['currency'] = $currency;
         }
 
         return $service->getBills($query);

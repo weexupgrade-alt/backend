@@ -40,9 +40,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read int|null $items_count
  * @property-read \App\BulkOutboundOrder|null $order
  * @property-read \App\OrderAddress|null $shipTo
- * @property-read \App\BulkOutboundOrder $order
- * @method \App\BulkOutboundOrder order()
- * @method \App\BulkOutboundOrderDeliveryItem items()
  * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery query()

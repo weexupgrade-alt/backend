@@ -765,6 +765,7 @@ class UserPanelControllerTest extends FeatureTestCase
             'billed_ended_at' => '2019-01-01',
             'page' => 1,
             'per_page' => 10,
+            'currency' => Warehouse::CURRENCY_USD
         ];
         $response = $this->adminSignIn()->getJson('/admin/user-panel/invoices/to_bills?' . http_build_query($data));
         $response->assertStatus(200);
