@@ -105,16 +105,16 @@ class HomeController extends BaseController
     public function verifyEmail($token)
     {
         $user = User::where('email_verify_token', $token)->first();
-
         if ($user) {
             $user->email_verify = 1;
             $user->save();
-
-            $message = '邮箱验证成功';
-        } else {
-            $message = '邮箱验证失败';
+            return $this->response([
+                'message' => '邮箱验证成功',
+                'redirect' => 'user.dashboard'
+            ], "", 302);
         }
-
-        return $this->response(['redirect' => 'user.dashboard'], $message);
+        return $this->response([
+            'message' => '邮箱验证失败'
+        ], "");
     }
 }
