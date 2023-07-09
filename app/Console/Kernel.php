@@ -91,6 +91,7 @@ use App\Console\Commands\Ones\Handle82793BulkWarehousePutAway;
 use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
 use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
+use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
@@ -276,6 +277,7 @@ class Kernel extends ConsoleKernel
         MigrateLogisticsToNewTableCommand::class,
         FixPutOnAtWhenCommodityToBulk20230215::class,
         FixOutboundActualDImensions::class,
+        StatisticRepeatLockStockCommoditiesCommand::class,
         // --- ones 一次性命令 结束 ---
         LockBulkWaitShipOrderCommand::class,
     ];
@@ -322,6 +324,9 @@ class Kernel extends ConsoleKernel
 
         // 轮询 锁库存中 的订单
         $schedule->command('sys:poll-and-check-order-inventory')->everyMinute()->runInBackground()->withoutOverlapping(20)->onOneServer();
+
+        // 修复重复锁定库存商品的 sorting_count
+        $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->everyFourHours()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 计算用户未扣费的总额 , 跳过每日执行扣费计划的时间段
         $scheduleSkipStart = Carbon::parse($scheduleRunTime)->ceilHour()->subSeconds(360)->format('H:i'); // 16:54

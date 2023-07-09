@@ -3851,11 +3851,6 @@ parameters:
 			path: app/WarehousesStorageCommodity.php
 
 		-
-			message: "#^Call to an undefined static method Illuminate\\\\Support\\\\Facades\\\\Cache\\:\\:set\\(\\)\\.$#"
-			count: 1
-			path: app/Warehouse.php
-
-		-
 			message: "#^Access to an undefined property object\\:\\:\\$result\\.$#"
 			count: 1
 			path: app/Jobs/Kafka/AdminBatchOutboundOrderBulkPrintLabels.php
