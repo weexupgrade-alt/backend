@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\BulkWarehouseStorage;
 use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -118,5 +119,49 @@ class FeatureTestCase extends TestCase
         $user = factory(User::class)->make($userInfo);
         $user->save();
         return $this->signIn($user);
+    }
+
+    /**
+     * @param $commodityStorages
+     * @param $bulkStorages
+     * @return void
+     * mock dispatch_service
+     */
+    public function mockDispatch($commodityStorages = [], $bulkStorages = [])
+    {
+        $commodityStorages = !empty($commodityStorages) ? $commodityStorages : [ //如果传了指定的小包储位，则用指定的，否则默认创建几个
+            [
+                'id' => 1,
+                'warehouse_id' => 1,
+                'container_id' => 1,
+            ],
+            [
+                'id' => 2,
+                'warehouse_id' => 1,
+                'container_id' => 2,
+            ],
+            [
+                'id' => 3,
+                'warehouse_id' => 1,
+                'container_id' => 3,
+            ],
+        ];
+        $bulkStorages = !empty($bulkStorages) ? $bulkStorages : [
+            [
+                'type' => 'box',
+                'warehouse_id' => 1,
+                'user_id' => null,
+                'source' => null,
+            ]
+        ];
+
+        $this->mock("dispatch_service", function ($mock) use ($bulkStorages, $commodityStorages) {
+            $mock->shouldReceive('getCommodityStorage')->withAnyArgs()->andReturn($commodityStorages);
+            $mock->shouldReceive('commodityStorageHold')->withAnyArgs();
+            $mock->shouldReceive('commodityStorageTouch')->withAnyArgs();
+            $mock->shouldReceive('getBulkStorage')->withAnyArgs()->andReturn($bulkStorages);
+            $mock->shouldReceive('bulkStorageHold')->withAnyArgs();
+            $mock->shouldReceive('bulkStorageTouch')->withAnyArgs();
+        });
     }
 }

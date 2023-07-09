@@ -71,6 +71,11 @@ return [
         'en' => 'Customer has converted :origin_sku and :origin_barcode to :barcode, :source_position.',
         'group' => 'bulk_to_common'
     ],
+    'commodity_to_bulk' => [
+        'zh_CN' => ':origin_barcode的小包产品转为:barcode后上架，数量: :count, 目标储位: :target_position, 源储存位置: :source_position(:warehouse_id)',
+        'en' => 'Customer has converted :origin_sku and :origin_barcode to :barcode, count: :count, target positon: :target_position, source position: :source_position(:warehouse_id)',
+        'group' => 'commodity_to_bulk'
+    ],
     'user_bulk_discard' => [
         'zh_CN' => '客户 :user_id 请求对:bar_code进行弃置处理，数量:count。',
         'en' => 'Customer :user_id has request to discard :bar_code, number :count'
