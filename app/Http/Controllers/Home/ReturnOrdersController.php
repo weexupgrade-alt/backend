@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Home;
 
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use Excel;
+use Carbon\Carbon;
 use App\Commodity;
 use App\OrderAddress;
 use App\OrderItem;
@@ -40,6 +41,7 @@ class ReturnOrdersController extends BaseController
         $queryOrderId = $request->input('queryOrderId');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
+        $queryDateRange = $request->input('queryDateRange');
         // 精准查询移除时间限制
         $removeTime = false;
 
@@ -48,6 +50,14 @@ class ReturnOrdersController extends BaseController
         if ($queryOrderId) {
             $ordersQuery->where('orderId', 'like', '%' . $queryOrderId . '%');
             // 根据订单查找，属于精确查找，不用限制时间了
+            $removeTime = true;
+        }
+
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to   = Carbon::parse($endDate)->endOfDay();
+            $ordersQuery->whereBetween('created_at', [$from, $to]);
             $removeTime = true;
         }
 

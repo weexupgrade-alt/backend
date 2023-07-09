@@ -8,6 +8,7 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use Illuminate\Http\Request;
+use Carbon\Carbon;
 
 class ReturnOrdersController extends BaseController
 {
@@ -47,6 +48,7 @@ class ReturnOrdersController extends BaseController
         $queryState = $request->input('queryState');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
+        $queryDateRange = $request->input('queryDateRange');
         $ids = $request->input('ids', null);
         // 精准查询移除时间限制
         $removeTime = false;
@@ -74,6 +76,14 @@ class ReturnOrdersController extends BaseController
             } else {
                 $orders_query->where('state', $queryState);
             }
+        }
+
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to   = Carbon::parse($endDate)->endOfDay();
+            $orders_query->whereBetween('created_at', [$from, $to]);
+            $removeTime = true;
         }
 
         if ($exportExcel) {
