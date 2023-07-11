@@ -247,11 +247,6 @@ parameters:
 			path: app/BulkWarehouseStorage.php
 
 		-
-			message: "#^Property App\\\\ModelLog\\:\\:\\$container_id \\(string\\) does not accept int\\.$#"
-			count: 1
-			path: app/BulkWarehouseStorage.php
-
-		-
 			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
 			count: 4
 			path: app/BulkWarehouseStorage.php

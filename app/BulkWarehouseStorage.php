@@ -499,35 +499,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                 /** @var BulkWarehouseStorage $container */
                 $container = self::find($box->container_id); // 储位表主键
 
-                $log = new ModelLog();
-                $log->warehouse_id = $warehouseId;
-
-                $logMeta = [
-                    'change-type' => 'outbound',
-                    'container_id' => $box->container_id,
-                    'box_id' => $box->id,
-                    'box_item_id' => $item->id,
-                    'commodity_id' => $item->commodity_id,
-                ];
-                $log->event = InventoryLog::EVENT_BULK_STORAGE_CHANGE;
-                $log->change_method = InventoryLog::METHOD_OUTBOUND;
-                $log->commodity_id = $item->commodity_id;
-                $log->commodity_name = $item->commodity->declareChineseName;
-                $log->commodity_barcode = $item->commodity->barCode;
-                $log->container_id = $container->id;
-                $log->container = $container->container_id;
-                $log->user_id = $item->commodity->user_id;
-
                 // 满足扣减条件
                 if ($itemRemainCount >= 0) {
-                    $logMeta['count'] = $remainNeedCount;
-                    $log->deduce_quantity = $remainNeedCount;
-                    $log->before_quantity = $item->mounted_count;
-                    $log->after_quantity = $item->mounted_count - $remainNeedCount;
-
-                    $log->meta = $logMeta;
-//                    $container->logs()->save($log);
-
                     $cache->cacheChangedStorage(
                         $container->id,
                         $container->container_id,
@@ -546,15 +519,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                     $container->tryRelease();
                     break;
                 } else {
-                    $logMeta['count'] = $item->mounted_count;
-
-                    $log->deduce_quantity = $logMeta['count'];
-                    $log->before_quantity = $item->mounted_count;
-                    $log->after_quantity = 0;
-
-                    $log->meta = $logMeta;
-//                    $container->logs()->save($log);
-
                     $remainNeedCount = -$itemRemainCount;
 
                     $cache->cacheChangedStorage(
@@ -624,23 +588,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                 Helper::writeLog('bulk-scatter', $logString);
 
                 $logMeta['storageBatch'] = $storageBatch->id;
-                $params = [
-                    'meta' => $logMeta,
-                    'event' => InventoryLog::EVENT_BULK_SCATTERED_CHANGE,
-                    'warehouse_id' => $warehouse->id,
-                    'change_method' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
-                    'add_quantity' => $addCount,
-                    'deduce_quantity' => 0,
-                    'before_quantity' => $before_count,
-                    'after_quantity' => $before_count + $addCount,
-                    'commodity_id' => $commodity->id,
-                    'commodity_name' => $commodity->declareChineseName,
-                    'commodity_barcode' => $commodity->barCode,
-                    'user_id' => $commodity->user_id,
-                    'container_id' => $container->id,
-                    'container' => $container->container_id,
-                ];
-
                 $logger = new BulkWarehouseInventoryLogger();
                 $logger->setMeta($logMeta);
                 $logger->setBulkCommodity($commodity);
@@ -651,7 +598,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $logger->setWarehouseId($warehouse->id);
                 $builder = new BulkScatteredPutAwayLogBuilder();
                 $builder->setChangedLog($logger);
-                $builder->setOldLog($params);
                 $builder->saveLog();
 
                 // 增加仓库统计总数
