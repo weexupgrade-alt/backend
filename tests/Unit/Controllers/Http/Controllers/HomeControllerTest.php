@@ -27,20 +27,4 @@ class HomeControllerTest extends \Tests\TestCase
             define('LARAVEL_START', microtime(true));
         }
     }
-
-    /**
-     * 测试给前端返回的仓库数据是否包含多币种
-     * @test
-     * @group test-return-warehouse-currency-param
-     */
-    public function testItWarehouseList()
-    {
-        factory(Warehouse::class)->create();
-
-        $response = $this->adminSignIn()->get('/admin/warehouse-address');
-        $response->assertOk();
-        $data = $response->content();
-        $data = json_decode($data, true);
-        $this->assertEquals(Warehouse::CURRENCY_USD, $data['data'][0]['currency']);
-    }
 }

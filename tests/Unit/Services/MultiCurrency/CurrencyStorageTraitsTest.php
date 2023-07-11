@@ -150,7 +150,7 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
         ]);
         $commodity = factory(Commodity::class)->create();
         $warehouseStorageCommodity = new WarehousesStorageCommodity();
-        $warehouseStorageCommodity->container_id = $storage->id;
+        $warehouseStorageCommodity->container_id = $storage->container_id;
         $warehouseStorageCommodity->user_id = $this->user_id;
         $warehouseStorageCommodity->commodity_id = $commodity->id;
         $warehouseStorageCommodity->count = 23;
@@ -194,7 +194,6 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
         $this->assertEquals(Warehouse::CURRENCY_CAD, $bulkOutboundOrder->currency);
         $bulkOutboundOrder = BulkOutboundOrder::query()->find($bulkOutboundOrder->id);
         $this->assertEquals(Warehouse::CURRENCY_CAD, $bulkOutboundOrder->currency);
-
     }
 
     /**

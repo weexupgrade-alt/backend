@@ -54,6 +54,7 @@ class ReturnOrderWriterTest extends TestCase
         $returnOrder = factory(ReturnOrder::class)->create([
             'orderId' => '123456789',
             'created_at' => Carbon::now()->subDays(),
+            'warehouse_id' => $adminUser->default_warehouse,
         ]);
         // 创建退件订单对应的商品信息
         $commodity = factory(Commodity::class)->create([

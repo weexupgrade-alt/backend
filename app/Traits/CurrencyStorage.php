@@ -23,7 +23,6 @@ use App\WarehousesStorageCommodity;
 
 trait CurrencyStorage
 {
-
     public static function getCurrencyForCondition($model)
     {
         $currency = null;
@@ -41,8 +40,8 @@ trait CurrencyStorage
                 $currency = Warehouse::getCurrencyForWarehouseId($storage->warehouse_id);
                 break;
             case WarehousesStorageCommodity::class:  // 小宗储位
-                $storage = WarehousesStorage::query()->findOrFail(['container_id' => $model->container_id]);
-                $currency = Warehouse::getCurrencyForWarehouseId($storage[0]->warehouse_id);
+                $storage = WarehousesStorage::query()->where(['container_id' => $model->container_id])->first();
+                $currency = Warehouse::getCurrencyForWarehouseId($storage->warehouse_id);
                 break;
             case TruckDeliveryOrder::class:  // 卡车相关
             case TruckInboundOrder::class:

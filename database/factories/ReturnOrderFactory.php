@@ -2,11 +2,18 @@
 
 use App\ReturnOrder;
 use App\User;
+use App\Warehouse;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(ReturnOrder::class, function (Faker $faker) {
+    $warehouse = factory(Warehouse::class)->create();
+    $user = factory(User::class)->create([
+        'confirmed_clause' => true,
+        'email_verify' => true,
+        'default_warehouse' => $warehouse->id,
+    ]);
     return [
         'orderId' => "R" . microtime(true),
         'price_table' => null,
@@ -23,15 +30,10 @@ $factory->define(ReturnOrder::class, function (Faker $faker) {
         'dhl_packing_id' => $faker->word(),
         'dhl_packing_request_id' => $faker->word(),
         'dhl_packing_is_closeout' => $faker->boolean(),
-        'warehouse_id' => 1,
+        'warehouse_id' => $warehouse->id,
         'source' => 'ali',
         'extend_info' => [],
-        'user_id' => function () {
-            return factory(User::class)->create([
-                'confirmed_clause' => true,
-                'email_verify' => true,
-            ])->id;
-        },
+        'user_id' => $user->id,
         'currency' => 'USD',
     ];
 });

@@ -91,7 +91,11 @@ class TruckInboundOrderTest extends TestCase
      */
     public function testDeliveryNonDraftStateChangeChargeItemsSuccess()
     {
-        $this->panelMock->shouldReceive('getTruckChargesWithDefault')->withAnyArgs()->andReturn($this->defaultItems, $this->changedItems);
+        $this->panelMock->shouldReceive('getTruckChargesWithDefault')->withAnyArgs()->andReturn(
+            $this->defaultItems,
+            $this->defaultItems,
+            $this->changedItems,
+        );
         $outbound = factory(TruckOutboundOrder::class)->create();
         $inbound = $outbound->inboundOrder;
         $inbound->runEvent('submit');
