@@ -27,6 +27,35 @@ class PackingMateriaiControllerTest extends \Tests\TestCase
     }
 
     /**
+     * 包材多币种选择
+     * @test
+     * @group test-packing-index-currency
+     */
+    public function testIndexPackingCurrency()
+    {
+        factory(PackingMaterial::class)->create([
+            'currency' => Warehouse::CURRENCY_USD,
+        ]);
+        factory(PackingMaterial::class)->create([
+           'currency' => Warehouse::CURRENCY_CAD,
+        ]);
+        $response = $this->adminSignIn()->get('/admin/packing-materials');
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(2, $content['data']['total']);
+
+        $response = $this->adminSignIn()->get('/admin/packing-materials?' . http_build_query(['currency' => Warehouse::CURRENCY_USD]));
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(1, $content['data']['total']);
+
+        $response = $this->adminSignIn()->get('/admin/packing-materials?' . http_build_query(['currency' => Warehouse::CURRENCY_CAD]));
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(1, $content['data']['total']);
+    }
+
+    /**
      * @test
      * @group test-packing-update-currency
      * @return void

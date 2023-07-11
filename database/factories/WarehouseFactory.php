@@ -21,6 +21,7 @@ $factory->define(Warehouse::class, function (Faker $faker) {
         'code' => $faker->word(),
         'type' => $faker->word(),
         'gmt_offset' => $faker->word(),
+        'currency' => 'USD',
     ];
 })->afterCreating(Warehouse::class, function (Warehouse $warehouse, $faker){
 //    for ($i = 1; $i <= 100 ; $i++){

@@ -14,11 +14,20 @@ class OutboundOrderTest extends TestCase
     use DatabaseTransactions;
     use WithFaker;
 
+    /**
+     * @return void
+     */
     public function testGetLabel()
     {
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => '测试费用',
+                ]
+            ]);
         });
         $outboundOrder = factory(\App\OutboundOrder::class)->create([
             'id' => 3,

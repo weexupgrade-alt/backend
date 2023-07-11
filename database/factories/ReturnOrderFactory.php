@@ -32,5 +32,6 @@ $factory->define(ReturnOrder::class, function (Faker $faker) {
                 'email_verify' => true,
             ])->id;
         },
+        'currency' => 'USD',
     ];
 });

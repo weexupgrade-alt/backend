@@ -88,6 +88,7 @@ use App\Console\Commands\Ones\Handle81924BulkOutboundOrderChangeTrackingAndCharg
 use App\Console\Commands\Ones\Handle82793BulkOrderOut;
 use App\Console\Commands\Ones\Handle82793BulkWarehouse;
 use App\Console\Commands\Ones\Handle82793BulkWarehousePutAway;
+use App\Console\Commands\Ones\InitCurrencyCommand;
 use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
 use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
@@ -278,6 +279,7 @@ class Kernel extends ConsoleKernel
         FixOutboundActualDImensions::class,
         // --- ones 一次性命令 结束 ---
         LockBulkWaitShipOrderCommand::class,
+        InitCurrencyCommand::class, // 多币种上线后初始化各个表里面的币种参数
     ];
 
     /**

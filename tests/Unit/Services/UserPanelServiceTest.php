@@ -264,7 +264,7 @@ class UserPanelServiceTest extends TestCase
         // 使用getUsers函数 要么走的是 api请求，带的有登陆用户信息
         // 要么是脚本类型手动选择货币参数，此类型不填写视为非法，所以此处加上
         $result = $userService->getUsers(80000, 'active', Warehouse::CURRENCY_USD);
-        $this->assertEquals($userInfo, $result['data']);
+        $this->assertEquals($userInfo, $result);
     }
     /**
      * 用户面板获取用户 VendorConfig

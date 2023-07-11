@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\UserPanel\UserPanelService;
+use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -21,6 +22,7 @@ use Carbon\Carbon;
  * @property int $user_id
  * @property string $type
  * @property string $source
+ * @property string $currency
  */
 class BulkStorageHistory extends Model implements Auditable
 {
@@ -28,6 +30,7 @@ class BulkStorageHistory extends Model implements Auditable
     use HasSnowflakePrimary;
 
     use \OwenIt\Auditing\Auditable;
+    use CurrencyStorage;
 
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
@@ -48,6 +51,7 @@ class BulkStorageHistory extends Model implements Auditable
         'last_executed_at',
         'last_paid_at',
         'next_paid_at',
+        'currency',
     ];
 
     public function container()
@@ -213,6 +217,7 @@ class BulkStorageHistory extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+        self::currencyBoot();
         self::observe(UserDisableObserver::class);
     }
 }

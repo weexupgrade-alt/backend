@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\Http\Requests\Admin\PackingMaterials\IndexRequest;
 use App\Http\Requests\PackingMaterialsRequest;
 use App\PackingMaterial;
 
@@ -27,9 +28,14 @@ trait PackingMaterialController
         return 'admin.packing-materials';
     }
 
-    public function index()
+    public function index(IndexRequest $request)
     {
-        $materials = $this->getResourceQuery()->paginate(50);
+        $currency = $request->input('currency');
+        $materials = $this->getResourceQuery();
+        if ($currency) {
+            $materials->where('currency', $currency);
+        }
+        $materials = $materials->paginate(50);
         return $this->response($materials);
     }
 

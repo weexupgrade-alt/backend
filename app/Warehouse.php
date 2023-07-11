@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Services\SingletonPool\PoolWarehouse;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -26,6 +27,8 @@ class Warehouse extends Model implements Auditable
      */
     public const CURRENCY_USD = 'USD';
     public const CURRENCY_CAD = 'CAD';
+
+    public const CACHE_GET_WAREHOUSE_CURRENCY_FOR_ID_KEY = 'cache_get_warehouse_currency_key_for_%s';
 
     protected $fillable = [
         'phone',
@@ -75,9 +78,22 @@ class Warehouse extends Model implements Auditable
     public function getCurrencyAttribute($value)
     {
         if (empty($value)) {
-            $value = self::CURRENCY_USD;
+            throw new LogicException('仓库还没有设置币种');
         }
         return $value;
+    }
+
+    public static function getCurrencyForWarehouseId($warehouseId)
+    {
+        $cacheKey = sprintf(self::CACHE_GET_WAREHOUSE_CURRENCY_FOR_ID_KEY, $warehouseId);
+        $currency = Cache::get($cacheKey);
+
+        if (empty($currency)) {
+            $warehouse = Warehouse::query()->findOrFail($warehouseId);
+            $currency = $warehouse->currency;
+            Cache::put($cacheKey, $currency, 5 * 60);
+        }
+        return $currency;
     }
 
     public static function singleton($id)
@@ -195,6 +211,14 @@ class Warehouse extends Model implements Auditable
         parent::boot();
         self::saved(function (Warehouse $warehouse) {
             Warehouse::cacheDisabledWarehouse();
+        });
+        self::updated(function (Warehouse $warehouse) {
+            // 修改缓存数据
+            Cache::put(
+                sprintf(self::CACHE_GET_WAREHOUSE_CURRENCY_FOR_ID_KEY, $warehouse->id),
+                $warehouse->currency,
+                5 * 60
+            );
         });
     }
 }

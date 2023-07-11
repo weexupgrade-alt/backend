@@ -376,6 +376,10 @@ class ChargeManager
 
         foreach ($chargeItems as $chargeItem) {
             $chargeDetail = ChargeDetail::transformByChargeItem($chargeItem, $userId);
+            if (!$this->chargeable->currency) {  /** @phpstan-ignore-line */
+                throw new ChargeException(get_class($this->chargeable) . " id:" . $this->chargeable->id . "，currency属性为空"); /** @phpstan-ignore-line */
+            }
+            $chargeDetail['currency'] = $this->chargeable->currency; /** @phpstan-ignore-line */
             if ($this->isBoundSchedule()) {
                 $chargeDetail['charge_schedules_id'] = $this->schedule->id;
             }

@@ -22,6 +22,7 @@ class ChargeDetail extends Model implements Auditable
         'meta',
         'user_id',
         'charge_schedules_id',
+        'currency'
     ];
     protected $dates = ['plan_paid_at', 'paid_at'];
 

@@ -1,9 +1,10 @@
 <?php
 
-namespace Http\Controllers;
+namespace Tests\Unit\Controllers\Http\Controllers;
 
 use App\Warehouse;
 use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\Traits\SignIn;
@@ -20,12 +21,11 @@ class HomeControllerTest extends \Tests\TestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
 
-        factory(Warehouse::class)->create([
-            'id' => 1,
-            'currency' => '',
-        ]);
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
     }
 
     /**
@@ -35,7 +35,9 @@ class HomeControllerTest extends \Tests\TestCase
      */
     public function testItWarehouseList()
     {
-        $response = $this->get(route('warehouses'));
+        factory(Warehouse::class)->create();
+
+        $response = $this->adminSignIn()->get('/admin/warehouse-address');
         $response->assertOk();
         $data = $response->content();
         $data = json_decode($data, true);

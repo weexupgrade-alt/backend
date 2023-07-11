@@ -316,7 +316,7 @@ class UserPanelService
         // 如果没有选择币种参数：
         // 返回回来的用户币种数据根据当前管理员的默认仓库币种来决定
         $this->beforeRequestParamsHandle('POST', $jsonData, 'HOST', false);
-        return $this->requestAuthentic("Users", "POST", "/users/list", $jsonData, "data", []);
+        return $this->request("Users", "POST", "/users/list", $jsonData, "data", []);
     }
 
     /**

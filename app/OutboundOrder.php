@@ -15,6 +15,7 @@ use App\Services\ERP\MaBangService;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\UserPanel\UserPanelService;
+use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
@@ -39,6 +40,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use CurrencyStorage;
 
     public $cacheFor = 3600;
     protected static $flushCacheOnUpdate = true;
@@ -1537,6 +1539,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public static function boot()
     {
         parent::boot();
+        self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
         self::creating(function (OutboundOrder $model) {

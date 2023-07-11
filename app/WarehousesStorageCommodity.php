@@ -8,6 +8,7 @@ use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\UserPanel\UserPanelService;
+use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use SoftDeletes;
+
+    use CurrencyStorage;
 
     protected $fillable = [
         'container_id',
@@ -32,7 +35,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'source',
         'mounted_count',
         'commodity_id',
-        'user_id'
+        'user_id',
+        'currency',
     ];
 
     public const FREE_DAYS = 31;
@@ -175,6 +179,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+        self::currencyBoot();
         self::observe(UserDisableObserver::class);
 
         self::created(function (WarehousesStorageCommodity $model) {

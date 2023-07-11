@@ -80,7 +80,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                         $errMsg = 'Tracking ' . $model->tracking_no . ' 已存在于以下订单: ';
                         $errCount = 0;
                         foreach ($trackingExBoxes as $_box) {
-                            if ($order = $_box->delivery->order) { /** @phpstan-ignore-line */
+                            if ($order = $_box->delivery->order) {
                                 $errCount++;
                                 $errMsg .= $order->orderId . ', ';
                             }

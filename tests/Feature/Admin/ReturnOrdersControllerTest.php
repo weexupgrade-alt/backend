@@ -6,6 +6,7 @@ use App\AdminUser;
 use App\OrderAddress;
 use App\ReturnOrder;
 use App\User;
+use Database\Seeders\TestingSeeder;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -18,6 +19,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
+        $this->seed(TestingSeeder::class);
         $user = factory(User::class)->make(['balance' => 100, 'credit' => 100, 'confirmed_clause' =>  true, 'email_verify' => 1]);
         $this->mockUserPanel($user->getAttributes());
     }

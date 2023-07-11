@@ -2367,11 +2367,6 @@ parameters:
 			path: app/Http/Controllers/Truck/DeliveryOrdersHomeController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_truck_service\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/HomeController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\Models\\\\TruckInboundOrder\\:\\:\\$outboundOrders\\.$#"
 			count: 1
 			path: app/Http/Controllers/Truck/InboundOrdersAdminController.php
