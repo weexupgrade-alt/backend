@@ -26,7 +26,7 @@ class LoginController extends Controller
     {
         $user = User::find($id);
 
-        if (!$token = auth()->login($user)) {
+        if (!$token = auth()->guard('web')->login($user)) {
             return response()->json(['errors' => 'Unauthorized'], 401);
         }
 
