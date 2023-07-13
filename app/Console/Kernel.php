@@ -98,6 +98,7 @@ use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
+use App\Console\Commands\Sys\Check\InventoryCheck;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
@@ -280,6 +281,10 @@ class Kernel extends ConsoleKernel
         StatisticRepeatLockStockCommoditiesCommand::class,
         // --- ones 一次性命令 结束 ---
         LockBulkWaitShipOrderCommand::class,
+
+
+        // 库存连续性校验
+        InventoryCheck::class,
     ];
 
     /**

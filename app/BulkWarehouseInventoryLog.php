@@ -3,11 +3,16 @@
 namespace App;
 
 use App\Observers\UserDisableObserver;
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 
 /**
  * @property array $meta
+ * @property int $commodity_id
+ * @property int $warehouse_id
+ * @property int $add_quantity
+ * @property int $deduce_quantity
+ * @property int $before_quantity
+ * @property int $after_quantity
  */
 class BulkWarehouseInventoryLog extends ModelLog
 {
@@ -64,6 +69,19 @@ class BulkWarehouseInventoryLog extends ModelLog
             return 'N/A';
         }
         return $this->attributes['after_quantity'];
+    }
+
+    /**
+     * 找到该商品的上一条出入库记录
+     * @return WarehouseInventoryLog|BulkWarehouseInventoryLog|null
+     */
+    public function getPreviousRecord()
+    {
+        return self::where('commodity_id', $this->commodity_id)
+            ->where('warehouse_id', $this->warehouse_id)
+            ->where('id', '<', $this->id)
+            ->whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
+            ->latest()->first();
     }
 
     public static function boot()
