@@ -57,6 +57,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         ]);
         $showOrder = factory(ReturnOrder::class)->create([
             'user_id' => $hiddenOrder->user->id,
+            'warehouse_id' => $hiddenOrder->warehouse_id,
             'created_at' => Carbon::now()->subDays(4)
         ]);
         $startDate = Carbon::now()->subDays(7);

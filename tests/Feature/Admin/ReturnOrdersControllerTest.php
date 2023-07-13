@@ -48,15 +48,18 @@ class ReturnOrdersControllerTest extends FeatureTestCase
      */
     public function testReturnOrdersDateFilterShowSuccess()
     {
+        $adminUser = factory(AdminUser::class)->create();
         $hiddenOrder = factory(ReturnOrder::class)->create([
+            'warehouse_id' => $adminUser->default_warehouse,
             'created_at' => Carbon::now()->subDays(8)
         ]);
         $showOrder = factory(ReturnOrder::class)->create([
+            'warehouse_id' => $adminUser->default_warehouse,
             'created_at' => Carbon::now()->subDays(4)
         ]);
         $startDate = Carbon::now()->subDays(7);
         $endDate = Carbon::now();
-        $this->adminSignIn(factory(AdminUser::class)->create())->get(
+        $this->adminSignIn($adminUser)->get(
             route(
                 'admin.return-orders.index',
                 ['queryDateRange' => "{$startDate->format('Y-m-d')} - {$endDate->format('Y-m-d')}"]
