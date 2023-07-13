@@ -50,9 +50,11 @@ class PollAndCheckOrderInventory extends Command
         try {
             Cache::lock(LockDefine::invOrderChecking($order->id), 50)->get(function () use ($order) {
                 Helper::writeLog('inventory', 'PollAndCheckOrderInventory order=' . $order->id);
+                Helper::WriteLog('inventory', __CLASS__ . ' cache_key: ' . LockDefine::invOrderChecking($order->id) . '-startedAt:' . \microtime());
                 \DB::transaction(function () use ($order) {
                     $order->runEvent('accounting_inventory');
                 });
+                Helper::WriteLog('inventory', __CLASS__ . ' cache_key: ' . LockDefine::invOrderChecking($order->id) . '-endedAt:' . \microtime());
             });
         } catch (\Exception $e) {
             Helper::writeLog('inventory', 'PollAndCheckOrderInventory ERROR:' . Helper::exceptionSimpleMsg($e));

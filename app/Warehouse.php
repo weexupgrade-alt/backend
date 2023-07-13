@@ -160,7 +160,7 @@ class Warehouse extends Model implements Auditable
     {
         $disableWarehouseIds = self::where('active', false)->get()
             ->pluck('id', 'code')->toArray();
-        Cache::set(self::DISABLE_WAREHOUSE_KEY, $disableWarehouseIds);
+        Cache::put(self::DISABLE_WAREHOUSE_KEY, $disableWarehouseIds);
         return $disableWarehouseIds;
     }
 

@@ -17,7 +17,7 @@ abstract class Logger
 
     protected string $table;
 
-    protected bool $saveToOld = true;
+    protected bool $saveToOld = false;
 
     public string $requestId;
 

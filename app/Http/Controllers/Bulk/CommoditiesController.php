@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Bulk;
 use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
+use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -215,8 +216,9 @@ class CommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
 
-        $query = ModelLog::whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
-            ->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
+        $query = BulkWarehouseInventoryLog::whereIn('event', [
+            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE
+        ])->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
 
         if ($queryCommodityName) {
             $query->where('commodity_barcode', $queryCommodityName);
@@ -294,6 +296,9 @@ class CommoditiesController extends BaseController
                         break;
                     case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
                         $log['type'] =  $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
+                        break;
+                    case InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED:
+                        $log['type'] =  $isChinese ? '异常货物认领' : 'ERROR COMMODITY MATCHED';
                         break;
                     default:
                         $log['type'] = $log->change_method;

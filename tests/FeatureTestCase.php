@@ -2,14 +2,14 @@
 
 namespace Tests;
 
+use App\BulkWarehouseStorage;
 use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Mockery\MockInterface;
-use Tests\Traits\SignIn;
 use Tests\Traits\Asserts;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Traits\MockData;
+use Tests\Traits\SignIn;
 
 class FeatureTestCase extends TestCase
 {
@@ -38,11 +38,15 @@ class FeatureTestCase extends TestCase
         $this->mock('user_panel', function (MockInterface $mock) use ($userInfo, $mockParam, $chargeNamesMockData) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn([]);
-            $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn([]);
+            $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);
+            $mock->shouldReceive('getDiscount')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('pay')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn($userInfo);
             $mock->shouldReceive('getStatements')->withAnyArgs()->andReturn();
             $mock->shouldReceive('statementsExport')->withAnyArgs()->andReturn();
+            $mock->shouldReceive('changeUserStatus')->withAnyArgs()->andReturn();
+            $mock->shouldReceive('updateUserInfo')->withAnyArgs()->andReturn();
+            $mock->shouldReceive('getBills')->withAnyArgs()->andReturn();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($chargeNamesMockData);
             $mock->shouldReceive('beforeRequestParamsHandle')->withAnyArgs()->andReturn();
             foreach ($mockParam as $key => $value) {
@@ -53,6 +57,35 @@ class FeatureTestCase extends TestCase
                     $mock->shouldReceive($key)->withAnyArgs()->andReturn($return);
                 }
             }
+        });
+    }
+
+    /**
+     * mock message_server
+     * @return void
+     */
+    public function mockMessageServer()
+    {
+        $this->mock('message_server', function (MockInterface $mock) {
+            $mock->shouldReceive('createMessage')->withAnyArgs();
+            $mock->shouldReceive('getMessage')->withAnyArgs();
+            $mock->shouldReceive('getMergedMessage')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
+            $mock->shouldReceive('getMergedMessageJsonFilter')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
+            $mock->shouldReceive('sendGetRequest')->withAnyArgs();
+            $mock->shouldReceive('sendPostRequest')->withAnyArgs();
+        });
+    }
+
+    /**
+     * mock dispatch_service
+     * @return void
+     */
+    public function mockDispatchService()
+    {
+        $this->mock('dispatch_service', function (MockInterface $mock) {
+            $mock->shouldReceive('bulkStorageTouch')->withAnyArgs();
+            $mock->shouldReceive('getBulkStorage')->withAnyArgs();
+            $mock->shouldReceive('updateUser')->withAnyArgs();
         });
     }
 
@@ -87,5 +120,49 @@ class FeatureTestCase extends TestCase
         $user = factory(User::class)->make($userInfo);
         $user->save();
         return $this->signIn($user);
+    }
+
+    /**
+     * @param $commodityStorages
+     * @param $bulkStorages
+     * @return void
+     * mock dispatch_service
+     */
+    public function mockDispatch($commodityStorages = [], $bulkStorages = [])
+    {
+        $commodityStorages = !empty($commodityStorages) ? $commodityStorages : [ //如果传了指定的小包储位，则用指定的，否则默认创建几个
+            [
+                'id' => 1,
+                'warehouse_id' => 1,
+                'container_id' => 1,
+            ],
+            [
+                'id' => 2,
+                'warehouse_id' => 1,
+                'container_id' => 2,
+            ],
+            [
+                'id' => 3,
+                'warehouse_id' => 1,
+                'container_id' => 3,
+            ],
+        ];
+        $bulkStorages = !empty($bulkStorages) ? $bulkStorages : [
+            [
+                'type' => 'box',
+                'warehouse_id' => 1,
+                'user_id' => null,
+                'source' => null,
+            ]
+        ];
+
+        $this->mock("dispatch_service", function ($mock) use ($bulkStorages, $commodityStorages) {
+            $mock->shouldReceive('getCommodityStorage')->withAnyArgs()->andReturn($commodityStorages);
+            $mock->shouldReceive('commodityStorageHold')->withAnyArgs();
+            $mock->shouldReceive('commodityStorageTouch')->withAnyArgs();
+            $mock->shouldReceive('getBulkStorage')->withAnyArgs()->andReturn($bulkStorages);
+            $mock->shouldReceive('bulkStorageHold')->withAnyArgs();
+            $mock->shouldReceive('bulkStorageTouch')->withAnyArgs();
+        });
     }
 }

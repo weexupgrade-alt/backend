@@ -230,6 +230,44 @@ class MessageHelper
         );
     }
 
+    /**
+     * @param $userId
+     * @param $originSKU
+     * @param $originBarCode
+     * @param $barCode
+     * @param $count
+     * @param $position
+     * @param $sourcePosition
+     * @param $warehouseId
+     * @return void
+     * 小转大给管理员发站内信
+     */
+    public static function notifyCommodityToBulk(
+        $userId,
+        $originSKU,
+        $originBarCode,
+        $barCode,
+        $count,
+        $sourcePosition,
+        $targetPosition,
+        $warehouseId
+    ) {
+        self::sendMessageToAdmin(
+            'commodity_to_bulk',
+            [
+                'user_id' => $userId,
+                'origin_sku' => $originSKU,
+                'origin_barcode' => $originBarCode,
+                'barcode' => $barCode,
+                'count' => $count,
+                'source_position' => $sourcePosition,
+                'target_position' => $targetPosition,
+                'warehouse_id' => $warehouseId,
+            ],
+            $warehouseId
+        );
+    }
+
     public static function notifyEntryCreated($entry)
     {
         static::sendMessageToAdmin(
@@ -358,7 +396,7 @@ class MessageHelper
             $userId = [$userId];
         }
 
-        $messageServer->createMessage([
+        $arr = [
             'content' => [
                 'template' => $template,
                 'params' => $params,
@@ -366,9 +404,13 @@ class MessageHelper
             'target_type' => 'user',
             'targets' => $userId,
             'sender_id' => 'system',
-            'namespace' => !empty(config('message_template.' . $template . '.group')) ? config('message_template.' . $template . '.group') : 'main',
+            'namespace' => !empty(config('message_template.' . $template . '.group')) ? config(
+                'message_template.' . $template . '.group'
+            ) : 'main',
             'warehouse_id' => $warehouseId,
-        ]);
+        ];
+        \App\Helper::writeLog('debug', $arr);
+        $messageServer->createMessage($arr);
     }
 
     public static function adminIds()

@@ -1,0 +1,124 @@
+<?php
+
+namespace Tests\Feature\Http\Controllers\ReturnPlan;
+
+use App\ReturnPlanEntry;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\FeatureTestCase;
+
+/**
+ * original_file = /www/zipto/app/Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php
+ */
+class ReturnPlanEntriesControllerTest extends FeatureTestCase
+{
+    use DatabaseTransactions;
+
+
+    /**
+     * @return void
+     */
+    public function testIndex()
+    {
+        $this->hostUserLoginBefore();
+        $bodyList = array(
+            0 =>
+                array(
+                    'state' => 'draft',
+                    'g' => '1680483147124',
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
+            1 =>
+                array(
+                    'state' => 'checking',
+                    'g' => '1680483150633',
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
+            2 =>
+                array(
+                    'state' => 'checked',
+                    'g' => '1680483152064',
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
+            3 =>
+                array(
+                    'state' => 'confirmed',
+                    'g' => '1680483152748',
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
+            4 =>
+                array(
+                    'state' => 'draft',
+                    'g' => '1680492861316',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'entryId' => 'RP817642303180064',
+                ),
+            5 =>
+                array(
+                    'state' => 'draft',
+                    'g' => '1682566770927',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'entryId' => '1Z04W6740336489154',
+                    'warehouseId' => '11',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /return-plan/return-plan-entries
+             * method = GET
+             * body = [{"state":"draft","g":"1680483147124","perPage":"50","page":"1"},{"state":"checking","g":"1680483150633","perPage":"50","page":"1"},{"state":"checked","g":"1680483152064","perPage":"50","page":"1"},{"state":"confirmed","g":"1680483152748","perPage":"50","page":"1"},{"state":"draft","g":"1680492861316","perPage":"50","page":"1","entryId":"RP817642303180064"},{"state":"draft","g":"1682566770927","perPage":"50","page":"1","entryId":"1Z04W6740336489154","warehouseId":"11"}]
+             */
+            $response = $this->json('GET', 'return-plan/return-plan-entries', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testShow()
+    {
+        $this->hostUserLoginBefore();
+        $returnPlanEntry = factory(ReturnPlanEntry::class)->create(['user_id' => 80000]);
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /return-plan/return-plan-entries/477619482945261568
+             * method = GET
+             * body = [[]]
+             */
+            $response = $this->json('GET', 'return-plan/return-plan-entries/' . $returnPlanEntry->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testDestroy()
+    {
+        $this->hostUserLoginBefore();
+        $returnPlanEntry = factory(ReturnPlanEntry::class)->create();
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /return-plan/return-plan-entries/480190964045058048
+             * method = DELETE
+             * body = [[]]
+             */
+            $response = $this->json('DELETE', 'return-plan/return-plan-entries/' . $returnPlanEntry->id, $body);
+            $response->assertStatus(200);
+        }
+    }
+}

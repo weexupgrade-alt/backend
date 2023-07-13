@@ -694,4 +694,52 @@ class UserPanelServiceTest extends TestCase
         $result = $userService->getTruckChargesWithDefault($defaultItems, 80000, 0, 'truck_delivery');
         $this->assertEquals($defaultItems, $result);
     }
+
+
+    public function testGetDiscount()
+    {
+        $mockDiscount = [ // mock 面板返回的折扣值
+            'T_LRG' => [
+                '(0-30' => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                '(30-60' => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(60-90" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(90-120" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(120-180" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(180-360" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(360-99999999999)" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+            ],
+            'T_STD' => [
+                '(0-30' => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                '(30-60' => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(60-90" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(90-120" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(120-180" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(180-360" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(360-99999999999)" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+            ],
+            'T_Oversize' => [
+                '(0-30' => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                '(30-60' => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(60-90" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(90-120" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(120-180" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(180-360" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+                "(360-99999999999)" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
+            ],
+        ];
+        $this->mock("user_panel", function ($mock) use ($mockDiscount) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getDiscount')->withAnyArgs()->andReturn($mockDiscount);
+        });
+
+        $user_panel = app('user_panel');
+        $result = $user_panel->getDiscount(
+            80000,
+            1,
+            UserPanelService::NAME_STORAGE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_BY_CARGO
+        );
+        $this->assertEquals($mockDiscount, $result);
+    }
 }

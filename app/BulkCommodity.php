@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\Logger\BulkCommodityDiscardLogBuilder;
+use App\Services\Inventory\Logger\BulkReturnErrorMatchedLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
@@ -377,7 +378,7 @@ class BulkCommodity extends Commodity implements Auditable
 
                 // 占用储位，储位下的tracking
                 $warehouseBox->setMeta('storageBatch', $storageBatch);
-                BulkWarehouseStorage::putAway($warehouseBox);
+                $container = BulkWarehouseStorage::putAway($warehouseBox);
 
                 // 货物库存增加
                 list($_beforeCount, $_afterCount) = $this->addWarehouseMountedCount($entryError->count, $warehouseId);
@@ -385,9 +386,10 @@ class BulkCommodity extends Commodity implements Auditable
                 // 异常货物转为正常货物, 该barcode不再属于异常货物
                 $entryError->delete();
 
+                $meta = ['action' => 'error-commodity-barcode-matched'];
                 $params = [
                     'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                    'meta' => ['action' => 'error-commodity-barcode-matched'],
+                    'meta' => $meta,
                     'warehouse_id' => $warehouseId,
                     'change_method' => 'error-commodity-matched',
                     'before_quantity' => $_beforeCount,
@@ -397,7 +399,21 @@ class BulkCommodity extends Commodity implements Auditable
                     'commodity_barcode' => $this->barCode,
                     'user_id' => $this->user_id,
                 ];
-                $this->logs()->save(ModelLog::build($params));
+
+                $logger = new BulkWarehouseInventoryLogger();
+                $logger->setBulkCommodity($this);
+                $logger->setMeta($meta);
+                $logger->setWarehouseId($warehouseId);
+                $logger->setContainerId($container->id);
+                $logger->setContainers($container->container_id);
+                $logger->setAddQuantity($entryError->count);
+                $logger->setBeforeQuantity($_beforeCount);
+                $logger->setMeta($meta);
+
+                $logBuilder = new BulkReturnErrorMatchedLogBuilder();
+                $logBuilder->setChangedLog($logger);
+                $logBuilder->setOldLog($params);
+                $logBuilder->saveLog();
             }
         });
     }
