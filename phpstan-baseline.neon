@@ -1651,11 +1651,6 @@ parameters:
 			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntryBox\\:\\:\\$entry\\.$#"
-			count: 12
-			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\ReturnPlanEntry\\>\\:\\:\\$boxes\\.$#"
 			count: 2
 			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
@@ -2842,8 +2837,8 @@ parameters:
 			path: app/ReturnPlanEntry.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntryBox\\:\\:\\$entry\\.$#"
-			count: 7
+			message: "#^Left side of && is always true\\.$#"
+			count: 1
 			path: app/ReturnPlanEntryBox.php
 
 		-

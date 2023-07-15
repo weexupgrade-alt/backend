@@ -35,12 +35,19 @@ class ReturnPlanEntryManager extends ChargeManager
 
     public function getInboundFirstCharge()
     {
-        if (!isset($this->meta['is_inbound_first']) || !$this->meta['is_inbound_first']) {
+        // note: 原先的写法是从 $this->meta 中获得 is_inbound_first，
+        // 但是当前函数也会在 $entry->savePriceTable() 时调用到，此时并未给 meta 设置 is_inbound_first 属性
+        // 所以在获得价格表写入到数据库时，当前函数总是返回 null
+        // 所以改为从 $this->chargeable->is_inbound_first 判断，是更稳妥的方法
+        if (!$this->chargeable->is_inbound_first) {
             return null;
         }
 
         $pricePerItem = 0.2;
         $charge = 0;
+
+        // note: 如果不 refresh ，后面则无法获取 item，原因未知。
+        $this->chargeable->refresh();
 
         foreach ($this->chargeable->items as $item) {
             $charge += $pricePerItem * $item->count;
