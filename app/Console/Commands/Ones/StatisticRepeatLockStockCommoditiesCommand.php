@@ -7,6 +7,7 @@ use App\BulkOutboundOrder;
 use App\CommodityWarehouse;
 use App\Helper;
 use App\OutboundOrder;
+use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\SortableOrder;
 use App\Warehouse;
 use Illuminate\Console\Command;
@@ -142,6 +143,13 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             if ($this->fix) {
                 $commodityWarehouse->decrement('sorting_count', $releaseCount);
                 $releaseStock['is_released'] = 1;
+
+                // 对缺货订单进行重新锁库
+                if ('bulk' == $type) {
+                    BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id, $warehouseId, $commodityWarehouse->commodity_id, BulkOutboundOrder::class);
+                } else {
+                    BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id, $warehouseId, $commodityWarehouse->commodity_id);
+                }
             }
 
             if ('bulk' == $type) {
