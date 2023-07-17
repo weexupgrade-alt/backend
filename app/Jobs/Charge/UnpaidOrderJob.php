@@ -26,7 +26,7 @@ class UnpaidOrderJob implements ShouldQueue
      *
      * @var int
      */
-    public $timeout = 60;
+    public $timeout = 1800;
 
     /**
      * The number of times the job may be attempted.
@@ -74,7 +74,19 @@ class UnpaidOrderJob implements ShouldQueue
 
         foreach ($this->ordersList as $order) {
             $this->writeLog('orderId: ' . $order->orderId . ' start');
-            $order->runCharge();
+            try {
+                $order->runCharge();
+            } catch (\Exception $e) {
+                $errMsg = $e->getMessage();
+                $this->writeLog("charge failed " . $errMsg);
+                if (starts_with($errMsg, '余额或信用额度不足')) {
+                    $panel = app('user_panel');
+                    $panel->changeUserStatus($this->userId, 'limited');
+                    $this->updateJobState(true);
+                    $this->writeLog("userId {$this->userId} change state to limited");
+                    break;
+                }
+            }
             $this->writeLog('orderId: ' . $order->orderId . ' finished');
         }
 
@@ -117,8 +129,8 @@ class UnpaidOrderJob implements ShouldQueue
 
             $this->writeLog("job status : " . json_encode($jobStatus));
 
-            if (count($jobStatus['users']) == count($jobStatus['finished'])) {
-                $this->finishNotify($jobStatus['users'], $jobStatus['finished'], $jobStatus['limited']);
+            if (count($jobStatus['created']) == count($jobStatus['finished'])) {
+                $this->finishNotify($jobStatus['created'], $jobStatus['finished'], $jobStatus['limited']);
             }
         });
     }

@@ -355,8 +355,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:backend-task-poll-and-update-tasks')->everyFiveMinutes()->withoutOverlapping(30);
 
         // 未扣费订单定期扣费
-        $schedule->command(UnpaidOrderSchedules::class, ['type' => 'outbound'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
-        $schedule->command(UnpaidOrderSchedules::class, ['type' => 'bulk'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
     }
 
     /**

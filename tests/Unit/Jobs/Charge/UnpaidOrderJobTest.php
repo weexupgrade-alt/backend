@@ -136,7 +136,7 @@ class UnpaidOrderJobTest extends TestCase
         $redisKey =  UnpaidOrderSchedules::$redisKey . '_outbound';
         Redis::set(
             $redisKey,
-            json_encode(['users' => [$order->user_id], 'finished' => [], 'limited' => []])
+            json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
         );
 
         $obj = new UnpaidOrderJob('outbound', $order->user_id, collect($ordersList));
@@ -179,7 +179,7 @@ class UnpaidOrderJobTest extends TestCase
         $redisKey = UnpaidOrderSchedules::$redisKey . '_bulk';
         Redis::set(
             $redisKey,
-            json_encode(['users' => [$order->user_id], 'finished' => [], 'limited' => []])
+            json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
         );
 
         $obj = new UnpaidOrderJob('bulk', $order->user_id, collect([$order]));
