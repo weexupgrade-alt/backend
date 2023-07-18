@@ -41,8 +41,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
         $this->tracking_no = $box->tracking_no;
 
-        // BulkOutboundOrderDeliveryBox weight 存的是lb(磅) 要转成g(克)
-        $this->weight = (new WeightConverter($box->weight, 'lb'))->getWeightInUnit('g');
+        $this->weight = $box->weight;
         $this->orderId = $this->order->orderId . $box->id;
         $this->warehouse_id = $this->order->warehouse_id;
         $this->user_id = $this->order->user_id;
