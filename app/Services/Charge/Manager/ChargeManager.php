@@ -442,12 +442,12 @@ class ChargeManager
         }
 
         $owner = $this->getChargeOwner();
-        $currency = Warehouse::CURRENCY_USD;
-        if ($this->meta()['warehouse_id'] && $this->meta()['warehouse_id'] > 0) {
-            /** @var Warehouse $warehouse */
-            $warehouse = Warehouse::query()->findOrFail($this->meta()['warehouse_id']);
-            $currency = $warehouse->currency;
-        }
+        $currency = $this->chargeable->currency;
+//        if ($this->meta()['warehouse_id'] && $this->meta()['warehouse_id'] > 0) {
+//            /** @var Warehouse $warehouse */
+//            $warehouse = Warehouse::query()->findOrFail($this->meta()['warehouse_id']);
+//            $currency = $warehouse->currency;
+//        }
 
         return $owner->deduceBalance($this->meta()['warehouse_id'], $this->getMode(), $this->invoices, $totalPrice, $message, $currency, $orderId, $tracking, $meta, $force);
     }

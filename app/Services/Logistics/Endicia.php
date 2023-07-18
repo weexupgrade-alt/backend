@@ -4,6 +4,7 @@ namespace App\Services\Logistics;
 
 use App\Exceptions\LogicException;
 use App\ShippingChannel;
+use App\ShippingOrder;
 use App\WeightConverter;
 use Psr\Http\Message\ResponseInterface;
 

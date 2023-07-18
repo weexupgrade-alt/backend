@@ -2,10 +2,12 @@
 
 namespace App\Services\Charge\Manager\WarehouseEntry\ThirdParty;
 
+use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\UserPanel\UserPanelService;
 use App\MessageHelper;
+use App\Warehouse;
 use App\WarehouseEntry;
 
 class UnloadingFullManager extends ChargeManager
@@ -18,28 +20,76 @@ class UnloadingFullManager extends ChargeManager
     {
         $this->chargesMap = [
             static::getChargeName('CHARGE_NAME_UNLOADING') => [
-                '20GP' => 300.00,
-                '40GP' => 450.00,
-                '40HQ' => 500.00,
-                '45HQ' => 550.00,
+                '20GP' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 300.00,
+                    Warehouse::CURRENCY_CAD => 400.00,
+                ], $entry->currency),
+                '40GP' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 450.00,
+                    Warehouse::CURRENCY_CAD => 600.00,
+                ], $entry->currency),
+                '40HQ' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 500.00,
+                    Warehouse::CURRENCY_CAD => 650.00,
+                ], $entry->currency),
+                '45HQ' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 550.00,
+                    Warehouse::CURRENCY_CAD => 700.00,
+                ], $entry->currency),
             ],
             static::getChargeName('CHARGE_NAME_LIVE_UNLOADING') => [
-                '20GP' => 50.00,
-                '40GP' => 100.00,
-                '40HQ' => 100.00,
-                '45HQ' => 150.00,
+                '20GP' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 50.00,
+                    Warehouse::CURRENCY_CAD => 0,
+                ], $entry->currency),
+                '40GP' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 100.00,
+                    Warehouse::CURRENCY_CAD => 0
+                ], $entry->currency),
+                '40HQ' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 100.00,
+                    Warehouse::CURRENCY_CAD => 0
+                ], $entry->currency),
+                '45HQ' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 150.00,
+                    Warehouse::CURRENCY_CAD => 0
+                ], $entry->currency),
             ],
             static::getChargeName('CHARGE_NAME_UNLOADING_BOXES') => [
-                '20GP' => 500,
-                '40GP' => 750,
-                '40HQ' => 750,
-                '45HQ' => 1000,
+                '20GP' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 500,
+                    Warehouse::CURRENCY_CAD => 250,
+                ], $entry->currency),
+                '40GP' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 750,
+                    Warehouse::CURRENCY_CAD => 650
+                ], $entry->currency),
+                '40HQ' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 750,
+                    Warehouse::CURRENCY_CAD => 650
+                ], $entry->currency),
+                '45HQ' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 1000,
+                    Warehouse::CURRENCY_CAD => 700
+                ], $entry->currency),
             ],
             static::getChargeName('CHARGE_NAME_UNLOADING_SKUS') => [
-                '20GP' => 25,
-                '40GP' => 25,
-                '40HQ' => 25,
-                '45HQ' => 25,
+                '20GP' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 25,
+                    Warehouse::CURRENCY_CAD => 25,
+                ], $entry->currency),
+                '40GP' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 25,
+                    Warehouse::CURRENCY_CAD => 25
+                ], $entry->currency),
+                '40HQ' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 25,
+                    Warehouse::CURRENCY_CAD => 25
+                ], $entry->currency),
+                '45HQ' => Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 25,
+                    Warehouse::CURRENCY_CAD => 25
+                ], $entry->currency),
             ],
         ];
         $this->chargeable = $entry;
@@ -128,7 +178,10 @@ class UnloadingFullManager extends ChargeManager
     {
         $name = static::getChargeName('CHARGE_NAME_UNLOADING_BOXES');
         $charges = $this->chargesMap[$name];
-        $perBoxCharge = 0.5;
+        $perBoxCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.5,
+            Warehouse::CURRENCY_CAD => 0.6
+        ], $this->chargeable->currency);
 
         // 20221028 客户82837无卸柜箱数附加费
         if ($this->chargeable->user_id == 82837) {
@@ -152,7 +205,10 @@ class UnloadingFullManager extends ChargeManager
     {
         $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
         $charges = $this->chargesMap[$name];
-        $perSKUCharge = 5;
+        $perSKUCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 5,
+            Warehouse::CURRENCY_CAD => 6
+        ], $this->chargeable->currency);
 
         $maxSKUs = $charges[$this->containerStandard];
 

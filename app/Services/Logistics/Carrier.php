@@ -2,6 +2,7 @@
 
 namespace App\Services\Logistics;
 
+use App\ShippingOrder;
 use App\ShippingOrderInterface;
 use GuzzleHttp\Client;
 use Psr\Http\Message\ResponseInterface;
@@ -13,7 +14,7 @@ use Log;
 abstract class Carrier
 {
     /**
-     * @var \App\ShippingOrderInterface order using to find shipping address and weight
+     * @var ShippingOrder|\App\ShippingOrderInterface $order order using to find shipping address and weight
      */
     protected $order;
 

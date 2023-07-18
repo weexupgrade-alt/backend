@@ -4,9 +4,11 @@ namespace App\Services\Charge\Manager;
 
 use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\BulkOutboundOrder;
 use App\Services\Charge\ChargeItemWithReduce;
+use App\Warehouse;
 use Carbon\Carbon;
 
 class BulkOutboundOrderManager extends ChargeManager
@@ -64,7 +66,11 @@ class BulkOutboundOrderManager extends ChargeManager
         }
 
         //卡板（托盘）的包材费
-        $perTrayCharge = 15;
+        $perTrayCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 15,
+            Warehouse::CURRENCY_CAD => 20
+        ], $this->chargeable->currency);
+
         $charge += $perTrayCharge * $this->getTrayCount();
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_PACKING'), $charge, [
@@ -125,7 +131,11 @@ class BulkOutboundOrderManager extends ChargeManager
                 continue;
             }
 
-            $charge += 1 * $box->items->count();
+            $chargeMoney = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 1,
+                Warehouse::CURRENCY_CAD => 1.5
+            ], $this->chargeable->currency);
+            $charge += $chargeMoney * $box->items->count();
         }
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_CATEGORY'), $charge);

@@ -8,5 +8,6 @@ return array_merge(
     require(__DIR__ . '/channels_user_defined.php'),
     require(__DIR__ . '/channel_fedex.php'),
     require(__DIR__ . '/channel_osm.php'),
-    require(__DIR__ . '/channel_exp.php')
+    require(__DIR__ . '/channel_exp.php'),
+    require(__DIR__ . '/channel_post.php')
 );

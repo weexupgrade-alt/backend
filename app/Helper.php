@@ -75,9 +75,6 @@ class Helper
         return '(' . $pathl[0] . '-' . $pathl[1];
     }
 
-
-
-
     public static function ossUrl($originUrl)
     {
         if (empty($originUrl)) {
@@ -560,5 +557,25 @@ class Helper
         rsort($dimensions);
         [$length,$width,$height] = $dimensions;
         return [$length,$width,$height];
+    }
+
+    /**
+     * 根据传入的仓库id 拿取对应的数据
+     * @param array $params ['USD' => 10, 'CAD' => 13]
+     * @param string|null $currency
+     * @param string|null $warehouseId
+     * @return int|mixed
+     */
+    public static function getCurrencyData($params, $currency = null, $warehouseId = null): mixed
+    {
+        if ($warehouseId) {
+            $currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
+        }
+
+        return match ($currency) {
+            Warehouse::CURRENCY_USD => $params[Warehouse::CURRENCY_USD],
+            Warehouse::CURRENCY_CAD => $params[Warehouse::CURRENCY_CAD],
+            default => 0,
+        };
     }
 }

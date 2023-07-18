@@ -110,7 +110,7 @@ class ShippingChannelsController extends BaseController
         }
 
         //美国之外 发国际物流
-        if ($country != 'US') {
+        if ($country != 'US' && $country != 'CA') {
             $channels = $channels->filter(function (ShippingChannel $channel) {
                 return $channel->getAttribute('international_channel', false);
             });

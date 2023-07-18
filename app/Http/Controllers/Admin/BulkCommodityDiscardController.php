@@ -9,6 +9,7 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\MessageHelper;
+use App\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -103,6 +104,7 @@ class BulkCommodityDiscardController extends BaseController
             }
 
             try {
+                $commodity->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
                 $chargeManager = $commodity->getChargeManager();
                 $chargeManager->setMeta(['warehouse_id' => $warehouseId]);
                 $chargeManager->doCharge();

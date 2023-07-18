@@ -5,6 +5,7 @@ namespace App\Services\Logistics;
 use App\DimensionConverter;
 use App\Exceptions\LogicException;
 use App\Incrementer;
+use App\ShippingOrder;
 use App\WeightConverter;
 use App\DimensionWithUnit;
 use App\Helper;

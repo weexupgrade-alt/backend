@@ -104,7 +104,11 @@ class WarehousesStorageCommodity extends Model implements Auditable
         ) ?: [];
 
         //价格表配置文件
-        $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
+        $filePath = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => config_path() . '/storage/price_table/commodity.csv',
+            Warehouse::CURRENCY_CAD => config_path() . '/storage/price_table/commodity_cad.csv'
+        ], $this->currency);
+        $priceTableFilePath = $filePath;
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
         // 存在自定义价格表则覆盖
         if (!empty($panelConfig)) {

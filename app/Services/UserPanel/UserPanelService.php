@@ -315,7 +315,7 @@ class UserPanelService
         // 获取用户列表，如果手动选择了币种参数，那么根据选择的币种参数来
         // 如果没有选择币种参数：
         // 返回回来的用户币种数据根据当前管理员的默认仓库币种来决定
-        $this->beforeRequestParamsHandle('POST', $jsonData, 'HOST', false);
+//        $this->beforeRequestParamsHandle('POST', $jsonData, 'HOST', false);
         return $this->request("Users", "POST", "/users/list", $jsonData, "data", []);
     }
 
@@ -543,9 +543,10 @@ class UserPanelService
      */
     public function saveUsersForTransfer(int $userId, array $postData): mixed
     {
-        return $this->requestAuthentic("Users", "POST", "/users/{$userId}/save", [
-            'json' => $postData
-        ]);
+        $data = [
+            'json' => $postData,
+        ];
+        return $this->requestAuthentic("Users", "POST", "/users/{$userId}/save", $data);
     }
 
     /**

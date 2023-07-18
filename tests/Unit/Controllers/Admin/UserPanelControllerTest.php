@@ -765,6 +765,9 @@ class UserPanelControllerTest extends FeatureTestCase
             'bill_term_type' => 'cycled',
             'dead_term' => 0,
             'credit' => 0,
+            'wallets' => [
+                'test' => 'USD',
+            ],
         ];
 
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-users-transfer', ['id' => 80000]), $data);

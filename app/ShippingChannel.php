@@ -655,6 +655,25 @@ class ShippingChannel
     {
         $shortPostalCode = substr($shipToPostalCode, 0, 5);
         $zoneTable = $this->getRemoteExtraZoneTable();
+        // 这里看偏远地区怎么查， 某些渠道是区间的形式（form-to） 所以要使用区间的形式来查
+        // 老的美元区的逻辑不动
+        $filterMethod = $this->getAttribute('remote_filter_method', 'single');
+
+        if ($filterMethod == 'interval') {
+            foreach ($zoneTable as $records) {
+                if (!$records) {
+                    continue;
+                }
+
+                foreach ($records as $zone => $record) {
+                    $mather = new RangeMatcher($record);
+                    if ($mather->matching($shipToPostalCode)) {
+                        return $zone;
+                    }
+                }
+            }
+            return null;
+        }
 
         // 二维数组转一维,并给定特殊的键，并排序
         $zoneATable = array_flip(array_column($zoneTable, 'zonea'));
@@ -1011,6 +1030,16 @@ class ShippingChannel
     public function isUPS()
     {
         return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
+    }
+
+    public function isUPSCAD()
+    {
+        return 0 === strpos($this->getAttribute('key'), 'UPS_CAD_GRD');
+    }
+
+    public function isPOSTCAD()
+    {
+        return 0 === strpos($this->getAttribute('key'), 'POST_CAD');
     }
 
     public function isUSPS()

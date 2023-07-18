@@ -3,7 +3,9 @@
 namespace App\Services\Charge\Manager;
 
 use App\BulkCommodity;
+use App\Helper;
 use App\Services\Charge\ChargeItem;
+use App\Warehouse;
 
 class BulkCommodityManager extends ChargeManager
 {
@@ -46,7 +48,12 @@ class BulkCommodityManager extends ChargeManager
 
     public function getChangeBarcodeCharge()
     {
-        $charge = 0.3 * $this->chargeable->transferCount;
+        $currencyMoney = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.3,
+            Warehouse::CURRENCY_CAD => 0.4
+        ], $this->chargeable->currency);
+
+        $charge = $currencyMoney * $this->chargeable->transferCount;
         return new ChargeItem(static::getChargeName('CHARGE_NAME_CHANGE_BARCODE'), $charge);
     }
 
