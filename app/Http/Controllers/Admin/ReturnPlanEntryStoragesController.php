@@ -122,15 +122,14 @@ class ReturnPlanEntryStoragesController extends BaseController
                 foreach ($items as $item) {
                     $commodity = BulkCommodity::find($item->commodity_id);
 
+                    $beforeCount = $commodity->warehouseMountedCountRealTime($warehouseId);
                     if (in_array($container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])) {
-                        $beforeCount = $commodity->availableCount($warehouseId);
+                        $aviableCount = $commodity->availableCount($warehouseId);
                     } else {
-                        $beforeCount = $commodity->warehouseTransportMountedCountRealTime($warehouseId);
+                        $aviableCount = $commodity->warehouseTransportMountedCountRealTime($warehouseId);
                     }
 
-                    $afterCount = $beforeCount - $item->mounted_count;
-
-                    if ($afterCount < 0) {
+                    if ($aviableCount - $item->mounted_count < 0) {
                         throw new LogicException("mounted count greater than warehouse total mounted count.");
                     }
 
@@ -142,7 +141,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                         'commodity_id' => $item->commodity_id,
                         'count' => $item->mounted_count,
                         'before_count' =>  $beforeCount,
-                        'after_count' => $afterCount,
+                        'after_count' => $beforeCount - $item->mounted_count,
                     ];
 
                     $params = [
@@ -157,7 +156,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                         'deduce_quantity' => $item->mounted_count,
                         'add_quantity' => 0,
                         'before_quantity' =>  $beforeCount,
-                        'after_quantity' => $afterCount,
+                        'after_quantity' => $beforeCount - $item->mounted_count,
                         'user_id' =>  $commodity->user_id,
                     ];
                     $params['event'] = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;

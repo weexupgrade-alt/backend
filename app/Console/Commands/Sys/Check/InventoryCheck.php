@@ -4,6 +4,7 @@ namespace App\Console\Commands\Sys\Check;
 
 use App\BulkWarehouseInventoryLog;
 use App\Helper;
+use App\InventoryLog;
 use App\Services\Notify\Feishu;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
@@ -61,7 +62,8 @@ class InventoryCheck extends Command
         if ($type == 'commodity') {
             $query = WarehouseInventoryLog::query();
         } else {
-            $query = BulkWarehouseInventoryLog::query();
+            $query = BulkWarehouseInventoryLog::query()
+                ->whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE]);
         }
         $query->where('created_at', '>', now()->subDay()->startOfDay())
             ->where('created_at', '<', now()->startOfDay())

@@ -81,7 +81,7 @@ class BulkWarehouseInventoryLog extends ModelLog
             ->where('warehouse_id', $this->warehouse_id)
             ->where('id', '<', $this->id)
             ->whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
-            ->latest()->first();
+            ->latest('id')->first();
     }
 
     public static function boot()

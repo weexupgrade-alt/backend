@@ -462,6 +462,9 @@ class BulkCommodity extends Commodity implements Auditable
             throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $commodityId]));
         }
 
+        // 扣减前总库存，出入库日志使用
+        $beforeCount = $commodity->totalCountByWarehouse($warehouseId);
+        // 可扣减的库存
         $totalCount = 0;
         $items = BulkWarehouseStorage::getOrderedContainers($commodityId, $warehouseId, false);
         foreach ($items as $item) {
@@ -475,7 +478,7 @@ class BulkCommodity extends Commodity implements Auditable
         $remainNeedCount = $needCount;
 
         // 按tracking items逐订单弃置
-        \DB::transaction(function () use ($items, $remainNeedCount, $warehouseId, $needCount) {
+        \DB::transaction(function () use ($items, $remainNeedCount, $warehouseId, $needCount, $beforeCount) {
             try {
                 $containerIds = [];
                 foreach ($items as $item) {
@@ -535,7 +538,7 @@ class BulkCommodity extends Commodity implements Auditable
 //                        $container->logs()->save($log);
 
                         $logger->setDeduceQuantity($remainNeedCount);
-                        $logger->setBeforeQuantity($item->mounted_count);
+                        $logger->setBeforeQuantity($beforeCount);
                         $logger->setMeta($logMeta);
                         $logBuilder = new BulkCommodityDiscardLogBuilder();
                         $logBuilder->setChangedLog($logger);
@@ -579,13 +582,14 @@ class BulkCommodity extends Commodity implements Auditable
                         $log->meta = $logMeta;
 
                         $logger->setDeduceQuantity($item->mounted_count);
-                        $logger->setBeforeQuantity($item->mounted_count);
+                        $logger->setBeforeQuantity($beforeCount);
                         $logger->setMeta($logMeta);
                         $logBuilder = new BulkCommodityDiscardLogBuilder();
                         $logBuilder->setChangedLog($logger);
                         $logBuilder->setOldLog($log->attributes);
                         $logBuilder->saveLog();
 
+                        $beforeCount -= $item->mounted_count;
                         $item->mounted_count = 0;
                         $item->save();
                         $box->tryRelease();
