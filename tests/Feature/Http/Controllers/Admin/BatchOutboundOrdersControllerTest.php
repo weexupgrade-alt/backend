@@ -284,4 +284,17 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
+
+    public function testBulkWaitSort()
+    {
+        $response = $this->adminSignIn()->json(
+            'GET',
+            'admin/batch-outbound-orders/bulk_wait_sort',
+            [
+                'type' => 'customer_label'
+            ]
+        );
+
+        $response->assertStatus(200);
+    }
 }

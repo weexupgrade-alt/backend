@@ -327,8 +327,13 @@ where id in
         }
         $query = $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
 
-        $orders = $query->paginate(request('perPage', 20));
-        return $this->response($orders);
+        $pagination = $this->paginate(
+            $query,
+            request('page', 20),
+            request('perPage', 20)
+        );
+
+        return $this->response($pagination);
     }
 
 
