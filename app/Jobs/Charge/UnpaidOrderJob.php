@@ -135,28 +135,35 @@ class UnpaidOrderJob implements ShouldQueue
         });
     }
 
-    private function finishNotify($users, $finished, $limited)
+    public function finishNotify($users, $finished, $limited)
     {
         $usersTotal = count($users);
         $finishedTotal = count($finished);
         $limitedTotal = count($limited);
 
         $typeText = $this->type == 'outbound' ? '小包' : '大宗';
-        $msg = "【{$typeText}未扣费订单-执行结果】\n";
-        $msg .= "扣费完成,共创建任务{$usersTotal}个，完成{$finishedTotal}个，执行用户受限{$limitedTotal}个\n";
+        $msg = "【{$typeText}未扣费订单-执行结果】\n\n";
+        $msg .= "共创建：{$usersTotal}个；\n已完成：{$finishedTotal}个；\n已受限：{$limitedTotal}个；\n\n";
         $msg .= "执行受限的用户ID：\n";
-        foreach ($limited as $user) {
-            $msg .= "用户Id : {$user} \n";
+        if ($limitedTotal == 0) {
+            $msg .= "无\n";
+        } else {
+            foreach ($limited as $user) {
+                $msg .= "{$user} \n";
+            }
         }
-
+        $msg .= "\n";
         $msg .= "已完成的用户ID：\n";
-        foreach ($users as $user) {
-            $msg .= "用户Id : {$user} \n";
+        if ($finishedTotal == 0) {
+            $msg .= "无\n";
+        } else {
+            foreach ($users as $user) {
+                $msg .= "{$user} \n";
+            }
         }
-
         $this->writeLog("feishu notify : {$msg}");
-
         $notify = new NotifyServer();
         $notify->sendInfo($msg, true);
+        return $msg;
     }
 }

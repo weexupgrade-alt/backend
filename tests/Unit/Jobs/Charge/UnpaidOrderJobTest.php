@@ -93,7 +93,7 @@ class UnpaidOrderJobTest extends TestCase
             );
             $mock->shouldReceive('getOneDiscount')->withAnyArgs();
             $mock->shouldReceive('changeUserStatus')->withAnyArgs();
-            //$mock->shouldReceive('pay')->withAnyArgs()->andThrow(LogicException::class, '余额或信用额度不足');
+            $mock->shouldReceive('pay')->withAnyArgs()->andThrow(LogicException::class, '余额或信用额度不足');
             $mock->shouldReceive('pay')->withAnyArgs();
 
             $mock->shouldReceive('pushUser')->withAnyArgs();
@@ -143,10 +143,10 @@ class UnpaidOrderJobTest extends TestCase
         $code = $obj->handle();
         $this->assertEquals(0, $code);
 
-        $obj->failed(new LogicException('余额或信用额度不足'));
-
         $data = json_decode(Redis::get($redisKey));
         $this->assertEquals([$order->user_id], $data->limited);
+        $msg = $obj->finishNotify([], [], []);
+        $this->assertStringContainsString('无', $msg);
     }
 
 
@@ -185,8 +185,6 @@ class UnpaidOrderJobTest extends TestCase
         $obj = new UnpaidOrderJob('bulk', $order->user_id, collect([$order]));
         $code = $obj->handle();
         $this->assertEquals(0, $code);
-
-        $obj->failed(new LogicException('余额或信用额度不足'));
 
         $data = json_decode(Redis::get($redisKey));
         $this->assertEquals([$order->user_id], $data->limited);
