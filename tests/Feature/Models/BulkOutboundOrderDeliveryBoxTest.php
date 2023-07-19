@@ -8,6 +8,7 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
+use App\PackingMaterial;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -43,16 +44,19 @@ class BulkOutboundOrderDeliveryBoxTest extends FeatureTestCase
             'order_id' => $bulkOutboundOrder->id
         ]);
         $weightInTable = 12345;
+
+        $packing = factory(PackingMaterial::class)->create();
         $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
-            'weight' => $weightInTable
+            'weight' => $weightInTable,
+            'packing_material_id' => $packing->id
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
-        $this->assertEquals($box->weight, $box->calculateBoxTotalWeight());
+        $this->assertEquals($box->weight, $box->calculateBoxTotalWeight() + $packing->weight);
         $this->assertNotEquals($box->weight, $weightInTable);
     }
 }
