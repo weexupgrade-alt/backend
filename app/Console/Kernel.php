@@ -99,6 +99,7 @@ use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
+use App\Console\Commands\Sys\Check\InventoryCheck2;
 use App\Console\Commands\Sys\Check\InventoryCheck;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
@@ -256,8 +257,6 @@ class Kernel extends ConsoleKernel
 
         // 尺寸校正
         DimensionsCorrect::class,
-        BulkOutboundOrderDeliveryBoxWeightIdentify::class, // 大宗出库单箱子重量单位识别
-
         // --- manual 手动命令 结束 ---
         PutAwayWarehouseEntry::class,
 
@@ -290,6 +289,7 @@ class Kernel extends ConsoleKernel
 
         // 库存连续性校验
         InventoryCheck::class,
+        InventoryCheck2::class,
 
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,
