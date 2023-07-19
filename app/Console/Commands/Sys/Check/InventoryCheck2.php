@@ -58,14 +58,14 @@ class InventoryCheck2 extends Command
 
     /**
      * @param $item
-     * @return BulkWarehouseInventoryLog|WarehouseInventoryLog
+     * @return int
      */
     private function getLatestBeforeToday($item, $type)
     {
         $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
         $beforeLog = $query->where('created_at', '<', now()->subDay()->startOfDay())
             ->latest('id')->first();
-        return $beforeLog;
+        return $beforeLog->after_quantity ?? 0;
     }
 
     /**
@@ -89,46 +89,46 @@ class InventoryCheck2 extends Command
     private function getLatest($item, $type)
     {
         $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
-//        var_dump($query->toSql(), $query->getBindings());
         return $query->latest('id')->first();
     }
 
-    private function check($type){
+    private function check($type)
+    {
         $changedCommodities = $this->getChangedCommodity($type);
         $totalCount = $changedCommodities->count();
         $errCount = 0;
 
         // 遍历所有变动商品
-        $changedCommodities->each(function ($item) use ($type, &$bulkErrCount) {
-            $commodity = $type =='bulk' ? BulkCommodity::find($item->commodity_id) : Commodity::find($item->commodity_id);
-
-            // 今天之前最晚的一条变动记录
-            $beforeLog = $this->getLatestBeforeToday($item,$type);
+        $changedCommodities->each(function ($item) use ($type, &$errCount) {
+            if ($type == 'bulk'){
+                $commodity = BulkCommodity::find($item->commodity_id);
+                $currentCount = $commodity->warehouseMountedCountRealTime($item->warehouse_id);
+            }else{
+                $commodity = Commodity::find($item->commodity_id);
+                $currentCount = $commodity->totalCountByWarehouse($item->warehouse_id);
+            }
+            // 今天之前的库存
+            $beforeCount = $this->getLatestBeforeToday($item, $type);
 
             // 获得今天变动的数量
             // 注意：脚本运行时刻并非是每天零点，所以这里不设置截止时间，取到运行时刻的所有日志，因为要与运行时刻商品库存进行比较
             $changedCount = $this->getChangedToday($item, $type);
 
-            $currentCount = $type == 'bulk' ? $commodity->warehouseMountedCountRealTime($item->warehouse_id) :
-                $commodity->totalCountByWarehouse($item->warehouse_id);
+            $latest = $this->getLatest($item, $type);
             // 2.1 校验： 今天之前的数量 + 今天变动的数量 = 当前的库存数量
-            if ($beforeLog['after_quantity'] + $changedCount != $currentCount) {
-                $bulkErrCount += 1;
+            if ($beforeCount + $changedCount != $currentCount) {
+                $errCount += 1;
                 $message = [
                     'commodity_id' => $commodity->id,
                     'warehouse_id' => $item->warehouse_id,
-                    'before' => $beforeLog->toArray(),
+                    'before' => $beforeCount,
                     'changed' => $changedCount,
                     'current' => $currentCount,
                 ];
                 Helper::writeLog('inventory-check-2', $message);
-            }
-
-            // 2.2 当前最新的一条变动记录 与 当前库存对比
-            $latest = $this->getLatest($item, $type);
-
-            if ($latest->after_quantity != $currentCount) {
-                $bulkErrCount += 1;
+            } elseif ($latest->after_quantity != $currentCount) {
+                // 2.2 当前最新的一条变动记录 与 当前库存对比
+                $errCount += 1;
                 $message = [
                     'type' => $type,
                     'commodity_id' => $commodity->id,
