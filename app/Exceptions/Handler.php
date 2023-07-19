@@ -41,7 +41,7 @@ class Handler extends ExceptionHandler
     {
         parent::report($exception);
 
-        if (app()->environment('production') && $this->shouldReport($exception)) {
+        if (!app()->environment('local') && $this->shouldReport($exception)) {
             \App\Services\Notify\Feishu::sendNotifyText(str_limit($exception, 3000));
         }
     }
