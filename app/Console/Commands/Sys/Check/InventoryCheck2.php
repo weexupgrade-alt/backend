@@ -100,10 +100,12 @@ class InventoryCheck2 extends Command
 
         // 遍历所有变动商品
         $changedCommodities->each(function ($item) use ($type, &$errCount) {
-            if ($type == 'bulk'){
+            if ($type == 'bulk') {
+                /** @var BulkCommodity $commodity */
                 $commodity = BulkCommodity::find($item->commodity_id);
                 $currentCount = $commodity->warehouseMountedCountRealTime($item->warehouse_id);
-            }else{
+            } else {
+                /** @var Commodity $commodity */
                 $commodity = Commodity::find($item->commodity_id);
                 $currentCount = $commodity->totalCountByWarehouse($item->warehouse_id);
             }
