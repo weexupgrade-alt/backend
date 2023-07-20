@@ -153,12 +153,11 @@ class UnpaidOrderSchedules extends Command
     private function notify()
     {
         $typeText = $this->type == 'outbound' ? '小包' : '大宗';
-
-        $msg = '【' . $typeText . '未扣费订单-任务分发】';
-        $msg .= '未扣费订单总数：' . $this->orderTotal . ' ，';
-        $msg .= '用户总数：' . $this->userTotal . ' ， ';
-        $msg .= '非活跃用户数（跳过扣费）：' . $this->userInactiveTotal . ' ，';
-        $msg .= '已分发的任务总数：' . $this->jobTotal;
+        $msg = "【" . $typeText . "未扣费订单-任务分发】\n";
+        $msg .= "未扣费订单总数：" . $this->orderTotal . ";\n";
+        $msg .= "用户总数：" . $this->userTotal . ";\n";
+        $msg .= "非正常状态用户数（跳过）：" . $this->userInactiveTotal . ";\n";
+        $msg .= "已分发的任务总数：" . $this->jobTotal . ";\n";
         $this->writeLog("feishu notify：\n{$msg}");
         $notify = new NotifyServer();
         $notify->sendInfo($msg, true);
