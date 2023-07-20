@@ -64,7 +64,7 @@ class InventoryCheck2Test extends FeatureTestCase
             'before_quantity' => 1,
             'add_quantity' => 2,
             'deduce_quantity' => 0,
-            'after_quantity' => 3,
+            'after_quantity' => 5, // 设置错误的after_quantity 数量，使其和当前库存对应不上，应当能检测出来
             'created_at' => now()->subDay()->toDateTimeString(),
             'commodity_id' => $commodity->id
         ]));
@@ -93,7 +93,6 @@ class InventoryCheck2Test extends FeatureTestCase
             'created_at' => now()->subDay()->toDateTimeString(),
             'commodity_id' => $bulkCommodity->id
         ]));
-
 
         $this->artisan("inventory:check-2")
             ->assertExitCode(0);

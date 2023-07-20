@@ -24,7 +24,7 @@ class InventoryCheck2 extends Command
 
     protected $description = '库存对账检查2';
 
-    private function getQueryByType($type, $commodity_id, $warehouse_id)
+    private function getQueryByType($type, $commodityId, $warehouseId)
     {
         if ($type == 'bulk') {
             $query = BulkWarehouseInventoryLog::query()
@@ -36,8 +36,8 @@ class InventoryCheck2 extends Command
             $query = WarehouseInventoryLog::query();
         }
         return $query->where([
-            'commodity_id' => $commodity_id,
-            'warehouse_id' => $warehouse_id,
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $warehouseId,
         ]);
     }
     /**
