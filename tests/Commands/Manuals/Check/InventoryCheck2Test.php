@@ -74,8 +74,8 @@ class InventoryCheck2Test extends FeatureTestCase
             'warehouse_id' => 1,
         ]);
         factory(WarehousesStorageCommodity::class)->create([
-            'count' => 100,
-            'mounted_count' => 100,
+            'count' => 3,
+            'mounted_count' => 3,
             'user_id' => $this->user->id,
             'commodity_id' => $commodity->id,
             'container_id' => $storage->container_id,
