@@ -28,8 +28,11 @@ use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 
 /**
  * App\OutboundOrder
+ * @property int $id
  * @property bool|null $stock_sufficiency
- * @property bool|null $dhl_packing_is_closeout
+ * @property mixed|null $dhl_packing_is_closeout
+ * @property mixed|null $dhl_packing_id
+ * @property mixed|null $dhl_packing_request_id
  * @package App
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -1454,7 +1457,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public static function getDHLOrdersWithoutManifests()
     {
-        $dhlChannels = array_keys(config('shipping.channel_dhl'));
+        $dhlChannels = array_keys(config('shipping.channel_us_dhl'));
 
         $orders = OutboundOrder::with('shipTo')
             // ->where(function ($query) {
@@ -1491,8 +1494,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public static function getOSMOrdersWithoutManifests()
     {
         $osmChannels = array_merge(
-            array_keys(config('shipping.channel_osm')),
-            array_keys(config('shipping.channel_exp'))
+            array_keys(config('shipping.channel_us_osm')),
+            array_keys(config('shipping.channel_us_exp'))
         );
         $states = [
             OutboundOrder::STATE_UNCHARGED,

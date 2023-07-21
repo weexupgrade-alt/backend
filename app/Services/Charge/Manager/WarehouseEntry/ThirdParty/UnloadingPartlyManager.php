@@ -37,7 +37,7 @@ class UnloadingPartlyManager extends UnloadingFullManager
         $perBoxCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0,
             Warehouse::CURRENCY_CAD => 5,
-        ]);
+        ], $this->chargeable->currency);
 
         $count = $this->chargeable->boxes()->count();
 

@@ -73,6 +73,7 @@ use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Data\DimensionsCorrect;
 use App\Console\Commands\Ones\CreateWarehouseEntry;
+use App\Console\Commands\Ones\Currency\InitWarehouseBindChannelKeyCommand;
 use App\Console\Commands\Ones\DealLockOutboundOrderErrorCommand;
 use App\Console\Commands\Ones\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
@@ -282,6 +283,7 @@ class Kernel extends ConsoleKernel
         // --- ones 一次性命令 结束 ---
         LockBulkWaitShipOrderCommand::class,
         InitCurrencyCommand::class, // 多币种上线后初始化各个表里面的币种参数
+        InitWarehouseBindChannelKeyCommand::class, // 初始化 仓库绑定渠道表的数据
     ];
 
     /**

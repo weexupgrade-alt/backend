@@ -138,6 +138,13 @@ class UserPanelService
             return ;
         }
 
+        // 跳过自动填充币种
+        if (!empty($data['json']['skipCurrencyParams']) || !empty($data['query']['skipCurrencyParams'])) {
+            unset($data['json']['skipCurrencyParams']);
+            unset($data['query']['skipCurrencyParams']);
+            return ;
+        }
+
         switch ($type) {
             case 'HOST':
                 // 拿取当前用户，
@@ -341,12 +348,17 @@ class UserPanelService
         }
 
         if (empty($query['query']['currency'])) {
-            $user = User::query()->findOrFail($userId);
             $query = [
                 'query' => [
-                    'currency' => $user->getDefaultWarehouseCurrency()
-                ]
+                    'skipCurrencyParams' => true,
+                ],
             ];
+//            $user = User::query()->findOrFail($userId);
+//            $query = [
+//                'query' => [
+//                    'currency' => $user->getDefaultWarehouseCurrency()
+//                ]
+//            ];
         }
         return $this->request("User", "GET", "/users/{$userId}", $query, "data", []);
     }
@@ -531,7 +543,13 @@ class UserPanelService
      */
     public function getUsersForTransfer(int $userId): mixed
     {
-        return $this->requestAuthentic("Users", "GET", "/users/{$userId}", []);
+        $queryData = [
+            'query' => [
+                'skipCurrencyParams' => true,
+            ],
+        ];
+
+        return $this->requestAuthentic("Users", "GET", "/users/{$userId}", $queryData);
     }
 
     /**

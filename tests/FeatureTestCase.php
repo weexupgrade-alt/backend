@@ -36,6 +36,10 @@ class FeatureTestCase extends TestCase
     {
         $chargeNamesMockData = $this->getChargeNamesMockData();
         $this->mock('user_panel', function (MockInterface $mock) use ($userInfo, $mockParam, $chargeNamesMockData) {
+            // 用户返回wallets钱包字段
+            if (empty($userInfo['wallets'])) {
+                $userInfo['wallets'] = [];
+            }
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);

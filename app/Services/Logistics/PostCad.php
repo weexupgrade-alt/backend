@@ -14,7 +14,7 @@ use Carbon\Carbon;
 class PostCad extends LogisticsService
 {
     public const CHANNEL_NAME = 'post';
-    public const ACCOUNT_ID = [1 => '14XF86', 2 => '585F52', 3 => '81X127', 7 => 'EF4939', 8 => '14XF86', 11 => '04W674'];
+    public const ACCOUNT_ID = [];
 
     protected $billThirdParty = false;
     protected $billThirdPartyAccount = null;
@@ -37,7 +37,7 @@ class PostCad extends LogisticsService
                     "postalCode" => $this->billThirdPartyPostalCode,
                 ],
                 "serviceCode" => $this->params['Service']['Code'],
-                "shipperNumber" => static::ACCOUNT_ID[$warehouseId],
+                "shipperNumber" => null,
                 "costCenter" => 1234, // 随意4位数字
             ],
             'shipFrom' => [],
@@ -57,6 +57,11 @@ class PostCad extends LogisticsService
         );
 
         return $meta;
+    }
+
+    public function getLabel()
+    {
+        return null;
     }
 
     private function getPackageService()

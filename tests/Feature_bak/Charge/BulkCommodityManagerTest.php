@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Charge;
 
+use App\Warehouse;
 use Tests\TestCase;
 use App\Exceptions\ChargeException;
 use App\BulkCommodity;
@@ -25,6 +26,7 @@ class BulkCommodityManagerTest extends TestCase
                 'height' => 3,
             ]
         );
+        $BulkCommodity->currency = Warehouse::CURRENCY_USD;
         // 大宗商品计费
         $BulkCommodityManager = new BulkCommodityManager($BulkCommodity);
 

@@ -102,7 +102,11 @@ class BulkOutboundOrderManager extends ChargeManager
     public function getChangeBarcodeCharge()
     {
         $charge = 0;
-        $perTagCharge = 0.2;
+        // TODO: 加币费用未确认
+        $perTagCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.2,
+            Warehouse::CURRENCY_CAD => 0.4,
+        ], $this->chargeable->currency);
 
         foreach ($this->chargeable->deliveries as $delivery) {
             foreach ($delivery->items as $item) {

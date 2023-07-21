@@ -4,8 +4,10 @@ namespace App\Services\Charge\Manager;
 
 use App\DirectOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
 use App\Services\Charge\ChargeItem;
+use App\Warehouse;
 
 class DirectOrderManager extends ChargeManager
 {
@@ -75,7 +77,11 @@ class DirectOrderManager extends ChargeManager
     public function getHandleCharge()
     {
         $discount = $this->chargeable->getDirectOrderProcessingChargeDiscount();
-        $fee = 0.4;
+        // TODO: 加币费用未确认
+        $fee = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.4,
+            Warehouse::CURRENCY_CAD => 0.8,
+        ], $this->chargeable->currency);
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $fee, [
             'discount' => [

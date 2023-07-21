@@ -20,7 +20,9 @@ class HomeController extends BaseController
         $balance = $user['balance'];
         $credit = $user['credit'];
         $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user['id']);
+        $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user['id']);
         $bulkOutboundUncharged = CalculateUserUncharged::getUserBulkOutBoundUncharged($user['id']);
+        $bulkOutboundCADUncharged = CalculateUserUncharged::getUserBulkOutBoundCADUncharged($user['id']);
 
         $messageServer = app('message_server')->getUnreadMessageCount(Auth::user()->id, 'main', 999, true);
         $unreadMessageCount = $messageServer ? $messageServer['data'] : 0;
@@ -44,7 +46,7 @@ class HomeController extends BaseController
         if (\App::getLocale() != 'zh_CN') {
         }
 
-        return $this->response(compact('unreadMessageCount', 'balance', 'credit', 'notifications', 'outboundUncharged', 'bulkOutboundUncharged'));
+        return $this->response(compact('unreadMessageCount', 'balance', 'credit', 'notifications', 'outboundUncharged', 'bulkOutboundUncharged', 'outboundCADUncharged', 'bulkOutboundCADUncharged'));
     }
 
     public function bar()

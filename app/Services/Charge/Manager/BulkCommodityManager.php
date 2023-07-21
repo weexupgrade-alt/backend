@@ -63,44 +63,81 @@ class BulkCommodityManager extends ChargeManager
         $weight = $this->chargeable->weight;
         $hasBattery = $this->chargeable->hasBattery;
 
+        // TODO: 加币费用未确认
         $sizePrice = 0;
         if ($size < 75) {
-            $sizePrice =  0.1;
+            $sizePrice =  Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 0.1,
+                Warehouse::CURRENCY_CAD => 0.2,
+            ], $this->chargeable->currency);
         } elseif ($size >= 75 && $size <= 130) {
-            $sizePrice =  0.3;
+            $sizePrice =  Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 0.3,
+                Warehouse::CURRENCY_CAD => 0.6,
+            ], $this->chargeable->currency);
         } elseif ($size > 130) {
-            $sizePrice =  2;
+            $sizePrice =  Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 2,
+                Warehouse::CURRENCY_CAD => 4,
+            ], $this->chargeable->currency);
         }
 
         $weightPrice = 0;
         if ($weight <= 6800 && $hasBattery) {
-            $weightPrice = 0.5;
+            $weightPrice = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 0.5,
+                Warehouse::CURRENCY_CAD => 1,
+            ], $this->chargeable->currency);
         }
 
         if (6800 < $weight && $weight <= 13600) {
             if ($hasBattery) {
-                $weightPrice = 0.2 + 1;
+                $weightPrice = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 0.2 + 1,
+                    Warehouse::CURRENCY_CAD => 2.4,
+                ], $this->chargeable->currency);
             }
 
-            $weightPrice = 0.2;
+            $weightPrice = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 0.2,
+                Warehouse::CURRENCY_CAD => 0.4,
+            ], $this->chargeable->currency);
         } elseif (13600 < $weight && $weight <= 22670) {
             if ($hasBattery) {
-                $weightPrice = 0.5 + 1.5;
+                $weightPrice = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 0.5 + 1.5,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
             }
 
-            $weightPrice = 0.5;
+            $weightPrice = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 0.5,
+                Warehouse::CURRENCY_CAD => 1,
+            ], $this->chargeable->currency);
         } elseif (22670 < $weight && $weight <= 31750) {
             if ($hasBattery) {
-                $weightPrice = 1 + 2;
+                $weightPrice = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 1 + 2,
+                    Warehouse::CURRENCY_CAD => 6,
+                ], $this->chargeable->currency);
             }
 
-            $weightPrice = 1;
+            $weightPrice = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 1,
+                Warehouse::CURRENCY_CAD => 2,
+            ], $this->chargeable->currency);
         } elseif ($weight > 31750) {
             if ($hasBattery) {
-                $weightPrice = 5 + 10;
+                $weightPrice = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 5 + 10,
+                    Warehouse::CURRENCY_CAD => 30,
+                ], $this->chargeable->currency);
             }
 
-            $weightPrice = 5;
+            $weightPrice = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 5,
+                Warehouse::CURRENCY_CAD => 10,
+            ], $this->chargeable->currency);
         }
 
         $charge = ($sizePrice + $weightPrice) * $this->chargeable->transferCount;

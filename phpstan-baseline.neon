@@ -3372,66 +3372,6 @@ parameters:
 			path: app/Services/Logistics/Chukouyi/FedEx.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$dhl_packing_id\\.$#"
-			count: 2
-			path: app/Services/Logistics/Dhl.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$dhl_packing_is_closeout\\.$#"
-			count: 1
-			path: app/Services/Logistics/Dhl.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$dhl_packing_request_id\\.$#"
-			count: 1
-			path: app/Services/Logistics/Dhl.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$weight\\.$#"
-			count: 1
-			path: app/Services/Logistics/Dhl.php
-
-		-
-			message: "#^Call to an undefined method App\\\\ShippingOrderInterface\\:\\:save\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Logistics/Dhl.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$id\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$tracking_no\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$user_id\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$weight\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
-			message: "#^Call to an undefined method App\\\\ShippingOrderInterface\\:\\:itemsToDescription\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
-			message: "#^Call to an undefined method App\\\\ShippingOrderInterface\\:\\:itemsValue\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
 			count: 2
 			path: app/Services/Logistics/FedEx.php
@@ -3507,16 +3447,6 @@ parameters:
 			path: app/Services/Logistics/LogisticsService.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$shipping_channel_key\\.$#"
-			count: 1
-			path: app/Services/Logistics/Osm.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$weight\\.$#"
-			count: 1
-			path: app/Services/Logistics/Osm.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
 			count: 2
 			path: app/Services/Logistics/Ups.php
@@ -3552,6 +3482,11 @@ parameters:
 			path: app/Services/Logistics/Ups.php
 
 		-
+			message: "#^Cannot call method isDHL\\(\\) on null\\.$#"
+			count: 1
+			path: app/Services/Logistics/Endicia.php
+
+		-
 			message: "#^Call to an undefined method App\\\\Services\\\\Logistics\\\\UpsFreight\\:\\:getUPSSecurity\\(\\)\\.$#"
 			count: 1
 			path: app/Services/Logistics/UpsFreight.php
@@ -3562,12 +3497,12 @@ parameters:
 			path: app/Services/Logistics/UpsFreight.php
 
 		-
-			message: "#^Call to an undefined method App\\\\ShippingOrderInterface\\:\\:shipBoxes\\(\\)\\.$#"
+			message: "#^Call to an undefined method App\\\\OutboundOrder\\:\\:shipBoxes\\(\\)\\.$#"
 			count: 2
 			path: app/Services/Logistics/UpsFreight.php
 
 		-
-			message: "#^Call to an undefined method App\\\\ShippingOrderInterface\\:\\:shipMeta\\(\\)\\.$#"
+			message: "#^Call to an undefined method App\\\\OutboundOrder\\:\\:shipMeta\\(\\)\\.$#"
 			count: 1
 			path: app/Services/Logistics/UpsFreight.php
 
@@ -3698,7 +3633,7 @@ parameters:
 
 		-
 			message: "#^Cannot call method getAttribute\\(\\) on null\\.$#"
-			count: 2
+			count: 4
 			path: app/ShippingOrder.php
 
 		-

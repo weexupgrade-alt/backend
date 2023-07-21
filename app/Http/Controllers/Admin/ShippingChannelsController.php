@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helper;
+use App\Models\WarehouseBindChannel;
 use App\Setting;
 use App\ShippingChannel;
 use Illuminate\Http\Request;
@@ -9,12 +11,21 @@ use App\Http\Controllers\Controller;
 
 class ShippingChannelsController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $channelsConfig = config('shipping.channels');
+        $warehouseId = $request->input('warehouse_id');
         $channels = [];
 
+        $channelKeys = [];
+        if ($warehouseId) {
+            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        }
+
+        $channelsConfig = config('shipping.channels');
         foreach ($channelsConfig as $key => $config) {
+            if ($warehouseId && !in_array($key, $channelKeys)) {
+                continue;
+            }
             $config['id'] = $key;
             $channels[] = (object) $config;
         }
@@ -23,9 +34,9 @@ class ShippingChannelsController extends Controller
     }
 
     // 不走权限的渠道列表页
-    public function all()
+    public function all(Request $request)
     {
-        return $this->index();
+        return $this->index($request);
     }
 
     public function edit($key)

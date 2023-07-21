@@ -11,6 +11,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property string $currency  仓库对应货币参数
+ * @property string $country  仓库对应的国家
  */
 class Warehouse extends Model implements Auditable
 {

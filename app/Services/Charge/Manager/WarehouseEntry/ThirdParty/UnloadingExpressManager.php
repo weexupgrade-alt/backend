@@ -33,10 +33,11 @@ class UnloadingExpressManager extends UnloadingFullManager
     public function getUnloadingCharge()
     {
         $name = static::getChargeName('CHARGE_NAME_UNLOADING');
+        // TODO: 加币费用未确认
         $perBoxCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0,
             Warehouse::CURRENCY_CAD => 1,
-        ]);
+        ], $this->chargeable->currency);
 
         $count = $this->chargeable->boxes()->count();
 

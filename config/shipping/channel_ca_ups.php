@@ -1,21 +1,21 @@
 <?php
 
-$trackingUrl = 'https://wwwapps.ups.com/tracking/tracking.cgi?tracknum=';
-
 return [
-    'POST_CAD' => [
-        'name' => 'POST CAD',
-        'chinese_name' => 'POST CAD 地面服务',
-        'english_name' => 'POST CAD Ground',
-        'api' => 'post_cad',
+    'UPS_CAD_GRD' => [
+        'name' => 'UPS Ground CAD',
+        'chinese_name' => 'UPS 加币 地面服务',
+        'english_name' => 'UPS Ground CAD',
+        'api' => 'ups_cad',
         'api_params' => [
             'Service' => [
                 'Code' => '03',
                 'ReturnLabelType' => 'RETURN_ORDER',
             ],
-            //  超长附加费、 计算
+            //  超长附加费、超重附加费、超大件附加费 计算
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
-                $OVER_LONG_PRICE = 28; // 超长附加费
+                $OVER_LONG_PRICE = 20; // 超长附加费
+                $OVER_WEIGHT_PRICE = 22; // 超重附加费
+                $OVER_LARGE_PRICE = 125; // 超大件附加费
 
                 // 几个附加费，初始化为0
                 $priceList = [
@@ -30,16 +30,27 @@ return [
                 $calcLength = $length + ($width + $height) * 2;
 
                 $overlength = $calcLength > 330 && $calcLength <= 419;
+                $overlength2 = $calcLength >= 266 && $calcLength <= 330;
                 // 90lb = 40500g
                 $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
 
                 $calcWeight = max($weight, $overlengthWeight);
-                // 50lb = 22500g
-                $overWeight = $calcWeight > 50;
+                // 50.71lb = 23000g
+                $overWeight = $calcWeight > 50.70;
 
                 // 超长附加费
-                if ($lengthArr[0] > 100 || $lengthArr[1] > 100 || $lengthArr[2] > 100) {
+                if ($lengthArr[0] >= 121 || $lengthArr[1] > 76) {
                     $priceList['over_long_price'] = $OVER_LONG_PRICE;
+                }
+
+                // 超重附加费
+                if ($overWeight) {
+                    $priceList['over_weight_price'] = $OVER_WEIGHT_PRICE;
+                }
+
+                // 超大件附加费；
+                if ($overlength || $lengthArr[0] > 243) {
+                    $priceList['over_large_price'] = $OVER_LARGE_PRICE;
                 }
 
                 // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
@@ -68,21 +79,26 @@ return [
                 }
                 return $price;
             },
-            'sigconPrice' => 3.5,
+            'sigconPrice' => 5,
 //            'requiredMeta' => ['service'],
         ],
-        'vol_weight_parameter' => 7000,
-        'zone_table' => 'post_cad_ground',
+        'vol_weight_parameter' => 5000,
+        'zone_table' => 'ups_cad_ground',
         'use_warehouse_zone' => 'true',
-        // 'use_remote_zone' => 'true',
-        // 'remote_zone_table' => 'ups_ground',
-        'price_table' => 'post_cad_ground',
+        'use_remote_zone' => 'true',
+        'remote_zone_table' => 'ups_cad_ground',
+        'price_table' => 'ups_cad_ground',
         'price_table_weight_unit' => 'g',
-        'weight_limit' => '0-30000)',
+        'weight_limit' => '0-67500)',
         'weight_limit_unit' => 'g',
-        'remote_extra_table' => 'ups_zone',
-        'domestic_channel' => true,
+        // 如果设定了偏远地区，那么筛选偏远地区的时候，是否使用区间的形式（form-to）来查找区间
+        'remote_filter_method' => 'interval',
+        'remote_extra_table' => 'ups_cad_zone',
         'remote_extra_price' => [
+            'zonea' => 4,
+            'zoneb' => 4,
+            'zonec' => 16,
+            'zoned' => 40,
         ],
         'label_image_params' => [
             'rotate' => '90'
@@ -91,7 +107,7 @@ return [
             'g' => 'sw',
             'y' => '85'
         ],
-        'tracking_url' => $trackingUrl,
+//        'tracking_url' => $trackingUrl,
         'outbound_channel' => true,
         'return_channel' => true,
     ],

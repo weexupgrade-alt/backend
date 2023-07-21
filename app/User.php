@@ -75,6 +75,7 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property string|null $last_logged_at
  * @property null $role
  * @property bool $can_use_truck_service
+ * @property mixed $wallets
  * @property-read \App\AdminUser|null $adminUser
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count

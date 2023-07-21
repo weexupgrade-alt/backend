@@ -4,5 +4,11 @@ namespace App\Services\Logistics;
 
 class UpsCad extends Ups
 {
-    // extends Ups class
+    public const CHANNEL_NAME = 'ups_cad';
+    public const ACCOUNT_ID = [];
+
+    public function getLabel()
+    {
+        return null;
+    }
 }
