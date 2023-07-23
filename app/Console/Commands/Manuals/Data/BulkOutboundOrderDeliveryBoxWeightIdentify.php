@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Manuals\Data;
 
 use App\BulkOutboundOrderDeliveryBox;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\PackingMaterial;
 use App\WeightConverter;
@@ -69,7 +70,7 @@ class BulkOutboundOrderDeliveryBoxWeightIdentify extends Command
                         $boxActualWeightWithPackage = $boxActualWeight = 0;
                         foreach ($box->items as $item) {
                             if (!$item->commodity) {
-                                break;
+                                throw new LogicException("商品不存在");
                             }
                             $total = $item->commodity->weight * $item->count;
                             $boxActualWeightWithPackage += $total;
