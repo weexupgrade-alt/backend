@@ -26,7 +26,7 @@ class UnpaidOrderJob implements ShouldQueue
      *
      * @var int
      */
-    public $timeout = 60;
+    public $timeout = 1800;
 
     /**
      * The number of times the job may be attempted.
@@ -74,7 +74,19 @@ class UnpaidOrderJob implements ShouldQueue
 
         foreach ($this->ordersList as $order) {
             $this->writeLog('orderId: ' . $order->orderId . ' start');
-            $order->runCharge();
+            try {
+                $order->runCharge();
+            } catch (\Exception $e) {
+                $errMsg = $e->getMessage();
+                $this->writeLog("charge failed " . $errMsg);
+                if (starts_with($errMsg, '余额或信用额度不足')) {
+                    $panel = app('user_panel');
+                    $panel->changeUserStatus($this->userId, 'limited');
+                    $this->updateJobState(true);
+                    $this->writeLog("userId {$this->userId} change state to limited");
+                    break;
+                }
+            }
             $this->writeLog('orderId: ' . $order->orderId . ' finished');
         }
 
@@ -117,34 +129,41 @@ class UnpaidOrderJob implements ShouldQueue
 
             $this->writeLog("job status : " . json_encode($jobStatus));
 
-            if (count($jobStatus['users']) == count($jobStatus['finished'])) {
-                $this->finishNotify($jobStatus['users'], $jobStatus['finished'], $jobStatus['limited']);
+            if (count($jobStatus['created']) == count($jobStatus['finished'])) {
+                $this->finishNotify($jobStatus['created'], $jobStatus['finished'], $jobStatus['limited']);
             }
         });
     }
 
-    private function finishNotify($users, $finished, $limited)
+    public function finishNotify($users, $finished, $limited)
     {
         $usersTotal = count($users);
         $finishedTotal = count($finished);
         $limitedTotal = count($limited);
 
         $typeText = $this->type == 'outbound' ? '小包' : '大宗';
-        $msg = "【{$typeText}未扣费订单-执行结果】\n";
-        $msg .= "扣费完成,共创建任务{$usersTotal}个，完成{$finishedTotal}个，执行用户受限{$limitedTotal}个\n";
+        $msg = "【{$typeText}未扣费订单-执行结果】\n\n";
+        $msg .= "共创建：{$usersTotal}个；\n已完成：{$finishedTotal}个；\n已受限：{$limitedTotal}个；\n\n";
         $msg .= "执行受限的用户ID：\n";
-        foreach ($limited as $user) {
-            $msg .= "用户Id : {$user} \n";
+        if ($limitedTotal == 0) {
+            $msg .= "无\n";
+        } else {
+            foreach ($limited as $user) {
+                $msg .= "{$user} \n";
+            }
         }
-
+        $msg .= "\n";
         $msg .= "已完成的用户ID：\n";
-        foreach ($users as $user) {
-            $msg .= "用户Id : {$user} \n";
+        if ($finishedTotal == 0) {
+            $msg .= "无\n";
+        } else {
+            foreach ($users as $user) {
+                $msg .= "{$user} \n";
+            }
         }
-
         $this->writeLog("feishu notify : {$msg}");
-
         $notify = new NotifyServer();
         $notify->sendInfo($msg, true);
+        return $msg;
     }
 }

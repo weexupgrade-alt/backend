@@ -10,12 +10,10 @@ use App\BulkOutboundOrderDeliveryBox;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
-use App\Exceptions\LogicException;
 use Illuminate\Support\Facades\Queue;
-use App\Services\Notify\NotifyServer;
-use Illuminate\Support\Facades\Redis;
 use App\Services\Notify\Feishu;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Console\Scheduling\Event;
 
 class UnpaidOrderSchedulesTest extends TestCase
 {
@@ -113,6 +111,19 @@ class UnpaidOrderSchedulesTest extends TestCase
         });
     }
 
+    public function testScheduleList(): void
+    {
+        $schedule = app()->make(Schedule::class);
+        $events = collect($schedule->events())->filter(function (Event $event) {
+            return $event->description ==  '对扣费失败的小包和大宗出库订单定时执行扣费';
+        });
+        if ($events->count() == 0) {
+            $this->fail('No events found');
+        }
+        $events->each(function (Event $event) {
+            $this->assertEquals('0 16 * * *', $event->expression);
+        });
+    }
     /**
      * 测试小包生成扣费任务
      * @test

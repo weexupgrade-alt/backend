@@ -334,7 +334,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:poll-and-check-order-inventory')->everyMinute()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 修复重复锁定库存商品的 sorting_count
-        $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->everyFourHours()->runInBackground()->withoutOverlapping(20)->onOneServer();
+        $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->hourly()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 计算用户未扣费的总额 , 跳过每日执行扣费计划的时间段
         $scheduleSkipStart = Carbon::parse($scheduleRunTime)->ceilHour()->subSeconds(360)->format('H:i'); // 16:54
@@ -355,8 +355,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:backend-task-poll-and-update-tasks')->everyFiveMinutes()->withoutOverlapping(30);
 
         // 未扣费订单定期扣费
-        $schedule->command(UnpaidOrderSchedules::class, ['type' => 'outbound'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
-        $schedule->command(UnpaidOrderSchedules::class, ['type' => 'bulk'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
     }
 
     /**
