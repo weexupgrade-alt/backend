@@ -81,20 +81,13 @@ class HomeController extends BaseController
             ],
         ];
 
-        if (Auth::user()->erp_name) {
+        if (Auth::user()->erp_name && Auth::user()->erp_name != User::ERP_MABANG) {
             $account = [
                 'name' => Auth::user()->erp_name,
                 'client_id' => Auth::user()->erp_account_id,
                 'token' => Auth::user()->erp_access_token,
             ];
-
-            if (Auth::user()->erp_name == User::ERP_MABANG) {
-                $account['name'] = '马帮';
-            }
-
             $erpAccounts[] = $account;
-        } else {
-            $erpAccounts[] = ['name' => '马帮'];
         }
 
         return $this->response($erpAccounts);
