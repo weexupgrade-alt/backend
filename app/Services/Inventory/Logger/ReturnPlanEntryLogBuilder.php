@@ -25,6 +25,24 @@ class ReturnPlanEntryLogBuilder extends BulkWarehouseInventoryBuilder
 
     protected BulkWarehouseBox $box;
 
+    protected $meta;
+
+    /**
+     * @return mixed
+     */
+    public function getMeta()
+    {
+        return $this->meta;
+    }
+
+    /**
+     * @param mixed $meta
+     */
+    public function setMeta($meta): void
+    {
+        $this->meta = $meta;
+    }
+
     /**
      * @return BulkWarehouseBox
      */
@@ -56,7 +74,7 @@ class ReturnPlanEntryLogBuilder extends BulkWarehouseInventoryBuilder
         foreach ($this->changedLog as $key => $logger) {
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
-            $meta = [
+            $meta = array_merge($this->getMeta(),[
                 'change-type' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
                 'container_id' => $containerIds,
                 'container' => $containers,
@@ -64,10 +82,12 @@ class ReturnPlanEntryLogBuilder extends BulkWarehouseInventoryBuilder
                 'box' => $tracking,
                 'user_id' => $userId,
                 'type' => $type,
-            ];
+            ]);
             $logger->setMeta($meta);
             $logger->setContainerId(implode(',', $containerIds));
             $logger->setContainers(implode(',', $containers));
+            $logger->setEntryId($meta['entry_id']);
+            $logger->setEntryNo($meta['entry_no']);
 
             $log = BulkWarehouseInventoryLog::build($logger->buildLog());
             $this->changedStorages[0]->bulkWarehouseLogs()->save($log);

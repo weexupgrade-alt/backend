@@ -415,12 +415,10 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     }
 
     // 构造并完成 退仓计划及其下的tracking和货物
-    public static function build($entryAttributes, $boxAttributes, $boxItems)
+    public static function build($entry, $boxAttributes, $boxItems)
     {
-        return \DB::transaction(function () use ($entryAttributes, $boxAttributes, $boxItems) {
+        return \DB::transaction(function () use ($entry, $boxAttributes, $boxItems) {
             try {
-                $entry = new self($entryAttributes);
-                $entry->save();
 
                 $validate = Validator::make($boxAttributes, ReturnPlanEntryBox::$rules);
                 if ($validate->fails()) {

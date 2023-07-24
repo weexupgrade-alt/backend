@@ -202,6 +202,14 @@ class ReturnPlanEntriesController extends BaseController
                 $warehouseBox->setMeta('storageBatch', $storageBatch);
 
                 $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
+                $manager->setMeta([
+                    'entry_no' => $entryBox->entry->entryId,
+                    'entry_id' => $entryBox->entry->id,
+                ]);
+                \App\Helper::writeLog('debug', [
+                    'entry_no' => $entryBox->entry->entryId,
+                    'entry_id' => $entryBox->entry->id,
+                ]);
                 $manager->doInventory();
                 $container = $manager->result;
 
@@ -214,23 +222,30 @@ class ReturnPlanEntriesController extends BaseController
                 $storageBatch = $this->createStorageBatch($warehouseBox, null);
                 $warehouseBox->setMeta('storageBatch', $storageBatch);
 
-                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
-                $manager->doInventory();
-                $container = $manager->result;
-
                 $entryAttributes = [
                     'is_truck' => (bool) $isTruck,
                     'is_inbound_first' => (bool) $isInboundFirst,
                     'user_id' => $warehouseBox->userId(),
                     'boxes_count' => 1,
                 ];
+                $entry = new ReturnPlanEntry($entryAttributes);
+                $entry->save();
+
+                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
+                $manager->setMeta([
+                    'entry_no' => $entry->entryId,
+                    'entry_id' => $entry->id,
+                ]);
+                $manager->doInventory();
+                $container = $manager->result;
+
                 $boxAttributes = [
                     'boxId' => 1,
                     'trackingNumber' => $tracking,
                     'container_id' => $container->id,
                 ];
+                $entry = ReturnPlanEntry::build($entry, $boxAttributes, $barcodes);
 
-                $entry = ReturnPlanEntry::build($entryAttributes, $boxAttributes, $barcodes);
                 //给上架批次保存source id
                 $storageBatch->source_id = $entry->id;
                 $storageBatch->save();

@@ -152,7 +152,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             'from' => 'special_admin_scatter_putaway',
         ]);
 
-        BulkCommodity::discard($bulkCommodity->id, 1, 1);
+        BulkCommodity::discard($bulkCommodity->id, 1, 1, 'random');
         // 找到对应的一条出入库日志，before_quantity 应当为 2
         $log = BulkWarehouseInventoryLog::where([
             'commodity_id' => $bulkCommodity->id,
