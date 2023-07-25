@@ -91,18 +91,25 @@ class InventoryCheck3 extends Command
             case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
                 return $this->checkBulkAndCommodityChange($log->request_id);
             case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY:
+                /** @var BulkWarehouseInventoryLog $log */
                 return $this->checkBulkReturnPlan($log->entry_id, $log->commodity_id, $log->add_quantity);
             case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER:
+                /** @var BulkWarehouseInventoryLog $log */
                 return $this->checkBulkOrder($log->order_id, $log->commodity_id, $log->deduce_quantity);
             case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
+                /** @var BulkWarehouseInventoryLog $log */
                 return $this->checkBulkEntry($log->entry_id, $log->commodity_id, $log->add_quantity);
             case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
+                /** @var BulkWarehouseInventoryLog $log */
                 return $this->checkDiscard($log->meta['discard_id'], $log->deduce_quantity);
             case InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER:
+                /** @var WarehouseInventoryLog $log */
                 return $this->checkOutbound($log->remark, $log->commodity_id, $log->deduce_quantity);
             case InventoryLog::CHANGE_METHOD_RETURN_ORDER:
+                /** @var WarehouseInventoryLog $log */
                 return $this->checkReturnOrder($log->remark, $log->commodity_id, $log->deduce_quantity);
             case InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY:
+                /** @var WarehouseInventoryLog $log */
                 return $this->checkEntry($log->remark, $log->commodity_id, $log->add_quantity);
             default:
                 return true;
@@ -130,23 +137,19 @@ class InventoryCheck3 extends Command
 
     private function checkBulkEntry($entryId, $commodityId, $addQuantity)
     {
+        /** @var BulkWarehouseEntry $entry */
         $entry = BulkWarehouseEntry::find($entryId);
-        if (!$entry) {
-            return false;
-        }
+        /** @phpstan-ignore-next-line */
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
- /** @phpstan-ignore-line */
             return $item->commodity_id == $commodityId;
         })->sum('count');
         return $orderCount == $addQuantity;
     }
 
-    private function checkDiscard($orderId, $discardCount)
+    private function checkDiscard($order_id, $discardCount)
     {
-        $discard = BulkCommodityDiscard::find($orderId);
-        if (!$discard) {
-            return false;
-        }
+        /** @var BulkCommodityDiscard $discard */
+        $discard = BulkCommodityDiscard::find($order_id);
         return $discard->count == $discardCount;
     }
 
@@ -184,8 +187,8 @@ class InventoryCheck3 extends Command
         if (!$entry) {
             return false;
         }
+        /** @phpstan-ignore-next-line */
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
- /** @phpstan-ignore-line */
             return $item->commodity_id == $commodityId;
         })->sum('count');
         return $orderCount == $addQuantity;
@@ -193,12 +196,10 @@ class InventoryCheck3 extends Command
 
     private function checkBulkReturnPlan($id, $commodityId, $addQuantity)
     {
+        /** @var ReturnPlanEntry $entry */
         $entry = ReturnPlanEntry::find($id);
-        if (!$entry) {
-            return false;
-        }
+        /** @phpstan-ignore-next-line */
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
- /** @phpstan-ignore-line */
             return $item->commodity_id == $commodityId;
         })->sum('count');
         return $orderCount == $addQuantity;

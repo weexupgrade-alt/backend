@@ -17,6 +17,7 @@ use App\Traits\HasSnowflakePrimary;
  * @property int $order_id
  * @property string $order_no
  * @property string $entry_no
+ * @property string $request_id
  */
 class BulkWarehouseInventoryLog extends ModelLog
 {

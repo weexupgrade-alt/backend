@@ -88,6 +88,7 @@ class InventoryCheck3Test extends FeatureTestCase
         //构建多个空储位，并初始化数据
         $containers = factory(BulkWarehouseStorage::class, 50)->create($containerData);
         $this->mockDispatch([], $containers->toArray());
+        $this->mockMessageServer();
         BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
@@ -128,7 +129,6 @@ class InventoryCheck3Test extends FeatureTestCase
      */
     public function testReturnPlan()
     {
-        $this->mockMessageServer();
         $bulkCommodity2 = factory(BulkCommodity::class)->create();
         $warehouseId = 1;
         $barcodes = array(

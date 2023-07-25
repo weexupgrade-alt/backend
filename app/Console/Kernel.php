@@ -258,6 +258,8 @@ class Kernel extends ConsoleKernel
 
         // 尺寸校正
         DimensionsCorrect::class,
+        BulkOutboundOrderDeliveryBoxWeightIdentify::class, // 大宗出库单箱子重量单位识别
+
         // --- manual 手动命令 结束 ---
         PutAwayWarehouseEntry::class,
 

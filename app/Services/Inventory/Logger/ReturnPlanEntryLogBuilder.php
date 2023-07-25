@@ -25,7 +25,7 @@ class ReturnPlanEntryLogBuilder extends BulkWarehouseInventoryBuilder
 
     protected BulkWarehouseBox $box;
 
-    protected $meta;
+    public $meta;
 
     /**
      * @return mixed
