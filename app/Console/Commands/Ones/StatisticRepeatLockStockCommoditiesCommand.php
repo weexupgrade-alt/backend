@@ -92,7 +92,14 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 ->where('warehouse_id', $warehouseId)
                 ->whereIn(
                     'state',
-                    [SortableOrder::STATE_WAITING_FOR_SORT, SortableOrder::STATE_SORTING, SortableOrder::STATE_SORTED]
+                    [
+                        SortableOrder::STATE_WAITING_FOR_SORT,
+                        SortableOrder::STATE_SORTING,
+                        SortableOrder::STATE_SORTED,
+                        'charging',
+                        'uncharged',
+                        'waiting_for_ship'
+                    ]
                 )
                 ->whereHas('items', function ($query) use ($commodityWarehouse) {
                     $query->where('commodity_id', $commodityWarehouse->commodity_id);
@@ -106,7 +113,13 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 ->where('warehouse_id', $warehouseId)
                 ->whereIn(
                     'state',
-                    [SortableOrder::STATE_WAITING_FOR_SORT, SortableOrder::STATE_SORTING, SortableOrder::STATE_SORTED]
+                    [
+                        SortableOrder::STATE_WAITING_FOR_SORT,
+                        SortableOrder::STATE_SORTING,
+                        SortableOrder::STATE_SORTED,
+                        'charging',
+                        'uncharged'
+                    ]
                 )
                 ->whereHas('items', function ($query) use ($commodityWarehouse) {
                     $query->where('commodity_id', $commodityWarehouse->commodity_id);
