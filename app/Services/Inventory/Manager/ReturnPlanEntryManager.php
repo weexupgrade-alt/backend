@@ -24,7 +24,7 @@ class ReturnPlanEntryManager extends InventoryManager
         $userId = $this->inventoryable->userId();
         $type = $this->inventoryable->storageType();
 
-        $this->loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]);
+        $this->loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]); /** @phpstan-ignore-line */
 
         $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
         $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('id')->all();

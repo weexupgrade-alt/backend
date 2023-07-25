@@ -54,7 +54,8 @@ class InventoryCheck3Test extends FeatureTestCase
     /**
      * 初始化大宗和小包商品，并设置一定的库存
      */
-    private function prepareData(){
+    private function prepareData()
+    {
         // 创建一条大转小，互相的匹配
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -85,7 +86,7 @@ class InventoryCheck3Test extends FeatureTestCase
         ];
 
         //构建多个空储位，并初始化数据
-        $containers = factory(BulkWarehouseStorage::class,50)->create($containerData);
+        $containers = factory(BulkWarehouseStorage::class, 50)->create($containerData);
         $this->mockDispatch([], $containers->toArray());
         BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
             'commodity_id' => $bulkCommodity->id,
@@ -101,7 +102,8 @@ class InventoryCheck3Test extends FeatureTestCase
     /**
      * 测试大转小，小转大
      */
-    public function testBulkAndCommodityChange(){
+    public function testBulkAndCommodityChange()
+    {
         // 正常情况
         $this->commodity->toBulkCommodity(1, 1, $this->bulkCommodity);
 
@@ -114,15 +116,18 @@ class InventoryCheck3Test extends FeatureTestCase
         $this->artisan("inventory:check-3")
             ->assertExitCode(0);
         //断言在日志中，能看到不匹配的那一条
-        $this->assertStringContainsString($logError->id,
-            file_get_contents(storage_path('logs/inventory-check-3.log')));
+        $this->assertStringContainsString(
+            $logError->id,
+            file_get_contents(storage_path('logs/inventory-check-3.log'))
+        );
     }
 
     /**
      * @return void
      * 退仓上架
      */
-    public function testReturnPlan(){
+    public function testReturnPlan()
+    {
         $this->mockMessageServer();
         $bulkCommodity2 = factory(BulkCommodity::class)->create();
         $warehouseId = 1;
@@ -191,8 +196,9 @@ class InventoryCheck3Test extends FeatureTestCase
         $this->runAndCheck($logError, $logCorrect);
     }
 
-    public function testBulkOrder(){
-        $orders = factory(BulkOutboundOrder::class,2)->create([
+    public function testBulkOrder()
+    {
+        $orders = factory(BulkOutboundOrder::class, 2)->create([
             'type' => 'customer_label',
             'state' => BulkOutboundOrder::STATE_FINISHED,
             'warehouse_id' => 1,
@@ -235,8 +241,9 @@ class InventoryCheck3Test extends FeatureTestCase
         $this->runAndCheck($logError, $logCorrect);
     }
 
-    public function testBulkEntry(){
-        $entries = factory(BulkWarehouseEntry::class,2)->create([
+    public function testBulkEntry()
+    {
+        $entries = factory(BulkWarehouseEntry::class, 2)->create([
             'state' => BulkWarehouseEntry::STATE_ON_SHELVES,
         ]);
         factory(BulkWarehouseEntryBoxItem::class)->create([
@@ -276,8 +283,9 @@ class InventoryCheck3Test extends FeatureTestCase
     }
 
 
-    public function testDiscard(){
-        $discards = factory(BulkCommodityDiscard::class,2)->create([
+    public function testDiscard()
+    {
+        $discards = factory(BulkCommodityDiscard::class, 2)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'user_id' => 80000,
             'warehouse_id' => 1,
@@ -303,7 +311,8 @@ class InventoryCheck3Test extends FeatureTestCase
     }
 
 
-    public function testOutboundOrder(){
+    public function testOutboundOrder()
+    {
         $order1 = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
@@ -320,7 +329,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             'commodity_id' => $this->commodity->id,
             'warehouse_id' => 1,
-            'remark' => "出库单单号：".$order1->orderId,
+            'remark' => "出库单单号：" . $order1->orderId,
         ]);
         $order2 = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
@@ -338,13 +347,14 @@ class InventoryCheck3Test extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             'commodity_id' => $this->commodity->id,
             'warehouse_id' => 1,
-            'remark' => "出库单单号：".$order2->orderId,
+            'remark' => "出库单单号：" . $order2->orderId,
         ]);
 
         $this->runAndCheck($logError, $logCorrect);
     }
 
-    public function testReturnOrder(){
+    public function testReturnOrder()
+    {
         $order1 = factory(ReturnOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
@@ -385,8 +395,9 @@ class InventoryCheck3Test extends FeatureTestCase
         $this->runAndCheck($logError, $logCorrect);
     }
 
-    public function testWarehouseEntryLog(){
-        $entries = factory(WarehouseEntry::class,2)->create([
+    public function testWarehouseEntryLog()
+    {
+        $entries = factory(WarehouseEntry::class, 2)->create([
             'state' => WarehouseEntry::STATE_ON_SHELVES,
         ]);
         factory(WarehouseEntryBoxItem::class)->create([
@@ -433,12 +444,14 @@ class InventoryCheck3Test extends FeatureTestCase
         $this->artisan("inventory:check-3")
             ->assertExitCode(0);
         //断言在日志中，能看到不匹配的那一条
-        $this->assertStringContainsString($logError->id,
-            file_get_contents(storage_path('logs/inventory-check-3.log')));
+        $this->assertStringContainsString(
+            $logError->id,
+            file_get_contents(storage_path('logs/inventory-check-3.log'))
+        );
         //断言在日志中, 看不到匹配的那一条
-        $this->assertStringNotContainsString($logCorrect->id,
-            file_get_contents(storage_path('logs/inventory-check-3.log')));
+        $this->assertStringNotContainsString(
+            $logCorrect->id,
+            file_get_contents(storage_path('logs/inventory-check-3.log'))
+        );
     }
-
-
 }

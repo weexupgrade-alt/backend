@@ -43,9 +43,9 @@ class InventoryCheck3 extends Command
 
     private function check(string $type)
     {
-        if ($type == 'bulk'){
+        if ($type == 'bulk') {
             $query = BulkWarehouseInventoryLog::query();
-        }else{
+        } else {
             $query = WarehouseInventoryLog::query();
         }
         $totalCount = 0;
@@ -68,13 +68,14 @@ class InventoryCheck3 extends Command
      * 校验大宗/小包互转的数据
      * 校验原理：成对的出现，所以2者变化的数量应当相等
      */
-    private function checkBulkAndCommodityChange($request_id){
-        $bulkChangedCount = BulkWarehouseInventoryLog::where('request_id',$request_id)->get()->reduce(function ($changeCount, $item){
+    private function checkBulkAndCommodityChange($request_id)
+    {
+        $bulkChangedCount = BulkWarehouseInventoryLog::where('request_id', $request_id)->get()->reduce(function ($changeCount, $item) {
             return $changeCount + $item->add_quantity - $item->deduce_quantity;
-        },0);
-        $commodityChangeCount = WarehouseInventoryLog::where('request_id',$request_id)->get()->reduce(function ($changeCount, $item){
+        }, 0);
+        $commodityChangeCount = WarehouseInventoryLog::where('request_id', $request_id)->get()->reduce(function ($changeCount, $item) {
             return $changeCount + $item->add_quantity - $item->deduce_quantity;
-        },0);
+        }, 0);
         return abs($bulkChangedCount) === abs($commodityChangeCount);
     }
 
@@ -84,7 +85,7 @@ class InventoryCheck3 extends Command
      */
     private function checkChangeType($log)
     {
-        switch ($log->change_method){
+        switch ($log->change_method) {
             case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
                 return $this->checkBulkAndCommodityChange($log->request_id);
             case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
@@ -98,11 +99,11 @@ class InventoryCheck3 extends Command
             case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
                 return $this->checkDiscard($log->meta['discard_id'], $log->deduce_quantity);
             case InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER:
-                return $this->checkOutbound($log->remark,$log->commodity_id, $log->deduce_quantity);
+                return $this->checkOutbound($log->remark, $log->commodity_id, $log->deduce_quantity);
             case InventoryLog::CHANGE_METHOD_RETURN_ORDER:
-                return $this->checkReturnOrder($log->remark,$log->commodity_id, $log->deduce_quantity);
+                return $this->checkReturnOrder($log->remark, $log->commodity_id, $log->deduce_quantity);
             case InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY:
-                return $this->checkEntry($log->remark,$log->commodity_id, $log->add_quantity);
+                return $this->checkEntry($log->remark, $log->commodity_id, $log->add_quantity);
             default:
                 return true;
         }
@@ -117,7 +118,7 @@ class InventoryCheck3 extends Command
     private function checkBulkOrder($order_id, $commodity_id, $count)
     {
         $order = BulkOutboundOrder::find($order_id);
-        if(!$order){
+        if (!$order) {
             return false;
         }
         // 统计该订单的商品数量
@@ -130,10 +131,11 @@ class InventoryCheck3 extends Command
     private function checkBulkEntry($entryId, $commodityId, $addQuantity)
     {
         $entry = BulkWarehouseEntry::find($entryId);
-        if(!$entry){
+        if (!$entry) {
             return false;
         }
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
+ /** @phpstan-ignore-line */
             return $item->commodity_id == $commodityId;
         })->sum('count');
         return $orderCount == $addQuantity;
@@ -142,7 +144,7 @@ class InventoryCheck3 extends Command
     private function checkDiscard($order_id, $discardCount)
     {
         $discard = BulkCommodityDiscard::find($order_id);
-        if (!$discard){
+        if (!$discard) {
             return false;
         }
         return $discard->count == $discardCount;
@@ -150,10 +152,10 @@ class InventoryCheck3 extends Command
 
     private function checkOutbound($remark, $commodityId, $deduceQuantity)
     {
-        $orderId = str_replace("出库单单号：",'', $remark);
+        $orderId = str_replace("出库单单号：", '', $remark);
         $order = OutboundOrder::where('orderId', $orderId)->first();
 
-        if (!$order){
+        if (!$order) {
             return false;
         }
         $orderCount = $order->items->filter(function ($item) use ($commodityId) {
@@ -166,7 +168,7 @@ class InventoryCheck3 extends Command
     private function checkReturnOrder($orderId, $commodityId, $deduceQuantity)
     {
         $order = ReturnOrder::where('orderId', $orderId)->first();
-        if (!$order){
+        if (!$order) {
             return false;
         }
         $orderCount = $order->items->filter(function ($item) use ($commodityId) {
@@ -179,10 +181,11 @@ class InventoryCheck3 extends Command
     private function checkEntry($entryId, $commodityId, $addQuantity)
     {
         $entry = WarehouseEntry::where('entryId', $entryId)->first();
-        if (!$entry){
+        if (!$entry) {
             return false;
         }
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
+ /** @phpstan-ignore-line */
             return $item->commodity_id == $commodityId;
         })->sum('count');
         return $orderCount == $addQuantity;
@@ -191,13 +194,13 @@ class InventoryCheck3 extends Command
     private function checkBulkReturnPlan($id, $commodityId, $addQuantity)
     {
         $entry = ReturnPlanEntry::find($id);
-        if (!$entry){
+        if (!$entry) {
             return false;
         }
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
+ /** @phpstan-ignore-line */
             return $item->commodity_id == $commodityId;
         })->sum('count');
         return $orderCount == $addQuantity;
     }
-
 }

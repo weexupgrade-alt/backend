@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $deduce_quantity
  * @property int $before_quantity
  * @property int $after_quantity
+ * @property string $request_id
+ * @property string $remark
  */
 class WarehouseInventoryLog extends InventoryLog
 {

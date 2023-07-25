@@ -13,6 +13,10 @@ use App\Traits\HasSnowflakePrimary;
  * @property int $deduce_quantity
  * @property int $before_quantity
  * @property int $after_quantity
+ * @property int $entry_id
+ * @property int $order_id
+ * @property string $order_no
+ * @property string $entry_no
  */
 class BulkWarehouseInventoryLog extends ModelLog
 {

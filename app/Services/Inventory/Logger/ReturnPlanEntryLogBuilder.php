@@ -74,7 +74,7 @@ class ReturnPlanEntryLogBuilder extends BulkWarehouseInventoryBuilder
         foreach ($this->changedLog as $key => $logger) {
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
-            $meta = array_merge($this->getMeta(),[
+            $meta = array_merge($this->getMeta(), [
                 'change-type' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
                 'container_id' => $containerIds,
                 'container' => $containers,

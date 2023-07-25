@@ -312,5 +312,4 @@ class CommoditiesController extends BaseController
 
         return $this->response($logs);
     }
-
 }
