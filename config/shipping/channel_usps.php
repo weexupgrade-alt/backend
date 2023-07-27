@@ -1,9 +1,14 @@
 <?php
 
+// $uspsWatermarkParams = [
+//     'g' => 'ne',
+//     'x' => '46',
+//     'y' => '582'
+// ];
 $uspsWatermarkParams = [
     'g' => 'ne',
-    'x' => '46',
-    'y' => '582'
+    'x' => '-5',
+    'y' => '140'
 ];
 
 $trackingUrl = 'https://tools.usps.com/go/TrackConfirmAction?tLabels=';

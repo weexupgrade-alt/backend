@@ -953,11 +953,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
 
 		-
-			message: "#^Cannot call method getAttribute\\(\\) on null\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Scan/ScanOutboundOrder.php
-
-		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
 			count: 6
 			path: app/Console/Commands/Manuals/Scan/ScanOutboundOrder.php
@@ -1382,11 +1377,6 @@ parameters:
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 228$#"
 			count: 1
 			path: app/DataCaches.php
-
-		-
-			message: "#^Cannot call method getAttribute\\(\\) on null\\.$#"
-			count: 1
-			path: app/DirectOrder.php
 
 		-
 			message: "#^Result of method Illuminate\\\\Mail\\\\PendingMail\\:\\:send\\(\\) \\(void\\) is used\\.$#"
@@ -2726,40 +2716,6 @@ parameters:
 			count: 3
 			path: app/OutboundOrder.php
 
-		-
-			message: "#^Cannot call method available\\(\\) on null\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Cannot call method getAttribute\\(\\) on null\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Cannot call method isRemoteZone\\(\\) on null\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Cannot call method labelWaterMarkQueryParams\\(\\) on null\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Left side of && is always false\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Negated boolean expression is always true\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Result of && is always false\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
 
 		-
 			message: "#^Static call to instance method Redis\\:\\:exists\\(\\)\\.$#"
@@ -2773,11 +2729,6 @@ parameters:
 
 		-
 			message: "#^Static call to instance method Redis\\:\\:set\\(\\)\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
 			count: 1
 			path: app/OutboundOrder.php
 
@@ -3672,11 +3623,6 @@ parameters:
 			path: app/ShippingOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$tracking_no\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$user\\.$#"
 			count: 6
 			path: app/ShippingOrder.php
@@ -3692,55 +3638,9 @@ parameters:
 			path: app/ShippingOrder.php
 
 		-
-			message: "#^Cannot call method getApiClassInstance\\(\\) on null\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Cannot call method getAttribute\\(\\) on null\\.$#"
-			count: 2
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Cannot call method isSetPriceTable\\(\\) on null\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Cannot call method isSetZoneTable\\(\\) on null\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Cannot call method labelImageParams\\(\\) on null\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Method App\\\\ShippingOrder\\:\\:getShippingChannel\\(\\) should return null but returns mixed\\.$#"
-			count: 2
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Negated boolean expression is always true\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
 			message: "#^PHPDoc tag @return has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 113$#"
 			count: 1
 			path: app/ShippingOrder.php
-
-		-
-			message: "#^Ternary operator condition is always false\\.$#"
-			count: 4
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 3
-			path: app/ShippingOrder.php
-
 
 		-
 			message: "#^Property App\\\\SupportTicket\\:\\:\\$chargeManager is never read, only written\\.$#"

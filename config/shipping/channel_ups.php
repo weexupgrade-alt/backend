@@ -2,6 +2,12 @@
 
 $trackingUrl = 'https://wwwapps.ups.com/tracking/tracking.cgi?tracknum=';
 
+$watermarkParams = [
+    'g' => 'sw',
+    'x' => '5',
+    'y' => '25'
+];
+
 return [
     'UPS_GRD' => [
         'name' => 'UPS Ground',
@@ -104,10 +110,7 @@ return [
         'label_image_params' => [
             'rotate' => '90'
         ],
-        'label_watermark_params' => [
-            'g' => 'sw',
-            'y' => '85'
-        ],
+        'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
         'outbound_channel' => true,
         'return_channel' => true,
@@ -211,10 +214,7 @@ return [
         'label_image_params' => [
             'rotate' => '90'
         ],
-        'label_watermark_params' => [
-            'g' => 'sw',
-            'y' => '85'
-        ],
+        'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
         'outbound_channel' => true,
         'return_channel' => false,
@@ -286,10 +286,7 @@ return [
         'label_image_params' => [
             'rotate' => '90'
         ],
-        'label_watermark_params' => [
-            'g' => 'sw',
-            'y' => '85'
-        ],
+        'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
         'outbound_channel' => false,
         'return_channel' => true,
