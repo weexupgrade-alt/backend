@@ -68,12 +68,12 @@ class InventoryCheck3 extends Command
      * 校验大宗/小包互转的数据
      * 校验原理：成对的出现，所以2者变化的数量应当相等
      */
-    private function checkBulkAndCommodityChange($request_id)
+    private function checkBulkAndCommodityChange($requestId)
     {
-        $bulkChangedCount = BulkWarehouseInventoryLog::where('request_id', $request_id)->get()->reduce(function ($changeCount, $item) {
+        $bulkChangedCount = BulkWarehouseInventoryLog::where('request_id', $requestId)->get()->reduce(function ($changeCount, $item) {
             return $changeCount + $item->add_quantity - $item->deduce_quantity;
         }, 0);
-        $commodityChangeCount = WarehouseInventoryLog::where('request_id', $request_id)->get()->reduce(function ($changeCount, $item) {
+        $commodityChangeCount = WarehouseInventoryLog::where('request_id', $requestId)->get()->reduce(function ($changeCount, $item) {
             return $changeCount + $item->add_quantity - $item->deduce_quantity;
         }, 0);
         return abs($bulkChangedCount) === abs($commodityChangeCount);
@@ -110,20 +110,20 @@ class InventoryCheck3 extends Command
     }
 
     /**
-     * @param int $order_id
-     * @param int $commodity_id
+     * @param int $orderId
+     * @param int $commodityId
      * @param int $count
      * @return bool
      */
-    private function checkBulkOrder($order_id, $commodity_id, $count)
+    private function checkBulkOrder($orderId, $commodityId, $count)
     {
-        $order = BulkOutboundOrder::find($order_id);
+        $order = BulkOutboundOrder::find($orderId);
         if (!$order) {
             return false;
         }
         // 统计该订单的商品数量
-        $orderCount = $order->items->filter(function ($item) use ($commodity_id) {
-            return $item->commodity_id == $commodity_id;
+        $orderCount = $order->items->filter(function ($item) use ($commodityId) {
+            return $item->commodity_id == $commodityId;
         })->sum('count');
         return $orderCount == $count;
     }
@@ -141,9 +141,9 @@ class InventoryCheck3 extends Command
         return $orderCount == $addQuantity;
     }
 
-    private function checkDiscard($order_id, $discardCount)
+    private function checkDiscard($orderId, $discardCount)
     {
-        $discard = BulkCommodityDiscard::find($order_id);
+        $discard = BulkCommodityDiscard::find($orderId);
         if (!$discard) {
             return false;
         }
