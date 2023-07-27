@@ -470,6 +470,7 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
     /**
      * get order weight in lb
      * @return float
+     * @deprecated
      */
     public function weightLBS()
     {
@@ -480,6 +481,7 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
     /**
      * get order weight in oz
      * @return float
+     * @deprecated
      */
     public function weightOz()
     {

@@ -584,21 +584,45 @@ class ShippingChannel
         return $volumeWeight;
     }
 
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     * @deprecated
+     */
     protected function lbToOz($weight)
     {
         return (new WeightConverter($weight, 'lb'))->getWeightInUnit('oz');
     }
 
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     * @deprecated
+     */
     protected function lbToKg($weight)
     {
         return (new WeightConverter($weight, 'lb'))->getWeightInUnit('kg');
     }
 
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     * @deprecated
+     */
     protected function lbToG($weight)
     {
         return (new WeightConverter($weight, 'lb'))->getWeightInUnit('g');
     }
 
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     * 在获得订单重、体积重、长度重调用到
+     */
     protected function gToLb($weight)
     {
         return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
