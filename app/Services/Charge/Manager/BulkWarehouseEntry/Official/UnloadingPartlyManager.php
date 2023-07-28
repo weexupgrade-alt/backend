@@ -31,11 +31,10 @@ class UnloadingPartlyManager extends UnloadingFullManager
     {
         $name = static::getChargeName('CHARGE_NAME_UNLOADING_BOXES');
 
-        // 加币要收这个费用
         $charges = $this->chargesMap[$name];
         $perBoxCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0,
-            Warehouse::CURRENCY_CAD => 0.6
+            Warehouse::CURRENCY_CAD => 0,
         ], $this->chargeable->currency);
 
         // 20221028 客户82837无卸柜箱数附加费

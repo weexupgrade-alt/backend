@@ -80,7 +80,7 @@ class DirectOrderManager extends ChargeManager
         // TODO: 加币费用未确认
         $fee = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.4,
-            Warehouse::CURRENCY_CAD => 0.8,
+            Warehouse::CURRENCY_CAD => 0.4,
         ], $this->chargeable->currency);
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $fee, [

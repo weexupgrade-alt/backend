@@ -61,7 +61,7 @@ class ReturnPlanEntryManager extends ChargeManager
         // TODO: 加币费用未确认
         $pricePerItem = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.3,
-            Warehouse::CURRENCY_CAD => 0.6,
+            Warehouse::CURRENCY_CAD => 0.3,
         ], $this->chargeable->currency);
 
         $charge = 0;

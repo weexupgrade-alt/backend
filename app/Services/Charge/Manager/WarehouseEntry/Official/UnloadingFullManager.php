@@ -40,19 +40,19 @@ class UnloadingFullManager extends ChargeManager
             static::getChargeName('CHARGE_NAME_LIVE_UNLOADING') => [
                 '20GP' => Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 50.00,
-                    Warehouse::CURRENCY_CAD => 0,
+                    Warehouse::CURRENCY_CAD => 200.00,
                 ], $entry->currency),
                 '40GP' => Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 100.00,
-                    Warehouse::CURRENCY_CAD => 0,
+                    Warehouse::CURRENCY_CAD => 300.00,
                 ], $entry->currency),
                 '40HQ' => Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 100.00,
-                    Warehouse::CURRENCY_CAD => 0,
+                    Warehouse::CURRENCY_CAD => 325.00,
                 ], $entry->currency),
                 '45HQ' => Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 150.00,
-                    Warehouse::CURRENCY_CAD => 0,
+                    Warehouse::CURRENCY_CAD => 350.00,
                 ], $entry->currency),
             ],
             // 某规格的箱子，其分箱数大于某数，收对应费用

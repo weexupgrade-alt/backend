@@ -592,6 +592,50 @@ class UserPanelService
     }
 
     /**
+     * 参数说明：
+     * number: $user_id
+     * number|string: $warehouse_id
+     * string: $name
+     * string: $mode
+     * string: $bill_uuid
+     * date: $billed_at
+     * string|number: $identifier
+     * string: $identifier_type
+     * in or out: $direction
+     * $page
+     * $per_page
+     * string: $currency
+     */
+    /**
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function getInvoicesForTransfer(array $queryData): mixed
+    {
+        return $this->requestAuthentic('Invoices', "GET", "/invoices", [
+            'query' => $queryData
+        ]);
+    }
+
+    /**
+     * 账单批量查询
+     * 接口说明：
+     * https://app.apifox.com/project/873221/apis/api-99112647
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function postInvoicesListsForTransfer(array $postData): mixed
+    {
+        return $this->requestAuthentic('Invoices', "POST", "/invoices/identifiers", [
+            'json' => $postData
+        ]);
+    }
+
+    /**
      * 去用户面板里获取用户流水，作为前端中转接口，直接将数据进行返回，不进行额外加工
      * @param array $queryData
      * @return mixed

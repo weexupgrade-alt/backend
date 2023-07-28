@@ -100,6 +100,7 @@ use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
+use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
@@ -113,6 +114,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
+use App\Console\Commands\Ones\Currency\CheckWarehouseStoreCurrencyErrorCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -284,6 +286,8 @@ class Kernel extends ConsoleKernel
         LockBulkWaitShipOrderCommand::class,
         InitCurrencyCommand::class, // 多币种上线后初始化各个表里面的币种参数
         InitWarehouseBindChannelKeyCommand::class, // 初始化 仓库绑定渠道表的数据
+        CheckWarehouseStoreCurrencyErrorCommand::class, // 一次性脚本，多币种staging环境检测一下储位仓库和币种不一致的错误
+        CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
     ];
 
     /**
@@ -322,6 +326,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(CheckSchedulesMakingSituation::class, ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
         //}}}
 
+        // 检测每日扣费币种是否前后一致
+        $schedule->command(CheckCurrencyConsistenceCommand::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('23:50')->runInBackground()->onOneServer();
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');

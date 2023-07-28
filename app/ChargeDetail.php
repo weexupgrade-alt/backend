@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property numeric $chargeable_id
+ * @property string $chargeable_type
+ */
 class ChargeDetail extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

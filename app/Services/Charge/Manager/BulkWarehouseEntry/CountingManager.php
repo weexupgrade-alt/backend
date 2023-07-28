@@ -44,7 +44,7 @@ class CountingManager extends ChargeManager
         // TODO: 加币费用未确认
         $chargePerItem = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.1,
-            Warehouse::CURRENCY_CAD => 0.2,
+            Warehouse::CURRENCY_CAD => 0.1,
         ], $this->chargeable->currency);
 
         $charge = 0;
