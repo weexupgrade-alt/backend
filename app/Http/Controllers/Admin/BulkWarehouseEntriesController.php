@@ -185,24 +185,26 @@ class BulkWarehouseEntriesController extends BaseController
             $commodityQuery = $commodityQuery->where('state', 'disabled');
         }
 
-        if ($userId) {
-            $commodityQuery = $commodityQuery->where('user_id', $userId);
-        }
-
-        if ($barCode) {
-            $commodityQuery = $commodityQuery->bySKU($barCode);
-        }
-
-        if ($categoryId) {
-            $commodityQuery = $commodityQuery->where('category_id', $categoryId);
-        }
-
-        if ($name) {
-            $commodityQuery = $commodityQuery->where(function ($query) use ($name) {
-                $query->where('declareChineseName', 'like', '%' . $name . '%')
-                      ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+        $commodityQuery
+            ->when($userId, function ($query, $userId) {
+                return $query->where('user_id', $userId);
+            })
+            ->when($barCode, function ($query, $barCode) {
+                $queryBarCode = explode(',', $barCode);
+                if (count($queryBarCode) > 1) {
+                    return $query->bySKU($queryBarCode);
+                }
+                return $query->bySKU(array_pop($queryBarCode));
+            })
+            ->when($categoryId, function ($query, $categoryId) {
+                return $query->where('category_id', $categoryId);
+            })
+            ->when($name, function ($query, $name) {
+                return $query->where(function ($query) use ($name) {
+                    $query->where('declareChineseName', 'like', '%' . $name . '%')
+                        ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+                });
             });
-        }
 
         $commodityQuery = $commodityQuery->orderBy('id');
 

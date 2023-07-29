@@ -57,7 +57,20 @@ class ReturnOrdersController extends BaseController
             ->orderBy('id', 'desc');
 
         if ($queryOrderId) {
-            $orders_query->where('orderId', $queryOrderId)->orWhere('tracking_no', $queryOrderId);
+            $queryOrderIds = explode(',', $queryOrderId);
+
+            if (count($queryOrderIds) > 1) {
+                $orders_query->where(function ($query) use ($queryOrderIds) {
+                    $query->whereIn('orderId', $queryOrderIds)
+                        ->orWhereIn('tracking_no', $queryOrderIds);
+                });
+            } else {
+                $qOrderId = array_pop($queryOrderIds);
+                $orders_query->where(function ($query) use ($qOrderId) {
+                    $query->where('orderId', $qOrderId)
+                        ->orWhere('tracking_no', $qOrderId);
+                });
+            }
             // 根据订单查找，属于精确查找，不用限制时间了
             $removeTime = true;
         }
