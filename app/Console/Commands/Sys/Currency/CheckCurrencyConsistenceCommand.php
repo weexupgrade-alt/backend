@@ -259,8 +259,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                 if (!$this->dataIsNull($warehouseStorageCommodity, $chargeDetail)) {
                     break;
                 }
-                $storage = WarehousesStorage::query()->where(['container_id' => $warehouseStorageCommodity->container_id])->first();
-                $returnData['warehouse_id'] = $storage->warehouse_id;
+                $returnData['warehouse_id'] = $warehouseStorageCommodity->warehouse_id;
                 $returnData['currency'] = $warehouseStorageCommodity->currency;
                 $returnData['state'] = true;
                 break;

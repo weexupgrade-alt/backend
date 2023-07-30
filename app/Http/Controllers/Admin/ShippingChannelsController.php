@@ -13,12 +13,26 @@ class ShippingChannelsController extends Controller
 {
     public function index(Request $request)
     {
-        $warehouseId = $request->input('warehouse_id');
         $channels = [];
-
         $channelKeys = [];
-        if ($warehouseId) {
-            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+
+        $warehouseId = $request->input('warehouse_id');
+        $queryWarehouseIds = explode(',', $warehouseId);
+
+        if (count($queryWarehouseIds) > 1) {
+            // 传入多个仓库，返回多个仓库的交集渠道
+            foreach ($queryWarehouseIds as $id) {
+                $tempChannelKeys = WarehouseBindChannel::getWarehouseBindChannelList($id);
+                if (count($channelKeys) == 0) {
+                    $channelKeys = $tempChannelKeys;
+                    continue;
+                }
+                $channelKeys = array_intersect($channelKeys, $tempChannelKeys);
+            }
+        } else {
+            if ($warehouseId) {
+                $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+            }
         }
 
         $channelsConfig = config('shipping.channels');
@@ -27,7 +41,7 @@ class ShippingChannelsController extends Controller
                 continue;
             }
             $config['id'] = $key;
-            $channels[] = (object) $config;
+            $channels[] = (object)$config;
         }
 
         return $this->response($channels);

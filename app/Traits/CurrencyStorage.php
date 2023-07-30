@@ -33,14 +33,11 @@ trait CurrencyStorage
             case ReturnPlanEntry::class:      // 退件计划
             case BulkOutboundOrder::class:    // 大宗出库单
             case OutboundOrder::class:        // 小包出库单
+            case WarehousesStorageCommodity::class:  // 小宗储位
                 $currency = Warehouse::getCurrencyForWarehouseId($model->warehouse_id);
                 break;
             case BulkStorageHistory::class:   // 大宗储位
                 $storage = BulkWarehouseStorage::query()->findOrFail($model->container_id);
-                $currency = Warehouse::getCurrencyForWarehouseId($storage->warehouse_id);
-                break;
-            case WarehousesStorageCommodity::class:  // 小宗储位
-                $storage = WarehousesStorage::query()->where(['container_id' => $model->container_id])->first();
                 $currency = Warehouse::getCurrencyForWarehouseId($storage->warehouse_id);
                 break;
             case TruckDeliveryOrder::class:  // 卡车相关

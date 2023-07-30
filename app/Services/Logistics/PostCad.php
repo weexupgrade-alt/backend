@@ -23,22 +23,10 @@ class PostCad extends LogisticsService
     public function getMeta()
     {
         $orderId = $this->order->getOrderId();
-        $warehouseId = $this->order->getWarehouseId();
 
         $meta = [
             'default' => [
-                "timestamp" => Carbon::now(),
-                "warehouse_id" => $warehouseId,
                 "orderId" => $orderId,
-                "orderNumber" => $orderId,
-                "hasBillThirdParty" => $this->billThirdParty,
-                "billThirdParty" => [
-                    "accountNumber" => $this->billThirdPartyAccount,
-                    "postalCode" => $this->billThirdPartyPostalCode,
-                ],
-                "serviceCode" => $this->params['Service']['Code'],
-                "shipperNumber" => null,
-                "costCenter" => 1234, // 随意4位数字
             ],
             'shipFrom' => [],
             'shipTo' => [],
@@ -57,11 +45,6 @@ class PostCad extends LogisticsService
         );
 
         return $meta;
-    }
-
-    public function getLabel()
-    {
-        return null;
     }
 
     private function getPackageService()
@@ -174,13 +157,5 @@ class PostCad extends LogisticsService
             $withOverResults,
             $this->order->user_id
         ]);
-    }
-
-    // 1号仓不需要支付到三方
-    public static function supportThirdPartyWarehouses()
-    {
-        return collect(array_keys(static::ACCOUNT_ID))->filter(function ($k) {
-            return $k != 1;
-        })->values()->all();
     }
 }

@@ -17,28 +17,38 @@ class InitWarehouseBindChannelKeyCommand extends \Illuminate\Console\Command
     {
         // 拿取所有渠道
         $channelLists = ShippingChannel::all();
-        $bindModel = new WarehouseBindChannel();
         // 拿取所有仓库
         $warehouses = Warehouse::query()->get();
         /** @var Warehouse $warehouse */
         foreach ($warehouses as $warehouse) {
             foreach ($channelLists as $channelList) {
                 $channel_key = $channelList->toArray()['key'];
-                $bindModelClone = clone $bindModel;
+
+                // 如果已经创建过 则跳过
+                if (
+                    WarehouseBindChannel::query()
+                        ->where('channel_key', $channel_key)
+                        ->where('warehouse_id', $warehouse->id)
+                        ->first()
+                ) {
+                    continue;
+                }
 
                 if ($warehouse->currency == Warehouse::CURRENCY_CAD) {
-                    if ($channel_key == 'POST_CAD' || $channel_key == 'UPS_CAD_GRD') {
-                        $bindModelClone->channel_key = $channel_key;
-                        $bindModelClone->warehouse_id = $warehouse->id;
-                        $bindModelClone->save();
+                    if ($channel_key == 'POST_CAD' || $channel_key == 'UPS_CAD_GRD' || $channel_key == 'PAC_SS') {
+                        $bindModel = new WarehouseBindChannel();
+                        $bindModel->channel_key = $channel_key;
+                        $bindModel->warehouse_id = $warehouse->id;
+                        $bindModel->save();
                     }
                 }
 
                 if ($warehouse->currency == Warehouse::CURRENCY_USD) {
                     if ($channel_key != 'POST_CAD' && $channel_key != 'UPS_CAD_GRD') {
-                        $bindModelClone->channel_key = $channel_key;
-                        $bindModelClone->warehouse_id = $warehouse->id;
-                        $bindModelClone->save();
+                        $bindModel = new WarehouseBindChannel();
+                        $bindModel->channel_key = $channel_key;
+                        $bindModel->warehouse_id = $warehouse->id;
+                        $bindModel->save();
                     }
                 }
             }

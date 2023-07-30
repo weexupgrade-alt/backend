@@ -155,6 +155,7 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
         $warehouseStorageCommodity->commodity_id = $commodity->id;
         $warehouseStorageCommodity->count = 23;
         $warehouseStorageCommodity->put_on_at = now();
+        $warehouseStorageCommodity->warehouse_id = $this->warehouse->id;
         $warehouseStorageCommodity->save();
 
         $this->assertEquals(Warehouse::CURRENCY_CAD, $warehouseStorageCommodity->currency);

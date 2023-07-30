@@ -8,7 +8,7 @@ return [
         'api' => 'ups_cad',
         'api_params' => [
             'Service' => [
-                'Code' => '03',
+                'Code' => '11',
                 'ReturnLabelType' => 'RETURN_ORDER',
             ],
             //  超长附加费、超重附加费、超大件附加费 计算
