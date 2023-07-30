@@ -66,6 +66,9 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         $endAt = $symbol->format('Y-m-d H:i:s');
         $lastSymbol = Carbon::parse($symbol)->addDays(-1);
         $startAt = $lastSymbol->format('Y-m-d H:i:s');
+
+        $startUtcAt = $lastSymbol->setTimezone('UTC')->format('Y-m-d H:i:s');
+        $endUtcAt = $symbol->setTimezone('UTC')->format('Y-m-d H:i:s');
         // 采用方案二和方案一的混合版本
         // 可以直接从订单确定一定有费用的表 采用方案二来检测
         // BulkOutboundOrder    大宗出库单
@@ -84,12 +87,14 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         BulkOutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', BulkOutboundOrder::STATE_FINISHED)
-            ->chunkById($this->dataCountNum, function ($rows) {
+            ->chunkById($this->dataCountNum, function ($rows) use ($startUtcAt, $endUtcAt) {
                 // 去用户面板批量拿取数据
                 $orderIds = $rows->pluck('id')->toArray();
                 $queryData = [
                     'identifiers' => $orderIds,
-                    'identifier_type' => OutboundOrder::class,
+                    'identifier_type' => BulkOutboundOrder::class,
+                    'charged_start' => $startUtcAt,
+                    'charged_end' => $endUtcAt
                 ];
                 $responseData = $this->getUserPanelInvoicesData($queryData);
                 foreach ($rows as $row) {
@@ -101,12 +106,14 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         OutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', OutboundOrder::STATE_FINISHED)
-            ->chunkById($this->dataCountNum, function ($rows) {
+            ->chunkById($this->dataCountNum, function ($rows) use ($startUtcAt, $endUtcAt) {
                 $orderIds = $rows->pluck('id')->toArray();
                 // 去用户面板批量拿取数据
                 $queryData = [
                     'identifiers' => $orderIds,
                     'identifier_type' => OutboundOrder::class,
+                    'charged_start' => $startUtcAt,
+                    'charged_end' => $endUtcAt
                 ];
                 $responseData = $this->getUserPanelInvoicesData($queryData);
                 foreach ($rows as $row) {
@@ -118,14 +125,16 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         // 采用方案一 剩下的从chargeDetail中筛选
         foreach ($this->schemeTwoModelClass as $modelClass) {
             ChargeDetail::query()
-//                ->whereBetween('paid_at', [$startAt, $endAt])
+                ->whereBetween('paid_at', [$startAt, $endAt])
                 ->where('chargeable_type', $modelClass)
-                ->chunkById($this->dataCountNum, function ($rows) use ($modelClass) {
+                ->chunkById($this->dataCountNum, function ($rows) use ($modelClass, $startUtcAt, $endUtcAt) {
                     $orderIds = $rows->pluck('chargeable_id')->toArray();
                     // 去用户面板批量拿取数据
                     $queryData = [
                         'identifiers' => $orderIds,
                         'identifier_type' => $modelClass,
+                        'charged_start' => $startUtcAt,
+                        'charged_end' => $endUtcAt
                     ];
                     $responseData = $this->getUserPanelInvoicesData($queryData);
 
