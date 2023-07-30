@@ -36,7 +36,7 @@
         <p>进度{{$task->params['progress']['result']}}%</p>
         @if (isset($task->params['error']))
         <p>错误信息</p>
-        <pre>{{(print_r($task->params['error']))}}</pre>
+        <pre>{{($task->params['error'])}}</pre>
         @endif
     </div>
     @endif
