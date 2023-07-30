@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Collection;
  * @property string|null $orderId
  * @property int|null $batch_id
  * @method Collection|mixed items()
+ * @property string $state
  */
 class SortableOrder extends AppModel
 {
@@ -90,6 +91,14 @@ class SortableOrder extends AppModel
         //进入等待分拣状态的订单，如果成功锁到库存（确认时当前实际库存-sorting_count>=当前订单需要的库存数）则标记有货，否则标记缺货；
         //如果一个订单包含多个SKU，如SKU1有10个，SKU2有5个；
         //假设SKU1剩余可用库存数为10个，而SKU2剩余可用库存数不足5个，则该订单一个库存都锁不了；
+
+        // 订单有可能已经被其他进程锁库了，这里应当读取最新状态
+        // 如果已经被锁定，那么状态必然不是 STATE_ACCOUNTING_INVENTORY ， 则此时不应该再锁定
+        $this->refresh();
+        if ($this->state != self::STATE_ACCOUNTING_INVENTORY) {
+            return false;
+        }
+
         if (true === $this->stock_sufficiency && !$forceRecount) {
             return false;
         }
@@ -185,7 +194,7 @@ class SortableOrder extends AppModel
 
 
     /**
-     * 库存核算中的订单，变更未确认状态
+     * 库存核算中的订单，变更为确认状态
      */
     public function fireConfirmedEvent()
     {
