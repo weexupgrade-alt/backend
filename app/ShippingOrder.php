@@ -13,6 +13,7 @@ use App\Services\UserPanel\UserPanelService;
 /**
  * Class ShippingOrder
  * Shipping something from somewhere to somewhere
+ * @property string|null $tracking_no
  * @package App
  */
 abstract class ShippingOrder extends SortableOrder implements ShippingOrderInterface, Auditable
@@ -649,8 +650,7 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
     /**
      * get this order's shipping channel object according to order's shipping chanel key
      *
-     * @return \App\ShippingChannel ShippingChannel
-     * @return null
+     * @return \App\ShippingChannel|null ShippingChannel
      * @throws LogicException
      */
     public function getShippingChannel($usePool = false)

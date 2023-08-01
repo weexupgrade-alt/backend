@@ -2,6 +2,20 @@
 
 $trackingUrl = 'https://a1.asendiausa.com/tracking/?trackingnumber=';
 
+// $watermarkParams = [
+//     'fontsize' => 700,
+//     'g' => 'nw',
+//     'x' => '850',
+//     'y' => '980'
+// ];
+
+$watermarkParams = [
+    'fontsize' => 700,
+    'g' => 'ne',
+    'x' => '-5',
+    'y' => '260'
+];
+
 return [
     'E-PAQ-SELECT' => [
         'name' => 'E-PAQ-SELECT',
@@ -21,12 +35,7 @@ return [
         'zone_table' => 'asendia_e_paq_zone',
         'price_table' => 'asendia_e_paq_select',
         'price_table_weight_unit' => 'g',
-        'label_watermark_params' => [
-            'fontsize' => 700,
-            'g' => 'nw',
-            'x' => '850',
-            'y' => '980'
-        ],
+        'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
     ],
     'E-PAQ-STANDARD' => [
@@ -48,12 +57,7 @@ return [
         'zone_table' => 'asendia_e_paq_zone',
         'price_table' => 'asendia_e_paq_standard',
         'price_table_weight_unit' => 'g',
-        'label_watermark_params' => [
-            'fontsize' => 700,
-            'g' => 'nw',
-            'x' => '850',
-            'y' => '980'
-        ],
+        'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
     ],
     'E-PAQ-PLUS' => [
@@ -75,12 +79,7 @@ return [
         'zone_table' => 'asendia_e_paq_zone',
         'price_table' => 'asendia_e_paq_plus',
         'price_table_weight_unit' => 'g',
-        'label_watermark_params' => [
-            'fontsize' => 700,
-            'g' => 'nw',
-            'x' => '850',
-            'y' => '980'
-        ],
+        'label_watermark_params' => $watermarkParams,
         'tracking_url' => $trackingUrl,
     ],
 ];

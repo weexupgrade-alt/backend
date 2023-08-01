@@ -18,7 +18,7 @@ class BulkReturnErrorMatchedLogBuilder extends BulkWarehouseInventoryBuilder
     public function saveLog()
     {
         /** @var BulkWarehouseInventoryLogger $logger */
-        foreach ($this->getChangedLog() as $key => $logger) {
+        foreach ($this->getChangedLog() as $logger) {
             $commodity = $logger->getBulkCommodity();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
@@ -36,8 +36,6 @@ class BulkReturnErrorMatchedLogBuilder extends BulkWarehouseInventoryBuilder
             $log = BulkWarehouseInventoryLog::build($logger->buildLog());
             $container = BulkWarehouseStorage::find($logger->getContainerId());
             $container->bulkWarehouseLogs()->save($log);
-
-            $this->checkAndSaveOld($log, $this->oldLog[$key], $container);
         }
     }
 }
