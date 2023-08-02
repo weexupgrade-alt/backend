@@ -8,6 +8,7 @@ use App\CommodityWarehouse;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Notify\NotifyServer;
 use App\SortableOrder;
 use App\Warehouse;
 use Illuminate\Console\Command;
@@ -69,6 +70,9 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         $this->info('小包商品统计完成');
         Helper::writeLog($logFile, '小包商品统计数据：');
         Helper::writeLog($logFile, $this->needReleaseStock);
+
+        $this->checkNotLockWhileSuffiency(BulkOutboundOrder::class);
+        $this->checkNotLockWhileSuffiency(OutboundOrder::class);
     }
 
     /**
@@ -176,6 +180,36 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             }
 
             Helper::WriteLog($this->logFile, '需要释放重复锁定的库存:' . $releaseCount);
+        }
+    }
+
+
+    public function checkNotLockWhileSuffiency($type)
+    {
+
+        Helper::writeLog($this->logFile, '排查是否有库存充足，但未有锁库存的情况' . $type);
+        $query = $type == BulkOutboundOrder::class ? BulkOutboundOrder::query() : OutboundOrder::query();
+        $orders = $query->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
+                ->where('stock_sufficiency', false)
+                ->orderBy('confirm_at', 'asc')->get();
+
+        foreach ($orders as $order) {
+            $orderItems = $order->items()->get();
+            $isSufficiency = true;
+            foreach ($orderItems as $item) {    // 获取总数
+                $itemTotalCount = $type == BulkOutboundOrder::class ?
+                    $item->commodity->warehouseNotTransportMountedCountRealTime($order->warehouse_id) :
+                    $item->commodity->totalCountByWarehouse($order->warehouse_id);
+                $itemSortingCount = $item->commodity->sortingCountByWarehouse($order->warehouse_id); // 获取锁定数
+                if ($item->count > $itemTotalCount - $itemSortingCount) {
+                    $isSufficiency = false;
+                    break;
+                }
+            }
+            if ($isSufficiency) {
+                NotifyServer::sendError('订单' . $type . $order->id .  '库存充足,但未有锁定库存,请检查');
+                $order->tryLockStockSufficiency(); //尝试锁订单
+            }
         }
     }
 }
