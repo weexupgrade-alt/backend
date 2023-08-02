@@ -93,12 +93,8 @@ class SortableOrder extends AppModel
         //假设SKU1剩余可用库存数为10个，而SKU2剩余可用库存数不足5个，则该订单一个库存都锁不了；
 
         // 订单有可能已经被其他进程锁库了，这里应当读取最新状态
-        // 如果已经被锁定，那么状态必然不是 STATE_ACCOUNTING_INVENTORY ， 则此时不应该再锁定
+        // 如果已经被锁定，则此时不应该再锁定
         $this->refresh();
-        if ($this->state != self::STATE_ACCOUNTING_INVENTORY) {
-            return false;
-        }
-
         if (true === $this->stock_sufficiency && !$forceRecount) {
             return false;
         }
