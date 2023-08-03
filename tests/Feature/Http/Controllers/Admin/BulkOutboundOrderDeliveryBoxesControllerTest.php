@@ -248,8 +248,8 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
         $box = $bulkOutboundOrderDelivery->boxes->first();
         $this->assertEquals($box['type'], 'box');
 
-        // 不传重量，抛出异常
-        $response = $this->adminSignIn()->json('POST', 'admin/bulk-delivery-boxes', [
+        // 测试可以不传重量
+        $this->adminSignIn()->json('POST', 'admin/bulk-delivery-boxes', [
             'box' => [
                 'id' => null,
                 'packing_material_id' => null,
@@ -261,9 +261,22 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
                 ],
             ],
             'delivery_id' => $bulkOutboundOrderDelivery->id,
-        ]);
-        $response->assertStatus(422);
-        $data = json_decode($response->content(), true);
-        $this->assertEquals($data['message'], '请填写正确的箱子重量');
+        ])->assertOk();
+
+        // 测试传了重量，但是小于等于0
+        $this->adminSignIn()->json('POST', 'admin/bulk-delivery-boxes', [
+            'box' => [
+                'id' => null,
+                'packing_material_id' => null,
+                'items' => [
+                    [
+                        'commodity_id' => $bulkCommodity->id,
+                        'count' => 1,
+                    ]
+                ],
+                'weight' => 0,
+            ],
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        ])->assertStatus(422);
     }
 }

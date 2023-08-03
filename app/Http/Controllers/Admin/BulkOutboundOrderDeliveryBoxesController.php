@@ -78,7 +78,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
 
         $box = \DB::transaction(function () use ($delivery, $boxData) {
             $box = new BulkOutboundOrderDeliveryBox([
-                'weight' => $boxData['weight'],
+                'weight' => $boxData['weight'] ?? null,
                 'type' => 'box',
                 'packing_material_id' => $boxData['packing_material_id'],
             ]);
@@ -171,7 +171,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
             throw new LogicException('请选择箱内商品');
         }
 
-        if (empty($boxData['weight']) || $boxData['weight'] < 1) {
+        if (isset($boxData['weight']) && $boxData['weight'] < 1) {
             throw new LogicException('请填写正确的箱子重量');
         }
     }
