@@ -13,26 +13,12 @@ class ShippingChannelsController extends Controller
 {
     public function index(Request $request)
     {
-        $channels = [];
-        $channelKeys = [];
-
         $warehouseId = $request->input('warehouse_id');
-        $queryWarehouseIds = explode(',', $warehouseId);
+        $channels = [];
 
-        if (count($queryWarehouseIds) > 1) {
-            // 传入多个仓库，返回多个仓库的交集渠道
-            foreach ($queryWarehouseIds as $id) {
-                $tempChannelKeys = WarehouseBindChannel::getWarehouseBindChannelList($id);
-                if (count($channelKeys) == 0) {
-                    $channelKeys = $tempChannelKeys;
-                    continue;
-                }
-                $channelKeys = array_intersect($channelKeys, $tempChannelKeys);
-            }
-        } else {
-            if ($warehouseId) {
-                $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
-            }
+        $channelKeys = [];
+        if ($warehouseId) {
+            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
         }
 
         $channelsConfig = config('shipping.channels');
@@ -51,6 +37,37 @@ class ShippingChannelsController extends Controller
     public function all(Request $request)
     {
         return $this->index($request);
+    }
+
+    /**
+     * 批量传入仓库id，返回对应仓库绑定的渠道
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function batchQueryWarehouseChannels(Request $request)
+    {
+        $channels = [];
+        $channelsConfig = config('shipping.channels');
+
+        $warehouseId = $request->input('warehouse_id');
+        $queryWarehouseIds = explode(',', $warehouseId);
+
+        foreach ($queryWarehouseIds as $warehouseId) {
+            if (empty($warehouseId)) {
+                continue;
+            }
+
+            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+            foreach ($channelsConfig as $key => $config) {
+                if (!in_array($key, $channelKeys)) {
+                    continue;
+                }
+                $config['id'] = $key;
+                $channels[$warehouseId][] = (object)$config;
+            }
+        }
+
+        return $this->response($channels);
     }
 
     public function edit($key)

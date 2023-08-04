@@ -23,6 +23,9 @@ class ShippingChannelsControllerTest extends \Tests\TestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
     }
 
     /**
@@ -31,6 +34,28 @@ class ShippingChannelsControllerTest extends \Tests\TestCase
      * @return void
      */
     public function testGetShippingChannels()
+    {
+        $warehouseCad = factory(Warehouse::class)->create([
+            'currency' => Warehouse::CURRENCY_CAD,
+        ]);
+        // 初始化数据
+        $this->artisan('ones:init-warehouse-bind-channel-key-data');
+
+        // 拿个加币的渠道进行测试
+        $response = $this->adminSignIn()->get('/admin/shipping-channels?' . http_build_query([
+                'warehouse_id' => $warehouseCad->id,
+            ]));
+
+        $response->assertOk();
+        $this->assertStringContainsString('PAC_SS', $response->content());
+    }
+
+    /**
+     * @test
+     * @group admin-get-shipping-channels-test
+     * @return void
+     */
+    public function testGetShippingChannelsForBatchWarehouseId()
     {
         $warehouseUsd = factory(Warehouse::class)->create([
             'currency' => Warehouse::CURRENCY_USD,
@@ -42,20 +67,32 @@ class ShippingChannelsControllerTest extends \Tests\TestCase
         $this->artisan('ones:init-warehouse-bind-channel-key-data');
 
         // 拿个加币的渠道进行测试
-        $response = $this->adminSignIn()->get(route('admin.shipping-channels.all', [
-            'warehouse_id' => $warehouseCad->id,
-        ]));
+        $response = $this->adminSignIn()->get(
+            route(
+                'admin.shipping-channels.batch-query-warehouse-channels',
+                [
+                    'warehouse_id' => $warehouseCad->id,
+                ]
+            )
+        );
 
-        $response->assertOk();
-        $this->assertStringContainsString('PAC_SS', $response->content());
-
-        // 现在拿取两个仓库进行测试，交集应该只有PAC_SS 这一个渠道
-        $response = $this->adminSignIn()->get(route('admin.shipping-channels.all', [
-            'warehouse_id' => $warehouseCad->id . ',' . $warehouseUsd->id,
-        ]));
         $response->assertOk();
         $content = json_decode($response->content(), true);
-        $this->assertCount(1, $content['data']);
         $this->assertStringContainsString('PAC_SS', $response->content());
+        $this->assertArrayHasKey($warehouseCad->id, $content['data']);
+
+        // 拿两个仓库进行测试
+        $response = $this->adminSignIn()->get(
+            route(
+                'admin.shipping-channels.batch-query-warehouse-channels',
+                [
+                    'warehouse_id' => $warehouseCad->id . ',' . $warehouseUsd->id,
+                ]
+            )
+        );
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertArrayHasKey($warehouseCad->id, $content['data']);
+        $this->assertArrayHasKey($warehouseUsd->id, $content['data']);
     }
 }
