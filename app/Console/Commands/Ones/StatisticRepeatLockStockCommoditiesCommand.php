@@ -12,6 +12,7 @@ use App\Services\Notify\NotifyServer;
 use App\SortableOrder;
 use App\Warehouse;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 class StatisticRepeatLockStockCommoditiesCommand extends Command
 {
@@ -206,9 +207,25 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                     break;
                 }
             }
+
             if ($isSufficiency) {
-                NotifyServer::sendError('订单' . $type . $order->id .  '库存充足,但未有锁定库存,请检查');
-                $order->tryLockStockSufficiency(); //尝试锁订单
+                // 因为当商品增加库存时，需要60s后才触发 AvaiInventoryIncreaseJob 任务
+                // 很可能运行到这里，库存已经充足，但因为还未触发 AvaiInventoryIncreaseJob 任务，所以库存未锁定
+                // 所以这里利用缓存判断，如果第一次发现库存充足但未锁定，先不处理，避免误报
+                // 后续再次发现，先尝试锁库存，如锁定不成功，再进行报警
+                $cacheKey = "NOT_LOCK_ORDER_{$order->id}";
+                if (Cache::has($cacheKey)) {
+                    $order->tryLockStockSufficiency(); //尝试锁订单
+                    if ($order->stock_sufficiency) {
+                        Helper::writeLog($this->logFile, '订单' . $type . $order->id . '库存充足，但未锁定库存，由当前脚本进行锁定');
+                        Cache::forget($cacheKey);
+                    } else {
+                        NotifyServer::sendError('订单' . $type . $order->id .  '库存充足,但未有锁定库存,请检查');
+                    }
+                } else {
+                    Helper::writeLog($this->logFile, '订单' . $type . $order->id . '库存充足，但未锁定库存，第一次发现');
+                    Cache::put($cacheKey, now(), 60 * 60 * 24);
+                }
             }
         }
     }
