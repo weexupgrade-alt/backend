@@ -146,8 +146,7 @@ class FedEx extends LogisticsService
      */
     public function extraPrice($params, $withOverResults = false)
     {
-        $actualWeight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
-        $weight = (new WeightConverter($actualWeight, 'g'))->getWeightInUnit('lb');
+        $weight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
 
         $length = DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
         $width = DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');

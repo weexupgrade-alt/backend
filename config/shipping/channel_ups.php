@@ -19,7 +19,7 @@ return [
                 'Code' => '03',
                 'ReturnLabelType' => 'RETURN_ORDER',
             ],
-            //  超长附加费、超重附加费、超大件附加费 计算
+            //  超长附加费、超重附加费、超大件附加费 计算, 注意：此处传入的 $weight 为 g
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 13; // 超长附加费
                 $OVER_WEIGHT_PRICE = 17.5; // 超重附加费
@@ -40,11 +40,11 @@ return [
                 $overlength = $calcLength > 330 && $calcLength <= 419;
                 $overlength2 = $calcLength >= 266 && $calcLength <= 330;
                 // 90lb = 40500g
-                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
+                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 40500 : 0;
 
                 $calcWeight = max($weight, $overlengthWeight);
                 // 50lb = 22500g
-                $overWeight = $calcWeight > 50;
+                $overWeight = $calcWeight > 22500;
 
                 // 超长附加费
                 if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
@@ -144,11 +144,11 @@ return [
                 $overlength = $calcLength > 330 && $calcLength <= 419;
                 $overlength2 = $calcLength >= 266 && $calcLength <= 330;
                 // 90lb = 40500g
-                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
+                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 40500 : 0;
 
                 $calcWeight = max($weight, $overlengthWeight);
                 // 50lb = 22500g
-                $overWeight = $calcWeight > 50;
+                $overWeight = $calcWeight > 22500;
 
                 // 超长附加费
                 if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
