@@ -281,8 +281,8 @@ return [
         'use_remote_zone' => 'true',
         'price_table' => 'ups_mail_return',
         'price_table_weight_unit' => 'g',
-        'weight_limit' => '0-70',
-        'weight_limit_unit' => 'lb',
+        'weight_limit' => '0-31751.465',
+        'weight_limit_unit' => 'g',
         'label_image_params' => [
             'rotate' => '90'
         ],

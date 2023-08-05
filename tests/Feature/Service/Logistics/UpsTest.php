@@ -81,4 +81,29 @@ class UpsTest extends FeatureTestCase
         $this->assertEquals(17.5, $extraPrice['extra_price']); //超重附加费，收费为17.5，硬编码的
         $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
     }
+
+
+    public function testWeightLimitUnitIsG(){
+        $orderData = [
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+        ];
+        // 创建 UPS_Mail_Innovations_Return 渠道订单 ；
+        // 该渠道重量限制为：'weight_limit' => '0-31751.465',
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+            'shipping_channel_key' => 'UPS_Mail_Innovations_Return',
+        ]));
+
+        $order->actual_weight = 20000;
+        $channel = $order->getShippingChannel();
+        $result = $channel->weightAvailable($order->weight);
+        $this->assertEquals('SUCCESS', $result['state']);
+
+        $order->actual_weight = 40000;
+        $channel = $order->getShippingChannel();
+        $result = $channel->weightAvailable($order->weight);
+        $this->assertEquals('ERROR', $result['state']);
+    }
 }
