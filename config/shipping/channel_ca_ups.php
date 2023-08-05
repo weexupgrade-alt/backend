@@ -105,7 +105,8 @@ return [
         ],
         'label_watermark_params' => [
             'g' => 'sw',
-            'y' => '85'
+            'x' => '5',
+            'y' => '25'
         ],
 //        'tracking_url' => $trackingUrl,
         'outbound_channel' => true,

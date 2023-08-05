@@ -82,12 +82,10 @@ return [
         'domestic_channel' => true,
         'remote_extra_price' => [
         ],
-        'label_image_params' => [
-            'rotate' => '90'
-        ],
         'label_watermark_params' => [
             'g' => 'sw',
-            'y' => '85'
+            'x' => '5',
+            'y' => '165'
         ],
 //        'tracking_url' => $trackingUrl,
         'outbound_channel' => true,

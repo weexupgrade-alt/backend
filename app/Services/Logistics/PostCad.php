@@ -13,7 +13,7 @@ use Carbon\Carbon;
  */
 class PostCad extends LogisticsService
 {
-    public const CHANNEL_NAME = 'post';
+    public const CHANNEL_NAME = 'canada_post';
     public const ACCOUNT_ID = [];
 
     protected $billThirdParty = false;
@@ -97,15 +97,18 @@ class PostCad extends LogisticsService
 
         // 小包的尺寸长宽高都为字符串，默认以厘米为单位转为in
         // 大宗的尺寸长宽高都为DimensionConverter对象，直接转为in
-        $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'in');
-        $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'in');
-        $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'in');
+        $length = $this->order->length;
+        $width = $this->order->width;
+        $height = $this->order->height;
+//        $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'in');
+//        $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'in');
+//        $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'in');
 
         return [
             "length" => $length,
             "width" => $width,
             "height" => $height,
-            "units" => "in"
+            "units" => "cm"
         ];
     }
 
@@ -121,7 +124,7 @@ class PostCad extends LogisticsService
 
     protected function getPackageWeightUnits()
     {
-        return 'lb';
+        return 'kg';
     }
 
     protected function getPackageId()
