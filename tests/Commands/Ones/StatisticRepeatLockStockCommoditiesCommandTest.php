@@ -290,10 +290,14 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'count' => 200,
         ]);
 
+        // 第一次检测到，不处理
         $this->artisan('ones:statistic-repeat-lock-stock-commodities')->assertSuccessful();
-        $this->assertStringContainsString($orderSufficiency->id, file_get_contents(storage_path('logs/debug.log')));
-        $this->assertStringNotContainsString($orderNotSufficiency->id, file_get_contents(storage_path('logs/debug.log')));
-        $this->assertStringContainsString($bulkOrderSufficiency->id, file_get_contents(storage_path('logs/debug.log')));
-        $this->assertStringNotContainsString($bulkOrderNotSufficiency->id, file_get_contents(storage_path('logs/debug.log')));
+        $this->assertEquals(false, $orderSufficiency->refresh()->stock_sufficiency);
+        $this->assertEquals(false, $bulkOrderSufficiency->refresh()->stock_sufficiency);
+
+        // 第二次检测到，会进行修复
+        $this->artisan('ones:statistic-repeat-lock-stock-commodities')->assertSuccessful();
+        $this->assertEquals(true, $orderSufficiency->refresh()->stock_sufficiency);
+        $this->assertEquals(true, $bulkOrderSufficiency->refresh()->stock_sufficiency);
     }
 }
