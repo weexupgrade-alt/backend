@@ -22,7 +22,14 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $this->mockUserPanel([
+            'id' => 80000,
+            'username' => 'test_user',
+            'name' => 'test_user',
+            'email' => 'test_user@gmail.com',
+            'balance' => 0,
+            'credit' => 0,
+        ]);
     }
 
     public function testUploadTracking()
@@ -61,14 +68,6 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
 
     public function testStore()
     {
-        $this->mockUserPanel([
-            'id' => 80000,
-            'username' => 'test_user',
-            'name' => 'test_user',
-            'email' => 'test_user@gmail.com',
-            'balance' => 0,
-            'credit' => 0,
-        ]);
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_VC,
             'state' => BulkOutboundOrder::STATE_FINISHED,
@@ -120,14 +119,6 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
 
     public function testUpdate()
     {
-        $this->mockUserPanel([
-            'id' => 80000,
-            'username' => 'test_user',
-            'name' => 'test_user',
-            'email' => 'test_user@gmail.com',
-            'balance' => 0,
-            'credit' => 0,
-        ]);
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_VC,
             'state' => BulkOutboundOrder::STATE_FINISHED,
@@ -226,5 +217,73 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('DELETE', 'admin/bulk-delivery-boxes/' . $bulkOutboundOrderDelivery->id . '/delete-all', $body);
             $response->assertStatus(200);
         }
+    }
+
+    /**
+     * 测试分箱规则：1，重量必填，2，箱子类型为 box
+     */
+    public function testStoreValidate()
+    {
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_VC,
+            'state' => BulkOutboundOrder::STATE_FINISHED,
+            'user_id' => 80000
+        ]);
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000
+        ]);
+        $response = $this->adminSignIn()->json('POST', 'admin/bulk-delivery-boxes', [
+            'box' => [
+                'id' => null,
+                'packing_material_id' => null,
+                'weight' => 220,
+                'items' => [
+                    [
+                        'commodity_id' => $bulkCommodity->id,
+                        'count' => 1,
+                    ]
+                ],
+            ],
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        ]);
+        $response->assertStatus(200);
+        // 断言箱子类型为 box
+        $box = $bulkOutboundOrderDelivery->boxes->first();
+        $this->assertEquals($box['type'], 'box');
+
+        // 测试可以不传重量
+        $this->adminSignIn()->json('POST', 'admin/bulk-delivery-boxes', [
+            'box' => [
+                'id' => null,
+                'packing_material_id' => null,
+                'items' => [
+                    [
+                        'commodity_id' => $bulkCommodity->id,
+                        'count' => 1,
+                    ]
+                ],
+            ],
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        ])->assertOk();
+
+        // 测试传了重量，但是小于等于0
+        $this->adminSignIn()->json('POST', 'admin/bulk-delivery-boxes', [
+            'box' => [
+                'id' => null,
+                'packing_material_id' => null,
+                'items' => [
+                    [
+                        'commodity_id' => $bulkCommodity->id,
+                        'count' => 1,
+                    ]
+                ],
+                'weight' => 0,
+            ],
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        ])->assertStatus(422);
     }
 }

@@ -8,7 +8,6 @@ use Tests\FeatureTestCase;
 
 class BulkOutboundOrderDeliveryTest extends FeatureTestCase
 {
-
     /**
      * 创建大宗订单时，只能创建一个发货单
      */
@@ -69,7 +68,7 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
             'user_id' => 80000,
         ]);
 
-        $response = $this->patchJson('/bulk-service/outbound-orders/' . $order->id , [
+        $response = $this->patchJson('/bulk-service/outbound-orders/' . $order->id, [
             'type' => 'transfer',
             'isTransport' => false,
             'deliveries' => [
@@ -101,7 +100,8 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
      * @return void
      * 确认上传箱唛时，如果渠道不同，应该报错
      */
-    public function testDeliveriesChannelMustBeSame(){
+    public function testDeliveriesChannelMustBeSame()
+    {
         $this->hostUserLoginBefore();
 
         // 先填充一个 大宗订单，
@@ -130,7 +130,7 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
         $d1->shipTo()->create($address);
         $d2->shipTo()->create($address);
 
-        $response = $this->patch("/bulk-service/outbound-orders/{$order->id}/change-state",[
+        $response = $this->patch("/bulk-service/outbound-orders/{$order->id}/change-state", [
             'event' => 'confirm-packing-slip'
         ]);
         $response->assertSee("所有发货单需要统一渠道");
