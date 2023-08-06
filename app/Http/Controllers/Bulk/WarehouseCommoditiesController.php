@@ -70,7 +70,15 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         if ($barCode) {
-            $commodityQuery = $commodityQuery->bySKU($barCode);
+            $queryBarCode = explode(',', $barCode);
+            if (count($queryBarCode) > 1) {
+                // 多选
+                $commodityQuery = $commodityQuery->bySKU($queryBarCode);
+            } else {
+                // 单选
+                $qBarCode = array_pop($queryBarCode);
+                $commodityQuery = $commodityQuery->bySKU($qBarCode);
+            }
         }
 
         if ($categoryId) {
