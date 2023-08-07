@@ -7,6 +7,7 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
+use App\PackingMaterial;
 use App\User;
 use App\WeightConverter;
 use Database\Seeders\TestingSeeder;
@@ -35,12 +36,13 @@ class BulkOutboundOrderDeliveryBoxWeightIdentifyTest extends FeatureTestCase
      * @param mixed $commodity
      * @return BulkOutboundOrderDeliveryBox|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Model|mixed
      */
-    public function getBoxByWeight($delivery, $commodity, $weight): mixed
+    public function generateBoxByWeight($delivery, $commodity, $weight, $packing): mixed
     {
         $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'weight' => $weight,
             'weight_unit' => null,
+            'packing_material_id' => $packing->id
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
@@ -64,16 +66,20 @@ class BulkOutboundOrderDeliveryBoxWeightIdentifyTest extends FeatureTestCase
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
+        $packing = factory(PackingMaterial::class)->create();
 
-        // 这个box重量按照商品重量为g计算，并设置5%的误差
-        $box1 = $this->getBoxByWeight($delivery, $commodity, $commodity->weight * 0.95);
-
+        $actualWeight = $commodity->weight + $packing->weight;
         // 这个box重量按照商品重量转lb计算，并设置5%的误差
-        $weightLB = (new WeightConverter($commodity->weight * 1.05, 'g'))->getWeightInUnit('lb');
-        $box2 = $this->getBoxByWeight($delivery, $commodity, $weightLB);
+        $weightLB = (new WeightConverter($actualWeight * 1.05, 'g'))->getWeightInUnit('lb');
+        $box1 = $this->generateBoxByWeight($delivery, $commodity, $weightLB, $packing);
 
-        // 这个box重量乱填
-        $box3 = $this->getBoxByWeight($delivery, $commodity, 0.1);
+        // 这个box重量按照商品重量转lb计算，并设置25%的误差
+        $weightLB = (new WeightConverter($actualWeight * 1.25, 'g'))->getWeightInUnit('lb');
+        $box2 = $this->generateBoxByWeight($delivery, $commodity, $weightLB, $packing);
+
+        // 这个box重量按照商品重量转lb计算，并设置320%的误差
+        $weightLB = (new WeightConverter($actualWeight * 4.2, 'g'))->getWeightInUnit('lb');
+        $box3 = $this->generateBoxByWeight($delivery, $commodity, $weightLB, $packing);
 
         $this->artisan("manuals:data:bulk-outbound-order-delivery-box-weight-identify --save=1")
             ->assertExitCode(0);
@@ -82,11 +88,15 @@ class BulkOutboundOrderDeliveryBoxWeightIdentifyTest extends FeatureTestCase
         $afterBox2 = BulkOutboundOrderDeliveryBox::find($box2->id);
         $afterBox3 = BulkOutboundOrderDeliveryBox::find($box3->id);
 
+        // $box1 重量有应当被填充为了 商品重量 + 包材重量，单位为g
         $this->assertEquals('g', $afterBox1->weight_unit);
-        $this->assertEquals('lb', $afterBox2->weight_unit);
-        $this->assertEquals(null, $afterBox3->weight_unit);
+        $this->assertEquals($actualWeight, $afterBox1->getAttributes()['weight']);
 
-        // box3 应当被记录到 csv 文件中
+        // $box2 重量不被填充
+        $this->assertEquals(null, $afterBox2->weight_unit);
+        $this->assertNotEquals($actualWeight, $afterBox2->getAttributes()['weight']);
+
+        // $box3 出现在 csv 文件中
         $csvPath = storage_path('logs/bulk-outbound-order-delivery-box-weight-correct.csv');
         $this->assertFileExists($csvPath);
         $log = file_get_contents($csvPath);

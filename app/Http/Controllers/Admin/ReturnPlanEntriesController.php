@@ -196,7 +196,7 @@ class ReturnPlanEntriesController extends BaseController
                 }
             }
 
-            DB::transaction(function () use (&$container, $entryBox, $warehouseBox) {
+            DB::transaction(function () use (&$container, $entryBox, $warehouseBox, $isInboundFirst) {
                 //创建上架批次记录
                 $storageBatch = $this->createStorageBatch($warehouseBox, $entryBox->entry);
                 $warehouseBox->setMeta('storageBatch', $storageBatch);
@@ -213,8 +213,10 @@ class ReturnPlanEntriesController extends BaseController
                 $manager->doInventory();
                 $container = $manager->result;
 
-                $entryBox->entry->charge();
+                $entryBox->entry->is_inbound_first = $isInboundFirst;
+                $entryBox->entry->save();
                 $entryBox->performCheck($container->id);
+                $entryBox->entry->charge();
             });
         } else {
             DB::transaction(function () use (&$container, $isTruck, $isInboundFirst, $tracking, $barcodes, $unExistBarcodes, $warehouseBox) {

@@ -161,9 +161,16 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         });
     }
 
+    /**
+     * @return float|int|mixed
+     * @throws LogicException
+     * note：当用到 weight 这个信息时，虽然表里有 weight 字段但用不上。
+     * 都会用到这个当前的计算结果作为 weight;
+     */
     public function getWeightAttribute()
     {
-        return $this->calculateBoxTotalWeight();
+        $packingWeight =  $this->packingMaterial->weight ?? 0;
+        return $this->calculateBoxTotalWeight() + $packingWeight;
     }
 
     public function getLabelImageUrlAttribute()

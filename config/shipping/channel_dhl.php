@@ -1,16 +1,30 @@
 <?php
 
+// $watermarkParams = [
+//     'g' => 'ne',
+//     'x' => '46',
+//     'y' => '492'
+// ];
+
 $watermarkParams = [
     'g' => 'ne',
-    'x' => '46',
-    'y' => '492'
+    'x' => '-5',
+    'y' => '120'
 ];
+
+
+// $globalWatermarkParams = [
+//     'g' => 'ne',
+//     'x' => '46',
+//     'y' => '882'
+// ];
 
 $globalWatermarkParams = [
     'g' => 'ne',
-    'x' => '46',
-    'y' => '882'
+    'x' => '-5',
+    'y' => '200'
 ];
+
 
 $trackingUrl = 'https://webtrack.dhlglobalmail.com/?trackingnumber=';
 

@@ -2172,10 +2172,11 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'type' => 'text',
                 'text' => $watermarkText,
                 'x' => 0,
-                'y' => 10,
-                "size" => 10,
-                "color" => "red",
-                "lineHeight" => 10,
+                'y' => 0,
+                'pos' => ['ne', 'sw'],
+                "size" => 6,
+                "color" => "black",
+                "lineHeight" => 6,
                 "opacity" => 1 //透明度
             ];
 

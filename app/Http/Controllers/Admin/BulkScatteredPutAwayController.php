@@ -264,23 +264,6 @@ class BulkScatteredPutAwayController extends BaseController
 
         /** @var BulkCommodity $bulk_commodity */
         $bulk_commodity = BulkCommodity::find($commodity_id);
-        //之所以在这里重新取 box_items，因为这里要获取上下架前数量，之前的box_item是按照储位过滤了的，不一定全，这里取指定 warehouse 的所有 box_items
-        $params = [
-            'event' => InventoryLog::EVENT_BULK_SCATTERED_CHANGE,
-            'warehouse_id' => $container->warehouse_id,
-            'change_method' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
-            'add_quantity' => $type == 'add' ? $count : 0,
-            'deduce_quantity' => $type == 'deduce' ? $count : 0,
-            'before_quantity' => $before_count,
-            'after_quantity' => $type == 'add' ? $before_count + $count : $before_count - $count,
-            'commodity_id' => $commodity_id,
-            'commodity_name' => $bulk_commodity->declareChineseName,
-            'commodity_barcode' => $bulk_commodity->barCode,
-            'user_id' => $bulk_commodity->user_id,
-            'container_id' => $container->id,
-            'container' => $container->container_id,
-        ];
-
         $logger = new BulkWarehouseInventoryLogger();
         $logger->setMeta([]);
         $logger->setBulkCommodity($bulk_commodity);
@@ -292,7 +275,6 @@ class BulkScatteredPutAwayController extends BaseController
         $logger->setWarehouseId($container->warehouse_id);
         $builder = new BulkScatteredPutAwayLogBuilder();
         $builder->setChangedLog($logger);
-        $builder->setOldLog($params);
         $builder->saveLog();
     }
 

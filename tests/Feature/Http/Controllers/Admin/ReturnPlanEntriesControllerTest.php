@@ -6,7 +6,9 @@ use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
+use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Mockery\MockInterface;
@@ -184,5 +186,95 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', $body);
             $response->assertStatus(200);
         }
+    }
+
+    /**
+     * 测试当用户创建了计划时，能记到费用
+     */
+    public function testCanChargeWhenUserCreatedPlan()
+    {
+        $this->mockMessageServer();
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'type' => 'box',
+            'warehouse_id' => 1,
+            'user_id' => null,
+            'source' => null,
+        ]);
+        $this->mockDispatch([], [$container->toArray()]);
+        $returnPlanEntry = factory(ReturnPlanEntry::class)->create([
+            'user_id' => 80000,
+        ]);
+        $returnPlanEntry->state = 'confirmed';
+        $returnPlanEntry->save();
+
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'barcode' => 'X0039LDC5X',
+            'user_id' => 80000,
+        ]);
+        $returnPlanEntryBox = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $returnPlanEntry->id,
+        ]);
+        $returnPlanEntryBoxItem = factory(ReturnPlanEntryBoxItem::class)->create([
+            'box_id' => $returnPlanEntryBox->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1
+        ]);
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', [
+            'isTruck' => false,
+            'isInboundFirst' => true,
+            'tracking' => $returnPlanEntryBox->trackingNumber,
+            'barcodes' => [[
+                'barcode' => $bulkCommodity->barcode,
+                'count' => 1,
+                'height' => $bulkCommodity->height,
+                'length' => $bulkCommodity->length,
+                'width' => $bulkCommodity->width,
+                'weight' => $bulkCommodity->weight,
+            ]],
+            'unExistBarcodes' => []
+        ]);
+        $response->assertStatus(200);
+        $returnPlanEntry->refresh();
+        // 应当有清点费和优先入库费，共计 0.5
+        $this->assertEquals($returnPlanEntry->price_table['sum'], 0.5);
+    }
+
+    /**
+     * 用户直接上架时，能记到费用
+     */
+    public function testCanChargeWhenPutAwayDirect()
+    {
+        $this->mockMessageServer();
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'type' => 'box',
+            'warehouse_id' => 1,
+            'user_id' => null,
+            'source' => null,
+        ]);
+        $this->mockDispatch([], [$container->toArray()]);
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'barcode' => 'a_new_bulk_commodity',
+            'user_id' => 80000,
+        ]);
+        $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', [
+            'isTruck' => false,
+            'isInboundFirst' => true,
+            'tracking' => 'a_random_string',
+            'barcodes' => [[
+                'barcode' => $bulkCommodity->barcode,
+                'count' => 1,
+                'height' => $bulkCommodity->height,
+                'length' => $bulkCommodity->length,
+                'width' => $bulkCommodity->width,
+                'weight' => $bulkCommodity->weight,
+            ]],
+            'unExistBarcodes' => []
+        ]);
+        $response->assertStatus(200);
+
+        $item = ReturnPlanEntryBoxItem::where('commodity_id', $bulkCommodity->id)->first();
+        $entry = $item->box->entry;
+        $this->assertEquals($entry->price_table['sum'], 0.5);
     }
 }

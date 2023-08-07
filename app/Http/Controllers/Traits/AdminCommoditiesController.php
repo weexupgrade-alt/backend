@@ -82,7 +82,14 @@ trait AdminCommoditiesController
         }
 
         if ($barCode) {
-            $commoditiesQuery = $commoditiesQuery->bySKU($barCode);
+            $queryBarCode = explode(',', $barCode);
+
+            if (count($queryBarCode) > 1) {
+                $commoditiesQuery = $commoditiesQuery->bySKU($queryBarCode);
+            } else {
+                $qBarCode = array_pop($queryBarCode);
+                $commoditiesQuery = $commoditiesQuery->bySKU($qBarCode);
+            }
         }
 
         if ($userId) {

@@ -71,7 +71,7 @@ class ReturnPlanEntryLogBuilder extends BulkWarehouseInventoryBuilder
         $containers = collect($this->changedStorages)->pluck('container_id')->all();
 
         /** @var BulkWarehouseInventoryLogger $logger */
-        foreach ($this->changedLog as $key => $logger) {
+        foreach ($this->changedLog as $logger) {
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
             $meta = array_merge($this->getMeta(), [
@@ -91,8 +91,6 @@ class ReturnPlanEntryLogBuilder extends BulkWarehouseInventoryBuilder
 
             $log = BulkWarehouseInventoryLog::build($logger->buildLog());
             $this->changedStorages[0]->bulkWarehouseLogs()->save($log);
-
-            $this->checkAndSaveOld($log, $this->oldLog[$key], $this->changedStorages[0]);
         }
     }
 }

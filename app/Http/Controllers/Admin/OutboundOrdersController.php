@@ -123,7 +123,14 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($SKU) {
-            $commodities = Commodity::query()->select(['id'])->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%')->get();
+            $querySkus = explode(',', $SKU);
+
+            if (count($querySkus) > 1) {
+                $commodities = Commodity::query()->select(['id'])->whereIn('SKU', $querySkus)->orWhereIn('barCode', $querySkus)->get();
+            } else {
+                $qSku = array_pop($querySkus);
+                $commodities = Commodity::query()->select(['id'])->where('SKU', 'like', '%' . $qSku . '%')->orWhere('barCode', 'like', '%' . $qSku . '%')->get();
+            }
             if ($commodities->isNotEmpty()) {
                 $commodityIds = $commodities->pluck("id");
                 $ordersQuery->whereHas('items', function ($query) use ($commodityIds) {
@@ -229,21 +236,21 @@ class OutboundOrdersController extends BaseController
             return (new OutboundOrderWriter($ordersQuery->get(), '订单列表.csv'))->download();
         }
 
-        $orders = $ordersQuery->paginate(request('perPage', 20));
-
-        if ($orders->isNotEmpty()) {
-            $hiddenAttribute = [
+        $pagination = $this->paginate(
+            $ordersQuery,
+            request('page', 1),
+            request('perPage', 20),
+            [
                 'fule_rate',
                 'service_charge_rate',
                 'price_table',
                 'prices_table',
                 'has_volume_weight',
                 'label_image_url'
-            ];
-            $orders->makeHidden($hiddenAttribute);
-        }
+            ]
+        );
 
-        return $this->response($orders);
+        return $this->response($pagination);
     }
 
 
