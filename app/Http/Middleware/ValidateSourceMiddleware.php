@@ -30,7 +30,17 @@ class ValidateSourceMiddleware
         'home.account.send-email-code',
         'home.account.change-email',
         'home.account.check-email-verify',
-        'home.account.send-email-verify'
+        'home.account.send-email-verify',
+
+        // 以下链接都是以a标签或者form提交后的redirect链接的形式表示，需要排除
+        'admin.batch-outbound-orders.print-pick-list',
+        'admin.batch-outbound-orders.print-labels',
+        'admin.batch-outbound-orders.bulk-print-labels',
+        'admin.return-plan-entries.print-label',
+        'bulk.outbound-orders.export-sub-boxes',
+        'admin.bulk-warehouse-entries.print',
+        'bulk.warehouse-entries.print',
+        'bulk.commodities.print'
     ];
     // 白名单，不受限制
     private $whiteList = [];
@@ -39,33 +49,25 @@ class ValidateSourceMiddleware
     {
         /** @var User|null $user */
         $user = Auth::guard('web')->user();
-        if (!$user) {
+        if (
+            !$user || in_array($user->id, $this->whiteList) ||
+            in_array($request->route()->getName(), $this->except) ||
+            $request->input('exportExcel')
+        ) {  //导出请求，无法统一添加签名，放行
             return $next($request);
         }
-        /**
-         * @psalm-suppress NoInterfaceProperties
-         */
-        $userId = $user->id;
-        if (in_array($userId, $this->whiteList)) {
-            return $next($request);
-        }
-        if (in_array($request->route()->getName(), $this->except)) {
-            return $next($request);
-        }
+
         $signature = $request->header('signature') ? $request->header('signature') : $request->input('signature');
         if ($signature) {
             $timestamp = self::decryptString($signature);
-            if ($timestamp === false) {
-                return $this->response([], 'Forbidden ', 403);
-            }
-            if (Carbon::now()->timestamp - $timestamp > self::REQUEST_TIME_LIMIT) {
+            if ($timestamp === false || Carbon::now()->timestamp - $timestamp > self::REQUEST_TIME_LIMIT) {
                 return $this->response([], 'Forbidden ', 403);
             }
         } else {
             // return $this->response([], 'Forbidden ', 403);
             // TODO::暂时先去除，等待前端对接测试 记录未传签名的路径
             Helper::writeLog('validate_source', $request->path());
-            return $next($request);
+//            return $next($request);
         }
         return $next($request);
     }
