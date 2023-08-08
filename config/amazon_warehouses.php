@@ -3,6 +3,16 @@
 return [
     [
         "name" => "Amazon",
+        "warehouse_code" => "MEM1",
+        "address1" => "3292 E Holmes Rd",
+        "address2" => "",
+        "city" => "Memphis",
+        "state" => "TN",
+        "zipcode" => "38118",
+        "country" => "US",
+    ],
+    [
+        "name" => "Amazon",
         "warehouse_code" => "BHM1",
         "address1" => "975 Power Plant Road",
         "address2" => "",

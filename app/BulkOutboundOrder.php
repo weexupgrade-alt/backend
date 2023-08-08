@@ -1623,7 +1623,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                             $row['commodity_id'] = $item->commodity->id;
                             $row['delivery_id'] = $delivery->id;
                             $row['count'] = $item->count;
-                            $row['weight'] = (new WeightConverter($item->getWeightAttribute(), 'g'))->getWeightInUnit('lb');
+                            $row['weight'] = $item->getWeightAttribute();
                             $row['height'] = $item->height;
                             $row['width'] = $item->width;
                             $row['length'] = $item->length;
@@ -1652,7 +1652,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
                                     $package = PackingMaterial::find($box->packing_material_id);
                                     if ($package) {
-                                        $packageWeight = $weight + (new WeightConverter($package->weight, 'g'))->getWeightInUnit('lb');
+                                        $packageWeight = $weight + $package->weight;
                                         $packing_material_id = $package->id;
                                     } else {
                                         $packageWeight = $weight;
@@ -2175,10 +2175,11 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'type' => 'text',
                 'text' => $watermarkText,
                 'x' => 0,
-                'y' => 10,
-                "size" => 10,
-                "color" => "red",
-                "lineHeight" => 10,
+                'y' => 0,
+                'pos' => ['ne', 'sw'],
+                "size" => 6,
+                "color" => "black",
+                "lineHeight" => 6,
                 "opacity" => 1 //透明度
             ];
 

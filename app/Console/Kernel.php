@@ -4,6 +4,7 @@ namespace App\Console;
 
 use App\Console\Commands\LockBulkWaitShipOrderCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
+use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
 use App\Console\Commands\Manuals\MountedCount\AdjustTotalMountedCount;
@@ -110,6 +111,8 @@ use App\Console\Commands\Sys\PollAndUpdateTasks;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\Console\Commands\Sys\TimingTask;
 use App\Console\Commands\Sys\CalculateUserUncharged;
+use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Jobs\Charge\UnpaidOrderJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Services\Charge\Schedule\ScheduleServer;
@@ -256,6 +259,8 @@ class Kernel extends ConsoleKernel
 
         // 尺寸校正
         DimensionsCorrect::class,
+        BulkOutboundOrderDeliveryBoxWeightIdentify::class, // 大宗出库单箱子重量单位识别
+
         // --- manual 手动命令 结束 ---
         PutAwayWarehouseEntry::class,
 
@@ -288,6 +293,9 @@ class Kernel extends ConsoleKernel
         InitWarehouseBindChannelKeyCommand::class, // 初始化 仓库绑定渠道表的数据
         CheckWarehouseStoreCurrencyErrorCommand::class, // 一次性脚本，多币种staging环境检测一下储位仓库和币种不一致的错误
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
+
+        // 未扣费订单定期扣费
+        UnpaidOrderSchedules::class,
     ];
 
     /**
@@ -336,7 +344,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:poll-and-check-order-inventory')->everyMinute()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 修复重复锁定库存商品的 sorting_count
-        $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->everyFourHours()->runInBackground()->withoutOverlapping(20)->onOneServer();
+        $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 计算用户未扣费的总额 , 跳过每日执行扣费计划的时间段
         $scheduleSkipStart = Carbon::parse($scheduleRunTime)->ceilHour()->subSeconds(360)->format('H:i'); // 16:54
@@ -355,6 +363,10 @@ class Kernel extends ConsoleKernel
 
         // 异步任务轮询更新
         $schedule->command('sys:backend-task-poll-and-update-tasks')->everyFiveMinutes()->withoutOverlapping(30);
+
+        // 未扣费订单定期扣费
+        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
     }
 
     /**

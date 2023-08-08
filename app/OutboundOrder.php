@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 
 /**
  * App\OutboundOrder
@@ -639,7 +640,60 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getLabel()
     {
         parent::getLabel();
-        return $this->labelImageToPdfByKafka();
+
+        return $this->labelImageWatermarkByKafka();
+        //return $this->labelImageToPdfByKafka();
+    }
+
+    /**
+     * Label 图片打水印
+     * @return bool
+     */
+    public function labelImageWatermarkByKafka()
+    {
+
+        $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
+        if ($originUrl == '') {
+            Helper::WriteLog(
+                'kafka_outbound_label_watermark',
+                "skiped OrderId : " . $this->getOrderId() . " label_image_url is null "
+            );
+            return false;
+        }
+        $url = $originUrl . "?" . $this->labelCropParams();
+        $desc = $this->itemsToDescription();
+        $shippingChannel = $this->getShippingChannel();
+        $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
+        $taskHash = hash('sha256', 'outboundorder_label_watermark_' . $url);
+        //生产消息提交给Kafka
+        $message = array();
+        $message['taskHash'] = $taskHash;
+        $message['taskType'] = 'OutboundOrderLabelWatermark';
+        $message['apiType'] = 'pdf-watermark';
+        $message['ids'] = $this->id;
+        $message['fileUrls'] = [$url];
+
+        $desc = str_replace("\r\n", "\n", $desc);
+        $pos = $watermarkParams['g'] ?? 'sw';
+        $message['watermark'] = [
+            'type' => 'text',
+            'text' => $desc,
+            'x' => (int)($watermarkParams['x'] ?? 0),
+            'y' => (int)($watermarkParams['y'] ?? 0),
+            'pos' => [$pos],
+            "size" => 8,
+            "color" => "black",
+            "lineHeight" => 8,
+            "opacity" => 1 //透明度
+        ];
+
+        Helper::WriteLog(
+            'kafka_outbound_label_watermark',
+            "OrderId : " . $this->getOrderId() . " dispatched message to kafka :  " . json_encode($message)
+        );
+
+        OutboundOrderLabelWatermark::dispatch($message);
+        return true;
     }
 
     /**

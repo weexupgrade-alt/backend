@@ -1,9 +1,14 @@
 <?php
 
+// $watermarkParams = [
+//     'g' => 'ne',
+//     'x' => '46',
+//     'y' => '550'
+// ];
 $watermarkParams = [
     'g' => 'ne',
-    'x' => '46',
-    'y' => '550'
+    'x' => '-5',
+    'y' => '170'
 ];
 
 return [

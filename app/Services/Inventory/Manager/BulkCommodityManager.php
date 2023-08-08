@@ -32,38 +32,6 @@ class BulkCommodityManager extends InventoryManager
 
     public function saveInventoryLog()
     {
-        $containers = collect($this->bulkWarehouseManager->changedStorages)->pluck('container')->all();
-        $containerIds = collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->all();
-
-        foreach ($this->bulkWarehouseManager->changedCount as $changed) {
-            $meta = is_array($this->meta) ? $this->meta : [$this->meta];
-            $meta = array_merge([
-                'commodity_id' => $this->inventoryable->id,
-                'before_count' => $changed['beforeCount'],
-                'after_count' => $changed['afterCount'],
-                'container_id' => $containerIds,
-                'container' => $containers,
-            ], $meta);
-
-            $params = [
-                'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                'meta' => $meta,
-                'warehouse_id' => $this->externalData['warehouse_id'],
-                'change_method' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
-                'add_quantity' => $changed['type'] == InventoryLog::METHOD_PUTAWAY ? $changed['count'] : 0,
-                'deduce_quantity' => $changed['type'] == InventoryLog::METHOD_OUTBOUND ? $changed['count'] : 0,
-                'before_quantity' => $changed['beforeCount'],
-                'after_quantity' => $changed['afterCount'],
-                'commodity_id' => $this->inventoryable->id,
-                'commodity_name' => $this->inventoryable->declareChineseName,
-                'commodity_barcode' => $this->inventoryable->barCode,
-                'user_id' => $this->inventoryable->user_id,
-                'container_id' => implode(',', $containerIds),
-                'container' => implode(',', $containers),
-            ];
-            $this->loggerBuilder->setOldLog($params);
-        }
-
         $this->loggerBuilder->saveLog();
     }
 

@@ -1,0 +1,92 @@
+<?php
+
+namespace Tests\Unit\Jobs\Kafka;
+
+use Tests\TestCase;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+
+class OutboundOrderLabelWatermarkTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    /**
+     * 测试队列
+     */
+    public function testQueue()
+    {
+        \Queue::fake();
+
+        $taskHash = md5('OutboundOrderLabelWatermark');
+
+        $data = [
+            'taskHash' => $taskHash,
+            'fileUrls' => [
+                'http://www.baidu.com',
+                'http://www.google.com',
+            ],
+        ];
+
+        OutboundOrderLabelWatermark::dispatch($data);
+
+        \Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
+        \Queue::assertPushed(OutboundOrderLabelWatermark::class, function ($job) use ($taskHash) {
+            return $job->data['taskHash'] === $taskHash;
+        });
+    }
+
+    /**
+     * 测试正常
+     */
+    public function testHandle()
+    {
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+
+        \App\OutboundOrder::unsetEventDispatcher();
+
+        $outboundOrder = factory(\App\OutboundOrder::class)->create([
+            'id' => 1,
+            'warehouse_id' => 1,
+        ]);
+
+        $data = [
+            'ids' => $outboundOrder->id,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
+        $job->handle();
+
+        $this->assertStringContains($data['result']['files'][0]['oss'], $outboundOrder->fresh()->getAttribute('label_image_url'));
+    }
+
+
+    /**
+     * 测试订单不存在
+     */
+    public function testOrderNotExists()
+    {
+        $this->expectException(\Exception::class);
+        $this->expectExceptionCode(400);
+        $data = [
+            'ids' => 2, //不存在的订单ID
+        ];
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
+        $job->handle();
+    }
+
+    private function assertStringContains($needle, $haystack)
+    {
+        $this->assertMatchesRegularExpression('/' . preg_quote($needle, '/') . '/', $haystack);
+    }
+}

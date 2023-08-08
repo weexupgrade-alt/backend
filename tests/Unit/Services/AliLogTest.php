@@ -153,13 +153,12 @@ class AliLogTest extends TestCase
             ->willReturn('');
 
         $this->setPrivateValue($panel, 'client', $httpClient);
-        $panel->request('hello', 'GET', 'url', [],'file');
+        $panel->request('hello', 'GET', 'url', [], 'file');
 
         $cache = $this->getPrivateValue($aliLog, 'cache');
 
         $this->assertArrayHasKey('user-service-api', $cache);
         $this->assertEquals("Response hello: file", $cache['user-service-api'][1]['message']);
-
     }
 
     public function testSendOnce()

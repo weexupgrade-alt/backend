@@ -93,7 +93,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
      */
     public function handle()
     {
-        Helper::WriteLog('inventory', __CLASS__ . ' Start: ' . $this->warehouseId . '|' . $this->commodityId);
+        Helper::WriteLog('inventory', __CLASS__ . ' Start: ' . $this->warehouseId . '|' . $this->commodityId . '|' . $this->type);
 
         if ($this->type == OutboundOrder::class) {
             $commodity = Commodity::findOrFail($this->commodityId);
@@ -104,6 +104,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             $totalCount = $commodity->warehouseNotTransportMountedCountRealTime($this->warehouseId);   // 获取总数
             $sortingCount = $commodity->sortingCountByWarehouse($this->warehouseId);   // 获取总数
         }
+        Helper::WriteLog('inventory', __CLASS__ . ' totalCount: ' . $totalCount . ', sortingCount: ' . $sortingCount);
 
         if (($availableCount = $totalCount - $sortingCount) > 0) { //如果大于0
             // 从订单表中，选出有可能能够变为有货的
@@ -122,6 +123,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
 
             $errorCount = 0;
             foreach ($orderQuery->get() as $order) {
+                Helper::WriteLog('inventory', 'try to relock' . $order->id);
                 try {
                     $lockedResult = $order->tryLockStockSufficiency(); //尝试锁订单
                     if (true === $order->isStockSufficiency()) {

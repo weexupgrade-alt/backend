@@ -38,3 +38,4 @@ supervisord_0.6.3_darwin_amd64
 laravel-worker-darwin.conf
 backend-app.iml
 .phpunit.result.cache
+.env.testing

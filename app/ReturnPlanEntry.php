@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property Warehouse $warehouse
+ */
 class ReturnPlanEntry extends WarehouseEntry implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -104,7 +107,6 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
                 ],
                 'to' => static::STATE_CHECKED,
                 'after' => function () {
-                    MessageHelper::createReturnPlanProcessedMessage($this->user_id, $this->entryId, $this->warehouse_id);
                     $this->finished();
                 },
             ],
@@ -256,6 +258,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
                     $box->charge();
                 }
             }
+            MessageHelper::createReturnPlanProcessedMessage($this->user_id, $this->entryId, $this->warehouse_id);
         });
     }
 

@@ -7,6 +7,7 @@ use Tests\TestCase;
 use Mockery\MockInterface;
 use Illuminate\Foundation\Testing\WithFaker;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 class OutboundOrderTest extends TestCase
@@ -106,5 +107,46 @@ class OutboundOrderTest extends TestCase
         $outboundOrder->save();
         $outboundOrder->labelImageToPdfByKafka();
         \Queue::assertPushedOn('file-service', OutboundOrderLabelImageToPdf::class);
+    }
+
+    public function testLabelImageWatermark()
+    {
+        \Queue::fake();
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+
+        $outboundOrder = factory(\App\OutboundOrder::class)->create([
+            'id' => 6,
+            'warehouse_id' => 1,
+            'shipping_channel_key' => 'ZIPTO_PS'
+        ]);
+
+        $outboundOrder->label_image_url = '/label-of-images/2023/07/label-image-of-8787-O800502209220097';
+        $outboundOrder->save();
+        $outboundOrder->labelImageWatermarkByKafka();
+        \Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
+
+        //$this->assertEquals($outboundOrder->label_image_url, 'http://baidu.com');
+    }
+
+    public function testLabelImageWatermarkIsNull()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+
+        $outboundOrder = factory(\App\OutboundOrder::class)->create([
+            'id' => 6,
+            'warehouse_id' => 1,
+            'shipping_channel_key' => 'ZIPTO_PS'
+        ]);
+        $outboundOrder->label_image_url = null;
+        $outboundOrder->save();
+
+        $this->assertEquals($outboundOrder->label_image_url, null);
+        $this->assertEquals($outboundOrder->labelImageWatermarkByKafka(), false);
     }
 }

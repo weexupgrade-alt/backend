@@ -304,7 +304,7 @@ class ShippingChannel
      * get this order's shipping price
      *
      * @param ShippingOrderInterface $order
-     * @return float
+     * @return float|null
      * @throws LogicException
      */
     public function getShippingPrice(ShippingOrderInterface $order)
