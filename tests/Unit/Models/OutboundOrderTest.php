@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Models;
 
+use Database\Seeders\TestingSeeder;
 use Mockery;
 use Tests\TestCase;
 use Mockery\MockInterface;
@@ -14,6 +15,12 @@ class OutboundOrderTest extends TestCase
 {
     use DatabaseTransactions;
     use WithFaker;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+    }
 
     /**
      * @return void
@@ -115,6 +122,12 @@ class OutboundOrderTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => '测试费用',
+                ]
+            ]);
         });
 
         $outboundOrder = factory(\App\OutboundOrder::class)->create([
@@ -136,6 +149,12 @@ class OutboundOrderTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => '测试费用',
+                ]
+            ]);
         });
 
         $outboundOrder = factory(\App\OutboundOrder::class)->create([

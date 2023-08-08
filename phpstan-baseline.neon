@@ -1269,11 +1269,6 @@ parameters:
 			path: app/Console/Commands/Ones/Handle82793BulkWarehousePutAway.php
 
 		-
-			message: "#^Strict comparison using \\=\\=\\= between string\\|false and null will always evaluate to false\\.$#"
-			count: 2
-			path: app/Console/Commands/Sys/CalculateUserUncharged.php
-
-		-
 			message: "#^Method App\\\\Console\\\\Commands\\\\Sys\\\\CalculateUserUncharged\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
 			count: 1
 			path: app/Console/Commands/Sys/CalculateUserUncharged.php
@@ -3421,11 +3416,6 @@ parameters:
 			message: "#^PHPDoc tag @throws with type App\\\\Services\\\\Logistics\\\\LogicException is not subtype of Throwable$#"
 			count: 1
 			path: app/Services/Logistics/Ups.php
-
-		-
-			message: "#^Cannot call method isDHL\\(\\) on null\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
 
 		-
 			message: "#^Call to an undefined method App\\\\Services\\\\Logistics\\\\UpsFreight\\:\\:getUPSSecurity\\(\\)\\.$#"

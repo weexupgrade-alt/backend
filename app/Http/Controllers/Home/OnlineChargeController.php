@@ -105,6 +105,7 @@ class OnlineChargeController extends Controller
         $hmac = $params['hmac'];
 
         unset($params['hmac']);
+        unset($params['s']);
 
         // URL decode 每个参数
         $params = array_map(function ($item) {
@@ -247,7 +248,6 @@ class OnlineChargeController extends Controller
 
             $hmac = $params['hmac'];
             unset($params['hmac']);
-            unset($params['s']);
 
             $sign = JoinPayUniService::sign($params);
 
