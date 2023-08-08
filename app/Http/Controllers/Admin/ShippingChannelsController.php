@@ -6,6 +6,7 @@ use App\Helper;
 use App\Models\WarehouseBindChannel;
 use App\Setting;
 use App\ShippingChannel;
+use App\Warehouse;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 
@@ -40,7 +41,7 @@ class ShippingChannelsController extends Controller
     }
 
     /**
-     * 批量传入仓库id，返回对应仓库绑定的渠道
+     * 批量传入仓库id，返回对应仓库绑定的渠道，如果没有传参，那么返回所有仓库
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
@@ -50,7 +51,12 @@ class ShippingChannelsController extends Controller
         $channelsConfig = config('shipping.channels');
 
         $warehouseId = $request->input('warehouse_id');
-        $queryWarehouseIds = explode(',', $warehouseId);
+        // 如果没传入参数，那么拿取所有仓库id
+        if ($warehouseId) {
+            $queryWarehouseIds = explode(',', $warehouseId);
+        } else {
+            $queryWarehouseIds = Warehouse::pluck('id')->toArray();
+        }
 
         foreach ($queryWarehouseIds as $warehouseId) {
             if (empty($warehouseId)) {

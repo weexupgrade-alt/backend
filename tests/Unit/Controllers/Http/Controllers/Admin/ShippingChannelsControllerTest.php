@@ -52,7 +52,7 @@ class ShippingChannelsControllerTest extends \Tests\TestCase
 
     /**
      * @test
-     * @group admin-get-shipping-channels-test
+     * @group admin-get-shipping-channels
      * @return void
      */
     public function testGetShippingChannelsForBatchWarehouseId()
@@ -65,6 +65,17 @@ class ShippingChannelsControllerTest extends \Tests\TestCase
         ]);
         // 初始化数据
         $this->artisan('ones:init-warehouse-bind-channel-key-data');
+
+        // 直接不传递参数，获取所有渠道
+        $response = $this->adminSignIn()->get(
+            route(
+                'admin.shipping-channels.batch-query-warehouse-channels'
+            )
+        );
+
+        $content = json_decode($response->content(), true);
+        $warehouseIds = Warehouse::query()->get()->pluck('id')->toArray();
+        $this->assertEquals($warehouseIds, array_keys($content['data']));
 
         // 拿个加币的渠道进行测试
         $response = $this->adminSignIn()->get(

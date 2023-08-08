@@ -14,11 +14,11 @@ class CreateWarehouseCurrency extends Migration
     public function up()
     {
         Schema::table('warehouses', function (Blueprint $table) {
-            $table->string('currency', 5)->default('')->comment('多币种参数');
+            $table->string('currency', 5)->default('USD')->comment('多币种参数');
         });
 
         Schema::table('packing_materials', function (Blueprint $table) {
-            $table->string('currency', 5)->default('')->comment('多币种参数');
+            $table->string('currency', 5)->default('USD')->comment('多币种参数');
         });
     }
 

@@ -3563,41 +3563,6 @@ parameters:
 			path: app/ShippingOrder.php
 
 		-
-			message: "#^Cannot call method getApiClassInstance\\(\\) on null\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Cannot call method getAttribute\\(\\) on null\\.$#"
-			count: 4
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Cannot call method isSetPriceTable\\(\\) on null\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Cannot call method isSetZoneTable\\(\\) on null\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Cannot call method labelImageParams\\(\\) on null\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Method App\\\\ShippingOrder\\:\\:getShippingChannel\\(\\) should return null but returns mixed\\.$#"
-			count: 2
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Negated boolean expression is always true\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
 			message: "#^PHPDoc tag @return has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 113$#"
 			count: 1
 			path: app/ShippingOrder.php
