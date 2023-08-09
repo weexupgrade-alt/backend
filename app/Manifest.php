@@ -56,8 +56,8 @@ class Manifest extends Model implements Auditable
     {
         $warehouseCodes = Warehouse::columnList("code");
         $osmChannels = array_merge(
-            array_keys(config('shipping.channel_osm')),
-            array_keys(config('shipping.channel_exp'))
+            array_keys(config('shipping.channel_us_osm')),
+            array_keys(config('shipping.channel_us_exp'))
         );
         $res = [];
 

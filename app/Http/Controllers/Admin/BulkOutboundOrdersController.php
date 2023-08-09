@@ -297,7 +297,7 @@ class BulkOutboundOrdersController extends BaseController
             $order->scan_type_but_ignore = $order->scanTypeButIgnore();
         }
 
-        $packingMaterials = PackingMaterial::all();
+        $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
         return $this->response(['data' => $order, 'meta' => compact('packingMaterials')]);
     }
 

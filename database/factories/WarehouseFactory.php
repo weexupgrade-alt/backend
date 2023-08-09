@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(Warehouse::class, function (Faker $faker) {
     return [
+        'id' => $faker->numberBetween(20000, 99999),
         'phone' => $faker->phoneNumber(),
         'postal_code' => $faker->postcode(),
         'state' => $faker->word(),
@@ -21,8 +22,9 @@ $factory->define(Warehouse::class, function (Faker $faker) {
         'code' => $faker->word(),
         'type' => $faker->word(),
         'gmt_offset' => $faker->word(),
+        'currency' => 'USD',
     ];
-})->afterCreating(Warehouse::class, function (Warehouse $warehouse, $faker){
+})->afterCreating(Warehouse::class, function (Warehouse $warehouse, $faker) {
 //    for ($i = 1; $i <= 100 ; $i++){
 //        factory(WarehousesStorage::class)->create(
 //            [

@@ -4,11 +4,16 @@ namespace App\Services\Logistics;
 
 use App\DimensionConverter;
 use App\DimensionWithUnit;
+use App\OutboundOrder;
+use App\ShippingOrder;
 use App\WeightConverter;
 use Illuminate\Support\Facades\Log;
 use Psr\Http\Message\ResponseInterface;
 use SimpleXMLElement;
 
+/**
+ * @property OutboundOrder $order
+ */
 class UpsFreight extends Ups
 {
     // order is typeof BulkOutboundOrderDeliveryBoxShippingAdapter
@@ -88,6 +93,9 @@ class UpsFreight extends Ups
 
     protected function getHandlingUnitOne()
     {
+        /**
+         * @psalm-suppress UndefinedMagicMethod
+         */
         $meta = $this->order->shipMeta();
         $trayCount = empty($meta) ? 0 : $meta["tray_count"];
 
@@ -106,10 +114,13 @@ class UpsFreight extends Ups
         })->first();
         $weight = $this->orderWeight();
 
+        /**
+         * @psalm-suppress UndefinedMagicMethod
+         */
         return [
             "Description" => $item->commodity->declareEnglishName,
             "Weight" => $weight,
-            "NumberOfPieces" => "" . $this->order->shipBoxes()->count(),
+            "NumberOfPieces" => "" . $this->order->shipBoxes()->count(), // @psalm-suppress UndefinedMagicMethod
             "PackagingType" => [
                 "Code" => "BOX"
             ],
@@ -120,6 +131,9 @@ class UpsFreight extends Ups
     protected function orderWeight()
     {
         // orderWeightInLb是一个box的重量 订单总重量要乘以box的数量
+        /**
+         * @psalm-suppress UndefinedMagicMethod
+         */
         $weight = $this->orderWeightInLb() * $this->order->shipBoxes()->count();
 
         return [

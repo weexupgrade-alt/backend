@@ -178,6 +178,7 @@ abstract class ScheduleServer
             $schedule->type_id = $this->typeId;
             $schedule->schedule_symbol = $this->scheduleSymbol;
             $schedule->status = ChargeSchedules::STATUS_PLANNED;
+            $schedule->currency = $this->chargeable->currency;
 
             $chargeManager = $this->getChargeManager();
             $schedule->price_table = $chargeManager->priceTable(); //用这个来扣费

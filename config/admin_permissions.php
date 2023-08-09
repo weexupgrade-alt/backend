@@ -1226,6 +1226,12 @@ return [
                 ],
             ],
             [
+                'name' => '批量查询仓库渠道列表',
+                'values' => [
+                    'admin.shipping-channels.batch-query-warehouse-channels'
+                ],
+            ],
+            [
                 'name' => '包材列表',
                 'values' => [
                     'admin.packing-materials.index'

@@ -21,6 +21,7 @@ class BulkCommodity extends Commodity implements Auditable
     private $chargeManager = null;
     private $inventoryManager = null;
     public $transferCount = 0;
+    public $currency;
 
     protected $table = 'bulk_commodities';
 
@@ -327,6 +328,7 @@ class BulkCommodity extends Commodity implements Auditable
             $inventoryManager->doInventory();
 
             // 保存价目明细
+            $this->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
             $chargeManager = $this->getChargeManager();
             $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
             $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);

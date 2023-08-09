@@ -36,18 +36,24 @@ class FeatureTestCase extends TestCase
     {
         $chargeNamesMockData = $this->getChargeNamesMockData();
         $this->mock('user_panel', function (MockInterface $mock) use ($userInfo, $mockParam, $chargeNamesMockData) {
+            // 用户返回wallets钱包字段
+            if (empty($userInfo['wallets'])) {
+                $userInfo['wallets'] = [];
+            }
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);
             $mock->shouldReceive('getDiscount')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('pay')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn($userInfo);
+            $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([$userInfo]);
             $mock->shouldReceive('getStatements')->withAnyArgs()->andReturn();
             $mock->shouldReceive('statementsExport')->withAnyArgs()->andReturn();
             $mock->shouldReceive('changeUserStatus')->withAnyArgs()->andReturn();
             $mock->shouldReceive('updateUserInfo')->withAnyArgs()->andReturn();
             $mock->shouldReceive('getBills')->withAnyArgs()->andReturn();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($chargeNamesMockData);
+            $mock->shouldReceive('beforeRequestParamsHandle')->withAnyArgs()->andReturn();
             foreach ($mockParam as $key => $value) {
                 $return = isset($value['return']) ? $value['return'] : [];
                 if (isset($value['args'])) {

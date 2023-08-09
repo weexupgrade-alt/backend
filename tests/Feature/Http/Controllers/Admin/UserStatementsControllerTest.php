@@ -40,6 +40,7 @@ class UserStatementsControllerTest extends FeatureTestCase
                     'remark' => '2023-04-03 美国公款到账 $20,000.00',
                     'user_id' => '80000',
                     'amount' => 20000,
+                    'currency' => 'USD'
                 ),
         );
         foreach ($bodyList as $body) {

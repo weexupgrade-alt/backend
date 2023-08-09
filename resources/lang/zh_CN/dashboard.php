@@ -13,4 +13,5 @@ return [
     'warehouse_country' => ' 美国',
     'warehouse_suffix' => '仓',
     'select_amazon_account_id' => '选择亚马逊账号',
+    'not_usd_wallet_not_use' => '非美元钱包不可使用',
 ];

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\Commodity;
+use App\Warehouse;
 use App\WarehousesStorageCommodity;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -44,11 +45,12 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
      */
     public function testBatch()
     {
+        $warehouse = factory(Warehouse::class)->create();
         $this->hostUserLoginBefore();
         $commodity = factory(Commodity::class)->create();
         $warehousesStorageCommodity = factory(WarehousesStorageCommodity::class)->create([
             'user_id' => 80000,
-            'warehouse_id' => 1,
+            'warehouse_id' => $warehouse->id,
             'commodity_id' => $commodity->id,
         ]);
         $bodyList = array(
@@ -59,7 +61,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                 ),
             1 =>
                 array(
-                    'warehouseId' => '1',
+                    'warehouseId' => $warehouse->id,
                     'perPage' => '15',
                     'page' => '1',
                 ),

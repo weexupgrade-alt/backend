@@ -17,6 +17,7 @@ use App\MessageHelper;
 use App\ModelLog;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
 use App\UserBill;
+use App\Warehouse;
 use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;

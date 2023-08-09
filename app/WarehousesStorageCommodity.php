@@ -8,6 +8,7 @@ use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\UserPanel\UserPanelService;
+use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use SoftDeletes;
+
+    use CurrencyStorage;
 
     protected $fillable = [
         'container_id',
@@ -32,7 +35,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'source',
         'mounted_count',
         'commodity_id',
-        'user_id'
+        'user_id',
+        'currency',
     ];
 
     public const FREE_DAYS = 31;
@@ -100,7 +104,11 @@ class WarehousesStorageCommodity extends Model implements Auditable
         ) ?: [];
 
         //价格表配置文件
-        $priceTableFilePath = config_path() . '/storage/price_table/commodity.csv';
+        $filePath = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => config_path() . '/storage/price_table/commodity.csv',
+            Warehouse::CURRENCY_CAD => config_path() . '/storage/price_table/commodity_cad.csv'
+        ], $this->currency);
+        $priceTableFilePath = $filePath;
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
         // 存在自定义价格表则覆盖
         if (!empty($panelConfig)) {
@@ -175,6 +183,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+        self::currencyBoot();
         self::observe(UserDisableObserver::class);
 
         self::created(function (WarehousesStorageCommodity $model) {

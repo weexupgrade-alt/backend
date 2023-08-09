@@ -26,6 +26,7 @@ class OutboundOrderTest extends FeatureTestCase
             'orderable_id' => $order->id
         ]);
 
+        $order = OutboundOrder::query()->find($order->id);
         $order->appendShowAttribute();
 
         // 断言此时 $order 中对应这些值
