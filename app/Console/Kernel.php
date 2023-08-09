@@ -99,6 +99,9 @@ use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
+use App\Console\Commands\Sys\Check\InventoryCheck2;
+use App\Console\Commands\Sys\Check\InventoryCheck;
+use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
@@ -286,6 +289,12 @@ class Kernel extends ConsoleKernel
         // --- ones 一次性命令 结束 ---
         LockBulkWaitShipOrderCommand::class,
 
+
+        // 库存连续性校验
+        InventoryCheck::class,
+        InventoryCheck2::class,
+        InventoryCheck3::class,
+
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,
     ];
@@ -357,6 +366,10 @@ class Kernel extends ConsoleKernel
         // 未扣费订单定期扣费
         $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
         $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+
+        $schedule->command(InventoryCheck::class)->dailyAt('08:10');
+        $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
+        $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
     }
 
     /**

@@ -2711,7 +2711,6 @@ parameters:
 			count: 3
 			path: app/OutboundOrder.php
 
-
 		-
 			message: "#^Static call to instance method Redis\\:\\:exists\\(\\)\\.$#"
 			count: 1
@@ -2783,12 +2782,12 @@ parameters:
 			path: app/ReturnPlanEntry.php
 
 		-
-			message: "#^Left side of && is always true\\.$#"
+			message: "#^Access to an undefined property App\\\\ReturnPlanEntryBox\\:\\:\\$items\\.$#"
 			count: 1
 			path: app/ReturnPlanEntryBox.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntryBox\\:\\:\\$items\\.$#"
+			message: "#^Left side of && is always true\\.$#"
 			count: 1
 			path: app/ReturnPlanEntryBox.php
 
@@ -3227,13 +3226,14 @@ parameters:
 			count: 1
 			path: app/Services/Inventory/Manager/InventoryManager.php
 
+
 		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
+			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:setBox\\(\\)\\.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/ReturnPlanEntryManager.php
 
 		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:setBox\\(\\)\\.$#"
+			message: "#^Access to an undefined property App\\\\Services\\\\Inventory\\\\Logger\\\\ReturnPlanEntryLogBuilder\\:\\:\\$loggerBuilder\\.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/ReturnPlanEntryManager.php
 
