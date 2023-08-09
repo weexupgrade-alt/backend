@@ -366,6 +366,10 @@ class Kernel extends ConsoleKernel
         // 未扣费订单定期扣费
         $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
         $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+
+        $schedule->command(InventoryCheck::class)->dailyAt('08:10');
+        $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
+        $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
     }
 
     /**
