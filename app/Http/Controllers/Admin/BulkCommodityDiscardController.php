@@ -72,7 +72,7 @@ class BulkCommodityDiscardController extends BaseController
         if ($count > $warehouseMountedCount) {
             return $this->response([], '商品库存不足(只能从非转运储位,且未锁定部分弃置)', 400);
         }
-        DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {
+        DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount, $id) {
             $commodity->transferCount = $count;
 
             try {
@@ -83,7 +83,7 @@ class BulkCommodityDiscardController extends BaseController
                         $deduceCount = $warehouseMountedCount;
                     }
 
-                    BulkCommodity::discard($commodity->id, $warehouseId, $deduceCount);
+                    BulkCommodity::discard($commodity->id, $warehouseId, $deduceCount, $id);
                 }
 
                 Log::error(sprintf("count: %d, deduceCount: %d, warehouseMountedCount: %d", $count, $deduceCount, $warehouseMountedCount));

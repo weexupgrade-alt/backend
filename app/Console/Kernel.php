@@ -102,6 +102,9 @@ use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
+use App\Console\Commands\Sys\Check\InventoryCheck2;
+use App\Console\Commands\Sys\Check\InventoryCheck;
+use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
@@ -294,6 +297,12 @@ class Kernel extends ConsoleKernel
         CheckWarehouseStoreCurrencyErrorCommand::class, // 一次性脚本，多币种staging环境检测一下储位仓库和币种不一致的错误
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
 
+
+        // 库存连续性校验
+        InventoryCheck::class,
+        InventoryCheck2::class,
+        InventoryCheck3::class,
+
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,
     ];
@@ -367,6 +376,10 @@ class Kernel extends ConsoleKernel
         // 未扣费订单定期扣费
         $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
         $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+
+        $schedule->command(InventoryCheck::class)->dailyAt('08:10');
+        $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
+        $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
     }
 
     /**
