@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\Charge\Manager\ReturnPlanEntryBoxManager;
 use App\Traits\HasPriceTable;
 use App\Traits\StateMachine;
 use DB;
@@ -67,6 +68,9 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public function getUserIdAttribute(){
+        return $this->entry->user_id;
+    }
     public function container()
     {
         return $this->belongsTo(BulkWarehouseStorage::class, 'container_id');
@@ -75,6 +79,14 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     public function items()
     {
         return $this->hasMany(ReturnPlanEntryBoxItem::class, 'box_id');
+    }
+
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new ReturnPlanEntryBoxManager($this);
+        }
+        return $this->chargeManager;
     }
 
     public function entry()
@@ -164,14 +176,21 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
 
     public function charge()
     {
-        if ($this->isCheckRepair()) {
-            $this->savePriceTable();
-        }
+        \DB::transaction(function () {
+            $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta([
+                'warehouse_id' => $this->entry->warehouse_id,
+                'is_inbound_first' => $this->is_inbound_first,
+            ]);
+            $chargeManager->doCharge();
+            $this->performCheck();
+            MessageHelper::createReturnPlanProcessedMessage($this->entry->user_id, $this->entry->entryId, $this->entry->warehouse_id);
+        });
     }
 
     public function chargeItems()
     {
-        return [];
+        return $this->getChargeManager()->chargeItemsSelected();
     }
 
     //保存价格表
