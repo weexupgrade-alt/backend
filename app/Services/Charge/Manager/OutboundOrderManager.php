@@ -327,6 +327,10 @@ class OutboundOrderManager extends ChargeManager
             $charge = 2;
         } elseif ($shippingChannel->isFEDEX()) {
             $charge = 2.4;
+        } elseif ($shippingChannel->isUPSCAD()) {
+            $charge = 0;
+        } elseif ($shippingChannel->isPOSTCAD()) {
+            $charge = 0;
         } else {
             throw new LogicException("住宅地址附加费：不是UPS或者Fedex");
         }

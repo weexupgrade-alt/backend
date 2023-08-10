@@ -50,6 +50,7 @@ class OrderItemsControllerTest extends FeatureTestCase
         $returnOrder = factory(ReturnOrder::class)->create([
             'orderId' => '123456789',
             'created_at' => Carbon::now()->subDays(),
+            'warehouse_id' => $warehouseId,
         ]);
         $returnOrder->state = ReturnOrder::STATE_CONFIRMED;
         $returnOrder->save();

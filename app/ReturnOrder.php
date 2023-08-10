@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ReturnOrderManager;
 use App\Services\Inventory\AssignWarehouse;
+use App\Traits\CurrencyStorage;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
@@ -19,6 +20,8 @@ class ReturnOrder extends ShippingOrder implements Auditable
     use SoftDeletes;
     use AssignWarehouse;
 
+    use CurrencyStorage;
+
     private $chargeManager = null;
 
     public const STATE_DRAFT = 'draft';
@@ -29,7 +32,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     protected $table = 'return_orders';
 
-    protected $fillable = ['ref_no', 'package_type', 'shipping_channel_key', 'remark', 'warehouse_id', 'source', 'extend_info'];
+    protected $fillable = ['ref_no', 'package_type', 'shipping_channel_key', 'remark', 'warehouse_id', 'source', 'extend_info', 'currency'];
 
     protected $casts = [
         'price_table' => 'json',
@@ -347,6 +350,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        self::currencyBoot();
 
         self::creating(function (ReturnOrder $model) {
             if (Helper::isAliUser($model->user_id)) {

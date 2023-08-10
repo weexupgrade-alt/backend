@@ -20,6 +20,8 @@ class ReturnPlanEntryManager extends InventoryManager
     public function saveInventoryLog()
     {
         $this->loggerBuilder->setBox($this->inventoryable);
+        /** @var ReturnPlanEntryLogBuilder $this->loggerBuilder */
+        $this->loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]); /** @phpstan-ignore-line */
         $this->loggerBuilder->saveLog();
     }
 

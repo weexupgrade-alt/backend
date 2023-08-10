@@ -2,30 +2,78 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Helper;
+use App\Models\WarehouseBindChannel;
 use App\Setting;
 use App\ShippingChannel;
+use App\Warehouse;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 
 class ShippingChannelsController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $channelsConfig = config('shipping.channels');
+        $warehouseId = $request->input('warehouse_id');
         $channels = [];
 
+        $channelKeys = [];
+        if ($warehouseId) {
+            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        }
+
+        $channelsConfig = config('shipping.channels');
         foreach ($channelsConfig as $key => $config) {
+            if ($warehouseId && !in_array($key, $channelKeys)) {
+                continue;
+            }
             $config['id'] = $key;
-            $channels[] = (object) $config;
+            $channels[] = (object)$config;
         }
 
         return $this->response($channels);
     }
 
     // 不走权限的渠道列表页
-    public function all()
+    public function all(Request $request)
     {
-        return $this->index();
+        return $this->index($request);
+    }
+
+    /**
+     * 批量传入仓库id，返回对应仓库绑定的渠道，如果没有传参，那么返回所有仓库
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function batchQueryWarehouseChannels(Request $request)
+    {
+        $channels = [];
+        $channelsConfig = config('shipping.channels');
+
+        $warehouseId = $request->input('warehouse_id');
+        // 如果没传入参数，那么拿取所有仓库id
+        if ($warehouseId) {
+            $queryWarehouseIds = explode(',', $warehouseId);
+        } else {
+            $queryWarehouseIds = Warehouse::pluck('id')->toArray();
+        }
+
+        foreach ($queryWarehouseIds as $warehouseId) {
+            if (empty($warehouseId)) {
+                continue;
+            }
+
+            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+            foreach ($channelsConfig as $key => $config) {
+                if (!in_array($key, $channelKeys)) {
+                    continue;
+                }
+                $config['id'] = $key;
+                $channels[$warehouseId][] = (object)$config;
+            }
+        }
+
+        return $this->response($channels);
     }
 
     public function edit($key)

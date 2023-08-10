@@ -34,9 +34,13 @@ class TruckInboundControllerTest extends FeatureTestCase
      */
     public function testCreateInboundSuccess()
     {
-        $warehouse = factory(Warehouse::class)->create([
-            'has_truck_service' => true,
-        ]);
+        $warehouse = Warehouse::query()->find(1);
+        if (!$warehouse) {
+            $warehouse = factory(Warehouse::class)->create([
+                'id' => 1,
+                'has_truck_service' => true,
+            ]);
+        }
 
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

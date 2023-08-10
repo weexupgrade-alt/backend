@@ -447,6 +447,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = TruckOutboundOrder::STATE_WAITING_FOR_SORT;
         $outbound->save();
         $this->expectExceptionMessage("实际入库时间尚未填写");
+        $outbound->refresh();
         $outbound->runEvent('sort');
     }
     /**
@@ -492,6 +493,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $outbound->state = TruckOutboundOrder::STATE_REQUEST_PAUSE;
         $outbound->save();
         $this->expectExceptionMessage("实际入库时间尚未填写");
+        $outbound->refresh();
         $outbound->runEvent('confirm_pause');
     }
     /**

@@ -15,6 +15,7 @@ use App\Services\ERP\MaBangService;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\UserPanel\UserPanelService;
+use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
@@ -28,8 +29,11 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 
 /**
  * App\OutboundOrder
+ * @property int $id
  * @property bool|null $stock_sufficiency
- * @property bool|null $dhl_packing_is_closeout
+ * @property mixed|null $dhl_packing_is_closeout
+ * @property mixed|null $dhl_packing_id
+ * @property mixed|null $dhl_packing_request_id
  * @package App
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -40,6 +44,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use CurrencyStorage;
 
     public $cacheFor = 3600;
     protected static $flushCacheOnUpdate = true;
@@ -1352,6 +1357,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                 $priceDifference = $newPrice['sum'] - $beforePrice['sum'];
 
+                $warehouse = Warehouse::query()->findOrFail($this->warehouse_id);
                 // 新渠道费用更高，补扣
                 if ($priceDifference > 0) {
                     $this->user->deduceBalance(
@@ -1360,6 +1366,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $this->chargeDetails,
                         $priceDifference,
                         '订单变更渠道',
+                        $warehouse->currency,
                         $this->orderId,
                         $this->tracking_no
                     );
@@ -1370,6 +1377,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->user->addBalance(
                         -$priceDifference,
                         '订单变更渠道',
+                        $warehouse->currency,
                         false,
                         $this->orderId
                     );
@@ -1503,7 +1511,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public static function getDHLOrdersWithoutManifests()
     {
-        $dhlChannels = array_keys(config('shipping.channel_dhl'));
+        $dhlChannels = array_keys(config('shipping.channel_us_dhl'));
 
         $orders = OutboundOrder::with('shipTo')
             // ->where(function ($query) {
@@ -1540,8 +1548,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public static function getOSMOrdersWithoutManifests()
     {
         $osmChannels = array_merge(
-            array_keys(config('shipping.channel_osm')),
-            array_keys(config('shipping.channel_exp'))
+            array_keys(config('shipping.channel_us_osm')),
+            array_keys(config('shipping.channel_us_exp'))
         );
         $states = [
             OutboundOrder::STATE_UNCHARGED,
@@ -1588,6 +1596,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public static function boot()
     {
         parent::boot();
+        self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
         self::creating(function (OutboundOrder $model) {

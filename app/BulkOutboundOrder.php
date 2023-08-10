@@ -15,6 +15,7 @@ use App\Services\Sales\WayfairService;
 use App\Services\SnowflakeService;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\ZFilesService;
+use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
@@ -68,6 +69,7 @@ use Illuminate\Support\Str;
  * @property      string|null $scan_order_at
  * @property      string|null $source 订单来源
  * @property      string|null $type_backup 旧type备份,以后删除
+ * @property      string $currency
  * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
  * @property-read int|null $audits_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryBox[] $boxes
@@ -138,6 +140,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     use HasStateTable;
     use SoftDeletes;
     use AssignWarehouse;
+    use CurrencyStorage;
 
     public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
@@ -2910,6 +2913,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public static function boot()
     {
         parent::boot();
+        self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
         self::creating(

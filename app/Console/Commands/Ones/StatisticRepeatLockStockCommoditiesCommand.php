@@ -8,9 +8,11 @@ use App\CommodityWarehouse;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Notify\NotifyServer;
 use App\SortableOrder;
 use App\Warehouse;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 class StatisticRepeatLockStockCommoditiesCommand extends Command
 {
@@ -69,6 +71,9 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         $this->info('小包商品统计完成');
         Helper::writeLog($logFile, '小包商品统计数据：');
         Helper::writeLog($logFile, $this->needReleaseStock);
+
+        $this->checkNotLockWhileSuffiency(BulkOutboundOrder::class);
+        $this->checkNotLockWhileSuffiency(OutboundOrder::class);
     }
 
     /**
@@ -176,6 +181,52 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             }
 
             Helper::WriteLog($this->logFile, '需要释放重复锁定的库存:' . $releaseCount);
+        }
+    }
+
+
+    public function checkNotLockWhileSuffiency($type)
+    {
+
+        Helper::writeLog($this->logFile, '排查是否有库存充足，但未有锁库存的情况' . $type);
+        $query = $type == BulkOutboundOrder::class ? BulkOutboundOrder::query() : OutboundOrder::query();
+        $orders = $query->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
+                ->where('stock_sufficiency', false)
+                ->orderBy('confirm_at', 'asc')->get();
+
+        foreach ($orders as $order) {
+            $orderItems = $order->items()->get();
+            $isSufficiency = true;
+            foreach ($orderItems as $item) {    // 获取总数
+                $itemTotalCount = $type == BulkOutboundOrder::class ?
+                    $item->commodity->warehouseNotTransportMountedCountRealTime($order->warehouse_id) :
+                    $item->commodity->totalCountByWarehouse($order->warehouse_id);
+                $itemSortingCount = $item->commodity->sortingCountByWarehouse($order->warehouse_id); // 获取锁定数
+                if ($item->count > $itemTotalCount - $itemSortingCount) {
+                    $isSufficiency = false;
+                    break;
+                }
+            }
+
+            if ($isSufficiency) {
+                // 因为当商品增加库存时，需要60s后才触发 AvaiInventoryIncreaseJob 任务
+                // 很可能运行到这里，库存已经充足，但因为还未触发 AvaiInventoryIncreaseJob 任务，所以库存未锁定
+                // 所以这里利用缓存判断，如果第一次发现库存充足但未锁定，先不处理，避免误报
+                // 后续再次发现，先尝试锁库存，如锁定不成功，再进行报警
+                $cacheKey = "NOT_LOCK_ORDER_{$order->id}";
+                if (Cache::has($cacheKey)) {
+                    $order->tryLockStockSufficiency(); //尝试锁订单
+                    if ($order->stock_sufficiency) {
+                        Helper::writeLog($this->logFile, '订单' . $type . $order->id . '库存充足，但未锁定库存，由当前脚本进行锁定');
+                        Cache::forget($cacheKey);
+                    } else {
+                        NotifyServer::sendError('订单' . $type . $order->id .  '库存充足,但未有锁定库存,请检查');
+                    }
+                } else {
+                    Helper::writeLog($this->logFile, '订单' . $type . $order->id . '库存充足，但未锁定库存，第一次发现');
+                    Cache::put($cacheKey, now(), 60 * 60 * 24);
+                }
+            }
         }
     }
 }

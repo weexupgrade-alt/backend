@@ -54,6 +54,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
                     'amount' => '300',
                     'payment' => 'joinpay-wechat',
                     'language' => 'zh_CN',
+                    'currency' => 'USD',
                 ),
             1 =>
                 array(
@@ -61,6 +62,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
                     'payment' => 'joinpay-union',
                     'bank' => 'ICBC_NET_B2C',
                     'language' => 'zh_CN',
+                    'currency' => 'USD',
                 ),
         );
         foreach ($bodyList as $body) {

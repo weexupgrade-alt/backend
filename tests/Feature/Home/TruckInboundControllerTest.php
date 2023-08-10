@@ -32,9 +32,15 @@ class TruckInboundControllerTest extends FeatureTestCase
     public function testCreateInboundSuccess()
     {
         $user = User::find(80000);
-        $warehouse = factory(Warehouse::class)->create([
-            'has_truck_service' => true,
-        ]);
+        $warehouse = Warehouse::query()->find(1);
+        if (!$warehouse) {
+            $warehouse = factory(Warehouse::class)->create([
+                'id' => 1,
+            ]);
+        }
+        $warehouse->has_truck_service = true;
+        $warehouse->save();
+
         $this->signIn($user)->postJson(
             route("truck.inbound-orders.store"),
             [
@@ -99,9 +105,13 @@ class TruckInboundControllerTest extends FeatureTestCase
     public function testCreateInboundWithoutContainerNumberSuccess()
     {
         $user = User::find(80000);
-        $warehouse = factory(Warehouse::class)->create([
-            'has_truck_service' => true,
-        ]);
+        $warehouse = Warehouse::query()->find(1);
+        if (!$warehouse) {
+            $warehouse = factory(Warehouse::class)->create([
+                'id' => 1,
+                'has_truck_service' => true,
+            ]);
+        }
         $this->signIn($user)->postJson(
             route("truck.inbound-orders.store"),
             [
@@ -367,6 +377,12 @@ class TruckInboundControllerTest extends FeatureTestCase
         $path = 'tests/files/test_truck_inbound_import.xlsx';
         $user = User::find(80000);
         $warehouse = Warehouse::find(1);
+        if (!$warehouse) {
+            $warehouse = factory(Warehouse::class)->create([
+               'id' => 1,
+               'has_truck_service' => true,
+            ]);
+        }
         $warehouse->has_truck_service = true;
         $warehouse->save();
         $this->assertFileExists($path);

@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Sys\Sync;
 
 use App\User;
+use App\Warehouse;
 use Illuminate\Console\Command;
 
 class SyncUserState extends Command
@@ -39,7 +40,9 @@ class SyncUserState extends Command
     public function handle()
     {
         $panel = app("user_panel");
-        $users = $panel->getUsers();
+        // 此处只是从用户面板同步用户状态， 不用关心币种
+        // 传入个默认币种通过检测
+        $users = $panel->getUsers(null, null, Warehouse::CURRENCY_USD);
 
         foreach ($users as $user) {
             $info = "[" . date('Y-m-d H:i:s') . "] " . $user['id'] . ', ' . $user['status'];

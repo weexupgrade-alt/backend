@@ -1,0 +1,56 @@
+<?php
+
+namespace Http\Controllers\Admin;
+
+use App\Warehouse;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\Traits\SignIn;
+
+class UsersControllerTest extends \Tests\TestCase
+{
+    // 回滚测试数据
+    use DatabaseTransactions;
+
+    // 方便生成fake数据
+    use WithFaker;
+
+    // 方便登录
+    use SignIn;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+
+        $this->mock('user_panel', function ($mock) {
+            $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
+        });
+
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
+    }
+
+    /**
+     * @group test-users-index
+     * @return void
+     */
+    public function testUsersIndex()
+    {
+        $this->adminSignIn()->get(route('admin.users.index'))->assertOk();
+        $this->adminSignIn()->get(route('admin.users.index', [
+            'currency' => Warehouse::CURRENCY_USD
+        ]))->assertOk();
+    }
+}

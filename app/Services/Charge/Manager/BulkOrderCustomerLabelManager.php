@@ -2,6 +2,8 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\Helper;
+use App\Warehouse;
 use App\WeightConverter;
 use App\Services\Charge\ChargeItem;
 
@@ -28,7 +30,11 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
         }
 
         //卡板（托盘）的包材费
-        $perTrayCharge = 15;
+        // TODO: 加币费用未确认
+        $perTrayCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 15,
+            Warehouse::CURRENCY_CAD => 30,
+        ], $this->chargeable->currency);
         $charge += $perTrayCharge * $this->getTrayCount();
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_PACKING'), $charge, [
@@ -49,21 +55,38 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
                 $weight = $box->packingMaterial->weight;
             }
 
+            // TODO: 加币费用未确认
             if ($weight <= 2000) {
-                $charge += 1.5;
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 1.5,
+                    Warehouse::CURRENCY_CAD => 3,
+                ], $this->chargeable->currency);
             } elseif ($weight > 2000 && $weight <= 5000) {
-                $charge += 2;
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 2,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
             } else {
                 // > 5000 && <= 10000
-                $charge += 2.5;
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 2.5,
+                    Warehouse::CURRENCY_CAD => 5,
+                ], $this->chargeable->currency);
                 if ($weight > 10000) {
-                    $charge += ceil(($weight - 10000) / 5000) * 0.5;
+                    $charge += ceil(($weight - 10000) / 5000) * Helper::getCurrencyData([
+                        Warehouse::CURRENCY_USD => 0.5,
+                        Warehouse::CURRENCY_CAD => 1,
+                    ], $this->chargeable->currency);
                 }
             }
         }
 
+        // TODO: 加币费用未确认
         //卡板（托盘）的处理费
-        $perTrayCharge = 5;
+        $perTrayCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 5,
+            Warehouse::CURRENCY_CAD => 10,
+        ], $this->chargeable->currency);
         $charge += $perTrayCharge * $this->getTrayCount();
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $charge, [

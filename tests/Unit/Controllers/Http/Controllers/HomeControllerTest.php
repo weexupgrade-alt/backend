@@ -1,0 +1,30 @@
+<?php
+
+namespace Tests\Unit\Controllers\Http\Controllers;
+
+use App\Warehouse;
+use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\Traits\SignIn;
+
+class HomeControllerTest extends \Tests\TestCase
+{
+    // 回滚测试数据
+    use DatabaseTransactions;
+    // 方便生成fake数据
+    use WithFaker;
+    // 方便登录
+    use SignIn;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
+    }
+}

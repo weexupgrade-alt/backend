@@ -26,6 +26,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     private $inventoryManager = null;
 
     public $transferCount = 0;
+    public $currency = null;
 
     protected $fillable = [
         'SKU',
@@ -158,6 +159,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function scopeBySKU($query, $SKU)
     {
+        if (is_array($SKU)) {
+            return $query->whereIn('SKU', $SKU)->orWhereIn('barCode', $SKU);
+        }
         return $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
     }
 
@@ -449,6 +453,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             $inventoryManager->doInventory();
 
             // 保存价目明细
+            $this->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
             $chargeManager = $this->getChargeManager();
             $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
             $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);

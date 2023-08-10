@@ -5,6 +5,7 @@ namespace App\Services\Payment;
 use App\Helper;
 use App\Incrementer;
 use App\Services\ExchangeRate;
+use App\Warehouse;
 use Exception;
 
 class JoinPayUniService
@@ -13,7 +14,7 @@ class JoinPayUniService
 
     public const FRP_CODE_WEIXIN = 'WEIXIN_NATIVE';
 
-    public static function params($amount, $userId)
+    public static function params($amount, $userId, $currency = Warehouse::CURRENCY_USD)
     {
         $originAmount = $amount;
         $today = date('ymd');
@@ -23,7 +24,7 @@ class JoinPayUniService
 
         # 获取汇率
         $rateTimeBefore = microtime(true);
-        $exchangeRate = ExchangeRate::getRate();
+        $exchangeRate = ExchangeRate::getRate($currency);
         $rateTimeAfter = microtime(true);
         Helper::writeLog('payment', '获取汇率耗时：' . ($rateTimeAfter - $rateTimeBefore) . '秒');
 
@@ -48,7 +49,7 @@ class JoinPayUniService
             'p4_Cur' => '1',
             'p5_ProductName' => 'Zipto （' . $userId . '）, ' . $exchangeRate,
             'p6_ProductDesc' => '',
-            'p7_Mp' => $originAmount . '|' . $userId,
+            'p7_Mp' => $originAmount . '|' . $userId . '|' . $currency,
             'p9_NotifyUrl' => route('home.online-charge.joinpay-callback'),
             'q1_FrpCode' => self::FRP_CODE_WEIXIN,
             'q2_MerchantBankCode' => '',
@@ -75,9 +76,17 @@ class JoinPayUniService
         return md5(join('', $items));
     }
 
-    public static function paramsWithSign($amount, $userId)
+    /**
+     * 整理微信支付参数
+     * @param float $amount 支付金额
+     * @param int $userId 用户id
+     * @param string $currency 币种类型
+     * @return array
+     * @throws Exception
+     */
+    public static function paramsWithSign($amount, $userId, $currency = Warehouse::CURRENCY_USD)
     {
-        $params = JoinPayUniService::params($amount, $userId);
+        $params = JoinPayUniService::params($amount, $userId, $currency);
         $sign = JoinPayUniService::sign($params);
         $params['hmac'] = $sign;
         return $params;

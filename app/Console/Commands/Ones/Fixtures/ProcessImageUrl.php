@@ -72,7 +72,7 @@ class ProcessImageUrl extends Command
 
         $bulkDevliveriyBoxes = BulkOutboundOrderDeliveryBox::whereNotNull('label_image_url')->orderBy('id', 'desc')->get();
         foreach ($bulkDevliveriyBoxes as $box) {
-            if ($box->delivery->order) { /** @phpstan-ignore-line */
+            if ($box->delivery->order) {
                 $box->label_image_url = str_replace(['http://cdn-assets.zipto.cn/', 'http://cdn-assets.iannil.net/'], ['', ''], $box->getRawOriginal('label_image_url'));
                 $box->save();
             }
