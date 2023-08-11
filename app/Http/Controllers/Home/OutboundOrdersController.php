@@ -121,7 +121,7 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
-    protected function dealCommonQueries(Request $request, bool $isQueryWarehouse)
+    protected function dealCommonQueries(Request $request, bool $isQueryWarehouse, $createdAtOrder = 'desc') //NOSONAR
     {
         $queryMultiOrderId = $request->input('queryMultiOrderId');
         $currentState = $request->input('currentState');
@@ -144,7 +144,7 @@ class OutboundOrdersController extends BaseController
 
         $ordersQuery = $this->baseQuery
             ->with(['items', 'shipTo'])
-            ->orderBy('created_at', 'desc')
+            ->orderBy('created_at', $createdAtOrder)
             ->orderBy('id', 'desc');
 
         if ($isQueryWarehouse) {
@@ -334,7 +334,11 @@ class OutboundOrdersController extends BaseController
 
         $preCheck = $request->input('preCheck', true);
         $isQueryWarehouse = true;
-        list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        // 跨页批量确认时按创建时间从早到晚的顺序处理
+        $createAtOrder = 'asc';
+        list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse, $createAtOrder);
+        // 限制批量跨页确认的最大订单数量为 $maxTargetsNum
+        $query->limit($serviceClass::$maxTargetsNum);
         $query->setEagerLoads([]);
 
         $serviceClass::validTargetsQuery($query);
