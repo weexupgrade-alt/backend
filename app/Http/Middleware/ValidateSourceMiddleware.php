@@ -67,7 +67,6 @@ class ValidateSourceMiddleware
             // return $this->response([], 'Forbidden ', 403);
             // TODO::暂时先去除，等待前端对接测试 记录未传签名的路径
             Helper::writeLog('validate_source', $request->path());
-//            return $next($request);
         }
         return $next($request);
     }
