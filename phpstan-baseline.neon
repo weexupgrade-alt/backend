@@ -2782,11 +2782,6 @@ parameters:
 			path: app/ReturnPlanEntryBox.php
 
 		-
-			message: "#^Property App\\\\ReturnPlanEntryBox\\:\\:\\$chargeManager is never read, only written\\.$#"
-			count: 1
-			path: app/ReturnPlanEntryBox.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$container\\.$#"
 			count: 1
 			path: app/ReturnPlanEntryError.php

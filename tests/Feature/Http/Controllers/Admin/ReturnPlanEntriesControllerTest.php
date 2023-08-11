@@ -11,6 +11,7 @@ use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Str;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
@@ -207,37 +208,70 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $returnPlanEntry->state = 'confirmed';
         $returnPlanEntry->save();
 
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'barcode' => 'X0039LDC5X',
-            'user_id' => 80000,
-        ]);
+        $bulkCommodities = [];
+        for ($i = 0; $i < 5; $i++) {
+            $bulkCommodities[] = factory(BulkCommodity::class)->create([
+                'user_id' => 80000,
+            ]);
+        }
         $returnPlanEntryBox = factory(ReturnPlanEntryBox::class)->create([
             'entry_id' => $returnPlanEntry->id,
         ]);
-        $returnPlanEntryBoxItem = factory(ReturnPlanEntryBoxItem::class)->create([
-            'box_id' => $returnPlanEntryBox->id,
-            'commodity_id' => $bulkCommodity->id,
+        $barCodes = [];
+        for ($i = 0; $i < 5; $i++) {
+            factory(ReturnPlanEntryBoxItem::class)->create([
+                'box_id' => $returnPlanEntryBox->id,
+                'commodity_id' => $bulkCommodities[$i]->id,
+                'count' => 1
+            ]);
+            $barCodes[] = [
+                'barcode' => $bulkCommodities[$i]->barcode,
+                'count' => 1,
+                'height' => $bulkCommodities[$i]->height,
+                'length' => $bulkCommodities[$i]->length,
+                'width' => $bulkCommodities[$i]->width,
+                'weight' => $bulkCommodities[$i]->weight,
+            ];
+        }
+        // box2 用于测试多次入库
+        $returnPlanEntryBox2 = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $returnPlanEntry->id,
+        ]);
+        factory(ReturnPlanEntryBoxItem::class)->create([
+            'box_id' => $returnPlanEntryBox2->id,
+            'commodity_id' => $bulkCommodities[0]->id,
             'count' => 1
         ]);
-
         $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', [
             'isTruck' => false,
             'isInboundFirst' => true,
             'tracking' => $returnPlanEntryBox->trackingNumber,
+            'barcodes' => $barCodes,
+            'unExistBarcodes' => []
+        ]);
+        $response->assertStatus(200);
+        $priceTable = $returnPlanEntryBox->refresh()->price_table;
+        $this->assertEquals($priceTable['sum'], 2.8); //上架5个产品，每个产品数量1个，所有费用应为 $2.8
+
+        // 因为是按照 box 计费，那么上架box2时，应该也记到费用
+        $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', [
+            'isTruck' => false,
+            'isInboundFirst' => true,
+            'tracking' => $returnPlanEntryBox2->trackingNumber,
             'barcodes' => [[
-                'barcode' => $bulkCommodity->barcode,
+                'barcode' => $bulkCommodities[0]->barcode,
                 'count' => 1,
-                'height' => $bulkCommodity->height,
-                'length' => $bulkCommodity->length,
-                'width' => $bulkCommodity->width,
-                'weight' => $bulkCommodity->weight,
+                'height' => $bulkCommodities[0]->height,
+                'length' => $bulkCommodities[0]->length,
+                'width' => $bulkCommodities[0]->width,
+                'weight' => $bulkCommodities[0]->weight,
             ]],
             'unExistBarcodes' => []
         ]);
         $response->assertStatus(200);
-        $returnPlanEntry->refresh();
-        // 应当有清点费和优先入库费，共计 0.5
-        $this->assertEquals($returnPlanEntry->price_table['sum'], 0.5);
+        $priceTable = $returnPlanEntryBox2->refresh()->price_table;
+        //上架一个产品，数量1个，所有费用应为 $0.5 （优先入库费用0.2 + 清点费0.3 ，没有品类费）
+        $this->assertEquals($priceTable['sum'], 0.5);
     }
 
     /**
@@ -253,28 +287,30 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'source' => null,
         ]);
         $this->mockDispatch([], [$container->toArray()]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'barcode' => 'a_new_bulk_commodity',
-            'user_id' => 80000,
-        ]);
-        $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', [
-            'isTruck' => false,
-            'isInboundFirst' => true,
-            'tracking' => 'a_random_string',
-            'barcodes' => [[
+        $barCodes = [];
+        for ($i = 0; $i < 5; $i++) {
+            $bulkCommodity = factory(BulkCommodity::class)->create([
+                'user_id' => 80000,
+            ]);
+            $barCodes[] = [
                 'barcode' => $bulkCommodity->barcode,
                 'count' => 1,
                 'height' => $bulkCommodity->height,
                 'length' => $bulkCommodity->length,
                 'width' => $bulkCommodity->width,
                 'weight' => $bulkCommodity->weight,
-            ]],
+            ];
+        }
+        $tracking = Str::random();
+        $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', [
+            'isTruck' => false,
+            'isInboundFirst' => true,
+            'tracking' => $tracking,
+            'barcodes' => $barCodes,
             'unExistBarcodes' => []
         ]);
         $response->assertStatus(200);
-
-        $item = ReturnPlanEntryBoxItem::where('commodity_id', $bulkCommodity->id)->first();
-        $entry = $item->box->entry;
-        $this->assertEquals($entry->price_table['sum'], 0.5);
+        $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
+        $this->assertEquals($box->price_table['sum'], 2.8); //上架5个产品，每个产品数量1个，所有费用应为 $2.8
     }
 }

@@ -239,7 +239,6 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         \DB::transaction(function () use ($unExistsBarCode) {
             // 所有box都checked时收费
             if ($this->isAllChecked()) {
-
                 // 保存价格表
                 $this->savePriceTable();
 
@@ -275,7 +274,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
     public function chargeItems()
     {
-        return $this->getChargeManager()->chargeItemsSelected();
+        return [];
     }
 
     // IChargeable implements

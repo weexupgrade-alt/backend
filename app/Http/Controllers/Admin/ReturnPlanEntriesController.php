@@ -221,7 +221,7 @@ class ReturnPlanEntriesController extends BaseController
                 $entryBox->charge();
             });
         } else {
-            DB::transaction(function () use (&$container, $isTruck, $isInboundFirst, $tracking, $barcodes, $unExistBarcodes, $warehouseBox) {
+            DB::transaction(function () use (&$container, $isTruck, $isInboundFirst, $tracking, $barcodes, $warehouseBox) {
                 //先创建上架批次记录，后面再给source Id 赋值。
                 $storageBatch = $this->createStorageBatch($warehouseBox, null);
                 $warehouseBox->setMeta('storageBatch', $storageBatch);
@@ -258,9 +258,6 @@ class ReturnPlanEntriesController extends BaseController
                 $box->is_inbound_first = $isInboundFirst;
                 $box->save();
                 $box->charge();
-
-//                // TODO 异常条码要在Manager里单独合并 寻找更好的办法
-//                $entry->charge($unExistBarcodes);
             });
         }
 

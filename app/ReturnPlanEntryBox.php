@@ -70,7 +70,8 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
-    public function getUserIdAttribute(){
+    public function getUserIdAttribute()
+    {
         return $this->entry->user_id;
     }
     public function container()
