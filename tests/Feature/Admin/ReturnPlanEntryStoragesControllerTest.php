@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Admin;
 
+use App\BulkWarehouseInventoryLog;
+use App\InventoryLog;
 use App\User;
 use App\BulkCommodity;
 use App\BulkStorageBox;
@@ -110,7 +112,6 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-
         // 构建储位/box/item
         $container = factory(BulkWarehouseStorage::class)->create([
             'type' => $type,
@@ -159,6 +160,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         );
         $response->assertStatus(422)->assertSee('mounted count greater than warehouse total mounted count.');
     }
+
     /**
      * 退仓入库删除储位成功
      * @group ReturnPlanEntryStorage
@@ -168,31 +170,58 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $containerBox = factory(BulkWarehouseStorage::class)->create([
             'type' => 'box',
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
         ]);
-        $box = factory(BulkStorageBox::class)->create([
-            'container_id' =>  $container->id,
+        $containerTruck = factory(BulkWarehouseStorage::class)->create([
+            'type' => 'truck',
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+        ]);
+        $box1 = factory(BulkStorageBox::class)->create([
+            'container_id' =>  $containerBox->id,
+        ]);
+        $box2 = factory(BulkStorageBox::class)->create([
+            'container_id' =>  $containerTruck->id,
         ]);
         factory(BulkStorageHistory::class)->create([
             'type' => 'box',
-            'container_id' =>  $container->id,
+            'container_id' =>  $containerBox->id,
+            'user_id' => $this->user->id,
+            'released_at' => null
+        ]);
+        factory(BulkStorageHistory::class)->create([
+            'type' => 'truck',
+            'container_id' =>  $containerTruck->id,
             'user_id' => $this->user->id,
             'released_at' => null
         ]);
         factory(BulkStorageBoxItem::class)->create([
-            'box_id' => $box->id,
+            'box_id' => $box1->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+            'mounted_count' => 1,
+        ]);
+        factory(BulkStorageBoxItem::class)->create([
+            'box_id' => $box2->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
             'mounted_count' => 1,
         ]);
         $this->adminSignIn()->get(
             route('admin.return-plan-entry-tracking.delete', [
-                'ids' => $box->id,
+                'ids' => $box1->id,
             ])
         )->assertStatus(200);
+        // 断言最新的生成的出入库日志 before_id 为null
+        $log = BulkWarehouseInventoryLog::where([
+            'commodity_id' => $bulkCommodity->id,
+            'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,
+        ])->latest('id')->first();
+        // 断言 before_quantity 为 2，即删除该box前该商品的库存数量为2
+        $this->assertEquals($log->before_quantity, 2);
     }
 
     /**

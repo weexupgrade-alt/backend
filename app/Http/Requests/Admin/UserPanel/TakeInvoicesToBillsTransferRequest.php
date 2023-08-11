@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
+use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class TakeInvoicesToBillsTransferRequest extends FormRequest
 {
@@ -34,6 +36,10 @@ class TakeInvoicesToBillsTransferRequest extends FormRequest
             'per_page' => [
                 'numeric'
             ],
+            'currency' => [
+                'string',
+                Rule::in(Warehouse::getCurrencyList())
+            ]
         ];
     }
 }

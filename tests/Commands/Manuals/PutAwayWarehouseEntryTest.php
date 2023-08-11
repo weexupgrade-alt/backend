@@ -73,6 +73,7 @@ class PutAwayWarehouseEntryTest extends FeatureTestCase
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
         ]);
+        $entry->refresh();
         $box = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
         ]);
@@ -86,6 +87,11 @@ class PutAwayWarehouseEntryTest extends FeatureTestCase
         $commodity3 = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
+
+        $box->refresh();
+        $commodity1->refresh();
+        $commodity2->refresh();
+        $commodity3->refresh();
 
         factory(WarehouseEntryBoxItem::class)->create([
             'box_id' => $box->id,

@@ -122,15 +122,14 @@ class ReturnPlanEntryStoragesController extends BaseController
                 foreach ($items as $item) {
                     $commodity = BulkCommodity::find($item->commodity_id);
 
+                    $beforeCount = $commodity->warehouseMountedCountRealTime($warehouseId);
                     if (in_array($container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])) {
-                        $beforeCount = $commodity->availableCount($warehouseId);
+                        $aviableCount = $commodity->availableCount($warehouseId);
                     } else {
-                        $beforeCount = $commodity->warehouseTransportMountedCountRealTime($warehouseId);
+                        $aviableCount = $commodity->warehouseTransportMountedCountRealTime($warehouseId);
                     }
 
-                    $afterCount = $beforeCount - $item->mounted_count;
-
-                    if ($afterCount < 0) {
+                    if ($aviableCount - $item->mounted_count < 0) {
                         throw new LogicException("mounted count greater than warehouse total mounted count.");
                     }
 
@@ -142,7 +141,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                         'commodity_id' => $item->commodity_id,
                         'count' => $item->mounted_count,
                         'before_count' =>  $beforeCount,
-                        'after_count' => $afterCount,
+                        'after_count' => $beforeCount - $item->mounted_count,
                     ];
                     $logger = new BulkWarehouseInventoryLogger();
                     $logger->setBulkCommodity($commodity);

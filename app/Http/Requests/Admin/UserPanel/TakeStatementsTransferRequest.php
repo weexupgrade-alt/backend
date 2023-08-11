@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
+use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -38,6 +39,9 @@ class TakeStatementsTransferRequest extends FormRequest
             ],
             'per_page' => [
                 'numeric',
+            ],
+            'currency' => [
+                Rule::in(Warehouse::getCurrencyList())
             ],
         ];
     }

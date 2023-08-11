@@ -1,0 +1,94 @@
+<?php
+
+return [
+    'POST_CAD' => [
+        'name' => 'POST CAD',
+        'chinese_name' => 'POST CAD 地面服务',
+        'english_name' => 'POST CAD Ground',
+        'api' => 'post_cad',
+        'api_params' => [
+            'Service' => [
+                'Code' => '03',
+                'ReturnLabelType' => 'RETURN_ORDER',
+            ],
+            //  超长附加费、 计算
+            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+                $OVER_LONG_PRICE = 28; // 超长附加费
+
+                // 几个附加费，初始化为0
+                $priceList = [
+                    'over_long_price' => 0,
+                    'over_weight_price' => 0,
+                    'over_large_price' => 0,
+                ];
+
+                $lengthArr = [$length, $width, $height];
+                rsort($lengthArr);
+
+                $calcLength = $length + ($width + $height) * 2;
+
+                $overlength = $calcLength > 330 && $calcLength <= 419;
+                // 90lb = 40500g
+                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
+
+                $calcWeight = max($weight, $overlengthWeight);
+                // 50lb = 22500g
+                $overWeight = $calcWeight > 50;
+
+                // 超长附加费
+                if ($lengthArr[0] > 100 || $lengthArr[1] > 100 || $lengthArr[2] > 100) {
+                    $priceList['over_long_price'] = $OVER_LONG_PRICE;
+                }
+
+                // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
+                $price = max($priceList);
+                foreach ($priceList as $key => $value) {
+                    if ($value != $price) {
+                        $priceList[$key] = 0;
+                    }
+                }
+
+                if ($withOverResults) {
+                    return array_merge([
+                        "extra_price" => $price,
+                        "over_long_weight" => $overlengthWeight,
+                        "over_long" => ($overlength || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                        "over_weight" => $overWeight,
+                        "meta" => [
+                            'weight' => $weight,
+                            'calc_weight' => $calcWeight,
+                            'length' => $length,
+                            'width' => $width,
+                            'height' => $height,
+                            'calc_length' => $calcLength,
+                        ],
+                    ], $priceList);
+                }
+                return $price;
+            },
+            'sigconPrice' => 3.5,
+//            'requiredMeta' => ['service'],
+        ],
+        'vol_weight_parameter' => 5000,
+        'zone_table' => 'post_cad_ground',
+        'use_warehouse_zone' => 'true',
+        // 'use_remote_zone' => 'true',
+        // 'remote_zone_table' => 'ups_ground',
+        'price_table' => 'post_cad_ground',
+        'price_table_weight_unit' => 'g',
+        'weight_limit' => '0-30000)',
+        'weight_limit_unit' => 'g',
+        'remote_extra_table' => 'ups_zone',
+        'domestic_channel' => true,
+        'remote_extra_price' => [
+        ],
+        'label_watermark_params' => [
+            'g' => 'sw',
+            'x' => '5',
+            'y' => '165'
+        ],
+//        'tracking_url' => $trackingUrl,
+        'outbound_channel' => true,
+        'return_channel' => true,
+    ],
+];

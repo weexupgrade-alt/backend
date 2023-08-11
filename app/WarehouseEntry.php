@@ -5,6 +5,7 @@ namespace App;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Inventory\AssignWarehouse;
+use App\Traits\CurrencyStorage;
 use App\Traits\StateMachine;
 use Cache;
 use Carbon\Carbon;
@@ -21,6 +22,8 @@ class WarehouseEntry extends AppModel implements Auditable
     use SoftDeletes;
     use AssignWarehouse;
     use HasSnowflakePrimary;
+
+    use CurrencyStorage;
 
     public const TYPE_SHIPPER_OFFICIAL = 'official';
     public const TYPE_SHIPPER_THIRDPARTY = 'thirdparty';
@@ -70,6 +73,7 @@ class WarehouseEntry extends AppModel implements Auditable
         'is_official_shipper', // 是否至美通自营
         'has_live_unloading_charge', // 是否有当场卸柜费
         'container_standard', // 货柜规格
+        'currency',
     ];
 
     protected $appends = [
@@ -566,6 +570,7 @@ class WarehouseEntry extends AppModel implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        self::currencyBoot();
 
         self::creating(function ($model) {
             $model->entryId = self::calcEntryId($model->user_id);

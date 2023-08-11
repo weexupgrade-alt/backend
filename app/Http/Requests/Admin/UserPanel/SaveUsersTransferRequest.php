@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
+use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,6 +25,10 @@ class SaveUsersTransferRequest extends FormRequest
             ],
             'credit' => [
                 'numeric',
+            ],
+            'wallets' => [
+                'array',
+                'required',
             ],
         ];
     }

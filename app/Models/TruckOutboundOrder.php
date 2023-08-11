@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\CurrencyStorage;
 use App\User;
 use Exception;
 use App\Helper;
@@ -28,6 +29,7 @@ class TruckOutboundOrder extends Model implements Auditable
     use StateMachine;
     use AuditableTrait;
     use HasSnowflakePrimary;
+    use CurrencyStorage;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_WAITING_FOR_SORT = 'waiting_for_sort';
@@ -289,6 +291,7 @@ class TruckOutboundOrder extends Model implements Auditable
                 }
             }
         );
+        self::currencyBoot();
     }
 
     public function checkValid()

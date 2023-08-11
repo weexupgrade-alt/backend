@@ -13,7 +13,7 @@ use Log;
 abstract class Carrier
 {
     /**
-     * @var \App\ShippingOrderInterface order using to find shipping address and weight
+     * @var \App\ShippingOrderInterface $order order using to find shipping address and weight
      */
     protected $order;
 

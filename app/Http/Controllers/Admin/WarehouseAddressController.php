@@ -11,6 +11,7 @@ use App\Warehouse;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class WarehouseAddressController extends BaseController
 {
@@ -39,12 +40,21 @@ class WarehouseAddressController extends BaseController
             'street1' => 'required',
             'contact_name' => 'required',
             'code' => 'required',
-            'active' => 'required'
+            'active' => 'required',
+            'currency' => [
+                Rule::in(Warehouse::getCurrencyList()),
+            ],
         ], [
             'state.required' => '州必须填写'
         ]);
 
-        $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code', 'active','has_truck_service']);
+        $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code', 'active','has_truck_service', 'currency']);
+
+        // 这里要额外判断一下，如果currency 币种字段已经存在，那么则不进行修改
+        $warehouse = Warehouse::query()->find($id);
+        if (!empty($warehouse->getAttributes()['currency'])) {
+            unset($data['currency']);
+        }
 
         Warehouse::find($id)->update($data);
 

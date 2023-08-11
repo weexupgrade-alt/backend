@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
+use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
 use Carbon\Carbon;
@@ -18,6 +19,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     use HasSnowflakePrimary;
     use HasStateTable;
     use AssignWarehouse;
+    use CurrencyStorage;
 
     protected $casts = [
         'state_table' => 'array',
@@ -467,6 +469,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     public static function boot()
     {
         parent::boot();
+        self::currencyBoot();
         self::observe(UserDisableObserver::class);
     }
 

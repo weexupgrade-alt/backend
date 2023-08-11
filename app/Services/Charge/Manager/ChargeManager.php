@@ -10,6 +10,7 @@ use App\ChargeDetail;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
+use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Arr;
@@ -375,6 +376,10 @@ class ChargeManager
 
         foreach ($chargeItems as $chargeItem) {
             $chargeDetail = ChargeDetail::transformByChargeItem($chargeItem, $userId);
+            if (!$this->chargeable->currency) {  /** @phpstan-ignore-line */
+                throw new ChargeException(get_class($this->chargeable) . " id:" . $this->chargeable->id . "，currency属性为空"); /** @phpstan-ignore-line */
+            }
+            $chargeDetail['currency'] = $this->chargeable->currency; /** @phpstan-ignore-line */
             if ($this->isBoundSchedule()) {
                 $chargeDetail['charge_schedules_id'] = $this->schedule->id;
             }
@@ -437,7 +442,14 @@ class ChargeManager
         }
 
         $owner = $this->getChargeOwner();
-        return $owner->deduceBalance($this->meta()['warehouse_id'], $this->getMode(), $this->invoices, $totalPrice, $message, $orderId, $tracking, $meta, $force);
+        $currency = $this->chargeable->currency;
+//        if ($this->meta()['warehouse_id'] && $this->meta()['warehouse_id'] > 0) {
+//            /** @var Warehouse $warehouse */
+//            $warehouse = Warehouse::query()->findOrFail($this->meta()['warehouse_id']);
+//            $currency = $warehouse->currency;
+//        }
+
+        return $owner->deduceBalance($this->meta()['warehouse_id'], $this->getMode(), $this->invoices, $totalPrice, $message, $currency, $orderId, $tracking, $meta, $force);
     }
 
     public function createUserBillSelected()

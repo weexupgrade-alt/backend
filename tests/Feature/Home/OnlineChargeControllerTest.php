@@ -5,6 +5,7 @@ namespace Tests\Feature\Home;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Notify\NotifyServer;
+use App\Warehouse;
 use Illuminate\Support\Facades\Http;
 use PayPal\Api\Payment;
 use PayPal\Exception\PayPalConnectionException;
@@ -19,7 +20,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
     {
         $response = $this->hostUserLoginBefore()->post(
             route('home.online-charge.create'),
-            ['amount' => 100, 'payment' => 'paypal']
+            ['amount' => 100, 'payment' => 'paypal', 'currency' => Warehouse::CURRENCY_USD]
         );
         $response->assertStatus(302);
     }
@@ -45,7 +46,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
 
         $response = $this->hostUserLoginBefore()->post(
             route('home.online-charge.create'),
-            ['amount' => 100, 'payment' => 'paypal']
+            ['amount' => 100, 'payment' => 'paypal', 'currency' => Warehouse::CURRENCY_USD]
         );
         $response->assertStatus(500);
         // 断言有日志记录

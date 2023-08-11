@@ -4,6 +4,8 @@ namespace Tests\Unit\Controllers\Admin;
 
 use App\Exceptions\LogicException;
 use App\Services\UserPanel\UserPanelService;
+use App\User;
+use App\Warehouse;
 use Database\Seeders\AdminUserSeeder;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
@@ -15,6 +17,7 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Auth;
 use Psr\Http\Message\RequestInterface;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
@@ -69,7 +72,13 @@ class UserPanelControllerTest extends FeatureTestCase
             $mock->shouldReceive('statementsExport')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('getBills')->withAnyArgs()->andReturn($returnData);
             $mock->shouldReceive('invoicesExportByUuid')->withAnyArgs()->andReturn($returnData);
+            $mock->shouldReceive('beforeRequestGetCurrenyForWarehouse')->withAnyArgs();
+            $mock->shouldReceive('beforeRequestParamsHandle')->withAnyArgs();
         });
+
+        factory(Warehouse::class)->create([
+            'id' => 1,
+        ]);
     }
 
     /**
@@ -194,7 +203,7 @@ class UserPanelControllerTest extends FeatureTestCase
 
     /**
      * 测试获取高级设置动态模板
-     * @group user-panel1
+     * @group user-panel
      * @test
      * @return void
      * @throws GuzzleException
@@ -322,6 +331,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('GET', $request->getMethod());
             $testCaseObj->assertEquals('/discount_tests/u/80000', $request->getUri()->getPath());
+            $data['currency'] = Warehouse::CURRENCY_USD;
             $testCaseObj->assertEquals(http_build_query($data), $request->getUri()->getQuery());
             return $request;
         });
@@ -353,6 +363,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('GET', $request->getMethod());
             $testCaseObj->assertEquals('/discounts/u/80000', $request->getUri()->getPath());
+            $data['currency'] = Warehouse::CURRENCY_USD;
             $testCaseObj->assertEquals(http_build_query($data), $request->getUri()->getQuery());
             return $request;
         });
@@ -611,6 +622,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('GET', $request->getMethod());
             $testCaseObj->assertEquals('/products/u/80000', $request->getUri()->getPath());
+            $data['currency'] = Warehouse::CURRENCY_USD;
             $testCaseObj->assertEquals(http_build_query($data), $request->getUri()->getQuery());
             return $request;
         });
@@ -753,6 +765,9 @@ class UserPanelControllerTest extends FeatureTestCase
             'bill_term_type' => 'cycled',
             'dead_term' => 0,
             'credit' => 0,
+            'wallets' => [
+                'test' => 'USD',
+            ],
         ];
 
         $response = $this->adminSignIn()->post(route('admin.user-panel.save-users-transfer', ['id' => 80000]), $data);
@@ -808,6 +823,7 @@ class UserPanelControllerTest extends FeatureTestCase
             'billed_ended_at' => '2019-01-01',
             'page' => 1,
             'per_page' => 10,
+            'currency' => Warehouse::CURRENCY_USD
         ];
         $response = $this->adminSignIn()->getJson('/admin/user-panel/invoices/to_bills?' . http_build_query($data));
         $response->assertStatus(200);
@@ -817,6 +833,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('GET', $request->getMethod());
             $testCaseObj->assertEquals('/invoices/to_bills', $request->getUri()->getPath());
+            $data['currency'] = Warehouse::CURRENCY_USD;
             $testCaseObj->assertEquals(http_build_query($data), $request->getUri()->getQuery());
             return $request;
         });
@@ -875,6 +892,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('GET', $request->getMethod());
             $testCaseObj->assertEquals('/statements', $request->getUri()->getPath());
+            $data['currency'] = Warehouse::CURRENCY_USD;
             $testCaseObj->assertEquals(http_build_query($data), $request->getUri()->getQuery());
             return $request;
         });
@@ -1111,7 +1129,7 @@ class UserPanelControllerTest extends FeatureTestCase
             new Response(400, [], json_encode(['message' => 'error message']))
         ]);
         try {
-            $userService->getStatements([]);
+            $userService->getStatements(['currency' => Warehouse::CURRENCY_USD]);
         } catch (LogicException $e) {
             $this->assertEquals('error message', $e->getMessage());
         }
@@ -1120,7 +1138,7 @@ class UserPanelControllerTest extends FeatureTestCase
             new Response(400, [], json_encode(['message' => 'error message']))
         ]);
         try {
-            $userService->statementsExport([]);
+            $userService->statementsExport(['currency' => Warehouse::CURRENCY_CAD]);
         } catch (LogicException $e) {
             $this->assertEquals('error message', $e->getMessage());
         }
@@ -1129,7 +1147,7 @@ class UserPanelControllerTest extends FeatureTestCase
             new Response(400, [], json_encode(['message' => 'error message']))
         ]);
         try {
-            $userService->getBills([]);
+            $userService->getBills(['currency' => Warehouse::CURRENCY_USD]);
         } catch (LogicException $e) {
             $this->assertEquals('error message', $e->getMessage());
         }
@@ -1155,21 +1173,21 @@ class UserPanelControllerTest extends FeatureTestCase
         $userService = $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode(['message' => 'message']))
         ]);
-        $result = $userService->getStatements([]);
+        $result = $userService->getStatements(['currency' => Warehouse::CURRENCY_USD]);
         $result = json_decode($result, true);
         $this->assertEquals('message', $result['message']);
 
         $userService = $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode(['message' => 'message']))
         ]);
-        $result = $userService->statementsExport([]);
+        $result = $userService->statementsExport(['currency' => Warehouse::CURRENCY_USD]);
         $result = json_decode($result, true);
         $this->assertEquals('message', $result['message']);
 
         $userService = $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode(['message' => 'message']))
         ]);
-        $result = $userService->getBills([]);
+        $result = $userService->getBills(['currency' => Warehouse::CURRENCY_USD]);
         $result = json_decode($result, true);
         $this->assertEquals('message', $result['message']);
 

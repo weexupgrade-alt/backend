@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\CurrencyStorage;
 use App\User;
 use Exception;
 use App\Helper;
@@ -27,6 +28,7 @@ class TruckDeliveryOrder extends Model implements Auditable
     use StateMachine;
     use AuditableTrait;
     use HasSnowflakePrimary;
+    use CurrencyStorage;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_SUBMITTED = 'submitted';
@@ -205,6 +207,7 @@ class TruckDeliveryOrder extends Model implements Auditable
     protected static function boot()
     {
         parent::boot();
+        self::currencyBoot();
         static::creating(function ($model) {
             if (empty($model->queryId)) {
                 throw new LogicException("QueryId未找到");

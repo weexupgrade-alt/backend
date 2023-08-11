@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use App\OrderAddress;
 use App\ReturnOrder;
 use App\User;
+use App\Warehouse;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
@@ -19,6 +20,8 @@ class ReturnOrdersControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
+        $this->seed(TestingSeeder::class);
+
         $user = factory(User::class)->make(['balance' => 100, 'credit' => 100, 'confirmed_clause' =>  true, 'email_verify' => 1]);
         $this->mockUserPanel($user->getAttributes());
         $user->save();
@@ -54,6 +57,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         ]);
         $showOrder = factory(ReturnOrder::class)->create([
             'user_id' => $hiddenOrder->user->id,
+            'warehouse_id' => $hiddenOrder->warehouse_id,
             'created_at' => Carbon::now()->subDays(4)
         ]);
         $startDate = Carbon::now()->subDays(7);

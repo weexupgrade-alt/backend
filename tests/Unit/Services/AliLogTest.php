@@ -144,15 +144,22 @@ class AliLogTest extends TestCase
         $httpClient->expects($this->once())
             ->method('request')
             ->willReturn(new Response());
-        $panel = new UserPanelService();
+
+        $panel = $this->getMockBuilder(UserPanelService::class)
+            ->setMethods(['beforeRequestParamsHandle'])
+            ->getMock();
+        $panel->expects($this->once())
+            ->method('beforeRequestParamsHandle')
+            ->willReturn('');
+
         $this->setPrivateValue($panel, 'client', $httpClient);
         $panel->request('hello', 'GET', 'url', [], 'file');
 
         $cache = $this->getPrivateValue($aliLog, 'cache');
+
         $this->assertArrayHasKey('user-service-api', $cache);
         $this->assertEquals("Response hello: file", $cache['user-service-api'][1]['message']);
     }
-
 
     public function testSendOnce()
     {
