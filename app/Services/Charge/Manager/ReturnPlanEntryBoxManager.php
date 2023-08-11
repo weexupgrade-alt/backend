@@ -2,9 +2,11 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\Helper;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\Charge\ChargeItem;
+use App\Warehouse;
 
 class ReturnPlanEntryBoxManager extends ChargeManager
 {
@@ -40,7 +42,12 @@ class ReturnPlanEntryBoxManager extends ChargeManager
             return null;
         }
 
-        $pricePerItem = 0.2;
+        // TODO: 加币费用未确认
+        $pricePerItem = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.2,
+            Warehouse::CURRENCY_CAD => 0.4,
+        ], $this->chargeable->currency);
+
         $charge = 0;
 
         // note: 如果不 refresh ，后面则无法获取 item，原因未知。
@@ -55,7 +62,12 @@ class ReturnPlanEntryBoxManager extends ChargeManager
 
     public function getCheckCharge()
     {
-        $pricePerItem = 0.3;
+        // TODO: 加币费用未确认
+        $pricePerItem = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.3,
+            Warehouse::CURRENCY_CAD => 0.3,
+        ], $this->chargeable->currency);
+
         $charge = 0;
 
         $items = $this->chargeable->items()->get();
@@ -69,7 +81,12 @@ class ReturnPlanEntryBoxManager extends ChargeManager
 
     public function getCategoryCharge()
     {
-        $perSKUCharge = 0.05;
+        // TODO: 加币费用未确认
+        $perSKUCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.05,
+            Warehouse::CURRENCY_CAD => 0.1,
+        ], $this->chargeable->currency);
+
         $gateCount = 2;
         $charge = 0;
 

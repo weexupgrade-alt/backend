@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Services\Charge\Manager\ReturnPlanEntryBoxManager;
+use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\StateMachine;
 use DB;
@@ -18,6 +19,7 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     use StateMachine;
     use HasPriceTable;
     use HasSnowflakePrimary;
+    use CurrencyStorage;
 
     private $chargeManager = null;
     public $unExistsBarcodes = [];
@@ -177,6 +179,7 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     public function charge()
     {
         \DB::transaction(function () {
+            $this->savePriceTable();
             $chargeManager = $this->getChargeManager();
             $chargeManager->setMeta([
                 'warehouse_id' => $this->entry->warehouse_id,
@@ -220,7 +223,7 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     public static function boot()
     {
         parent::boot();
-
+        self::currencyBoot();
         self::creating(function ($model) {
             $model->state = self::STATE_WAIT;
         });

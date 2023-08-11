@@ -229,7 +229,11 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         }
     }
 
-    // 执行退仓计划的扣费以及其下的所有箱子的扣费
+    /**
+     * @param $unExistsBarCode
+     * @return void
+     * @deprecated 已经修改为对单个 box 进行计费
+     */
     public function charge($unExistsBarCode = [])
     {
         \DB::transaction(function () use ($unExistsBarCode) {
@@ -237,29 +241,29 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
             if ($this->isAllChecked()) {
 
                 // 保存价格表
-//                $this->savePriceTable();
-//
-//                // 计费以及扣费
-//                $chargeManager = $this->getChargeManager();
-//                $chargeManager->setMeta([
-//                    'warehouse_id' => $this->warehouse_id,
-//                    'is_inbound_first' => $this->is_inbound_first,
-//                ]);
-//                $chargeManager->doCharge();
+                $this->savePriceTable();
+
+                // 计费以及扣费
+                $chargeManager = $this->getChargeManager();
+                $chargeManager->setMeta([
+                    'warehouse_id' => $this->warehouse_id,
+                    'is_inbound_first' => $this->is_inbound_first,
+                ]);
+                $chargeManager->doCharge();
             }
 
-//            if ($this->boxes->count() == 1) {
-//                // 只有一个箱子，且有异常条码时，异常条码也要计费
-//                // unExistsBarCode -> [{barcode: 'barcode_example', count: 1}]
-//                $box = $this->boxes[0];
-//                $box->unExistsBarcodes = $unExistsBarCode ?? [];
-//                $box->charge();
-//            } else {
-//                foreach ($this->boxes as $box) {
-//                    $box->charge();
-//                }
-//            }
-//            MessageHelper::createReturnPlanProcessedMessage($this->user_id, $this->entryId, $this->warehouse_id);
+            if ($this->boxes->count() == 1) {
+                // 只有一个箱子，且有异常条码时，异常条码也要计费
+                // unExistsBarCode -> [{barcode: 'barcode_example', count: 1}]
+                $box = $this->boxes[0];
+                $box->unExistsBarcodes = $unExistsBarCode ?? [];
+                $box->charge();
+            } else {
+                foreach ($this->boxes as $box) {
+                    $box->charge();
+                }
+            }
+            MessageHelper::createReturnPlanProcessedMessage($this->user_id, $this->entryId, $this->warehouse_id);
         });
     }
 
