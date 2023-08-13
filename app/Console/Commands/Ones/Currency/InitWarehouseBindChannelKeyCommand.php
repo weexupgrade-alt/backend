@@ -21,6 +21,7 @@ class InitWarehouseBindChannelKeyCommand extends \Illuminate\Console\Command
         $warehouses = Warehouse::query()->get();
         /** @var Warehouse $warehouse */
         foreach ($warehouses as $warehouse) {
+            print_r('开始绑定仓库：' . $warehouse->id . PHP_EOL);
             foreach ($channelLists as $channelList) {
                 $channel_key = $channelList->toArray()['key'];
 
