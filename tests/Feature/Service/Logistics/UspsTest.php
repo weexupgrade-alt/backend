@@ -26,7 +26,8 @@ class UspsTest extends FeatureTestCase
         $this->user = $user;
     }
 
-    public function testWeightLimitUnitIsG(){
+    public function testWeightLimitUnitIsG()
+    {
         $orderData = [
             'warehouse_id' => 1,
             'label_image_url' => '',
@@ -35,7 +36,7 @@ class UspsTest extends FeatureTestCase
         ];
         // 创建 USPS_FC_PACKAGE 渠道订单 ；
         // 该渠道重量限制为：'weight_limit' => '0-453.308',
-        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
             'shipping_channel_key' => 'USPS_FC_PACKAGE',
         ]));
         $order->actual_weight = 100;
@@ -49,7 +50,7 @@ class UspsTest extends FeatureTestCase
 
         // 创建 USPS_PM_FR_LB 渠道订单 ；
         // 该渠道重量限制为：'weight_limit' => '0-31751.465',
-        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
             'shipping_channel_key' => 'USPS_PM_FR_LB',
         ]));
         $order->actual_weight = 31000;
@@ -65,7 +66,8 @@ class UspsTest extends FeatureTestCase
         /**
      * 测试尺寸限制单位为 cm
      */
-    public function testDimensionLimitUnitIsCm(){
+    public function testDimensionLimitUnitIsCm()
+    {
         $orderData = [
             'warehouse_id' => 1,
             'label_image_url' => '',
@@ -75,19 +77,22 @@ class UspsTest extends FeatureTestCase
         // 创建 USPS_PM 渠道订单 ；
         // 'dimension_equation' => 'L+2(W+H)',
         // 'dimension_limit' => '<274.32',
-        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
             'shipping_channel_key' => 'USPS_PM',
         ]));
         $order->actual_length = 50;
         $order->actual_width = 50;
         $order->actual_height = 50;
         $channel = $order->getShippingChannel();
-        $this->assertEquals('SUCCESS',  // 算起来为250，可以满足条件
-            $channel->dimensionAvailable($order->length,$order->width, $order->height)['state']);
+        $this->assertEquals(
+            'SUCCESS',  // 算起来为250，可以满足条件
+            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']
+        );
 
         $order->actual_length = 80;
-        $this->assertEquals('ERROR', // 算起来为280，不满足条件
-            $channel->dimensionAvailable($order->length,$order->width,$order->height)['state']);
-
+        $this->assertEquals(
+            'ERROR', // 算起来为280，不满足条件
+            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']
+        );
     }
 }

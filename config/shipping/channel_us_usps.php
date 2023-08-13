@@ -95,7 +95,7 @@ return [
         'name' => 'United State Postal Service',
         'chinese_name' => '美国邮政PM大号盒子',
         'english_name' => 'USPS Priority Mail Flat Rate Large Box',
-        'weight_limit' => '0-31751',
+        'weight_limit' => '0-31751.465',
         'weight_limit_unit' => 'g',
         'api' => 'endicia',
         'api_params' => [

@@ -254,7 +254,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
      * @param $prec
      * @return float|int
      * @throws \Exception
-     * note: 调用到时，传的 unit 都是 $m
+     * note: 调用到时，传的 unit 都是 cm
      */
     public function volume($unit = 'in', $prec = 1)
     {

@@ -32,7 +32,7 @@ return [
                 $overlength = $calcLength > 330 && $calcLength <= 419;
                 $overlength2 = $calcLength >= 266 && $calcLength <= 330;
                 // 90lb = 40500g
-                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 40500 : 0;
+                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 41000 : 0;
 
                 $calcWeight = max($weight, $overlengthWeight);
                 // 50.71lb = 23000g

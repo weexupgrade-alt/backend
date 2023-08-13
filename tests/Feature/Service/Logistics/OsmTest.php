@@ -29,7 +29,8 @@ class OsmTest extends FeatureTestCase
     /**
      * 测试 osm 渠道，重量单位应当是 kg
      */
-    public function testPackageWeightUnit(){
+    public function testPackageWeightUnit()
+    {
         // 创建商品
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -55,6 +56,6 @@ class OsmTest extends FeatureTestCase
 
         $this->assertEquals('kg', $packageWeight['units']);
         $weightInKg = (new WeightConverter($commodity->weight, 'g'))->getWeightInUnit('kg');
-        $this->assertEquals($weightInKg,  $packageWeight['value']);
+        $this->assertEquals($weightInKg, $packageWeight['value']);
     }
 }

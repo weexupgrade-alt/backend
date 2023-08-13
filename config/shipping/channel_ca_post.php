@@ -28,11 +28,11 @@ return [
                 $calcLength = $length + ($width + $height) * 2;
 
                 $overlength = $calcLength > 330 && $calcLength <= 419;
-                // 90lb = 40500g
+                // 90lb = 40500g; note: 当前渠道应该只收取超长附加费，如果后续确定不收取超重附加费，需要去掉相关计算逻辑
                 $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 40500 : 0;
 
                 $calcWeight = max($weight, $overlengthWeight);
-                // 50lb = 22500g
+                // 50lb = 22500g； note: 当前渠道应该只收取超长附加费，如果后续确定不收取超重附加费，需要去掉相关计算逻辑
                 $overWeight = $calcWeight > 22500;
 
                 // 超长附加费

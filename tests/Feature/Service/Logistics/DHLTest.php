@@ -29,7 +29,8 @@ class DHLTest extends FeatureTestCase
     /**
      * 测试渠道限制重量单位为g
      */
-    public function testWeightLimitUnitIsG(){
+    public function testWeightLimitUnitIsG()
+    {
         $orderData = [
             'warehouse_id' => 1,
             'label_image_url' => '',
@@ -38,7 +39,7 @@ class DHLTest extends FeatureTestCase
         ];
         // 创建 DHL_GM_PACKET_PLUS 渠道订单 ；
         // 该渠道重量限制为：'weight_limit' => '28.349-1995.806',
-        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
             'shipping_channel_key' => 'DHL_GM_PACKET_PLUS',
         ]));
         $channel = $order->getShippingChannel();
@@ -51,7 +52,7 @@ class DHLTest extends FeatureTestCase
         $this->assertEquals('ERROR', $result['state']);
 
         // 测试 DHL_GM_Parcel_Priority 渠道的订单, 该渠道重量限制为：'weight_limit' => '0-19958.064',
-        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
             'shipping_channel_key' => 'DHL_GM_Parcel_Priority',
         ]));
         $order->actual_weight = 3000;
@@ -65,7 +66,7 @@ class DHLTest extends FeatureTestCase
         $this->assertEquals('ERROR', $result['state']);
 
         // 测试 DHL_GM_Packet_Priority 渠道的订单, 该渠道重量限制为：'weight_limit' => '0-1995.806',
-        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
             'shipping_channel_key' => 'DHL_GM_Packet_Priority',
         ]));
         $order->actual_weight = 1000;
@@ -82,7 +83,8 @@ class DHLTest extends FeatureTestCase
     /**
      * 测试尺寸限制单位为 cm
      */
-    public function testDimensionLimitUnitIsCm(){
+    public function testDimensionLimitUnitIsCm()
+    {
         $orderData = [
             'warehouse_id' => 1,
             'label_image_url' => '',
@@ -92,7 +94,7 @@ class DHLTest extends FeatureTestCase
         // 创建 DHL_GM_PACKET_PLUS 渠道订单 ；
         // 该渠道尺寸限制为：'dimension_limit' => '<89.916', 'dimension_equation' => 'L+W+H',
         // 'length_limit' => '<59.944',
-        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
             'shipping_channel_key' => 'DHL_GM_PACKET_PLUS',
         ]));
         $order->actual_length = 50;
@@ -105,17 +107,21 @@ class DHLTest extends FeatureTestCase
         //测试总尺寸不超过 89.916
         $order->actual_width = 10;
         $order->actual_height = 10;
-        $this->assertEquals('SUCCESS',
-            $channel->dimensionAvailable($order->length,$order->width,$order->height)['state']);
+        $this->assertEquals(
+            'SUCCESS',
+            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']
+        );
         $order->actual_width = 20;
         $order->actual_height = 10;
-        $this->assertEquals('ERROR',
-            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']);
+        $this->assertEquals(
+            'ERROR',
+            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']
+        );
 
         // DHL_GM_Parcel_Priority , 限制为：'length_limit' => '<106.68',
         // 'dimension_equation' => 'L+2(W+H)',
         // 'dimension_limit' => '<200.66',
-        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
             'shipping_channel_key' => 'DHL_GM_Parcel_Priority',
         ]));
         $channel = $order->getShippingChannel();
@@ -126,14 +132,14 @@ class DHLTest extends FeatureTestCase
 
         $order->actual_width = 20;
         $order->actual_height = 20;
-        $this->assertEquals('SUCCESS', $channel->dimensionAvailable($order->length,$order->width,$order->height)['state']);
+        $this->assertEquals('SUCCESS', $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']);
         $order->actual_length = 160;
-        $this->assertEquals('ERROR', $channel->dimensionAvailable($order->length,$order->width,$order->height)['state']);
+        $this->assertEquals('ERROR', $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']);
 
         // DHL_GM_Packet_Priority , 限制为：'length_limit' => '<59.944',
         // 'dimension_equation' => 'L+W+H',
         // 'dimension_limit' => '<89.916',
-        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
             'shipping_channel_key' => 'DHL_GM_Packet_Priority',
         ]));
         $channel = $order->getShippingChannel();
@@ -144,8 +150,8 @@ class DHLTest extends FeatureTestCase
 
         $order->actual_width = 10;
         $order->actual_height = 10;
-        $this->assertEquals('SUCCESS', $channel->dimensionAvailable($order->length,$order->width,$order->height)['state']);
+        $this->assertEquals('SUCCESS', $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']);
         $order->actual_width = 20;
-        $this->assertEquals('ERROR', $channel->dimensionAvailable($order->length,$order->width,$order->height)['state']);
+        $this->assertEquals('ERROR', $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']);
     }
 }

@@ -28,7 +28,8 @@ class ExpTest extends FeatureTestCase
 /**
      * 测试渠道限制重量单位为g
      */
-    public function testWeightLimitUnitIsG(){
+    public function testWeightLimitUnitIsG()
+    {
         $orderData = [
             'warehouse_id' => 1,
             'label_image_url' => '',
@@ -37,7 +38,7 @@ class ExpTest extends FeatureTestCase
         ];
         // 创建 ZIPTO_USPS 渠道订单 ；
         // 该渠道重量限制为：'weight_limit' => '28.349-1995.806',
-        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
             'shipping_channel_key' => 'ZIPTO_USPS',
         ]));
         $channel = $order->getShippingChannel();
@@ -47,12 +48,12 @@ class ExpTest extends FeatureTestCase
         $order->actual_weight = 2300;
         $result = $channel->weightAvailable($order->weight);
         $this->assertEquals('ERROR', $result['state']);
-
     }
     /**
      * 测试尺寸限制单位为 cm
      */
-    public function testDimensionLimitUnitIsCm(){
+    public function testDimensionLimitUnitIsCm()
+    {
         $orderData = [
             'warehouse_id' => 1,
             'label_image_url' => '',
@@ -63,33 +64,41 @@ class ExpTest extends FeatureTestCase
         // 'dimension_equation' => 'L+2(W+H)',
         //  'dimension_limit' => '<533.4',
         //  'length_limit' => '<152.4',
-        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
             'shipping_channel_key' => 'ZIPTO_EXP_PLUS_SP',
         ]));
 
         $channel = $order->getShippingChannel();
         $order->actual_length = 150;
-        $this->assertEquals('SUCCESS',
-            $channel->lengthAvailable($order->length)['state']);
+        $this->assertEquals(
+            'SUCCESS',
+            $channel->lengthAvailable($order->length)['state']
+        );
 
         $order->actual_length = 153;
-        $this->assertEquals('ERROR',
-            $channel->lengthAvailable($order->length)['state']);
+        $this->assertEquals(
+            'ERROR',
+            $channel->lengthAvailable($order->length)['state']
+        );
 
         $order->actual_width = 100;
         $order->actual_height = 50;
-        $this->assertEquals('SUCCESS',
-            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']);
+        $this->assertEquals(
+            'SUCCESS',
+            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']
+        );
 
         $order->actual_height = 100;
-        $this->assertEquals('ERROR',
-            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']);
+        $this->assertEquals(
+            'ERROR',
+            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']
+        );
 
 
         // 创建 ZIPTO_USPS 渠道订单 ；
         // 'dimension_equation' => 'L+2(W+H)',
         // 'dimension_limit' => '<274.32',
-        $order = factory(OutboundOrder::class)->create(array_merge($orderData,[
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
             'shipping_channel_key' => 'ZIPTO_USPS',
         ]));
 
@@ -97,12 +106,15 @@ class ExpTest extends FeatureTestCase
         $order->actual_length = 50;
         $order->actual_width = 50;
         $order->actual_height = 50;
-        $this->assertEquals('SUCCESS',
-            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']);
+        $this->assertEquals(
+            'SUCCESS',
+            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']
+        );
 
         $order->actual_length = 100;
-        $this->assertEquals('ERROR',
-            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']);
-
+        $this->assertEquals(
+            'ERROR',
+            $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']
+        );
     }
 }
