@@ -104,8 +104,6 @@ class FedEx extends LogisticsService
             }
         }
 
-        // 小包的尺寸长宽高都为字符串，默认以厘米为单位转为in
-        // 大宗的尺寸长宽高都为DimensionConverter对象，直接转为in
         $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
         $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
         $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');

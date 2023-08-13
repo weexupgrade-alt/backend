@@ -29,11 +29,11 @@ return [
 
                 $overlength = $calcLength > 330 && $calcLength <= 419;
                 // 90lb = 40500g
-                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
+                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 40500 : 0;
 
                 $calcWeight = max($weight, $overlengthWeight);
                 // 50lb = 22500g
-                $overWeight = $calcWeight > 50;
+                $overWeight = $calcWeight > 22500;
 
                 // 超长附加费
                 if ($lengthArr[0] > 100 || $lengthArr[1] > 100 || $lengthArr[2] > 100) {

@@ -6,7 +6,9 @@ use App\BulkCommodity;
 use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\ShippingChannel;
 use App\User;
+use App\Warehouse;
 use App\WeightConverter;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -34,7 +36,7 @@ class UpsTest extends FeatureTestCase
     public function testExtraPrice(){
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
-            'weight' => 22600, //这个重量应当收取超重附加费
+            'weight' => 23600, //这个重量应当收取超重附加费
             'length' => 1,
             'width' => 1,
             'height' => 1,
@@ -79,6 +81,29 @@ class UpsTest extends FeatureTestCase
         $extraPrice = $channel->getExtraPrice($order,true);
         $this->assertEquals(true, $extraPrice['over_weight']);
         $this->assertEquals(17.5, $extraPrice['extra_price']); //超重附加费，收费为17.5，硬编码的
+        $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
+
+        // 再测试 UPS_CAD_GROUND
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'UPS_CAD_GRD',
+            'warehouse_id' => factory(Warehouse::class)->create([
+                'currency' => "CAD"
+            ]),
+            'label_image_url' => ''
+        ]);
+        // 创建记录商品数据的表的信息
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $channel = $order->getShippingChannel();
+        $extraPrice = $channel->getExtraPrice($order,true);
+        $this->assertEquals(true, $extraPrice['over_weight']);
+        $this->assertEquals(22, $extraPrice['extra_price']);
         $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
     }
 
