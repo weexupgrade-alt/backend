@@ -1881,7 +1881,7 @@ parameters:
 			path: app/Http/Controllers/Api/V1/ShippingChannelsController.php
 
 		-
-			message: "#^PHPDoc tag @var has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 15$#"
+			message: "#^PHPDoc tag @var has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 16$#"
 			count: 3
 			path: app/Http/Controllers/Api/V1/ShippingChannelsController.php
 
@@ -2087,7 +2087,7 @@ parameters:
 			path: app/Http/Controllers/Api/V2/ShippingChannelsController.php
 
 		-
-			message: "#^PHPDoc tag @var has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 15$#"
+			message: "#^PHPDoc tag @var has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 16$#"
 			count: 3
 			path: app/Http/Controllers/Api/V2/ShippingChannelsController.php
 
@@ -2302,7 +2302,7 @@ parameters:
 			path: app/Http/Controllers/Home/ShippingChargeCalculateController.php
 
 		-
-			message: "#^PHPDoc tag @var has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 15$#"
+			message: "#^PHPDoc tag @var has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 16$#"
 			count: 3
 			path: app/Http/Controllers/Home/ShippingChargeCalculateController.php
 

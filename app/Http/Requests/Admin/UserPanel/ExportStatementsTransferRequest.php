@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
+use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -32,6 +33,9 @@ class ExportStatementsTransferRequest extends FormRequest
             ],
             'direction' => [
                 Rule::in(["in", "out"]),
+            ],
+            'currency' => [
+                Rule::in(Warehouse::getCurrencyList())
             ],
         ];
     }

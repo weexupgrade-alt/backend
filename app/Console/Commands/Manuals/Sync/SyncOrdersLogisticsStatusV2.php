@@ -15,11 +15,11 @@ class SyncOrdersLogisticsStatusV2 extends Command
     protected $description = '更新物流状态';
 
     private $companies = [
-        'dhl',
-        'fedex',
-        'osm',
-        'ups',
-        'asendia',
+        'us_dhl',
+        'us_fedex',
+        'us_osm',
+        'us_ups',
+        'us_asendia',
     ];
 
     private function getChannelKeys()

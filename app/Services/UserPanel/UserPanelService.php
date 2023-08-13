@@ -187,6 +187,8 @@ class UserPanelService
     public function requestAuthentic(string $name, string $method, string $url, mixed $data, string $key = "data", mixed $default = null): mixed
     {
         try {
+            // 记录用户面板请求动作
+            $this->recordRequestAction();
             $this->beforeRequestParamsHandle($method, $data, 'HOST');
             Helper::WriteLog("user-service-api", "Request Authentic-{$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
             $response = $this->client->request($method, $url, $data);
@@ -237,6 +239,8 @@ class UserPanelService
     public function request($name, $method, $url, $data, $key = "data", $default = null)
     {
         try {
+            // 记录用户面板请求动作
+            $this->recordRequestAction();
             $this->beforeRequestParamsHandle($method, $data, 'CLIENT');
             Helper::WriteLog("user-service-api", "Request {$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
             $response = $this->client->request($method, $url, $data);
@@ -656,9 +660,11 @@ class UserPanelService
      */
     public function postExportStatementsForTransfer(array $postData): mixed
     {
-        return $this->requestAuthentic("Statements", "POST", "/statements/export", [
+        $jsonData = [
             'json' => $postData
-        ], 'data', 'export');
+        ];
+        $this->beforeRequestParamsHandle('POST', $jsonData, 'HOST', false);
+        return $this->requestAuthentic("Statements", "POST", "/statements/export", $jsonData, 'data', 'export');
     }
 
     /**
@@ -975,6 +981,7 @@ class UserPanelService
 
         return $chargeNames;
     }
+
     public function getTruckChargesWithDefault($defaultItems, $userId, $warehouseId, $mode, $dockPiers = null)
     {
         $configItems = $this->request("TruckCharges", "GET", "/truck_charges/u/{$userId}", [
@@ -995,5 +1002,37 @@ class UserPanelService
             }
         }
         return $defaultItems;
+    }
+
+    /**
+     * 用户面板记录请求动作
+     * @return void
+     */
+    public function recordRequestAction(): void
+    {
+        $trace = debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 4);
+
+        $message = '';
+
+        // 记录三级的请求链路
+        if (!empty($trace[1])) {
+            $class0 = $trace[1]['class'];
+            $method0 = $trace[1]['function'];
+            $message .= '当前请求类：' . $class0 . '：' . $method0 . '()；';
+
+            if (!empty($trace[2])) {
+                $class1 = $trace[2]['class'];
+                $method1 = $trace[2]['function'];
+                $message .= '上一级请求类：' . $class1 . '：' . $method1 . '()；';
+            }
+
+            if (!empty($trace[3])) {
+                $class2 = $trace[3]['class'];
+                $method2 = $trace[3]['function'];
+                $message .= '上一级请求类：' . $class2 . '：' . $method2 . '()；';
+            }
+
+            Helper::writeLog('user-panel-request', $message);
+        }
     }
 }
