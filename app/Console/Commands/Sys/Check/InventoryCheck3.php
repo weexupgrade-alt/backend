@@ -125,7 +125,7 @@ class InventoryCheck3 extends Command
                 return $this->checkBulkOrder($item['example']->order_id, $item['commodity_id'], abs($item['count']));
             case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
                 /** @var BulkWarehouseInventoryLog $item */
-                return $this->checkBulkEntry($item['example']->entry_id, $item['commodity_id'], abs($item['count']));
+                return $this->checkBulkEntry($item['example']->entry_id, $item['commodity_id']);
             case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
                 /** @var BulkWarehouseInventoryLog $item */
                 return $this->checkDiscard($item['example']->meta['discard_id'], abs($item['count']));
@@ -137,7 +137,7 @@ class InventoryCheck3 extends Command
                 return $this->checkReturnOrder($item['example']->remark, $item['commodity_id'], abs($item['count']));
             case InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY:
                 /** @var WarehouseInventoryLog $item */
-                return $this->checkEntry($item['example']->remark, $item['commodity_id'], abs($item['count']));
+                return $this->checkEntry($item['example']->remark, $item['commodity_id']);
             default:
                 return true;
         }
@@ -162,15 +162,26 @@ class InventoryCheck3 extends Command
         return $orderCount == $count;
     }
 
-    private function checkBulkEntry($entryId, $commodityId, $addQuantity)
+    private function checkBulkEntry($entryId, $commodityId)
     {
         /** @var BulkWarehouseEntry $entry */
         $entry = BulkWarehouseEntry::find($entryId);
         /** @phpstan-ignore-next-line */
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
-        })->sum('count');
-        return $orderCount == $addQuantity;
+        })->sum('mounted_count');
+
+        $inventoryCount = BulkWarehouseInventoryLog::where('commodity_id', $commodityId)
+            ->where('entry_id', $entryId)
+            ->whereIn('event', [
+                    InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                    InventoryLog::EVENT_BULK_SCATTERED_CHANGE
+                ])
+            ->get()->reduce(function ($count, $item) {
+                return $count + $item->add_quantity - $item->deduce_quantity;
+            }, 0);
+
+        return $orderCount == $inventoryCount;
     }
 
     private function checkDiscard($order_id, $discardCount)
@@ -208,7 +219,7 @@ class InventoryCheck3 extends Command
         return $orderCount == $deduceQuantity;
     }
 
-    private function checkEntry($entryId, $commodityId, $addQuantity)
+    private function checkEntry($entryId, $commodityId)
     {
         $entry = WarehouseEntry::where('entryId', $entryId)->first();
         if (!$entry) {
@@ -217,8 +228,14 @@ class InventoryCheck3 extends Command
         /** @phpstan-ignore-next-line */
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
-        })->sum('count');
-        return $orderCount == $addQuantity;
+        })->sum("real_count");
+
+        $inventoryCount = WarehouseInventoryLog::where('commodity_id', $commodityId)
+            ->where('remark', $entryId)
+            ->get()->reduce(function ($count, $item) {
+                return $count + $item->add_quantity - $item->deduce_quantity;
+            }, 0);
+        return $orderCount == $inventoryCount;
     }
 
     private function checkBulkReturnPlan($id, $commodityId, $addQuantity)
