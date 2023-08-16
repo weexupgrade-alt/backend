@@ -65,7 +65,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                             if (empty($result['status'])) { //有的可能正常响应（dhl），但是状态为空，记录该情况，然后跳过
                                 $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
                                 Helper::writeLog("tracking/{$company}_success", $message);
-                                $this->update_finished_9_month($order, $company);
+                                $this->updateFinished9Month($order, $company);
                                 continue;
                             }
 
@@ -85,19 +85,19 @@ class SyncOrdersLogisticsStatusV2 extends Command
                             $result_string = json_encode($result);
                             $message = "$diff_time,$today, $company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, $result_string";
                             Helper::writeLog("tracking/{$company}_fail", $message);
-                            $this->update_finished_9_month($order, $company);
+                            $this->updateFinished9Month($order, $company);
                         }
                     } catch (\Exception $exception) {
                         $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$exception->getMessage()}";
                         Helper::writeLog("tracking/{$company}_exception", $message);
-                        $this->update_finished_9_month($order, $company);
+                        $this->updateFinished9Month($order, $company);
                     }
                 }
             });
     }
 
     // 如果之前没获取过，并且是超过9个月了，那么更新为已送达状态
-    private function update_finished_9_month($order, $company)
+    private function updateFinished9Month($order, $company)
     {
         if (strtotime($order->created_at) < strtotime('-9 months') && $order->delivery_info ==  null) {
             //送达时间设置为订单创建时间的五天后

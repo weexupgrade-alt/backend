@@ -61,7 +61,7 @@ class ShippingChannelsController extends ApiController
         return response()->json($channels);
     }
 
-    public function ShippingChargeCalculate(Request $request)
+    public function shippingChargeCalculate(Request $request)
     {
         $countryCode = $request->json('country_code');
         $postalCode = $request->json('postal_code');
