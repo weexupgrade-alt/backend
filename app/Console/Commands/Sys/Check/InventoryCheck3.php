@@ -59,7 +59,7 @@ class InventoryCheck3 extends Command
         $query->where('created_at', '>', now()->subDay()->startOfDay())
             ->get()->each(function ($log) use (&$data) {
                 $key = $log->commodity_id . '-' . $log->warehouse_id . '-' . $log->change_method . '-' . $log->request_id
-                    . $log->entry_id . $log->order_id . $log->remark;
+                    . $log->entry_id . $log->order_id . $log->remark;  /** @phpstan-ignore-line */
                 if (!isset($data[$key])) {
                     $data[$key] = [
                         'count' => $log->add_quantity - $log->deduce_quantity,
@@ -69,7 +69,7 @@ class InventoryCheck3 extends Command
                         'request_id' => $log->request_id,
                         'example' => $log
                     ];
-                }else{
+                } else {
                     $data[$key]['count'] += $log->add_quantity - $log->deduce_quantity;
                 }
             });
