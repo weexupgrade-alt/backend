@@ -133,6 +133,9 @@ abstract class Logger
     public function saveLog()
     {
         $this->setLogData($this->buildLog());
+        $this->setLogData(['request_id' => $this->requestId]);
+        Helper::writeLog('debug', 'requestId:' . $this->requestId);
+        Helper::writeLog('debug', 'log:' . $this->requestId);
         $this->logModel->create($this->getLogData());
         $this->clearLogData();
     }
