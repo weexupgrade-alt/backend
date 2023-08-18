@@ -91,7 +91,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                 $orderIds = [];
                 foreach ($rows as $row) {
                     $priceTable = $row->price_table;
-                    if ($priceTable['sum'] > 0) {
+                    if (!empty($priceTable['sum']) && $priceTable['sum'] > 0) {
                         $orderIds[] = $row->id;
                     }
                 }
@@ -118,7 +118,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                 $orderIds = [];
                 foreach ($rows as $row) {
                     $priceTable = $row->price_table;
-                    if ($priceTable['sum'] > 0) {
+                    if (!empty($priceTable['sum']) && $priceTable['sum'] > 0) {
                         $orderIds[] = $row->id;
                     }
                 }
