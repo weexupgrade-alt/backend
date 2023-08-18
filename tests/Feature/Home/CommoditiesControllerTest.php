@@ -36,7 +36,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      * 商品创建保存成功
      * @return void
      */
-    public function it_success_commodities_Store()
+    public function testSuccessCommoditiesStore()
     {
         $params = [
             //"id"=>$this->faker->numerify('##'),
@@ -60,7 +60,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      * SKU编码规则 商品创建失败
      * @return void
      */
-    public function it_fail_sku_error_commodities_Store()
+    public function testFailSkuErrorCommoditiesStore()
     {
         $skuRules = [
             $this->faker->realText(),                             //文本200长度
