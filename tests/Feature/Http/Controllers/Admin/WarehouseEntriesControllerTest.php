@@ -6,6 +6,7 @@ use App\Commodity;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
+use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -61,9 +62,13 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     {
         $userId = 80000;
         $warehouseId = 1;
-        $commodity = factory(Commodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+
         $entry = factory(WarehouseEntry::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
@@ -72,39 +77,40 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
-            'commodity_id' => $commodity->id,
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
-        $warehouseStorage = factory(WarehousesStorage::class)->create([
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity2->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+        $warehouseStorage = factory(WarehousesStorage::class, 100)->create([
             'warehouse_id' => $warehouseId,
             'commodity_id' => null,
         ]);
-        $this->mock('dispatch_service', function (MockInterface $mock) use ($warehouseStorage) {
-            $mock->shouldReceive('getCommodityStorage')->withAnyArgs()->andReturn([
-                ['container_id' => $warehouseStorage->container_id]
-            ]);
-            $mock->shouldReceive('commodityStorageHold')->withAnyArgs();
-        });
-
-        $bodyList = array(
-            0 =>
-                array(
-                    'id' => $entry->id,
-                    'commodities' =>
-                        array(
-                            0 =>
-                                array(
-                                    'id' => $commodity->id,
-                                    'count' => '79',
-                                    'unqualified_count' => 0,
-                                    'boxid' => $warehouseEntryBox->id,
-                                ),
-                        ),
-                    'containerStandard' => null,
-                    'hasLiveUnloadingCharge' => false,
-                ),
-        );
+        $this->mockDispatch($warehouseStorage->toArray(), []);
+        $bodyList = [
+            [
+                'id' => $entry->id,
+                'commodities' => [
+                    [
+                        'id' => $commodity1->id,
+                        'count' => '79',
+                        'unqualified_count' => 0,
+                        'boxid' => $warehouseEntryBox->id,
+                    ],
+                    [
+                        'id' => $commodity2->id,
+                        'count' => '79',
+                        'unqualified_count' => 0,
+                        'boxid' => $warehouseEntryBox->id,
+                    ],
+                ],
+                'containerStandard' => null,
+                'hasLiveUnloadingCharge' => false,
+            ],
+        ];
         foreach ($bodyList as $body) {
             /**
              * url = /admin/warehouse-entries/put-away
@@ -114,6 +120,11 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('POST', 'admin/warehouse-entries/put-away', $body);
             $response->assertStatus(200);
         }
+
+        // 校验 commodity1 和  commodity2 的出入库日志，应当都有 request_id ,且相同
+        $log1 = WarehouseInventoryLog::query()->where('commodity_id', $commodity1->id)->latest()->first();
+        $log2 = WarehouseInventoryLog::query()->where('commodity_id', $commodity2->id)->latest()->first();
+        $this->assertEquals($log1->request_id, $log2->request_id);
     }
 
     /**
