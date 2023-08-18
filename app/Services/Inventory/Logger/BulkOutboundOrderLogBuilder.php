@@ -50,6 +50,8 @@ class BulkOutboundOrderLogBuilder extends BulkWarehouseInventoryBuilder
             $commodity = $logger->getBulkCommodity();
             $logger->setEvent($this->event);
             $logger->setChangeMethod($this->method);
+            $before = $commodity->warehouseMountedCountRealTime($order->warehouse_id);
+            $logger->setBeforeQuantity($before);
             $meta = [
                 'commodity_id' => $commodity->id,
                 'before_count' => $logger->getBeforeQuantity(),
