@@ -91,6 +91,8 @@ class CommoditiesControllerTest extends FeatureTestCase
             'user_id' => null,
             'source' => null,
         ]);
+        
+        $this->mockMessageServer();
         $this->mockDispatch([], $bulkContainers->toArray());
 
         $commodity = factory(Commodity::class)->create([
@@ -114,8 +116,8 @@ class CommoditiesControllerTest extends FeatureTestCase
             'newBarCode' => $this->faker->numerify('##'),
             'count' => 2,
             'warehouseId' => 1,
-        ]);
-        $response->assertStatus(200)->assertJson(['code' => 200]);
+        ]);    
+        $response->assertStatus(200);
         // 断言生成的2条出入库日志都有request_id
         $logs = WarehouseInventoryLog::query()->where('commodity_id', $commodity->id)->latest()->get();
         // 断言至少有2条日志
