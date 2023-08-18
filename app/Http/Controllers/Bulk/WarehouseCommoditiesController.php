@@ -17,7 +17,7 @@ class WarehouseCommoditiesController extends BaseController
     // 大宗库存查询
     public function index(Request $request)
     {
-        $barCode = $request->input('barCode');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
@@ -69,8 +69,8 @@ class WarehouseCommoditiesController extends BaseController
             $commodityQuery = $commodityQuery->where('state', 'disabled');
         }
 
-        if ($barCode) {
-            $queryBarCode = explode(',', $barCode);
+        if ($multiSkuOrBarCode) {
+            $queryBarCode = explode(',', $multiSkuOrBarCode);
             if (count($queryBarCode) > 1) {
                 // 多选
                 $commodityQuery = $commodityQuery->bySKU($queryBarCode);

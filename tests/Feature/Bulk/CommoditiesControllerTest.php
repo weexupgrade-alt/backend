@@ -104,6 +104,22 @@ class CommoditiesControllerTest extends FeatureTestCase
     }
 
     /**
+     * 查询大宗商品列表 - 大宗商品 multiSkuOrBarCode 筛选 - 成功
+     * @test
+     * @group feature/bulk
+     */
+    public function testGetBulkCommoditiesMultiSkuOrBarCodeFilterSuccess()
+    {
+        $response = $this->signIn($this->user)->get(
+            route('bulk.commodities.index', [
+                'multiSkuOrBarCode' => 'rem,testss',
+            ])
+        );
+
+        $response->assertStatus(200);
+    }
+
+    /**
      * 测试库存被锁住，应当无法转换为小包
      */
     public function testToCommodityWhileLockStorage()

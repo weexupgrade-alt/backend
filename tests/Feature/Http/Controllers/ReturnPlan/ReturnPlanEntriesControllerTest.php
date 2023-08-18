@@ -66,6 +66,14 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
                     'entryId' => '1Z04W6740336489154',
                     'warehouseId' => '11',
                 ),
+                6 =>
+                array(
+                    'g' => '1682566770927',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'entryId' => '1Z04W6740336489154',
+                    'warehouseId' => '11',
+                ),
         );
         foreach ($bodyList as $body) {
             /**

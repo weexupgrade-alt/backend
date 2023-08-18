@@ -213,4 +213,21 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
     }
+
+    /**
+     * 大宗出库查看列表 - barCode sku orderId tracking_no 筛选 - 成功
+     * @group feature/bulk/OutboundOrders
+     */
+    public function testBulkOutboundOrdersListBarcodeSkuFilterSuccess()
+    {
+        $res = $this->signIn($this->user)->get(
+            route(
+                'bulk.outbound-orders.index',
+                [
+                    'multiSkuOrBarCode' => 'tetfsdfs,3243243',
+                    'multiOrderIdOrTrackingNo' => 'abcd,efg',
+                ]
+            )
+        )->assertStatus(200);
+    }
 }

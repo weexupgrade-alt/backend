@@ -120,7 +120,7 @@ class CommoditiesController extends BaseController
      * @apiHeader {string} Authorization Bearer Token
      *
      * @apiQuery {integer}  [warehouseId]           仓库ID
-     * @apiQuery {string}   [queryCommodityName]    条码
+     * @apiQuery {string}   [multiSkuOrBarCode]    条码:多个用英文逗号分隔
      * @apiQuery {string}   [queryType]             类型
      * @apiQuery {string}   [queryDateRange]        时间范围：`2023-02-01 - 2023-02-28`
      * @apiQuery {string}   [exportExcel]           是否导出 excel
@@ -210,7 +210,7 @@ class CommoditiesController extends BaseController
      */
     public function storageRecords(Request $request)
     {
-        $queryCommodityName = $request->input('queryCommodityName');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $queryType = $request->input('queryType', '');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
@@ -220,8 +220,9 @@ class CommoditiesController extends BaseController
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE
         ])->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
 
-        if ($queryCommodityName) {
-            $query->where('commodity_barcode', $queryCommodityName);
+        if ($multiSkuOrBarCode) {
+            $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
+            $query->whereIn('commodity_barcode', $multiSkuOrBarCode);
         }
 
         if ($queryType) {

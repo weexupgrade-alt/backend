@@ -45,6 +45,8 @@ class OutboundOrdersController extends BaseController
     {
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
+        $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
         $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
 
         $searchOpLimits = [
@@ -72,6 +74,32 @@ class OutboundOrdersController extends BaseController
             $to   = Carbon::parse($endDate)->endOfDay();
 
             $query->whereBetween('created_at', [$from, $to]);
+        }
+
+        if ($multiOrderIdOrTrackingNo) {
+            $queryOrderIdsOrTrackingNos = explode(',', $multiOrderIdOrTrackingNo);
+
+            $query->where(function ($_query) use ($queryOrderIdsOrTrackingNos) {
+                $_query->whereHas('boxes', function ($__query) use ($queryOrderIdsOrTrackingNos) {
+                    $__query->whereIn('tracking_no', $queryOrderIdsOrTrackingNos);
+                })
+                ->orWhereIn('orderId', $queryOrderIdsOrTrackingNos);
+            });
+        }
+
+        if ($multiSkuOrBarCode) {
+            $query->whereHas(
+                'items.commodity',
+                function ($q) use ($multiSkuOrBarCode) {
+                    $querySkus = explode(',', $multiSkuOrBarCode);
+                    if (count($querySkus) > 1) {
+                        $q->whereIn('SKU', $querySkus)->orWhereIn('barCode', $querySkus);
+                    } else {
+                        $qSku = array_pop($querySkus);
+                        $q->where('SKU', 'like', '%' . $qSku . '%')->orWhere('barCode', 'like', '%' . $qSku . '%');
+                    }
+                }
+            );
         }
 
         $query->setEagerLoads([]);

@@ -2422,21 +2422,6 @@ parameters:
 			path: app/Http/Controllers/ReturnPlan/IndexController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$bulkCommodities\\.$#"
-			count: 1
-			path: app/Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php
-
-		-
-			message: "#^Class App\\\\Http\\\\Controllers\\\\Traits\\\\BulkCommodity not found\\.$#"
-			count: 1
-			path: app/Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php
-
-		-
 			message: "#^Relation 'entry' is not found in App\\\\ReturnPlanEntryBox model\\.$#"
 			count: 1
 			path: app/Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php

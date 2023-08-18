@@ -129,6 +129,8 @@ class OutboundOrdersController extends BaseController
         $queryChannel = $request->input('queryChannel');
         $queryDateRange = $request->input('queryDateRange');
         $queryRefNo = $request->input('queryRefNo');
+        $queryTrackingStatus = $request->input('queryTrackingStatus', null);
+        $queryIsMultiOrder = $request->input('queryIsMultiOrder');
         $queryContactName = $request->input('queryContactName');
         $SKU = $request->input('SKU');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
@@ -174,6 +176,19 @@ class OutboundOrdersController extends BaseController
 
         if ($queryChannel) {
             $ordersQuery->where('shipping_channel_key', $queryChannel);
+        }
+
+        if ($queryIsMultiOrder == 'true') {
+            $ordersQuery->has('items', '>', 1);
+        }
+
+        if ($queryIsMultiOrder == 'false') {
+            $ordersQuery->has('items', '=', 1);
+        }
+
+        if ($queryTrackingStatus) {
+            $ordersQuery->where('state', 'finished')
+                ->where('delivery_info', $queryTrackingStatus);
         }
 
         // 默认时间查询范围

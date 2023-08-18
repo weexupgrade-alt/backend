@@ -64,6 +64,10 @@ class CommodityDiscardControllerTest extends FeatureTestCase
                     'state' => '1',
                     'warehouseId' => '11',
                 ),
+                3 =>
+                array(
+                    'multiSkuOrBarCode' => 'sku1,skuk2',
+                ),
         );
         foreach ($bodyList as $body) {
             /**

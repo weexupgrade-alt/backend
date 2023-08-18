@@ -73,6 +73,67 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             route('home.outbound-orders.index')
         )->assertStatus(200);
     }
+
+    /**
+     * 小包出库查看列表 - 筛选多单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersListIsMultiOrderTrueFilterSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $this->signIn($order->user)->get(
+            route(
+                'home.outbound-orders.index',
+                [
+                    'queryIsMultiOrder' => 'true'
+                ]
+            )
+        )->assertStatus(200);
+    }
+
+    /**
+     * 小包出库查看列表 - 不筛选多单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersListIsMultiOrderFalseFilterSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $this->signIn($order->user)->get(
+            route(
+                'home.outbound-orders.index',
+                [
+                    'queryIsMultiOrder' => 'false'
+                ]
+            )
+        )->assertStatus(200);
+    }
+
+    /**
+     * 小包出库查看列表 - 物流状态筛选 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersListTrackingStatusFilterSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $this->signIn($order->user)->get(
+            route(
+                'home.outbound-orders.index',
+                [
+                    'queryTrackingStatus' => '送达'
+                ]
+            )
+        )->assertStatus(200);
+    }
+
     /**
      * 小包创建出库单 - 成功
      * @group OutboundOrders

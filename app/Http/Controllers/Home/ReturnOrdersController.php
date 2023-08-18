@@ -37,7 +37,7 @@ class ReturnOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $currentState = $request->input('currentState', ReturnOrder::STATE_DRAFT);
+        $state = $request->input('state');
         $queryOrderId = $request->input('queryOrderId');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
@@ -86,12 +86,14 @@ class ReturnOrdersController extends BaseController
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
-        if ($currentState == 'confirmed') {
-            $ordersQuery->confirmed();
-        } elseif ($currentState == 'deleted') {
-            $ordersQuery->withTrashed()->whereNotNull('deleted_at');
-        } else {
-            $ordersQuery->where('state', $currentState);
+        if ($state) {
+            if ($state == 'confirmed') {
+                $ordersQuery->confirmed();
+            } elseif ($state == 'deleted') {
+                $ordersQuery->withTrashed()->whereNotNull('deleted_at');
+            } else {
+                $ordersQuery->where('state', $state);
+            }
         }
 
         $ordersQuery->orderBy('id', 'desc');

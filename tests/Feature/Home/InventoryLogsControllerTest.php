@@ -42,6 +42,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
             'barCode' => 'rem',
             'state' => 'enabled',
         ]);
+
         $log = factory(WarehouseInventoryLog::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
@@ -50,10 +51,27 @@ class InventoryLogsControllerTest extends FeatureTestCase
             'after_quantity' => 1,
         ]);
 
-        $this->signIn($this->user)
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => 'testSku',
+            'state' => 'enabled',
+        ]);
+
+        $log1 = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity1->id,
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
+
+        $response = $this->signIn($this->user)
             ->get(route('home.inventory-logs.index', [
                 'warehouseId' => 1,
-            ]))
-            ->assertSee($log->id);
+                'multiSkuOrBarCode' => 'rem,testSku',
+            ]));
+
+        $response->assertSee($log->id);
+        $response->assertSee($log1->id);
     }
 }

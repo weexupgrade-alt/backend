@@ -69,4 +69,23 @@ class ReturnOrdersControllerTest extends FeatureTestCase
             )
         )->assertStatus(200)->assertDontSee($hiddenOrder->id)->assertSee($showOrder->id);
     }
+
+    /**
+     * 退件订单状态筛选 - 成功
+     * @group ReturnOrders
+     */
+    public function testReturnOrdersStateFilterSuccess()
+    {
+        $returnOrder = factory(ReturnOrder::class)->create([
+            'created_at' => Carbon::now()->subDays(8)
+        ]);
+
+        $response = $this->signIn($returnOrder->user)->get(
+            route(
+                'home.return-orders.index',
+                ['state' => ReturnOrder::STATE_DRAFT]
+            )
+        );
+        $response->assertStatus(200)->assertSee($returnOrder->id);
+    }
 }
