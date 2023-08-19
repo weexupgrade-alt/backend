@@ -3,12 +3,20 @@
 namespace Tests\Unit\Jobs\Kafka;
 
 use Tests\TestCase;
+use Mockery;
+use Mockery\MockInterface;
+use App\OutboundOrder;
+use App\OrderAddress;
+use App\ShippingChannel;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Cache;
 
 class OutboundOrderLabelWatermarkTest extends TestCase
 {
     use DatabaseTransactions;
+    use WithFaker;
 
     /**
      * 测试队列
@@ -46,15 +54,23 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
 
-        \App\OutboundOrder::unsetEventDispatcher();
-
-        $outboundOrder = factory(\App\OutboundOrder::class)->create([
-            'id' => 1,
-            'warehouse_id' => 1,
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'PAC_SS',
         ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->once()->andReturn([
+                'labelUrl' => $this->faker->word(),
+                'trackingNumber' => $this->faker->word(),
+            ]);
+        });
+        $this->setPrivateValue($order, 'api', $shippingChannel);
+        $order->runEvent('confirm');
 
         $data = [
-            'ids' => $outboundOrder->id,
+            'ids' => $order->id,
             'result' => [
                 'files' => [
                     [
@@ -67,26 +83,129 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $job->handle();
 
-        $this->assertStringContains($data['result']['files'][0]['oss'], $outboundOrder->fresh()->getAttribute('label_image_url'));
+        $this->assertStringContains($data['result']['files'][0]['oss'], $order->fresh()->getAttribute('label_image_url'));
     }
 
+    /**
+     * 测试文件服务出错
+     */
+    public function testFileServiceError()
+    {
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'PAC_SS',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->once()->andReturn([
+                'labelUrl' => $this->faker->word(),
+                'trackingNumber' => $this->faker->word(),
+            ]);
+        });
+        $this->setPrivateValue($order, 'api', $shippingChannel);
+        $order->runEvent('confirm');
+
+        $data = [
+            'error' => '出错',
+            'ids' => $order->id,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
+        $code = $job->handle();
+        $this->assertEquals(-1, $code);
+        $this->assertEquals(OutboundOrder::STATE_DRAFT, $order->refresh()->currentState());
+    }
 
     /**
      * 测试订单不存在
      */
     public function testOrderNotExists()
     {
-        $this->expectException(\Exception::class);
-        $this->expectExceptionCode(400);
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
         $data = [
             'ids' => 2, //不存在的订单ID
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
-        $job->handle();
+        $return = $job->handle();
+        $this->assertEquals(-3, $return);
+    }
+
+    /**
+     * 测试订单状态错误
+     */
+    public function testOrderStateError()
+    {
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'state' => 'draft',
+            'shipping_channel_key' => 'PAC_SS',
+        ]);
+
+        $data = [
+            'ids' => $order->id, //不存在的订单ID
+        ];
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
+        $return = $job->handle();
+        $this->assertEquals(-4, $return);
     }
 
     private function assertStringContains($needle, $haystack)
     {
         $this->assertMatchesRegularExpression('/' . preg_quote($needle, '/') . '/', $haystack);
+    }
+
+    /**
+     * 测试订单拿不到锁
+     */
+    public function testOrderCanNotGetLock()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+        $data = [
+            'ids' => 2, //不存在的订单ID
+        ];
+        Cache::lock('OutboundOrderLabelWatermarkLock' . $data['ids'], 20)->get();
+
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
+        $return = $job->handle();
+        $this->assertEquals(-5, $return);
+    }
+
+    /**
+     * 测试抛出异常
+     */
+    public function testException()
+    {
+        $data = [
+            'ids' => 'exception',
+        ];
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
+        $code = $job->handle();
+        $this->assertEquals($code, -6);
     }
 }

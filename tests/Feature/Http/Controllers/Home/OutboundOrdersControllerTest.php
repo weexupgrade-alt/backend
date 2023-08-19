@@ -81,7 +81,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         $getSpecificFunc = function () {
             $address = factory(OrderAddress::class)->make();
-            $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'shipping_channel_key' => 'PAC_SS']);
+            $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'shipping_channel_key' => 'PAC_SS','label_image_url' => 'http://baidu.com']);
             $outboundOrder->state = OutboundOrder::STATE_DRAFT;
             $outboundOrder->save();
             $outboundOrder->shipTo()->save($address);
@@ -101,7 +101,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'warehouse_id' => 1,
                 'state' => 'draft',
                 'created_at' => '2023-04-02 18:00:00',
-                'shipping_channel_key' => 'PAC_SS'
+                'shipping_channel_key' => 'PAC_SS',
+                'label_image_url' => 'http://baidu.com'
             ]);
             $outboundOrder->shipTo()->save($address);
         };
@@ -111,7 +112,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'user_id' => 80000,
                 'warehouse_id' => 1,
                 'state' => 'draft',
-                'shipping_channel_key' => 'PAC_SS'
+                'shipping_channel_key' => 'PAC_SS',
+                'label_image_url' => 'http://baidu.com'
             ]);
             $outboundOrder->shipTo()->save($address);
         };
@@ -121,7 +123,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'user_id' => 80000,
                 'warehouse_id' => 1,
                 'state' => 'draft',
-                'shipping_channel_key' => 'PAC_SS'
+                'shipping_channel_key' => 'PAC_SS',
+                'label_image_url' => 'http://baidu.com'
             ]);
             $outboundOrder->shipTo()->save($address);
         };
@@ -231,7 +234,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'state' => 'draft',
-            'shipping_channel_key' => 'PAC_SS'
+            'shipping_channel_key' => 'PAC_SS',
+            'label_image_url' => 'http://baidu.com'
         ]);
         $outboundOrder->shipTo()->save($address);
         $bodyList = array(

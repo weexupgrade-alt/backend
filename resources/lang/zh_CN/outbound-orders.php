@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: huhet
@@ -76,6 +77,7 @@ return [
     'barcode' => '条码',
     'search' => '查询',
     'draft' => '草稿',
+    'confirming' => '确认中',
     'confirmed' => '已确认',
     'accounting-inventory' => '核算库存中',
     'waiting-for-sort' => '等待分拣',

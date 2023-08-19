@@ -146,6 +146,8 @@ class OutboundOrderTest extends TestCase
 
     public function testLabelImageWatermarkIsNull()
     {
+        $this->expectExceptionMessage("确认失败，订单未发现label");
+
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
