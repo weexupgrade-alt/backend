@@ -92,4 +92,28 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
+
+    public function testUpdateWithWrongNumber()
+    {
+        $commodity = factory(Commodity::class)->create();
+        $warehousesStorage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 1,
+            'container_id' => $warehousesStorage->container_id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'mounted_count' => 10,
+        ]);
+        $this->adminSignIn()->json('PATCH', 'admin/scattered-put-away/' . $commodity->id, [
+            'change-method' => 'deduce',
+            'quantity' => 0,
+        ])->assertStatus(400);
+        $this->adminSignIn()->json('PATCH', 'admin/scattered-put-away/' . $commodity->id, [
+            'change-method' => 'deduce',
+            'quantity' => 'abc',
+        ])->assertStatus(400);
+    }
 }
