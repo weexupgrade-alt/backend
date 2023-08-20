@@ -76,7 +76,7 @@ class InventoryCheck2 extends Command
     private function getChangedToday($item, $type): mixed
     {
         $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
-        return $query->where('created_at', '>', now()->subDay()->startOfDay())
+        return $query->where('created_at', '>=', now()->subDay()->startOfDay())
             ->get()->reduce(function (int $count, $item) {
                 return $count + $item['add_quantity'] - $item['deduce_quantity'];
             }, 0);

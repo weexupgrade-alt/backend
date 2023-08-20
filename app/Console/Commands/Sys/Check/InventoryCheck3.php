@@ -32,8 +32,8 @@ class InventoryCheck3 extends Command
 
     public function handle(): void
     {
-        list($bulkTotalCount,$bulkErrCount) = $this->check('bulk');
-        list($commodityTotalCount,$commodityErrCount) = $this->check('commodity');
+        list($bulkTotalCount, $bulkErrCount) = $this->check('bulk');
+        list($commodityTotalCount, $commodityErrCount) = $this->check('commodity');
         $yesterday = now()->subDay()->toDateString();
         $message = "$yesterday 出入库来源校验：\n";
         $message .= "大宗商品，共产生：$bulkTotalCount 条出入库记录, 其中：$bulkErrCount 条来源不匹配\n";
@@ -44,22 +44,44 @@ class InventoryCheck3 extends Command
     private function check(string $type)
     {
         if ($type == 'bulk') {
-            $query = BulkWarehouseInventoryLog::query();
+            $query = BulkWarehouseInventoryLog::query()
+                ->whereIn('event', [
+                    InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                    InventoryLog::EVENT_BULK_SCATTERED_CHANGE
+                ]);
         } else {
             $query = WarehouseInventoryLog::query();
         }
         $totalCount = 0;
         $errorCount = 0;
+
+        $data = []; // 变动的商品 及 库存； 因为一个订单中，同一个商品，可能有多条出入库记录，需要按商品聚合到一起，去校验
         $query->where('created_at', '>', now()->subDay()->startOfDay())
-            ->chunkById(100, function ($logs) use (&$totalCount, &$errorCount) {
-                foreach ($logs as $log) {
-                    $totalCount += 1;
-                    if (!$this->checkChangeType($log)) {
-                        Helper::writeLog('inventory-check-3', $log);
-                        $errorCount += 1;
-                    }
+            ->get()->each(function ($log) use (&$data) {
+                $key = $log->commodity_id . '-' . $log->warehouse_id . '-' . $log->change_method . '-' . $log->request_id
+                    . $log->entry_id . $log->order_id . $log->remark;  /** @phpstan-ignore-line */
+                if (!isset($data[$key])) {
+                    $data[$key] = [
+                        'count' => $log->add_quantity - $log->deduce_quantity,
+                        'commodity_id' => $log->commodity_id,
+                        'warehouse_id' => $log->warehouse_id,
+                        'change_method' => $log->change_method,
+                        'request_id' => $log->request_id,
+                        'example' => $log
+                    ];
+                } else {
+                    $data[$key]['count'] += $log->add_quantity - $log->deduce_quantity;
                 }
             });
+
+        foreach ($data as $item) {
+            $totalCount += 1;
+            if (!$this->checkChangeType($item)) {
+                Helper::writeLog('inventory-check-3', $item);
+                $errorCount += 1;
+            }
+        }
+
         return [$totalCount, $errorCount];
     }
 
@@ -70,47 +92,52 @@ class InventoryCheck3 extends Command
      */
     private function checkBulkAndCommodityChange($requestId)
     {
-        $bulkChangedCount = BulkWarehouseInventoryLog::where('request_id', $requestId)->get()->reduce(function ($changeCount, $item) {
-            return $changeCount + $item->add_quantity - $item->deduce_quantity;
-        }, 0);
-        $commodityChangeCount = WarehouseInventoryLog::where('request_id', $requestId)->get()->reduce(function ($changeCount, $item) {
-            return $changeCount + $item->add_quantity - $item->deduce_quantity;
-        }, 0);
+        $bulkChangedCount = BulkWarehouseInventoryLog::where('request_id', $requestId)
+            ->whereIn('change_method', [InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY, InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY])
+            ->get()->reduce(function ($changeCount, $item) {
+                return $changeCount + $item->add_quantity - $item->deduce_quantity;
+            }, 0);
+
+        $commodityChangeCount = WarehouseInventoryLog::where('request_id', $requestId)
+            ->whereIn('change_method', [InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY, InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY])
+            ->get()->reduce(function ($changeCount, $item) {
+                return $changeCount + $item->add_quantity - $item->deduce_quantity;
+            }, 0);
         return abs($bulkChangedCount) === abs($commodityChangeCount);
     }
 
     /**
-     * @param BulkWarehouseInventoryLog|WarehouseInventoryLog $log
+     * @param array $item
      * @return bool
      */
-    private function checkChangeType($log)
+    private function checkChangeType($item)
     {
-        switch ($log->change_method) {
+        switch ($item['change_method']) {
             case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
-                return $this->checkBulkAndCommodityChange($log->request_id);
+                return $this->checkBulkAndCommodityChange($item['request_id']);
             case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
-                return $this->checkBulkAndCommodityChange($log->request_id);
+                return $this->checkBulkAndCommodityChange($item['request_id']);
             case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY:
-                /** @var BulkWarehouseInventoryLog $log */
-                return $this->checkBulkReturnPlan($log->entry_id, $log->commodity_id, $log->add_quantity);
+                /** @var BulkWarehouseInventoryLog $item */
+                return $this->checkBulkReturnPlan($item['example']->entry_id, $item['commodity_id'], abs($item['count']));
             case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER:
-                /** @var BulkWarehouseInventoryLog $log */
-                return $this->checkBulkOrder($log->order_id, $log->commodity_id, $log->deduce_quantity);
+                /** @var BulkWarehouseInventoryLog $item */
+                return $this->checkBulkOrder($item['example']->order_id, $item['commodity_id'], abs($item['count']));
             case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
-                /** @var BulkWarehouseInventoryLog $log */
-                return $this->checkBulkEntry($log->entry_id, $log->commodity_id, $log->add_quantity);
+                /** @var BulkWarehouseInventoryLog $item */
+                return $this->checkBulkEntry($item['example']->entry_id, $item['commodity_id']);
             case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
-                /** @var BulkWarehouseInventoryLog $log */
-                return $this->checkDiscard($log->meta['discard_id'], $log->deduce_quantity);
+                /** @var BulkWarehouseInventoryLog $item */
+                return $this->checkDiscard($item['example']->meta['discard_id'], abs($item['count']));
             case InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER:
-                /** @var WarehouseInventoryLog $log */
-                return $this->checkOutbound($log->remark, $log->commodity_id, $log->deduce_quantity);
+                /** @var WarehouseInventoryLog $item */
+                return $this->checkOutbound($item['example']->remark, $item['commodity_id'], abs($item['count']));
             case InventoryLog::CHANGE_METHOD_RETURN_ORDER:
-                /** @var WarehouseInventoryLog $log */
-                return $this->checkReturnOrder($log->remark, $log->commodity_id, $log->deduce_quantity);
+                /** @var WarehouseInventoryLog $item */
+                return $this->checkReturnOrder($item['example']->remark, $item['commodity_id'], abs($item['count']));
             case InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY:
-                /** @var WarehouseInventoryLog $log */
-                return $this->checkEntry($log->remark, $log->commodity_id, $log->add_quantity);
+                /** @var WarehouseInventoryLog $item */
+                return $this->checkEntry($item['example']->remark, $item['commodity_id']);
             default:
                 return true;
         }
@@ -135,15 +162,26 @@ class InventoryCheck3 extends Command
         return $orderCount == $count;
     }
 
-    private function checkBulkEntry($entryId, $commodityId, $addQuantity)
+    private function checkBulkEntry($entryId, $commodityId)
     {
         /** @var BulkWarehouseEntry $entry */
         $entry = BulkWarehouseEntry::find($entryId);
         /** @phpstan-ignore-next-line */
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
-        })->sum('count');
-        return $orderCount == $addQuantity;
+        })->sum('mounted_count');
+
+        $inventoryCount = BulkWarehouseInventoryLog::where('commodity_id', $commodityId)
+            ->where('entry_id', $entryId)
+            ->whereIn('event', [
+                    InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                    InventoryLog::EVENT_BULK_SCATTERED_CHANGE
+                ])
+            ->get()->reduce(function ($count, $item) {
+                return $count + $item->add_quantity - $item->deduce_quantity;
+            }, 0);
+
+        return $orderCount == $inventoryCount;
     }
 
     private function checkDiscard($order_id, $discardCount)
@@ -181,7 +219,7 @@ class InventoryCheck3 extends Command
         return $orderCount == $deduceQuantity;
     }
 
-    private function checkEntry($entryId, $commodityId, $addQuantity)
+    private function checkEntry($entryId, $commodityId)
     {
         $entry = WarehouseEntry::where('entryId', $entryId)->first();
         if (!$entry) {
@@ -190,8 +228,14 @@ class InventoryCheck3 extends Command
         /** @phpstan-ignore-next-line */
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
-        })->sum('count');
-        return $orderCount == $addQuantity;
+        })->sum("real_count");
+
+        $inventoryCount = WarehouseInventoryLog::where('commodity_id', $commodityId)
+            ->where('remark', $entryId)
+            ->get()->reduce(function ($count, $item) {
+                return $count + $item->add_quantity - $item->deduce_quantity;
+            }, 0);
+        return $orderCount == $inventoryCount;
     }
 
     private function checkBulkReturnPlan($id, $commodityId, $addQuantity)
