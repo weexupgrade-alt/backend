@@ -88,18 +88,26 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', BulkOutboundOrder::STATE_FINISHED)
             ->chunkById($this->dataCountNum, function ($rows) use ($startUtcAt, $endUtcAt) {
-                // 去用户面板批量拿取数据
-                $orderIds = $rows->pluck('id')->toArray();
-                $queryData = [
-                    'identifiers' => $orderIds,
-                    'identifier_type' => BulkOutboundOrder::class,
-                    'charged_start' => $startUtcAt,
-                    'charged_end' => $endUtcAt
-                ];
-                $responseData = $this->getUserPanelInvoicesData($queryData);
+                $orderIds = [];
                 foreach ($rows as $row) {
-                    // 错误已经在流程中记录
-                    $this->schemeTwoProcess($row, $responseData, BulkOutboundOrder::class);
+                    $priceTable = $row->price_table;
+                    if (!empty($priceTable['sum']) && $priceTable['sum'] > 0) {
+                        $orderIds[] = $row->id;
+                    }
+                }
+                if (count($orderIds) > 0) {
+                    // 去用户面板批量拿取数据
+                    $queryData = [
+                        'identifiers' => $orderIds,
+                        'identifier_type' => BulkOutboundOrder::class,
+                        'charged_start' => $startUtcAt,
+                        'charged_end' => $endUtcAt
+                    ];
+                    $responseData = $this->getUserPanelInvoicesData($queryData);
+                    foreach ($rows as $row) {
+                        // 错误已经在流程中记录
+                        $this->schemeTwoProcess($row, $responseData, BulkOutboundOrder::class);
+                    }
                 }
             });
 
@@ -107,18 +115,26 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', OutboundOrder::STATE_FINISHED)
             ->chunkById($this->dataCountNum, function ($rows) use ($startUtcAt, $endUtcAt) {
-                $orderIds = $rows->pluck('id')->toArray();
-                // 去用户面板批量拿取数据
-                $queryData = [
-                    'identifiers' => $orderIds,
-                    'identifier_type' => OutboundOrder::class,
-                    'charged_start' => $startUtcAt,
-                    'charged_end' => $endUtcAt
-                ];
-                $responseData = $this->getUserPanelInvoicesData($queryData);
+                $orderIds = [];
                 foreach ($rows as $row) {
-                    // 错误已经在流程中记录
-                    $this->schemeTwoProcess($row, $responseData, OutboundOrder::class);
+                    $priceTable = $row->price_table;
+                    if (!empty($priceTable['sum']) && $priceTable['sum'] > 0) {
+                        $orderIds[] = $row->id;
+                    }
+                }
+                if (count($orderIds) > 0) {
+                    // 去用户面板批量拿取数据
+                    $queryData = [
+                        'identifiers' => $orderIds,
+                        'identifier_type' => OutboundOrder::class,
+                        'charged_start' => $startUtcAt,
+                        'charged_end' => $endUtcAt
+                    ];
+                    $responseData = $this->getUserPanelInvoicesData($queryData);
+                    foreach ($rows as $row) {
+                        // 错误已经在流程中记录
+                        $this->schemeTwoProcess($row, $responseData, OutboundOrder::class);
+                    }
                 }
             });
 

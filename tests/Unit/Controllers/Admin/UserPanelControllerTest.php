@@ -941,6 +941,7 @@ class UserPanelControllerTest extends FeatureTestCase
             'created_from' => '2020-01-01',
             'created_to' => '2020-01-01',
             'direction' => 'in',
+            'currency' => 'USD',
         ];
         $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
         $response->assertStatus(200);

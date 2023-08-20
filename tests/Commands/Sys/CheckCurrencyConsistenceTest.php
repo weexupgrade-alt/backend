@@ -10,6 +10,7 @@ use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\ChargeDetail;
 use App\Commodity;
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
@@ -574,6 +575,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         ]);
 
         $outboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => 'vc',
             'state' => BulkOutboundOrder::STATE_FINISHED,
             'updated_at' => Carbon::now()->addHours(-3),
             'warehouse_id' => $warehosue->id,
@@ -647,7 +649,16 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         ]);
         // 修改状态
         $outboundOrder->state = OutboundOrder::STATE_FINISHED;
+        $outboundOrder->price_table = [
+            'items' => [],
+            'sum' => 100,
+        ];
         $outboundOrder->save();
+
+        $outboundOrderAddress = factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+            'postal_code' => '60632',
+        ]);
 
         // 进行个检测
         $this->setUserPanelMock([
@@ -696,9 +707,18 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $this->mock('user_panel', function ($mock) use ($arrData) {
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getOneDiscount')->withAnyArgs();
             $mock->shouldReceive('getInvoicesForTransfer')->withAnyArgs()->andReturn($arrData);
             $mock->shouldReceive('postInvoicesListsForTransfer')->withAnyArgs()->andReturn($arrData);
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_CHANGE_BARCODE',
+                    'chinese_name' => '换标费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CATEGORY',
+                    'chinese_name' => '品类费',
+                ],
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
                     'chinese_name' => '测试渠道费用',
