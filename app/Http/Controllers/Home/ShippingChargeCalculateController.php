@@ -43,6 +43,8 @@ class ShippingChargeCalculateController extends BaseController
         $state = $request->input('state');
         $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
 
+        list($length, $width, $height) = Helper::fixAllDimensions($length, $width, $height, 'shipping-charge-calc');
+
         $channels = ShippingChannel::all(
             Auth::user()->id,
             $warehouseId
@@ -131,6 +133,7 @@ class ShippingChargeCalculateController extends BaseController
     }
 }
 
+// @codingStandardsIgnoreStart
 class EmptyOrderAdapter implements ShippingOrderInterface
 {
     public $id = null;
@@ -246,3 +249,4 @@ class EmptyOrderAdapter implements ShippingOrderInterface
         return false;
     }
 }
+// @codingStandardsIgnoreEnd

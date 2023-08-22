@@ -71,9 +71,9 @@ class OrderItemsControllerTest extends FeatureTestCase
                 array(
                     'mount_count' => 1,
                     'actual_weight' => 52,
-                    'actual_length' => 17,
-                    'actual_width' => 6,
-                    'actual_height' => 6,
+                    'actual_length' => 1.1,
+                    'actual_width' => 2.2,
+                    'actual_height' => 3.3,
                 ),
         );
         foreach ($bodyList as $body) {
@@ -84,6 +84,10 @@ class OrderItemsControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('PATCH', 'admin/order-items/' . $item->id . '/put-away', $body);
             $response->assertStatus(200);
+            $extendInfo = $returnOrder->fresh()->extend_info;
+            $this->assertEquals(4.0, $extendInfo['actualLength']);
+            $this->assertEquals(3.0, $extendInfo['actualWidth']);
+            $this->assertEquals(2.0, $extendInfo['actualHeight']);
         }
     }
 }
