@@ -42,4 +42,21 @@ trait SignIn
             'Authorization' => 'Bearer ' . $token
         ]);
     }
+
+    public function apiSignIn(User $user = null)
+    {
+        if (!empty($user)) { //如果有传user，则按照这个 user 登录
+            $loginUser = $user;
+        } else {
+            $loginUser = factory(User::class)->create();
+        }
+//        $token = auth()->login($loginUser);
+        $token = random_int(100000, 999999);
+        $loginUser->api_token = $token;
+        $loginUser->save();
+
+        return $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token
+        ]);
+    }
 }

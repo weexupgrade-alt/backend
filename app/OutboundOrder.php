@@ -1526,7 +1526,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ->where('is_imported', false)
             ->where('dhl_packing_is_closeout', false)
             ->whereIn('shipping_channel_key', $dhlChannels)
-            ->orderBy('id', 'asc')
+//            ->orderBy('id', 'asc')
             ->take(3000)
             ->get();
 

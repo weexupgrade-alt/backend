@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Models\WarehouseBindChannel;
+use App\Warehouse;
 use Auth;
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -42,6 +44,9 @@ class ShippingChargeCalculateController extends BaseController
         $width = $request->input('width');
         $state = $request->input('state');
         $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        /** @var Warehouse $warehouse */
+        $warehouse = Warehouse::query()->find($warehouseId);
+        $warehouseCountry = $warehouse->country;
 
         $channels = ShippingChannel::all(
             Auth::user()->id,
@@ -50,6 +55,36 @@ class ShippingChargeCalculateController extends BaseController
             return $channel->getAttribute('disabled') != 'true' && $channel->getAttribute('key') !== 'PAC_SS';
         });
 
+        // 根据当前仓库拿取对应仓库绑定的渠道
+        $channelKeys = [];
+        if ($warehouseId) {
+            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        }
+
+        foreach ($channels as $key => $channel) {
+            $config = $channel->toArray();
+            if ($warehouseId && !in_array($config['key'], $channelKeys)) {
+                unset($channels[$key]);
+            }
+        }
+
+        // 这里判断是否拿取国际物流方式进行变动，
+        // 老版判断逻辑是如果美国之外，全部认定为走国际物流
+        // 新版的判断逻辑是如果当前选择的国家，和仓库国家不一致，则认定为国际物流
+        //美国之外 发国际物流
+        if ($countryCode != $warehouseCountry) {
+            // 此为国际物流
+            $channels = $channels->filter(function (ShippingChannel $channel) {
+                return $channel->getAttribute('international_channel', false);
+            });
+        } else {
+            // 此为国内物流
+            $channels = $channels->filter(function (ShippingChannel $channel) {
+                return $channel->getAttribute('domestic_channel', false) || !$channel->getAttribute('international_channel', false);
+            });
+        }
+
+        /**
         if ($countryCode == 'US') {
             $channels = $channels->filter(function (ShippingChannel $channel) {
                 return $channel->getAttribute('domestic_channel', false) || !$channel->getAttribute('international_channel', false);
@@ -59,6 +94,7 @@ class ShippingChargeCalculateController extends BaseController
                 return $channel->getAttribute('international_channel', false);
             });
         }
+         */
 
         $res = [];
 

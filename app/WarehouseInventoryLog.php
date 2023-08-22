@@ -52,6 +52,6 @@ class WarehouseInventoryLog extends InventoryLog
         return self::where('commodity_id', $this->commodity_id)
             ->where('warehouse_id', $this->warehouse_id)
             ->where('id', '<', $this->id)
-            ->latest()->first();
+            ->latest('id')->first();
     }
 }
