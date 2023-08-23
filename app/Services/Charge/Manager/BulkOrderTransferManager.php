@@ -51,7 +51,6 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
         $charge = $chargeMoney * $this->chargeable->deliveryBoxes()->count();
 
         //卡板（托盘）的处理费
-        // TODO: 加币费用未确认
         $perTrayCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 5,
             Warehouse::CURRENCY_CAD => 10,
@@ -113,10 +112,9 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
                 continue;
             }
 
-            // TODO: 加币费用未确认
             $currencyMoney = Helper::getCurrencyData([
                 Warehouse::CURRENCY_USD => 1,
-                Warehouse::CURRENCY_CAD => 2,
+                Warehouse::CURRENCY_CAD => 1.5,
             ], $this->chargeable->currency);
 
             $charge += $currencyMoney * $box->items->count();

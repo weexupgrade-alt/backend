@@ -176,9 +176,7 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
         $shippingChannel = $this->getShippingChannel();
         // 渠道返回label必填 == 非自定义渠道 && 渠道接口不是void
         return !$this->isUserDefinedChannelOrder()
-            && $shippingChannel->getAttribute('api') != 'void'
-            && $shippingChannel->getAttribute('key') != 'UPS_CAD_GRD'
-            && $shippingChannel->getAttribute('key') != 'POST_CAD';
+            && $shippingChannel->getAttribute('api') != 'void';
     }
 
     public function isUserDefinedChannelOrder()

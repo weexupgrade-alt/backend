@@ -86,15 +86,16 @@ class Warehouse extends Model implements Auditable
 
     public static function getCurrencyForWarehouseId($warehouseId)
     {
-        $cacheKey = sprintf(self::CACHE_GET_WAREHOUSE_CURRENCY_FOR_ID_KEY, $warehouseId);
-        $currency = Cache::get($cacheKey);
-
-        if (empty($currency)) {
-            $warehouse = Warehouse::query()->findOrFail($warehouseId);
-            $currency = $warehouse->currency;
-            Cache::put($cacheKey, $currency, 5 * 60);
-        }
-        return $currency;
+        // 从缓存里面拿 改为直接查询，注释暂时不删除，观察一段时间性能情况 2023.9.1
+//        $cacheKey = sprintf(self::CACHE_GET_WAREHOUSE_CURRENCY_FOR_ID_KEY, $warehouseId);
+//        $currency = Cache::get($cacheKey);
+//
+//        if (empty($currency)) {
+        $warehouse = Warehouse::query()->findOrFail($warehouseId);
+//        $currency = $warehouse->currency;
+//            Cache::put($cacheKey, $currency, 5 * 60);
+//        }
+        return $warehouse->currency;
     }
 
     public static function singleton($id)
