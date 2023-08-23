@@ -188,6 +188,9 @@ class BatchOutboundOrdersController extends BaseController
         return redirect($labelLink);
     }
 
+    /**
+     * 读取分拣中、已完成 批次
+     */
     public function index(Request $request)
     {
         $warehouseId = Commodity::currentWarehouse();
@@ -227,7 +230,6 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function create(Request $request)
     {
-
         $this->validate($request, [
             'queryUserId' => 'integer',
         ]);
@@ -237,63 +239,54 @@ class BatchOutboundOrdersController extends BaseController
         $queryHasPackage = $request->input('queryHasPackage');
         $queryShippingChannel = $request->input('queryShippingChannel');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $perPage     = $request->input('perPage', 20);
-        $page        = $request->input('page', 1);
+        $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
+        $query = OutboundOrder::where('warehouse_id', $warehouseId)
+            ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT);
 
-        $sql = "select \"orderId\",a.id,user_id,stock_sufficiency,shipping_channel_key from outbound_orders a
-where deleted_at is null and a.warehouse_id= $warehouseId  and a.state= 'waiting_for_sort'";
-
-        if ($queryIsMultiOrder == 'true') {
-            $sql = "select \"orderId\",id,user_id,stock_sufficiency,shipping_channel_key from outbound_orders
-where id in
-(
-	select orderable_id from order_items
-	where orderable_type ='App\OutboundOrder' and orderable_id in (select id from outbound_orders where deleted_at is null and warehouse_id= 1  and state= 'waiting_for_sort'";
+        if ($queryIsMultiOrder == 'true') { // 是否多单
+            $query->has('items', '>', 1);
+        } elseif ($queryIsMultiOrder == 'false') {
+            $query->has('items', '=', 1);
+        }
+        if ($barCode) {
+            $query = $query->whereHas('items', function ($query) use ($barCode) {
+                $query->whereHas('commodity', function ($query) use ($barCode) {
+                    $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
+                });
+            });
         }
 
         if ($queryOrderId) {
-            $sql = $sql . " and \"orderId\" like '%$queryOrderId%'";
+            $query->where('orderId', 'like', "%$queryOrderId%");
         }
-
         if ($queryUserId) {
-            $sql = $sql . " and user_id=$queryUserId";
+            $query->where('user_id', $queryUserId);
         }
 
         if ($queryShippingChannel) {
-            $sql = $sql . " and shipping_channel_key='$queryShippingChannel'";
+            $query->where('shipping_channel_key', $queryShippingChannel);
         }
 
-        if ($queryHasPackage == 'true') {
-            $sql = $sql . " and package_id!=0";
-        } elseif ($queryHasPackage == 'false') {
-            $sql = $sql . " and package_id=0";
+        if ($queryHasPackage != null) {
+            $query->where('is_package', $queryHasPackage == 'true' ? true : false);
         }
 
-        $sql = $sql . " order by stock_sufficiency desc ";
-        $count = ($page - 1) * $perPage;
-
-        $pageSql = $sql . "limit $perPage OFFSET $count";
-        if ($queryIsMultiOrder == 'true') {
-            $pageSql = $sql .  ") group by orderable_id having count(count)>1 limit $perPage OFFSET $count)";
-            $sql = $sql . ") group by orderable_id having count(count)>1 )";
-        }
-
-        $totalSql = "select count(*) as total from ($sql) as a";
-        $total = DB::select($totalSql);
-        if ($total) {
-            $total = $total[0]->total;
-        } else {
-            $total = 0;
-        }
-
-        $orders = DB::select($pageSql);
+        $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
+        $pagination = $this->paginate(
+            $query,
+            request('page', 20),
+            request('perPage', 20)
+        );
+        // 设置 sufficiency 字段，前端用到
+        $orders = $pagination->items();
         foreach ($orders as $order) {
             $order->sufficiency = false;
             if (true === $order->stock_sufficiency) {
                 $order->sufficiency = true;
             }
         }
-        return $this->response(["data" => ["data" => $orders, "total" => $total]]);
+        $pagination->setCollection(collect($orders));
+        return $this->response($pagination);
     }
 
     public function show($id)
@@ -316,6 +309,7 @@ where id in
         ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
+        $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
         $type = $request->input('type'); //类型，必填
         if (!BulkOutboundOrder::isThirdStatic($type)) {
             return $this->response([], '类型错误,请传入 customer_label 或 bill_to_third', 400);
@@ -330,6 +324,13 @@ where id in
         if ($queryUserId) {
             $query = $query->where('user_id', $queryUserId);
         }
+        if ($barCode) {
+            $query = $query->whereHas('items', function ($query) use ($barCode) {
+                $query->whereHas('commodity', function ($query) use ($barCode) {
+                    $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
+                });
+            });
+        }
         $query = $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
 
         $pagination = $this->paginate(
@@ -337,6 +338,7 @@ where id in
             request('page', 20),
             request('perPage', 20)
         );
+
 
         return $this->response($pagination);
     }
