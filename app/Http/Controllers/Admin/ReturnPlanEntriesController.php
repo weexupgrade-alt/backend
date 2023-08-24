@@ -28,6 +28,7 @@ use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use DB;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Redis;
 use stdClass;
 
@@ -43,7 +44,7 @@ class ReturnPlanEntriesController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $queryState = $request->input('queryState');
         $queryDateRange = $request->input('queryDateRange');
-        $queryTrackingNo = $request->input('queryTrackingNo');
+        $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $exportExcel = $request->input('exportExcel', false);
@@ -56,9 +57,13 @@ class ReturnPlanEntriesController extends BaseController
             $ordersQuery->where('warehouse_id', $warehouseId);
         }
 
-        if ($queryTrackingNo) {
-            $ordersQuery->whereHas('boxes', function ($query) use ($queryTrackingNo) {
-                return $query->where('trackingNumber', $queryTrackingNo);
+        if ($multiOrderIdOrTrackingNo) {
+            $multiOrderIdOrTrackingNo = \explode(',', $multiOrderIdOrTrackingNo);
+            $ordersQuery->where(function (Builder $query) use ($multiOrderIdOrTrackingNo) {
+                $query->whereHas('boxes', function (Builder $_query) use ($multiOrderIdOrTrackingNo) {
+                    return $_query->whereIn('trackingNumber', $multiOrderIdOrTrackingNo);
+                })
+                ->orWhereIn('entryId', $multiOrderIdOrTrackingNo);
             });
         }
 

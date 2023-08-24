@@ -9,6 +9,7 @@ use App\BulkWarehouseInventoryLog;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\InventoryLog;
 use App\ModelLog;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -31,21 +32,19 @@ class BulkCommoditiesController extends BaseController
         $this->validate($request, [
             'queryUserId' => 'integer',
         ]);
-        $queryCommodityName = $request->input('queryCommodityName');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $queryType = $request->input('queryType');
         $queryUserId = $request->input('queryUserId');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $queryDateRange = $request->input('queryDateRange');
 
         $query = BulkWarehouseInventoryLog::whereIn('event', [
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
             ->where('warehouse_id', $warehouseId);
 
-        if ($queryCommodityName) {
-            // $commodity = BulkCommodity::where('barCode', $queryCommodityName)->first();
-            // if ($commodity) {
-            //     $query->whereRaw("meta::json->>'commodity_id'=?", $commodity->id);
-            // }
-            $query->where('commodity_barcode', $queryCommodityName);
+        if ($multiSkuOrBarCode) {
+            $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
+            $query->whereIn('commodity_barcode', $multiSkuOrBarCode);
         }
 
         if ($queryType) {
@@ -54,6 +53,13 @@ class BulkCommoditiesController extends BaseController
             } else {
                 $query->where('change_method', $queryType);
             }
+        }
+
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            $query->whereBetween('created_at', [$from, $to]);
         }
 
         if ($queryUserId) {
@@ -128,7 +134,7 @@ class BulkCommoditiesController extends BaseController
         $this->validate($request, [
             'user_id' => 'integer',
         ]);
-        $barCode = $request->input('barCode', null);
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode', null);
         $userId = $request->input('user_id', null);
         $container = $request->input('container', null);
         $tracking = $request->input('tracking', null);
@@ -136,8 +142,9 @@ class BulkCommoditiesController extends BaseController
 
         $query = BulkCommodityDiscardRecord::query()->where('warehouse_id', $warehouseId);
 
-        if ($barCode) {
-            $query->where('barCode', $barCode);
+        if ($multiSkuOrBarCode) {
+            $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
+            $query->whereIn('barCode', $multiSkuOrBarCode);
         }
 
         if ($userId) {

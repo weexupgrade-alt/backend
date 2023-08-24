@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\BulkCommodity;
 use App\Helper;
 use DB;
 use Auth;
@@ -74,7 +75,7 @@ trait ReturnPlanEntriesController
                 $warehouseEntryModelName = \App\DirectWarehouseEntry::class;
             }
 
-            $data['user_id'] = Auth::user()->id;
+            $data['user_id'] = \auth()->id();
             $warehouseEntry = new $warehouseEntryModelName($data);
 
             if ($warehouseEntryModelName == BulkWarehouseEntry::class) {
@@ -145,7 +146,7 @@ trait ReturnPlanEntriesController
 
     protected function getCommodities()
     {
-        return \Auth::user()->bulkCommodities;
+        return \Auth::user()->bulkCommodities;  /** @phpstan-ignore-line */
     }
 
     protected function getCommodityModelName()
@@ -170,7 +171,7 @@ trait ReturnPlanEntriesController
 
     protected function chainResourceQuery($query)
     {
-        return $query->where(['user_id' => Auth::user()->id]);
+        return $query->where(['user_id' => \auth()->id()]);
     }
 
     protected function getResourceModelName()

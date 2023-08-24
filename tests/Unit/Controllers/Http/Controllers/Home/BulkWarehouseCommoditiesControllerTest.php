@@ -57,28 +57,28 @@ class BulkWarehouseCommoditiesControllerTest extends \Tests\TestCase
          */
         // 查询一个 SKU
         $response = $this->get('/bulk-service/warehouse-commodities?' . http_build_query([
-                'barCode' => $arrData['commodity1']->SKU,
+                'multiSkuOrBarCode' => $arrData['commodity1']->SKU,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         // 批量查询 SKU
         $response = $this->get('/bulk-service/warehouse-commodities?' . http_build_query([
-                'barCode' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU . ',' . $arrData['commodity3']->SKU,
+                'multiSkuOrBarCode' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU . ',' . $arrData['commodity3']->SKU,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(3, $content['data']['total']);
 
         // 查询一个 barCode
         $response = $this->get('/bulk-service/warehouse-commodities?' . http_build_query([
-                'barCode' => $arrData['commodity1']->barCode,
+                'multiSkuOrBarCode' => $arrData['commodity1']->barCode,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         // 批量查询 SKU
         $response = $this->get('/bulk-service/warehouse-commodities?' . http_build_query([
-                'barCode' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode . ',' . $arrData['commodity3']->barCode,
+                'multiSkuOrBarCode' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode . ',' . $arrData['commodity3']->barCode,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(3, $content['data']['total']);

@@ -93,6 +93,16 @@ class ReturnOrdersControllerTest extends FeatureTestCase
                     'queryUserId' => '82502',
                     'queryState' => 'finished',
                 ),
+            5 =>
+                array(
+                    'g' => '1682042286252',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'queryOrderId' => null,
+                    'warehouseId' => '3',
+                    'queryUserId' => '82502',
+                    'reference' => 'sdfsdlkjfsdlkj',
+                ),
         );
         foreach ($bodyList as $body) {
             /**

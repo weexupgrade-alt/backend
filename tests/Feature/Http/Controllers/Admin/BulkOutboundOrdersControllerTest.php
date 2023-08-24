@@ -536,7 +536,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                     'search-equals-type' => 'customer_label',
                     'search-equals-state' => 'waiting_for_ship',
                     'is_printed' => 'false',
-                    'SKU' => null,
                 ),
             5 =>
                 array(
@@ -547,7 +546,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                     'search-equals-type' => null,
                     'search-equals-state' => 'waiting_for_ship',
                     'is_printed' => 'true',
-                    'SKU' => null,
                     'queryDateRange' => '2023-03-31 - 2023-04-01',
                 ),
             6 =>
@@ -558,7 +556,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                     'search-multiEquals-orderId' => null,
                     'warehouseId' => '2',
                     'search-relatesMultiEquals-boxes|tracking_no' => null,
-                    'SKU' => '774144574184',
                 ),
             7 =>
                 array(
@@ -569,7 +566,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                     'search-equals-type' => null,
                     'search-equals-state' => null,
                     'is_printed' => null,
-                    'SKU' => null,
                     'queryDateRange' => null,
                     'search-multiEquals-orderId' => null,
                     'search-relatesMultiEquals-boxes|tracking_no' => '1ZAX64710393701757,1ZAX64710392356785,1ZAX64710394626828,1ZAX64710391477003,1ZAX64710391821194,1ZAX64710391080217,1ZAX64710391967779,1ZAX64710393645738,1ZAX64710393093147,1ZAX64710391578163,1ZAX64710391551959,1ZAX64710391293729,1ZAX64710393161117,1ZAX64710391650093,1ZAX64710392811907,1ZAX64710394319688,1ZAX64710393104670,1ZAX64710390756856,1ZAX64710394878637,1ZAX64710391329066,1ZAX64710392992043,1ZB3F6230306884946',
@@ -582,13 +578,15 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                     'search-equals-type' => 'customer_label',
                     'search-equals-state' => 'waiting_for_ship',
                     'is_printed' => 'false',
-                    'SKU' => '502Q-CREAM',
                     'queryDateRange' => null,
                     'search-multiEquals-orderId' => null,
                     'search-relatesMultiEquals-boxes|tracking_no' => null,
                 ),
             9 =>
-                array(),
+                array(
+                    'multiOrderIdOrTrackingNo' => 'B800002305050019,B800002305100004',
+                    'multiSkuOrBarCode' => 'sku1,sku2'
+                ),
         );
         foreach ($bodyList as $body) {
             /**

@@ -43,7 +43,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
                     'commit' => 'commit',
                     'page' => '1',
                     'user_id' => '81948',
-                    'entry_id' => '8194800021',
+                    'multiSkuOrBarCode' => '8194800021',
                     'perPage' => '10',
                 ),
             2 =>
@@ -61,7 +61,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
                     'g' => '1680824744480',
                     'commit' => 'commit',
                     'page' => '1',
-                    'entry_id' => '469623679203020800',
+                    'multiSkuOrBarCode' => '469623679203020800,8194800021',
                     'perPage' => '10',
                 ),
             4 =>
@@ -70,8 +70,8 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
                     'commit' => 'commit',
                     'page' => '1',
                     'warehouseId' => '11',
-                    'entry_id' => null,
-                    'user_id' => 1222,
+                    'multiSkuOrBarCode' => null,
+                    'user_id' => 81001,
                     'tracking' => 'bulk_warehouse_entry-BA827552302090010',
                     'perPage' => '10',
                 ),

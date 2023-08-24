@@ -25,7 +25,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         // ‘客户ID’，‘条码/SKU’，‘跟踪号’，‘储位’，来进行查找。
 
         $userId = $request->input('user_id', null);
-        $entryId = $request->input('entry_id', null);
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode', null);
         $tracking = $request->input('tracking', null);
         $containerId = $request->input('container_id', null);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
@@ -43,9 +43,10 @@ class ReturnPlanEntryStoragesController extends BaseController
                 $query->where('user_id', $userId);
             }
 
-            if ($entryId) {
-                $query->where('SKU', $entryId)->orWhere('barCode', $entryId);
-                $commodityTotal = $this->orderCommodityCount($entryId, 'commodity');
+            if ($multiSkuOrBarCode) {
+                $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
+                $query->whereIn('SKU', $multiSkuOrBarCode)->orWhereIn('barCode', $multiSkuOrBarCode);
+                $commodityTotal = $this->orderCommodityCount($multiSkuOrBarCode, 'commodity');
             }
 
             if ($tracking) {
@@ -193,7 +194,7 @@ class ReturnPlanEntryStoragesController extends BaseController
     {
         $total = 0;
         if ($type == 'commodity') {
-            $commodIds = BulkCommodity::where('SKU', $value)->orWhere('barCode', $value)->pluck('id')->toArray();
+            $commodIds = BulkCommodity::whereIn('SKU', $value)->orWhereIn('barCode', $value)->pluck('id')->toArray();
 
             $total = BulkOutboundOrderDeliveryItem::whereIn('commodity_id', $commodIds)
                 ->whereHas('delivery.order', function ($query) {

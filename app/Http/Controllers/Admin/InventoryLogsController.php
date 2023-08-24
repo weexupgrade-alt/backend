@@ -6,6 +6,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class InventoryLogsController extends BaseController
@@ -16,8 +17,7 @@ class InventoryLogsController extends BaseController
             'queryUserId' => 'integer',
         ]);
         $queryUserId = $request->input('queryUserId');
-        $queryBarcode = $request->input('queryBarcode');
-        $querySKU = $request->input('querySKU');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $queryType = $request->input('queryType');
         $queryDateRange = $request->input('queryDateRange');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
@@ -28,17 +28,17 @@ class InventoryLogsController extends BaseController
         $logsQuery = WarehouseInventoryLog::query()->with('commodity')
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
-            ->whereHas('commodity', function ($query) use ($queryUserId, $queryBarcode, $querySKU) {
+            ->whereHas('commodity', function (Builder $query) use ($queryUserId, $multiSkuOrBarCode) {
                 if ($queryUserId) {
                     $query->where('user_id', $queryUserId);
                 }
 
-                if ($queryBarcode) {
-                    $query->where('barCode', $queryBarcode);
-                }
-
-                if ($querySKU) {
-                    $query->where('SKU', $querySKU);
+                if ($multiSkuOrBarCode) {
+                    $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
+                    $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
+                        $query->whereIn('barCode', $multiSkuOrBarCode)
+                              ->orWhereIn('SKU', $multiSkuOrBarCode);
+                    });
                 }
             });
 

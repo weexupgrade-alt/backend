@@ -97,7 +97,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
                     'g' => '1680602601019',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryTrackingNo' => null,
+                    'multiOrderIdOrTrackingNo' => null,
                     'queryUserId' => '82644',
                 ),
             3 =>
@@ -105,8 +105,8 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
                     'g' => '1681373256608',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryUserId' => 12313,
-                    'queryTrackingNo' => '1Z04W6749032038798',
+                    'queryUserId' => 81001,
+                    'multiOrderIdOrTrackingNo' => '1Z04W6749032038798,1Z04W6749032038799',
                     'warehouseId' => '11',
                 ),
         );

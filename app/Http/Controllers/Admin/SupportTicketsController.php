@@ -21,9 +21,9 @@ class SupportTicketsController extends BaseController
     public function index(Request $request)
     {
         $this->validate($request, [
-            'queryUserId' => 'integer',
+            'userId' => 'integer',
         ]);
-        $queryUserId = $request->input('queryUserId');
+        $userId = $request->input('userId');
         $queryStatus = $request->input('queryStatus');
         $queryTicketId = $request->input('queryTicketId');
         $queryDateRange = $request->input('queryDateRange');
@@ -43,8 +43,8 @@ class SupportTicketsController extends BaseController
             $query->whereBetween('created_at', [$from, $to]);
         }
 
-        if ($queryUserId && is_numeric($queryUserId)) {
-            $query->where('user_id', $queryUserId);
+        if ($userId && is_numeric($userId)) {
+            $query->where('user_id', $userId);
         }
 
         if ($queryStatus) {

@@ -158,28 +158,28 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
 
         // 查询一个sku
         $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'SKU' => $arrData['commodity1']->SKU,
+                'multiSkuOrBarCode' => $arrData['commodity1']->SKU,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         // 批量查询SKU
         $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'SKU' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU,
+                'multiSkuOrBarCode' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
 
         // 查询一个barCode
         $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'SKU' => $arrData['commodity1']->barCode,
+                'multiSkuOrBarCode' => $arrData['commodity1']->barCode,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         // 批量查询barCode
         $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'SKU' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
+                'multiSkuOrBarCode' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);

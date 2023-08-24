@@ -206,13 +206,13 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
                     'g' => '1680314139592',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryCommodityName' => '921020206944',
+                    'multiSkuOrBarCode' => '921020206944',
                     'warehouseId' => '2',
                 ),
             2 =>
                 array(
                     'g' => '1680314966621',
-                    'queryCommodityName' => '774144574184',
+                    'multiSkuOrBarCode' => '774144574184',
                     'perPage' => '50',
                     'page' => '1',
                 ),
@@ -221,26 +221,36 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
                     'g' => '1680570640951',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryCommodityName' => null,
+                    'multiSkuOrBarCode' => null,
                     'warehouseId' => '3',
                     'queryUserId' => '82260',
                 ),
             4 =>
                 array(
                     'g' => '1681716636886',
-                    'queryCommodityName' => 'X003A1ZC05',
+                    'multiSkuOrBarCode' => 'X003A1ZC05',
                     'perPage' => '50',
                     'page' => '1',
                     'warehouseId' => '11',
                     'barCode' => null,
                     'userId' => '82823',
                 ),
+            5 =>
+                array(
+                    'g' => '1681716636886',
+                    'multiSkuOrBarCode' => 'X003A1ZC05,774144574184',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'warehouseId' => '11',
+                    'userId' => '82823',
+                    'queryDateRange' => '2023-03-01 - 2023-03-10',
+                ),
         );
         foreach ($bodyList as $body) {
             /**
              * url = /admin/bulk-commodities/storage/records
              * method = GET
-             * body = [{"g":"1680314139592","perPage":"50","page":"1"},{"g":"1680314139592","perPage":"50","page":"1","queryCommodityName":"921020206944","warehouseId":"2"},{"g":"1680314966621","queryCommodityName":"774144574184","perPage":"50","page":"1"},{"g":"1680570640951","perPage":"50","page":"1","queryCommodityName":null,"warehouseId":"3","queryUserId":"82260"},{"g":"1681716636886","queryCommodityName":"X003A1ZC05","perPage":"50","page":"1","warehouseId":"11","barCode":null,"userId":"82823"}]
+             * body = [{"g":"1680314139592","perPage":"50","page":"1"},{"g":"1680314139592","perPage":"50","page":"1","multiSkuOrBarCode":"921020206944","warehouseId":"2"},{"g":"1680314966621","multiSkuOrBarCode":"774144574184","perPage":"50","page":"1"},{"g":"1680570640951","perPage":"50","page":"1","multiSkuOrBarCode":null,"warehouseId":"3","queryUserId":"82260"},{"g":"1681716636886","multiSkuOrBarCode":"X003A1ZC05","perPage":"50","page":"1","warehouseId":"11","barCode":null,"userId":"82823"}]
              */
             $response = $this->adminSignIn()->json('GET', 'admin/bulk-commodities/storage/records', $body);
             $response->assertStatus(200);
@@ -270,6 +280,13 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
                     'page' => '1',
                     'user_id' => '81224',
                     'warehouseId' => '11',
+                ),
+            3 =>
+                array(
+                    'g' => '1680743594743',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'multiSkuOrBarCode' => 'barcode1,barcode2',
                 ),
         );
         foreach ($bodyList as $body) {

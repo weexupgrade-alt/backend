@@ -50,6 +50,7 @@ class ReturnOrdersController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
         $ids = $request->input('ids', null);
+        $reference = $request->input('reference');
         // 精准查询移除时间限制
         $removeTime = false;
 
@@ -97,6 +98,10 @@ class ReturnOrdersController extends BaseController
             $to   = Carbon::parse($endDate)->endOfDay();
             $orders_query->whereBetween('created_at', [$from, $to]);
             $removeTime = true;
+        }
+
+        if ($reference) {
+            $orders_query->where('ref_no', $reference);
         }
 
         if ($exportExcel) {

@@ -42,6 +42,15 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                     'page' => '1',
                     'warehouseId' => '11',
                 ),
+            2 =>
+                array(
+                    'g' => '1681913118245',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'warehouseId' => '11',
+                    'multiSkuOrBarCode' => 'barcode1,barcode2',
+                    'userId' => '81001',
+                ),
         );
         foreach ($bodyList as $body) {
             /**
