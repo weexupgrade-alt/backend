@@ -26,6 +26,15 @@ class RequestMiddleware
      */
     public function handle(Request $request, Closure $next)
     {
+        // 全局入参验证
+        $request->validate([
+            'userId' => 'integer|min:80000|max:90000',
+            'user_id' => 'integer|min:80000|max:90000',
+            'queryUserId' => 'integer|min:80000|max:90000',
+            'filter_userid' => 'integer|min:80000|max:90000',
+            'categoryId' => 'integer:min:1',
+        ]);
+
         return $next($request);
     }
 
