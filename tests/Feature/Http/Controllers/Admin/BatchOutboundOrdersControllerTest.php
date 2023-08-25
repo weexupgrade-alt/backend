@@ -366,11 +366,11 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'is_package' => true,
         ]);
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
-        factory(OrderItem::class, 2)->create([
+        factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
             'orderable_type' => OutboundOrder::class,
             'commodity_id' => $commodity['id'],
-            'count' => 1,
+            'count' => 2,
         ]);
         // 测试按照barcode筛选
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [

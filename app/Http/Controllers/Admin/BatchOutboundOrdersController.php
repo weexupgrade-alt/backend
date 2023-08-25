@@ -243,11 +243,25 @@ class BatchOutboundOrdersController extends BaseController
         $query = OutboundOrder::where('warehouse_id', $warehouseId)
             ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT);
 
-        if ($queryIsMultiOrder == 'true') { // 是否多单
-            $query->has('items', '>', 1);
-        } elseif ($queryIsMultiOrder == 'false') {
-            $query->has('items', '=', 1);
+        // 订单的 items 中，只要 count 数量相加大于 1，就表示该订单是多订单
+        if ($queryIsMultiOrder != null) {
+            // 统计出 大于 1 的有哪些订单，再 whereIn / whereNotIn 这些订单
+            $selectMultiOrderId = function ($query) use ($warehouseId) {
+                $query->select('id')->fromSub(function ($query) use ($warehouseId) {
+                    $query->select('outbound_orders.id', DB::raw('sum(order_items.count::int) as total'))
+                        ->from('outbound_orders')
+                        ->where([ //筛选范围，避免统计过多订单
+                            'outbound_orders.warehouse_id' => $warehouseId,
+                            'outbound_orders.state' => OutboundOrder::STATE_WAITING_FOR_SORT,
+                            'outbound_orders.deleted_at' => null
+                        ])
+                        ->leftJoin('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
+                        ->groupBy('outbound_orders.id');
+                }, 'a')->where('total', '>', 1);
+            };
+            $query = $queryIsMultiOrder === 'true' ? $query->whereIn('id', $selectMultiOrderId) : $query->whereNotIn('id', $selectMultiOrderId);
         }
+
         if ($barCode) {
             $query = $query->whereHas('items', function ($query) use ($barCode) {
                 $query->whereHas('commodity', function ($query) use ($barCode) {
