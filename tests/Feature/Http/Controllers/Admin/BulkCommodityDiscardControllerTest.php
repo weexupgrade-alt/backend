@@ -40,6 +40,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                     'g' => '1681913118245',
                     'perPage' => '50',
                     'page' => '1',
+                    'multiSkuOrBarCode' => 'barcode1',
                     'warehouseId' => '11',
                 ),
             2 =>

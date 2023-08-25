@@ -35,34 +35,31 @@ class InventoryLogsControllerTest extends FeatureTestCase
                     'g' => '1680315793675',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryBarcode' => 'SS58',
+                    'multiSkuOrBarCode' => 'SS58',
                 ),
             2 =>
                 array(
                     'g' => '1680315793675',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryBarcode' => null,
-                    'querySKU' => 'SS58',
+                    'multiSkuOrBarCode' => 'SS58,55SS8',
                 ),
             3 =>
                 array(
                     'g' => '1680484658923',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryBarcode' => null,
                     'warehouseId' => '1',
-                    'querySKU' => 'AAP73252202',
+                    'multiSkuOrBarCode' => 'AAP73252202',
                 ),
             4 =>
                 array(
                     'g' => '1680771319280',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryBarcode' => null,
                     'queryUserId' => '81948',
                     'warehouseId' => '2',
-                    'querySKU' => 'HPNCD2-CHI',
+                    'multiSkuOrBarCode' => 'HPNCD2-CHI',
                 ),
         );
         foreach ($bodyList as $body) {

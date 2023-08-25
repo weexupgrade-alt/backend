@@ -316,6 +316,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'page' => '1',
                     'search-equals-type' => 'customer_label',
                     'search-equals-state' => 'draft',
+                    'multiSkuOrBarCode' => 'tetfsdfs',
                     'id' => '483558770790764544',
                     'type' => 'customer_label',
                 ),

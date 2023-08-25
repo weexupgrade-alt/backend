@@ -460,14 +460,14 @@ class CommoditiesControllerTest extends FeatureTestCase
                     'g' => '1680311204346',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryCommodityName' => '2410B',
+                    'multiSkuOrBarCode' => '2410B',
                 ),
             2 =>
                 array(
                     'g' => '1680316130541',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryCommodityName' => '742686554643',
+                    'multiSkuOrBarCode' => '742686554643',
                     'warehouseId' => '1',
                 ),
             3 =>
@@ -475,7 +475,7 @@ class CommoditiesControllerTest extends FeatureTestCase
                     'g' => '1680509249947',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryCommodityName' => '736519185586',
+                    'multiSkuOrBarCode' => '736519185586',
                     'warehouseId' => '1',
                     'queryType' => 'return-plan-entry',
                 ),
