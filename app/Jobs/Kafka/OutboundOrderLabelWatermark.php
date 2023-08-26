@@ -4,6 +4,7 @@ namespace App\Jobs\Kafka;
 
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\KafkaJob;
+use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
@@ -43,11 +44,11 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
     public function handle()
     {
         $dataId = $this->data->ids;
-
+        $orderId = $this->data->orderId;
+        $scene = $this->data->scene ?? '';
         try {
-            \App\Helper::writeLog("kafka_outbound_order_watermark_handle", "id:{$dataId}, job data :" . json_encode($this->data));
-
-            $logText = 'data id : ' . $dataId;
+            $logText = "scene: {$scene} , order id: {$orderId} , model id: {$dataId} , ";
+            \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText . "job data :" . json_encode($this->data));
 
             $lock = Cache::lock('OutboundOrderLabelWatermarkLock' . $dataId, 20);
 
@@ -61,6 +62,23 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     return -3;
                 }
 
+                //非订单确认场景，无需判断状态
+                if ($scene != 'confirm') {
+                    if (!isset($this->data->error)) {
+                        \DB::transaction(function () use ($outboundOrder) {
+                            $outboundOrder->label_image_url = $this->data->result->files[0]->oss;
+                            $outboundOrder->save();
+                        });
+                        $logText .= "updated";
+                        \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
+                        $lock->release();
+                        return 0;
+                    } else {
+                        $lock->release();
+                        throw new LogicException($this->data->error);
+                    }
+                }
+
                 // 当订单状态异常时，停止继续处理
                 if ($outboundOrder->state != \App\OutboundOrder::STATE_CONFIRMING) {
                     $logText .= "error : order state not confirming , cancel processing, id {$dataId} ";
@@ -72,16 +90,14 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                 //打水印失败
                 if (isset($this->data->error)) {
                     $logText .= 'file service error :' . json_encode($this->data->error);
-
                     //重置订单为草稿状态
                     \DB::transaction(function () use ($outboundOrder) {
                         $outboundOrder->runEvent('cancel_confirming');
                     });
-                    $logText .= "reset order state to draft, order id:{$dataId}";
-
+                    $logText .= " , reset order state to draft";
                     \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
-                    return -1;
+                    throw new LogicException($this->data->error);
                 }
                 \DB::transaction(function () use ($outboundOrder) {
                     $outboundOrder->label_image_url = $this->data->result->files[0]->oss;
@@ -100,7 +116,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             \App\Services\Notify\Feishu::sendNotifyText(
-                "小包订单打水印出错，ID {$dataId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                "小包订单打水印出错，场景: {$scene} , 订单ID: {$orderId}, 异常信息 {$message}，数据: " . json_encode($this->data) . "，trace：" . str_limit($traceText, 1000)
             );
             $logText .= "exception : " . $message . " trace : " . $traceText;
             \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);

@@ -646,7 +646,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         $this->validateOrderItems();
         $this->validateShippingChannel();
-        $this->getLabel();
+        $this->getLabel('confirm');
 
         if ($this->isShippingLabelRequired()) {
             if (!$this->tracking_no || !$this->label_image_url) {
@@ -659,19 +659,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     /**
      * 获取Label
+     * @param string $scene
      * @return bool
      */
-    public function getLabel()
+    public function getLabel($scene = '')
     {
         parent::getLabel();
-        return $this->labelImageWatermarkByKafka();
+        return $this->labelImageWatermarkByKafka($scene);
     }
 
     /**
      * Label 图片打水印
      * @return bool
      */
-    public function labelImageWatermarkByKafka()
+    public function labelImageWatermarkByKafka($scene = '')
     {
 
         $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
@@ -693,6 +694,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $message['taskType'] = 'OutboundOrderLabelWatermark';
         $message['apiType'] = 'pdf-watermark';
         $message['ids'] = $this->id;
+        $message['orderId'] = $this->orderId;
+        $message['scene'] = $scene;
         $message['fileUrls'] = [$url];
 
         $desc = str_replace("\r\n", "\n", $desc);
@@ -1365,7 +1368,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->shipTo->is_residence = 0;
                     $this->shipTo->save();
                 }
-                $this->getLabel();
+                $this->getLabel('change-channel');
             }
 
             //如果订单是已扣费的状态 需要补扣订单费用
