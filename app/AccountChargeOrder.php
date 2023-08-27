@@ -50,7 +50,11 @@ class AccountChargeOrder extends Model implements Auditable
 
         $this->user->addBalance(
             $this->amountInUSD($handleCharge),
-            $remark ?: $this->payment
+            $remark ?: $this->payment,
+            $this->currency,
+            true,
+            null,
+            null,
         );
         $this->save();
     }
@@ -68,7 +72,7 @@ class AccountChargeOrder extends Model implements Auditable
     {
         $currency = $this->currency;
 
-        if ($currency == 'USD') {
+        if (in_array($currency, Warehouse::getCurrencyList())) {
             return 1;
         }
 

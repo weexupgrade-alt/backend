@@ -21,7 +21,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], f
     Route::group(['middleware' => 'auth.guard:api'], function () {
         Route::post('shipping-charge-calculate', [
             'as' => 'api.v1.shipping-channels.shipping-charge-calculate',
-            'uses' => 'ShippingChannelsController@ShippingChargeCalculate'
+            'uses' => 'ShippingChannelsController@shippingChargeCalculate'
         ]);
 
         Route::get('/user', function (Request $request) {
@@ -82,7 +82,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
     Route::group(['middleware' => 'auth.guard:api'], function () {
         Route::post('shipping-charge-calculate', [
             'as' => 'api.v2.shipping-channels.shipping-charge-calculate',
-            'uses' => 'ShippingChannelsController@ShippingChargeCalculate'
+            'uses' => 'ShippingChannelsController@shippingChargeCalculate'
         ]);
 
         Route::get('/user', function (Request $request) {

@@ -393,6 +393,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('warehouse-address/set-default/{id}', 'WarehouseAddressController@setDefaultAddress')->name('admin.warehouse-address.set-default');
 
     // 渠道设置
+    Route::get('shipping-channels/batch-query-warehouse-channels', 'ShippingChannelsController@batchQueryWarehouseChannels')->name('admin.shipping-channels.batch-query-warehouse-channels');
     Route::resource('shipping-channels', 'ShippingChannelsController', ['as' => 'admin']);
     Route::get('shipping-channels', 'ShippingChannelsController@all')->name('admin.shipping-channels.all');
 

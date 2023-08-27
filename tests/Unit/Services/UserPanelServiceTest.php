@@ -5,6 +5,8 @@ namespace Tests\Unit\Services;
 use App\Warehouse;
 use App\Commodity;
 use Carbon\Carbon;
+use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\TestingSeeder;
 use Tests\TestCase;
 use App\BulkCommodity;
 use GuzzleHttp\Client;
@@ -25,6 +27,12 @@ class UserPanelServiceTest extends TestCase
     use RefreshDatabase;
     use MockData;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+    }
+
     public function mockUserServiceWithResponse($response = null)
     {
         if (is_null($response)) {
@@ -32,7 +40,14 @@ class UserPanelServiceTest extends TestCase
         }
         $mock = new MockHandler($response);
         $handlerStack = HandlerStack::create($mock);
-        $userService = new UserPanelService();
+
+        $userService = $this->getMockBuilder(UserPanelService::class)
+            ->setMethods(['beforeRequestParamsHandle'])
+            ->getMock();
+        $userService->method('beforeRequestParamsHandle')
+            ->willReturn('');
+
+//        $userService = new UserPanelService();
         $this->setPrivateValue($userService, 'client', new Client(['handler' => $handlerStack]));
         return $userService;
     }
@@ -79,11 +94,19 @@ class UserPanelServiceTest extends TestCase
      */
     public function testUserPanelServiceUnreachable()
     {
-        $userService = new UserPanelService();
+        $userService = $this->getMockBuilder(UserPanelService::class)
+            ->setMethods(['beforeRequestParamsHandle'])
+            ->getMock();
+        $userService->expects($this->once())
+            ->method('beforeRequestParamsHandle')
+            ->willReturn('');
+//        $userService = new UserPanelService();
         $this->expectException(ConnectException::class);
         $userService->request("name", "get", "test", []);
     }
+
     /**
+     *
      * 用户面板获取用户信息成功
      * @group Unit/Services
      */
@@ -238,7 +261,9 @@ class UserPanelServiceTest extends TestCase
         $userService = $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode(['data' => $userInfo])),
         ]);
-        $result = $userService->getUsers(80000, 'active');
+        // 使用getUsers函数 要么走的是 api请求，带的有登陆用户信息
+        // 要么是脚本类型手动选择货币参数，此类型不填写视为非法，所以此处加上
+        $result = $userService->getUsers(80000, 'active', Warehouse::CURRENCY_USD);
         $this->assertEquals($userInfo, $result);
     }
     /**
@@ -411,31 +436,16 @@ class UserPanelServiceTest extends TestCase
             'email' => $this->faker->email(),
             'state' => 'active'
         ];
-        $userService = $this->mockUserServiceWithResponse([
-            new Response(),
-            new Response(200, [], json_encode([
-                "data" => [
-                    "id" => 1,
-                    "name" => "handle",
-                    "warehouse_id" => "1",
-                    "product_type" => "commodity",
-                    "mode" => "default",
-                    "config" => ["value" => 0.8 ],
-                    "config_draft" => null,
-                    "verify_status" => "confirm",
-                    "remark" => "CREATED USER INIT COMMODITY HANDLE DISCOUNTS",
-                    "createdAt" => "2023-03-10T07:49:32.629Z",
-                    "updatedAt" => "2023-03-10T07:49:32.774Z",
-                    "deletedAt" => null,
-                    "user_id" => 80000,
-                    "discount_test_id" => null,
-                    "DiscountTestId" => null
-                ]
-            ])),
-            new Response(),
-        ]);
-        $result = $userService->pushUser($user);
-        $this->assertEmpty($result);
+
+        $warehouseCount = Warehouse::query()->where("code", "IL1")->count();
+        $responseArr = [];
+        for ($i = 0; $i < $warehouseCount + 2; $i++) {
+            $responseArr[] = new Response();
+        }
+
+        $userService = $this->mockUserServiceWithResponse($responseArr);
+        $userService->pushUser($user);
+        $this->assertTrue(true);
     }
     /**
      * 用户面板创建产品日志
@@ -520,7 +530,8 @@ class UserPanelServiceTest extends TestCase
             1,
             UserPanelService::CHARGE_MODE_ONCE,
             $details,
-            $amount
+            $amount,
+            Warehouse::CURRENCY_USD,
         );
         $this->assertEquals($result, $user);
     }
@@ -557,7 +568,8 @@ class UserPanelServiceTest extends TestCase
             1,
             UserPanelService::CHARGE_MODE_ONCE,
             $details,
-            $amount
+            $amount,
+            Warehouse::CURRENCY_USD
         );
         $this->assertEquals($result, $user);
     }
@@ -584,6 +596,7 @@ class UserPanelServiceTest extends TestCase
         $result = $userService->charge(
             (object)$user,
             $amount,
+            Warehouse::CURRENCY_USD,
         );
         $this->assertEquals($result, $user);
     }

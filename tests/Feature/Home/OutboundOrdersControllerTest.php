@@ -232,6 +232,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'count' => 1,
             'commodity_id' => $commodity->id
         ]);
+        $order->refresh();
+        $commodity->refresh();
         // 构造需要核算的仓储货物
         $storage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,

@@ -8,6 +8,7 @@ use App\CommodityWarehouse;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\SortableOrder;
 use App\Warehouse;
@@ -84,8 +85,6 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
      */
     public function isNeedRelease($commodityWarehouse, $warehouseId, $type = null)
     {
-        $sortingCount = $commodityWarehouse->sorting_count;
-        Helper::WriteLog($this->logFile, 'sorting_count:' . $sortingCount . '-commodity_id:' . $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId);
 
         // 查询对应商品「拣货中」、「完成拣货」的订单所需的商品数量，如果锁库数 > 所需数量，则释放重复锁定对的库存
         Helper::WriteLog($this->logFile, '判断锁库数是否大于所需数量:');
@@ -144,6 +143,12 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         }
         Helper::WriteLog($this->logFile, '订单所需数量:' . $needCount);
 
+        $sortingCount = $commodityWarehouse->sorting_count;
+        if ($sortingCount > $needCount) {
+            // 从获取 $commodityWarehouse 时，到此刻也许已经有其他进程释放了库存，获取最新的 sorting_count
+            $sortingCount = $commodityWarehouse->refresh()->sorting_count;
+        }
+        Helper::WriteLog($this->logFile, 'sorting_count:' . $sortingCount . '-commodity_id:' . $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId);
         $releaseCount = $sortingCount - $needCount;
         if ($releaseCount > 0) {
             $releaseStock = [
@@ -180,6 +185,8 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 }
             }
 
+            Feishu::sendNotifyText("发现需要重复释放的库存: " . 'sorting_count:' . $sortingCount . '-commodity_id:' .
+                $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId . "-need_count: $needCount");
             Helper::WriteLog($this->logFile, '需要释放重复锁定的库存:' . $releaseCount);
         }
     }

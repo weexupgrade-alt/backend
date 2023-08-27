@@ -5,7 +5,6 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::get('/amazon-warehouses', 'IndexController@amazonWarehouses')->name('amazon-warehouses');
 
     Route::patch('commodities/{id}/change-type', 'CommoditiesController@changeType')->name('commodities.change-type');
-    Route::patch('commodities/{id}/discard', 'CommoditiesController@discard')->name('commodities.discard');
 
     Route::get('commodity-discard', 'CommodityDiscardController@index')->name('commodity-discard.index');
     Route::post('commodity-discard', 'CommodityDiscardController@create')->name('commodity-discard.create');

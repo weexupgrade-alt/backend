@@ -1,6 +1,7 @@
 <?php
 
 use App\User;
+use App\Warehouse;
 use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
@@ -13,7 +14,10 @@ $factory->define(User::class, function (Faker $faker) {
         "mobile_country_code" => 86,
         "phone" => "13333333333",
         "mobile" => "13333333333",
-        "address" => "13542"
+        "address" => "13542",
+        "default_warehouse" => function () {
+            return factory(Warehouse::class)->create()->id;
+        }
     ];
 });
 

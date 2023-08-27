@@ -20,6 +20,7 @@ class PackingMaterial extends AppModel implements Auditable
         'height',
         'weight',
         'barcode',
+        'currency'
     ];
 
     protected $appends = ['full_barcode'];

@@ -8,10 +8,17 @@ use App\Helper;
 use App\Services\Notify\NotifyServer;
 use App\Services\Payment\JoinPayBankService;
 use App\Services\Payment\JoinPayUniService;
+use App\User;
+use App\Warehouse;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use PayPal\Api\Amount;
 use PayPal\Api\Item;
@@ -40,12 +47,18 @@ class OnlineChargeController extends Controller
             'amount' => 'required|numeric|min:1|max:1000000',
             'payment' => [
                 Rule::in([self::PAYPAL, self::JOINPAY_UNION, self::JOINPAY_WECHAT])
-            ]
+            ],
+            'currency' => [ // 验证币种
+                'required',
+                Rule::in(Warehouse::getCurrencyList())
+            ],
         ]);
 
+        // 整理需要用到的参数
         $amount = $request->input('amount');
         $payment = $request->input('payment');
         $bank = $request->input('bank');
+        $currency = $request->input('currency', Warehouse::CURRENCY_USD);
         if ($payment == self::JOINPAY_UNION && empty($bank)) {
             throw new LogicException('请选择银行', 400);
         }
@@ -53,11 +66,11 @@ class OnlineChargeController extends Controller
         Helper::writeLog('payment', 'payment-create-param' . json_encode($request->all()));
 
         if ($payment == self::PAYPAL) {
-            return $this->requestPaypalPayment($amount);
+            return $this->requestPaypalPayment($amount, $currency);
         } elseif ($payment == self::JOINPAY_WECHAT) {
-            return $this->requestJoinpayWechat($amount);
+            return $this->requestJoinpayWechat($amount, $currency);
         } else {
-            return $this->requestJoinpayBank($amount, $bank);
+            return $this->requestJoinpayBank($amount, $bank, $currency);
         }
     }
 
@@ -77,7 +90,11 @@ class OnlineChargeController extends Controller
         return response()->json(['message' => '支付成功', 'result' => 'success']);
     }
 
-    // 微信支付的回调
+    /**
+     * 微信支付的回调
+     * @param Request $request
+     * @return Application|ResponseFactory|RedirectResponse|Response|string
+     */
     public function joinpayCallback(Request $request)
     {
         $url = Helper::frontendUrl();
@@ -88,6 +105,7 @@ class OnlineChargeController extends Controller
         $hmac = $params['hmac'];
 
         unset($params['hmac']);
+        unset($params['s']);
 
         // URL decode 每个参数
         $params = array_map(function ($item) {
@@ -115,7 +133,7 @@ class OnlineChargeController extends Controller
                 if (is_null($order)) {
                     $order = new AccountChargeOrder([
                         'amount' => $data[0],
-                        'currency' => 'USD',
+                        'currency' => $data[2],
                         'payment' => 'joinpay',
                         'user_id' => $data[1],
                         'payment_id' => $orderNumber,
@@ -139,7 +157,6 @@ class OnlineChargeController extends Controller
         return 'success';
     }
 
-
     /**
      * 网银支付回调
      */
@@ -150,6 +167,12 @@ class OnlineChargeController extends Controller
         return JoinPayBankService::joinpayCallback($request);
     }
 
+    /**
+     * paypal 支付回调
+     * @param Request $request
+     * @return \Illuminate\Http\RedirectResponse
+     * @throws LogicException
+     */
     public function paypalCallback(Request $request)
     {
 
@@ -198,10 +221,19 @@ class OnlineChargeController extends Controller
         }
     }
 
-    // 微信支付的逻辑
-    protected function requestJoinpayWechat($amount)
+    /**
+     * 微信支付的逻辑,
+     * 新增币种参数，根据币种来拿取汇率
+     * @param $amount
+     * @param string $currency 币种参数
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    protected function requestJoinpayWechat($amount, $currency)
     {
-        $params = JoinPayUniService::paramsWithSign($amount, \Auth::user()->id);
+        /** @var User $user */
+        $user = Auth::user();
+        $params = JoinPayUniService::paramsWithSign($amount, $user->id, $currency);
         Helper::writeLog('payment', 'joinpay-wechat-param: ' . json_encode($params));
 
         try {
@@ -238,9 +270,9 @@ class OnlineChargeController extends Controller
     }
 
     // 网银支付的逻辑
-    protected function requestJoinpayBank($amount, $bank)
+    protected function requestJoinpayBank($amount, $bank, $currency)
     {
-        $html = JoinPayBankService::requestJoinPay($amount, \Auth::user()->id, $bank);
+        $html = JoinPayBankService::requestJoinPay($amount, \Auth::user()->id, $bank, $currency);
         // 如果是 json，则是参数有问题，记录日志，并且返回错误信息
         if (Helper::is_json($html)) {
             $data = json_decode($html, true);
@@ -251,7 +283,14 @@ class OnlineChargeController extends Controller
         return $html;
     }
 
-    protected function requestPaypalPayment($charge_amount)
+    /**
+     * paypal 支付逻辑
+     * @param $charge_amount
+     * @param $currency
+     * @return RedirectResponse
+     * @throws LogicException
+     */
+    protected function requestPaypalPayment($charge_amount, $currency)
     {
         $apiContext = app('paypal_api');
         $apiContext->setConfig(array('http.CURLOPT_SSLVERSION' => CURL_SSLVERSION_TLSv1));
@@ -261,7 +300,7 @@ class OnlineChargeController extends Controller
 
         $item = new Item();
         $item->setName('Charge')
-            ->setCurrency('USD')
+            ->setCurrency($currency)
             ->setQuantity(1)
             ->setPrice($charge_amount);
 
@@ -269,7 +308,7 @@ class OnlineChargeController extends Controller
         $itemList->setItems([$item]);
 
         $amount = new Amount();
-        $amount->setCurrency('USD')
+        $amount->setCurrency($currency)
             ->setTotal($charge_amount);
 
         $transaction = new Transaction();

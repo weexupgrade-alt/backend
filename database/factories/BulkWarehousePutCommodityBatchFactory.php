@@ -1,5 +1,6 @@
 <?php
 
+use App\BulkWarehousesPutStorageBatch;
 use App\Commodity;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -9,7 +10,9 @@ use Illuminate\Support\Carbon;
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(\App\BulkWarehousesPutCommodityBatch::class, function (Faker $faker) {
     return [
-        'parent_batch_id' => $faker->randomNumber(),
+        'parent_batch_id' => function () {
+            return factory(BulkWarehousesPutStorageBatch::class)->create()->id;
+        },
         'commodity_id' => $faker->randomNumber(),
         'deleted_at' => null,
         'created_at' => Carbon::now(),

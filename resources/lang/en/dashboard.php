@@ -13,4 +13,5 @@ return [
     'warehouse_country' => ' US, ',
     'warehouse_suffix' => '',
     'select_amazon_account_id' => 'Amazon account',
+    'not_usd_wallet_not_use' => 'Non US dollar wallet not available for use',
 ];

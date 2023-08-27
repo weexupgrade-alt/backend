@@ -3,10 +3,15 @@
 namespace App\Services\Logistics;
 
 use App\Exceptions\LogicException;
+use App\OutboundOrder;
 use App\ShippingChannel;
+use App\ShippingOrder;
 use App\WeightConverter;
 use Psr\Http\Message\ResponseInterface;
 
+/**
+ * @property OutboundOrder $order
+ */
 class Endicia extends Carrier
 {
     public const API_ENDPOINT = 'https://labelserver.endicia.com/LabelService/EwsLabelService.asmx';

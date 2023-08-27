@@ -12,4 +12,6 @@ return [
     'ck1_fedex' => ['class' => App\Services\Logistics\Chukouyi\FedEx::class],
     'ck1_usps' => ['class' => App\Services\Logistics\Chukouyi\USPS::class],
     'kcl_usps' => ['class' => App\Services\Logistics\Kaicangle\ZiptoUSPS::class],
+    'post_cad' => ['class' => App\Services\Logistics\PostCad::class],
+    'ups_cad' => ['class' => App\Services\Logistics\UpsCad::class],
 ];

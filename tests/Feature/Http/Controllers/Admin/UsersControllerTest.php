@@ -29,11 +29,12 @@ class UsersControllerTest extends FeatureTestCase
     {
         $this->mock('user_panel', function (MockInterface $mock) {
             $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([
-                ['id' => 80000, 'status' => 'disabled', 'balance' => 100, 'credit' => 0]
+                ['id' => 80000, 'status' => 'disabled', 'balance' => 100, 'credit' => 0, 'wallets' => []]
             ]);
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
                 'balance' => 100,
                 'credit' => 0,
+                'wallets' => [],
             ]);
         });
         $bodyList = array(

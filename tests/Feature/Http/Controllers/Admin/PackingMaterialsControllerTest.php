@@ -89,6 +89,7 @@ class PackingMaterialsControllerTest extends FeatureTestCase
                     'created_at' => '2017-06-02T00:04:04.000000Z',
                     'updated_at' => '2023-01-20T05:16:39.000000Z',
                     'full_barcode' => '[PKG]BOX_LG',
+                    'currency' => 'USD'
                 ),
         );
         foreach ($bodyList as $body) {

@@ -55,7 +55,8 @@ class TestingSeeder extends Seeder
             'country' => 'US',
             'code' => 'IL1',
             'type' => 'official',
-            'gmt_offset' => 'gmt-6'
+            'gmt_offset' => 'gmt-6',
+            'currency' => 'USD'
         ]);
 
         // 2,创建一个用户

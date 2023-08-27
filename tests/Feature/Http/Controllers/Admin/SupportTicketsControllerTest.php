@@ -217,6 +217,7 @@ class SupportTicketsControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'money' => '1789.14',
+                    'currency' => 'USD'
                 ),
         );
         foreach ($bodyList as $body) {

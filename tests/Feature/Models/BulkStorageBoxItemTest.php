@@ -5,6 +5,7 @@ namespace Tests\Feature\Models;
 use App\BulkStorageBoxItem;
 use App\Helper;
 use App\RangeMatcher;
+use App\Warehouse;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
@@ -103,11 +104,12 @@ class BulkStorageBoxItemTest extends FeatureTestCase
                 "T_Oversize" =>  0.35
             ]
         ];
+        $warehouse = factory(Warehouse::class)->create();
         $this->mock("user_panel", function ($mock) use ($mockPriceTable) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn($mockPriceTable);
         });
-        $bulkPriceTable = BulkStorageBoxItem::getBulkPriceTable(1, 1);
+        $bulkPriceTable = BulkStorageBoxItem::getBulkPriceTable(1, $warehouse->id);
         // 因为面板有值，此时面板的会覆盖本地的
         $this->assertEquals($bulkPriceTable, ['price_table' => $mockPriceTable]);
 
@@ -117,7 +119,7 @@ class BulkStorageBoxItemTest extends FeatureTestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn($mockPriceTable);
         });
-        $bulkPriceTable = BulkStorageBoxItem::getBulkPriceTable(1, 1);
+        $bulkPriceTable = BulkStorageBoxItem::getBulkPriceTable(1, $warehouse->id);
         // 测试面板没有值， 此时会是本地的
         $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
