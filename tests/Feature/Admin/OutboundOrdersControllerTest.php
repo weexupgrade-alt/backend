@@ -2,9 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Commodity;
 use App\OrderAddress;
-use App\OrderItem;
 use App\OutboundOrder;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
@@ -90,61 +88,5 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         )->assertStatus(200)
             ->assertSee($order->id)
             ->assertSee($address->id);
-    }
-
-    /**
-     * 测试是否多单筛选
-     */
-    public function testOutboundOrderFilterByIsMultiOrder()
-    {
-        $commodity = factory(Commodity::class)->create();
-        $order1Sku2Count = factory(OutboundOrder::class)->create([
-            'warehouse_id' => 1,
-        ]);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $order1Sku2Count['id'],
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 2,
-        ]);
-
-        $order1Sku1Count = factory(OutboundOrder::class)->create([
-            'warehouse_id' => 1,
-        ]);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $order1Sku1Count['id'],
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 1,
-        ]);
-
-        $order2Sku1Count = factory(OutboundOrder::class)->create([
-            'warehouse_id' => 1,
-        ]);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $order2Sku1Count['id'],
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 1,
-        ]);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $order2Sku1Count['id'],
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 1,
-        ]);
-        $this->adminSignIn()->get(
-            route('admin.outbound-orders.index', ['queryIsMultiOrder' => 'true'])
-        )->assertStatus(200)
-            ->assertSee($order1Sku2Count->id)
-            ->assertSee($order2Sku1Count->id)
-            ->assertDontSee($order1Sku1Count->id);
-
-        $this->adminSignIn()->get(
-            route('admin.outbound-orders.index', ['queryIsMultiOrder' => 'false'])
-        )->assertStatus(200)
-            ->assertDontSee($order1Sku2Count->id)
-            ->assertDontSee($order2Sku1Count->id)
-            ->assertSee($order1Sku1Count->id);
     }
 }

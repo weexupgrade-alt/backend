@@ -140,7 +140,6 @@ class BatchOutboundOrdersController extends BaseController
     }
 
 
-
     /**
      * @param Request $request
      * @return void|\Illuminate\Contracts\Foundation\Application|\Illuminate\Http\RedirectResponse|\Illuminate\Routing\Redirector
@@ -289,17 +288,25 @@ class BatchOutboundOrdersController extends BaseController
         $pagination = $this->paginate(
             $query,
             request('page', 20),
-            request('perPage', 20)
+            request('perPage', 20),
+            [
+                'fule_rate',
+                'service_charge_rate',
+                'price_table',
+                'prices_table',
+                'has_volume_weight',
+                'label_image_url'
+            ]
         );
         // 设置 sufficiency 字段，前端用到
-        $orders = $pagination->items();
+        $orders = $pagination->getCollection();
         foreach ($orders as $order) {
             $order->sufficiency = false;
             if (true === $order->stock_sufficiency) {
                 $order->sufficiency = true;
             }
         }
-        $pagination->setCollection(collect($orders));
+        $pagination->setCollection($orders);
         return $this->response($pagination);
     }
 
@@ -721,7 +728,7 @@ class BatchOutboundOrdersController extends BaseController
 
         if ($count == 1) {
             //只选了一个批次，直接显示下载连接
-            /** @var \App\BatchOutboundOrder $batch  */
+            /** @var \App\BatchOutboundOrder $batch */
             $batch = BatchOutboundOrder::find($ids[0]);
             if ($batch->bulk_print_state == BatchOutboundOrder::BULK_PRINT_SUCCESS) {
                 if ($batch->label_url) {
@@ -737,7 +744,7 @@ class BatchOutboundOrdersController extends BaseController
         }
     }
 
-     /**
+    /**
      * @param Request $request
      * 通过Kafka连接文件服务进行批量打印Labels
      */
