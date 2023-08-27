@@ -15,6 +15,7 @@ use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskCreateManifests;
+use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 //文件服务新增
 use App\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
@@ -119,6 +120,10 @@ return [
         BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE => [
             'class' => BTaskAdminBulkBatchOutboundOrderPrintLabels::class,
             'name'  => '大宗拣货出库多批次批量打印',
+        ],
+        BTaskAdminBulkCommodityDiscardFinish::TYPE => [
+            'class' => BTaskAdminBulkCommodityDiscardFinish::class,
+            'name'  => '大宗弃置订单批量完成',
         ],
         BTaskRobotWarehouseEntryPutawayJobConfirm::TYPE => [
             'class' => BTaskRobotWarehouseEntryPutawayJobConfirm::class,

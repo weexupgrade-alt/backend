@@ -13,6 +13,9 @@ use App\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Exceptions\LogicException;
+use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
+use Exception;
 
 class BulkCommodityDiscardController extends BaseController
 {
@@ -68,69 +71,58 @@ class BulkCommodityDiscardController extends BaseController
         return $this->response();
     }
 
+    /**
+     * 批量作废
+     */
+    public function batchCancel(Request $request)
+    {
+        $ids = request()->json('ids');
+        if (!$ids || !is_array($ids)) {
+            return $this->response([], 'ids 参数格式不正确', 400);
+        }
+        $res = [
+            'success' => 0,
+            'fail' => 0
+        ];
+        BulkCommodityDiscard::whereIn('id', $ids)->chunk(100, function ($rows) use (&$res) {
+            foreach ($rows as $commodityDiscard) {
+                if ($commodityDiscard->state != BulkCommodityDiscard::STATE_FINISHED) {
+                    $commodityDiscard->delete();
+                    $res['success']++;
+                } else {
+                    $res['fail']++;
+                }
+            }
+        });
+        return $this->response($res);
+    }
+
     // 完成，执行弃置操作
     public function finish(Request $request, $id)
     {
         $commodityDiscard = BulkCommodityDiscard::find($id);
-        if (empty($commodityDiscard) || $commodityDiscard->state != BulkCommodityDiscard::STATE_CONFIRM) {
-            return $this->response([], '当前订单状态无法确认完成', 400);
+        if (empty($commodityDiscard)) {
+            return $this->response([], '未找到弃置订单', 400);
         }
-        $count = $commodityDiscard->count;
-        $warehouseId = $commodityDiscard->warehouse_id;
-
-        $commodity = BulkCommodity::find($commodityDiscard->commodity_id);
-        $warehouseMountedCount = $commodity->availableCount($warehouseId);
-        Helper::writeLog('debug', 'DISCARD start: comId=' . $commodity->id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
-        if ($count > $warehouseMountedCount) {
-            return $this->response([], '商品库存不足(只能从非转运储位,且未锁定部分弃置)', 400);
+        try {
+            $commodityDiscard->finish(\Auth::user()->id);
+        } catch (Exception $exception) {
+            return $this->response([], $exception->getMessage(), 400);
         }
-        DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount, $id) {
-            $commodity->transferCount = $count;
+        return $this->response();
+    }
 
-            try {
-                $deduceCount = 0;
-                if ($warehouseMountedCount > 0) {
-                    $deduceCount = $count;
-                    if ($deduceCount > $warehouseMountedCount) {
-                        $deduceCount = $warehouseMountedCount;
-                    }
-
-                    BulkCommodity::discard($commodity->id, $warehouseId, $deduceCount, $id);
-                }
-
-                Log::error(sprintf("count: %d, deduceCount: %d, warehouseMountedCount: %d", $count, $deduceCount, $warehouseMountedCount));
-
-                if ($count > $deduceCount) {
-                    BulkCommodityDiscardRecord::create([
-                        'entry_id' => BulkCommodityDiscardRecord::createEntryId($commodity->user_id),
-                        'user_id' => $commodity->user_id,
-                        'barCode' => $commodity->barCode,
-                        'warehouse_id' => $warehouseId,
-                        'container' => '',
-                        'tracking' => '',
-                        'number' => $count - $deduceCount,
-                    ]);
-                }
-            } catch (InventoryException $exception) {
-                return $this->response([], $exception->getMessage(), 400);
-            }
-
-            try {
-                $commodity->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
-                $chargeManager = $commodity->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $warehouseId]);
-                $chargeManager->doCharge();
-            } catch (UserStatementException $exception) {
-                return $this->response([], $exception->getMessage(), 400);
-            }
-        });
-        $commodityDiscard->state = BulkCommodityDiscard::STATE_FINISHED;
-        $commodityDiscard->save();
-        //清除大宗商品查询缓存
-        BulkCommodity::flushQueryCache();
-
-        MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count, $warehouseId);
-
+    /**
+     * 批量完成
+     */
+    public function batchFinish(Request $request)
+    {
+        $ids = request()->json('ids');
+        if (!$ids || !is_array($ids)) {
+            return $this->response([], 'ids 参数格式不正确', 400);
+        }
+        $service = BTaskAdminBulkCommodityDiscardFinish::makeNew($ids, \Auth::user());
+        $service->dispatch();
         return $this->response();
     }
 }

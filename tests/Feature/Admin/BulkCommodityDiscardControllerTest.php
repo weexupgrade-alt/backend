@@ -11,13 +11,14 @@ use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\User;
-use Carbon\Carbon;
-use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
-use Tests\TestCase;
 use Tests\Traits\SignIn;
+use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
+use App\BackendTask;
+use App\Jobs\BackendTaskProcessJob;
+use Illuminate\Support\Facades\Queue;
 
 class BulkCommodityDiscardControllerTest extends FeatureTestCase
 {
@@ -149,5 +150,142 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         ])->latest('id')->first();
 
         $this->assertEquals($log->before_quantity, 2);
+    }
+
+    /**
+     * 大宗订单弃置成功
+     */
+    public function testDiscardFinishSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'type' => 'box',
+            'warehouse_id' => 1,
+            'user_id' => null,
+            'source' => null,
+        ]);
+        $this->mockDispatch([], [$container]);
+        // 通过零星上架
+        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'from' => 'special_admin_scatter_putaway',
+        ]);
+        $discard = factory(BulkCommodityDiscard::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'user_id' => $bulkCommodity->user->id,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'state' => BulkCommodityDiscard::STATE_CONFIRM
+        ]);
+        $this->adminSignIn()->putJson(
+            route('admin.bulk-commodity-discard.finish', ['id' => $discard->id])
+        )->assertStatus(200);
+    }
+
+    /**
+     * 大宗弃置完成参数不正确
+     */
+    public function testDiscardFinishFail()
+    {
+        $this->adminSignIn()->putJson(
+            route('admin.bulk-commodity-discard.finish', ['id' => 999])
+        )->assertStatus(400)
+        ->assertSee('未找到弃置订单');
+    }
+
+    /**
+     * 大宗弃置批量作废成功
+     */
+    public function testDiscardBatchCancelSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(BulkCommodityDiscard::class, 10)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'user_id' => $bulkCommodity->user->id,
+            'warehouse_id' => 1,
+            'count' => 1,
+        ]);
+        $ids = [];
+        $discards = BulkCommodityDiscard::all();
+        foreach ($discards as $i => $row) {
+            $ids[] = $row->id;
+            $row->state = $i % 2 == 0 ? BulkCommodityDiscard::STATE_FINISHED : BulkCommodityDiscard::STATE_CONFIRM;
+            $row->save();
+        }
+        // 一半成功，一半失败
+        $this->adminSignIn()->deleteJson(
+            route('admin.bulk-commodity-discard.batch-cancel'),
+            [
+                'ids' => $ids,
+            ]
+        )->assertStatus(200)
+        ->assertJsonFragment(['success' => 5,'fail' => 5]);
+    }
+
+    /**
+     * 大宗弃置批量作废参数不正确
+     */
+    public function testDiscardBatchCancelFail()
+    {
+        $this->adminSignIn()->deleteJson(
+            route('admin.bulk-commodity-discard.batch-cancel'),
+            [
+                'ids' => '1,2,3',
+            ]
+        )->assertStatus(400)
+        ->assertSee('参数格式不正确');
+    }
+
+    /**
+     * 大宗弃置批量完成
+     */
+    public function testDiscardBatchFinishSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(BulkCommodityDiscard::class, 10)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'user_id' => $bulkCommodity->user->id,
+            'warehouse_id' => 1,
+            'count' => 1,
+        ]);
+        $ids = [];
+        $discards = BulkCommodityDiscard::all();
+        foreach ($discards as $i => $row) {
+            $ids[] = $row->id;
+            $row->state = $i % 2 == 0 ? BulkCommodityDiscard::STATE_DRAFT : BulkCommodityDiscard::STATE_CONFIRM;
+            $row->save();
+        }
+        Queue::fake();
+        $this->adminSignIn()->putJson(
+            route('admin.bulk-commodity-discard.batch-finish'),
+            [
+                'ids' => $ids,
+            ]
+        )->assertStatus(200);
+
+        Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
+        $taskCount = BackendTask::where('type', BTaskAdminBulkCommodityDiscardFinish::TYPE)->count();
+        $this->assertEquals(1, $taskCount);
+    }
+    /**
+     * 大宗弃置批量完成参数不正确
+     */
+    public function testDiscardBatchFinishFail()
+    {
+        $this->adminSignIn()->putJson(
+            route('admin.bulk-commodity-discard.batch-finish'),
+            [
+                'ids' => '1,2,3',
+            ]
+        )->assertStatus(400)
+        ->assertSee('参数格式不正确');
     }
 }

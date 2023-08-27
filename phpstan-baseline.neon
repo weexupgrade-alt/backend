@@ -77,6 +77,11 @@ parameters:
 			path: app/BulkCommodity.php
 
 		-
+			message: "#^Access to an undefined property App\\\\BulkCommodityDiscard\\:\\:\\$commodity\\.$#"
+			count: 1
+			path: app/BulkCommodityDiscard.php
+
+		-
 			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$commodity\\.$#"
 			count: 4
 			path: app/BulkOutboundOrder.php
