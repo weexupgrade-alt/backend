@@ -49,12 +49,12 @@ class ValidateSourceMiddleware
     {
         /** @var User|null $user */
         $user = Auth::guard('web')->user();
-        if (
-            !$user || in_array($user->id, $this->whiteList) ||
+        
+        // 白名单用户、白名单路由、导出请求 放行
+        if ( ($user && in_array($user->id, $this->whiteList)) || 
             in_array($request->route()->getName(), $this->except) ||
-            $request->input('exportExcel')
-        ) {  //导出请求，无法统一添加签名，放行
-            return $next($request);
+            $request->input('exportExcel')){
+                return $next($request);
         }
 
         $signature = $request->header('signature') ? $request->header('signature') : $request->input('signature');
@@ -66,7 +66,7 @@ class ValidateSourceMiddleware
         } else {
             // return $this->response([], 'Forbidden ', 403);
             // TODO::暂时先去除，等待前端对接测试 记录未传签名的路径
-            Helper::writeLog('validate_source', $request->path());
+            Helper::writeLog('validate_source', $request->method() . ' ' . $request->path());
         }
         return $next($request);
     }
