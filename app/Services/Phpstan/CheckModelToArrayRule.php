@@ -49,8 +49,8 @@ class CheckModelToArrayRule implements \PHPStan\Rules\Rule
             $parentClass = $scope->getType($parentValue->var);
             $class = get_class($parentClass);
             if (in_array($class, ['PHPStan\Type\ObjectType', 'PHPStan\Type\ThisType'])) {
-                /** @phpstan-ignore-next-line  *//** @psalm-suppress UndefinedPropertyFetch */
-                foreach ($parentClass->getClassReflection()->getParents() as $refClass) {
+                /** @psalm-suppress UndefinedPropertyFetch */
+                foreach ($parentClass->getClassReflection()->getParents() as $refClass) {  /** @phpstan-ignore-line */
                     //父类是否有Eloquent\Model
                     if ($this->isEloquentModel($refClass->getName())) {
                         $isEloquentModel = true;
@@ -69,8 +69,8 @@ class CheckModelToArrayRule implements \PHPStan\Rules\Rule
             $parentClass = $scope->getType($parentValue);
             $class = get_class($parentClass);
             if (in_array($class, ['PHPStan\Type\ObjectType', 'PHPStan\Type\ThisType'])) {
-                /** @phpstan-ignore-next-line *//** @psalm-suppress UndefinedPropertyFetch */
-                foreach ($parentClass->getClassReflection()->getParents() as $refClass) {
+                /** @psalm-suppress UndefinedPropertyFetch */
+                foreach ($parentClass->getClassReflection()->getParents() as $refClass) {  /** @phpstan-ignore-line */
                     //父类是否有Eloquent\Model
                     if ($this->isEloquentModel($refClass->getName())) {
                         $isCheckToArray = true;
