@@ -11,6 +11,7 @@ use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class OutboundOrdersController extends BaseController
 {
@@ -180,12 +181,22 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
 
-        if ($queryIsMultiOrder == 'true') {
-            $ordersQuery->has('items', '>', 1);
-        }
-
-        if ($queryIsMultiOrder == 'false') {
-            $ordersQuery->has('items', '=', 1);
+        // 订单的 items 中，只要 count 数量相加大于 1，就表示该订单是多订单
+        if ($queryIsMultiOrder != null) {
+            // 统计出 大于 1 的有哪些订单，再 whereIn / whereNotIn 这些订单
+            $selectMultiOrderId = function ($query) use ($warehouseId) {
+                $query->select('id')->fromSub(function ($query) use ($warehouseId) {
+                    $query->select('outbound_orders.id', DB::raw('sum(order_items.count::int) as total'))
+                        ->from('outbound_orders')
+                        ->where([ //筛选范围，避免统计过多订单
+                            'outbound_orders.warehouse_id' => $warehouseId,
+                            'outbound_orders.deleted_at' => null
+                        ])
+                        ->leftJoin('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
+                        ->groupBy('outbound_orders.id');
+                }, 'a')->where('total', '>', 1);
+            };
+            $ordersQuery = $queryIsMultiOrder === 'true' ? $ordersQuery->whereIn('id', $selectMultiOrderId) : $ordersQuery->whereNotIn('id', $selectMultiOrderId);
         }
 
         if ($queryRefNo) {
