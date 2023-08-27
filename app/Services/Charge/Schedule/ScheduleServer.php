@@ -205,7 +205,7 @@ abstract class ScheduleServer
 
             $this->creatScheduleAttributes($schedule);
 
-            Helper::WriteLog('charge_schedule', 'makeNewSchedule SAVING.|' . json_encode($schedule->toArray()));
+            Helper::WriteLog('charge_schedule', 'makeNewSchedule SAVING.|' . json_encode($schedule->getAttributes()));
             $schedule->save();
             $this->schedule = $schedule;
         });
