@@ -94,11 +94,14 @@ class OutboundOrderManager extends ChargeManager
 
         $this->meta['charged_meta'] = $channel->getChargeable();
 
-        // 基础价格是单价，则基础价格要乘以订单重量
-        // TODO 2022-04-24 是否要考虑体积重？此处是以实重为准
+        // 价格表价格是否为单位价格
         if ($channel->getAttribute('use_price_unit')) {
+            // 取价格表对应的重量单位
             $priceTableUnit = $channel->getAttribute('price_table_weight_unit', 'g');
-            $shippingCharge *= (new WeightConverter($this->chargeable->weight, 'g'))->getWeightInUnit($priceTableUnit);
+            // 以价格表重量单位取重量
+            $weight = $channel->shippingWeight($this->chargeable, $priceTableUnit);
+            // 基础价格是单价，则基础价格要乘以订单重量
+            $shippingCharge *= $weight;
         }
 
         // 基础价格存在最低价，则基础价格要取最低价与计算价格中较大的那个
