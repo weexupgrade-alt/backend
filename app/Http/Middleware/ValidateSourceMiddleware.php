@@ -49,11 +49,13 @@ class ValidateSourceMiddleware
     {
         /** @var User|null $user */
         $user = Auth::guard('web')->user();
-        
+
         // 白名单用户、白名单路由、导出请求 放行
-        if ( ($user && in_array($user->id, $this->whiteList)) || 
+        if (
+            ($user && in_array($user->id, $this->whiteList)) ||
             in_array($request->route()->getName(), $this->except) ||
-            $request->input('exportExcel')){
+            $request->input('exportExcel')
+        ) {
                 return $next($request);
         }
 
