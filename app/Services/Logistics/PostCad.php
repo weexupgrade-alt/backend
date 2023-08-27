@@ -142,7 +142,6 @@ class PostCad extends LogisticsService
     public function extraPrice($params, $withOverResults = false)
     {
         $actualWeight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
-        $weight = (new WeightConverter($actualWeight, 'g'))->getWeightInUnit('lb');
 
         $length = DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
         $width = DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
@@ -153,7 +152,7 @@ class PostCad extends LogisticsService
         }
 
         return call_user_func_array($params['extra_price_func'], [
-            $weight,
+            $actualWeight,
             $length,
             $width,
             $height,

@@ -584,21 +584,45 @@ class ShippingChannel
         return $volumeWeight;
     }
 
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     * @deprecated
+     */
     protected function lbToOz($weight)
     {
         return (new WeightConverter($weight, 'lb'))->getWeightInUnit('oz');
     }
 
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     * @deprecated
+     */
     protected function lbToKg($weight)
     {
         return (new WeightConverter($weight, 'lb'))->getWeightInUnit('kg');
     }
 
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     * @deprecated
+     */
     protected function lbToG($weight)
     {
         return (new WeightConverter($weight, 'lb'))->getWeightInUnit('g');
     }
 
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     * 在获得订单重、体积重、长度重调用到
+     */
     protected function gToLb($weight)
     {
         return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
@@ -898,14 +922,13 @@ class ShippingChannel
 
     public function weightConvert($weight, $unit = 'g')
     {
-        $weightUseUnit = $this->getAttribute('weight_limit_unit', 'lb');
-        return (new WeightConverter($weight, $unit))->getWeightInUnit($weightUseUnit);
+        return (new WeightConverter($weight, $unit))->getWeightInUnit('g');
     }
 
     public function lengthConvert($length, $unit = 'cm')
     {
-        $lengthUseUnit = $this->getAttribute('dimension_limit_unit', 'in');
-        return (new DimensionConverter($length, $unit))->getDimensionInUnit($lengthUseUnit);
+        // 渠道的限制长度单位为cm
+        return (new DimensionConverter($length, $unit))->getDimensionInUnit('cm');
     }
 
     public function labelImageParams()
@@ -1132,44 +1155,39 @@ class ShippingChannel
 
     public function weightAvailable($weight)
     {
-        $limitUnit = $this->getAttribute('weight_limit_unit', 'lb');
-        return $this->availableFinder($weight, 'weight_limit', $limitUnit);
+        return $this->availableFinder($weight, 'weight_limit', 'g');
     }
 
     public function widthAvailable($width)
     {
-        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
-        return $this->availableFinder($width, 'width_limit', $limitUnit);
+        return $this->availableFinder($width, 'width_limit', 'cm');
     }
 
     public function lengthAvailable($length)
     {
-        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
-        return $this->availableFinder($length, 'length_limit', $limitUnit);
+        return $this->availableFinder($length, 'length_limit', 'g');
     }
 
     public function heightAvailable($height)
     {
-        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
-        return $this->availableFinder($height, 'height_limit', $limitUnit);
+        return $this->availableFinder($height, 'height_limit', 'cm');
     }
 
     public function longestSideAvailable($length, $width, $height, $position = 0)
     {
-        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
         $sides = [$length, $width, $height];
         rsort($sides);
         list($length, $width, $height) = $sides;
 
         if ($position === 0) {
             // 最长边
-            return $this->availableFinder($length, 'longest_side', $limitUnit);
+            return $this->availableFinder($length, 'longest_side', 'cm');
         } elseif ($position === 1) {
             // 第二长边
-            return $this->availableFinder($width, 'second_long_side', $limitUnit);
+            return $this->availableFinder($width, 'second_long_side', 'cm');
         } elseif ($position === 2) {
             // 第三长边
-            return $this->availableFinder($height, 'third_long_side', $limitUnit);
+            return $this->availableFinder($height, 'third_long_side', 'cm');
         }
 
         throw new LogicException('Cant find position ' . $position);

@@ -2072,6 +2072,11 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         }
     }
 
+    /**
+     * @return float|int
+     * @throws \Exception
+     * note: 当前只有 SyncOrdersWayfair 脚本调用到，脚本应该废弃了
+     */
     public function calculateTotalWeight()
     {
         $weight = 0;
