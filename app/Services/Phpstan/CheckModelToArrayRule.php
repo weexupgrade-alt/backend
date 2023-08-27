@@ -49,7 +49,7 @@ class CheckModelToArrayRule implements \PHPStan\Rules\Rule
             $parentClass = $scope->getType($parentValue->var);
             $class = get_class($parentClass);
             if (in_array($class, ['PHPStan\Type\ObjectType', 'PHPStan\Type\ThisType'])) {
-                /** @psalm-suppress UndefinedPropertyFetch */
+                /** @psalm-suppress UndefinedPropertyFetch,UndefinedInterfaceMethod */
                 foreach ($parentClass->getClassReflection()->getParents() as $refClass) {  /** @phpstan-ignore-line */
                     //父类是否有Eloquent\Model
                     if ($this->isEloquentModel($refClass->getName())) {
@@ -69,7 +69,7 @@ class CheckModelToArrayRule implements \PHPStan\Rules\Rule
             $parentClass = $scope->getType($parentValue);
             $class = get_class($parentClass);
             if (in_array($class, ['PHPStan\Type\ObjectType', 'PHPStan\Type\ThisType'])) {
-                /** @psalm-suppress UndefinedPropertyFetch */
+                /** @psalm-suppress UndefinedPropertyFetch,UndefinedInterfaceMethod */
                 foreach ($parentClass->getClassReflection()->getParents() as $refClass) {  /** @phpstan-ignore-line */
                     //父类是否有Eloquent\Model
                     if ($this->isEloquentModel($refClass->getName())) {
