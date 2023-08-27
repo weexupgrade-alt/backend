@@ -13,6 +13,7 @@ use PHPStan\Rules\RuleErrorBuilder;
  *      原因：json_encode 一个模型对象会触发调用各种get方法导致后续的调用失效
  *      参考：https://phpstan.org/developing-extensions/rules
  */
+/** @psalm-suppress MissingTemplateParam */
 class CheckModelToArrayRule implements \PHPStan\Rules\Rule
 {
     public function getNodeType(): string
@@ -39,6 +40,7 @@ class CheckModelToArrayRule implements \PHPStan\Rules\Rule
         }
         $isCheckToArray = false;
         //$parentValue = $node->args[0]->value->getAttributes()['parent']->value;
+        /** @psalm-suppress UndefinedPropertyFetch */
         $parentValue = $node->args[0]->value;
         if ($parentValue instanceof Node\Expr\MethodCall) {
             //检查json_encode($this->toArray());
@@ -47,7 +49,7 @@ class CheckModelToArrayRule implements \PHPStan\Rules\Rule
             $parentClass = $scope->getType($parentValue->var);
             $class = get_class($parentClass);
             if (in_array($class, ['PHPStan\Type\ObjectType', 'PHPStan\Type\ThisType'])) {
-                /** @phpstan-ignore-next-line */
+                /** @phpstan-ignore-next-line  *//** @psalm-suppress UndefinedPropertyFetch */
                 foreach ($parentClass->getClassReflection()->getParents() as $refClass) {
                     //父类是否有Eloquent\Model
                     if ($this->isEloquentModel($refClass->getName())) {
@@ -67,7 +69,7 @@ class CheckModelToArrayRule implements \PHPStan\Rules\Rule
             $parentClass = $scope->getType($parentValue);
             $class = get_class($parentClass);
             if (in_array($class, ['PHPStan\Type\ObjectType', 'PHPStan\Type\ThisType'])) {
-                /** @phpstan-ignore-next-line */
+                /** @phpstan-ignore-next-line *//** @psalm-suppress UndefinedPropertyFetch */
                 foreach ($parentClass->getClassReflection()->getParents() as $refClass) {
                     //父类是否有Eloquent\Model
                     if ($this->isEloquentModel($refClass->getName())) {
