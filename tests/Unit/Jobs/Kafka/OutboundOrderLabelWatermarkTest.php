@@ -52,10 +52,17 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
         });
 
         $order = factory(OutboundOrder::class)->create([
-            'shipping_channel_key' => 'PAC_SS',
+            'shipping_channel_key' => 'UPS_GRD',
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -111,6 +118,43 @@ class OutboundOrderLabelWatermarkTest extends TestCase
     }
 
     /**
+     * 测试无需label的渠道
+     */
+    public function testHandleWhenLabelNotRequired()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'PAC_SS',
+            'label_image_url' => null
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        // 无需打水印
+        $this->assertEquals(false, $order->labelImageWatermarkByKafka('confirm'));
+        // 运行确认后不会获取label
+        $order->runEvent('confirm');
+        // 没有label
+        $this->assertEquals(null, $order->label_image_url);
+        // 当前渠道无需label
+        $this->assertEquals(false, $order->isShippingLabelRequired());
+        // 在afterConfirm中判断无需label，则会直接进入下一步的确认状态
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->refresh()->currentState());
+    }
+
+    /**
      * 测试文件服务出错
      */
     public function testFileServiceError()
@@ -122,7 +166,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         });
 
         $order = factory(OutboundOrder::class)->create([
-            'shipping_channel_key' => 'PAC_SS',
+            'shipping_channel_key' => 'UPS_GRD',
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
