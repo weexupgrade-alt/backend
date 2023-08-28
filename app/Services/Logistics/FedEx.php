@@ -104,17 +104,15 @@ class FedEx extends LogisticsService
             }
         }
 
-        // 小包的尺寸长宽高都为字符串，默认以厘米为单位转为in
-        // 大宗的尺寸长宽高都为DimensionConverter对象，直接转为in
-        $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'in');
-        $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'in');
-        $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'in');
+        $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
+        $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
+        $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
 
         return [
             "length" => $length,
             "width" => $width,
             "height" => $height,
-            "units" => "in"
+            "units" => "cm"
         ];
     }
 
@@ -130,7 +128,7 @@ class FedEx extends LogisticsService
 
     protected function getPackageWeightUnits()
     {
-        return 'lb';
+        return 'kg';
     }
 
     protected function getPackageId()
@@ -146,8 +144,7 @@ class FedEx extends LogisticsService
      */
     public function extraPrice($params, $withOverResults = false)
     {
-        $actualWeight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
-        $weight = (new WeightConverter($actualWeight, 'g'))->getWeightInUnit('lb');
+        $weight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
 
         $length = DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
         $width = DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');

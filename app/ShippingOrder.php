@@ -390,7 +390,7 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
     public function getLengthAttribute()
     {
         if ($this->dimensions == null) {
-            $this->dimensions = ShippingOrder::getDimensions($this->items);
+            $this->dimensions = ShippingOrder::getDimensions($this);
         }
         return $this->dimensions['length'];
     }
@@ -398,7 +398,7 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
     public function getWidthAttribute()
     {
         if ($this->dimensions == null) {
-            $this->dimensions = ShippingOrder::getDimensions($this->items);
+            $this->dimensions = ShippingOrder::getDimensions($this);
         }
         return $this->dimensions['width'];
     }
@@ -406,7 +406,7 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
     public function getHeightAttribute()
     {
         if ($this->dimensions == null) {
-            $this->dimensions = ShippingOrder::getDimensions($this->items);
+            $this->dimensions = ShippingOrder::getDimensions($this);
         }
         return $this->dimensions['height'];
     }
@@ -414,8 +414,19 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
     /**
      * 新的长宽高算法
      */
-    public static function getDimensions($items)
+    public static function getDimensions($model)
     {
+        if (!isset($model->items)) {
+            $class = $model::class;
+            $msg = '尺寸校正失败';
+            $msg .= '，模型：' . $class;
+            if (isset($model->id)) {
+                $msg .= '，ID：' . $model->id;
+            }
+            throw new LogicException($msg);
+        }
+
+        $items = $model->items;
         //初始化最大长宽高
         $maxLength = $maxWidth = $maxHeight = 0;
 
@@ -452,6 +463,8 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
             }
         }
 
+        list($maxLength, $maxWidth, $maxHeight) = Helper::fixAllDimensions($maxLength, $maxWidth, $maxHeight, 'shipping-order', $model);
+
         [$maxLength, $maxWidth, $maxHeight] = \App\Helper::dimensionsCorrect($maxLength, $maxWidth, $maxHeight);
 
         return [
@@ -474,6 +487,7 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
     /**
      * get order weight in lb
      * @return float
+     * @deprecated
      */
     public function weightLBS()
     {
@@ -484,6 +498,7 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
     /**
      * get order weight in oz
      * @return float
+     * @deprecated
      */
     public function weightOz()
     {

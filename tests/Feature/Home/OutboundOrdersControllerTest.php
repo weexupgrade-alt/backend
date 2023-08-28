@@ -273,7 +273,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
         $order->runEvent('confirm');
-        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
+        $this->assertEquals(OutboundOrder::STATE_CONFIRMING, $order->currentState());
     }
     /**
      * 小包出库确认后核算库存 - 成功

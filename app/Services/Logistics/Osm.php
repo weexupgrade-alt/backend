@@ -61,7 +61,7 @@ class Osm extends LogisticsService
 
     protected function getPackageWeightUnits()
     {
-        return 'lb';
+        return 'kg';
     }
 
     protected function getPackageWeight()

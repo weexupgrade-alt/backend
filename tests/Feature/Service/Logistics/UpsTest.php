@@ -1,0 +1,136 @@
+<?php
+
+namespace Tests\Feature\Service\Logistics;
+
+use App\BulkCommodity;
+use App\Commodity;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\ShippingChannel;
+use App\User;
+use App\Warehouse;
+use App\WeightConverter;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\FeatureTestCase;
+
+class UpsTest extends FeatureTestCase
+{
+    use DatabaseTransactions;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+
+        $user = User::query()->first();
+        $this->user = $user;
+    }
+
+
+    /**
+     * @return void
+     * 测试超重附加费，重量转为用 g 计算后，如果超过 25000 g，应当加上超重附加费
+     */
+    public function testExtraPrice()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'weight' => 23600, //这个重量应当收取超重附加费
+            'length' => 1,
+            'width' => 1,
+            'height' => 1,
+        ]);
+
+        // 先测试 UPS_2_DAY_AIR
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'UPS_2_DAY_AIR',
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $channel = $order->getShippingChannel();
+        $extraPrice = $channel->getExtraPrice($order, true);
+        $this->assertEquals(true, $extraPrice['over_weight']);
+        $this->assertEquals(22.5, $extraPrice['extra_price']); //超重附加费，收费为22.5，硬编码的
+        $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
+
+        // 再测试 UPS_GRD
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'UPS_GRD',
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        // 创建记录商品数据的表的信息
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $channel = $order->getShippingChannel();
+        $extraPrice = $channel->getExtraPrice($order, true);
+        $this->assertEquals(true, $extraPrice['over_weight']);
+        $this->assertEquals(17.5, $extraPrice['extra_price']); //超重附加费，收费为17.5，硬编码的
+        $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
+
+        // 再测试 UPS_CAD_GROUND
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'UPS_CAD_GRD',
+            'warehouse_id' => factory(Warehouse::class)->create([
+                'currency' => "CAD"
+            ]),
+            'label_image_url' => ''
+        ]);
+        // 创建记录商品数据的表的信息
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $channel = $order->getShippingChannel();
+        $extraPrice = $channel->getExtraPrice($order, true);
+        $this->assertEquals(true, $extraPrice['over_weight']);
+        $this->assertEquals(22, $extraPrice['extra_price']);
+        $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
+    }
+
+
+    public function testWeightLimitUnitIsG()
+    {
+        $orderData = [
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+        ];
+        // 创建 UPS_Mail_Innovations_Return 渠道订单 ；
+        // 该渠道重量限制为：'weight_limit' => '0-31751.465',
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
+            'shipping_channel_key' => 'UPS_Mail_Innovations_Return',
+        ]));
+
+        $order->actual_weight = 20000;
+        $channel = $order->getShippingChannel();
+        $result = $channel->weightAvailable($order->weight);
+        $this->assertEquals('SUCCESS', $result['state']);
+
+        $order->actual_weight = 40000;
+        $channel = $order->getShippingChannel();
+        $result = $channel->weightAvailable($order->weight);
+        $this->assertEquals('ERROR', $result['state']);
+    }
+}

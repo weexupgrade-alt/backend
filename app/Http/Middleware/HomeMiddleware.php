@@ -50,7 +50,8 @@ class HomeMiddleware
         'home.logout',
         'home.commodities.index',
         'bulk.commodities.index',
-        'bulk.index'
+        'bulk.index',
+        'home.user-statements.bill.export'
     ];
 
     public function handle($request, Closure $next)

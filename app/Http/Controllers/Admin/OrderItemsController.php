@@ -46,10 +46,6 @@ class OrderItemsController extends Controller
         if (!$actualWeight || !$actualLength || !$actualWidth || !$actualHeight) {
             throw new LogicException("实际长宽高与重量必须填写");
         }
-        // 对实际长宽高进行校正
-        if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
-            [$actualLength,$actualWidth,$actualHeight] = \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
-        }
 
         $item = OrderItem::find($id);
         if (!$item) {
@@ -68,6 +64,12 @@ class OrderItemsController extends Controller
 
         // 退件ali单
         if ($item->orderable_type == ReturnOrder::class) {
+            [$actualLength, $actualWidth, $actualHeight] = \App\Helper::fixAllDimensions($actualLength, $actualWidth, $actualHeight, 'put-away', $order);
+            // 对实际长宽高进行校正
+            if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
+                [$actualLength,$actualWidth,$actualHeight] = \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
+            }
+
             $order->actualWeight = $actualWeight;
             $order->actualLength = $actualLength;
             $order->actualWidth  = $actualWidth;

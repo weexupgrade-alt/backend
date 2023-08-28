@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
+use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Models\OrderLogistics;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
@@ -2072,6 +2073,11 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         }
     }
 
+    /**
+     * @return float|int
+     * @throws \Exception
+     * note: 当前只有 SyncOrdersWayfair 脚本调用到，脚本应该废弃了
+     */
     public function calculateTotalWeight()
     {
         $weight = 0;
@@ -2118,44 +2124,36 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public function markBarcodesToPDFByKafka()
     {
 
-        if (!$this->canMarkBarcodes()) {
-            return -1;
-        }
-
         $dataId = $this->id;
         $orderId = $this->orderId;
-        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id:{$orderId} start");
+        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id : {$orderId} start");
 
-        //箱子总数，用来统计任务结束
+        //箱子总数
         $boxCount = count($this->deliveryBoxes());
-        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box count:{$boxCount}");
+        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "delivery box count:{$boxCount}");
+
+        if ($boxCount == 0) {
+            \App\Helper::writeLog("kafka_bulk_box_add_watermark", "error : box count is 0 , back to draft");
+            throw new LogicException("确认失败，未找到订单的箱子信息");
+        }
 
         $boxSkiped = 0; // 跳过的箱子数
 
         $boxLabels = [];
+
         foreach ($this->deliveryBoxes() as $box) {
             $pdfUrl = $box->getLabelImageUrl('pdf');
-
-            if ($pdfUrl == null) {
-                \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$box->id} pdfUrl is null");
-                $boxSkiped++;
-                continue;
-            }
-
-//            if (str::contains($pdfUrl, 'pdf-watermark')) {
-//                \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$box->id} pdfUrl is watermaked");
-//                $boxSkiped++;
-//                continue;
-//            }
 
             $text = [];
             foreach ($box->items as $item) {
                 $text[] = $item->commodity->barCode . " * " . $item->count;
+                $text[] = $item->commodity->SKU . " * " . $item->count;
             }
             $watermarkText = trim(implode("\n", $text), "\n");
 
             $boxLabels[] = ['id' => $box->id, 'pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
         }
+
         foreach ($boxLabels as $label) {
             list($boxId, $pdfUrl, $watermarkText) = array_values($label);
 
@@ -2184,10 +2182,11 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             ];
 
             AdminBulkOutboundOrderMarkBarcodes::dispatch($message);
-
+            AdminBulkOutboundOrderMarkBarcodesTimeout::dispatch($message);
             \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$boxId} dispatched");
         }
         Redis::set('bulk_outbound_order_watermark_counter_' . $orderId, $boxSkiped);
+
         return $boxCount;
     }
 
