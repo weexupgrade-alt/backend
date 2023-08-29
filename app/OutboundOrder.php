@@ -172,6 +172,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'before' => function () {
                     $this->beforeConfirm();
                 },
+                'after' => function () {
+                    $this->afterConfirm();
+                }
             ],
             [
                 'name' => 'confirming',
@@ -657,6 +660,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->confirm_at = Carbon::now();
     }
 
+    public function afterConfirm()
+    {
+        // 不需要label的渠道无需打水印，将进入下一步确认状态
+        if (!$this->isShippingLabelRequired()) {
+            \DB::transaction(function () {
+                $this->runEvent('confirming');
+            });
+            Helper::WriteLog(
+                'kafka_outbound_label_watermark',
+                " order id : " . $this->getOrderId() . " confirm with no label"
+            );
+        }
+    }
+
     /**
      * 获取Label
      * @param string $scene
@@ -677,11 +694,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
         if ($originUrl == '') {
+            if ($this->isShippingLabelRequired()) {
+                // 未发现label
+                Helper::WriteLog(
+                    'kafka_outbound_label_watermark',
+                    "order id : " . $this->getOrderId() . " error  label_image_url is null "
+                );
+                throw new LogicException("确认失败，订单未发现label");
+            }
+            // 特殊渠道 无需获取label并打水印
             Helper::WriteLog(
                 'kafka_outbound_label_watermark',
-                "skiped OrderId : " . $this->getOrderId() . " label_image_url is null "
+                " order id : " . $this->getOrderId() . " watermark skiped because label is not required "
             );
-            throw new LogicException("确认失败，订单未发现label");
+            return false;
         }
         $url = $originUrl . "?" . $this->labelCropParams();
         $desc = $this->itemsToDescription();
