@@ -291,6 +291,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         for ($i = 0; $i < 5; $i++) {
             $bulkCommodity = factory(BulkCommodity::class)->create([
                 'user_id' => 80000,
+                'barcode' => 'random_barcode' . $i
             ]);
             $barCodes[] = [
                 'barcode' => $bulkCommodity->barcode,
