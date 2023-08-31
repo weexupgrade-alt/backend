@@ -47,27 +47,24 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $this->user_id = $this->order->user_id;
         $this->is_transport = $this->order->is_transport;
 
-        // PackingMaterial数据表取出的包材长宽高的单位都是in(英尺)
-        // 大宗箱子尺寸单位都是in(英尺)
+        // PackingMaterial数据表取出的包材长宽高的单位都是cm
+        // 大宗箱子尺寸单位都是cm
         $packingMaterial = $box->packingMaterial;
 
-        // TODO 2021-06-04 转运的出库订单，尺寸固定24*18*16
         // 2022-12-01 尺寸从 in 改为 cm，尺寸固定 61.0 * 45.7 * 40.6：尺寸转换通过已有程序：
-        // `DimensionWithUnit::dimensionInUnit(new DimensionWithUnit(24, 'in'), 'cm')` 转换
-        if ($this->is_transport) {
-            $this->height = new DimensionWithUnit(40.6, 'cm');
-            $this->width = new DimensionWithUnit(45.7, 'cm');
-            $this->length = new DimensionWithUnit(61.0, 'cm');
+        if ($this->is_transport) {;
+            $this->height = 40.6;
+            $this->width = 45.7;
+            $this->length = 61.0;
         } elseif ($packingMaterial) {
-            $this->height = new DimensionWithUnit($packingMaterial->height, 'cm');
-            $this->width = new DimensionWithUnit($packingMaterial->width, 'cm');
-            $this->length = new DimensionWithUnit($packingMaterial->length, 'cm');
+            $this->height = $packingMaterial->height;
+            $this->width = $packingMaterial->width;
+            $this->length = $packingMaterial->length;
         } else { // 非转运、未选择包材的订单装箱，长、宽取装箱产品中长、宽参数的最大值，高取所有装箱产品高度总和
             $dimensions = ShippingOrder::getDimensions($this->box);
-
-            $this->height   = new DimensionWithUnit($dimensions['height'], 'cm');
-            $this->width    = new DimensionWithUnit($dimensions['width'], 'cm');
-            $this->length   = new DimensionWithUnit($dimensions['length'], 'cm');
+            $this->height = $dimensions['height'];
+            $this->width = $dimensions['width'];
+            $this->length = $dimensions['length'];
         }
     }
 
@@ -135,9 +132,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
     public function calcVolume()
     {
-        return DimensionWithUnit::dimensionInUnit($this->height, 'cm')
-            * DimensionWithUnit::dimensionInUnit($this->width, 'cm')
-            * DimensionWithUnit::dimensionInUnit($this->length, 'cm');
+        return $this->height * $this->width * $this->length;
     }
 
     public function getBillThirdParty()

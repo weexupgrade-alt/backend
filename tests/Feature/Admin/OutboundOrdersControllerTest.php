@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Commodity;
 use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
@@ -31,12 +33,24 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
+        $commodity = factory(Commodity::class)->create();
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
         $order->changeState(OutboundOrder::STATE_SORTED);
-        $this->adminSignIn()->get(
+        $response = $this->adminSignIn()->get(
             route('admin.outbound-orders.search', [
                 'query1' => $order->orderId,
             ])
-        )->assertStatus(200);
+        );
+        $response->assertOk();
+        $data = $response->json();
+        $this->assertEquals($data['data']['width'], $order->width);
+        $this->assertEquals($data['data']['length'], $order->length);
+        $this->assertEquals($data['data']['height'], $order->height);
     }
     /**
      * 小包出库搜索失败 - 出库单状态不正确

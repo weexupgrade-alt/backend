@@ -2,11 +2,8 @@
 
 namespace App\Services\Logistics;
 
-use App\DimensionConverter;
-use App\DimensionWithUnit;
 use App\OutboundOrder;
 use App\ShippingOrder;
-use App\WeightConverter;
 use Illuminate\Support\Facades\Log;
 use Psr\Http\Message\ResponseInterface;
 use SimpleXMLElement;

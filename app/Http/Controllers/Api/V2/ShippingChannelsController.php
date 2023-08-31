@@ -188,10 +188,6 @@ class ShippingChannelsController extends ApiController
                     $zone = $this->getShippingZone($channel, $postalCode);
                 }
 
-                //重量单位转换
-                $price_table_unit = $channel->getAttribute('price_table_weight_unit', 'oz');
-                $shippingWeight   = (new WeightConverter($weight, 'g'))->getWeightInUnit($price_table_unit);
-
                 if (is_null($zone)) {
                     if ($channel->isSetPriceTable() && !$channel->isSetZoneTable()) {
                         $adapter = new EmptyOrderAdapter($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel);

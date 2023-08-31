@@ -526,9 +526,7 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
      */
     public function calcVolume()
     {
-        return DimensionWithUnit::dimensionInUnit($this->getLengthAttribute(), 'cm')
-            * DimensionWithUnit::dimensionInUnit($this->getWidthAttribute(), 'cm')
-            * DimensionWithUnit::dimensionInUnit($this->getHeightAttribute(), 'cm');
+        return $this->getLengthAttribute() * $this->getWidthAttribute() * $this->getHeightAttribute();
     }
 
     public function getWarehouseId()

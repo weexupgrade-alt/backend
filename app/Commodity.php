@@ -254,9 +254,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
      * @param $prec
      * @return float|int
      * @throws \Exception
-     * note: 调用到时，传的 unit 都是 cm
+     * note: 调用到该函数的地方，传的 unit 都是 m
      */
-    public function volume($unit = 'in', $prec = 1)
+    public function volume($unit = 'm', $prec = 1)
     {
         $height = (new DimensionConverter($this->height, 'cm'))->getDimensionInUnit($unit, $prec);
         $width = (new DimensionConverter($this->width, 'cm'))->getDimensionInUnit($unit, $prec);

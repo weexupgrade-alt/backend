@@ -5,7 +5,6 @@ namespace App\Services\Charge\Manager;
 use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehousesPutCommodityBatch;
-use App\DimensionConverter;
 use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
@@ -301,9 +300,6 @@ class BulkPutCommodityBatchManager extends ChargeManager
             'length' => $bulkCommodity->length,
             'width' => $bulkCommodity->width,
             'height' => $bulkCommodity->height,
-            'length_m' => (new DimensionConverter($bulkCommodity->length, 'cm'))->getDimensionInUnit('m', 4),
-            'width_m'  => (new DimensionConverter($bulkCommodity->width, 'cm'))->getDimensionInUnit('m', 4),
-            'height_m'  => (new DimensionConverter($bulkCommodity->height, 'cm'))->getDimensionInUnit('m', 4),
             'originVolume' => (string)$originVolume,
             'volume' => $volume,
             'totalVolume' =>  $totalVolume,

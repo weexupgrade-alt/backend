@@ -2,7 +2,6 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\DimensionConverter;
 use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
@@ -171,9 +170,6 @@ class CommodityStorageManager extends ChargeManager
             'length' => $this->commodity->length,
             'width' => $this->commodity->width,
             'height' => $this->commodity->height,
-            'length_m' => (new DimensionConverter($this->commodity->length, 'cm'))->getDimensionInUnit('m', 4),
-            'width_m'  => (new DimensionConverter($this->commodity->width, 'cm'))->getDimensionInUnit('m', 4),
-            'height_m'  => (new DimensionConverter($this->commodity->height, 'cm'))->getDimensionInUnit('m', 4),
             'count' => $this->chargeable->mounted_count,
             'originVolume' => sprintf("%f", $originVolume),
             'volume' => $volume,

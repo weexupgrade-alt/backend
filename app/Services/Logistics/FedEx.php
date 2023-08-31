@@ -7,7 +7,6 @@ use App\Helper;
 use App\ShippingChannel;
 use Cache;
 use Carbon\Carbon;
-use App\DimensionWithUnit;
 
 class FedEx extends LogisticsService
 {
@@ -104,9 +103,9 @@ class FedEx extends LogisticsService
             }
         }
 
-        $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
-        $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
-        $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
+        $length = (string)$this->order->length;
+        $width = (string)$this->order->width;
+        $height = (string)$this->order->height;
 
         return [
             "length" => $length,
@@ -146,9 +145,9 @@ class FedEx extends LogisticsService
     {
         $weight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
 
-        $length = DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
-        $width = DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
-        $height = DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
+        $length = $this->order->length;
+        $width = $this->order->width;
+        $height = $this->order->height;
 
         if (!isset($params['extra_price_func'])) {
             return parent::extraPrice($params, $withOverResults);

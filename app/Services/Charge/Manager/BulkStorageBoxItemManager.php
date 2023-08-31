@@ -10,7 +10,6 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
-use App\DimensionConverter;
 use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
@@ -185,9 +184,6 @@ class BulkStorageBoxItemManager extends ChargeManager
             'length' => $this->bulkCommodity->length,
             'width' => $this->bulkCommodity->width,
             'height' => $this->bulkCommodity->height,
-            'length_m' => (new DimensionConverter($this->bulkCommodity->length, 'cm'))->getDimensionInUnit('m', 4),
-            'width_m'  => (new DimensionConverter($this->bulkCommodity->width, 'cm'))->getDimensionInUnit('m', 4),
-            'height_m'  => (new DimensionConverter($this->bulkCommodity->height, 'cm'))->getDimensionInUnit('m', 4),
             'originVolume' => (string)$originVolume,
             'volume' => $volume,
             'totalVolume' =>  $totalVolume,

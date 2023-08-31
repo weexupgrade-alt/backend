@@ -925,12 +925,6 @@ class ShippingChannel
         return (new WeightConverter($weight, $unit))->getWeightInUnit('g');
     }
 
-    public function lengthConvert($length, $unit = 'cm')
-    {
-        // 渠道的限制长度单位为cm
-        return (new DimensionConverter($length, $unit))->getDimensionInUnit('cm');
-    }
-
     public function labelImageParams()
     {
         return $this->labelParamsToString('label_image_params') . 'resize,w_1200,limit_0/crop,w_1200,h_1800';
@@ -1102,9 +1096,9 @@ class ShippingChannel
         $errors = [];
 
         // 长度从默认单位转换为渠道单位
-        $length = $this->lengthConvert($length) ?? 0;
-        $width = $this->lengthConvert($width) ?? 0;
-        $height = $this->lengthConvert($height) ?? 0;
+        $length = $length ?? 0;
+        $width = $width ?? 0;
+        $height = $height ?? 0;
 
         // 重量从默认单位转换为渠道单位
         $weightResult = $this->weightAvailable($this->weightConvert($weight));
@@ -1165,7 +1159,7 @@ class ShippingChannel
 
     public function lengthAvailable($length)
     {
-        return $this->availableFinder($length, 'length_limit', 'g');
+        return $this->availableFinder($length, 'length_limit', 'cm');
     }
 
     public function heightAvailable($height)

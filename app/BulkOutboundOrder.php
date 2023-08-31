@@ -1538,17 +1538,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         $bigBox = 0;
         $middleBox = 0;
 
-        $packages = [];
-        foreach (PackingMaterial::all() as $package) {
-            // 2022-12-01 包材尺寸单位从 in 改为 cm，这里计算体积时，为了保持跟之前业务逻辑一致，需要转换成 in 进行计算
-            $width = (new DimensionConverter($package->width, 'cm'))->getDimensionInUnit('in');
-            $height = (new DimensionConverter($package->height, 'cm'))->getDimensionInUnit('in');
-            $length = (new DimensionConverter($package->length, 'cm'))->getDimensionInUnit('in');
-            $volume = sprintf("%.2f", $width * $height * $length);
-            $packages[$volume] = $package->id;
-        }
-        krsort($packages); // 箱子体积按从大到小排序
-
         // foreach ($this->deliveries as $delivery) {
         //     if ($delivery->isTruckChannel()) {
         //         $boxes = $delivery->boxes;
