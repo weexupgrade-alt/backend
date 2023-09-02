@@ -21,7 +21,7 @@ class ReturnOrderClaimManager extends ChargeManager
         })->toArray();
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
@@ -29,7 +29,7 @@ class ReturnOrderClaimManager extends ChargeManager
         $trackingNumber = $this->chargeable->tracking_no;
         $message = '出库单' .  $orderId . '认领退件';
 
-        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
     public function getHandleCharge()

@@ -24,7 +24,7 @@ class ReturnPlanEntryErrorManager extends ChargeManager
         })->toArray();
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $totalPrice = $this->totalPrice();
         $barcode = $this->chargeable->barcode;
@@ -45,7 +45,7 @@ class ReturnPlanEntryErrorManager extends ChargeManager
             $message .= '异常货物拍照，条码：' . $barcode;
         }
 
-        return $this->executeAtomicCharge($totalPrice, $message);
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, null, $force);
     }
 
     public function chargeItemsPeriodically()

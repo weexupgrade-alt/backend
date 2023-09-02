@@ -23,7 +23,7 @@ class BulkOutboundOrderManager extends ChargeManager
         $this->subDays = Carbon::now()->diffInDays($this->chargeable->updated_at);
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
@@ -32,7 +32,7 @@ class BulkOutboundOrderManager extends ChargeManager
         $trackingNumber = null;
         $message = '大宗订单' . $orderId . '扣费';
 
-        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
     protected function getTrayCount()
@@ -102,7 +102,6 @@ class BulkOutboundOrderManager extends ChargeManager
     public function getChangeBarcodeCharge()
     {
         $charge = 0;
-        // TODO: 加币费用未确认
         $perTagCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.2,
             Warehouse::CURRENCY_CAD => 0.4,
@@ -300,9 +299,15 @@ class BulkOutboundOrderManager extends ChargeManager
         $longWeightBox = array_merge($overLongPrice->getSubItem(), $overWeightPrice->getSubItem());
         foreach ($longWeightBox as $sub) {
             if ($sub->price() > 0) {
+                $money = static::$busySeasonPrice['long_weight'];
+                $charge = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => $money,
+                    Warehouse::CURRENCY_CAD => 0,
+                ], $this->chargeable->currency);
+
                 $boxChargeItem = new ChargeItem(
                     static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                    static::$busySeasonPrice['long_weight']
+                    $charge
                 );
                 $busyChargeItem->appendSub($boxChargeItem);
             }
@@ -311,9 +316,15 @@ class BulkOutboundOrderManager extends ChargeManager
         // 判断每个箱子是否超大件
         foreach ($overLargePrice->getSubItem() as $sub) {
             if ($sub->price() > 0) {
+                $money = static::$busySeasonPrice['large'];
+                $charge = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => $money,
+                    Warehouse::CURRENCY_CAD => 0,
+                ], $this->chargeable->currency);
+
                 $boxChargeItem = new ChargeItem(
                     static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                    static::$busySeasonPrice['large']
+                    $charge
                 );
                 $busyChargeItem->appendSub($boxChargeItem);
             }

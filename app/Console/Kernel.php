@@ -74,7 +74,16 @@ use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Data\DimensionsCorrect;
 use App\Console\Commands\Ones\CreateWarehouseEntry;
+use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
+use App\Console\Commands\Ones\Currency\CheckInitCadData;
+use App\Console\Commands\Ones\Currency\InitCadCurrencyData;
+use App\Console\Commands\Ones\Currency\InitCadCurrencyReturnMoney;
+use App\Console\Commands\Ones\Currency\InitCadCurrencyWarehouse;
+use App\Console\Commands\Ones\Currency\InitCadPackingMaterials;
+use App\Console\Commands\Ones\Currency\InitUpdateOrderCurrency;
 use App\Console\Commands\Ones\Currency\InitWarehouseBindChannelKeyCommand;
+use App\Console\Commands\Ones\Currency\RollBackCadCurrency;
+use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DealLockOutboundOrderErrorCommand;
 use App\Console\Commands\Ones\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
@@ -290,6 +299,15 @@ class Kernel extends ConsoleKernel
         FixPutOnAtWhenCommodityToBulk20230215::class,
         FixOutboundActualDImensions::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
+        InitCadCurrencyData::class,
+        InitCadPackingMaterials::class,
+        InitCadCurrencyReturnMoney::class,
+        InitCadCurrencyWarehouse::class,
+        ChangeCadWarehouseChannel::class,
+        InitUpdateOrderCurrency::class,
+        CheckInitCadData::class,
+        RollBackCadReturnMoney::class,
+        RollBackCadCurrency::class,
         // --- ones 一次性命令 结束 ---
         LockBulkWaitShipOrderCommand::class,
         InitCurrencyCommand::class, // 多币种上线后初始化各个表里面的币种参数
