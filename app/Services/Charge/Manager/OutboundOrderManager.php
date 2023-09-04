@@ -4,7 +4,9 @@ namespace App\Services\Charge\Manager;
 
 use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
+use App\Warehouse;
 use App\Services\Charge\ChargeItem;
 use Carbon\Carbon;
 
@@ -59,7 +61,7 @@ class OutboundOrderManager extends ChargeManager
         return false;
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
@@ -67,7 +69,7 @@ class OutboundOrderManager extends ChargeManager
         $trackingNumber = $this->chargeable->tracking_no;
         $message = '出库订单' . $orderId . '扣费';
 
-        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
     public function doChargeSuccess()
@@ -174,7 +176,12 @@ class OutboundOrderManager extends ChargeManager
         if ($this->isManualPriceTable()) {
             $handleCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
-            $handleCharge = 1;
+//            $handleCharge = 1;
+            $handleCharge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 1,
+                Warehouse::CURRENCY_CAD => 1,
+            ], $this->chargeable->currency);
+
             $options = [
                 'discount' => [
                     'value' => $this->chargeable->getProcessingChargeDiscount(),
@@ -397,14 +404,24 @@ class OutboundOrderManager extends ChargeManager
         $overWeightPrice = $this->getOverWeightPrice();
         $overLargePrice = $this->getOverLargePrice();
         if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
+            $money = static::$busySeasonPrice['long_weight'];
+            $charge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => $money,
+                Warehouse::CURRENCY_CAD => 0,
+            ], $this->chargeable->currency);
             return new ChargeItem(
                 static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                static::$busySeasonPrice['long_weight']
+                $charge
             );
         } elseif ($overLargePrice->price() > 0) {
+            $money = static::$busySeasonPrice['large'];
+            $charge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => $money,
+                Warehouse::CURRENCY_CAD => 0,
+            ], $this->chargeable->currency);
             return new ChargeItem(
                 static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                static::$busySeasonPrice['large']
+                $charge
             );
         } else {
             return null;

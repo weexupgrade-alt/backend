@@ -57,7 +57,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
     ];
 
     // 每次拿取的数据条数
-    private int $dataCountNum = 200;
+    private int $dataCountNum = 1000;
 
     public function handle(): void
     {
@@ -105,8 +105,10 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                     ];
                     $responseData = $this->getUserPanelInvoicesData($queryData);
                     foreach ($rows as $row) {
-                        // 错误已经在流程中记录
-                        $this->schemeTwoProcess($row, $responseData, BulkOutboundOrder::class);
+                        if (in_array($row->id, $orderIds)) {
+                            // 错误已经在流程中记录
+                            $this->schemeTwoProcess($row, $responseData, BulkOutboundOrder::class);
+                        }
                     }
                 }
             });
@@ -132,8 +134,10 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                     ];
                     $responseData = $this->getUserPanelInvoicesData($queryData);
                     foreach ($rows as $row) {
-                        // 错误已经在流程中记录
-                        $this->schemeTwoProcess($row, $responseData, OutboundOrder::class);
+                        if (in_array($row->id, $orderIds)) {
+                            // 错误已经在流程中记录
+                            $this->schemeTwoProcess($row, $responseData, OutboundOrder::class);
+                        }
                     }
                 }
             });

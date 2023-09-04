@@ -1,9 +1,8 @@
 <?php
 
-namespace Feature\Models;
+namespace Tests\Feature\Models;
 
 use App\Commodity;
-use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
@@ -25,6 +24,37 @@ class ShippingChannelTest extends FeatureTestCase
         $user = User::query()->first();
         $this->user = $user;
     }
+
+    /**
+     * 测试 overLongWeight 方法
+     */
+    public function testShippingChannelOverLongWeight()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'length' => 244,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'UPS_GRD',
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+
+        // 创建记录商品数据的表的信息
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $channel = $order->getShippingChannel();
+        $overLongWeight = $channel->overLongWeight($order, 'g');
+        // 此时商品的长度为244，所以应返回 over_long_weight 为 40500g
+        $this->assertEquals(40500, $overLongWeight);
+    }
+
 
     /**
      * 测试 available 方法

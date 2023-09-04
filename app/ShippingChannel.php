@@ -503,18 +503,11 @@ class ShippingChannel
         $extraCharge = $this->getExtraPrice($order, true);
         $overLongWeight = 0;
 
-        // 超长超重附加费限制了最小重量为90磅
         if (empty($extraCharge['over_long_weight'])) {
             return $overLongWeight;
         }
 
-        // 默认单位为磅（lb）且为90时，转为40490g
         $overLongWeight = $extraCharge['over_long_weight'];
-        if ($overLongWeight == 90) {
-            $overLongWeight = 40490;
-        } else {
-            throw new LogicException("Unknown over long weight " . $overLongWeight);
-        }
 
         if ($unit == 'lb') {
             $overLongWeight = $this->gToLb($overLongWeight);

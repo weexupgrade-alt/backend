@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\Helper;
 use App\ReturnOrder;
 use App\Services\Charge\ChargeItem;
+use App\Warehouse;
 use PHPUnit\TextUI\Help;
 
 class ReturnOrderManager extends ChargeManager
@@ -31,7 +32,7 @@ class ReturnOrderManager extends ChargeManager
         })->toArray();
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
@@ -39,7 +40,7 @@ class ReturnOrderManager extends ChargeManager
         $trackingNumber = $this->chargeable->tracking_no;
         $message = '退件订单' . $orderId . '扣费';
 
-        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
     public function getShippingCharge()
@@ -137,14 +138,26 @@ class ReturnOrderManager extends ChargeManager
         $overWeightPrice = $this->getOverWeightPrice();
         $overLargePrice = $this->getOverLargePrice();
         if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
+            $money = static::$busySeasonPrice['long_weight'];
+            $charge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => $money,
+                Warehouse::CURRENCY_CAD => 0,
+            ], $this->chargeable->currency);
+
             return new ChargeItem(
                 static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                static::$busySeasonPrice['long_weight']
+                $charge
             );
         } elseif ($overLargePrice->price() > 0) {
+            $money = static::$busySeasonPrice['large'];
+            $charge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => $money,
+                Warehouse::CURRENCY_CAD => 0,
+            ], $this->chargeable->currency);
+
             return new ChargeItem(
                 static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                static::$busySeasonPrice['large']
+                $charge
             );
         } else {
             return null;

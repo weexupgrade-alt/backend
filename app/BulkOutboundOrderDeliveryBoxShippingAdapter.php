@@ -52,7 +52,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $packingMaterial = $box->packingMaterial;
 
         // 2022-12-01 尺寸从 in 改为 cm，尺寸固定 61.0 * 45.7 * 40.6：尺寸转换通过已有程序：
-        if ($this->is_transport) {;
+        if ($this->is_transport) {
             $this->height = 40.6;
             $this->width = 45.7;
             $this->length = 61.0;

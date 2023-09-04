@@ -12,7 +12,7 @@ class TruckServiceManager extends ChargeManager
     protected $invoice = [];
 
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $totalPrice = $this->totalPrice();
         $message = $this->getMessage();
@@ -24,7 +24,7 @@ class TruckServiceManager extends ChargeManager
             'truck-service-charge',
             '[orderId]' . $orderId . '[orderType]' . $tracking . '[meta]' . json_encode($meta)
         );
-        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $tracking, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $tracking, $meta, $force);
     }
     public function getChargeTable(): array
     {

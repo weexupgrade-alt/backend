@@ -233,6 +233,7 @@ class ShippingChannelsController extends ApiController
     }
 }
 
+// @codingStandardsIgnoreStart
 class EmptyOrderAdapter implements ShippingOrderInterface
 {
     public $weight;
@@ -343,3 +344,4 @@ class EmptyOrderAdapter implements ShippingOrderInterface
         return false;
     }
 }
+// @codingStandardsIgnoreEnd

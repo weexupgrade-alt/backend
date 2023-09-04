@@ -286,7 +286,7 @@ class ChargeManager
      * @param null $chargeType
      * @throws \Throwable
      */
-    public function doCharge($chargeType = null)
+    public function doCharge($chargeType = null, $force = false)
     {
         $chargeType = $chargeType ?: static::CHARGE_TERM_AT_ONCE;
 
@@ -301,7 +301,7 @@ class ChargeManager
 
         $this->validate();
 
-        DB::transaction(function () use ($chargeType) {
+        DB::transaction(function () use ($chargeType, $force) {
             // 设置计费类型
             $this->setChargeTerm($chargeType);
 
@@ -322,7 +322,7 @@ class ChargeManager
             $this->doChargeBefore();
 
             // 尝试扣费
-            $this->executeChargeSelected();
+            $this->executeChargeSelected($force);
 
             // 扣费成功副作用
             $this->doChargeSuccess();
@@ -406,17 +406,17 @@ class ChargeManager
         }
     }
 
-    public function executeChargeSelected()
+    public function executeChargeSelected($force = false)
     {
         if ($this->isPeriodically()) {
-            // 周期收费项数组，异步、多次执行扣费
+            // 周期收费项数组，异步、多次执行扣费, 此项扣费下面全都是强制扣费，不用传入参数force
             return $this->executeChargePeriodically();
         } elseif ($this->isMutiple()) {
             // 多性收费项数组，同步、多次执行扣费
-            return $this->executeChargeMutiple();
+            return $this->executeChargeMutiple($force);
         } else {
             // 一次性收费项数组，同步、单次执行扣费
-            return $this->executeChargeAtOnce();
+            return $this->executeChargeAtOnce($force);
         }
     }
 
@@ -425,12 +425,12 @@ class ChargeManager
         return false;
     }
 
-    public function executeChargeMutiple()
+    public function executeChargeMutiple($force = false)
     {
         return false;
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         return false;
     }
