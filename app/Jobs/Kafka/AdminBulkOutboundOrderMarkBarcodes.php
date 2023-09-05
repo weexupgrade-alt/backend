@@ -10,6 +10,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Kafka异步任务-大宗出库批量打水印
@@ -41,57 +42,92 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
      */
     public function handle()
     {
-        $log = 'job data :' . json_encode($this->data);
-
         $dataId = $this->data->dataId;
         $orderId = $this->data->orderId;
         $boxCount = $this->data->boxCount;
-        //打水印失败
-        if (isset($this->data->error)) {
-            $log .= 'file service error :' . json_encode($this->data->error);
 
-            //重置订单为草稿状态
-            $order = \App\BulkOutboundOrder::find($dataId);
-            if ($order->state == \App\BulkOutboundOrder::STATE_CONFIRMING) {
-                $order->runEvent('cancel_confirm');
-                $log .= "reset order state to draft, order id:{$orderId}";
+        try {
+            \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", "id {$dataId} , order id : {$orderId}, job data :" . json_encode($this->data));
+            $log = "id {$dataId} , order id : {$orderId} , ";
+            // 获取20秒的锁
+            $lock = Cache::lock('AdminBulkOutboundOrderMarkBarcodesLock' . $orderId, 20);
+            if ($lock->get()) {
+                $order = \App\BulkOutboundOrder::find($dataId);
+
+                if ($order == null) {
+                    $log .= "error : order not found ";
+                    \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
+                    return -3;
+                }
+
+                // 当订单状态异常时，停止继续处理
+                if ($order->state != \App\BulkOutboundOrder::STATE_CONFIRMING) {
+                    $log .= "error : order state not confirming , abort ";
+                    \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
+                    return -4;
+                }
+
+
+                //打水印失败
+                if (isset($this->data->error)) {
+                    $log .= 'file service error :' . json_encode($this->data->error);
+                    $log .= ', cancel confirm';
+                    \DB::transaction(function () use ($order) {
+                        $order->runEvent('cancel_confirm');
+                    });
+                    \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
+                    $lock->release();
+                    return -1;
+                }
+
+                //已经打水印的数量
+                $watermarkedCount = Redis::get('bulk_outbound_order_watermark_counter_' . $orderId);
+                $boxId = $this->data->ids;
+
+                /** @var \App\BulkOutboundOrderDeliveryBox $box  */
+                $box = \App\BulkOutboundOrderDeliveryBox::find($boxId);
+
+                if ($box == null) {
+                    $log .= 'box not found , box id  ' . $boxId;
+                    \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
+                    $lock->release();
+                    return -2;
+                }
+                \DB::transaction(function () use ($box) {
+                    $box->label_image_url = $this->data->result->files[0]->oss;
+                    $box->save();
+                });
+                $watermarkedCount++;
+                if ($watermarkedCount == $boxCount) {
+                    $log .= 'all box watermarked。';
+                    Redis::del('bulk_outbound_order_watermark_counter_' . $orderId);
+                    $order = \App\BulkOutboundOrder::find($dataId);
+                    \DB::transaction(function () use ($order) {
+                        $order->runEvent('to_lock_and_sort');
+                    });
+                    $log .= 'order state changed to locked and sorted。';
+                } else {
+                    Redis::set('bulk_outbound_order_watermark_counter_' . $orderId, $watermarkedCount);
+                    $log .= 'watermarked count: ' . $watermarkedCount . ' box count: ' . $boxCount . "。";
+                }
+                $log .= 'handled';
+                \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
+                $lock->release();
+                return 0;
+            } else {
+                $log .= 'error : can not get lock ';
+                \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
+                return -5;
             }
+        } catch (\Exception $e) {
+            $message = $e->getMessage();
+            $traceText = $e->getTraceAsString();
+            \App\Services\Notify\Feishu::sendNotifyText(
+                "大宗订单打水印出错，订单ID {$orderId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+            );
+            $log .= "exception : " . $message . " trace : " . $traceText;
             \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
-            return -1;
+            return -6;
         }
-
-        //已经打水印的数量
-        $watermarkedCount = Redis::get('bulk_outbound_order_watermark_counter_' . $orderId);
-        $boxId = $this->data->ids;
-
-        /** @var \App\BulkOutboundOrderDeliveryBox $box  */
-        $box = \App\BulkOutboundOrderDeliveryBox::find($boxId);
-
-        if ($box == null) {
-            $log .= 'box not found ';
-            \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
-            return -2;
-        }
-
-        $box->label_image_url = $this->data->result->files[0]->oss;
-        $box->save();
-        $watermarkedCount++;
-        if ($watermarkedCount == $boxCount) {
-            $log .= 'all box watermarked。';
-            Redis::del('bulk_outbound_order_watermark_counter_' . $orderId);
-            $order = \App\BulkOutboundOrder::find($dataId);
-            if ($order->state == \App\BulkOutboundOrder::STATE_CONFIRMING) {
-                $log .= 'order state changed to locked and sorted。';
-                $order->runEvent('to_lock_and_sort');
-            }
-        } else {
-            Redis::set('bulk_outbound_order_watermark_counter_' . $orderId, $watermarkedCount);
-            $log .= 'watermarked count: ' . $watermarkedCount . ' box count: ' . $boxCount . "。";
-        }
-
-
-        $log .= 'handled';
-        \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
-        return 0;
     }
 }

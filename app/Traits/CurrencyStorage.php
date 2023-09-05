@@ -55,7 +55,8 @@ trait CurrencyStorage
                 $currency = Warehouse::getCurrencyForWarehouseId($storageBatch->warehouse_id);
                 break;
         }
-        Helper::writeLog('currency-model-create-log', 'model class name :' . get_class($model) . '； currency: ' . $currency . '；model data：' . json_encode($model->toArray()));
+        Helper::writeLog('currency-model-create-log', 'model class name :' . get_class($model) . '； currency: ' . $currency . '；model data：' .
+            json_encode($model->getAttributes()));
         // 必须查找到，查找不到直接报错
         if (empty($currency)) {
             throw new LogicException('没有找到对应的货币单位');

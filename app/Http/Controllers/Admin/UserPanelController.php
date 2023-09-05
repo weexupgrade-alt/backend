@@ -1162,8 +1162,6 @@ class UserPanelController extends BaseController
     public function exportStatementsTransfer(ExportStatementsTransferRequest $request)
     {
         $data = $request->validated();
-        $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
-
         $retData = $this->userPanel->postExportStatementsForTransfer($data);
         return $this->response($retData);
     }
@@ -1221,8 +1219,6 @@ class UserPanelController extends BaseController
     public function saveTruckChargesTransfer(SaveTruckChargesTransferRequest $request, $id)
     {
         $data = $request->validated();
-        $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
-
         $retData = $this->userPanel->postTruckChargeForTransfer($id, $data);
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }

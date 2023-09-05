@@ -12,6 +12,7 @@ use App\ShippingChannel;
 use App\ShippingOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use stdClass;
 
 class ShippingChannelsController extends BaseController
 {
@@ -108,7 +109,11 @@ class ShippingChannelsController extends BaseController
         $items = collect($items);
 
         $weight = ShippingOrder::itemsSumWeight($items);
-        $dimensions = ShippingOrder::getDimensions($items);
+
+        $stdClass = new stdClass();
+        $stdClass->items = $items;
+        $dimensions = ShippingOrder::getDimensions($stdClass);
+
         $length = $dimensions['length'];
         $width  = $dimensions['width'];
         $height = $dimensions['height'];

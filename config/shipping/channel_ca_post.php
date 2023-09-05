@@ -28,12 +28,12 @@ return [
                 $calcLength = $length + ($width + $height) * 2;
 
                 $overlength = $calcLength > 330 && $calcLength <= 419;
-                // 90lb = 40500g
-                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
+                // 90lb = 40500g; note: 当前渠道应该只收取超长附加费，如果后续确定不收取超重附加费，需要去掉相关计算逻辑
+                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 40500 : 0;
 
                 $calcWeight = max($weight, $overlengthWeight);
-                // 50lb = 22500g
-                $overWeight = $calcWeight > 50;
+                // 50lb = 22500g； note: 当前渠道应该只收取超长附加费，如果后续确定不收取超重附加费，需要去掉相关计算逻辑
+                $overWeight = $calcWeight > 22500;
 
                 // 超长附加费
                 if ($lengthArr[0] > 100 || $lengthArr[1] > 100 || $lengthArr[2] > 100) {
@@ -72,6 +72,10 @@ return [
         'vol_weight_parameter' => 5000,
         'zone_table' => 'post_cad_ground',
         'use_warehouse_zone' => 'true',
+        'length_limit' => '<200',
+        'dimension_equation' => 'L+2(W+H)',
+        'dimension_limit' => '<300',
+        'dimension_limit_unit' => 'cm',
         // 'use_remote_zone' => 'true',
         // 'remote_zone_table' => 'ups_ground',
         'price_table' => 'post_cad_ground',

@@ -3,7 +3,7 @@
 return [
     'UPS_CAD_GRD' => [
         'name' => 'UPS Ground CAD',
-        'chinese_name' => 'UPS 加币 地面服务',
+        'chinese_name' => 'UPS 地面服务',
         'english_name' => 'UPS Ground CAD',
         'api' => 'ups_cad',
         'api_params' => [
@@ -32,11 +32,11 @@ return [
                 $overlength = $calcLength > 330 && $calcLength <= 419;
                 $overlength2 = $calcLength >= 266 && $calcLength <= 330;
                 // 90lb = 40500g
-                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 90 : 0;
+                $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? 41000 : 0;
 
                 $calcWeight = max($weight, $overlengthWeight);
                 // 50.71lb = 23000g
-                $overWeight = $calcWeight > 50.70;
+                $overWeight = $calcWeight > 23000;
 
                 // 超长附加费
                 if ($lengthArr[0] >= 121 || $lengthArr[1] > 76) {
@@ -89,6 +89,10 @@ return [
         'remote_zone_table' => 'ups_cad_ground',
         'price_table' => 'ups_cad_ground',
         'price_table_weight_unit' => 'g',
+        'length_limit' => '<274',
+        'dimension_equation' => 'L+2(W+H)',
+        'dimension_limit' => '<419',
+        'dimension_limit_unit' => 'cm',
         'weight_limit' => '0-67500)',
         'weight_limit_unit' => 'g',
         // 如果设定了偏远地区，那么筛选偏远地区的时候，是否使用区间的形式（form-to）来查找区间

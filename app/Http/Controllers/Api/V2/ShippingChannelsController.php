@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V2;
 
 use App\Commodity;
+use App\Models\WarehouseBindChannel;
+use App\Warehouse;
 use Auth;
 use App\Exceptions\LogicException;
 use App\OrderAddress;
@@ -59,7 +61,7 @@ class ShippingChannelsController extends ApiController
         return response()->json($channels);
     }
 
-    public function ShippingChargeCalculate(Request $request)
+    public function shippingChargeCalculate(Request $request)
     {
         $countryCode = $request->json('country_code');
         $postalCode = $request->json('postal_code');
@@ -69,6 +71,9 @@ class ShippingChannelsController extends ApiController
         $width = $request->json('width');
         $state = $request->json('state');
         $warehouseId = $request->json('warehouse_id', Commodity::currentWarehouse());
+        /** @var Warehouse $warehouse */
+        $warehouse = Warehouse::query()->find($warehouseId);
+        $warehouseCountry = $warehouse->country;
 
         if (!$countryCode) {
             throw new LogicException('未填写国家代码');
@@ -112,6 +117,36 @@ class ShippingChannelsController extends ApiController
             return $channel->getAttribute('key') !== 'PAC_SS';
         });
 
+        // 根据当前仓库拿取对应仓库绑定的渠道
+        $channelKeys = [];
+        if ($warehouseId) {
+            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        }
+
+        foreach ($channels as $key => $channel) {
+            $config = $channel->toArray();
+            if ($warehouseId && !in_array($config['key'], $channelKeys)) {
+                unset($channels[$key]);
+            }
+        }
+
+        // 这里判断是否拿取国际物流方式进行变动，
+        // 老版判断逻辑是如果美国之外，全部认定为走国际物流
+        // 新版的判断逻辑是如果当前选择的国家，和仓库国家不一致，则认定为国际物流
+        //美国之外 发国际物流
+        if ($countryCode != $warehouseCountry) {
+            // 此为国际物流
+            $channels = $channels->filter(function (ShippingChannel $channel) {
+                return $channel->getAttribute('international_channel', false);
+            });
+        } else {
+            // 此为国内物流
+            $channels = $channels->filter(function (ShippingChannel $channel) {
+                return $channel->getAttribute('domestic_channel', false) || !$channel->getAttribute('international_channel', false);
+            });
+        }
+
+        /**
         if ($countryCode == 'US') {
             $channels = $channels->filter(function (ShippingChannel $channel) {
                 return $channel->getAttribute('domestic_channel', false) ||
@@ -122,6 +157,7 @@ class ShippingChannelsController extends ApiController
                 return $channel->getAttribute('international_channel', false);
             });
         }
+        */
 
         $res = [];
 
@@ -221,6 +257,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
      * @var
      */
     private $state;
+    public $user_id;
 
     public function __construct($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel)
     {
@@ -233,6 +270,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
 
         $this->state = $state;
         $this->countryCode = $countryCode;
+        $this->user_id = 'fakes user id';
     }
 
     public function shipFromAddress()

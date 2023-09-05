@@ -67,11 +67,11 @@ return [
         'api_params' => [],
         'weight_limit' => '900-3150',
         'weight_limit_unit' => 'g',
-        'length_limit' => '<60',
+        'length_limit' => '<152.4',
         'vol_weight_parameter' => 7000,
         'dimension_equation' => 'L+2(W+H)',
-        'dimension_limit' => '<210',
-        'dimension_limit_unit' => 'in',
+        'dimension_limit' => '<533.4',
+        'dimension_limit_unit' => 'cm',
         'price_table' => 'zipto_exp_plus_sp',
         'price_table_weight_unit' => 'g',
         'zone_table' => 'osm_zone',
@@ -103,6 +103,7 @@ return [
             'z6' => 139.40
         ], // 价格表每个区间计算出的价格小于最低价，则使用最低价
         'charge_packing' => 15, // 包材费固定 $15
+        // TODO 2024年修报价，此处服务费改到附加费中
         'charge_service' => [
             'postal_code' => [
                 '10000-10499' => 75, // 满足邮编范围，多收服务费 $75
@@ -149,11 +150,11 @@ return [
                 ]
             ],
         ],
-        'weight_limit' => '0-80',
-        'weight_limit_unit' => 'oz',
+        'weight_limit' => '0-2267.96',
+        'weight_limit_unit' => 'g',
         'dimension_equation' => 'L+2(W+H)',
-        'dimension_limit' => '<108',
-        'dimension_limit_unit' => 'in',
+        'dimension_limit' => '<274.32',
+        'dimension_limit_unit' => 'cm',
         'zone_table' => 'usps_zone',
         'use_warehouse_zone' => 'true',
         'use_remote_zone' => 'true',

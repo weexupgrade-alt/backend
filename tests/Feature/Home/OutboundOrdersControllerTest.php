@@ -199,7 +199,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testOutboundOrdersBackendConfirmSuccess()
     {
         $order = factory(OutboundOrder::class)->create([
-                'shipping_channel_key' => 'PAC_SS',
+                'shipping_channel_key' => 'UPS_GRD',
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -212,7 +212,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
         $order->runEvent('confirm');
-        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
+        $this->assertEquals(OutboundOrder::STATE_CONFIRMING, $order->currentState());
     }
     /**
      * 小包出库确认后核算库存 - 成功
