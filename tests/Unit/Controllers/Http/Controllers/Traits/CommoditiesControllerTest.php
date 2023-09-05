@@ -14,7 +14,6 @@ class CommoditiesControllerTest extends TestCase
 
     /**
      * @test
-     * @group zpc-test
      * @return void
      */
     public function testCommodityLabelWrap()

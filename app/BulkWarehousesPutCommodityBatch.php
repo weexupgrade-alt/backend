@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Services\Charge\Manager\BulkPutCommodityBatchManager;
+use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -13,6 +14,7 @@ class BulkWarehousesPutCommodityBatch extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use SoftDeletes;
+    use CurrencyStorage;
 
     protected $table = 'bulk_warehouses_put_commodity_batch';
 
@@ -73,5 +75,11 @@ class BulkWarehousesPutCommodityBatch extends Model implements Auditable
             $this->chargeManager = new BulkPutCommodityBatchManager($this);
         }
         return $this->chargeManager;
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        self::currencyBoot();
     }
 }

@@ -105,7 +105,10 @@ class ReturnPlanEntriesController extends BaseController
         // 使用tracking规范自动调整的Tracking
         $query2 = $request->input('query2');
 
-        $box = ReturnPlanEntryBox::with('entry', 'items.commodity')
+        $box = ReturnPlanEntryBox::with([
+                'entry',
+                'items.commodity'
+            ])
             ->whereHas('entry')
             ->where(function ($query) use ($query1, $query2) {
                 $query->where('trackingNumber', $query1)
@@ -193,17 +196,27 @@ class ReturnPlanEntriesController extends BaseController
                 }
             }
 
-            DB::transaction(function () use (&$container, $entryBox, $warehouseBox) {
+            DB::transaction(function () use (&$container, $entryBox, $warehouseBox, $isInboundFirst) {
                 //创建上架批次记录
                 $storageBatch = $this->createStorageBatch($warehouseBox, $entryBox->entry);
                 $warehouseBox->setMeta('storageBatch', $storageBatch);
 
                 $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
+                $manager->setMeta([
+                    'entry_no' => $entryBox->entry->entryId,
+                    'entry_id' => $entryBox->entry->id,
+                ]);
+                \App\Helper::writeLog('debug', [
+                    'entry_no' => $entryBox->entry->entryId,
+                    'entry_id' => $entryBox->entry->id,
+                ]);
                 $manager->doInventory();
                 $container = $manager->result;
 
-                $entryBox->entry->charge();
+                $entryBox->entry->is_inbound_first = $isInboundFirst;
+                $entryBox->entry->save();
                 $entryBox->performCheck($container->id);
+                $entryBox->entry->charge();
             });
         } else {
             DB::transaction(function () use (&$container, $isTruck, $isInboundFirst, $tracking, $barcodes, $unExistBarcodes, $warehouseBox) {
@@ -211,23 +224,30 @@ class ReturnPlanEntriesController extends BaseController
                 $storageBatch = $this->createStorageBatch($warehouseBox, null);
                 $warehouseBox->setMeta('storageBatch', $storageBatch);
 
-                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
-                $manager->doInventory();
-                $container = $manager->result;
-
                 $entryAttributes = [
                     'is_truck' => (bool) $isTruck,
                     'is_inbound_first' => (bool) $isInboundFirst,
                     'user_id' => $warehouseBox->userId(),
                     'boxes_count' => 1,
                 ];
+                $entry = new ReturnPlanEntry($entryAttributes);
+                $entry->save();
+
+                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
+                $manager->setMeta([
+                    'entry_no' => $entry->entryId,
+                    'entry_id' => $entry->id,
+                ]);
+                $manager->doInventory();
+                $container = $manager->result;
+
                 $boxAttributes = [
                     'boxId' => 1,
                     'trackingNumber' => $tracking,
                     'container_id' => $container->id,
                 ];
+                $entry = ReturnPlanEntry::build($entry, $boxAttributes, $barcodes);
 
-                $entry = ReturnPlanEntry::build($entryAttributes, $boxAttributes, $barcodes);
                 //给上架批次保存source id
                 $storageBatch->source_id = $entry->id;
                 $storageBatch->save();

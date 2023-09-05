@@ -10,6 +10,7 @@ use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\User;
 use Carbon\Carbon;
 use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
@@ -18,12 +19,19 @@ class ReturnOrderWriterTest extends TestCase
 {
     use DatabaseTransactions;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+    }
+
     /**
      * 测试Host端退件订单的excel导出功能是否正常
      * @test
+     * @group test-zpc
      * @return void
      */
-    public function it_host_can_write_excel_for_return_order(): void
+    public function testItHostCanWriteExcelForReturnOrder(): void
     {
         // mock user_panel 的pushUser方法
         $this->mock('user_panel', function ($mock) {
@@ -32,9 +40,8 @@ class ReturnOrderWriterTest extends TestCase
                 'name' => 'test',
                 'email' => '',
             ]);
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
-
-        $this->seed(AdminUserSeeder::class);
 
         $adminUser = AdminUser::query()->first();
         /**
@@ -47,6 +54,7 @@ class ReturnOrderWriterTest extends TestCase
         $returnOrder = factory(ReturnOrder::class)->create([
             'orderId' => '123456789',
             'created_at' => Carbon::now()->subDays(),
+            'warehouse_id' => $adminUser->default_warehouse,
         ]);
         // 创建退件订单对应的商品信息
         $commodity = factory(Commodity::class)->create([

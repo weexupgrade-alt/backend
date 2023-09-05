@@ -73,9 +73,11 @@ class CheckingOrderInventoryJob implements ShouldQueue
 
         $order = $this->order;
         Cache::lock(LockDefine::invOrderChecking($this->order->id), 50)->get(function () use ($order) {
+            Helper::WriteLog('inventory', __CLASS__ . ' cache_key: ' . LockDefine::invOrderChecking($this->order->id) . '-startedAt:' . \microtime());
             \DB::transaction(function () use ($order) {
                 $order->runEvent('accounting_inventory');
             });
+            Helper::WriteLog('inventory', __CLASS__ . ' cache_key: ' . LockDefine::invOrderChecking($this->order->id) . '-endedAt:' . \microtime());
         });
     }
 }

@@ -102,6 +102,10 @@ class BatchOutboundOrdersController extends BaseController
             throw new LogicException('no image urls found');
         }
 
+        $orderIds = $orders->map(function ($order) {
+            return $order->orderId;
+        })->flatten()->all();
+
         Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | image urls: ' . json_encode($imageUrls));
         //创建右上角任务
         $user = \Auth::guard('admin')->user();
@@ -123,6 +127,7 @@ class BatchOutboundOrdersController extends BaseController
             $message['apiType'] = 'pdf-merge';
             $message['ids'] = $ids;
             $message['fileUrls'] = $imageUrls;
+            $message['orderIds'] = $orderIds;
 
             AdminBatchOutboundOrderPrintLabels::dispatch($message);
             Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | disptached with message : ' . json_encode($message));
@@ -327,8 +332,13 @@ where id in
         }
         $query = $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
 
-        $orders = $query->paginate(request('perPage', 20));
-        return $this->response($orders);
+        $pagination = $this->paginate(
+            $query,
+            request('page', 20),
+            request('perPage', 20)
+        );
+
+        return $this->response($pagination);
     }
 
 

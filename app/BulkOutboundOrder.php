@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
+use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Models\OrderLogistics;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
@@ -15,6 +16,7 @@ use App\Services\Sales\WayfairService;
 use App\Services\SnowflakeService;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\ZFilesService;
+use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
@@ -68,6 +70,7 @@ use Illuminate\Support\Str;
  * @property      string|null $scan_order_at
  * @property      string|null $source 订单来源
  * @property      string|null $type_backup 旧type备份,以后删除
+ * @property      string $currency
  * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
  * @property-read int|null $audits_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryBox[] $boxes
@@ -138,6 +141,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     use HasStateTable;
     use SoftDeletes;
     use AssignWarehouse;
+    use CurrencyStorage;
 
     public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
@@ -1620,7 +1624,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                             $row['commodity_id'] = $item->commodity->id;
                             $row['delivery_id'] = $delivery->id;
                             $row['count'] = $item->count;
-                            $row['weight'] = (new WeightConverter($item->getWeightAttribute(), 'g'))->getWeightInUnit('lb');
+                            $row['weight'] = $item->getWeightAttribute();
                             $row['height'] = $item->height;
                             $row['width'] = $item->width;
                             $row['length'] = $item->length;
@@ -1649,7 +1653,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
                                     $package = PackingMaterial::find($box->packing_material_id);
                                     if ($package) {
-                                        $packageWeight = $weight + (new WeightConverter($package->weight, 'g'))->getWeightInUnit('lb');
+                                        $packageWeight = $weight + $package->weight;
                                         $packing_material_id = $package->id;
                                     } else {
                                         $packageWeight = $weight;
@@ -2069,6 +2073,11 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         }
     }
 
+    /**
+     * @return float|int
+     * @throws \Exception
+     * note: 当前只有 SyncOrdersWayfair 脚本调用到，脚本应该废弃了
+     */
     public function calculateTotalWeight()
     {
         $weight = 0;
@@ -2115,44 +2124,36 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public function markBarcodesToPDFByKafka()
     {
 
-        if (!$this->canMarkBarcodes()) {
-            return -1;
-        }
-
         $dataId = $this->id;
         $orderId = $this->orderId;
-        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id:{$orderId} start");
+        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "dataid : {$dataId} , order id : {$orderId} start");
 
-        //箱子总数，用来统计任务结束
+        //箱子总数
         $boxCount = count($this->deliveryBoxes());
-        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box count:{$boxCount}");
+        \App\Helper::writeLog("kafka_bulk_box_add_watermark", "delivery box count:{$boxCount}");
+
+        if ($boxCount == 0) {
+            \App\Helper::writeLog("kafka_bulk_box_add_watermark", "error : box count is 0 , back to draft");
+            throw new LogicException("确认失败，未找到订单的箱子信息");
+        }
 
         $boxSkiped = 0; // 跳过的箱子数
 
         $boxLabels = [];
+
         foreach ($this->deliveryBoxes() as $box) {
             $pdfUrl = $box->getLabelImageUrl('pdf');
-
-            if ($pdfUrl == null) {
-                \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$box->id} pdfUrl is null");
-                $boxSkiped++;
-                continue;
-            }
-
-//            if (str::contains($pdfUrl, 'pdf-watermark')) {
-//                \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$box->id} pdfUrl is watermaked");
-//                $boxSkiped++;
-//                continue;
-//            }
 
             $text = [];
             foreach ($box->items as $item) {
                 $text[] = $item->commodity->barCode . " * " . $item->count;
+                $text[] = $item->commodity->SKU . " * " . $item->count;
             }
             $watermarkText = trim(implode("\n", $text), "\n");
 
             $boxLabels[] = ['id' => $box->id, 'pdf' => $pdfUrl, 'watermarkText' => $watermarkText];
         }
+
         foreach ($boxLabels as $label) {
             list($boxId, $pdfUrl, $watermarkText) = array_values($label);
 
@@ -2172,18 +2173,20 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'type' => 'text',
                 'text' => $watermarkText,
                 'x' => 0,
-                'y' => 10,
-                "size" => 10,
-                "color" => "red",
-                "lineHeight" => 10,
+                'y' => 0,
+                'pos' => ['ne', 'sw'],
+                "size" => 6,
+                "color" => "black",
+                "lineHeight" => 6,
                 "opacity" => 1 //透明度
             ];
 
             AdminBulkOutboundOrderMarkBarcodes::dispatch($message);
-
+            AdminBulkOutboundOrderMarkBarcodesTimeout::dispatch($message);
             \App\Helper::writeLog("kafka_bulk_box_add_watermark", "box id:{$boxId} dispatched");
         }
         Redis::set('bulk_outbound_order_watermark_counter_' . $orderId, $boxSkiped);
+
         return $boxCount;
     }
 
@@ -2904,6 +2907,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public static function boot()
     {
         parent::boot();
+        self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
         self::creating(

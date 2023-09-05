@@ -2,10 +2,12 @@
 
 namespace App\Services\Charge\Manager\BulkWarehouseEntry;
 
+use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\BulkWarehouseEntry;
 use App\MessageHelper;
+use App\Warehouse;
 
 class CountingManager extends ChargeManager
 {
@@ -23,11 +25,11 @@ class CountingManager extends ChargeManager
         })->toArray();
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $totalPrice = $this->totalPrice();
         $message = '大宗入库清点扣费：' . $totalPrice;
-        return $this->executeAtomicCharge($totalPrice, $message);
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, null, $force);
     }
 
     public function doChargeSuccess()
@@ -39,7 +41,12 @@ class CountingManager extends ChargeManager
 
     public function getCheckCharge()
     {
-        $chargePerItem = 0.1;
+        // TODO: 加币费用未确认
+        $chargePerItem = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.1,
+            Warehouse::CURRENCY_CAD => 0,
+        ], $this->chargeable->currency);
+
         $charge = 0;
 
         $items = $this->chargeable->items()->with('commodity')->with('box.entry')

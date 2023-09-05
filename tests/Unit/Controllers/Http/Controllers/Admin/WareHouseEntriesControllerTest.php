@@ -1,6 +1,6 @@
 <?php
 
-namespace Controllers\Http\Controllers\Admin;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 
 use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;

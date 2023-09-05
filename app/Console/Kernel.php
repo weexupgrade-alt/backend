@@ -4,6 +4,7 @@ namespace App\Console;
 
 use App\Console\Commands\LockBulkWaitShipOrderCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
+use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
@@ -74,6 +75,16 @@ use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Data\DimensionsCorrect;
 use App\Console\Commands\Ones\CreateWarehouseEntry;
+use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
+use App\Console\Commands\Ones\Currency\CheckInitCadData;
+use App\Console\Commands\Ones\Currency\InitCadCurrencyData;
+use App\Console\Commands\Ones\Currency\InitCadCurrencyReturnMoney;
+use App\Console\Commands\Ones\Currency\InitCadCurrencyWarehouse;
+use App\Console\Commands\Ones\Currency\InitCadPackingMaterials;
+use App\Console\Commands\Ones\Currency\InitUpdateOrderCurrency;
+use App\Console\Commands\Ones\Currency\InitWarehouseBindChannelKeyCommand;
+use App\Console\Commands\Ones\Currency\RollBackCadCurrency;
+use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DealLockOutboundOrderErrorCommand;
 use App\Console\Commands\Ones\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
@@ -89,15 +100,21 @@ use App\Console\Commands\Ones\Handle81924BulkOutboundOrderChangeTrackingAndCharg
 use App\Console\Commands\Ones\Handle82793BulkOrderOut;
 use App\Console\Commands\Ones\Handle82793BulkWarehouse;
 use App\Console\Commands\Ones\Handle82793BulkWarehousePutAway;
+use App\Console\Commands\Ones\InitCurrencyCommand;
 use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
 use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
+use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
+use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
+use App\Console\Commands\Sys\Check\InventoryCheck2;
+use App\Console\Commands\Sys\Check\InventoryCheck;
+use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
@@ -107,10 +124,13 @@ use App\Console\Commands\Sys\PollAndUpdateTasks;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\Console\Commands\Sys\TimingTask;
 use App\Console\Commands\Sys\CalculateUserUncharged;
+use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Jobs\Charge\UnpaidOrderJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
+use App\Console\Commands\Ones\Currency\CheckWarehouseStoreCurrencyErrorCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -252,6 +272,7 @@ class Kernel extends ConsoleKernel
 
         // 尺寸校正
         DimensionsCorrect::class,
+        BulkOutboundOrderDeliveryBoxWeightIdentify::class, // 大宗出库单箱子重量单位识别
 
         // --- manual 手动命令 结束 ---
         PutAwayWarehouseEntry::class,
@@ -279,8 +300,31 @@ class Kernel extends ConsoleKernel
         MigrateLogisticsToNewTableCommand::class,
         FixPutOnAtWhenCommodityToBulk20230215::class,
         FixOutboundActualDImensions::class,
+        StatisticRepeatLockStockCommoditiesCommand::class,
+        InitCadCurrencyData::class,
+        InitCadPackingMaterials::class,
+        InitCadCurrencyReturnMoney::class,
+        InitCadCurrencyWarehouse::class,
+        ChangeCadWarehouseChannel::class,
+        InitUpdateOrderCurrency::class,
+        CheckInitCadData::class,
+        RollBackCadReturnMoney::class,
+        RollBackCadCurrency::class,
         // --- ones 一次性命令 结束 ---
         LockBulkWaitShipOrderCommand::class,
+        InitCurrencyCommand::class, // 多币种上线后初始化各个表里面的币种参数
+        InitWarehouseBindChannelKeyCommand::class, // 初始化 仓库绑定渠道表的数据
+        CheckWarehouseStoreCurrencyErrorCommand::class, // 一次性脚本，多币种staging环境检测一下储位仓库和币种不一致的错误
+        CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
+
+
+        // 库存连续性校验
+        InventoryCheck::class,
+        InventoryCheck2::class,
+        InventoryCheck3::class,
+
+        // 未扣费订单定期扣费
+        UnpaidOrderSchedules::class,
     ];
 
     /**
@@ -319,12 +363,17 @@ class Kernel extends ConsoleKernel
         $schedule->command(CheckSchedulesMakingSituation::class, ["--symbol='{$symbol}'"])->everyMinute()->between($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
         //}}}
 
+        // 检测每日扣费币种是否前后一致
+        $schedule->command(CheckCurrencyConsistenceCommand::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('23:50')->runInBackground()->onOneServer();
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
 
         // 轮询 锁库存中 的订单
         $schedule->command('sys:poll-and-check-order-inventory')->everyMinute()->runInBackground()->withoutOverlapping(20)->onOneServer();
+
+        // 修复重复锁定库存商品的 sorting_count
+        $schedule->command('ones:statistic-repeat-lock-stock-commodities --fix=1')->everyThirtyMinutes()->runInBackground()->withoutOverlapping(20)->onOneServer();
 
         // 计算用户未扣费的总额 , 跳过每日执行扣费计划的时间段
         $scheduleSkipStart = Carbon::parse($scheduleRunTime)->ceilHour()->subSeconds(360)->format('H:i'); // 16:54
@@ -343,6 +392,14 @@ class Kernel extends ConsoleKernel
 
         // 异步任务轮询更新
         $schedule->command('sys:backend-task-poll-and-update-tasks')->everyFiveMinutes()->withoutOverlapping(30);
+
+        // 未扣费订单定期扣费
+        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+
+        $schedule->command(InventoryCheck::class)->dailyAt('08:10');
+        $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
+        $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
     }
 
     /**

@@ -9,6 +9,7 @@ use App\OutboundOrder;
 use App\ReconcileLog;
 use App\ReturnOrder;
 use App\Services\Notify\Feishu;
+use App\Warehouse;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
@@ -37,9 +38,13 @@ class SystemReconcileTest extends TestCase
      */
     public function testItCheckChargeDetailOk(): void
     {
+        $warehouse = Warehouse::query()->find(1);
+        if (!$warehouse) {
+            $warehouse = factory(Warehouse::class)->create();
+        }
         $order = factory(ReturnOrder::class)->create([
             'state' => 'confirmed',
-            'warehouse_id' => 2,
+            'warehouse_id' => $warehouse->id,
             'price_table' => json_decode('{"items":[],"sum":15.61}')
         ]);
         $order->state = ReturnOrder::STATE_FINISHED;
@@ -54,68 +59,71 @@ class SystemReconcileTest extends TestCase
 
     /**
      * 测试检查原始订单流水是否有问题
-     * @group zpc-test
      * @test
      * @return void
      */
     public function testItCheckChargeDetail(): void
     {
+        $warehouse = Warehouse::query()->find(1);
+        if (!$warehouse) {
+            $warehouse = factory(Warehouse::class)->create();
+        }
         $arrFactory = [
             factory(ReturnOrder::class)->create([
                 'state' => 'confirmed',
-                'warehouse_id' => 2,
+                'warehouse_id' => factory(Warehouse::class)->create()->id,
                 'price_table' => json_decode('{"items":[{"name":"\u8fd0\u8d39","base":14.81,"operation":{"discount":{"value":null,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.00},{"name":"\u5904\u7406\u8d39","base":1,"operation":{"discount":{"value":0.8,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.00}],"sum":15.61}')
             ]),
             // 折扣为 0
             factory(ReturnOrder::class)->create([
                 'state' => ReturnOrder::STATE_FINISHED,
-                'warehouse_id' => 1,
+                'warehouse_id' => $warehouse->id,
                 'price_table' => json_decode('{"items":[{"name":"\u8fd0\u8d39","base":14.81,"operation":{"discount":{"value":0,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.00},{"name":"\u5904\u7406\u8d39","base":1,"operation":{"discount":{"value":0.8,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.00}],"sum":15.61}')
             ]),
             // base 为 0
             factory(ReturnOrder::class)->create([
                 'state' => ReturnOrder::STATE_FINISHED,
-                'warehouse_id' => 1,
+                'warehouse_id' => $warehouse->id,
                 'price_table' => json_decode('{"items":[{"name":"\u8fd0\u8d39","base":0,"operation":{"discount":{"value":null,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.00},{"name":"\u5904\u7406\u8d39","base":1,"operation":{"discount":{"value":0.8,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.00}],"sum":15.61}')
             ]),
             // base 为 0
             factory(ReturnOrder::class)->create([
                 'state' => ReturnOrder::STATE_FINISHED,
-                'warehouse_id' => 1,
+                'warehouse_id' => $warehouse->id,
                 'price_table' => json_decode('{"sum":15.61}')
             ]),
             // 去完
             factory(ReturnOrder::class)->create([
                 'state' => ReturnOrder::STATE_FINISHED,
-                'warehouse_id' => 1,
+                'warehouse_id' => $warehouse->id,
                 'price_table' => []
             ]),
             // 去除折扣信息
             factory(ReturnOrder::class)->create([
                 'state' => ReturnOrder::STATE_FINISHED,
-                'warehouse_id' => 1,
+                'warehouse_id' => $warehouse->id,
                 'price_table' => json_decode('{"items":[{"name":"\u8fd0\u8d39","base":14.81,"addtion":[],"logMeta":[],"price":0.00},{"name":"\u5904\u7406\u8d39","base":1,"operation":{"discount":{"value":0.8,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.00}],"sum":15.61}')
             ]),
             // 去掉price
             factory(ReturnOrder::class)->create([
                 'state' => ReturnOrder::STATE_FINISHED,
-                'warehouse_id' => 1,
+                'warehouse_id' => $warehouse->id,
                 'price_table' => json_decode('{"items":[{"name":"\u8fd0\u8d39","base":14.81,"operation":{"discount":{"value":null,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.00},{"name":"\u5904\u7406\u8d39","base":1,"operation":{"discount":{"value":0.8,"operator":"*"}},"addtion":[],"logMeta":[]}],"sum":15.61}')
             ]),
             // 去掉base
             factory(ReturnOrder::class)->create([
                 'state' => ReturnOrder::STATE_FINISHED,
-                'warehouse_id' => 1,
+                'warehouse_id' => $warehouse->id,
                 'price_table' => json_decode('{"items":[{"name":"\u8fd0\u8d39","operation":{"discount":{"value":null,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.00},{"name":"\u5904\u7406\u8d39","base":1,"operation":{"discount":{"value":0.8,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.00}],"sum":15.61}')
             ]),
             factory(OutboundOrder::class)->create([
                 'state' => OutboundOrder::STATE_FINISHED,
-                'warehouse_id' => 1,
+                'warehouse_id' => $warehouse->id,
                 'price_table' => json_decode('{"items":[{"name":"\u8fd0\u8d39","base":14.81,"operation":{"discount":{"value":0.00,"operator":"*"}},"addtion":[],"logMeta":[],"price":14.81},{"name":"\u5904\u7406\u8d39","base":1,"operation":{"discount":{"value":0.8,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.8}],"sum":15.61}')
             ]),
             factory(BulkOutboundOrder::class)->create([
                 'state' => BulkOutboundOrder::STATE_FINISHED,
-                'warehouse_id' => 1,
+                'warehouse_id' => $warehouse->id,
                 'price_table' => json_decode('{"items":[{"name":"\u8fd0\u8d39","base":14.81,"operation":{"discount":{"value":0.00,"operator":"*"}},"addtion":[],"logMeta":[],"price":14.81},{"name":"\u5904\u7406\u8d39","base":1,"operation":{"discount":{"value":0.8,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.8}],"sum":15.61}')
             ])
         ];

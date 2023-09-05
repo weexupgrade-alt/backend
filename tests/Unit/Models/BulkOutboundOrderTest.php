@@ -17,35 +17,6 @@ class BulkOutboundOrderTest extends TestCase
 {
     use DatabaseTransactions;
 
-    /**
-     * 渠道不需要打水印
-     */
-    public function testmarkBarcodesToPDFByKafkaCanNotMarkBarcodes()
-    {
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
-            'type' => BulkOutboundOrder::TYPE_TRANSFER,
-            'user_id' => 80000,
-        ]);
-
-        // 不需要打水印
-        $canMarkBarcodes = $bulkOutboundOrder->canMarkBarcodes();
-
-        $this->assertFalse($canMarkBarcodes);
-
-        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-
-        $this->assertEquals(-1, $result);
-
-        $bulkOutboundOrder->type = BulkOutboundOrder::TYPE_BILL_TO_THIRD;
-
-        //需要打水印，但没有箱子
-        $canMarkBarcodes = $bulkOutboundOrder->canMarkBarcodes();
-
-        $this->assertTrue($canMarkBarcodes);
-
-        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(0, $result);
-    }
 
     public function testmarkBarcodesToPDFByKafkaWithBox()
     {
@@ -91,6 +62,7 @@ class BulkOutboundOrderTest extends TestCase
      */
     public function testmarkBarcodesToPDFByKafkaWithoutBox()
     {
+        $this->expectExceptionMessage("确认失败，未找到订单的箱子信息");
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => 80000,

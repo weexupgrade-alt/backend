@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Sys;
 
+use App\Warehouse;
 use Illuminate\Console\Command;
 use App\OutboundOrder;
 use App\BulkOutboundOrder;
@@ -37,7 +38,9 @@ class CalculateUserUncharged extends Command
     protected $user_group = [];
 
     public const TYPE_OUTBOUND = 'outbound_uncharged';
+    public const TYPE_OUTBOUND_CAD = 'outbound_uncharged_cad';
     public const TYPE_BULK_OUTBOUND = 'bulk_outbound_uncharged';
+    public const TYPE_BULK_OUTBOUND_CAD = 'bulk_outbound_uncharged_cad';
     public const CACHE_KEY = 'USER_UNCHARGED_TOTAL';
     public const CACHE_NOTIFY_KEY = 'USER_UNCHARGED_NOTIFY' ;
 
@@ -69,7 +72,9 @@ class CalculateUserUncharged extends Command
             if (!isset($this->user_group[$userId])) {
                 $this->user_group[$userId] = [
                     static::TYPE_OUTBOUND => 0,
+                    static::TYPE_OUTBOUND_CAD => 0,
                     static::TYPE_BULK_OUTBOUND => 0,
+                    static::TYPE_BULK_OUTBOUND_CAD => 0,
                 ];
             }
         }
@@ -85,12 +90,19 @@ class CalculateUserUncharged extends Command
                 $error_txt .= $msg . PHP_EOL;
                 continue;
             }
-            $this->addToUserGroup($order->user_id, static::TYPE_OUTBOUND, $table['sum']);
+            switch ($order->currency) {
+                case Warehouse::CURRENCY_USD:
+                    $this->addToUserGroup($order->user_id, static::TYPE_OUTBOUND, $table['sum']);
+                    break;
+                case Warehouse::CURRENCY_CAD:
+                    $this->addToUserGroup($order->user_id, static::TYPE_OUTBOUND_CAD, $table['sum']);
+                    break;
+            }
         }
 
         $error_txt .= '-------------- BulkOutboundOrder --------------';
         $error_txt .= PHP_EOL;
-        // 大宗订单
+        // 大宗 订单
         $bulkOutBoundOrders = BulkOutboundOrder::whereIn('state', $this->bulk_outbound_uncharged_state)->get();
         foreach ($bulkOutBoundOrders as $bulkOrder) {
             $table = $bulkOrder->getPriceTable();
@@ -101,7 +113,14 @@ class CalculateUserUncharged extends Command
                 $error_txt .= $msg . PHP_EOL;
                 continue;
             }
-            $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);
+            switch ($bulkOrder->currency) {
+                case Warehouse::CURRENCY_USD:
+                    $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);
+                    break;
+                case Warehouse::CURRENCY_CAD:
+                    $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND_CAD, $table['sum']);
+                    break;
+            }
         }
 
         $notified = Redis::get(static::CACHE_NOTIFY_KEY);
@@ -113,7 +132,9 @@ class CalculateUserUncharged extends Command
 
         foreach ($this->user_group as $userId => $group) {
             Redis::set(join('|', [static::CACHE_KEY,static::TYPE_OUTBOUND,$userId]), $group[static::TYPE_OUTBOUND]);
+            Redis::set(join('|', [static::CACHE_KEY,static::TYPE_OUTBOUND_CAD,$userId]), $group[static::TYPE_OUTBOUND_CAD]);
             Redis::set(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND,$userId]), $group[static::TYPE_BULK_OUTBOUND]);
+            Redis::set(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND_CAD,$userId]), $group[static::TYPE_BULK_OUTBOUND_CAD]);
         }
     }
 
@@ -122,7 +143,9 @@ class CalculateUserUncharged extends Command
         if (!isset($this->user_group[$userId])) {
             $this->user_group[$userId] = [
                 static::TYPE_OUTBOUND => 0,
+                static::TYPE_OUTBOUND_CAD => 0,
                 static::TYPE_BULK_OUTBOUND => 0,
+                static::TYPE_BULK_OUTBOUND_CAD => 0,
             ];
         }
         $amount = round($amount, 2);
@@ -131,19 +154,57 @@ class CalculateUserUncharged extends Command
         }
     }
 
+    /**
+     * 获取小包美元未扣费订单缓存
+     * @param $userId
+     * @return float
+     */
     public static function getUserOutBoundUncharged($userId)
     {
-        $total = Redis::get(join('|', [static::CACHE_KEY,static::TYPE_OUTBOUND,$userId]));
-        if ($total === null) {
+        $total = floatval(Redis::get(join('|', [static::CACHE_KEY,static::TYPE_OUTBOUND,$userId])));
+        if (empty($total)) {
             $total = 0;
         }
         return $total;
     }
 
+    /**
+     * 获取小包加币未扣费订单缓存
+     * @param $userId
+     * @return float
+     */
+    public static function getUserOutBoundCADUncharged($userId)
+    {
+        $total = floatval(Redis::get(join('|', [static::CACHE_KEY,static::TYPE_OUTBOUND_CAD,$userId])));
+        if (empty($total)) {
+            $total = 0;
+        }
+        return $total;
+    }
+
+    /**
+     * 获取大宗美元未扣费订单缓存
+     * @param $userId
+     * @return float
+     */
     public static function getUserBulkOutBoundUncharged($userId)
     {
-        $total = Redis::get(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND,$userId]));
-        if ($total === null) {
+        $total = floatval(Redis::get(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND,$userId])));
+        if (empty($total)) {
+            $total = 0;
+        }
+        return $total;
+    }
+
+    /**
+     * 获取大宗加元未扣费订单缓存
+     * @param $userId
+     * @return float
+     */
+    public static function getUserBulkOutBoundCADUncharged($userId)
+    {
+        $total = floatval(Redis::get(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND_CAD,$userId])));
+        if (empty($total)) {
             $total = 0;
         }
         return $total;

@@ -1036,6 +1036,12 @@ return [
                 ],
             ],
             [
+                'name' => '保存用户考核参数',
+                'values' => [
+                    'admin.user-panel.save-discount-tests-transfer',
+                ],
+            ],
+            [
                 'name' => '确认用户考核参数',
                 'values' => [
                     'admin.user-panel.confirm-discount-tests-transfer',
@@ -1223,6 +1229,12 @@ return [
                 'name' => '渠道列表',
                 'values' => [
                     'admin.shipping-channels.index'
+                ],
+            ],
+            [
+                'name' => '批量查询仓库渠道列表',
+                'values' => [
+                    'admin.shipping-channels.batch-query-warehouse-channels'
                 ],
             ],
             [

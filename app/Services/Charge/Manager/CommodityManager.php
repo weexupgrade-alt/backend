@@ -3,7 +3,9 @@
 namespace App\Services\Charge\Manager;
 
 use App\Commodity;
+use App\Helper;
 use App\Services\Charge\ChargeItem;
+use App\Warehouse;
 
 class CommodityManager extends ChargeManager
 {
@@ -21,16 +23,21 @@ class CommodityManager extends ChargeManager
         })->toArray();
     }
 
-    public function executeChargeMutiple()
+    public function executeChargeMutiple($force = false)
     {
         $totalPrice = $this->totalPrice();
         $message = "Common to Bulk, SKU: {$this->chargeable->SKU}, Count: {$this->chargeable->transferCount}";
-        return $this->executeAtomicCharge($totalPrice, $message);
+        return $this->executeAtomicCharge($totalPrice, $message, null, null, null, $force);
     }
 
     public function getChangeBarcodeCharge()
     {
-        $charge = 0.3 * $this->chargeable->transferCount;
+        $currencyMoney = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.3,
+            Warehouse::CURRENCY_CAD => 0.4,
+        ], $this->chargeable->currency);
+
+        $charge = $currencyMoney * $this->chargeable->transferCount;
         return new ChargeItem(static::getChargeName('CHARGE_NAME_CHANGE_BARCODE'), $charge);
     }
 }

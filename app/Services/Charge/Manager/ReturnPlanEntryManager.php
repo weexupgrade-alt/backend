@@ -2,8 +2,10 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\Helper;
 use App\ReturnPlanEntry;
 use App\Services\Charge\ChargeItem;
+use App\Warehouse;
 
 class ReturnPlanEntryManager extends ChargeManager
 {
@@ -23,24 +25,35 @@ class ReturnPlanEntryManager extends ChargeManager
         })->toArray();
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
         $entryId = $this->chargeable->entryId;
         $message = '退仓入库' . $entryId . '扣费';
 
-        return $this->executeAtomicCharge($totalPrice, $message, $entryId, null, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $entryId, null, $meta, $force);
     }
 
     public function getInboundFirstCharge()
     {
-        if (!isset($this->meta['is_inbound_first']) || !$this->meta['is_inbound_first']) {
+        // note: 原先的写法是从 $this->meta 中获得 is_inbound_first，
+        // 但是当前函数也会在 $entry->savePriceTable() 时调用到，此时并未给 meta 设置 is_inbound_first 属性
+        // 所以在获得价格表写入到数据库时，当前函数总是返回 null
+        // 所以改为从 $this->chargeable->is_inbound_first 判断，是更稳妥的方法
+        if (!$this->chargeable->is_inbound_first) {
             return null;
         }
 
-        $pricePerItem = 0.2;
+        $pricePerItem = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.2,
+            Warehouse::CURRENCY_CAD => 0,
+        ], $this->chargeable->currency);
+
         $charge = 0;
+
+        // note: 如果不 refresh ，后面则无法获取 item，原因未知。
+        $this->chargeable->refresh();
 
         foreach ($this->chargeable->items as $item) {
             $charge += $pricePerItem * $item->count;
@@ -51,7 +64,11 @@ class ReturnPlanEntryManager extends ChargeManager
 
     public function getCheckCharge()
     {
-        $pricePerItem = 0.3;
+        $pricePerItem = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.3,
+            Warehouse::CURRENCY_CAD => 0.3,
+        ], $this->chargeable->currency);
+
         $charge = 0;
 
         $items = $this->chargeable->items()->get();
@@ -65,7 +82,11 @@ class ReturnPlanEntryManager extends ChargeManager
 
     public function getCategoryCharge()
     {
-        $perSKUCharge = 0.05;
+        $perSKUCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.05,
+            Warehouse::CURRENCY_CAD => 0.05,
+        ], $this->chargeable->currency);
+
         $gateCount = 2;
         $charge = 0;
 

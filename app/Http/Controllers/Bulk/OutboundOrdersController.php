@@ -199,6 +199,12 @@ class OutboundOrdersController extends BaseController
         $preCheck = $request->input('preCheck', true);
         $isQueryWarehouse = true;
         $query = $this->dealCommonQueries($request, $search, $isQueryWarehouse);
+        if (BTaskBulkOutboundOrdersConfirm::class == $serviceClass) {
+            // 大宗跨页批量确认按照创建时间从早到晚开始
+            $query->orderBy('created_at', 'asc');
+            // 大宗跨页批量确认限制最大数量为$maxTargetsNum
+            $query->limit($serviceClass::$maxTargetsNum);
+        }
         $query->setEagerLoads([]);
 
         $serviceClass::validTargetsQuery($query);
@@ -253,7 +259,7 @@ class OutboundOrdersController extends BaseController
             $delivery->boxes->each(function ($box) use ($order, $delivery) {
                 $box->current_order = $order;
                 $box->current_delivery = $delivery;
-                $box->label_image_url = null;
+                $box->label_image_url = $order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
             });
         });
 

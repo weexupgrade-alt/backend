@@ -2,8 +2,10 @@
 
 namespace App\Services\Charge\Manager\BulkWarehouseEntry\Official;
 
+use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\BulkWarehouseEntry;
+use App\Warehouse;
 
 class UnloadingPartlyManager extends UnloadingFullManager
 {
@@ -28,8 +30,29 @@ class UnloadingPartlyManager extends UnloadingFullManager
     public function getUnloadingBoxes()
     {
         $name = static::getChargeName('CHARGE_NAME_UNLOADING_BOXES');
-        $charge = 0;
 
+        $charge = 0;
+        /**
+        $charges = $this->chargesMap[$name];
+        $perBoxCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0,
+            Warehouse::CURRENCY_CAD => 0,
+        ], $this->chargeable->currency);
+
+        // 20221028 客户82837无卸柜箱数附加费
+        if ($this->chargeable->user_id == 82837) {
+            $perBoxCharge = 0;
+        }
+
+        $maxBoxes = $charges[$this->containerStandard];
+        $boxCount = $this->chargeable->boxes()->count();
+
+        if ($boxCount <= $maxBoxes) {
+            return null;
+        }
+
+        $charge = $perBoxCharge * ($boxCount - $maxBoxes);
+        */
         return new ChargeItem($name, $charge);
     }
 
@@ -37,8 +60,37 @@ class UnloadingPartlyManager extends UnloadingFullManager
     public function getUnloadingSkus()
     {
         $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
-        $charge = 0;
 
+        $charge = 0;
+        /**
+        // 加币要收这个费用
+        $charges = $this->chargesMap[$name];
+        $perSKUCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0,
+            Warehouse::CURRENCY_CAD => 6
+        ], $this->chargeable->currency);
+
+        $maxSKUs = $charges[$this->containerStandard];
+
+        // 82837（司顺）单柜超过90个SKU后 每超过一个SKU加收5美金清点费
+        if ($this->chargeable->user_id == 82837) {
+            $maxSKUs = 90;
+        }
+
+        $skuCount = $this->chargeable
+            ->items()
+            ->select('commodity_id')
+            ->get()
+            ->pluck('commodity_id')
+            ->unique()
+            ->count();
+
+        if ($skuCount <= $maxSKUs) {
+            return null;
+        }
+
+        $charge = $perSKUCharge * ($skuCount - $maxSKUs);
+        */
         return new ChargeItem($name, $charge);
     }
 }

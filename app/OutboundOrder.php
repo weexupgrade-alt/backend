@@ -15,6 +15,7 @@ use App\Services\ERP\MaBangService;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\UserPanel\UserPanelService;
+use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
@@ -24,11 +25,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 
 /**
  * App\OutboundOrder
+ * @property int $id
  * @property bool|null $stock_sufficiency
- * @property bool|null $dhl_packing_is_closeout
+ * @property mixed|null $dhl_packing_is_closeout
+ * @property mixed|null $dhl_packing_id
+ * @property mixed|null $dhl_packing_request_id
  * @package App
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -39,6 +45,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+    use CurrencyStorage;
 
     public $cacheFor = 3600;
     protected static $flushCacheOnUpdate = true;
@@ -145,6 +152,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         $states = [
             static::STATE_DRAFT, //草稿
+            static::STATE_CONFIRMING, // 确认中
             static::STATE_ACCOUNTING_INVENTORY, //核算库存中
             static::STATE_WAITING_FOR_SORT, //等待分拣
             static::STATE_SORTING, // 分拣中
@@ -160,14 +168,36 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             [
                 'name' => 'confirm',
                 'from' => static::STATE_DRAFT,
-                'to' => static::STATE_ACCOUNTING_INVENTORY,
+                'to' => static::STATE_CONFIRMING,
                 'before' => function () {
                     $this->beforeConfirm();
+                },
+                'after' => function () {
+                    $this->afterConfirm();
+                }
+            ],
+            [
+                'name' => 'confirming',
+                'from' => static::STATE_CONFIRMING,
+                'to' => static::STATE_ACCOUNTING_INVENTORY,
+                'before' => function () {
                 },
                 'after' => function () {
                     $this->fireConfirmedEvent();
                     $this->notifyShopify(); //notify shopify
                     $this->performWarehouseHandleItems();
+                },
+            ],
+            [
+                'name' => 'cancel_confirming',
+                'from' => static::STATE_CONFIRMING,
+                'to' => static::STATE_DRAFT,
+                'before' => function () {
+                    $this->cancelConfirm();
+                },
+                'after' => function () {
+                    $this->clearDhlCn22();
+                    $this->voidLabel();
                 },
             ],
             [
@@ -410,6 +440,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return in_array($this->state, [
             static::STATE_DRAFT,
+            static::STATE_CONFIRMING,
             static::STATE_SORTED,
             static::STATE_UNCHARGED,
             static::STATE_FINISHED,
@@ -452,6 +483,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 return trans('outbound-orders.sorted');
             case static::STATE_DRAFT:
                 return trans('outbound-orders.draft');
+            case static::STATE_CONFIRMING:
+                return trans('outbound-orders.confirming');
             case static::STATE_ACCOUNTING_INVENTORY:
                 return trans('outbound-orders.accounting-inventory');
             case static::STATE_WAITING_FOR_SORT:
@@ -616,7 +649,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         $this->validateOrderItems();
         $this->validateShippingChannel();
-        $this->getLabel();
+        $this->getLabel('confirm');
 
         if ($this->isShippingLabelRequired()) {
             if (!$this->tracking_no || !$this->label_image_url) {
@@ -627,14 +660,93 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->confirm_at = Carbon::now();
     }
 
+    public function afterConfirm()
+    {
+        // 不需要label的渠道无需打水印，将进入下一步确认状态
+        if (!$this->isShippingLabelRequired()) {
+            \DB::transaction(function () {
+                $this->runEvent('confirming');
+            });
+            Helper::WriteLog(
+                'kafka_outbound_label_watermark',
+                " order id : " . $this->getOrderId() . " confirm with no label"
+            );
+        }
+    }
+
     /**
      * 获取Label
+     * @param string $scene
      * @return bool
      */
-    public function getLabel()
+    public function getLabel($scene = '')
     {
         parent::getLabel();
-        return $this->labelImageToPdfByKafka();
+        return $this->labelImageWatermarkByKafka($scene);
+    }
+
+    /**
+     * Label 图片打水印
+     * @return bool
+     */
+    public function labelImageWatermarkByKafka($scene = '')
+    {
+
+        $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
+        if ($originUrl == '') {
+            if ($this->isShippingLabelRequired()) {
+                // 未发现label
+                Helper::WriteLog(
+                    'kafka_outbound_label_watermark',
+                    "order id : " . $this->getOrderId() . " error  label_image_url is null "
+                );
+                throw new LogicException("确认失败，订单未发现label");
+            }
+            // 特殊渠道 无需获取label并打水印
+            Helper::WriteLog(
+                'kafka_outbound_label_watermark',
+                " order id : " . $this->getOrderId() . " watermark skiped because label is not required "
+            );
+            return false;
+        }
+        $url = $originUrl . "?" . $this->labelCropParams();
+        $desc = $this->itemsToDescription();
+        $shippingChannel = $this->getShippingChannel();
+        $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
+        $taskHash = hash('sha256', 'outboundorder_label_watermark_' . $url);
+        //生产消息提交给Kafka
+        $message = array();
+        $message['taskHash'] = $taskHash;
+        $message['taskType'] = 'OutboundOrderLabelWatermark';
+        $message['apiType'] = 'pdf-watermark';
+        $message['ids'] = $this->id;
+        $message['orderId'] = $this->orderId;
+        $message['scene'] = $scene;
+        $message['fileUrls'] = [$url];
+
+        $desc = str_replace("\r\n", "\n", $desc);
+        $pos = $watermarkParams['g'] ?? 'sw';
+        $message['watermark'] = [
+            'type' => 'text',
+            'text' => $desc,
+            'x' => (int)($watermarkParams['x'] ?? 0),
+            'y' => (int)($watermarkParams['y'] ?? 0),
+            'pos' => [$pos],
+            "size" => 8,
+            "color" => "black",
+            "lineHeight" => 8,
+            "opacity" => 1 //透明度
+        ];
+
+        Helper::WriteLog(
+            'kafka_outbound_label_watermark',
+            "OrderId : " . $this->getOrderId() . " dispatched message to kafka :  " . json_encode($message)
+        );
+
+        OutboundOrderLabelWatermark::dispatch($message);
+        OutboundOrderLabelWatermarkTimeout::dispatch($message);
+
+        return true;
     }
 
     /**
@@ -1282,7 +1394,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->shipTo->is_residence = 0;
                     $this->shipTo->save();
                 }
-                $this->getLabel();
+                $this->getLabel('change-channel');
             }
 
             //如果订单是已扣费的状态 需要补扣订单费用
@@ -1298,6 +1410,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                 $priceDifference = $newPrice['sum'] - $beforePrice['sum'];
 
+                $warehouse = Warehouse::query()->findOrFail($this->warehouse_id);
                 // 新渠道费用更高，补扣
                 if ($priceDifference > 0) {
                     $this->user->deduceBalance(
@@ -1306,6 +1419,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $this->chargeDetails,
                         $priceDifference,
                         '订单变更渠道',
+                        $warehouse->currency,
                         $this->orderId,
                         $this->tracking_no
                     );
@@ -1316,6 +1430,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->user->addBalance(
                         -$priceDifference,
                         '订单变更渠道',
+                        $warehouse->currency,
                         false,
                         $this->orderId
                     );
@@ -1449,7 +1564,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public static function getDHLOrdersWithoutManifests()
     {
-        $dhlChannels = array_keys(config('shipping.channel_dhl'));
+        $dhlChannels = array_keys(config('shipping.channel_us_dhl'));
 
         $orders = OutboundOrder::with('shipTo')
             // ->where(function ($query) {
@@ -1464,7 +1579,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ->where('is_imported', false)
             ->where('dhl_packing_is_closeout', false)
             ->whereIn('shipping_channel_key', $dhlChannels)
-            ->orderBy('id', 'asc')
+//            ->orderBy('id', 'asc')
             ->take(3000)
             ->get();
 
@@ -1486,8 +1601,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public static function getOSMOrdersWithoutManifests()
     {
         $osmChannels = array_merge(
-            array_keys(config('shipping.channel_osm')),
-            array_keys(config('shipping.channel_exp'))
+            array_keys(config('shipping.channel_us_osm')),
+            array_keys(config('shipping.channel_us_exp'))
         );
         $states = [
             OutboundOrder::STATE_UNCHARGED,
@@ -1534,6 +1649,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public static function boot()
     {
         parent::boot();
+        self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
         self::creating(function (OutboundOrder $model) {

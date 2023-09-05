@@ -8,6 +8,9 @@ use DB;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property ReturnPlanEntry $entry
+ */
 class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

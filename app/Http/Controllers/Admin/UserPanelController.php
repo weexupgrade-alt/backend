@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountTestsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ExportStatementsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\RestDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveDiscountsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\SaveDiscountTestsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveProductsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveTruckChargesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveUsersTransferRequest;
@@ -180,7 +182,10 @@ class UserPanelController extends BaseController
      */
     public function saveDiscountsTransfer(SaveDiscountsTransferRequest $request, int $id)
     {
-        $retDat = $this->userPanel->postDiscountSaveForTransfer($id, $request->validated());
+        $data = $request->validated();
+        $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
+
+        $retDat = $this->userPanel->postDiscountSaveForTransfer($id, $data);
 
         return $this->response($retDat['data'], $retDat['message'], $retDat['code']);
     }
@@ -257,7 +262,6 @@ class UserPanelController extends BaseController
     public function confirmDiscountsTransfer(ConfirmDiscountsTransferRequest $request)
     {
         $retData = $this->userPanel->postDiscountConfirmForTransfer($request->validated());
-
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
@@ -456,8 +460,11 @@ class UserPanelController extends BaseController
      */
     public function saveVendorsTransfer(SaveVendorsTransferRequest $request, int $id)
     {
-        $retData = $this->userPanel->postVendorsSaveForTransfer($id, $request->validated());
 
+        $data = $request->validated();
+        $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
+
+        $retData = $this->userPanel->postVendorsSaveForTransfer($id, $data);
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
@@ -583,8 +590,10 @@ class UserPanelController extends BaseController
      */
     public function saveProductsTransfer(SaveProductsTransferRequest $request, int $id)
     {
-        $retData = $this->userPanel->postProductsSaveForTransfer($id, $request->validated());
+        $data = $request->validated();
+        $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
 
+        $retData = $this->userPanel->postProductsSaveForTransfer($id, $data);
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 
@@ -655,6 +664,21 @@ class UserPanelController extends BaseController
     public function takeDiscountTestsTransfer(TakeDiscountTestsTransferRequest $request, int $id)
     {
         $retData = $this->userPanel->getDiscountTestsForTransfer($id, $request->validated());
+
+        return $this->response($retData['data'], $retData['message'], $retData['code']);
+    }
+
+    /**
+     * 保存用户考核参数-转发前端请求
+     * @param SaveDiscountTestsTransferRequest $request
+     * @param int $id
+     * @return JsonResponse
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function saveDiscountTestsTransfer(SaveDiscountTestsTransferRequest $request, int $id)
+    {
+        $retData = $this->userPanel->postSaveDiscountTestsForTransfer($id, $request->validated());
 
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
@@ -1137,7 +1161,8 @@ class UserPanelController extends BaseController
      */
     public function exportStatementsTransfer(ExportStatementsTransferRequest $request)
     {
-        $retData = $this->userPanel->postExportStatementsForTransfer($request->validated());
+        $data = $request->validated();
+        $retData = $this->userPanel->postExportStatementsForTransfer($data);
         return $this->response($retData);
     }
 
@@ -1193,7 +1218,8 @@ class UserPanelController extends BaseController
      */
     public function saveTruckChargesTransfer(SaveTruckChargesTransferRequest $request, $id)
     {
-        $retData = $this->userPanel->postTruckChargeForTransfer($id, $request->validated());
+        $data = $request->validated();
+        $retData = $this->userPanel->postTruckChargeForTransfer($id, $data);
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Services\Logistics;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\ShippingOrderInterface;
 
 class LogisticsService extends Carrier
@@ -70,6 +71,7 @@ class LogisticsService extends Carrier
     public static function resolveResponse($response)
     {
         $responseArray = json_decode($response, true);
+        Helper::writeLog('get-label', '获取label结果' . $response);
 
         if (empty($responseArray)) {
             throw new LogicException("服务不可用，请联系物流渠道");
@@ -92,6 +94,8 @@ class LogisticsService extends Carrier
         if ($this->isInternationalShipping()) {
             $url = $this->endpoints['get_international_label'];
         }
+
+        Helper::writeLog('get-label', $this->order->getOrderId() . '；获取label请求参数：' . $requestJson . '；url:' . $url);
 
         $result = $this->sendPostRequest(
             $url,

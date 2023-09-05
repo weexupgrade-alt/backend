@@ -5,12 +5,17 @@ namespace App\Services\Logistics;
 use App\DimensionConverter;
 use App\Exceptions\LogicException;
 use App\Incrementer;
+use App\OutboundOrder;
+use App\ShippingOrder;
 use App\WeightConverter;
 use App\DimensionWithUnit;
 use App\Helper;
 use App\ShippingChannel;
 use Cache;
 
+/**
+ * @property OutboundOrder $order
+ */
 class Osm extends LogisticsService
 {
     public const CHANNEL_NAME = 'osm';
@@ -56,7 +61,7 @@ class Osm extends LogisticsService
 
     protected function getPackageWeightUnits()
     {
-        return 'lb';
+        return 'kg';
     }
 
     protected function getPackageWeight()

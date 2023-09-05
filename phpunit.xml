@@ -33,7 +33,18 @@
         </testsuite>
 
         <testsuite name="Feature">
-            <directory suffix="Test.php">./tests/Feature</directory>
+            <directory suffix="Test.php">./tests/Feature/Admin</directory>
+            <directory suffix="Test.php">./tests/Feature/Bulk</directory>
+            <directory suffix="Test.php">./tests/Feature/Console</directory>
+            <directory suffix="Test.php">./tests/Feature/External</directory>
+            <directory suffix="Test.php">./tests/Feature/Home</directory>
+            <directory suffix="Test.php">./tests/Feature/Middleware</directory>
+            <directory suffix="Test.php">./tests/Feature/Models</directory>
+            <directory suffix="Test.php">./tests/Feature/Service</directory>
+        </testsuite>
+
+        <testsuite name="Feature-Http">
+            <directory suffix="Test.php">./tests/Feature/Http</directory>
         </testsuite>
     </testsuites>
     <coverage>

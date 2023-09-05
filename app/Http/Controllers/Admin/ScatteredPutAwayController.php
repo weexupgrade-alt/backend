@@ -48,6 +48,14 @@ class ScatteredPutAwayController extends BaseController
         $quantity = $request->input('quantity');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
+        $this->validate($request, [
+            'quantity' => 'required|numeric|min:1',
+        ], [
+            'quantity.required' => '请填写数量',
+            'quantity.numeric' => '请填写正确的数量',
+            'quantity.min' => '请填写正确的数量',
+        ]);
+
         $commodity = Commodity::find($id);
 
         if (is_null($commodity)) {

@@ -211,7 +211,11 @@ class BulkStorageBoxItem extends Model implements Auditable
         ) ?: [];
 
         // 价格表配置文件
-        $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
+        $filePath = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => config_path() . '/storage/price_table/bulk_commodity.csv',
+            Warehouse::CURRENCY_CAD => config_path() . '/storage/price_table/bulk_commodity_cad.csv',
+        ], null, $warehouseId);
+        $priceTableFilePath = $filePath;
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
         // 存在自定义价格表则覆盖
         if (!empty($panelConfig)) {

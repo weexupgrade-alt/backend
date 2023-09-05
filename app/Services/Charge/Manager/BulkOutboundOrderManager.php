@@ -4,9 +4,11 @@ namespace App\Services\Charge\Manager;
 
 use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\BulkOutboundOrder;
 use App\Services\Charge\ChargeItemWithReduce;
+use App\Warehouse;
 use Carbon\Carbon;
 
 class BulkOutboundOrderManager extends ChargeManager
@@ -21,7 +23,7 @@ class BulkOutboundOrderManager extends ChargeManager
         $this->subDays = Carbon::now()->diffInDays($this->chargeable->updated_at);
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
@@ -30,7 +32,7 @@ class BulkOutboundOrderManager extends ChargeManager
         $trackingNumber = null;
         $message = '大宗订单' . $orderId . '扣费';
 
-        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
     protected function getTrayCount()
@@ -64,7 +66,11 @@ class BulkOutboundOrderManager extends ChargeManager
         }
 
         //卡板（托盘）的包材费
-        $perTrayCharge = 15;
+        $perTrayCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 15,
+            Warehouse::CURRENCY_CAD => 20
+        ], $this->chargeable->currency);
+
         $charge += $perTrayCharge * $this->getTrayCount();
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_PACKING'), $charge, [
@@ -96,7 +102,10 @@ class BulkOutboundOrderManager extends ChargeManager
     public function getChangeBarcodeCharge()
     {
         $charge = 0;
-        $perTagCharge = 0.2;
+        $perTagCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.2,
+            Warehouse::CURRENCY_CAD => 0.4,
+        ], $this->chargeable->currency);
 
         foreach ($this->chargeable->deliveries as $delivery) {
             foreach ($delivery->items as $item) {
@@ -125,7 +134,11 @@ class BulkOutboundOrderManager extends ChargeManager
                 continue;
             }
 
-            $charge += 1 * $box->items->count();
+            $chargeMoney = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 1,
+                Warehouse::CURRENCY_CAD => 1.5
+            ], $this->chargeable->currency);
+            $charge += $chargeMoney * $box->items->count();
         }
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_CATEGORY'), $charge);
@@ -286,9 +299,15 @@ class BulkOutboundOrderManager extends ChargeManager
         $longWeightBox = array_merge($overLongPrice->getSubItem(), $overWeightPrice->getSubItem());
         foreach ($longWeightBox as $sub) {
             if ($sub->price() > 0) {
+                $money = static::$busySeasonPrice['long_weight'];
+                $charge = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => $money,
+                    Warehouse::CURRENCY_CAD => 0,
+                ], $this->chargeable->currency);
+
                 $boxChargeItem = new ChargeItem(
                     static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                    static::$busySeasonPrice['long_weight']
+                    $charge
                 );
                 $busyChargeItem->appendSub($boxChargeItem);
             }
@@ -297,9 +316,15 @@ class BulkOutboundOrderManager extends ChargeManager
         // 判断每个箱子是否超大件
         foreach ($overLargePrice->getSubItem() as $sub) {
             if ($sub->price() > 0) {
+                $money = static::$busySeasonPrice['large'];
+                $charge = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => $money,
+                    Warehouse::CURRENCY_CAD => 0,
+                ], $this->chargeable->currency);
+
                 $boxChargeItem = new ChargeItem(
                     static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                    static::$busySeasonPrice['large']
+                    $charge
                 );
                 $busyChargeItem->appendSub($boxChargeItem);
             }

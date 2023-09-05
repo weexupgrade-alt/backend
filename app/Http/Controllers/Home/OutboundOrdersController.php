@@ -121,7 +121,7 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
-    protected function dealCommonQueries(Request $request, bool $isQueryWarehouse)
+    protected function dealCommonQueries(Request $request, bool $isQueryWarehouse, $createdAtOrder = 'desc') //NOSONAR
     {
         $queryMultiOrderId = $request->input('queryMultiOrderId');
         $currentState = $request->input('currentState');
@@ -144,7 +144,7 @@ class OutboundOrdersController extends BaseController
 
         $ordersQuery = $this->baseQuery
             ->with(['items', 'shipTo'])
-            ->orderBy('created_at', 'desc')
+            ->orderBy('created_at', $createdAtOrder)
             ->orderBy('id', 'desc');
 
         if ($isQueryWarehouse) {
@@ -152,7 +152,14 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($SKU) {
-            $commodities = Commodity::query()->select(['id'])->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%')->get();
+            $querySkus = explode(',', $SKU);
+
+            if (count($querySkus) > 1) {
+                $commodities = Commodity::query()->select(['id'])->whereIn('SKU', $querySkus)->orWhereIn('barCode', $querySkus)->get();
+            } else {
+                $qSku = array_pop($querySkus);
+                $commodities = Commodity::query()->select(['id'])->where('SKU', $qSku)->orWhere('barCode', $qSku)->get();
+            }
             if ($commodities->isNotEmpty()) {
                 $commodityIds = $commodities->pluck("id");
                 $ordersQuery->whereHas('items', function ($query) use ($commodityIds) {
@@ -265,21 +272,21 @@ class OutboundOrdersController extends BaseController
             return (new OutboundOrderWriter($ordersQuery->get(), \auth()->id() . '订单列表.csv'))->download();
         }
 
-        $orders = $ordersQuery->paginate(request('perPage', 20));
-
-        if ($orders->isNotEmpty()) {
-            $hiddenAttribute = [
+        $pagination = $this->paginate(
+            $ordersQuery,
+            request('page', 1),
+            request('perPage', 20),
+            [
                 'fule_rate',
                 'service_charge_rate',
                 'price_table',
                 'prices_table',
                 'has_volume_weight',
                 'label_image_url',
-            ];
-            $orders->makeHidden($hiddenAttribute);
-        }
+            ]
+        );
 
-        return $this->response($orders);
+        return $this->response($pagination);
     }
 
     public function spreadBatchConfirm(Request $request)
@@ -327,7 +334,11 @@ class OutboundOrdersController extends BaseController
 
         $preCheck = $request->input('preCheck', true);
         $isQueryWarehouse = true;
-        list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        // 跨页批量确认时按创建时间从早到晚的顺序处理
+        $createAtOrder = 'asc';
+        list($query, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse, $createAtOrder);
+        // 限制批量跨页确认的最大订单数量为 $maxTargetsNum
+        $query->limit($serviceClass::$maxTargetsNum);
         $query->setEagerLoads([]);
 
         $serviceClass::validTargetsQuery($query);

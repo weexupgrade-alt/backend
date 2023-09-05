@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Models\WarehouseBindChannel;
+use App\Warehouse;
 use DB;
 use Auth;
 use App\Commodity;
@@ -10,12 +12,14 @@ use App\ShippingChannel;
 use App\ShippingOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use stdClass;
 
 class ShippingChannelsController extends BaseController
 {
     public function all(Request $request)
     {
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $shippingMark = $request->input('shipping_mark', false);
 
         $channels = [];
         $all = ShippingChannel::all(
@@ -26,8 +30,28 @@ class ShippingChannelsController extends BaseController
         // 过滤已禁用渠道
         $all = $this->filterCanUseChannels(\collect($all), $warehouseId);
 
+        // 根据当前仓库拿取对应仓库绑定的渠道
+        $channelKeys = [];
+        if ($warehouseId) {
+            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        }
+
+        // 如果是上传箱唛场景，那么返回箱唛支持的渠道
+        $shippingMarkConfig = [];
+        if ($shippingMark) {
+            $shippingMarkConfig = config('shipping.shipping_mark_channel');
+        }
+
         foreach ($all as $key => $channel) {
             $config = $channel->toArray();
+            if ($warehouseId && !in_array($config['key'], $channelKeys)) {
+                continue;
+            }
+
+            if (count($shippingMarkConfig) > 0 && !in_array($config['key'], $shippingMarkConfig)) {
+                continue;
+            }
+
             $config['id'] = $key;
             $channels[] = (object) $config;
         }
@@ -41,6 +65,9 @@ class ShippingChannelsController extends BaseController
         $country = $request->json('country');
         $orderType = $request->json('orderType');
         $warehouseId = $request->json('warehouseId', Commodity::currentWarehouse());
+        /** @var Warehouse $warehouse */
+        $warehouse = Warehouse::query()->find($warehouseId);
+        $warehouseCountry = $warehouse->country;
 
         if ($orderType == "direct_order") {
             $channels = ShippingChannel::channelsByKeys(
@@ -82,7 +109,11 @@ class ShippingChannelsController extends BaseController
         $items = collect($items);
 
         $weight = ShippingOrder::itemsSumWeight($items);
-        $dimensions = ShippingOrder::getDimensions($items);
+
+        $stdClass = new stdClass();
+        $stdClass->items = $items;
+        $dimensions = ShippingOrder::getDimensions($stdClass);
+
         $length = $dimensions['length'];
         $width  = $dimensions['width'];
         $height = $dimensions['height'];
@@ -91,6 +122,17 @@ class ShippingChannelsController extends BaseController
             Auth::user()->id,
             $warehouseId
         );
+
+        // 拿取仓库绑定渠道
+        $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+
+        // 在这里筛选仓库绑定渠道
+        foreach ($channels as $k => $channel) {
+            $channelKey = $channel->toArray()['key'];
+            if (!in_array($channelKey, $channelKeys)) {
+                unset($channels[$k]);
+            }
+        }
 
         //筛选退件渠道
         if ($request->json('isReturnForm', false)) {
@@ -109,16 +151,30 @@ class ShippingChannelsController extends BaseController
             });
         }
 
+        // 这里判断是否拿取国际物流方式进行变动，
+        // 老版判断逻辑是如果美国之外，全部认定为走国际物流
+        // 新版的判断逻辑是如果当前选择的国家，和仓库国家不一致，则认定为国际物流
         //美国之外 发国际物流
-        if ($country != 'US') {
+        if ($country != $warehouseCountry) {
+            // 此为国际物流
             $channels = $channels->filter(function (ShippingChannel $channel) {
                 return $channel->getAttribute('international_channel', false);
             });
         } else {
+            // 此为国内物流
             $channels = $channels->filter(function (ShippingChannel $channel) {
                 return $channel->getAttribute('domestic_channel', false) || !$channel->getAttribute('international_channel', false);
             });
         }
+//        if ($country != 'US' && $country != 'CA') {
+//            $channels = $channels->filter(function (ShippingChannel $channel) {
+//                return $channel->getAttribute('international_channel', false);
+//            });
+//        } else {
+//            $channels = $channels->filter(function (ShippingChannel $channel) {
+//                return $channel->getAttribute('domestic_channel', false) || !$channel->getAttribute('international_channel', false);
+//            });
+//        }
 
         $channels = $this->filterCanUseChannels($channels, $warehouseId);
 

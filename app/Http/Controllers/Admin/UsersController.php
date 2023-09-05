@@ -21,6 +21,7 @@ class UsersController extends BaseController
         $userId = $request->input('userId');
         $phone = $request->input('phone');
         $state = $request->input('state');
+        $currency = $request->input('currency');
         $queryDateRange = $request->input('queryDateRange');
         $usersQuery = User::orderBy('id', 'desc');
 
@@ -53,7 +54,8 @@ class UsersController extends BaseController
 
         $userIds = $users->getCollection()->pluck('id')->all();
         $panel = app('user_panel');
-        $panelUsers = $panel->getUsers($userIds);
+        // 如果手动选择的有币种参数，那么则按照选择的来
+        $panelUsers = $panel->getUsers($userIds, null, $currency);
 
         $collect = $users->getCollection()->transform(function ($value) use ($panelUsers) {
             $currentKey = array_search($value->id, array_column($panelUsers, 'id'));
@@ -62,15 +64,12 @@ class UsersController extends BaseController
                 $value->status = $current['status'];
                 $value->balance = $current['balance'];
                 $value->credit = $current['credit'];
+                $value->wallets = $current['wallets'];
                 if ($current['status'] == 'disabled') {
                     $value->state = 'disabled';
                 }
                 if ($current['status'] == 'limited') {
                     $value->state = 'limited';
-                    // 2023-01-02 余额非负时，显示状态为正常
-                    if ($current['balance'] >= 0) {
-                        $value->state = 'active';
-                    }
                 }
             }
             return $value;

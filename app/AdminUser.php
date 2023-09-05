@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Interfaces\RoleUserContract;
 use App\Services\SingletonPool\PoolAdminUserOwnUsers;
 use App\Traits\AdminRoleUser;
@@ -296,5 +297,17 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
             $this->adminUserPermissions()->delete();
             Enforcer::deletePermissionsForUser($this->id);
         });
+    }
+
+    /**
+     * 获取用户默认仓库对应的币种
+     * @return string
+     */
+    public function getDefaultWarehouseCurrency()
+    {
+        /** @var Warehouse $warehouse */
+        $warehouse = Warehouse::query()->findOrFail($this->default_warehouse);
+
+        return $warehouse->currency;
     }
 }

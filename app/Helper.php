@@ -42,7 +42,7 @@ class Helper
             $userId = \Auth::user()->id;
         }
 
-        $shouldUserIds =  [82837];
+        $shouldUserIds = [82837];
         if (Helper::isStaging()) {
             $shouldUserIds = [81149, 81121];
         }
@@ -75,9 +75,6 @@ class Helper
         return '(' . $pathl[0] . '-' . $pathl[1];
     }
 
-
-
-
     public static function ossUrl($originUrl)
     {
         if (empty($originUrl)) {
@@ -104,7 +101,7 @@ class Helper
         $info = parse_url($originUrl);
         $path = ltrim($info['path'], '/');
         $url = config('services.zfiles.server_uri_js') . '/v1/label/with-watermark?' . $info['query'] . '&key=' . $path;
-        $res  = self::curl($url);
+        $res = self::curl($url);
         if (!$res) {
             $vars = get_defined_vars();
             self::writeLog('oss_watermark_errors', json_encode($vars));
@@ -156,7 +153,7 @@ class Helper
     {
         $fileContent = $b64Content;
         if (strstr($b64Content, ',')) {
-            $fileContent =  substr(strstr($b64Content, ','), 1);
+            $fileContent = substr(strstr($b64Content, ','), 1);
         }
 
         $msg = json_encode([$key, $fileContent]);
@@ -196,7 +193,7 @@ class Helper
                 )
             );
 
-            $ret  = $ossClient->putObject($bucket, $aliyunImg, $local_path, $options);
+            $ret = $ossClient->putObject($bucket, $aliyunImg, $local_path, $options);
             Helper::writeLog('oss-upload-images', json_encode([$aliyunImg, $ret]));
 
             return $aliyunImg;
@@ -283,7 +280,7 @@ class Helper
 
     public static function writeLog($fileName, $message, $level = 'info', bool $async = true)
     {
-        if (!in_array($level, ['info', 'error', 'warning','debug'])) { //参数校验
+        if (!in_array($level, ['info', 'error', 'warning', 'debug'])) { //参数校验
             $level = 'info';
         }
 
@@ -384,8 +381,8 @@ class Helper
 
     public static function createUuid()
     {
-        $uuid = (string) Str::uuid();
-        return  $uuid;
+        $uuid = (string)Str::uuid();
+        return $uuid;
     }
 
     public static function strongPasswordValidations(array $baseRules = null)
@@ -556,9 +553,86 @@ class Helper
 
     public static function dimensionsCorrect($length, $width, $height)
     {
-        $dimensions = [$length,$width,$height];
+        $dimensions = [$length, $width, $height];
         rsort($dimensions);
-        [$length,$width,$height] = $dimensions;
-        return [$length,$width,$height];
+        [$length, $width, $height] = $dimensions;
+        return [$length, $width, $height];
+    }
+
+    /**
+     * 根据传入的仓库id 拿取对应的数据
+     * @param array $params ['USD' => 10, 'CAD' => 13]
+     * @param string|null $currency
+     * @param int|null $warehouseId
+     * @return float
+     */
+    public static function getCurrencyData($params, $currency = null, $warehouseId = null): mixed
+    {
+        if ($warehouseId) {
+            $currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
+        }
+
+        if (!in_array($currency, Warehouse::getCurrencyList())) {
+            Helper::writeLog('get-currency-data-error', '未查找到币种信息：currency：' . $currency . ' | warehouseId：' . $warehouseId . ' | params：' . json_encode($params));
+            throw new LogicException('未查找到对应币种信息!');
+        }
+
+        if ($currency == Warehouse::CURRENCY_USD) {
+            return $params[Warehouse::CURRENCY_USD];
+        } else if ($currency == Warehouse::CURRENCY_CAD) {
+            return $params[Warehouse::CURRENCY_CAD];
+        }
+        return 0;
+    }
+
+    /**
+     * 封装尺寸取整
+     * https://github.com/zipto/backend-app/issues/1670
+     * @param $dimension
+     * @return float
+     */
+    public static function fixDimension($dimension): float
+    {
+        // 向上取整
+        return ceil($dimension);
+    }
+
+    /**
+     * 对尺寸进行取整
+     * https://github.com/zipto/backend-app/issues/1670
+     * @param float|null $length 长度
+     * @param float|null $width 宽度
+     * @param float|null $height 高度
+     * @param string|null $scene 调用场景
+     * @param object|null $model 模型
+     * @return array
+     */
+    public static function fixAllDimensions($length, $width, $height, $scene = null, $model = null): array
+    {
+        // 记录旧的数值
+        [$oldLength, $oldWidth, $oldHeight] = [$length, $width, $height];
+        // 尝试对输入的长宽高进行取整
+        $length = static::fixDimension($oldLength);
+        $width = static::fixDimension($oldWidth);
+        $height = static::fixDimension($oldHeight);
+        // 判断数据有变化，记录日志
+        if ([$oldLength, $oldWidth, $oldHeight] != [$length, $width, $height]) {
+            $log = "old:{$oldLength},{$oldWidth},{$oldHeight};";
+            $log .= "new:{$length},{$width},{$height};";
+            $log .= "scene:{$scene};";
+            // 传递模型的时候，记录模型信息
+            if (gettype($model) == 'object') {
+                $className = $model::class;
+                $log .= "class:{$className};";
+                if (isset($model->id)) {
+                    $log .= "id:{$model->id};";
+                }
+                if (isset($model->orderId)) {
+                    $log .= "orderId:{$model->orderId};";
+                }
+            }
+            static::writeLog('audit-dimension-fix', $log);
+        }
+        return [$length, $width, $height];
     }
 }

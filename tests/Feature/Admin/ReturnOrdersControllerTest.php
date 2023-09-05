@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Admin;
 
+use Carbon\Carbon;
 use App\AdminUser;
 use App\OrderAddress;
 use App\ReturnOrder;
 use App\User;
+use Database\Seeders\TestingSeeder;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -18,13 +20,14 @@ class ReturnOrdersControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
+        $this->seed(TestingSeeder::class);
         $user = factory(User::class)->make(['balance' => 100, 'credit' => 100, 'confirmed_clause' =>  true, 'email_verify' => 1]);
         $this->mockUserPanel($user->getAttributes());
     }
 
     /**
      * 退件订单-查看 - 成功
-     * @group OutboundOrders
+     * @group ReturnOrders
      */
     public function testReturnOrdersShowSuccess()
     {
@@ -38,5 +41,29 @@ class ReturnOrdersControllerTest extends FeatureTestCase
             route('admin.return-orders.show', ['return_order' => $order->id])
         )->assertStatus(200)->assertSee($order->id)
             ->assertSee($address->id);
+    }
+    /**
+     * 退件订单日期筛选查看 - 成功
+     * @group ReturnOrders
+     */
+    public function testReturnOrdersDateFilterShowSuccess()
+    {
+        $adminUser = factory(AdminUser::class)->create();
+        $hiddenOrder = factory(ReturnOrder::class)->create([
+            'warehouse_id' => $adminUser->default_warehouse,
+            'created_at' => Carbon::now()->subDays(8)
+        ]);
+        $showOrder = factory(ReturnOrder::class)->create([
+            'warehouse_id' => $adminUser->default_warehouse,
+            'created_at' => Carbon::now()->subDays(4)
+        ]);
+        $startDate = Carbon::now()->subDays(7);
+        $endDate = Carbon::now();
+        $this->adminSignIn($adminUser)->get(
+            route(
+                'admin.return-orders.index',
+                ['queryDateRange' => "{$startDate->format('Y-m-d')} - {$endDate->format('Y-m-d')}"]
+            )
+        )->assertStatus(200)->assertDontSee($hiddenOrder->id)->assertSee($showOrder->id);
     }
 }

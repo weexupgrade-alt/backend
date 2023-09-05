@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Interfaces\RoleUserContract;
 use App\Mail\UserRegister;
 use App\Observers\UserDisableObserver;
@@ -74,6 +75,7 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property string|null $last_logged_at
  * @property null $role
  * @property bool $can_use_truck_service
+ * @property mixed $wallets
  * @property-read \App\AdminUser|null $adminUser
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
@@ -522,21 +524,21 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             return true;
         }
         $user = $this->getUserFromPanel();
-        return (isset($user['status']) && $user['status'] == 'limited' && $user['balance'] < 0);
+        return isset($user['status']) && $user['status'] == 'limited';
     }
 
     //扣减余额 生成流水记录
-    public function deduceBalance($warehouseId, $mode, $chargeDetails, $amount, $remark, $orderId = null, $tracking = null, $meta = null, $forceCost = false)
+    public function deduceBalance($warehouseId, $mode, $chargeDetails, $amount, $remark, $currency, $orderId = null, $tracking = null, $meta = null, $forceCost = false)
     {
         $panel = app('user_panel');
-        $panel->pay($this, $warehouseId, $mode, $chargeDetails, $amount, $orderId, $tracking, $remark, $meta, $forceCost);
+        $panel->pay($this, $warehouseId, $mode, $chargeDetails, $amount, $currency, $orderId, $tracking, $remark, $meta, $forceCost);
     }
 
     //增加余额 生成流水记录
-    public function addBalance($amount, $remark, $isOnline = true, $orderId = null, $meta = null)
+    public function addBalance($amount, $remark, $currency, $isOnline = true, $orderId = null, $meta = null)
     {
         $panel = app('user_panel');
-        $panel->charge($this, $amount, $isOnline, $orderId, $remark, $meta);
+        $panel->charge($this, $amount, $currency, $isOnline, $orderId, $remark, $meta);
 
         try {
             $wxUser = WxUser::where('user_id', $this->id)->first();
@@ -618,6 +620,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             $user->addBalance(
                 50,
                 '感谢使用至美通海外仓的服务，同时为了感谢您的支持，已向您的账户中发送$50的奖励，谢谢',
+                Warehouse::CURRENCY_USD,
                 false
             );
             $this->recommend_reward_status = 1;
@@ -629,7 +632,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function sendEmailVerification()
     {
-        $url = route('home.verify-email', ['token' => $this->email_verify_token]);
+        $url = config('app.frontend_url') . "/external/verify-email?code={$this->email_verify_token}";
         return Mail::to($this->email)->send(new UserRegister($this, $url));
     }
 
@@ -723,5 +726,17 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         });
 
         User::observe(UserDisableObserver::class);
+    }
+
+    /**
+     * 获取用户默认仓库对应的币种
+     * @return string
+     */
+    public function getDefaultWarehouseCurrency()
+    {
+        /** @var Warehouse $warehouse */
+        $warehouse = Warehouse::query()->findOrFail($this->default_warehouse);
+
+        return $warehouse->currency;
     }
 }

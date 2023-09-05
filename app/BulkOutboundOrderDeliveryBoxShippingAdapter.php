@@ -41,8 +41,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
         $this->tracking_no = $box->tracking_no;
 
-        // BulkOutboundOrderDeliveryBox weight 存的是lb(磅) 要转成g(克)
-        $this->weight = (new WeightConverter($box->weight, 'lb'))->getWeightInUnit('g');
+        $this->weight = $box->weight;
         $this->orderId = $this->order->orderId . $box->id;
         $this->warehouse_id = $this->order->warehouse_id;
         $this->user_id = $this->order->user_id;
@@ -64,7 +63,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
             $this->width = new DimensionWithUnit($packingMaterial->width, 'cm');
             $this->length = new DimensionWithUnit($packingMaterial->length, 'cm');
         } else { // 非转运、未选择包材的订单装箱，长、宽取装箱产品中长、宽参数的最大值，高取所有装箱产品高度总和
-            $dimensions = ShippingOrder::getDimensions($this->box->items);
+            $dimensions = ShippingOrder::getDimensions($this->box);
 
             $this->height   = new DimensionWithUnit($dimensions['height'], 'cm');
             $this->width    = new DimensionWithUnit($dimensions['width'], 'cm');
@@ -123,6 +122,11 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         return $this->weightG();
     }
 
+    /**
+     * @return float|int
+     * @throws \Exception
+     * @deprecated
+     */
     public function weightLBS()
     {
         $weight = $this->weightG();

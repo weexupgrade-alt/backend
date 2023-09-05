@@ -33,20 +33,6 @@ class WarehouseManager
             $log->setBeforeQuantity($beforeQuantity);
             $log->setAddQuantity($count);
             $log->setRemark($remark);
-            $log->setOldLogData([
-                'storage_area' => $storageCommodity->id,
-                'changeMethod' => $changeMethod,
-                'beforeQuantity' => $beforeQuantity,
-                'afterQuantity' => $afterQuantity,
-                'addQuantity' => $count,
-                'deduceQuantity' => 0,
-                'containerId' => $container->container_id,
-                'commodityId' => $container->commodity_id,
-                'user_id' => $storageCommodity->user_id,
-                'warehouse_id' => $container->warehouse_id,
-                'remark' => $remark,
-                'total_quantity' => $afterQuantity
-            ]);
             $log->saveLog();
 
             $storageCommodity->remark = $remark;
@@ -130,20 +116,6 @@ class WarehouseManager
                 $log->setBeforeQuantity($beforeQuantity);
                 $log->setDeduceQuantity($currentDeduceCount);
                 $log->setRemark($remark);
-                $log->setOldLogData([
-                    'storage_area' => $storageCommodity->id,
-                    'changeMethod' => $changeMethod,
-                    'beforeQuantity' => $beforeQuantity,
-                    'afterQuantity' => $afterQuantity,
-                    'addQuantity' => 0,
-                    'deduceQuantity' => $currentDeduceCount,
-                    'containerId' => $storageCommodity->container_id,
-                    'commodityId' => $storageCommodity->commodity_id,
-                    'user_id' => $storageCommodity->user_id,
-                    'warehouse_id' => $storageCommodity->warehouse_id,
-                    'remark' => $remark,
-                    'total_quantity' => $afterQuantity
-                ]);
                 $log->saveLog();
 
                 $storageCommodity->mounted_count = $storageCommodityCount - $currentDeduceCount;

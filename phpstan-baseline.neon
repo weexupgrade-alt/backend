@@ -247,11 +247,6 @@ parameters:
 			path: app/BulkWarehouseStorage.php
 
 		-
-			message: "#^Property App\\\\ModelLog\\:\\:\\$container_id \\(string\\) does not accept int\\.$#"
-			count: 1
-			path: app/BulkWarehouseStorage.php
-
-		-
 			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
 			count: 4
 			path: app/BulkWarehouseStorage.php
@@ -953,11 +948,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
 
 		-
-			message: "#^Cannot call method getAttribute\\(\\) on null\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Scan/ScanOutboundOrder.php
-
-		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
 			count: 6
 			path: app/Console/Commands/Manuals/Scan/ScanOutboundOrder.php
@@ -1274,11 +1264,6 @@ parameters:
 			path: app/Console/Commands/Ones/Handle82793BulkWarehousePutAway.php
 
 		-
-			message: "#^Strict comparison using \\=\\=\\= between string\\|false and null will always evaluate to false\\.$#"
-			count: 2
-			path: app/Console/Commands/Sys/CalculateUserUncharged.php
-
-		-
 			message: "#^Method App\\\\Console\\\\Commands\\\\Sys\\\\CalculateUserUncharged\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
 			count: 1
 			path: app/Console/Commands/Sys/CalculateUserUncharged.php
@@ -1377,11 +1362,6 @@ parameters:
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 228$#"
 			count: 1
 			path: app/DataCaches.php
-
-		-
-			message: "#^Cannot call method getAttribute\\(\\) on null\\.$#"
-			count: 1
-			path: app/DirectOrder.php
 
 		-
 			message: "#^Result of method Illuminate\\\\Mail\\\\PendingMail\\:\\:send\\(\\) \\(void\\) is used\\.$#"
@@ -1643,11 +1623,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$entryBox\\.$#"
 			count: 1
-			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntryBox\\:\\:\\$entry\\.$#"
-			count: 12
 			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
 
 		-
@@ -2273,7 +2248,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 6
+			count: 5
 			path: app/Http/Controllers/Home/OnlineChargeController.php
 
 		-
@@ -2350,11 +2325,6 @@ parameters:
 			message: "#^Expression \"\\$order\\-\\>queryOrder\" on a separate line does not do anything\\.$#"
 			count: 1
 			path: app/Http/Controllers/Truck/DeliveryOrdersHomeController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_truck_service\\.$#"
-			count: 1
-			path: app/Http/Controllers/Truck/HomeController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\Models\\\\TruckInboundOrder\\:\\:\\$outboundOrders\\.$#"
@@ -2727,41 +2697,6 @@ parameters:
 			path: app/OutboundOrder.php
 
 		-
-			message: "#^Cannot call method available\\(\\) on null\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Cannot call method getAttribute\\(\\) on null\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Cannot call method isRemoteZone\\(\\) on null\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Cannot call method labelWaterMarkQueryParams\\(\\) on null\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Left side of && is always false\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Negated boolean expression is always true\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Result of && is always false\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
 			message: "#^Static call to instance method Redis\\:\\:exists\\(\\)\\.$#"
 			count: 1
 			path: app/OutboundOrder.php
@@ -2773,11 +2708,6 @@ parameters:
 
 		-
 			message: "#^Static call to instance method Redis\\:\\:set\\(\\)\\.$#"
-			count: 1
-			path: app/OutboundOrder.php
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
 			count: 1
 			path: app/OutboundOrder.php
 
@@ -2837,12 +2767,12 @@ parameters:
 			path: app/ReturnPlanEntry.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntryBox\\:\\:\\$entry\\.$#"
-			count: 7
+			message: "#^Access to an undefined property App\\\\ReturnPlanEntryBox\\:\\:\\$items\\.$#"
+			count: 1
 			path: app/ReturnPlanEntryBox.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntryBox\\:\\:\\$items\\.$#"
+			message: "#^Left side of && is always true\\.$#"
 			count: 1
 			path: app/ReturnPlanEntryBox.php
 
@@ -3281,13 +3211,14 @@ parameters:
 			count: 1
 			path: app/Services/Inventory/Manager/InventoryManager.php
 
+
 		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
+			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:setBox\\(\\)\\.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/ReturnPlanEntryManager.php
 
 		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:setBox\\(\\)\\.$#"
+			message: "#^Access to an undefined property App\\\\Services\\\\Inventory\\\\Logger\\\\ReturnPlanEntryLogBuilder\\:\\:\\$loggerBuilder\\.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/ReturnPlanEntryManager.php
 
@@ -3372,66 +3303,6 @@ parameters:
 			path: app/Services/Logistics/Chukouyi/FedEx.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$dhl_packing_id\\.$#"
-			count: 2
-			path: app/Services/Logistics/Dhl.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$dhl_packing_is_closeout\\.$#"
-			count: 1
-			path: app/Services/Logistics/Dhl.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$dhl_packing_request_id\\.$#"
-			count: 1
-			path: app/Services/Logistics/Dhl.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$weight\\.$#"
-			count: 1
-			path: app/Services/Logistics/Dhl.php
-
-		-
-			message: "#^Call to an undefined method App\\\\ShippingOrderInterface\\:\\:save\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Logistics/Dhl.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$id\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$tracking_no\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$user_id\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$weight\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
-			message: "#^Call to an undefined method App\\\\ShippingOrderInterface\\:\\:itemsToDescription\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
-			message: "#^Call to an undefined method App\\\\ShippingOrderInterface\\:\\:itemsValue\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Logistics/Endicia.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
 			count: 2
 			path: app/Services/Logistics/FedEx.php
@@ -3507,16 +3378,6 @@ parameters:
 			path: app/Services/Logistics/LogisticsService.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$shipping_channel_key\\.$#"
-			count: 1
-			path: app/Services/Logistics/Osm.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$weight\\.$#"
-			count: 1
-			path: app/Services/Logistics/Osm.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
 			count: 2
 			path: app/Services/Logistics/Ups.php
@@ -3562,12 +3423,12 @@ parameters:
 			path: app/Services/Logistics/UpsFreight.php
 
 		-
-			message: "#^Call to an undefined method App\\\\ShippingOrderInterface\\:\\:shipBoxes\\(\\)\\.$#"
+			message: "#^Call to an undefined method App\\\\OutboundOrder\\:\\:shipBoxes\\(\\)\\.$#"
 			count: 2
 			path: app/Services/Logistics/UpsFreight.php
 
 		-
-			message: "#^Call to an undefined method App\\\\ShippingOrderInterface\\:\\:shipMeta\\(\\)\\.$#"
+			message: "#^Call to an undefined method App\\\\OutboundOrder\\:\\:shipMeta\\(\\)\\.$#"
 			count: 1
 			path: app/Services/Logistics/UpsFreight.php
 
@@ -3672,11 +3533,6 @@ parameters:
 			path: app/ShippingOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$tracking_no\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$user\\.$#"
 			count: 6
 			path: app/ShippingOrder.php
@@ -3692,55 +3548,9 @@ parameters:
 			path: app/ShippingOrder.php
 
 		-
-			message: "#^Cannot call method getApiClassInstance\\(\\) on null\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Cannot call method getAttribute\\(\\) on null\\.$#"
-			count: 2
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Cannot call method isSetPriceTable\\(\\) on null\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Cannot call method isSetZoneTable\\(\\) on null\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Cannot call method labelImageParams\\(\\) on null\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Method App\\\\ShippingOrder\\:\\:getShippingChannel\\(\\) should return null but returns mixed\\.$#"
-			count: 2
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Negated boolean expression is always true\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
 			message: "#^PHPDoc tag @return has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 113$#"
 			count: 1
 			path: app/ShippingOrder.php
-
-		-
-			message: "#^Ternary operator condition is always false\\.$#"
-			count: 4
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 3
-			path: app/ShippingOrder.php
-
 
 		-
 			message: "#^Property App\\\\SupportTicket\\:\\:\\$chargeManager is never read, only written\\.$#"
@@ -3839,11 +3649,6 @@ parameters:
 			message: "#^Unreachable statement \\- code above always terminates\\.$#"
 			count: 1
 			path: app/WarehousesStorageCommodity.php
-
-		-
-			message: "#^Call to an undefined static method Illuminate\\\\Support\\\\Facades\\\\Cache\\:\\:set\\(\\)\\.$#"
-			count: 1
-			path: app/Warehouse.php
 
 		-
 			message: "#^Access to an undefined property object\\:\\:\\$result\\.$#"

@@ -57,6 +57,7 @@ class WarehouseCommoditiesController extends BaseController
 
             //更新旧储位库存到新储位
             $storageCommodites = WarehousesStorageCommodity::where('container_id', $container->container_id)
+                ->whereNull('released_at')
                 ->where("warehouse_id", $warehouseId)
                 ->get();
 
@@ -110,6 +111,9 @@ class WarehouseCommoditiesController extends BaseController
         $orderBy   = $request->input('orderBy');
         $orderDir   = $request->input('orderDir');
 
+        $baseSqlData = [];
+        $totalSqlData = [];
+
         $viewSql = "(
         SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id
         union
@@ -145,8 +149,42 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         if ($barCode) {
-            $baseSql  .= " and (b.\"SKU\" like '%" . $barCode . "%' or b.\"barCode\" like '%" . $barCode . "%')";
-            $totalSql .= " and (b.\"SKU\" like '%" . $barCode . "%' or b.\"barCode\" like '%" . $barCode . "%')";
+            $queryBarCodes = explode(',', $barCode);
+
+            if (count($queryBarCodes) > 1) {
+                // 在这里要拼接？， 有多少个数据就拼接多少？
+                $tempSql = '(';
+                foreach ($queryBarCodes as $value) {
+                    $tempSql .= '?,';
+                }
+                $tempSql = rtrim($tempSql, ',');
+                $tempSql .= ')';
+
+                $baseSql .= " and (b.\"SKU\" in " . $tempSql . " or b.\"barCode\" in " . $tempSql . ")";
+                foreach ($queryBarCodes as $item) {
+                    $baseSqlData[] = $item;
+                }
+                foreach ($queryBarCodes as $item) {
+                    $baseSqlData[] = $item;
+                }
+
+                $totalSql .= " and (b.\"SKU\" in " . $tempSql . " or b.\"barCode\" in " . $tempSql . ")";
+                foreach ($queryBarCodes as $item) {
+                    $totalSqlData[] = $item;
+                }
+                foreach ($queryBarCodes as $item) {
+                    $totalSqlData[] = $item;
+                }
+            } else {
+                $qBarCode = '%' . array_pop($queryBarCodes) . '%';
+                $baseSql  .= " and (b.\"SKU\" like ? or b.\"barCode\" like ?)";
+                $baseSqlData[] = $qBarCode;
+                $baseSqlData[] = $qBarCode;
+
+                $totalSql .= " and (b.\"SKU\" like ? or b.\"barCode\" like ?)";
+                $totalSqlData[] = $qBarCode;
+                $totalSqlData[] = $qBarCode;
+            }
         }
 
         if ($warehouseId) {
@@ -189,8 +227,8 @@ class WarehouseCommoditiesController extends BaseController
             $baseSql .= " limit " . $perPage . " OFFSET " . $count;
         }
 
-        $result = DB::select($baseSql);
-        $total = DB::select($totalSql);
+        $result = DB::select($baseSql, $baseSqlData);
+        $total = DB::select($totalSql, $totalSqlData);
         if ($total) {
             $total = $total[0]->total;
         } else {

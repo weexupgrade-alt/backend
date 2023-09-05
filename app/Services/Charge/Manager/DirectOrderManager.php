@@ -4,8 +4,10 @@ namespace App\Services\Charge\Manager;
 
 use App\DirectOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
 use App\Services\Charge\ChargeItem;
+use App\Warehouse;
 
 class DirectOrderManager extends ChargeManager
 {
@@ -33,14 +35,14 @@ class DirectOrderManager extends ChargeManager
         })->toArray();
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
         $orderId = $this->chargeable->orderId;
         $trackingNumber = $this->chargeable->tracking_no;
         $message = '虚拟仓订单' . $orderId . '扣费';
-        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
     public function getShippingCharge()
@@ -75,7 +77,11 @@ class DirectOrderManager extends ChargeManager
     public function getHandleCharge()
     {
         $discount = $this->chargeable->getDirectOrderProcessingChargeDiscount();
-        $fee = 0.4;
+        // TODO: 加币费用未确认
+        $fee = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0.4,
+            Warehouse::CURRENCY_CAD => 0.4,
+        ], $this->chargeable->currency);
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $fee, [
             'discount' => [

@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class PackingMaterialsRequest extends FormRequest
 {
@@ -28,7 +30,11 @@ class PackingMaterialsRequest extends FormRequest
             'charge' => 'required|numeric',
             'length' => 'required|numeric',
             'width' => 'required|numeric',
-            'height' => 'required|numeric'
+            'height' => 'required|numeric',
+            'currency' => [
+                'required',
+                Rule::in(Warehouse::getCurrencyList()),
+            ],
         ];
     }
 }

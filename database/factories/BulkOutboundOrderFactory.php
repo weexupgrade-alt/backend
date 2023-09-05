@@ -12,7 +12,8 @@ $factory->define(BulkOutboundOrder::class, function (Faker $faker) {
         'orderId' => $faker->word(),
         'shipping_channel_key' => 'FedEx_GRD',
         'type' => $faker->randomElement(['fba', 'wayfair']),
-        'state' => $faker->randomElement(['draft','waiting_for_sub_box','waiting_for_confirm_sub_box','waiting_for_packing_slip','waiting_for_tracking','waiting_for_ship', 'uncharged']),
+        //'type' => $faker->randomElement(['transfer', 'customer_label', 'bill_to_third', 'vc']),
+        'state' => $faker->randomElement(['draft', 'waiting_for_sub_box', 'waiting_for_confirm_sub_box', 'waiting_for_packing_slip', 'waiting_for_tracking', 'waiting_for_ship', 'uncharged']),
         'user_id' => function () {
             return factory(User::class)->create()->id;
         },

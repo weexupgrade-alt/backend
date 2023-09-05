@@ -6,6 +6,7 @@ use App\BulkOutboundOrder;
 use App\ChargeDetail;
 use App\Exceptions\UserStatementException;
 use App\UserBill;
+use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\UserStatement;
@@ -103,6 +104,15 @@ class UserStatementsController extends BaseController
         $amount = $request->json('amount');
         $remark = $request->json('remark');
 
+        // 新增传入货币参数
+        $currency = $request->get('currency');
+        if (empty($currency)) {
+            return $this->response([], '请选择赔付货币币种', 422);
+        }
+        if (!in_array($currency, Warehouse::getCurrencyList())) {
+            return $this->response([], '选择的币种不合法', 422);
+        }
+
         if (empty($orderId)) {
             $orderId = null;
         }
@@ -133,7 +143,7 @@ class UserStatementsController extends BaseController
 
         try {
             if ($amount > 0) {
-                $user->addBalance($amount, $remark, false, $orderId);
+                $user->addBalance($amount, $remark, $currency, false, $orderId);
             } elseif ($amount < 0) {
                 $mode = UserPanelService::CHARGE_MODE_MUTI;
                 $planAmount = -$amount;
@@ -145,7 +155,7 @@ class UserStatementsController extends BaseController
                     "identifier" => $user->id,
                     "mode" => $mode,
                 ]];
-                $user->deduceBalance(0, $mode, $invoices, $planAmount, $remark, $orderId, null, null, true);
+                $user->deduceBalance(0, $mode, $invoices, $planAmount, $remark, $currency, $orderId, null, null, true);
             }
         } catch (UserStatementException $exception) {
             throw new LogicException($exception->getMessage());

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\CurrencyStorage;
 use App\User;
 use Exception;
 use App\Helper;
@@ -22,6 +23,7 @@ class TruckInboundOrder extends Model implements Auditable
     use AuditableTrait;
     use StateMachine;
     use HasSnowflakePrimary;
+    use CurrencyStorage;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_SUBMITTED = 'submitted';
@@ -132,6 +134,7 @@ class TruckInboundOrder extends Model implements Auditable
                 }
             }
         );
+        self::currencyBoot();
     }
 
     protected function saveDefaultCharges()

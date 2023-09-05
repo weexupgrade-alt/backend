@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Helper;
+use App\Warehouse;
 use DOMDocument;
 use GuzzleHttp\Client;
 use DiDom\Document;
@@ -9,45 +11,56 @@ use Exception;
 
 class ExchangeRate
 {
-    public static function getRate()
+    public static function getRate($currency)
     {
-        $rate = static::getChinaBankRate();
+        $rate = static::getChinaBankRate($currency);
 
         if (!$rate) {
-            $rate = static::getKYLCData();
+            $rate = static::getKYLCData($currency);
         }
 
         return $rate;
     }
 
-    public static function getKYLCData()
+    public static function getKYLCData($currency)
     {
-        $client = new Client();
-        $response = $client->get('https://www.kylc.com/bank/rmbfx/b-boc.html');
+        // 这里由于加入了多币种，那么就不能拿单个美元了，这里要改动成为检索页面上所有的货币
+        try {
+            // 获取对应货币的名称，比如：美元，加拿大元。
+            $currencyName = Warehouse::getCurrencyName()[$currency];
+            $client = new Client();
+            $response = $client->get('https://www.kylc.com/bank/rmbfx/b-boc.html');
 
-        $body = (string) $response->getBody();
+            $body = (string) $response->getBody();
 
-        $document = new Document($body);
-        $tds = $document->find('#bank_rate_table > tbody > tr:nth-child(3) > td');
+            $document = new Document($body);
+            $trs = $document->find('#bank_rate_table > tbody > tr');
+            foreach ($trs as $tr) {
+                $tds = $tr->find('td');
+                $moneyName = trim($tds[0]->text());
+                $rate = $tds[3]->text();
 
-        $moneyName = $tds[0]->text();
-        $rate = $tds[3]->text();
-
-        if (!str_contains($moneyName, "美元")) {
+                if (!str_contains($moneyName, $currencyName)) {
+                    continue;
+                }
+                return $rate;
+            }
+            return null;
+        } catch (Exception $e) {
+            Helper::writeLog('payment', '获取KYLCData汇率出错：' . $e->getMessage());
             return null;
         }
-
-        return $rate;
     }
 
-    public static function getChinaBankRate()
+    public static function getChinaBankRate($currency)
     {
         try {
+            $currencyName = Warehouse::getCurrencyName()[$currency];
             $client = new Client();
             $response = $client->post('https://srh.bankofchina.com/search/whpj/search_cn.jsp', ['form_params' => [
                 'erectDate' => '',
                 'nothing' => '',
-                'pjname' => '美元'
+                'pjname' => $currencyName
             ]]);
 
             $body = (string) $response->getBody();

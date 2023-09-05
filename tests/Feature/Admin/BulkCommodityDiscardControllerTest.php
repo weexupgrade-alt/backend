@@ -7,7 +7,9 @@ use App\AdminUser;
 use App\BulkCommodity;
 use App\BulkCommodityDiscard;
 use App\BulkCommodityWarehouse;
+use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
+use App\InventoryLog;
 use App\User;
 use Carbon\Carbon;
 use Database\Seeders\AdminUserSeeder;
@@ -37,7 +39,6 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
      */
     public function testDiscardWhileLockStore()
     {
-        $this->mockUserPanel([]);
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
@@ -112,5 +113,52 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             route('admin.bulk-commodity-discard.finish', ['id' => $discard->id])
         );
         $response->assertStatus(400)->assertSee('只能从非转运储位,且未锁定部分弃置');
+    }
+
+
+    /**
+     * @return void
+     * @throws \App\Exceptions\InventoryException
+     * @throws \App\Exceptions\LogicException
+     * 断言弃置后，库存日志的 before_quantity 应当为弃置前该商品的总库存
+     */
+    public function testDiscardInventoryLogBeforeQuantity()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $containerData = [
+            'type' => 'box',
+            'warehouse_id' => 1,
+            'user_id' => null,
+            'source' => null,
+        ];
+        //构建一个空储位
+        $container1 = factory(BulkWarehouseStorage::class)->create($containerData);
+        $container2 = factory(BulkWarehouseStorage::class)->create($containerData);
+        $this->mockDispatch([], [$container1->toArray(),$container2->toArray()]);
+
+        // 上架2次，分别占据 $container1 $container2
+        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'from' => 'special_admin_scatter_putaway',
+        ]);
+        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'from' => 'special_admin_scatter_putaway',
+        ]);
+
+        BulkCommodity::discard($bulkCommodity->id, 1, 1, 'random');
+        // 找到对应的一条出入库日志，before_quantity 应当为 2
+        $log = BulkWarehouseInventoryLog::where([
+            'commodity_id' => $bulkCommodity->id,
+            'change_method' => InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD,
+        ])->latest('id')->first();
+
+        $this->assertEquals($log->before_quantity, 2);
     }
 }

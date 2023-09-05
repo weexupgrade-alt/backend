@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\UserPanel\UserPanelService;
+use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -21,6 +22,7 @@ use Carbon\Carbon;
  * @property int $user_id
  * @property string $type
  * @property string $source
+ * @property string $currency
  */
 class BulkStorageHistory extends Model implements Auditable
 {
@@ -28,6 +30,7 @@ class BulkStorageHistory extends Model implements Auditable
     use HasSnowflakePrimary;
 
     use \OwenIt\Auditing\Auditable;
+    use CurrencyStorage;
 
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
@@ -48,6 +51,7 @@ class BulkStorageHistory extends Model implements Auditable
         'last_executed_at',
         'last_paid_at',
         'next_paid_at',
+        'currency',
     ];
 
     public function container()
@@ -159,7 +163,12 @@ class BulkStorageHistory extends Model implements Auditable
         ) ?: [];
 
         // 价格表配置文件
-        $priceTableFilePath = config_path() . '/storage/price_table/bulk_storage_transport_histories.csv';
+        $filePath = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => config_path() . '/storage/price_table/bulk_storage_transport_histories.csv',
+            Warehouse::CURRENCY_CAD => config_path() . '/storage/price_table/bulk_storage_transport_histories_cad.csv'
+        ], $this->currency);
+        $priceTableFilePath = $filePath;
+//        $priceTableFilePath = config_path() . '/storage/price_table/bulk_storage_transport_histories.csv';
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
         // 存在自定义价格表则覆盖
         if (!empty($panelConfig)) {
@@ -213,6 +222,7 @@ class BulkStorageHistory extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+        self::currencyBoot();
         self::observe(UserDisableObserver::class);
     }
 }

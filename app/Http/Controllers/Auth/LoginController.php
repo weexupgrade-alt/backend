@@ -28,6 +28,9 @@ class LoginController extends Controller
 
         $user->employeeLoginUrl = route('ram-login', ['account_id' => app('hash_id')->encode($user->id)]);
 
+        $userPanelData = $user->getUserFromPanel();
+        $user->wallets = $userPanelData['wallets'];
+
         return response()->json($user);
     }
 

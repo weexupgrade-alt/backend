@@ -1,0 +1,187 @@
+<?php
+
+namespace Http\Controllers\Admin;
+
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
+use App\BulkOutboundOrderDeliveryBoxItem;
+use App\BulkOutboundOrderDeliveryItem;
+use App\BulkOutboundOrderDeliveryTempItem;
+use App\Commodity;
+use App\OrderItem;
+use App\OutboundOrder;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\Traits\SignIn;
+
+class BulkOutboundOrdersControllerTest extends \Tests\TestCase
+{
+    // 重置数据
+    use DatabaseTransactions;
+
+    // 方便登陆
+    use SignIn;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+    }
+
+    /**
+     * 大宗出库单，参考号批量查询测试
+     * @test
+     * @group zpc-0604
+     */
+    public function testIndexBatchReferenceQuery(): void
+    {
+        $arrData = [
+            'commodity1' => factory(BulkCommodity::class)->create([
+                'SKU' => 'SKU_001',
+                'barCode' => 'BARCODE_001',
+                'user_id' => 80000,
+            ]),
+            'commodity2' => factory(BulkCommodity::class)->create([
+                'SKU' => 'SKU_002',
+                'barCode' => 'BARCODE_002',
+                'user_id' => 80000,
+            ]),
+        ];
+        $arrOrderData = [
+            'order1' => factory(BulkOutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+            ]),
+            'order2' => factory(BulkOutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+            ]),
+        ];
+        $arrOrderDeliveryData = [
+            'delivery1' => factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $arrOrderData['order1']->id,
+                'reference_1' => 'reference_1',
+                'reference_2' => '',
+            ]),
+            'delivery2' => factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $arrOrderData['order2']->id,
+                'reference_1' => '',
+                'reference_2' => 'reference_2',
+            ]),
+        ];
+
+        // 登陆
+        $this->adminSignIn();
+        // 查询单个
+        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
+                'search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2' => 'reference_1',
+            ]));
+
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(1, $content['data']['total']);
+
+        // 查询多个
+        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
+                'search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2' => 'reference_1,reference_2',
+            ]));
+
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(2, $content['data']['total']);
+    }
+
+    /**
+     * @test
+     * @group zpc-0604
+     * @return void
+     */
+    public function testIndexBatchSkuQuery(): void
+    {
+        $arrData = [
+            'commodity1' => factory(BulkCommodity::class)->create([
+                'SKU' => 'SKU_001',
+                'barCode' => 'BARCODE_001',
+                'user_id' => 80000,
+            ]),
+            'commodity2' => factory(BulkCommodity::class)->create([
+                'SKU' => 'SKU_002',
+                'barCode' => 'BARCODE_002',
+                'user_id' => 80000,
+            ]),
+        ];
+        $arrOrderData = [
+            'order1' => factory(BulkOutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+            ]),
+            'order2' => factory(BulkOutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+            ]),
+        ];
+        $arrOrderDeliveryData = [
+            'delivery1' => factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $arrOrderData['order1']->id,
+            ]),
+            'delivery2' => factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $arrOrderData['order2']->id,
+            ]),
+        ];
+        $arrOrderItemData = [
+            'item1' => factory(BulkOutboundOrderDeliveryItem::class)->create([
+                'delivery_id' => $arrOrderDeliveryData['delivery1']->id,
+                'commodity_id' => $arrData['commodity1']->id,
+            ]),
+            'item2' => factory(BulkOutboundOrderDeliveryItem::class)->create([
+                'delivery_id' => $arrOrderDeliveryData['delivery2']->id,
+                'commodity_id' => $arrData['commodity2']->id,
+            ]),
+        ];
+
+        // 进行登陆
+        $this->adminSignIn();
+
+        // 查询一个sku
+        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
+                'SKU' => $arrData['commodity1']->SKU,
+            ]));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(1, $content['data']['total']);
+
+        // 批量查询SKU
+        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
+                'SKU' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU,
+            ]));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(2, $content['data']['total']);
+
+        // 查询一个barCode
+        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
+                'SKU' => $arrData['commodity1']->barCode,
+            ]));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(1, $content['data']['total']);
+
+        // 批量查询barCode
+        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
+                'SKU' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
+            ]));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(2, $content['data']['total']);
+    }
+}

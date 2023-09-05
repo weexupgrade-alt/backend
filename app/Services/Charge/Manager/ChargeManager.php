@@ -10,6 +10,7 @@ use App\ChargeDetail;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
 use App\Exceptions\ChargeException;
+use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Arr;
@@ -285,7 +286,7 @@ class ChargeManager
      * @param null $chargeType
      * @throws \Throwable
      */
-    public function doCharge($chargeType = null)
+    public function doCharge($chargeType = null, $force = false)
     {
         $chargeType = $chargeType ?: static::CHARGE_TERM_AT_ONCE;
 
@@ -300,7 +301,7 @@ class ChargeManager
 
         $this->validate();
 
-        DB::transaction(function () use ($chargeType) {
+        DB::transaction(function () use ($chargeType, $force) {
             // 设置计费类型
             $this->setChargeTerm($chargeType);
 
@@ -321,7 +322,7 @@ class ChargeManager
             $this->doChargeBefore();
 
             // 尝试扣费
-            $this->executeChargeSelected();
+            $this->executeChargeSelected($force);
 
             // 扣费成功副作用
             $this->doChargeSuccess();
@@ -375,6 +376,10 @@ class ChargeManager
 
         foreach ($chargeItems as $chargeItem) {
             $chargeDetail = ChargeDetail::transformByChargeItem($chargeItem, $userId);
+            if (!$this->chargeable->currency) {  /** @phpstan-ignore-line */
+                throw new ChargeException(get_class($this->chargeable) . " id:" . $this->chargeable->id . "，currency属性为空"); /** @phpstan-ignore-line */
+            }
+            $chargeDetail['currency'] = $this->chargeable->currency; /** @phpstan-ignore-line */
             if ($this->isBoundSchedule()) {
                 $chargeDetail['charge_schedules_id'] = $this->schedule->id;
             }
@@ -401,17 +406,17 @@ class ChargeManager
         }
     }
 
-    public function executeChargeSelected()
+    public function executeChargeSelected($force = false)
     {
         if ($this->isPeriodically()) {
-            // 周期收费项数组，异步、多次执行扣费
+            // 周期收费项数组，异步、多次执行扣费, 此项扣费下面全都是强制扣费，不用传入参数force
             return $this->executeChargePeriodically();
         } elseif ($this->isMutiple()) {
             // 多性收费项数组，同步、多次执行扣费
-            return $this->executeChargeMutiple();
+            return $this->executeChargeMutiple($force);
         } else {
             // 一次性收费项数组，同步、单次执行扣费
-            return $this->executeChargeAtOnce();
+            return $this->executeChargeAtOnce($force);
         }
     }
 
@@ -420,12 +425,12 @@ class ChargeManager
         return false;
     }
 
-    public function executeChargeMutiple()
+    public function executeChargeMutiple($force = false)
     {
         return false;
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         return false;
     }
@@ -437,7 +442,14 @@ class ChargeManager
         }
 
         $owner = $this->getChargeOwner();
-        return $owner->deduceBalance($this->meta()['warehouse_id'], $this->getMode(), $this->invoices, $totalPrice, $message, $orderId, $tracking, $meta, $force);
+        $currency = $this->chargeable->currency;
+//        if ($this->meta()['warehouse_id'] && $this->meta()['warehouse_id'] > 0) {
+//            /** @var Warehouse $warehouse */
+//            $warehouse = Warehouse::query()->findOrFail($this->meta()['warehouse_id']);
+//            $currency = $warehouse->currency;
+//        }
+
+        return $owner->deduceBalance($this->meta()['warehouse_id'], $this->getMode(), $this->invoices, $totalPrice, $message, $currency, $orderId, $tracking, $meta, $force);
     }
 
     public function createUserBillSelected()

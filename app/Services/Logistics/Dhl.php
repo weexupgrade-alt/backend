@@ -5,11 +5,16 @@ namespace App\Services\Logistics;
 use App\DimensionConverter;
 use App\Exceptions\LogicException;
 use App\Incrementer;
+use App\OutboundOrder;
+use App\ShippingOrder;
 use App\WeightConverter;
 use App\Helper;
 use App\ShippingChannel;
 use Cache;
 
+/**
+ * @property OutboundOrder $order
+ */
 class Dhl extends LogisticsService
 {
     public const CHANNEL_NAME = 'dhl';

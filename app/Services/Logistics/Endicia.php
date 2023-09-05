@@ -3,10 +3,17 @@
 namespace App\Services\Logistics;
 
 use App\Exceptions\LogicException;
+use App\OutboundOrder;
 use App\ShippingChannel;
+use App\ShippingOrder;
 use App\WeightConverter;
 use Psr\Http\Message\ResponseInterface;
 
+/**
+ * @property OutboundOrder $order
+ * note： 当前只有 USPS_PM_FR_LB 渠道会走这个类， 但是该渠道已经 disabled 了
+ * 若后续继续接入，需要继续看下重量能否传递公制，即： WeightConverter 相关调用能否去掉
+ */
 class Endicia extends Carrier
 {
     public const API_ENDPOINT = 'https://labelserver.endicia.com/LabelService/EwsLabelService.asmx';
