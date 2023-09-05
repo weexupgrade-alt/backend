@@ -25,14 +25,14 @@ class ReturnPlanEntryManager extends ChargeManager
         })->toArray();
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
         $entryId = $this->chargeable->entryId;
         $message = '退仓入库' . $entryId . '扣费';
 
-        return $this->executeAtomicCharge($totalPrice, $message, $entryId, null, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $entryId, null, $meta, $force);
     }
 
     public function getInboundFirstCharge()
@@ -45,10 +45,9 @@ class ReturnPlanEntryManager extends ChargeManager
             return null;
         }
 
-        // TODO: 加币费用未确认
         $pricePerItem = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.2,
-            Warehouse::CURRENCY_CAD => 0.4,
+            Warehouse::CURRENCY_CAD => 0,
         ], $this->chargeable->currency);
 
         $charge = 0;
@@ -65,7 +64,6 @@ class ReturnPlanEntryManager extends ChargeManager
 
     public function getCheckCharge()
     {
-        // TODO: 加币费用未确认
         $pricePerItem = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.3,
             Warehouse::CURRENCY_CAD => 0.3,
@@ -84,10 +82,9 @@ class ReturnPlanEntryManager extends ChargeManager
 
     public function getCategoryCharge()
     {
-        // TODO: 加币费用未确认
         $perSKUCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.05,
-            Warehouse::CURRENCY_CAD => 0.1,
+            Warehouse::CURRENCY_CAD => 0.05,
         ], $this->chargeable->currency);
 
         $gateCount = 2;

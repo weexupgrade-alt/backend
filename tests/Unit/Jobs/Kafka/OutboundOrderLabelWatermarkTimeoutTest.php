@@ -51,7 +51,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         });
 
         $order = factory(OutboundOrder::class)->create([
-            'shipping_channel_key' => 'PAC_SS',
+            'shipping_channel_key' => 'UPS_GRD',
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id

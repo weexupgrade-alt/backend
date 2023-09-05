@@ -35,14 +35,14 @@ class DirectOrderManager extends ChargeManager
         })->toArray();
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
         $orderId = $this->chargeable->orderId;
         $trackingNumber = $this->chargeable->tracking_no;
         $message = '虚拟仓订单' . $orderId . '扣费';
-        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
     public function getShippingCharge()

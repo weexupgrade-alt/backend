@@ -114,7 +114,7 @@ trait AdminCommoditiesController
 
             return (new CommodityWriter(
                 ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId],
-                Auth::user()->id . '产品列表.csv'
+                \auth()->id() . '产品列表.csv'
             ))->download();
         }
 

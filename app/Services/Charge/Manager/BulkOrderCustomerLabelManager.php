@@ -33,7 +33,7 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
         // TODO: 加币费用未确认
         $perTrayCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 15,
-            Warehouse::CURRENCY_CAD => 30,
+            Warehouse::CURRENCY_CAD => 20,
         ], $this->chargeable->currency);
         $charge += $perTrayCharge * $this->getTrayCount();
 
@@ -59,7 +59,7 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
             if ($weight <= 2000) {
                 $charge += Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 1.5,
-                    Warehouse::CURRENCY_CAD => 3,
+                    Warehouse::CURRENCY_CAD => 4,
                 ], $this->chargeable->currency);
             } elseif ($weight > 2000 && $weight <= 5000) {
                 $charge += Helper::getCurrencyData([
@@ -70,12 +70,13 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
                 // > 5000 && <= 10000
                 $charge += Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 2.5,
-                    Warehouse::CURRENCY_CAD => 5,
+                    Warehouse::CURRENCY_CAD => 4,
                 ], $this->chargeable->currency);
                 if ($weight > 10000) {
-                    $charge += ceil(($weight - 10000) / 5000) * Helper::getCurrencyData([
-                        Warehouse::CURRENCY_USD => 0.5,
-                        Warehouse::CURRENCY_CAD => 1,
+                    $money = ceil(($weight - 10000) / 5000) * 0.5;
+                    $charge += Helper::getCurrencyData([
+                        Warehouse::CURRENCY_USD => $money,
+                        Warehouse::CURRENCY_CAD => 4,
                     ], $this->chargeable->currency);
                 }
             }

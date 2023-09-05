@@ -1555,11 +1555,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BulkWarehouseEntriesController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/CommoditiesController.php
-
-		-
 			message: "#^Method Carbon\\\\Carbon\\:\\:subDay\\(\\) invoked with 1 parameter, 0 required\\.$#"
 			count: 2
 			path: app/Http/Controllers/Admin/DailyOrdersController.php

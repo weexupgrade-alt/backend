@@ -236,6 +236,6 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
         $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user->id);
         $this->assertEquals(38.91, $outboundUncharged);
         $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user->id);
-        $this->assertEquals(97.03, $outboundCADUncharged);
+        $this->assertEquals(92.93, $outboundCADUncharged);
     }
 }
