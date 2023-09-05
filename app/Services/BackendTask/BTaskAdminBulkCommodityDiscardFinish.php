@@ -18,8 +18,6 @@ class BTaskAdminBulkCommodityDiscardFinish extends BackendTaskService
 
     protected static $userType = AdminUser::class;
 
-    protected static $action = 'finish';
-
     protected function validAndInitData(array $originTargets, $user, array $originParams): array
     {
         return $this->_defaultValidAndInitData($originTargets, $user, $originParams);

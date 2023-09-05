@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Exceptions\LogicException;
+use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 use Exception;
 
@@ -80,21 +81,9 @@ class BulkCommodityDiscardController extends BaseController
         if (!$ids || !is_array($ids)) {
             return $this->response([], 'ids 参数格式不正确', 400);
         }
-        $res = [
-            'success' => 0,
-            'fail' => 0
-        ];
-        BulkCommodityDiscard::whereIn('id', $ids)->chunk(100, function ($rows) use (&$res) {
-            foreach ($rows as $commodityDiscard) {
-                if ($commodityDiscard->state != BulkCommodityDiscard::STATE_FINISHED) {
-                    $commodityDiscard->delete();
-                    $res['success']++;
-                } else {
-                    $res['fail']++;
-                }
-            }
-        });
-        return $this->response($res);
+        $service = BTaskAdminBulkCommodityDiscardCancel::makeNew($ids, \Auth::user());
+        $service->dispatch();
+        return $this->response(['totalTargetNum' => $service->getTotalTargetNum()]);
     }
 
     // 完成，执行弃置操作
@@ -123,6 +112,6 @@ class BulkCommodityDiscardController extends BaseController
         }
         $service = BTaskAdminBulkCommodityDiscardFinish::makeNew($ids, \Auth::user());
         $service->dispatch();
-        return $this->response();
+        return $this->response(['totalTargetNum' => $service->getTotalTargetNum()]);
     }
 }

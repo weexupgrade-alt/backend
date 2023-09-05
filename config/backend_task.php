@@ -15,13 +15,15 @@ use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskCreateManifests;
-use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 //文件服务新增
 use App\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
+// 大宗弃置
+use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
+use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
 // 机器人服务
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
@@ -124,6 +126,10 @@ return [
         BTaskAdminBulkCommodityDiscardFinish::TYPE => [
             'class' => BTaskAdminBulkCommodityDiscardFinish::class,
             'name'  => '大宗弃置订单批量完成',
+        ],
+        BTaskAdminBulkCommodityDiscardCancel::TYPE => [
+            'class' => BTaskAdminBulkCommodityDiscardCancel::class,
+            'name'  => '大宗弃置订单批量取消',
         ],
         BTaskRobotWarehouseEntryPutawayJobConfirm::TYPE => [
             'class' => BTaskRobotWarehouseEntryPutawayJobConfirm::class,

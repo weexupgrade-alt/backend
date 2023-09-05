@@ -1239,8 +1239,8 @@
       <code>$commodityDiscard-&gt;user_id</code>
     </UndefinedMagicPropertyFetch>
     <UndefinedPropertyAssignment occurrences="2">
-      <code>$commodityDiscard-&gt;count</code>
       <code>$commodityDiscard-&gt;state</code>
+      <code>$commodityDiscard-&gt;count</code>
     </UndefinedPropertyAssignment>
   </file>
   <file src="app/Http/Controllers/Bulk/IndexController.php">
@@ -1868,6 +1868,11 @@
   <file src="app/Services/BackendTask/BTaskWarehouseEntriesDelete.php">
     <UndefinedMagicPropertyFetch occurrences="1">
       <code>$entry-&gt;state</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/BackendTask/BTaskAdminBulkCommodityDiscardCancel.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$commodityDiscard-&gt;state</code>
     </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Services/BackendTask/BackendTaskService.php">

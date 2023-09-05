@@ -18,6 +18,7 @@ use Tests\Traits\SignIn;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 use App\BackendTask;
 use App\Jobs\BackendTaskProcessJob;
+use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
 use Illuminate\Support\Facades\Queue;
 
 class BulkCommodityDiscardControllerTest extends FeatureTestCase
@@ -211,21 +212,18 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'count' => 1,
         ]);
-        $ids = [];
-        $discards = BulkCommodityDiscard::all();
-        foreach ($discards as $i => $row) {
-            $ids[] = $row->id;
-            $row->state = $i % 2 == 0 ? BulkCommodityDiscard::STATE_FINISHED : BulkCommodityDiscard::STATE_CONFIRM;
-            $row->save();
-        }
-        // 一半成功，一半失败
+        $discards = BulkCommodityDiscard::all()->pluck('id');
+        Queue::fake();
         $this->adminSignIn()->deleteJson(
             route('admin.bulk-commodity-discard.batch-cancel'),
             [
-                'ids' => $ids,
+                'ids' => $discards,
             ]
         )->assertStatus(200)
-        ->assertJsonFragment(['success' => 5,'fail' => 5]);
+        ->assertJsonFragment(['totalTargetNum' => 10]);
+        Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
+        $taskCount = BackendTask::where('type', BTaskAdminBulkCommodityDiscardCancel::TYPE)->count();
+        $this->assertEquals(1, $taskCount);
     }
 
     /**
@@ -256,20 +254,15 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'count' => 1,
         ]);
-        $ids = [];
-        $discards = BulkCommodityDiscard::all();
-        foreach ($discards as $i => $row) {
-            $ids[] = $row->id;
-            $row->state = $i % 2 == 0 ? BulkCommodityDiscard::STATE_DRAFT : BulkCommodityDiscard::STATE_CONFIRM;
-            $row->save();
-        }
+        $discards = BulkCommodityDiscard::all()->pluck('id');
         Queue::fake();
         $this->adminSignIn()->putJson(
             route('admin.bulk-commodity-discard.batch-finish'),
             [
-                'ids' => $ids,
+                'ids' => $discards,
             ]
-        )->assertStatus(200);
+        )->assertStatus(200)
+        ->assertJsonFragment(['totalTargetNum' => 10]);
 
         Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
         $taskCount = BackendTask::where('type', BTaskAdminBulkCommodityDiscardFinish::TYPE)->count();
