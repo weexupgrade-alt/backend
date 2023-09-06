@@ -400,7 +400,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'queryUserId' => $order->user_id
         ])->assertOk()->assertSee($order->id);
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
-            'queryUserId' => now()->timestamp
+            'queryUserId' => 88888
         ])->assertOk()->assertDontSee($order->id);
 
         // 按照 物流渠道 筛选
