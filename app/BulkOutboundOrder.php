@@ -1594,7 +1594,8 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
         // 获取包材（箱子）体积
         $packages = [];
-        foreach (PackingMaterial::all() as $package) {
+        $packingMaterialList = PackingMaterial::query()->where('currency', $this->currency)->get();
+        foreach ($packingMaterialList as $package) {
             $width = floor($package->width);
             $height = floor($package->height);
             $length = floor($package->length);
