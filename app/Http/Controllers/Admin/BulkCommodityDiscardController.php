@@ -20,6 +20,32 @@ use Exception;
 
 class BulkCommodityDiscardController extends BaseController
 {
+    private function dealBatchQuerys(Request $request, $serviceClass)
+    {
+        $query = BulkCommodityDiscard::query();
+        if ($request->has('ids')) {
+            $ids = $request->json('ids');
+            if (!is_array($ids)) {
+                throw new LogicException('ids 参数格式不正确');
+            }
+            $query->whereIn('id', $ids);
+        } else {
+            $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+            $state = $request->input('state');
+            if ($state != BulkCommodityDiscard::STATE_CONFIRM) {
+                throw new LogicException('只有确认状态的弃置订单才能执行批量操作');
+            }
+            $query->where('warehouse_id', $warehouseId)->where('state', $state);
+        }
+        $totalTargetNum = $query->count();
+        if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
+            throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+        }
+        $targetIds = $query->pluck('id')->all();
+        $service = $serviceClass::makeNew($targetIds, \Auth::user());
+        $service->dispatch();
+        return $service->getTotalTargetNum();
+    }
     public function index(Request $request)
     {
         $this->validate($request, [
@@ -77,13 +103,12 @@ class BulkCommodityDiscardController extends BaseController
      */
     public function batchCancel(Request $request)
     {
-        $ids = request()->json('ids');
-        if (!$ids || !is_array($ids)) {
-            return $this->response([], 'ids 参数格式不正确', 400);
+        try {
+            $totalTargetNum = $this->dealBatchQuerys($request, BTaskAdminBulkCommodityDiscardCancel::class);
+        } catch (Exception $exception) {
+            return $this->response([], $exception->getMessage(), 400);
         }
-        $service = BTaskAdminBulkCommodityDiscardCancel::makeNew($ids, \Auth::user());
-        $service->dispatch();
-        return $this->response(['totalTargetNum' => $service->getTotalTargetNum()]);
+        return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
     // 完成，执行弃置操作
@@ -106,12 +131,11 @@ class BulkCommodityDiscardController extends BaseController
      */
     public function batchFinish(Request $request)
     {
-        $ids = request()->json('ids');
-        if (!$ids || !is_array($ids)) {
-            return $this->response([], 'ids 参数格式不正确', 400);
+        try {
+            $totalTargetNum = $this->dealBatchQuerys($request, BTaskAdminBulkCommodityDiscardFinish::class);
+        } catch (Exception $exception) {
+            return $this->response([], $exception->getMessage(), 400);
         }
-        $service = BTaskAdminBulkCommodityDiscardFinish::makeNew($ids, \Auth::user());
-        $service->dispatch();
-        return $this->response(['totalTargetNum' => $service->getTotalTargetNum()]);
+        return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 }
