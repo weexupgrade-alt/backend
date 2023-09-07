@@ -96,10 +96,12 @@ class ReturnPlanEntriesController extends BaseController
 
         $countQuery = clone $resourcesQuery;
 
-        if ($state == 'deleted') {
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
-        } else {
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
+        if ($state) {
+            if ($state == 'deleted') {
+                $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
+            } else {
+                $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
+            }
         }
 
         if ($request->input('exportExcel')) {
