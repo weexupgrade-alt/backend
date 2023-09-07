@@ -1632,7 +1632,7 @@ parameters:
 
 		-
 			message: "#^Relation 'items' is not found in App\\\\OutboundOrder model\\.$#"
-			count: 3
+			count: 1
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
 
 		-

@@ -180,12 +180,8 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
 
-        if ($queryIsMultiOrder == 'true') {
-            $ordersQuery->has('items', '>', 1);
-        }
-
-        if ($queryIsMultiOrder == 'false') {
-            $ordersQuery->has('items', '=', 1);
+        if ($queryIsMultiOrder != null) {
+            $ordersQuery->where('item_count', $queryIsMultiOrder == 'true' ? '>' : '=', 1);
         }
 
         if ($queryRefNo) {

@@ -34,6 +34,7 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermark;
  * @property mixed|null $dhl_packing_is_closeout
  * @property mixed|null $dhl_packing_id
  * @property mixed|null $dhl_packing_request_id
+ * @protected int $item_count
  * @package App
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -301,6 +302,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function items()
     {
         return $this->morphMany(OrderItem::class, 'orderable');
+    }
+
+    /**
+     * 统计订单下商品数量
+     * @return int
+     */
+    public function getItemCount()
+    {
+        return $this->items->sum('count');
     }
 
     public function profit()

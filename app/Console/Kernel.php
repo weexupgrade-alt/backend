@@ -73,6 +73,7 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Data\DimensionsCorrect;
+use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
 use App\Console\Commands\Ones\CreateWarehouseEntry;
 use App\Console\Commands\Ones\Currency\InitWarehouseBindChannelKeyCommand;
 use App\Console\Commands\Ones\DealLockOutboundOrderErrorCommand;
@@ -302,6 +303,7 @@ class Kernel extends ConsoleKernel
         InventoryCheck::class,
         InventoryCheck2::class,
         InventoryCheck3::class,
+        CalcOutboundOrderItemCountCommand::class,
 
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,

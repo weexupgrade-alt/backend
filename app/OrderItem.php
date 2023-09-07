@@ -108,4 +108,25 @@ class OrderItem extends Model implements Auditable
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager($this),
         ];
     }
+
+
+    public static function boot()
+    {
+        parent::boot();
+
+        self::saved(
+            function (OrderItem $model) {
+                $order = $model->getOrder();
+                if (!$order) {
+                    return ;
+                }
+                // 也可能是退货单，所以必须是出库单才能触发
+                if (! ($order instanceof OutboundOrder)) {
+                    return ;
+                }
+                $order->item_count = $order->getItemCount();
+                $order->save();
+            }
+        );
+    }
 }

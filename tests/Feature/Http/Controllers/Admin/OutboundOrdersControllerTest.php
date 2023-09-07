@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
+use App\Commodity;
 use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -22,6 +25,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
         $this->mockMessageServer();
+        $user = User::query()->first();
+        $this->user = $user;
     }
 
     /**
@@ -221,5 +226,35 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('DELETE', 'admin/outbound-orders/' . $outboundOrder->id, $body);
             $response->assertStatus(200);
         }
+    }
+
+    /**
+     * 测试是否多单筛选
+     */
+    public function testMultiOrder()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'is_package' => true,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+        ]);
+        $this->adminSignIn()->json('GET', '/admin/outbound-orders', [
+            'queryIsMultiOrder' => 'true'
+        ])->assertOk()->assertSee($order->id);
+        $this->adminSignIn()->json('GET', '/admin/outbound-orders', [
+            'queryIsMultiOrder' => 'false'
+        ])->assertOk()->assertDontSee($order->id);
     }
 }

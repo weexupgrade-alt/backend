@@ -81,6 +81,15 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         $user = User::find(80000);
         $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        $items = [
+            [
+                'key' => $commodity->id,
+                'count' => $this->faker->numberBetween(1, 100)
+            ], [
+                'key' => $commodity->id,
+                'count' => $this->faker->numberBetween(1, 100)
+            ],
+        ];
         $this->signIn($user)->postJson(
             route('home.outbound-orders.store'),
             [
@@ -101,14 +110,16 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'state' => 'IL',
                     'postal_code' => '60632',
                 ],
-                'items' => [
-                    [
-                        'key' => $commodity->id ,
-                        'count' => $this->faker->numberBetween(1, 100)
-                    ],
-                ],
+                'items' => $items,
             ]
         )->assertStatus(200);
+
+        // 断言 order 的 item_count 等于 items 所有 count 之和
+        $order = OutboundOrder::latest()->first();
+        $this->assertEquals(
+            array_sum(array_column($items, 'count')),
+            $order->item_count
+        );
     }
     /**
      * 小包更新出库单 - 成功
