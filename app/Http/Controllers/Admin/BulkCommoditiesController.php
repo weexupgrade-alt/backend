@@ -34,6 +34,7 @@ class BulkCommoditiesController extends BaseController
         ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $queryType = $request->input('queryType');
+        $containerId = $request->input('containerId');
         $queryUserId = $request->input('queryUserId');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
@@ -64,6 +65,10 @@ class BulkCommoditiesController extends BaseController
 
         if ($queryUserId) {
             $query->where('user_id', $queryUserId);
+        }
+
+        if ($containerId) {
+            $query->where('container_id', $containerId);
         }
 
         $logs = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));

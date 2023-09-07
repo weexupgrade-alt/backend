@@ -242,6 +242,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
                     'perPage' => '50',
                     'page' => '1',
                     'warehouseId' => '11',
+                    'containerId' => 123,
                     'userId' => '82823',
                     'queryDateRange' => '2023-03-01 - 2023-03-10',
                 ),
