@@ -17,6 +17,7 @@ class InventoryLogsController extends BaseController
             'queryUserId' => 'integer',
         ]);
         $queryUserId = $request->input('queryUserId');
+        $containerId = $request->input('containerId');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $queryType = $request->input('queryType');
         $queryDateRange = $request->input('queryDateRange');
@@ -42,6 +43,9 @@ class InventoryLogsController extends BaseController
                 }
             });
 
+        if ($containerId) {
+            $logsQuery->where('container_id', $containerId);
+        }
 
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);

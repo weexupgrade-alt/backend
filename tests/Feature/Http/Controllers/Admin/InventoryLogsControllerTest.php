@@ -60,6 +60,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
                     'queryUserId' => '81948',
                     'warehouseId' => '2',
                     'multiSkuOrBarCode' => 'HPNCD2-CHI',
+                    'containerId' => 1234,
                 ),
         );
         foreach ($bodyList as $body) {
