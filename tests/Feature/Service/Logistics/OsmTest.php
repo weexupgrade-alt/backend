@@ -27,7 +27,7 @@ class OsmTest extends FeatureTestCase
     }
 
     /**
-     * 测试 osm 渠道，重量单位应当是 kg
+     * 测试 osm 渠道，重量单位应当是 lb
      */
     public function testPackageWeightUnit()
     {
@@ -54,8 +54,8 @@ class OsmTest extends FeatureTestCase
         $api = $order->getChannelApi();
         $packageWeight = $this->invokePrivateMethod($api, 'getPackageWeight');
 
-        $this->assertEquals('kg', $packageWeight['units']);
-        $weightInKg = (new WeightConverter($commodity->weight, 'g'))->getWeightInUnit('kg');
-        $this->assertEquals($weightInKg, $packageWeight['value']);
+        $this->assertEquals('lb', $packageWeight['units']);
+        $weightInLb = (new WeightConverter($commodity->weight, 'g'))->getWeightInUnit('lb');
+        $this->assertEquals($weightInLb, $packageWeight['value']);
     }
 }
