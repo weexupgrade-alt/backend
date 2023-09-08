@@ -167,6 +167,20 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                     'exportExcel' => 'true',
                     'language' => 'zh_CN',
                 ),
+            1 =>
+                array(
+                    'state' => 'deleted',
+                    'language' => 'zh_CN',
+                ),
+            2 =>
+                array(
+                    'state' => 'user_shipping',
+                    'language' => 'zh_CN',
+                ),
+            3 =>
+                array(
+                    'language' => 'zh_CN',
+                ),
         );
         foreach ($bodyList as $body) {
             /**

@@ -135,18 +135,20 @@ trait WarehouseEntriesController
     public function index(Request $request)
     {
         $exportExcel = $request->input('exportExcel', false);
-        $state = $request->input('state', WarehouseEntry::STATE_DRAFT);
+        $state = $request->input('state');
         $resourcesQuery = $this->dealCommonQueries($request)->with('items');
 
         $countQuery = clone $resourcesQuery;
 
-        if ($state == 'deleted') {
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
-        } elseif ($state == 'user_shipping') {
-            // 用户看到的 在途状态
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->shipping();
-        } else {
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
+        if ($state) {
+            if ($state == 'deleted') {
+                $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
+            } elseif ($state == 'user_shipping') {
+                // 用户看到的 在途状态
+                $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->shipping();
+            } else {
+                $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
+            }
         }
 
         if ($exportExcel) {
