@@ -233,6 +233,38 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     protected $appends = ['name_to_string'];
 
+    public static function getFilters()
+    {
+        return [
+            [
+                'type' => 'text',
+                'name' => 'userId',
+                'label' => '客户ID',
+            ],
+            [
+                'type' => 'text',
+                'name' => 'username',
+                'label' => 'username',
+            ],
+            [
+                'type' => 'text',
+                'name' => 'phone',
+                'label' => '联系电话',
+                'validations' => [
+                    'isTelNumber' => true
+                ]
+            ],
+            [
+                'type' => 'select',
+                'label' => 'state',
+                'name' => 'state',
+                'options' => 'enums.user.state',
+            ],
+            self::currencyFilter(),
+            self::filterDate('注册时间')
+        ];
+    }
+
     public function scopeCanAssignUser($query, $admin_id)
     {
         return $query

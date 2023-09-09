@@ -18,6 +18,51 @@ class UserStatement extends AppModel implements Auditable
         'meta' => 'array',
     ];
 
+    public static function getFilters()
+    {
+        return [
+            self::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'userId',
+            ],
+            [
+                'type' => 'text',
+                'label' => 'statement_id',
+                'name' => 'statementId',
+                'validations' => [
+                    'isAlphanumeric' => true
+                ]
+            ],
+            [
+                'type' => 'text',
+                'label' => 'orderId',
+                'name' => 'order_id',
+                'validations' => [
+                    'isAlphanumeric' => true
+                ]
+            ],
+            [
+                'type' => 'select',
+                'label' => 'type',
+                'name' => 'direction',
+                'options' => [
+                    [
+                        'label' => '入账',
+                        'value' => 'in',
+                    ],
+                    [
+                        'label' => '出账',
+                        'value' => 'out',
+                    ],
+                ],
+            ],
+            self::currencyFilter(),
+            self::filterDate(),
+        ];
+    }
+
     public static function calcstatementId($user_id)
     {
         $today = date('ymd');

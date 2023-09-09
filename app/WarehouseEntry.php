@@ -83,6 +83,47 @@ class WarehouseEntry extends AppModel implements Auditable
         'show_state'
     ];
 
+    public static function getFilters()
+    {
+        return [
+            self::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'userId',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'entry_id',
+                'name' => 'entryId',
+            ],
+            [
+                'type' => 'tag',
+                'label' => '运单号或柜号',
+                'name' => 'trackingNumber',
+            ],
+            self::filterDate(),
+            [
+                'type' => 'select',
+                'name' => 'state',
+                'label' => '状态',
+                'options' => 'enums.warehouse-entries-plan.state',
+            ],
+            [
+                'type' => 'select',
+                'name' => 'entryType',
+                'label' => '发货类型',
+                'options' => 'enums.warehouse-entries-plan.entryType',
+            ],
+            [
+              'type' => 'select',
+              'name' => 'isOfficialShipper',
+              'label' => '是否由至美通承运',
+              'options' => 'enums.bool',
+            ],
+        ];
+    }
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);

@@ -64,6 +64,43 @@ class BulkCommodity extends Commodity implements Auditable
 
     protected static $miniPool = [];
 
+    public static function getFilters()
+    {
+        return [
+            self::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'userId',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'filter.SKU',
+                'name' => 'barCode',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ]
+            ],
+            [
+                'type' => 'text',
+                'label' => 'name',
+                'name' => 'name',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'category',
+                'name' => 'categoryId',
+                'options' => 'models.commodities.enums.categories',
+            ],
+            [
+                'type' => 'select',
+                'name' => 'isEnabled',
+                'label' => 'isEnabled',
+                'options' => 'enums.commodity-enable'
+            ],
+        ];
+    }
+
     public function warehouses()
     {
         return $this->hasMany(BulkCommodityWarehouse::class, 'commodity_id');

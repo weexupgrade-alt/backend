@@ -25,6 +25,40 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
         'sorting_count'
     ];
 
+    public static function getFilters()
+    {
+        return [
+            AppModel::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'userId',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'barCode',
+                'name' => 'barCode',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'category',
+                'name' => 'categoryId',
+                'options' => 'models.commodities.enums.categories',
+            ],
+            [
+                'type' => 'text',
+                'label' => 'name',
+                'name' => 'name',
+            ],
+            [
+                'type' => 'select',
+                'label' => '是否启用',
+                'name' => 'isEnabled',
+                'options' => 'enums.bool'
+            ]
+        ];
+    }
+
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class);

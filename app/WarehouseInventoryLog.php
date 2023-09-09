@@ -38,6 +38,51 @@ class WarehouseInventoryLog extends InventoryLog
         'change_method'
     ];
 
+    public static function getFilters()
+    {
+        return [
+            self::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'queryUserId',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'SKU',
+                'name' => 'multiSkuOrBarCode',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ]
+            ],
+            [
+                'type' => 'text',
+                'label' => '储位',
+                'name' => 'containerId',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ]
+              ],
+            self::filterDate('更新时间'),
+            [
+              'label' => '类型',
+              'name' => 'queryType',
+              'type' => 'select',
+              'clearable' => true,
+              'options' => [
+                [
+                    'label' => '入库',
+                    'value' => 'in',
+                ],
+                [
+                    'label' => '出库',
+                    'value' => '出库',
+                ]
+              ],
+            ]
+        ];
+    }
+
     public function commodity(): BelongsTo
     {
         return $this->belongsTo(Commodity::class, 'commodity_id');

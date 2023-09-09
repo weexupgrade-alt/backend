@@ -42,6 +42,40 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public const FREE_DAYS = 31;
     private $chargeManager = null;
 
+    public static function getFilters()
+    {
+        return [
+            AppModel::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'userId',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'models.outbound-order.filter.SKU',
+                'name' => 'barCode',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ]
+            ],
+            [
+                'type' => 'text',
+                'label' => '储位',
+                'name' => 'containerId',
+                'validations' => [
+                    'isAlphanumeric' => true
+                ]
+            ],
+            [
+                'type' => 'select',
+                'label' => '状态',
+                'name' => 'isEnabled',
+                'options' => 'enums.commodity-enable'
+            ]
+        ];
+    }
+
     public function container()
     {
         return $this->belongsTo(WarehousesStorage::class, 'container_id', 'container_id')->where([

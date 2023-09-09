@@ -217,6 +217,63 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public const CACHE_FIELD_TRACKINGS = 'cached_trackings';
     public const CACHE_FIELD_COMMODITIES = 'cached_commodities';
 
+    public static function getFilters()
+    {
+        return [
+            AppModel::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'search-equals-user_id',
+                'validations' => [
+                    'isNumeric' => true
+                ],
+            ],
+            [
+                'type' => 'tag',
+                'label' => '订单号/运单号',
+                'name' => 'multiOrderIdOrTrackingNo',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'SKU',
+                'name' => 'multiSkuOrBarCode',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ],
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'ref_no',
+                'name' => 'search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'type',
+                'name' => 'search-equals-type',
+                'options' => 'enums.bulk.outbound-order.newtype',
+            ],
+            self::filterDate(),
+            [
+                'type' => 'select',
+                'label' => 'state',
+                'name' => 'search-equals-state',
+                'options' => 'enums.bulk.outbound-order.state',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'printed',
+                'name' => 'is_printed',
+                'options' => 'enums.bool',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'custom_channel',
+                'name' => 'custom_channel',
+                'options' => 'enums.bool'
+            ]
+        ];
+    }
 
     public static function canNotDeleteStates()
     {

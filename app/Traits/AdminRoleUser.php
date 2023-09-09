@@ -53,7 +53,8 @@ trait AdminRoleUser
             "admin.backend-task.details",
             "admin.backend-task.active-num",
             "admin.import-82793-bulk-warehouse-entries",
-            "admin.import-82793-bulk-outbound-orders"
+            "admin.import-82793-bulk-outbound-orders",
+            'admin.get-filters.index',
         ];
 
         // 指定特殊账号扩展白名单

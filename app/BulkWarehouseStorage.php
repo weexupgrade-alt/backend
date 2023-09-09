@@ -40,6 +40,42 @@ class BulkWarehouseStorage extends Model implements Auditable
     // 零星上架
     public const SOURCE_SCATTERED_PUT_AWAY = 'scattered-put-away';
 
+    public static function getFilters()
+    {
+        return [
+            AppModel::warehouseFilter(),
+            [
+              'type' => 'text',
+              'name' => 'user_id',
+              'label' => 'user_id',
+            ],
+            [
+              'type' => 'tag',
+              'label' => 'filter.SKU',
+              'name' => 'multiSkuOrBarCode',
+              'validations' => [
+                'isAlphanumericDash' => true
+              ]
+            ],
+            [
+                'type' => 'text',
+                'label' => '储位id',
+                'name' => 'container_id',
+                'validations' => [
+                  'isAlphanumeric' => true
+                ]
+            ],
+            [
+              'type' => 'text',
+              'label' => 'tracking_no',
+              'name' => 'tracking',
+              'validations' => [
+                'isAlphanumericDashSpace' => true
+              ]
+            ],
+        ];
+    }
+
     // 来源决定出库顺序
     // 小转大，大宗头程，退仓扫描，零星上架，卡车批次
     public static function outboundOrderBySource()

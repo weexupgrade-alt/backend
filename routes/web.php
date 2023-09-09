@@ -527,4 +527,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('return-plan-entry-errors', 'ReturnPlanEntryErrorsController', ['as' => 'admin']);
 
     Route::resource('reservations', 'ReservationController', ['as' => 'admin']);
+
+    Route::get('get-filters', 'FiltersController@index')->name('admin.get-filters.index');
 });

@@ -84,6 +84,38 @@ class ReturnOrder extends ShippingOrder implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public static function getFilters()
+    {
+        return [
+            self::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'queryUserId',
+            ],
+            [
+              'type' => 'tag',
+              'label' => 'models.outbound-order.filter.barCode',
+              'name' => 'queryOrderId',
+              'validations' => [
+                'isAlphanumericDash' => true
+              ]
+            ],
+            [
+                'type' => 'text',
+                'label' => '参考号',
+                'name' => 'reference',
+            ],
+            [
+              'type' => 'select',
+              'label' => 'state',
+              'name' => 'queryState',
+              'options' => 'enums.return-orders.state',
+            ],
+            self::filterDate(),
+        ];
+    }
+
     public function humanState()
     {
         switch ($this->state) {
