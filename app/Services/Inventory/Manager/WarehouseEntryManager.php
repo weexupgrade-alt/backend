@@ -3,6 +3,7 @@
 namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\WarehouseEntryBoxItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;

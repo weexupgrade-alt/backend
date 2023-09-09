@@ -9,7 +9,11 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
+use function JmesPath\search;
 
+/**
+ * @property int $maxcount 最大存放数量
+ */
 class WarehousesStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -19,6 +23,14 @@ class WarehousesStorage extends Model implements Auditable
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
+    public const AVAILABLE_STATUS_OCCUPY = 'occupy'; // 储位被占据
+    public const AVAILABLE_STATUS_NOT_OCCUPY = 'not_occupy'; // 储位未被占据
+
+    public const CAPACITY_STATUS_FULL = 'full'; // 储位已满
+    public const CAPACITY_STATUS_NOT_FULL = 'not_full'; // 没有装满
+    public const CAPACITY_STATUS_EMPTY = 'empty'; // 储位为空
+    public const CAPACITY_STATUS_OVERSHOOT = 'overshoot'; // 储位超放
+
     protected $fillable = [
         'container_id',
         'commodity_id',
@@ -26,7 +38,122 @@ class WarehousesStorage extends Model implements Auditable
         'warehouse_id',
     ];
 
-    protected $appends = ['total_mounted_count'];
+    protected $appends = [
+        'total_mounted_count',
+    ];
+
+    public function getAvailableStatusName()
+    {
+        return [
+            self::AVAILABLE_STATUS_OCCUPY => '储位被占据',
+            self::AVAILABLE_STATUS_NOT_OCCUPY => '储位未被占据',
+        ];
+    }
+
+    public function getCapacityStatusName()
+    {
+        return [
+            self::CAPACITY_STATUS_FULL => '储位已满',
+            self::CAPACITY_STATUS_NOT_FULL => '储位未满',
+            self::CAPACITY_STATUS_EMPTY => '储位为空',
+            self::CAPACITY_STATUS_OVERSHOOT => '储位超放',
+        ];
+    }
+
+    /**
+     * 储位是否被占据的状态
+     * @return string occupy：储位被占据， not_occupy：储位未被占据
+     */
+    public function getAvailableStatus(): string
+    {
+        // 查看是否有批次占用此储位，并且还未释放的
+        $exists = WarehousesStorageCommodity::query()
+            ->where('container_id', $this->container_id)
+            ->where('warehouse_id', $this->warehouse_id)
+            ->whereNull('released_at')
+            ->exists();
+
+        if ($exists) {
+            // 还存在有批次占用
+            return self::AVAILABLE_STATUS_OCCUPY;
+        }
+        // 没有批次占用
+        return self::AVAILABLE_STATUS_NOT_OCCUPY;
+    }
+
+    /**
+     * 储位当前容量状态
+     * @return string 容量状态：full 储位已满， not_full 储位未满， empty 储位为空
+     */
+    public function getCapacityStatus(): string
+    {
+        // 拿取自身最大容量
+        $maxcount = $this->maxcount;
+        // 获取对应批次占据的数量
+        $totalMountedCount = $this->total_mounted_count;
+        $residue = $maxcount - $totalMountedCount;
+
+        if ($totalMountedCount == 0 && $maxcount == 0) {
+            // 同时都为0，这返回储位为空
+            return self::CAPACITY_STATUS_EMPTY;
+        }
+        if ($residue > 0) {
+            // 未满
+            return self::CAPACITY_STATUS_NOT_FULL;
+        }
+        if ($residue == 0) {
+            // 已满
+            return self::CAPACITY_STATUS_FULL;
+        }
+        return self::CAPACITY_STATUS_OVERSHOOT;
+    }
+
+    /**
+     * 获取储位可继续存放数量
+     * @return int
+     */
+    public function getStashCount(): int
+    {
+        // 拿取自身最大容量
+        $maxcount = $this->maxcount;
+        // 获取对应批次占据的数量
+        $totalMountedCount = $this->total_mounted_count;
+        return $maxcount - $totalMountedCount;
+    }
+
+    /**
+     * 查看储位是否未满
+     * @return bool true 储位未满，  false 储位已满
+     */
+    public function isNotFull(): bool
+    {
+        return in_array($this->getCapacityStatus(), [
+            self::CAPACITY_STATUS_NOT_FULL,
+            self::CAPACITY_STATUS_EMPTY,
+        ]);
+    }
+
+    /**
+     * 设置储位为可发货储位
+     * @param bool $isForShipping true：设置当前储位为可发货储位， false：设置当前储位是不可发货储位
+     * @return void
+     */
+    public function setForShippingValue(bool $isForShipping): void
+    {
+        $this->for_shipping = $isForShipping;
+        $this->save();
+    }
+
+    /**
+     * 设置储位最大发货数量
+     * @param int $count
+     * @return void
+     */
+    public function setMaxCount(int $count): void
+    {
+        $this->maxcount = $count;
+        $this->save();
+    }
 
     public function storageCommodity()
     {
