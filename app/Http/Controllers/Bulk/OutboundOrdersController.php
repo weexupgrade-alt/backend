@@ -273,7 +273,7 @@ class OutboundOrdersController extends BaseController
             $order->price_table = $priceTable;
         }
 
-        $packingMaterials = PackingMaterial::all();
+        $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
         return $this->response(['data' => ['order' => $order], 'meta' => compact('packingMaterials')]);
     }
 

@@ -3,8 +3,14 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BatchOutboundOrder;
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryItem;
+use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
@@ -18,12 +24,15 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
 
-
     public function setUp(): void
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $user = User::query()->first();
+        $user->balance = 100;
+        $user->save();
+        $this->user = $user;
+        $this->mockUserPanel($user->getAttributes());
     }
 
     /**
@@ -296,5 +305,126 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         );
 
         $response->assertStatus(200);
+    }
+
+    /**
+     * 测试大宗待分拣页面筛选项
+     */
+    public function testBulkWaitSortWithFilter()
+    {
+        $commodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        $bulkOrder->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+        $delivery = \factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOrder->id,
+        ]);
+        \factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
+        // 测试按照barcode筛选
+        $this->adminSignIn()->get(route('admin.batch-outbound-orders.wait-sort', [
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'barCode' => $commodity->barCode
+        ]))->assertOk()->assertSee($bulkOrder->id);
+
+        // 测试按照sku筛选
+        $this->adminSignIn()->get(route('admin.batch-outbound-orders.wait-sort', [
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'barCode' => $commodity->SKU
+        ]))->assertOk()->assertSee($bulkOrder->id);
+
+        // 筛选一个不存在的barcode 或者 sku
+        $this->adminSignIn()->get(route('admin.batch-outbound-orders.wait-sort', [
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'barCode' => now()->timestamp
+        ]))->assertOk()->assertDontSee($bulkOrder->id);
+    }
+
+
+    /**
+     * 测试小包待分拣页面筛选项
+     */
+    public function testOutboundOrderWaitSortWithFilter()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'is_package' => true,
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+        ]);
+        // 测试按照barcode筛选
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'barCode' => $commodity->barCode
+        ])->assertOk()->assertSee($order->id);
+
+        // 测试按照sku筛选
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'barCode' => $commodity->SKU
+        ])->assertOk()->assertSee($order->id);
+
+        // 筛选一个不存在的barcode 或者 sku
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'barCode' => now()->timestamp
+        ])->assertOk()->assertDontSee($order->id);
+
+        // 按照 orderId 筛选
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'queryOrderId' => $order->order_id
+        ])->assertOk()->assertSee($order->id);
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'queryOrderId' => now()->timestamp
+        ])->assertOk()->assertDontSee($order->id);
+
+        // 按照 客户id 筛选
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'queryUserId' => $order->user_id
+        ])->assertOk()->assertSee($order->id);
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'queryUserId' => 88888
+        ])->assertOk()->assertDontSee($order->id);
+
+        // 按照 物流渠道 筛选
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'queryShippingChannel' => $order->shipping_channel_key
+        ])->assertOk()->assertSee($order->id);
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'queryShippingChannel' => now()->timestamp
+        ])->assertOk()->assertDontSee($order->id);
+
+        // 按照是否多单筛选
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'queryIsMultiOrder' => 'true'
+        ])->assertOk()->assertSee($order->id);
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'queryIsMultiOrder' => 'false'
+        ])->assertOk()->assertDontSee($order->id);
+
+        // 按照是否有包材筛选
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'queryHasPackage' => 'true'
+        ])->assertOk()->assertSee($order->id);
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'queryHasPackage' => 'false'
+        ])->assertOk()->assertDontSee($order->id);
     }
 }
