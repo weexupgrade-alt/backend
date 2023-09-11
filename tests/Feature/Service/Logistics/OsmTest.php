@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Service\Logistics;
 
-use App\BulkCommodity;
 use App\Commodity;
+use App\DimensionConverter;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
@@ -57,5 +57,35 @@ class OsmTest extends FeatureTestCase
         $this->assertEquals('lb', $packageWeight['units']);
         $weightInLb = (new WeightConverter($commodity->weight, 'g'))->getWeightInUnit('lb');
         $this->assertEquals($weightInLb, $packageWeight['value']);
+    }
+
+    public function testGetPackageDimensions()
+    {
+        // 创建商品
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        // 创建订单
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        // 创建记录商品数据的表的信息
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $api = $order->getChannelApi();
+        $packageDimensions = $this->invokePrivateMethod($api, 'getPackageDimensions');
+
+        $this->assertEquals('in', $packageDimensions['units']);
+        $lengthIn = (new DimensionConverter($commodity->length, 'cm'))->getDimensionInUnit('in');
+        $this->assertEquals($lengthIn, $packageDimensions['length']);
     }
 }

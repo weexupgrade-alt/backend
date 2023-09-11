@@ -64,6 +64,36 @@ class Osm extends LogisticsService
         return 'lb';
     }
 
+    /**
+     * note：osm 当前并不会用到尺寸
+     * 之所以有这个方法是因为osm 重量单位为 lb , 通常尺寸单位需要为 in ，这样才与 lb 一致
+     * 所以这里覆写了父类的方法，设置尺寸单位为 in
+     */
+    protected function getPackageDimensions()
+    {
+        if ($this->order->getOrderType() == \App\OutboundOrder::class) {
+            $totalCount = 0;
+            foreach ($this->order->shipItems() as $item) {
+                $totalCount += intval($item->count);
+            }
+
+            if ($totalCount > 1) {
+                return [];
+            }
+        }
+
+        $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'in');
+        $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'in');
+        $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'in');
+
+        return [
+            "length" => $length,
+            "width" => $width,
+            "height" => $height,
+            "units" => "in"
+        ];
+    }
+
     protected function getPackageWeight()
     {
         $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
