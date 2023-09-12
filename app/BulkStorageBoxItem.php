@@ -15,6 +15,11 @@ use OwenIt\Auditing\Contracts\Auditable;
 class BulkStorageBoxItem extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
+    /**
+     * note: 如果以后要去除 QueryCacheable
+     * 需要给 app/BulkCommodity.php -> warehouseMountedCountRealTime 去掉 dontCache() 函数调用
+     * 否则会报错
+     */
 
     use HasSnowflakePrimary;
 
