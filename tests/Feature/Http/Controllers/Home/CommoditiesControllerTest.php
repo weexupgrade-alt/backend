@@ -8,6 +8,7 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\User;
+use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
@@ -63,6 +64,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         ]);
         $warehousesStorage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodities->id,
+            'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
         ]);
         factory(WarehousesStorageCommodity::class)->create([

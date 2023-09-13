@@ -176,68 +176,36 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         }
     }
 
-    public function testCreate()
+    /**
+     * 测试小包待分拣列表页
+     */
+    public function testOutboundOrderWaitSort()
     {
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
-            'state' => BatchOutboundOrder::STATE_SORTING,
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
         ]);
-        $outboundOrder = factory(OutboundOrder::class)->create([
-            'batch_id' => $batchOutboundOrder->id,
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'is_package' => true,
         ]);
-        $orderItem = factory(OrderItem::class)->create([
-            'orderable_id' => $outboundOrder->id,
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
         ]);
-        $bodyList = array(
-            0 =>
-                array(
-                    'perPage' => '100',
-                    'page' => '1',
-                ),
-            1 =>
-                array(
-                    'perPage' => '100',
-                    'page' => '1',
-                    'queryOrderId' => 'O810012304030001',
-                ),
-            2 =>
-                array(
-                    'state' => 'create',
-                    'perPage' => '100',
-                    'page' => '1',
-                ),
-            3 =>
-                array(
-                    'state' => 'create',
-                    'perPage' => '100',
-                    'page' => '1',
-                    'queryUserId' => '82688',
-                ),
-            4 =>
-                array(
-                    'state' => 'create',
-                    'perPage' => '100',
-                    'page' => '1',
-                    'queryUserId' => '80050',
-                    'queryIsMultiOrder' => 'true',
-                ),
-            5 =>
-                array(
-                    'state' => 'create',
-                    'perPage' => '300',
-                    'page' => '1',
-                    'queryIsMultiOrder' => null,
-                    'queryShippingChannel' => 'UPS_GRD',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/batch-outbound-orders/create
-             * method = GET
-             * body = [{"perPage":"100","page":"1"},{"perPage":"100","page":"1","queryOrderId":"O810012304030001"},{"state":"create","perPage":"100","page":"1"},{"state":"create","perPage":"100","page":"1","queryUserId":"82688"},{"state":"create","perPage":"100","page":"1","queryUserId":"80050","queryIsMultiOrder":"true"},{"state":"create","perPage":"300","page":"1","queryUserId":null,"queryIsMultiOrder":null,"queryShippingChannel":"UPS_GRD"}]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders/create', $body);
-            $response->assertStatus(200);
-        }
+        $response = $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create');
+        $response->assertOk();
+        $response->assertSee($order->id);
+        // 断言有流通区库存、密集区库存、发货区域
+        $this->assertArrayHasKey('storage_rack', $response->json('data.data.0.items.0'));
+        $this->assertArrayHasKey('storage_stack', $response->json('data.data.0.items.0'));
+        $this->assertArrayHasKey('area', $response->json('data.data.0.items.0'));
     }
 
     public function testStore()

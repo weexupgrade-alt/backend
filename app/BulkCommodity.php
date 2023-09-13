@@ -207,7 +207,7 @@ class BulkCommodity extends Commodity implements Auditable
      * @return \Illuminate\Database\Eloquent\HigherOrderBuilderProxy|int|mixed
      * alias for warehouseMountedCount
      */
-    public function totalCountByWarehouse($warehouseId)
+    public function totalCountByWarehouse($warehouseId, $area = null)
     {
         return $this->warehouseMountedCount($warehouseId);
     }

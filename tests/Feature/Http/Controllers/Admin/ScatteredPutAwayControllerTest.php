@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
@@ -37,6 +38,7 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
         ]);
         factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
         ]);
         $bodyList = array(
@@ -66,6 +68,7 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create();
         $warehousesStorage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
         ]);
         factory(WarehousesStorageCommodity::class)->create([
@@ -98,6 +101,7 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create();
         $warehousesStorage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
         ]);
         factory(WarehousesStorageCommodity::class)->create([

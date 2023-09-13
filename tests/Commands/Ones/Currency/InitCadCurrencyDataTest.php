@@ -615,6 +615,7 @@ class InitCadCurrencyDataTest extends \Tests\TestCase
         $commodity = factory(Commodity::class)->create();
         $warehouseStorage = factory(WarehousesStorage::class)->create([
             'warehouse_id' => $this->warehouseId,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         factory(WarehousesStorageCommodity::class)->create([
             'id' => '536237336116203523',

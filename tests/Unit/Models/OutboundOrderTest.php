@@ -2,8 +2,17 @@
 
 namespace Tests\Unit\Models;
 
+use App\Commodity;
+use App\CommodityWarehouse;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\User;
+use App\Warehouse;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Mockery;
+use Tests\FeatureTestCase;
 use Tests\TestCase;
 use Mockery\MockInterface;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -11,7 +20,7 @@ use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
-class OutboundOrderTest extends TestCase
+class OutboundOrderTest extends FeatureTestCase
 {
     use DatabaseTransactions;
     use WithFaker;
@@ -20,7 +29,12 @@ class OutboundOrderTest extends TestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+        $this->mockMessageServer();
+        $user = User::query()->first();
+        $this->user = $user;
     }
+
 
     /**
      * @return void
@@ -228,5 +242,214 @@ class OutboundOrderTest extends TestCase
         \Queue::assertPushed(function (OutboundOrderLabelWatermark $job) use ($scene) {
             return $job->data['scene'] === $scene;
         });
+    }
+
+
+    private function factoryOrder($commodity, $warehouseId)
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'PAC_SS',
+            'warehouse_id' => $warehouseId,
+            'label_image_url' => ''
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 10,
+        ]);
+        return $order;
+    }
+
+    private function factoryContainer($commodity, $warehouseId, $area)
+    {
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'storage_area' => $area,
+            'release_at' => null,
+        ]);
+        return $container;
+    }
+
+        /**
+     * @param $count
+     * @param mixed $commodity
+     * @param mixed $container
+     * @param $warehouseId
+     * @return \Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Model|mixed
+     */
+    public function factoryBatch($count, mixed $commodity, mixed $container, $warehouseId, $putOnAt = null): mixed
+    {
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => $count,
+            'mounted_count' => $count,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $warehouseId,
+            'released_at' => null,
+            'put_on_at' => $putOnAt == null ? now() : $putOnAt,
+        ]);
+        return $batch;
+    }
+
+    /**
+     * @param mixed $commodity
+     * @param mixed $order
+     * @return array
+     */
+    private function factoryStorage($commodity, $warehouseId, $area, $count): array
+    {
+        $container = $this->factoryContainer($commodity, $warehouseId, $area);
+        $batch = $this->factoryBatch($count, $commodity, $container, $warehouseId);
+        return [$container, $batch];
+    }
+
+    /**
+     * 流通区库存充足的情况下，订单库存为充足
+     */
+    public function testOutboundSufficiencyWhenHasStorageInRack()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $warehouseId = 1;
+        $order = $this->factoryOrder($commodity, $warehouseId);
+        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_RACK, 10);
+        $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
+        $order->runEvent('accounting_inventory');
+        $order->refresh();
+        $this->assertEquals($order->stock_sufficiency, true);
+    }
+
+    /**
+     * 密集区库存充足的情况下，订单库存为充足
+     */
+    public function testOutboundSufficiencyWhenHasStorageInStack()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $warehouseId = 1;
+        $order = $this->factoryOrder($commodity, $warehouseId);
+        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 10);
+        $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
+        $order->runEvent('accounting_inventory');
+        $order->refresh();
+        $this->assertEquals($order->stock_sufficiency, true);
+    }
+
+    /**
+     * 密集区+密集区 库存充足的情况下，订单库存为充足
+     */
+    public function testOutboundSufficiencyWhenHasStorageInRackAndStack()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $warehouseId = 1;
+        $order = $this->factoryOrder($commodity, $warehouseId);
+        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_RACK, 3);
+        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 7);
+        $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
+        $order->runEvent('accounting_inventory');
+        $order->refresh();
+        $this->assertEquals($order->stock_sufficiency, true);
+    }
+
+    /**
+     * 在库存充足的情况下, 从流通区扣减储位
+     */
+    public function testDeduceInventoryInRack()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $warehouseId = 1;
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'sorting_count' => 0
+        ]);
+        $order = $this->factoryOrder($commodity, $warehouseId);
+        list($storage, $batch) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_RACK, 10);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $order->runEvent('deduce_success');
+        // 断言批次库存已扣减，批次和储位已经被释放
+        $this->assertEquals($batch->refresh()->mounted_count, 0);
+        $this->assertNotNull($batch->refresh()->released_at);
+        $this->assertNull($storage->refresh()->commodity_id);
+        // 断言有写入出入库日志
+        $this->assertDatabaseHas('warehouse_inventory_logs', [
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'deduce_quantity' => 10,
+        ]);
+    }
+
+    public function testDeduceInventoryInStack()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $warehouseId = 2;
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'sorting_count' => 0
+        ]);
+        factory(Warehouse::class)->create([
+            'id' => $warehouseId
+        ]);
+        $order = $this->factoryOrder($commodity, $warehouseId);
+        list($storage, $batch) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 10);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $order->runEvent('deduce_success');
+        // 断言批次库存已扣减，批次和储位已经被释放
+        $this->assertEquals($batch->refresh()->mounted_count, 0);
+        $this->assertNotNull($batch->refresh()->released_at);
+        $this->assertNull($storage->refresh()->commodity_id);
+        // 断言有写入出入库日志
+        $this->assertDatabaseHas('warehouse_inventory_logs', [
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'deduce_quantity' => 10,
+        ]);
+    }
+
+    /**
+     * 测试有多个密集区储位出库
+     */
+    public function testDeduceInventoryInMultiStack()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $warehouseId = 2;
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'sorting_count' => 0
+        ]);
+        factory(Warehouse::class)->create([
+            'id' => $warehouseId
+        ]);
+        $order = $this->factoryOrder($commodity, $warehouseId);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        list($container1, $batch1) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 5);
+        $batch2 = $this->factoryBatch(3, $commodity, $container1, $warehouseId, '2023-08-03');
+        list($container2, $batch3) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 10);
+        $order->runEvent('deduce_success');
+        // 应该 $container1 和其批次都释放了，$batch3 释放了 2 个
+        $this->assertEquals($batch1->refresh()->mounted_count, 0);
+        $this->assertEquals($batch2->refresh()->mounted_count, 0);
+        $this->assertNotNull($batch1->refresh()->released_at);
+        $this->assertNotNull($batch2->refresh()->released_at);
+        $this->assertNull($container1->refresh()->commodity_id);
+        $this->assertEquals($batch3->refresh()->mounted_count, 8);
+        $this->assertEquals($batch2->refresh()->commodity_id, $commodity->id);
     }
 }

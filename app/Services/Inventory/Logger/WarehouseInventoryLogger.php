@@ -16,6 +16,8 @@ class WarehouseInventoryLogger extends Logger
     protected int $beforeQuantity;
     protected int $addQuantity = 0;
     protected int $deduceQuantity = 0;
+    protected int $beforeMaxCount = 0;
+    protected int $afterMaxCount = 0;
     protected WarehousesStorageCommodity $storageCommodity;
 
     protected $remark = '';
@@ -122,14 +124,35 @@ class WarehouseInventoryLogger extends Logger
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,
-
             'change_method' => $this->getChangeMethod(),
             'before_quantity' => $this->getBeforeQuantity(),
             'after_quantity' => $this->getAfterQuantity(),
             'add_quantity' => $this->getAddQuantity(),
             'deduce_quantity' => $this->getDeduceQuantity(),
             'remark' => $this->getRemark(),
-            'total_quantity' => $this->getAfterQuantity()
+            'total_quantity' => $this->getAfterQuantity(),
+            'before_maxcount' => $this->getBeforeMaxCount(),
+            'after_maxcount' => $this->getAfterMaxCount(),
         ];
+    }
+
+    public function getBeforeMaxCount(): int
+    {
+        return $this->beforeMaxCount;
+    }
+
+    public function setBeforeMaxCount(int $beforeMaxCount): void
+    {
+        $this->beforeMaxCount = $beforeMaxCount;
+    }
+
+    public function getAfterMaxCount(): int
+    {
+        return $this->afterMaxCount;
+    }
+
+    public function setAfterMaxCount(int $afterMaxCount): void
+    {
+        $this->afterMaxCount = $afterMaxCount;
     }
 }
