@@ -160,6 +160,7 @@ class WarehousesStorage extends Model implements Auditable
     {
         return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
             ->where('warehouse_id', $this->warehouse_id)
+            ->where('storage_area', $this->storage_area)
             ->orderBy("put_on_at", "asc");
     }
 
@@ -293,6 +294,25 @@ class WarehousesStorage extends Model implements Auditable
             'user_id' => $this->commodity->user_id
         ]);
     }
+
+
+    /**
+     * @param int $commodityId
+     * @param int $warehouseId
+     * @param string $area
+     * 获取特定仓库特定产品特定区域的所有储位
+     */
+    public static function getContainersByArea($commodityId, $warehouseId, string $area)
+    {
+        $containers = self::where('commodity_id', $commodityId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('storage_area', $area)
+            ->orderBy('id', 'asc')
+            ->get();
+        return $containers;
+    }
+
+
 
     public function hasFullDataAccess($currentWarehouse = null)
     {

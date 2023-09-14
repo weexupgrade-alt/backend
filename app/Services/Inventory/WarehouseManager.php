@@ -64,11 +64,7 @@ class WarehouseManager
         }
         $area = $commodity->getOutboundArea($warehouseId);
 
-        $containers = WarehousesStorage::where('commodity_id', $commodityId)
-            ->where('warehouse_id', $warehouseId)
-            ->where('storage_area', $area)
-            ->orderBy('id', 'asc')
-            ->get();
+        $containers = WarehousesStorage::getContainersByArea($commodityId, $warehouseId, $area);
 
         if ($containers->count() == 0) {
             throw new InventoryException('未找到储位');
@@ -153,4 +149,5 @@ class WarehouseManager
 
         return $containers;
     }
+
 }

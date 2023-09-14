@@ -431,6 +431,19 @@ class BatchOutboundOrdersController extends BaseController
 
             $warehouseId = null;
             foreach ($orders as $order) {
+                $order->appendSortDetail();
+
+                foreach ($order->items as $item) { // 判断每个 sku 在其发货区域，是否库存充足
+                    if ($item['status'] == OrderItem::SKU_INSUFFINCIENCY) {
+                        $message = "订单:{$order->orderId} 中，SKU：{$item->commodity->SKU} 库存不足，无法创建批次";
+                        throw new LogicException($message);
+                    }
+                    if ($item['status'] == OrderItem::SKU_WAIT_SUPPLY) {
+                        $message = "订单:{$order->orderId} 中，SKU：{$item->commodity->SKU} 需先补货";
+                        throw new LogicException($message);
+                    }
+                }
+
                 if (is_null($warehouseId)) {
                     $warehouseId = $order->warehouse_id;
                 }

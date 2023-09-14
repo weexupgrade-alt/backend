@@ -37,6 +37,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'commodity_id',
         'user_id',
         'currency',
+        'storage_area'
     ];
 
     public const FREE_DAYS = 31;
@@ -45,7 +46,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public function container()
     {
         return $this->belongsTo(WarehousesStorage::class, 'container_id', 'container_id')->where([
-            'warehouse_id' => $this->warehouse_id
+            'warehouse_id' => $this->warehouse_id,
+            'storage_area' => $this->storage_area
         ]);
     }
 

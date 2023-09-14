@@ -1,0 +1,130 @@
+<?php
+
+namespace Feature\Http\Controllers\Admin;
+
+use App\Commodity;
+use App\CommodityWarehouse;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\User;
+use App\Warehouse;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+
+
+class WarehouseCommoditiesTransferControllerTest extends FeatureTestCase
+{
+    use DatabaseTransactions;
+    use WithFaker;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+
+        $user = User::query()->first();
+        $this->user = $user;
+        $this->withoutExceptionHandling();
+    }
+
+    /**
+     * @wuhuaji_notice 应该要验证补货的储位选择算法，但也许需要确定了锁定的逻辑后，再验证
+     */
+    public function testCreateAndFinish()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 10,
+        ]);
+        // 假设其在流通区有3个，密集区有 100 个，那么应当从密集区转7个到流通区
+        $storageRack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 3,
+            'mounted_count' => 3,
+            'user_id' => $order->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storageRack->container_id,
+            'warehouse_id' => $order->warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'released_at' => null
+        ]);
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'sorting_count' => 0
+        ]);
+        $containerStack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'storage_area' => Warehouse::AREA_STACK,
+            'release_at' => null,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $order->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerStack->container_id,
+            'warehouse_id' => $order->warehouse->id,
+            'storage_area' => Warehouse::AREA_STACK,
+            'released_at' => null
+        ]);
+        $response = $this->adminSignIn()->post(
+            route("admin.outbound-order-transfer.create"),[
+                'order_id' => $order->id,
+                'item_id' => $orderItem->id,
+            ]
+        );
+        $response->assertOk();
+        $transferId = $response->json()['data']['id'];
+
+        // 再次请求，应该要读到之前的计划
+        $responseAgain = $this->adminSignIn()->post(
+            route("admin.outbound-order-transfer.create"),[
+                'order_id' => $order->id,
+                'item_id' => $orderItem->id,
+            ]
+        );
+        $responseAgain->assertOk();
+        $this->assertEquals($transferId, $responseAgain->json()['data']['id']);
+
+        // 继续补货完成的验证
+        $this->finish($transferId, $storageRack, $containerStack);
+    }
+
+    public function finish($transferId, $containerRack, $containerStack)
+    {
+        $response = $this->adminSignIn()->get(
+            route("admin.outbound-order-transfer.finish", [
+                'id' => $transferId
+            ])
+        );
+        $response->assertOk();
+        // 流通区库存增加 7个 ，密集区库存减少了7个
+        $this->assertEquals($containerStack->refresh()->total_mounted_count, 93);
+        $this->assertEquals($containerRack->refresh()->total_mounted_count, 10);
+    }
+}

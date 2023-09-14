@@ -1657,6 +1657,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $item['area'] = $item->commodity->getOutboundArea($this->warehouse_id);
             $item['storage_rack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_RACK);
             $item['storage_stack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_STACK);
+            $item['status'] = OrderItem::SKU_INSUFFINCIENCY; //默认无货
+            if ($item['area'] == Warehouse::AREA_RACK) {
+                if ($item['storage_rack'] >= $item['count']){ //流通区满足需求，有货
+                    $item['status'] = OrderItem::SKU_SUFFINCIENCY;
+                }elseif ($item['storage_stack'] + $item['storage_rack'] >= $item['count']){ //流通区+密集区 满足需求，等待补货
+                    $item['status'] = OrderItem::SKU_WAIT_SUPPLY;
+                }
+            } else {
+                $item['status'] = $item['storage_stack'] >= $item['count'] ? OrderItem::SKU_SUFFINCIENCY : OrderItem::SKU_INSUFFINCIENCY;
+            }
             return $item;
         });
     }

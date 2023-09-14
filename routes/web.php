@@ -352,6 +352,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('batch-outbound-orders/{id}/print-pick-list', 'BatchOutboundOrdersController@printPickList')->name('admin.batch-outbound-orders.print-pick-list');
     Route::resource('batch-outbound-orders', 'BatchOutboundOrdersController', ['as' => 'admin']);
 
+    // 订单补货
+    Route::post('outbound-order-transfer/create', 'WarehouseCommoditiesTransferController@create')->name('admin.outbound-order-transfer.create');
+    Route::get('outbound-order-transfer/finish/{id}', 'WarehouseCommoditiesTransferController@finish')->name('admin.outbound-order-transfer.finish');
+
     // 上架
     // Route::patch('warehouse-entry-box-items/{id}', 'WarehouseEntryBoxItemsController@putAway')->name('admin.warehouse-entry-box-items.put-away');
     Route::resource('warehouse-entry-box-items', 'WarehouseEntryBoxItemsController', ['as' => 'admin', 'only' => 'show']);
