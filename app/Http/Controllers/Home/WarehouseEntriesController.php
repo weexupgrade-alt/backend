@@ -2,16 +2,9 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Http\Requests\Home\WarehouseEntries\ShelvesStorageInfoRequest;
-use App\InventoryLog;
 use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
-use App\Services\Inventory\StorageManager\ShelvesManager;
-use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\Inventory\WarehouseManager;
 use App\WarehouseEntry;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -40,33 +33,5 @@ class WarehouseEntriesController extends BaseController
         } else {
             return $this->spreadBatchCommonDeal($request, $currentState, BTaskWarehouseEntriesDelete::class);
         }
-    }
-
-    /**
-     * 获取此头程单可上架储位信息
-     * @param ShelvesStorageInfoRequest $request
-     * @param int $id
-     * @return JsonResponse
-     * @throws LogicException
-     */
-    public function shelvesStorageInfo(ShelvesStorageInfoRequest $request, int $id)
-    {
-        $warehouseEntries = WarehouseEntry::query()->find($id);
-        if (empty($warehouseEntries)) {
-            throw new LogicException('此头程单不存在');
-        }
-        $resultData = [];
-        $requestData = $request->validated();
-        $idAndCount = $requestData['id_and_count'];
-        $warehouseId = $warehouseEntries->warehouse_id;
-        $warehouseArea = $request->input('warehouse_area', null);
-
-        // 根据本次清点的商品sku和数量计算可上架储位提示信息
-        foreach ($idAndCount as $commodityId => $count) {
-            $manager = new ShelvesManager($commodityId, $warehouseId, $count, $warehouseArea);
-            $resultData[] = $manager->shelvesStorageInfo();
-        }
-
-        return $this->response($resultData);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services\Inventory\StorageManager;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InventoryLog;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -22,7 +23,7 @@ class StorageManager
         $returnData = [
             'status' => WarehousesStorage::AVAILABLE_STATUS_NOT_OCCUPY, // 默认未占据
             'storageInfo' => [], // 储位具体信息
-            'count' => '',  // 总占据的数量
+            'count' => 0,  // 总占据的数量
         ];
         // 根据商品id 去查询储位
         $warehouseStorage = WarehousesStorage::query()
@@ -57,17 +58,20 @@ class StorageManager
      * 获取一个未占用的新的储位
      * @param int $warehouseId
      * @param string $warehouseArea
+     * @param array $excludeIds 此数组中的id 去除不用
      * @return mixed
      */
-    public function getNewStorage(int $warehouseId, string $warehouseArea)
+    public function getNewStorage(int $warehouseId, string $warehouseArea, array $excludeIds = [])
     {
+        Helper::writeLog('zpc-test', json_encode($excludeIds));
         // 按正序排列，查找出来一个未占用的储位
-        $container = WarehousesStorage::whereNull('commodity_id')
+        $container = WarehousesStorage::query()
+            ->whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)
-            ->wheer('storage_area', $warehouseArea)
+            ->where('storage_area', $warehouseArea)
+            ->whereNotIn('id', $excludeIds)
             ->orderBy('id', 'asc')
             ->first();
-
         return $container;
     }
 }

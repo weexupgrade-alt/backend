@@ -2,19 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
-use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
-use App\WarehousesStorageCommodity;
-use Illuminate\Http\Request;
-use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\InventoryLog;
-use App\MessageHelper;
+use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
+use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
+use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
+use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\WeChatService;
 use App\WarehouseEntry;
+use App\WarehousesStorageCommodity;
 use App\WxUser;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class WarehouseEntriesController extends BaseController
 {
@@ -128,5 +128,35 @@ class WarehouseEntriesController extends BaseController
 
 
         return $this->response($data);
+    }
+
+    /**
+     * 获取此头程单可上架储位信息
+     * @param ShelvesStorageInfoRequest $request
+     * @param int $id
+     * @return JsonResponse
+     * @throws LogicException
+     */
+    public function shelvesStorageInfo(ShelvesStorageInfoRequest $request, int $id)
+    {
+        $warehouseEntries = WarehouseEntry::query()->find($id);
+        if (empty($warehouseEntries)) {
+            throw new LogicException('此头程单不存在');
+        }
+        $resultData = [];
+        $requestData = $request->validated();
+        $idAndCount = $requestData['id_and_count'];
+        $warehouseId = $warehouseEntries->warehouse_id;
+        $warehouseArea = $request->input('warehouse_area', null);
+        $sourceType = WarehouseEntry::class;
+
+        // 根据本次清点的商品sku和数量计算可上架储位提示信息
+        foreach ($idAndCount as $commodityId => $count) {
+            $manager = new ShelvesManager($commodityId, $warehouseId, $count, $sourceType, $id, $warehouseArea);
+            $shelvesStorageInfo = $manager->shelvesStorageInfo();
+            $resultData[$commodityId] = $shelvesStorageInfo;
+        }
+
+        return $this->response($resultData);
     }
 }

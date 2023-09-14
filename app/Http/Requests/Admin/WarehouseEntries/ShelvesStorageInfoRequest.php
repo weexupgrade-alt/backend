@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Home\WarehouseEntries;
+namespace App\Http\Requests\Admin\WarehouseEntries;
 
 use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;

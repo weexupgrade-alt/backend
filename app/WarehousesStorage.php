@@ -13,6 +13,7 @@ use function JmesPath\search;
 
 /**
  * @property int $maxcount 最大存放数量
+ * @property bool $for_shipping 是否是发货储位
  */
 class WarehousesStorage extends Model implements Auditable
 {

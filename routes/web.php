@@ -125,14 +125,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         Route::resource('direct-warehouse-entries', 'DirectWarehouseEntriesController', ['as' => 'home']);
 
-        /**
-         * 储位3.0头程上架新增接口  开始
-         */
-        Route::get('warehouse-entries/{id}/shelves-storage-info', 'WarehouseEntriesController@shelvesStorageInfo')->name('home.warehouse-entries.shelves-storage-info');
-        /**
-         * 储位3.0头程上架新增接口 结束
-         */
-
         // 手动修改订单信息
         Route::get('shipping-orders/{id}/edit', 'ShippingOrdersController@editOrderManually')->name('home.shipping-orders.edit-order-manually');
         Route::patch('shipping-orders/{id}', 'ShippingOrdersController@updateOrderManually')->name('home.shipping-orders.update-order-manually');
@@ -352,7 +344,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     /**
      * 储位3.0新增接口
      */
-    Route::get('warehouse-entries/put-away-storage', 'WarehouseEntriesController@doPutAwayStorage')->name('admin.warehoues-entries.put-away-storage');
+    Route::get('warehouse-entries/{id}/shelves-storage-info', 'WarehouseEntriesController@shelvesStorageInfo')->name('admin.warehouse-entries.shelves-storage-info');
+    Route::get('warehouse-entries/put-away-storage', 'WarehouseEntriesController@doPutAwayStorage')->name('admin.warehouse-entries.put-away-storage');
     /**
      * 储位3.0新增接口 结束
      */
