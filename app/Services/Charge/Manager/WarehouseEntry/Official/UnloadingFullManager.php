@@ -144,7 +144,7 @@ class UnloadingFullManager extends ChargeManager
             $this->chargeable->warehouse_id,
             $chargeName,
             $this->chargeClass,
-            $service::MODE_DEFAULT
+            UserPanelService::MODE_DEFAULT
         ));
         if ($discount != 0) {
             return ['operator' => $operator, 'value' => $discount];
