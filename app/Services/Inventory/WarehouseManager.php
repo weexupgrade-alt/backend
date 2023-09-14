@@ -4,6 +4,7 @@ namespace App\Services\Inventory;
 
 use App\Commodity;
 use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\Services\Inventory\Logger\Logger;
