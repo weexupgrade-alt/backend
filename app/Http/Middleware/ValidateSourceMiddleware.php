@@ -81,7 +81,7 @@ class ValidateSourceMiddleware
                 $forbidden = true;
             }
         } else {
-            Helper::writeLog('validate_source', $request->path());
+            Helper::writeLog('validate_source', $request->path() . ' - 未传签名');
             $forbidden = true;
         }
         return $forbidden ? $this->response([], 'Forbidden ', 403) : $next($request);
