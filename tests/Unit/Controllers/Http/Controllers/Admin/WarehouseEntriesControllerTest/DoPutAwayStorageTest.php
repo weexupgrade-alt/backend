@@ -1,13 +1,13 @@
 <?php
 
-namespace Http\Controllers\Admin;
+namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
 
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
-class WarehouseEntriesControllerDoPutAwayStorageTest extends TestCase
+class DoPutAwayStorageTest extends TestCase
 {
     // 重置数据
     use DatabaseTransactions;

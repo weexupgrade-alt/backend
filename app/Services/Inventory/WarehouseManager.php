@@ -16,15 +16,20 @@ use App\WarehousesStorage;
 class WarehouseManager
 {
     // 库存上架
-    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null, $sourceId = null)
+    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null, $sourceId = null, $manage = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
-
-        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId) {
-            $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count);
+        /** @var InventoryManager $manage */
+        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $manage) {
+            // 查找到上架储位信息
+            $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $manage);
 
             $beforeQuantity = WarehousesStorage::currentTotalCount($container->container_id, $container->warehouse_id);
             $afterQuantity = $beforeQuantity + $count;
+            $beforeMaxCount = $container->maxcount;
+            $afterMaxCount = $manage->getMaxcount();
+            // 设置储位最大容量
+            $container->setMaxCount($afterMaxCount);
 
             $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $putOnAt);
 

@@ -28,7 +28,8 @@ class WarehouseEntryManager extends InventoryManager
             InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             $this->getMeta(),
             null,
-            $sourceId
+            $sourceId,
+            $this
         );
 
         return $this->result;

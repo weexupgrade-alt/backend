@@ -46,7 +46,6 @@ class ShelvesManager
         }
         // 查看商品是否存在
         $commodity = Commodity::query()
-            ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
             ->where('id', $commodityId)
             ->first();
         if (empty($commodity)) {

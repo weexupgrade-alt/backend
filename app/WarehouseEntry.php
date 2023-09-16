@@ -5,6 +5,7 @@ namespace App;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\StateMachine;
 use Cache;
@@ -429,9 +430,9 @@ class WarehouseEntry extends AppModel implements Auditable
     public function runCharge($params)
     {
         $res = [];
-        list($commodities, $containerStandard, $hasLiveUnloadingCharge) = $params;
+        list($containerStandard, $hasLiveUnloadingCharge, $shelvesData) = $params;
 
-        DB::transaction(function () use (&$res, $commodities, $containerStandard, $hasLiveUnloadingCharge) {
+        DB::transaction(function () use (&$res, $containerStandard, $hasLiveUnloadingCharge, $shelvesData) {
             // 保存货柜规格，执行扣费
             // 入库单可重复上架，只有第一次上架需要执行扣费
             if ($this->canRunEvent('finished')) {
@@ -448,20 +449,41 @@ class WarehouseEntry extends AppModel implements Auditable
             }
 
             // 执行上架，增加库存
-            foreach ($commodities as $commodityData) {
+            foreach ($shelvesData as $data) {
                 $commodity = Commodity::query()
-                    ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
-                    ->find($commodityData['id']);
-                $commodity->transferCount = $commodityData['count'];
-
+                    ->find($data['commodity_id']);
+                if (empty($commodity)) {
+                    throw new LogicException($data['commodity_id'] . '，商品不存在');
+                }
+                $commodity->transferCount = $data['count'];
                 // 库存变更
+                /** @var WarehouseEntryManager $manager */
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
-                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id' => $this->id]));
+                $manager->setExternalData(array_merge($data, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id' => $this->id]));
                 $manager->setMeta($this->entryId);
+                $manager->setStorageArea($data['area']); // 设置区域
+                $manager->setMaxcount($data['maxcount']);  // 最大发货数量
+                $manager->setContainerId($data['container_id']);  // 储位编号
                 $manager->doInventory();
 
                 $res[$commodity->id] = $manager->result;
             }
+
+            // 执行上架，增加库存
+//            foreach ($commodities as $commodityData) {
+//                $commodity = Commodity::query()
+//                    ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
+//                    ->find($commodityData['id']);
+//                $commodity->transferCount = $commodityData['count'];
+//
+//                // 库存变更
+//                $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
+//                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id' => $this->id]));
+//                $manager->setMeta($this->entryId);
+//                $manager->doInventory();
+//
+//                $res[$commodity->id] = $manager->result;
+//            }
 
             // 入库单可重复上架，只有第一次上架需要执行finished
             if ($this->canRunEvent('finished')) {

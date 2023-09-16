@@ -21,6 +21,10 @@ class InventoryManager
     protected $meta = [];
     protected $externalData = [];
 
+    protected $storageArea = ''; // 储位区域
+    protected $maxcount = 0;  // 最大存放数量
+    protected $container_id;  // 储位编号
+
     // 对外开放的库存变更执行结果
     public $result = null;
 
@@ -28,6 +32,36 @@ class InventoryManager
     {
         $this->inventoryable = $inventoryable;
         $this->inventoryChangeCount = $inventoryChangeCount;
+    }
+
+    public function setContainerId($containerId)
+    {
+        $this->container_id = $containerId;
+    }
+
+    public function getContainerId()
+    {
+        return $this->container_id;
+    }
+
+    public function setMaxcount($maxcount)
+    {
+        $this->maxcount = $maxcount;
+    }
+
+    public function getMaxcount()
+    {
+        return $this->maxcount;
+    }
+
+    public function setStorageArea($storageArea)
+    {
+        $this->storageArea = $storageArea;
+    }
+
+    public function getStorageArea()
+    {
+        return $this->storageArea;
     }
 
     public function setOwner($inventoryOwner)
