@@ -251,7 +251,7 @@ return [
             'large' => 13,  //旺季附加费，超大收取13美金
             'long_weight' => 1.2, //旺季附加费，超长 或 超重收取1.2美金
         ],
-        'price_table' => 'fedex_ground',
+        'price_table' => 'fedex_ground_large',
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => 'https://www.fedex.com/apps/fedextrack/index.html?tracknumbers=',
