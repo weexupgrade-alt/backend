@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\Request;
 use Auth;
+use Illuminate\Support\Facades\Cache;
 
 // 验证请求来源
 class ValidateSourceMiddleware
@@ -36,7 +37,7 @@ class ValidateSourceMiddleware
 
         // 账号登录、登出相关进行排除
         // Host 端
-        'admin.login',
+        // 'admin.login',
         'admin.logout',
         'admin.users.login',
 
@@ -61,14 +62,21 @@ class ValidateSourceMiddleware
     // 白名单，不受限制
     private $whiteList = [];
 
+    // 临时自动放行名单
+    private $tempList = [];
+
     public function handle(Request $request, Closure $next)
     {
+        $this->tempList = (array)Cache::get('validateSourceRouteTempList');
+        $routeName = $request->route()->getName();
+
         /** @var User|null $user */
         $user = Auth::guard('web')->user();
-        // 白名单用户、白名单路由、导出请求 放行
+        // 白名单用户、白名单路由、redis 临时放行、导出请求 放行
         if (
             ($user && in_array($user->id, $this->whiteList)) ||
-            in_array($request->route()->getName(), $this->except) ||
+            in_array($routeName, $this->except) ||
+            in_array($routeName, $this->tempList) ||
             $request->input('exportExcel') || env('APP_ENV') == 'testing'
         ) {
             return $next($request);
@@ -83,9 +91,11 @@ class ValidateSourceMiddleware
                 $forbidden = true;
             }
         } else {
-            $msg = '路由：' . $request->path() . '[' . $request->route()->getName() . '] - 未传签名';
+            $msg = '路由：' . $request->path() . '[' . $routeName . '] - 未传签名';
             Helper::writeLog('validate_source', $msg);
             \App\Services\Notify\Feishu::sendNotifyText($msg);
+            \array_unshift($this->tempList, $routeName);
+            Cache::put('validateSourceRouteTempList', $this->tempList);
             $forbidden = true;
         }
         return $forbidden ? $this->response([], 'Forbidden ', 403) : $next($request);
