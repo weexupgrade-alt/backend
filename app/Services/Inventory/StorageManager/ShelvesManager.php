@@ -112,7 +112,7 @@ class ShelvesManager
         $returnData[Warehouse::AREA_STACK] = $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK));
 
         // 格式化数据后进行返回
-        return ['initStorageAreas' => $returnData] + $returnData[Warehouse::AREA_RACK];
+        return ['init_storage_areas' => $returnData] + $returnData[Warehouse::AREA_RACK];
     }
 
     /**
@@ -206,6 +206,7 @@ class ShelvesManager
         $returnData['force'] = $force;
         $returnData['SKU'] = $this->commodity->SKU;
         $returnData['barCode'] = $this->commodity->barCode;
+        $returnData['commodity_id'] = $this->commodity->id;
         // 储位可存放数量,
         if ($this->isOnePutAway()) {
             $returnData['can_count'] = 0;

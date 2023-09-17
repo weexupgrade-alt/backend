@@ -5,6 +5,7 @@ namespace App\Services\Inventory\Manager;
 use App\Commodity;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 
 class ScatteredShelvesManager extends InventoryManager
@@ -19,7 +20,7 @@ class ScatteredShelvesManager extends InventoryManager
     public function saveInventories()
     {
         $this->warehouseManager = new WarehouseManager();
-        $sourceId = isset($this->externalData['commodityId']) ? $this->externalData['commodityId'] : null;
+        $sourceId = isset($this->externalData['commodity_id']) ? $this->externalData['commodity_id'] : null;
         $this->result = $this->warehouseManager->putAway(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
@@ -45,26 +46,28 @@ class ScatteredShelvesManager extends InventoryManager
     public static function putAway($shelvesData, $warehouseId)
     {
         $res = [];
-        foreach ($shelvesData as $data) {
-            $commodityId = $data['commodityId'];
-            /** @var Commodity $commodity */
-            $commodity = Commodity::query()
-                ->find($commodityId);
-            if (!isset($commodity)) {
-                throw new LogicException($commodityId . '，商品不存在');
+        DB::transaction(function () use ($shelvesData, $warehouseId,  &$res) {
+            foreach ($shelvesData as $data) {
+                $commodityId = $data['commodity_id'];
+                $commodity = Commodity::query()
+                    ->find($commodityId);
+                if (!isset($commodity)) {
+                    throw new LogicException($commodityId . '，商品不存在');
+                }
+                /** @var Commodity $commodity */
+                $commodity->transferCount = $data['count'];
+                // 库存变更
+                /** @var WarehouseEntryManager $manager */
+                $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY);
+                $manager->setExternalData(array_merge($data, ['warehouse_id' => $warehouseId, 'commodity_id' => $commodityId]));
+                $manager->setMeta($commodityId);
+                $manager->setStorageArea($data['area']); // 设置区域
+                $manager->setMaxcount($data['maxcount']);  // 最大发货数量
+                $manager->setContainerId($data['container_id']);  // 储位编号
+                $manager->doInventory();
+                $res[$commodityId] = $manager->result;
             }
-            $commodity->transferCount = $data['count'];
-            // 库存变更
-            /** @var WarehouseEntryManager $manager */
-            $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY);
-            $manager->setExternalData(array_merge($data, ['warehouse_id' => $warehouseId, 'commodity_id' => $commodityId]));
-            $manager->setMeta($commodityId);
-            $manager->setStorageArea($data['area']); // 设置区域
-            $manager->setMaxcount($data['maxcount']);  // 最大发货数量
-            $manager->setContainerId($data['containerId']);  // 储位编号
-            $manager->doInventory();
-            $res[$commodityId] = $manager->result;
-        }
+        });
         return $res;
     }
 }

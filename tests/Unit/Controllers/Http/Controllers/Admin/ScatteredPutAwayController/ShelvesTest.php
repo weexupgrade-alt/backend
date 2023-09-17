@@ -64,18 +64,19 @@ class ShelvesTest extends TestCase
         $requestData = [];
         $shelvesData = [
             [
-                'commodityId' => $commodity1->id,
+                'commodity_id' => $commodity1->id,
                 'sku' => $commodity1->SKU,
                 'area' => $storage->storage_area,
-                'containerId' => $storage->container_id,
+                'container_id' => $storage->container_id,
                 'count' => 10,
                 'maxcount' => '20',
             ]
         ];
-        $requestData['shelvesData'] = $shelvesData;
+        $requestData['shelves_data'] = $shelvesData;
 
         $url = route('admin.scattered-put-away.shelves');
-        $response = $this->adminSignIn()->post($url, $requestData)->assertOk();
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
 //        $content = json_decode($response->content(), true);
 //        print_r($content);die;
 
@@ -133,15 +134,15 @@ class ShelvesTest extends TestCase
         $requestData = [];
         $shelvesData = [
             [
-                'commodityId' => $commodity1->id,
+                'commodity_id' => $commodity1->id,
                 'sku' => $commodity1->SKU,
                 'area' => $storage->storage_area,
-                'containerId' => $storage->container_id,
+                'container_id' => $storage->container_id,
                 'count' => 10,
                 'maxcount' => '30',
             ]
         ];
-        $requestData['shelvesData'] = $shelvesData;
+        $requestData['shelves_data'] = $shelvesData;
 
         $this->adminSignIn()->post($url, $requestData)->assertOk();
         // 首先查看储位是否被占用
@@ -179,15 +180,15 @@ class ShelvesTest extends TestCase
         $requestData = [];
         $shelvesData = [
             [
-                'commodityId' => $commodity1->id,
+                'commodity_id' => $commodity1->id,
                 'sku' => $commodity1->SKU,
                 'area' => $storage->storage_area,
-                'containerId' => $storage->container_id,
+                'container_id' => $storage->container_id,
                 'count' => 5,
                 'maxcount' => '40',
             ]
         ];
-        $requestData['shelvesData'] = $shelvesData;
+        $requestData['shelves_data'] = $shelvesData;
 
         $this->adminSignIn()->post($url, $requestData)->assertOk();
         // 首先查看储位是否被占用

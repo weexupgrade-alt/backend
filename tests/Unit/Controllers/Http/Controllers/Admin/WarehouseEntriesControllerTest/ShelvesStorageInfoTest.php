@@ -44,11 +44,11 @@ class ShelvesStorageInfoTest extends TestCase
         $url = route('admin.warehouse-entries.recommend');
         // 设置错误的参数
         $requestData = [
-            'warehouseId' => 'asdasw',
+            'warehouse_id' => 'asdasw',
             'count' => 10,
             'barCode' => 'sdas1123qqqqq',
-            'sourceType' => ShelvesManager::WAREHOUSE_ENTRIES,
-            'sourceId' => '123123',
+            'source_type' => ShelvesManager::WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
         ];
         $this->adminSignIn()->get($url . '?' . http_build_query($requestData))->assertStatus(400);
     }
@@ -67,18 +67,19 @@ class ShelvesStorageInfoTest extends TestCase
          * 首次上架相关测试
          */
         $requestData = [
-            'warehouseId' => 1,
+            'warehouse_id' => 1,
             'barCode' => $commodity1->barCode,
             'count' => 2,
-            'sourceType' => ShelvesManager::WAREHOUSE_ENTRIES,
-            'sourceId' => '123123',
+            'source_type' => ShelvesManager::WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
         ];
         $httpBuildQuery = http_build_query($requestData);
         // 首次上架，返回一个流通区储位，和一个密集区储位
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
         $content = json_decode($response->content(), true);
         // 查看是否返回了2个储位
-        $this->assertCount(2, $content['data'][$commodity1->id]['initStorageAreas']);
+        $this->assertCount(2, $content['data'][0]['init_storage_areas']);
         $recommendCount = RecommendWarehouseStorage::query()->get();
         $this->assertCount(2, $recommendCount);
 
@@ -92,6 +93,6 @@ class ShelvesStorageInfoTest extends TestCase
 
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
         $content = json_decode($response->content(), true);
-        $this->assertCount(1, $content['data'][$commodity1->id]);
+        $this->assertCount(1, $content['data'][0]);
     }
 }

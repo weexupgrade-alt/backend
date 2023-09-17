@@ -20,7 +20,7 @@ class ShelvesStorageInfoRequest extends FormRequest
 //                Rule::in(Warehouse::getAreaList()),
 //            ],
             // 清点ID
-            'stocktakeId' => [
+            'stocktake_id' => [
                 'integer',
             ],
             // 零星上架数量
@@ -32,15 +32,15 @@ class ShelvesStorageInfoRequest extends FormRequest
                 'string',
             ],
             // 零星上架仓库ID
-            'warehouseId' => [
+            'warehouse_id' => [
                 'integer',
             ],
-            'sourceType' => [
+            'source_type' => [
                 'required',
                 'string',
                 Rule::in(ShelvesManager::getSourceTypeList())
             ],
-            'sourceId' => [
+            'source_id' => [
                 'required',
             ],
         ];
