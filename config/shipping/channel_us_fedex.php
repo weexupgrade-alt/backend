@@ -13,9 +13,9 @@ $watermarkParams = [
 
 return [
     'FedEx_GRD' => [
-        'name' => 'FedEx GROUND',
-        'chinese_name' => 'FedEx 地面服务',
-        'english_name' => 'FedEx GROUND',
+        'name' => 'FedEx GROUND SMALL',
+        'chinese_name' => 'FedEx 地面服务 小货',
+        'english_name' => 'FedEx GROUND Small',
         'api' => 'fedex', // 默认使用官方接口
         'api_params' => [
             'Service' => [
@@ -211,23 +211,7 @@ return [
             // 自有FedEx渠道，支持签名费
             'sigconPrice' => 5,
             'requiredMeta' => ['service'],
-            'switch' => [
-                [
-                    'class' => ['App\DirectOrder'],
-                    // 数组中的客户切换渠道接口；*表示所有客户都要切换渠道接口
-                    'users' => ['*'],
-                    // 绝对指定接口
-                    'rule' => 'absolute',
-                    'api' => 'ck1_fedex',
-                ],
-                [
-                    'class' => ['App\BulkOutboundOrder', 'App\OutboundOrder'],
-                    'users' => ['*'],
-                    // 随机返回接口；random随机；percent百分比概率
-                    'rule' => 'percent',
-                    'api' => [100 => 'fedex', 0 => 'ck1_fedex'],
-                ],
-            ],
+            'switch' => [],
         ],
         'weight_limit' => '0-67500)',
         'weight_limit_unit' => 'g',
