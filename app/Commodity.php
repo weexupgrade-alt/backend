@@ -583,11 +583,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     /**
      * 根据仓库id，获得某个产品的发货区域
-     * @wuhuaji_notice 如何获得还待定
-     * 为了方便测试，先用 $warehouseId 来判断返回
      */
     public function getOutboundArea($warehouseId)
     {
-        return $warehouseId == 1 ? Warehouse::AREA_RACK : Warehouse::AREA_STACK;
+        $area = WarehouseCommoditiesArea::where([
+            'commodity_id' => $this->id,
+            'warehoue_id' => $warehouseId,
+        ])->first();
+        /** @wuhuaji_notice 如果后面能确保所有的都有商品，都有发货区域了，则可以不用默认值 */
+        return $area ? $area->storage_area : Warehouse::AREA_RACK;
     }
 }
