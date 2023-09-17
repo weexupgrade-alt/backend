@@ -28,7 +28,10 @@ class WarehouseEntryManager extends InventoryManager
             InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             $this->getMeta(),
             null,
-            $sourceId
+            $sourceId,
+            $this->getContainerId(),
+            $this->getStorageArea(),
+            $this->getMaxcount(),
         );
 
         return $this->result;
@@ -36,8 +39,9 @@ class WarehouseEntryManager extends InventoryManager
 
     public function doInventorySuccess()
     {
-        $boxItem = WarehouseEntryBoxItem::where([
-            'commodity_id' => $this->externalData['id'],
+        $boxItem = WarehouseEntryBoxItem::query()
+        ->where([
+            'commodity_id' => $this->externalData['commodityId'],
             'box_id' => $this->externalData['boxid']
         ])->first();
 

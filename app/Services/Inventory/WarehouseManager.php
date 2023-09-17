@@ -10,30 +10,38 @@ use App\MessageHelper;
 use App\Services\Inventory\Logger\Logger;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
+use App\Services\Inventory\Manager\InventoryManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\WarehousesStorage;
 
 class WarehouseManager
 {
     // 库存上架
-    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null, $sourceId = null)
+    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null, $sourceId = null, $containerId = null, $storageArea = null, $maxcount = 0)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
-
-        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId) {
-            $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count);
+        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount) {
+            // 查找到上架储位信息
+            $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId);
 
             $beforeQuantity = WarehousesStorage::currentTotalCount($container->container_id, $container->warehouse_id);
             $afterQuantity = $beforeQuantity + $count;
+            $beforeMaxCount = $container->maxcount;
+            $afterMaxCount = $maxcount;
+            // 设置储位最大容量
+            $container->setMaxCount($afterMaxCount);
 
-            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $putOnAt);
+            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $putOnAt);
 
+            // 记录出入库日志
             $log = WarehousePutAwayLogBuilder::getInstance();
             $log->setWarehousesStorageCommodity($storageCommodity);
             $log->setChangeMethod($changeMethod);
             $log->setBeforeQuantity($beforeQuantity);
             $log->setAddQuantity($count);
             $log->setRemark($remark);
+            $log->setBeforeMaxCount($beforeMaxCount);
+            $log->setAfterMaxCount($afterMaxCount);
             $log->saveLog();
 
             $storageCommodity->remark = $remark;
