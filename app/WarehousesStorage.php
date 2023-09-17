@@ -217,8 +217,8 @@ class WarehousesStorage extends Model implements Auditable
         // 商品首次上架 记录发货区域
         $firstCommodityAndArea = [];
         foreach ($shelvesData as $shelves) {
-            $containerId = $shelves['containerId'];
-            $commodityId = $shelves['commodityId'];
+            $containerId = $shelves['container_id'];
+            $commodityId = $shelves['commodity_id'];
             $storageArea = $shelves['area'];
             $maxcount = intval($shelves['maxcount']);
             $count = intval($shelves['count']);

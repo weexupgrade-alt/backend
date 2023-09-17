@@ -112,7 +112,7 @@ class ShelvesManager
         $returnData[Warehouse::AREA_STACK] = $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK));
 
         // 格式化数据后进行返回
-        return ['initStorageAreas' => $returnData] + $returnData[Warehouse::AREA_RACK];
+        return ['init_storage_areas' => $returnData] + $returnData[Warehouse::AREA_RACK];
     }
 
     /**
