@@ -405,7 +405,7 @@ class OutboundOrderManager extends ChargeManager
         $overWeightPrice = $this->getOverWeightPrice();
         $overLargePrice = $this->getOverLargePrice();
         if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
-            $money = static::$busySeasonPrice['long_weight'];
+            $money = $this->getBusySeasonPrice('long_weight');
             $charge = Helper::getCurrencyData([
                 Warehouse::CURRENCY_USD => $money,
                 Warehouse::CURRENCY_CAD => 0,
@@ -415,7 +415,7 @@ class OutboundOrderManager extends ChargeManager
                 $charge
             );
         } elseif ($overLargePrice->price() > 0) {
-            $money = static::$busySeasonPrice['large'];
+            $money = $this->getBusySeasonPrice('large');
             $charge = Helper::getCurrencyData([
                 Warehouse::CURRENCY_USD => $money,
                 Warehouse::CURRENCY_CAD => 0,

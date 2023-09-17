@@ -1031,6 +1031,11 @@ class ShippingChannel
         });
     }
 
+    public function getBusySeasonPrice()
+    {
+        return $this->getAttribute('busy_season_price');
+    }
+
     public function getSigconPrice()
     {
         $apiParams = $this->getAttribute('api_params');

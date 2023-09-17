@@ -24,14 +24,6 @@ class ChargeManager
     public $callAfterFn = null;
 
     /**
-     * 旺季附加费 收费标准
-     */
-    public static $busySeasonPrice = [
-        'large' => 47, //旺季附加费，超大收取47美金
-        'long_weight' => 4.1  //旺季附加费，超长 或 超重收取4.1美金
-    ];
-
-    /**
      * @var ScheduleServer
      */
     protected $scheduleService = null; //当和扣费计划配合的时候，才需要
@@ -751,6 +743,25 @@ class ChargeManager
             return false;
         }
         return true;
+    }
+
+    /**
+     * 获取旺季附加费基础价格
+     */
+    public function getBusySeasonPrice($type)
+    {
+        $busySeasonPrice = [
+            'large' => 47, //旺季附加费，超大收取47美金
+            'long_weight' => 4.1  //旺季附加费，超长 或 超重收取4.1美金
+        ];
+        $channel = $this->chargeable->getShippingChannel();
+        if ($channel) {
+            $channelPrice = $channel->getBusySeasonPrice();
+            if (isset($channelPrice[$type])) {
+                return $channelPrice[$type];
+            }
+        }
+        return $busySeasonPrice[$type];
     }
 
     // 旺季附加费

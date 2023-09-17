@@ -91,4 +91,33 @@ class BulkOutboundOrderTest extends TestCase
         $bulkOutboundOrder->runEvent('finish_sort');
         $this->assertNotNull($bulkOutboundOrder->last_printed_at);
     }
+
+    /**
+     * 测试大宗订单获取ShippingChannel
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testOrderGetShippingChannel()
+    {
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_VC,
+        ]);
+        factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+            'shipping_channel_key' => null
+        ]);
+        factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+            'shipping_channel_key' => 'UPS_GRD'
+        ]);
+
+        $channel = $bulkOutboundOrder->getShippingChannel();
+
+        $this->assertNotNull($channel);
+    }
 }
