@@ -5,7 +5,7 @@ namespace App;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * @property int $warehoue_id
+ * @property int $warehouse_id
  * @property int $commodity_id
  * @property string $storage_area
  */

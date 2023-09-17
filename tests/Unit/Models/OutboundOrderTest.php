@@ -8,6 +8,7 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
@@ -404,6 +405,11 @@ class OutboundOrderTest extends FeatureTestCase
         factory(Warehouse::class)->create([
             'id' => $warehouseId
         ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
         $order = $this->factoryOrder($commodity, $warehouseId);
         list($storage, $batch) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 10);
         $order->changeState(OutboundOrder::STATE_SORTED);
@@ -439,6 +445,11 @@ class OutboundOrderTest extends FeatureTestCase
         ]);
         $order = $this->factoryOrder($commodity, $warehouseId);
         $order->changeState(OutboundOrder::STATE_SORTED);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
         list($container1, $batch1) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 5);
         $batch2 = $this->factoryBatch(3, $commodity, $container1, $warehouseId, '2023-08-03');
         list($container2, $batch3) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 10);
