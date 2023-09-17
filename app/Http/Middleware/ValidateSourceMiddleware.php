@@ -37,6 +37,7 @@ class ValidateSourceMiddleware
         // Host 端
         'admin.login',
         'admin.logout',
+        'admin.users.login',
 
         // Client 端
         'login',
@@ -81,7 +82,9 @@ class ValidateSourceMiddleware
                 $forbidden = true;
             }
         } else {
-            Helper::writeLog('validate_source', $request->path() . ' - 未传签名');
+            $msg = '路由：' . $request->path() . '[' . $request->route()->getName() . '] - 未传签名';
+            Helper::writeLog('validate_source',  $msg);
+            \App\Services\Notify\Feishu::sendNotifyText($msg);
             $forbidden = true;
         }
         return $forbidden ? $this->response([], 'Forbidden ', 403) : $next($request);
