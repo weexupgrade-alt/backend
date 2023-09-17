@@ -197,58 +197,119 @@ class WarehousesStorage extends Model implements Auditable
             ->first();
     }
 
-    public static function tryHold($commodityId, $warehouseId, $count = 0)
+    /**
+     * 仓库管理人员传递的储位上架数据，进行一个数据合理性的判断
+     * @param $shelvesData
+     * @param $warehouseId
+     * @return void
+     */
+    public static function tryHoldJudge($shelvesData, $warehouseId)
+    {
+        /**
+         * 1. 不是首次上架如果摆放了流通区，那么查看是否有密集区，如果有报错
+         * 2. 不可以占用多个流通区
+         * 3. 传递的储位 和储位区域要能对应的上
+         * 4. 同个储位不能占用多个商品
+         * 5. 上架的商品数量 + 储位已有的数量 不能大于储位容量
+         * 6. 如果是首次上架，那么记录上架区域
+         */
+        // 方便排查商品是否占用了两个流通区
+        $commodityAndArea = [];
+        // 商品首次上架 记录发货区域
+        $firstCommodityAndArea = [];
+        foreach ($shelvesData as $shelves) {
+            $containerId = $shelves['containerId'];
+            $commodityId = $shelves['commodityId'];
+            $storageArea = $shelves['area'];
+            $maxcount = intval($shelves['maxcount']);
+            $count = intval($shelves['count']);
+            $sku = $shelves['sku'];
+
+            // 查询提交的储位是否在系统内
+            $container = WarehousesStorage::query()
+                ->where('container_id', $containerId)
+                ->where('warehouse_id', $warehouseId)
+                ->first();
+            if (empty($container)) {
+                throw new InventoryException('提交的储位：' . $containerId . '，不存在于系统内');
+            }
+            if ($container->storage_area != $storageArea) {
+                throw new InventoryException($containerId . '；提交的储位区域信息和对应储位不匹配');
+            }
+            // 储位有商品记录了，查看和现在准备上的商品是否一致。
+            if (!empty($container->commodity_id)) {
+                if ($container->commodity_id != $commodityId) {
+                    throw new InventoryException($containerId . '，此储位已经有其他商品了');
+                }
+                if (($container->total_mounted_count + $count) > $maxcount) {
+                    throw new InventoryException($containerId . '，储位容量不足，储位已有数量：' . $container->total_mounted_count . '，请增大储位容量');
+                }
+            } else {
+                // 首次上架，记录发货区域
+                $firstCommodityAndArea[$commodityId][] = $storageArea;
+            }
+            // 如果上架的是流通区，那么要判断当前商品是否占用的有密集区，如果占用的有密集区那么则报错
+            if ($container->storage_area == Warehouse::AREA_RACK) {
+                $containerStack = WarehousesStorage::query()
+                    ->where('warehouse_id', $warehouseId)
+                    ->where('commodity_id', $commodityId)
+                    ->where('storage_area', $storageArea)
+                    ->exists();
+                if ($containerStack) {
+                    throw new InventoryException('SKU：' . $sku . '，此商品有密集区储位，不可以上架流通区');
+                }
+                // 如果占用的是流通区，那么判断此商品是否占据过流通区，不可占据多个流通区
+                $containerRack = WarehousesStorage::query()
+                    ->where('warehouse_id', $warehouseId)
+                    ->where('commodity_id', $commodityId)
+                    ->where('storage_area', $storageArea)
+                    ->where('container_id', '!=', $containerId)
+                    ->exists();
+                if ($containerRack) {
+                    throw new InventoryException('SKU：' . $sku . '，此商品已经有流通区储位，不能开通新的流通区');
+                }
+            }
+            // 记录下商品对应的上架区域，方便一会判断是否有一个商品上架多个流通区的情况
+            $commodityAndArea[$commodityId][] = $storageArea;
+        }
+        // 判断同一个商品是否占用了多个流通区
+        foreach ($commodityAndArea as $item) {
+            $counted = array_count_values($item);
+            if (isset($counted[Warehouse::AREA_RACK]) && $counted[Warehouse::AREA_RACK] > 1) {
+                throw new InventoryException('一个SKU不可以上架多个流通区');
+            }
+        }
+        // 记录商品发货区域
+        foreach ($firstCommodityAndArea as $commodityId => $item) {
+            $storageArea = in_array(Warehouse::AREA_RACK, $item) ? Warehouse::AREA_RACK : Warehouse::AREA_STACK;
+
+            // 进行保存
+            $model = new WarehouseCommoditiesArea();
+            $model->warehouse_id = $warehouseId;
+            $model->storage_area = $storageArea;
+            $model->commodity_id = $commodityId;
+            $model->save();
+        }
+    }
+
+    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null)
     {
         if ($count == 0) {
             throw new InventoryException('货物数量为0, 不占用储位');
         }
 
-        $commodity = Commodity::find($commodityId);
-
-        if (!$commodity) {
-            throw new InventoryException('找不到产品' . $commodityId);
-        }
-
-        $service = app('dispatch_service');
-        // 判断该产品在该仓库是否已经占据了储位
-        $container = self::where('commodity_id', $commodity->id)
+        // 拿取需要上架的储位
+        $container = self::query()
+            ->where('container_id', $containerId)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->first();
-
-        // 该产品在该仓库已占储位；直接返回已占储位
-        if ($container) {
-            return $container;
-        }
-
-        // 该产品在该仓库还未占据储位；需向dispatch-service申请新的可用储位
-        $commodityStorage = $service->getCommodityStorage($warehouseId);
-
-        if (empty($commodityStorage)) {
-            throw new InventoryException('没有更多的容器了');
-        }
-
-
-        $commmodityStorageIds = array_column($commodityStorage, 'container_id');
-        $container = self::whereNull('commodity_id')
-            ->where('warehouse_id', $warehouseId)
-            ->whereIn('container_id', $commmodityStorageIds)
-            ->orderBy('id', 'asc')
-            ->first();
-
-        // dispatch-service也没有可用储位了
-        if (is_null($container)) {
-            throw new InventoryException('没有更多的容器了');
-        }
 
         // 记录占用储位信息待复检请求使用
         BusinessEventsContainer::addCommodityHold([
             'id' => $container->id,
         ]);
 
-        // 通知dispatch-service储位已占用
-        $service->commodityStorageHold($warehouseId, $commodityId, $container->container_id);
-        // 先在dispatch-service占用后，再在本地占用
         $container->commodity_id = $commodityId;
         $container->save();
 
@@ -276,13 +337,14 @@ class WarehousesStorage extends Model implements Auditable
         $this->save();
     }
 
-    public function createWarehouseStorageCommodity($count, $changeMethod, $putOnAt = null)
+    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $putOnAt = null)
     {
         if ($count == 0) {
             throw new LogicException("try to add zero items in warehouse storage.");
         }
 
         return WarehousesStorageCommodity::create([
+            'storage_area' => $storageArea,
             'container_id' => $this->container_id,
             'mounted_count' => $count,
             'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,
