@@ -37,7 +37,8 @@ class ValidateSourceMiddleware
 
         // 账号登录、登出相关进行排除
         // Host 端
-        // 'admin.login',
+        'admin.dashboard',
+        'admin.login',
         'admin.logout',
         'admin.users.login',
 
@@ -57,7 +58,12 @@ class ValidateSourceMiddleware
         'bulk.outbound-orders.export-sub-boxes',
         'admin.bulk-warehouse-entries.print',
         'bulk.warehouse-entries.print',
-        'bulk.commodities.print'
+        'bulk.commodities.print',
+        'home.user-statements.bill.export',
+        'home.commodities.print',
+        'home.online-charge.joinpay-callback',
+        'home.warehouse-entries.print',
+        'home.commodities.print',
     ];
     // 白名单，不受限制
     private $whiteList = [];
