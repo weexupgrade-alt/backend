@@ -2,8 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Commodity;
-use App\User;
+use App\Warehouse;
 use App\WarehousesStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
