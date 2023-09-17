@@ -6,6 +6,7 @@ use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
+use App\Services\Inventory\StorageManager\PutAwayManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\StateMachine;
 use Cache;
@@ -451,9 +452,9 @@ class WarehouseEntry extends AppModel implements Auditable
             // 执行上架，增加库存
             foreach ($shelvesData as $data) {
                 $commodity = Commodity::query()
-                    ->find($data['commodity_id']);
+                    ->find($data['commodityId']);
                 if (empty($commodity)) {
-                    throw new LogicException($data['commodity_id'] . '，商品不存在');
+                    throw new LogicException($data['commodityId'] . '，商品不存在');
                 }
                 $commodity->transferCount = $data['count'];
                 // 库存变更
@@ -463,7 +464,7 @@ class WarehouseEntry extends AppModel implements Auditable
                 $manager->setMeta($this->entryId);
                 $manager->setStorageArea($data['area']); // 设置区域
                 $manager->setMaxcount($data['maxcount']);  // 最大发货数量
-                $manager->setContainerId($data['container_id']);  // 储位编号
+                $manager->setContainerId($data['containerId']);  // 储位编号
                 $manager->doInventory();
 
                 $res[$commodity->id] = $manager->result;
