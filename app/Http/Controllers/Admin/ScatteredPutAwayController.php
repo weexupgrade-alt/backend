@@ -51,14 +51,14 @@ class ScatteredPutAwayController extends BaseController
      */
     public function shelves(Request $request)
     {
-        $shelvesData = $request->input('shelvesData');
+        $shelvesData = $request->input('shelves_data');
         if (empty($shelvesData) || !is_array($shelvesData)) {
             return $this->response([], '上架数据不存在，或者格式错误', 400);
         }
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('containerId')->toArray();
+        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
         list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);

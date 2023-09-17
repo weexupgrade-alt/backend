@@ -20,7 +20,7 @@ class ScatteredShelvesManager extends InventoryManager
     public function saveInventories()
     {
         $this->warehouseManager = new WarehouseManager();
-        $sourceId = isset($this->externalData['commodityId']) ? $this->externalData['commodityId'] : null;
+        $sourceId = isset($this->externalData['commodity_id']) ? $this->externalData['commodity_id'] : null;
         $this->result = $this->warehouseManager->putAway(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
@@ -48,7 +48,7 @@ class ScatteredShelvesManager extends InventoryManager
         $res = [];
         DB::transaction(function () use ($shelvesData, $warehouseId,  &$res) {
             foreach ($shelvesData as $data) {
-                $commodityId = $data['commodityId'];
+                $commodityId = $data['commodity_id'];
                 $commodity = Commodity::query()
                     ->find($commodityId);
                 if (!isset($commodity)) {
@@ -63,7 +63,7 @@ class ScatteredShelvesManager extends InventoryManager
                 $manager->setMeta($commodityId);
                 $manager->setStorageArea($data['area']); // 设置区域
                 $manager->setMaxcount($data['maxcount']);  // 最大发货数量
-                $manager->setContainerId($data['containerId']);  // 储位编号
+                $manager->setContainerId($data['container_id']);  // 储位编号
                 $manager->doInventory();
                 $res[$commodityId] = $manager->result;
             }

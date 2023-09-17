@@ -171,14 +171,19 @@ class WarehouseEntriesController extends BaseController
             'count' => 0,
         ];
         $requestData = $request->validated();
+        $stocktake_id = $request->input('stocktake_id', null);
+        $count = $requestData['count'];
+        $warehouseId = $requestData['warehouse_id'];
+        $barCode = $requestData['barCode'];
+        $sourceId = $requestData['source_id'];
         // 针对传递的数据判断是否可以推荐储位
-        if (empty($requestData['stocktakeId'])) {
-            if (empty($requestData['count']) || empty($requestData['warehouseId']) || empty($requestData['barCode'])) {
+        if (empty($stocktake_id)) {
+            if (empty($count) || empty($warehouseId) || empty($barCode)) {
                 throw new \LogicException('关键参数缺失');
             }
         }
         $sourceType = WarehouseEntry::class;
-        if (!empty($requestData['stocktakeId'])) {
+        if (!empty($stocktake_id)) {
             // 走从清点单来查询推荐信息
 //            $idAndCount = $requestData['id_and_count'];
 //            $warehouseId = $warehouseEntries->warehouse_id;
@@ -192,13 +197,10 @@ class WarehouseEntriesController extends BaseController
 //            }
         } else {
             // 走单个商品推荐
-            $warehouseId = $requestData['warehouseId'];
-            $count = $requestData['count'];
-            $commodity = Commodity::query()->where('barCode', $requestData['barCode'])->first();
-            $sourceId = !empty($requestData['sourceId']) ? $requestData['sourceId'] : '';
+            $commodity = Commodity::query()->where('barCode', $barCode)->first();
             $manager = new ShelvesManager($commodity->id, $warehouseId, $count, $sourceType, $sourceId);
             $shelvesStorageInfo = $manager->shelvesStorageInfo();
-            $resultData['data'][$commodity->id] = $shelvesStorageInfo;
+            $resultData['data'][] = $shelvesStorageInfo;
             $resultData['count'] += 1;
         }
         return $this->response($resultData);
