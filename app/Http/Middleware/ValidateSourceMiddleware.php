@@ -22,6 +22,7 @@ class ValidateSourceMiddleware
     // 请求有效时限(s)
     public const REQUEST_TIME_LIMIT = 60;
     protected $except = [
+        'index',
         'user.dashboard',
         'home.account.confirmed-clause',
         'home.me',
@@ -70,7 +71,7 @@ class ValidateSourceMiddleware
             in_array($request->route()->getName(), $this->except) ||
             $request->input('exportExcel') || env('APP_ENV') == 'testing'
         ) {
-                return $next($request);
+            return $next($request);
         }
 
         $signature = $request->header('signature') ? $request->header('signature') : $request->input('signature');
@@ -83,7 +84,7 @@ class ValidateSourceMiddleware
             }
         } else {
             $msg = '路由：' . $request->path() . '[' . $request->route()->getName() . '] - 未传签名';
-            Helper::writeLog('validate_source',  $msg);
+            Helper::writeLog('validate_source', $msg);
             \App\Services\Notify\Feishu::sendNotifyText($msg);
             $forbidden = true;
         }

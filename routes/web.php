@@ -2,7 +2,7 @@
 
 Route::get('/', function () {
     return redirect('/home');
-});
+})->name('index');
 
 Route::get('/set-lang/{lang}', function ($lang) {
     return redirect()->back()->withCookie(\Cookie::forever('language', $lang));
