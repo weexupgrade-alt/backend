@@ -217,8 +217,8 @@ class WarehousesStorage extends Model implements Auditable
         // 商品首次上架 记录发货区域
         $firstCommodityAndArea = [];
         foreach ($shelvesData as $shelves) {
-            $containerId = $shelves['container_id'];
-            $commodityId = $shelves['commodity_id'];
+            $containerId = $shelves['containerId'];
+            $commodityId = $shelves['commodityId'];
             $storageArea = $shelves['area'];
             $maxcount = intval($shelves['maxcount']);
             $count = intval($shelves['count']);
@@ -238,7 +238,7 @@ class WarehousesStorage extends Model implements Auditable
             // 储位有商品记录了，查看和现在准备上的商品是否一致。
             if (!empty($container->commodity_id)) {
                 if ($container->commodity_id != $commodityId) {
-                    throw new InventoryException($shelves['container_id'] . '，此储位已经有其他商品了');
+                    throw new InventoryException($containerId . '，此储位已经有其他商品了');
                 }
                 if (($container->total_mounted_count + $count) > $maxcount) {
                     throw new InventoryException($containerId . '，储位容量不足，储位已有数量：' . $container->total_mounted_count . '，请增大储位容量');
@@ -284,14 +284,14 @@ class WarehousesStorage extends Model implements Auditable
 
             // 进行保存
             $model = new WarehouseCommoditiesArea();
-            $model->warehoue_id = $warehouseId;
+            $model->warehouse_id = $warehouseId;
             $model->storage_area = $storageArea;
             $model->commodity_id = $commodityId;
             $model->save();
         }
     }
 
-    public static function tryHold($commodityId, $warehouseId, $count = 0, $manage = null)
+    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null)
     {
         if ($count == 0) {
             throw new InventoryException('货物数量为0, 不占用储位');
@@ -299,7 +299,7 @@ class WarehousesStorage extends Model implements Auditable
 
         // 拿取需要上架的储位
         $container = self::query()
-            ->where('container_id', $manage->getContainerId())
+            ->where('container_id', $containerId)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->first();
@@ -334,13 +334,14 @@ class WarehousesStorage extends Model implements Auditable
         $service->commodityStorageTouch($this->id, $this->warehouse_id, $this->container_id);
     }
 
-    public function createWarehouseStorageCommodity($count, $changeMethod, $putOnAt = null)
+    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $putOnAt = null)
     {
         if ($count == 0) {
             throw new LogicException("try to add zero items in warehouse storage.");
         }
 
         return WarehousesStorageCommodity::create([
+            'storage_area' => $storageArea,
             'container_id' => $this->container_id,
             'mounted_count' => $count,
             'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,

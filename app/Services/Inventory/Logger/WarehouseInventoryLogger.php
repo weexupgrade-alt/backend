@@ -20,7 +20,28 @@ class WarehouseInventoryLogger extends Logger
 
     protected $remark = '';
 
+    protected $beforeMaxCount = 0;
+    protected $afterMaxCount = 0;
 
+    public function setBeforeMaxCount(int $beforeMaxCount): void
+    {
+        $this->beforeMaxCount = $beforeMaxCount;
+    }
+
+    public function getBeforeMaxCount(): int
+    {
+        return $this->beforeMaxCount;
+    }
+
+    public function setAfterMaxCount(int $afterMaxCount): void
+    {
+        $this->afterMaxCount = $afterMaxCount;
+    }
+
+    public function getAfterMaxCount(): int
+    {
+        return $this->afterMaxCount;
+    }
     /**
      * @return string
      */

@@ -6,7 +6,9 @@ use App\AdminUser;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\RecommendWarehouseStorage;
+use App\ReturnOrder;
 use App\Warehouse;
+use App\WarehouseEntry;
 use App\WarehousesStorage;
 
 /**
@@ -26,7 +28,7 @@ class ShelvesManager
     public $warehouseArea;
     public int $count;
     public $sourceType;
-    public int $sourceId;
+    public $sourceId;
 
     private StorageManager $storageManage;
     private $commodityStorageInfo;
@@ -37,13 +39,14 @@ class ShelvesManager
      */
     public static array $exitesStorageIds = [];
 
-    public function __construct(int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId, $warehouseArea = null)
+    // 来源类型
+    public const WAREHOUSE_ENTRIES = 'entries';
+    public const WAREHOUSE_SCATTERED = 'scattered';
+    public const WAREHOUSE_RETURN = 'return';
+    public const WAREHOUSE_COMMODITY = 'commodity';
+
+    public function __construct(int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId)
     {
-        if (!empty($warehouseArea)) {
-            if (!in_array($warehouseArea, Warehouse::getAreaList())) {
-                throw new LogicException('存储区域填写异常');
-            }
-        }
         // 查看商品是否存在
         $commodity = Commodity::query()
             ->where('id', $commodityId)
@@ -56,7 +59,6 @@ class ShelvesManager
         $this->commodityId = $commodityId;
         $this->warehouseId = $warehouseId;
         $this->count = $count;
-        $this->warehouseArea = $warehouseArea;
         $this->sourceType = $sourceType;
         $this->sourceId = $sourceId;
         // 实例化仓储管理类
@@ -64,8 +66,20 @@ class ShelvesManager
 
         // 获取商品储位信息
         $this->commodityStorageInfo = $this->storageManage->getCommodityStorageInfo($this->commodityId, $this->warehouseId);
-        // 查看是否符合推荐规则
-        $this->canShelvesNewCommodity();
+    }
+
+    /**
+     * 来源类型集合
+     * @return string[]
+     */
+    public static function getSourceTypeList(): array
+    {
+        return [
+            self::WAREHOUSE_ENTRIES,
+            self::WAREHOUSE_SCATTERED,
+            self::WAREHOUSE_RETURN,
+            self::WAREHOUSE_COMMODITY,
+        ];
     }
 
     /**
@@ -91,14 +105,14 @@ class ShelvesManager
             return [];
         }
         $returnData = [];
+        // 首次上架需要包括起来给前端返回
         // 密集区储位肯定推荐，流通区储位是否推荐要查看用户的发货区域是否是流通区
-        $returnData[] = $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK));
-        if ($this->warehouseArea == Warehouse::AREA_RACK) {
-            $returnData[] = $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK));
-        }
+
+        $returnData[Warehouse::AREA_RACK] = $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK));
+        $returnData[Warehouse::AREA_STACK] = $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK));
 
         // 格式化数据后进行返回
-        return $returnData;
+        return ['initStorageAreas' => $returnData] + $returnData[Warehouse::AREA_RACK];
     }
 
     /**
@@ -190,11 +204,14 @@ class ShelvesManager
         // 格式化数据，并且进行一些标记，比如非首次上架查询出来的一些储位是让用户必须进行上架的。
         $returnData = $container->toArray();
         $returnData['force'] = $force;
+        $returnData['SKU'] = $this->commodity->SKU;
+        $returnData['barCode'] = $this->commodity->barCode;
+        $returnData['commodity_id'] = $this->commodity->id;
         // 储位可存放数量,
         if ($this->isOnePutAway()) {
-            $returnData['stashCount'] = 0;
+            $returnData['can_count'] = 0;
         } else {
-            $returnData['stashCount'] = $stashCount;
+            $returnData['can_count'] = $stashCount;
         }
 
         // 将推荐的信息保存下来,强制要求上架的储位不记录，只记录我们推荐的储位
@@ -217,18 +234,6 @@ class ShelvesManager
     }
 
     /**
-     * 判断是否可以拿取上架信息
-     * @throws LogicException
-     */
-    public function canShelvesNewCommodity(): void
-    {
-        // 如果是未占用的储位，那么判断 $warehouseArea 参数是否传递，如果未传递则进行报错
-        if ($this->commodityStorageInfo['status'] == WarehousesStorage::AVAILABLE_STATUS_NOT_OCCUPY && $this->warehouseArea == null) {
-            throw new LogicException('新商品上架必须填写发货区域');
-        }
-    }
-
-    /**
      * 保存推荐信息
      */
     public function saveInfo($data): void
@@ -244,7 +249,7 @@ class ShelvesManager
         $model->container_id = $data['id'];
         $model->storage_area = $data['storage_area'];
         $model->maxcount = $data['maxcount'];
-        $model->can_count = $data['stashCount'];
+        $model->can_count = $data['can_count'];
         $model->user_id = $userId;
         $model->save();
     }

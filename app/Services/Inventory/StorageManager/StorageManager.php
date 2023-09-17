@@ -2,15 +2,51 @@
 
 namespace App\Services\Inventory\StorageManager;
 
-use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Helper;
-use App\InventoryLog;
-use App\Warehouse;
 use App\WarehousesStorage;
+use Illuminate\Support\Facades\Cache;
 
 class StorageManager
 {
+    public const PUT_AWAY_LOCK = "LOCK_COMMODITY_PUT_AWAY_WAREHOUSE_ID_%s_STORAGE_NUMBER_%s";
+
+    /**
+     * 以下几个函数保证执行上架操作的时候同一个储位不能并发修改，防止意外产生
+     */
+    /**
+     * 当前准备上架的储位是否被锁
+     * @param array $storageNumberList
+     * @param int $warehouseId
+     * @throws LogicException
+     */
+    public function batchStorageIsLock(array $storageNumberList, int $warehouseId)
+    {
+        foreach ($storageNumberList as $storageNumber) {
+            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
+            $lock = Cache::get($lockStr);
+            if ($lock) {
+                return [true, '储位编号：' . $storageNumber . '，其他管理员正在执行上架操作，请稍后重试'];
+            }
+        }
+        return [false, ''];
+    }
+
+    public function batchStorageLock(array $storageNumberList, int $warehouseId): void
+    {
+        foreach ($storageNumberList as $storageNumber) {
+            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
+            Cache::put($lockStr, 1);
+        }
+    }
+
+    public function batchStorageDeleteLock(array $storageNumberList, int $warehouseId): void
+    {
+        foreach ($storageNumberList as $storageNumber) {
+            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
+            Cache::forget($lockStr);
+        }
+    }
+
     /**
      * 根据商品id获取对应储位信息
      * @param int $commodityId 商品id
@@ -51,7 +87,7 @@ class StorageManager
      */
     public function getStorageInfo(int $storageId)
     {
-
+        // pass
     }
 
     /**
@@ -63,14 +99,13 @@ class StorageManager
      */
     public function getNewStorage(int $warehouseId, string $warehouseArea, array $excludeIds = [])
     {
-        Helper::writeLog('zpc-test', json_encode($excludeIds));
         // 按正序排列，查找出来一个未占用的储位
         $container = WarehousesStorage::query()
             ->whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)
             ->where('storage_area', $warehouseArea)
             ->whereNotIn('id', $excludeIds)
-            ->orderBy('id', 'asc')
+            ->orderBy('container_id', 'asc')
             ->first();
         return $container;
     }
