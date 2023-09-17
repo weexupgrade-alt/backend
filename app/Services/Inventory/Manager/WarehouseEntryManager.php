@@ -29,7 +29,9 @@ class WarehouseEntryManager extends InventoryManager
             $this->getMeta(),
             null,
             $sourceId,
-            $this
+            $this->getContainerId(),
+            $this->getStorageArea(),
+            $this->getMaxcount(),
         );
 
         return $this->result;
@@ -37,8 +39,9 @@ class WarehouseEntryManager extends InventoryManager
 
     public function doInventorySuccess()
     {
-        $boxItem = WarehouseEntryBoxItem::where([
-            'commodity_id' => $this->externalData['id'],
+        $boxItem = WarehouseEntryBoxItem::query()
+        ->where([
+            'commodity_id' => $this->externalData['commodityId'],
             'box_id' => $this->externalData['boxid']
         ])->first();
 

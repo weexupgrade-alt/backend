@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Services\Inventory\Manager;
+
+use App\Commodity;
+use App\InventoryLog;
+use App\Services\Inventory\WarehouseManager;
+use LogicException;
+
+class ScatteredShelvesManager extends InventoryManager
+{
+    // 库存变更业务: 零星上架
+    public function __construct(Commodity $commidity)
+    {
+        $this->inventoryable = $commidity;
+        $this->inventoryChangeCount = $commidity->transferCount;
+    }
+
+    public function saveInventories()
+    {
+        $this->warehouseManager = new WarehouseManager();
+        $sourceId = isset($this->externalData['commodityId']) ? $this->externalData['commodityId'] : null;
+        $this->result = $this->warehouseManager->putAway(
+            $this->inventoryable->id,
+            $this->externalData['warehouse_id'],
+            $this->inventoryChangeCount,
+            InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+            $this->getMeta(),
+            null,
+            $sourceId,
+            $this->getContainerId(),
+            $this->getStorageArea(),
+            $this->getMaxcount(),
+        );
+
+        return $this->result;
+    }
+
+    /**
+     * 零星上架
+     * @param array $shelvesData 上架参数
+     * @param int $warehouseId 仓库ID
+     * @return array
+     */
+    public static function putAway($shelvesData, $warehouseId)
+    {
+        $res = [];
+        foreach ($shelvesData as $data) {
+            $commodityId = $data['commodityId'];
+            /** @var Commodity $commodity */
+            $commodity = Commodity::query()
+                ->find($commodityId);
+            if (!isset($commodity)) {
+                throw new LogicException($commodityId . '，商品不存在');
+            }
+            $commodity->transferCount = $data['count'];
+            // 库存变更
+            /** @var WarehouseEntryManager $manager */
+            $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY);
+            $manager->setExternalData(array_merge($data, ['warehouse_id' => $warehouseId, 'commodity_id' => $commodityId]));
+            $manager->setMeta($commodityId);
+            $manager->setStorageArea($data['area']); // 设置区域
+            $manager->setMaxcount($data['maxcount']);  // 最大发货数量
+            $manager->setContainerId($data['containerId']);  // 储位编号
+            $manager->doInventory();
+            $res[$commodityId] = $manager->result;
+        }
+        return $res;
+    }
+}
