@@ -1,0 +1,21 @@
+<?php
+
+namespace App;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * @property int $source_id
+ * @property string $source_type
+ * @property int $warehouse_id
+ * @property int $commodity_id
+ * @property int $container_id
+ * @property string $storage_area
+ * @property int $maxcount
+ * @property int $can_count
+ * @property int $user_id
+ */
+class RecommendWarehouseStorage extends Model
+{
+    protected $table = 'recommend_warehouses_storage';
+}

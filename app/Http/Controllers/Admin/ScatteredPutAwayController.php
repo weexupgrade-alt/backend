@@ -6,6 +6,10 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
+use App\Services\Inventory\Manager\ScatteredShelvesManager;
+use App\Services\Inventory\Manager\WarehouseEntryManager;
+use App\Services\Inventory\StorageManager\StorageManager;
+use App\WarehousesStorage;
 use Illuminate\Http\Request;
 
 class ScatteredPutAwayController extends BaseController
@@ -40,6 +44,45 @@ class ScatteredPutAwayController extends BaseController
             'flushMessage',
             'commodity',
         ));
+    }
+
+    /**
+     * 零星上架
+     */
+    public function shelves(Request $request)
+    {
+        $shelvesData = $request->input('shelves_data');
+        if (empty($shelvesData) || !is_array($shelvesData)) {
+            return $this->response([], '上架数据不存在，或者格式错误', 400);
+        }
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
+        $storageManager = new StorageManager();
+        // 查看 是否有其他管理员正在执行上架操作
+        list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
+        if ($status) {
+            return $this->response([], $msg, 400);
+        }
+        try {
+            // 没有其他人执行，那么就开始锁定
+            $storageManager->batchStorageLock($storageNumberList, $warehouseId);
+
+            // 进行尝试占用的判断，查看这批上架是否符合规范
+            WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+            // 执行上架，增加库存
+            $res = ScatteredShelvesManager::putAway($shelvesData, $warehouseId);
+
+            // 解除储位锁定
+            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+        } catch (\Exception $exception) {
+            // 解除储位锁定
+            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+            throw new LogicException($exception->getMessage());
+        }
+
+        return $this->response($res);
     }
 
     public function update($id, Request $request)
