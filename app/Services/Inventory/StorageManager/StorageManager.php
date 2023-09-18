@@ -82,12 +82,15 @@ class StorageManager
 
     /**
      * 根据储位id获取对应储位信息
-     * @param int $storageId
-     * @return void
+     * @param int $containerId
+     * @param int $warehouseId
      */
-    public function getStorageInfo(int $storageId)
+    public function getStorageInfo(int $containerId, int $warehouseId)
     {
-        // pass
+        return WarehousesStorage::query()
+            ->where('container_id', $containerId)
+            ->where('warehouse_id', $warehouseId)
+            ->first();
     }
 
     /**
