@@ -46,7 +46,7 @@ class ScatteredShelvesManager extends InventoryManager
     public static function putAway($shelvesData, $warehouseId)
     {
         $res = [];
-        DB::transaction(function () use ($shelvesData, $warehouseId,  &$res) {
+        DB::transaction(function () use ($shelvesData, $warehouseId, &$res) {
             foreach ($shelvesData as $data) {
                 $commodityId = $data['commodity_id'];
                 $commodity = Commodity::query()
