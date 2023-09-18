@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Traits\HasSnowflakePrimary;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -30,4 +32,30 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     protected $casts = [
         'put_on_at' => 'datetime',
     ];
+
+
+    const STATUS_DRAFT = 'draft';
+    const STATUS_CANCEL = 'cancel';
+    const STATUS_CONFIRM = 'confirm';
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
+    public function container()
+    {
+        return $this->belongsTo(WarehousesStorage::class, 'container_id');
+    }
+
+    public function batch()
+    {
+        return $this->belongsTo(WarehousesStorageCommodity::class, 'batch_id');
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        self::updated(function (self $model) {
+            $model->container->updateLockCount();
+        });
+    }
 }

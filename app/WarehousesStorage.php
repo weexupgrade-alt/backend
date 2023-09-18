@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
@@ -374,7 +375,20 @@ class WarehousesStorage extends Model implements Auditable
         return $containers;
     }
 
+    public function backlogs()
+    {
+        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class)
+            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+    }
 
+    /**
+     * 统计当前仓库，待下架的数量
+     */
+    public function updateLockCount()
+    {
+        $this->lock_count = $this->backlogs()->sum('count');
+        $this->save();
+    }
 
     public function hasFullDataAccess($currentWarehouse = null)
     {
