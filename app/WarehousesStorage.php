@@ -219,10 +219,10 @@ class WarehousesStorage extends Model implements Auditable
         foreach ($shelvesData as $shelves) {
             $containerId = $shelves['container_id'];
             $commodityId = $shelves['commodity_id'];
-            $storageArea = $shelves['area'];
+            $storageArea = $shelves['storage_area'];
             $maxcount = intval($shelves['maxcount']);
             $count = intval($shelves['count']);
-            $sku = $shelves['sku'];
+            $sku = $shelves['SKU'];
 
             // 查询提交的储位是否在系统内
             $container = WarehousesStorage::query()

@@ -65,8 +65,8 @@ class ShelvesTest extends TestCase
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
-                'sku' => $commodity1->SKU,
-                'area' => $storage->storage_area,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
                 'count' => 10,
                 'maxcount' => '20',
@@ -135,8 +135,8 @@ class ShelvesTest extends TestCase
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
-                'sku' => $commodity1->SKU,
-                'area' => $storage->storage_area,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
                 'count' => 10,
                 'maxcount' => '30',
@@ -181,8 +181,8 @@ class ShelvesTest extends TestCase
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
-                'sku' => $commodity1->SKU,
-                'area' => $storage->storage_area,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
                 'count' => 5,
                 'maxcount' => '40',

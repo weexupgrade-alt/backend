@@ -166,9 +166,9 @@ class WarehouseEntriesController extends BaseController
      */
     public function shelvesStorageInfo(ShelvesStorageInfoRequest $request)
     {
-        $resultData = [
+        $data = [
             'data' => [],
-            'count' => 0,
+            'total' => 0,
         ];
         $requestData = $request->validated();
         $stocktake_id = $request->input('stocktake_id', null);
@@ -200,9 +200,9 @@ class WarehouseEntriesController extends BaseController
             $commodity = Commodity::query()->where('barCode', $barCode)->first();
             $manager = new ShelvesManager($commodity->id, $warehouseId, $count, $sourceType, $sourceId);
             $shelvesStorageInfo = $manager->shelvesStorageInfo();
-            $resultData['data'][] = $shelvesStorageInfo;
-            $resultData['count'] += 1;
+            $data['data'] += $shelvesStorageInfo;
+            $data['total'] += 1;
         }
-        return $this->response($resultData);
+        return $this->response(compact('data'));
     }
 }

@@ -104,15 +104,17 @@ class ShelvesManager
         if (!$this->isOnePutAway()) {
             return [];
         }
-        $returnData = [];
         // 首次上架需要包括起来给前端返回
         // 密集区储位肯定推荐，流通区储位是否推荐要查看用户的发货区域是否是流通区
+        $initStorageAreas = [
+            Warehouse::AREA_RACK => $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK)),
+            Warehouse::AREA_STACK => $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK))
+        ];
 
-        $returnData[Warehouse::AREA_RACK] = $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK));
-        $returnData[Warehouse::AREA_STACK] = $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK));
-
+        $returnData = $initStorageAreas[Warehouse::AREA_RACK];
+        $returnData['init_storage_areas'] = $initStorageAreas;
         // 格式化数据后进行返回
-        return ['init_storage_areas' => $returnData] + $returnData[Warehouse::AREA_RACK];
+        return [$returnData];
     }
 
     /**
@@ -217,6 +219,12 @@ class ShelvesManager
         // 将推荐的信息保存下来,强制要求上架的储位不记录，只记录我们推荐的储位
         if (!$force) {
             $this->saveInfo($returnData);
+        }
+        // 首次上架新增状态显示
+        if ($this->isOnePutAway()) {
+            $returnData['initialized'] = true;
+        } else {
+            $returnData['initialized'] = false;
         }
         return $returnData;
     }

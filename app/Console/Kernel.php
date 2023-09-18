@@ -130,6 +130,7 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use App\Console\Commands\Ones\Currency\CheckWarehouseStoreCurrencyErrorCommand;
+use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorage;
 
 class Kernel extends ConsoleKernel
 {
@@ -323,6 +324,7 @@ class Kernel extends ConsoleKernel
 
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,
+        InitWarehouseStorage::class,
     ];
 
     /**
