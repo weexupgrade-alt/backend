@@ -9,6 +9,7 @@ use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
+use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\WarehouseManager;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
@@ -492,6 +493,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\WarehouseEntryManager($this),
             InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Inventory\Manager\ReturnOrderManager($this),
             InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Inventory\Manager\ReturnOrderClaimManager($this),
+            InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY => new ScatteredShelvesManager($this),
         ];
     }
 
@@ -581,11 +583,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     /**
      * 根据仓库id，获得某个产品的发货区域
-     * @wuhuaji_notice 如何获得还待定
-     * 为了方便测试，先用 $warehouseId 来判断返回
      */
     public function getOutboundArea($warehouseId)
     {
-        return $warehouseId == 1 ? Warehouse::AREA_RACK : Warehouse::AREA_STACK;
+        $area = WarehouseCommoditiesArea::where([
+            'commodity_id' => $this->id,
+            'warehouse_id' => $warehouseId,
+        ])->first();
+        /** @wuhuaji_notice 如果后面能确保所有的都有商品，都有发货区域了，则可以不用默认值 */
+        return $area ? $area->storage_area : Warehouse::AREA_RACK;
     }
 }

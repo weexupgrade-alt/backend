@@ -1038,6 +1038,17 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         return $keys->first();
     }
 
+    public function getShippingChannel()
+    {
+        foreach ($this->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) {
+                continue;
+            }
+            return $channel;
+        }
+    }
+
     public function validateShippingChannel()
     {
         foreach ($this->deliveries as $delivery) {

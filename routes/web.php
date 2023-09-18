@@ -2,7 +2,7 @@
 
 Route::get('/', function () {
     return redirect('/home');
-});
+})->name('index');
 
 Route::get('/set-lang/{lang}', function ($lang) {
     return redirect()->back()->withCookie(\Cookie::forever('language', $lang));
@@ -16,12 +16,9 @@ Route::post('sms/send-sms', 'SmsController@sendSms');
 
 Auth::routes();
 //用手机重置密码
-Route::middleware('source')->group(function () {
-    Route::post('/password/reset-by-mobile', 'Auth\ResetPasswordController@resetByMobile')->name('password.reset-by-mobile');
-    Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
-    Route::get('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
-});
-
+Route::post('/password/reset-by-mobile', 'Auth\ResetPasswordController@resetByMobile')->name('password.reset-by-mobile');
+Route::post('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
+Route::get('images-to-pdf', 'ImagesController@toPdf')->name('images-to-pdf');
 
 // TODO 2020-03-30 关闭客户账号权限与子账号功能
 Route::post('ram/{account_id}/login', 'Home\EmployeeLoginController@login')->name('ram-login');
@@ -86,7 +83,9 @@ Route::namespace('WeChat')->group(function () {
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
-Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home','source']], function () {
+Route::post('/login', 'Auth\LoginController@login')->name('login');
+
+Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
     Route::get('ram/me', 'Home\EmployeeLoginController@me')->name('home.ram.me');
     Route::delete('ram/logout', 'Home\EmployeeLoginController@logout')->name('home.ram.logout');
@@ -220,7 +219,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
 Route::post('admin/login', 'Admin\Auth\LoginController@login')->name('admin.login');
 
-Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['auth.guard:admin', 'auth', 'admin','source']], function () {
+Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['auth.guard:admin', 'auth', 'admin']], function () {
     Route::resource('import-tasks', 'ImportTasksController', ['only' => ['store', 'show']]);
     Route::post('/import-osm-tracking', 'HomeController@importOsmTracking')->name('admin.import-osm-tracking');
     Route::post('/submit-dhl-manifest', 'HomeController@submitDhlManifest')->name('admin.submit-dhl-manifest');
@@ -332,6 +331,18 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('order-items/{id}/put-away', 'OrderItemsController@putAway')->name('admin.order-items.put-away');
     Route::resource('order-items', 'OrderItemsController', ['as' => 'admin']);
 
+    /**
+     * 储位3.0新增接口
+     */
+    // 获取推荐储位
+    Route::get('warehouse-entries/recommend', 'WarehouseEntriesController@shelvesStorageInfo')->name('admin.warehouse-entries.recommend');
+//    Route::get('warehouse-entries/put-away-storage', 'WarehouseEntriesController@doPutAwayStorage')->name('admin.warehouse-entries.put-away-storage');
+    // 零星上架
+    Route::post('scattered-shelves', 'ScatteredPutAwayController@shelves')->name('admin.scattered-put-away.shelves');
+    /**
+     * 储位3.0新增接口 结束
+     */
+
     // 入库单
     Route::delete('warehouse-entries/spread-batch-delete', 'WarehouseEntriesController@spreadBatchDelete')->name('admin.warehouse-entries.spread-batch-delete');
     Route::get('warehouse-entries/search', 'WarehouseEntriesController@search')->name('admin.warehouse-entries.search');
@@ -340,6 +351,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('warehouse-entries/{id}/detail', 'WarehouseEntriesController@entryDetail')->name('admin.warehouse-entries.detail');
     Route::patch('warehouse-entries/{id}/change-state', 'WarehouseEntriesController@changeState')->name('admin.warehouse-entries.change-state');
     Route::resource('warehouse-entries', 'WarehouseEntriesController', ['as' => 'admin']);
+
 
     // 批次
     Route::get('batch-outbound-orders/bulk_wait_sort', 'BatchOutboundOrdersController@bulkWaitSort', ['as' => 'admin'])->name('admin.batch-outbound-orders.wait-sort'); //大宗待分拣

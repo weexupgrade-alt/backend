@@ -1,0 +1,187 @@
+<?php
+
+namespace Tests\Feature\Http\Controllers\Admin;
+
+use App\Commodity;
+use App\OrderAddress;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\WarehouseInventoryLog;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Testing\Assert;
+use Tests\FeatureTestCase;
+
+/**
+ * original_file = /www/zipto/app/Http/Controllers/Admin/ScanOrderController.php
+ */
+class ScanOrderControllerChargeTest extends FeatureTestCase
+{
+    use DatabaseTransactions;
+
+    private int $userId = 80000;
+    private int $warehouseId = 1;
+
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+        $this->mockMessageServer();
+    }
+
+    /**
+     * @param array $chargeDetails
+     * @param string $chargeName
+     * @return bool
+     */
+    private function checkChargeExist(array $chargeDetails, string $chargeName)
+    {
+        foreach ($chargeDetails as $chargeVal) {
+            if (isset($chargeVal['name']) && $chargeVal['name'] == $chargeName) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 构造数据
+     * @param int $mountedCount 库存数
+     * @param int $deduce 出库数
+     * @param int $commodityId 小包产品ID
+     * @return array
+     */
+    private function factoryCharge(int $deduce, int $mountedCount = 0, int $commodityId = 0)
+    {
+        $userId = $this->userId;
+        $warehouseId = $this->warehouseId;
+        if ($commodityId <= 0) {
+            $commodity = factory(Commodity::class)->create([
+                'user_id' => $userId,
+                'weight' => '200',
+                'width' => '10',
+                'height' => '20',
+                'length' => '30',
+            ]);
+            $commodityId = $commodity->id;
+        }
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+        ]);
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodityId,
+            'count' => $deduce,
+        ]);
+        $order->items()->save($item);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->state = OutboundOrder::STATE_UNCHARGED;
+        $order->save();
+
+        if ($mountedCount > 0) {
+            $warehousesStorage = factory(WarehousesStorage::class)->create([
+                'commodity_id' => $commodityId,
+                'warehouse_id' => $warehouseId,
+            ]);
+            factory(WarehousesStorageCommodity::class)->create([
+                'count' => 1,
+                'container_id' => $warehousesStorage->container_id,
+                'commodity_id' => $commodityId,
+                'warehouse_id' => $warehouseId,
+                'mounted_count' => $mountedCount,
+            ]);
+            $this->mockDispatch($warehousesStorage->toArray(), []);
+        }
+        return [$commodityId, $order];
+    }
+
+    /**
+     * @group warehouses_storage_3.0
+     * @return void
+     */
+    public function testCharge()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->state = OutboundOrder::STATE_UNCHARGED;
+        $order->save();
+        $body = [];
+        $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge', $body);
+        $response->assertStatus(200);
+
+        $chargeDetails = $order->chargeDetails()->getResults()->toArray();
+        Assert::assertNotEmpty($chargeDetails);
+        Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '处理费'));
+    }
+
+    /**
+     *
+     * @group warehouses_storage_3.0
+     * @return void
+     */
+    public function testInventory()
+    {
+        $userId = $this->userId;
+        $warehouseId = $this->warehouseId;
+        $mountedCount = 10;
+        $deduce = 1;
+        list($commodityId, $order) = $this->factoryCharge($deduce, $mountedCount);
+
+        $body = [];
+        $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge', $body);
+        $response->assertStatus(200);
+
+        //验证库存是否正常扣减-1
+        $newMountedCount = WarehousesStorageCommodity::where(['commodity_id' => $commodityId])->sum('mounted_count');
+        $mountedCount -= $deduce;
+        Assert::assertEquals($newMountedCount, $mountedCount);
+
+        //验证出入库日志总数
+        $log = WarehouseInventoryLog::where([
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $this->warehouseId
+        ])->orderByDesc("id")->get();
+        Assert::assertEquals(1, $log->count());
+        Assert::assertEquals($mountedCount, $log[0]["total_quantity"]);
+
+        //验证还是有占用到储位
+        $containers = WarehousesStorage::where([
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $this->warehouseId
+        ])->whereNotNull('container_id')->get();
+        Assert::assertEquals($containers->count(), 1);
+
+        //验证出库单完成
+        $order = OutboundOrder::find($order->id);
+        Assert::assertEquals(OutboundOrder::STATE_FINISHED, $order->state);
+
+        //所有库存全部出完
+        $deduce = 9;
+        list(, $order) = $this->factoryCharge($deduce, 0, $commodityId);
+        $body = [];
+        $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge', $body);
+        $response->assertStatus(200);
+
+        //验证储位是否有释放
+        $containerCount = WarehousesStorage::where([
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $this->warehouseId
+        ])->whereNull('container_id')->count();
+        Assert::assertEquals($containerCount, 0);
+    }
+}
