@@ -2,6 +2,12 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
+use App\Commodity;
+use App\CommodityWarehouse;
+use App\User;
+use App\Warehouse;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -19,7 +25,11 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
+
+        $user = User::query()->first();
+        $this->user = $user;
     }
+
 
     /**
      * @return void
@@ -79,5 +89,55 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities', $body);
             $response->assertStatus(200);
         }
+    }
+
+
+    public function factoryContainerAndBatchByStorageArea($commodity, $area)
+    {
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => $area,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'storage_area' => $area,
+            'warehouse_id' => 1,
+            'released_at' => null
+        ]);
+        return $storage;
+    }
+
+    /**
+     * 本文件下的 testIndex 方法没有构造数据
+     * 所以请求的 index 是空数据
+     * 所以新建一个 testIndexReal 方法测试库存查询列表页
+     */
+    public function testIndexReal()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'sorting_count' => 0
+        ]);
+
+        $containerRack = $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_RACK);
+        $containerStack = $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_STACK);
+
+        $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities', [
+            'barCode' => $commodity->barCode,
+        ]);
+        $response->assertOk();
+        $item = $response->json("data.data.0");
+        $this->assertEquals($item['container_rack']['id'], $containerRack->id);
+        $this->assertEquals($item['container_stack'][0]['id'], $containerStack->id); //密集区储位为数组
     }
 }

@@ -7,6 +7,7 @@ use App\CommodityWarehouse;
 use App\Helper;
 use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
+use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use DB;
@@ -259,12 +260,12 @@ class WarehouseCommoditiesController extends BaseController
             $item->need_count     = key_exists($item->id, $need_counts) ? $need_counts[$item->id] : 0;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
 
-            $item->container_id = '';
-            //获取储位信息
-            $info = WarehousesStorage::query()->where('commodity_id', $item->id)->where('warehouse_id', $warehouseId)->first();
-            if (!empty($info)) {
-                $item->container_id = $info->container_id;
-            }
+            // 获取储位信息
+            $containers = WarehousesStorage::query()
+                ->where('commodity_id', $item->id)->where('warehouse_id', $warehouseId)
+                ->get()->groupBy('storage_area');
+            $item->container_rack = isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null;
+            $item->container_stack = isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null;
         }
 
         if ($exportExcel) {
