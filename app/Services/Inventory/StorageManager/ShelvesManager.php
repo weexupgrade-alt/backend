@@ -254,7 +254,8 @@ class ShelvesManager
         $model->source_id = $this->sourceId;
         $model->warehouse_id = $this->warehouseId;
         $model->commodity_id = $this->commodityId;
-        $model->container_id = $data['id'];
+        $model->container_id = $data['container_id'];
+        $model->warehouses_storages_id = $data['id'];
         $model->storage_area = $data['storage_area'];
         $model->maxcount = $data['maxcount'];
         $model->can_count = $data['can_count'];

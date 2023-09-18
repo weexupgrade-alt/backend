@@ -41,6 +41,7 @@ class WarehousesStorage extends Model implements Auditable
 
     protected $appends = [
         'total_mounted_count',
+        'can_count',
     ];
 
     public function getAvailableStatusName()
@@ -171,6 +172,11 @@ class WarehousesStorage extends Model implements Auditable
     public function commodity()
     {
         return $this->belongsTo(Commodity::class, 'commodity_id');
+    }
+
+    public function getCanCountAttribute()
+    {
+        return $this->getStashCount();
     }
 
     public function getTotalMountedCountAttribute()
