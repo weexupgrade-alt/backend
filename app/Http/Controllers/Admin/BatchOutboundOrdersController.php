@@ -305,6 +305,7 @@ class BatchOutboundOrdersController extends BaseController
             if (true === $order->stock_sufficiency) {
                 $order->sufficiency = true;
             }
+            $order->appendSortDetail();
         }
         $pagination->setCollection($orders);
         return $this->response($pagination);

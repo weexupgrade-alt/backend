@@ -19,6 +19,7 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\User;
+use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -63,6 +64,7 @@ class InventoryCheck3Test extends FeatureTestCase
         // 设置当前的库存，不为 3
         $storage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
         ]);
         factory(WarehousesStorageCommodity::class)->create([

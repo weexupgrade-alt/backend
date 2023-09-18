@@ -3243,11 +3243,6 @@ parameters:
 			path: app/Services/Inventory/Manager/ReturnPlanErrorManager.php
 
 		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 1
-			path: app/Services/Inventory/WarehouseManager.php
-
-		-
 			message: "#^Negated boolean expression is always true\\.$#"
 			count: 1
 			path: app/Services/Lock/SimpleRoughLock.php
@@ -3594,11 +3589,6 @@ parameters:
 
 		-
 			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
-			count: 1
-			path: app/Warehouse.php
-
-		-
-			message: "#^PHPDoc tag @return has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 18$#"
 			count: 1
 			path: app/Warehouse.php
 

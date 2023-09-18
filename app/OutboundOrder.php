@@ -1646,6 +1646,21 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this;
     }
 
+
+    /**
+     * 用于获得分拣时 sku 的库存信息：
+     */
+    public function appendSortDetail()
+    {
+        /** @phpstan-ignore-next-line */
+        $this->items =  $this->items->map(function ($item) {
+            $item['area'] = $item->commodity->getOutboundArea($this->warehouse_id);
+            $item['storage_rack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_RACK);
+            $item['storage_stack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_STACK);
+            return $item;
+        });
+    }
+
     public static function boot()
     {
         parent::boot();

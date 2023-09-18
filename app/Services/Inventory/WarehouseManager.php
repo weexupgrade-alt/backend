@@ -12,7 +12,9 @@ use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\Inventory\Manager\InventoryManager;
 use App\Services\Lock\SimpleRoughLock;
+use App\Warehouse;
 use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 
 class WarehouseManager
 {
@@ -63,34 +65,45 @@ class WarehouseManager
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
+        /** @var Commodity|null $commodity */
         $commodity = Commodity::find($commodityId);
 
         if (!$commodity) {
             throw new InventoryException('找不到产品' . $commodityId);
         }
+        $area = $commodity->getOutboundArea($warehouseId);
 
-        /** @var WarehousesStorage $container */
-        $container = WarehousesStorage::where('commodity_id', $commodityId)
+        $containers = WarehousesStorage::where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
+            ->where('storage_area', $area)
             ->orderBy('id', 'asc')
-            ->first();
+            ->get();
 
-        if (!$container) {
+        if ($containers->count() == 0) {
             throw new InventoryException('未找到储位');
         }
 
-        // 当前储位可扣库存数
-        $mountedTotalCount = 0;
-        $storageCommodities = $container->storageCommodity()->where('mounted_count', '>', 0)->get();
-        foreach ($storageCommodities as $storageCommodity) {
-            $mountedTotalCount += $storageCommodity->mounted_count;
+        $storageCommodities = []; //扣减批次
+        // 校验：流通区只可能有一个储位，如果多个抛出异常
+        if ($area == Warehouse::AREA_RACK && $containers->count() > 1) {
+            throw new InventoryException("商品：{$commodity->SKU} 在仓库：{$warehouseId} 有多个流通区储位");
+        } elseif ($area == Warehouse::AREA_RACK) {
+            $storageCommodities = $containers->first()->storageCommodity()->where('mounted_count', '>', 0)->get();
+        } elseif ($area == Warehouse::AREA_STACK) {
+            $storageCommodities = WarehousesStorageCommodity::getByContainerIdsOrderByContainerAndPutOnAt(
+                $containers->pluck('container_id')->toArray(),
+                $warehouseId
+            );
         }
 
+        // 流通区或者密集区总库存
+        $areaTotalCount = $commodity->totalCountByWarehouse($warehouseId, $area);
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
-        $availableCount = $mountedTotalCount - $sortingCount;
+        $availableCount = $areaTotalCount - $sortingCount;
+        $totalCount = $commodity->totalCountByWarehouse($warehouseId); //流通区+密集区总库存，记录日志用
 
         // 剩余库存数 = 当前储位可扣库存数 - 待扣减库存数
-        $remainCount = $mountedTotalCount - $needCount;
+        $remainCount = $areaTotalCount - $needCount;
         $remainAvailableCount = $availableCount - $needCount;
         // 库存不足
         if ($remainAvailableCount < 0 || $remainCount < 0) {
@@ -104,7 +117,7 @@ class WarehouseManager
 
         $remainNeedCount = $needCount;
 
-        \DB::transaction(function () use ($container, $storageCommodities, $mountedTotalCount, $remainNeedCount, $changeMethod, $remark) {
+        \DB::transaction(function () use ($containers, $storageCommodities, $totalCount, $remainNeedCount, $changeMethod, $remark) {
             foreach ($storageCommodities as $storageCommodity) {
                 // 当前批次库存
                 $storageCommodityCount = $storageCommodity->mounted_count;
@@ -116,14 +129,15 @@ class WarehouseManager
                 }
 
                 // 储位当前总库存
-                $beforeQuantity = $mountedTotalCount;
+                $beforeQuantity = $totalCount;
                 // 储位当前总库存减去出库数量
-                $afterQuantity = $beforeQuantity - $currentDeduceCount;
                 $log = WarehouseOutboundLogBuilder::getInstance();
                 $log->setWarehousesStorageCommodity($storageCommodity);
                 $log->setChangeMethod($changeMethod);
                 $log->setBeforeQuantity($beforeQuantity);
                 $log->setDeduceQuantity($currentDeduceCount);
+                $log->setBeforeMaxCount($storageCommodity->container->maxcount);
+                $log->setAfterMaxCount($storageCommodity->container->maxcount);
                 $log->setRemark($remark);
                 $log->saveLog();
 
@@ -134,17 +148,18 @@ class WarehouseManager
                 // 剩余待扣减库存数 减去 当前批次已扣减库存数
                 $remainNeedCount -= $currentDeduceCount;
                 // 储位当前总库存 减去 当前批次已扣减库存数
-                $mountedTotalCount -= $currentDeduceCount;
+                $totalCount -= $currentDeduceCount;
                 // 剩余待扣减库存数为0；结束扣减；
                 if ($remainNeedCount <= 0) {
                     break;
                 }
             }
 
-            $container->tryRelease();
+            foreach ($containers as $container) {
+                $container->tryRelease();
+            }
         });
 
-
-        return $container;
+        return $containers;
     }
 }

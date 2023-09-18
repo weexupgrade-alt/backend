@@ -7,6 +7,7 @@ use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\InventoryLog;
 use App\User;
+use App\Warehouse;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -72,6 +73,7 @@ class InventoryCheck2Test extends FeatureTestCase
         $storage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 3,

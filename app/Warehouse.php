@@ -184,7 +184,6 @@ class Warehouse extends Model implements Auditable
     }
 
     /**
-     * @return
      * 缓存禁用的仓库
      */
     public static function cacheDisabledWarehouse()

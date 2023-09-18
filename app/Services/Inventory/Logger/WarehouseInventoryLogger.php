@@ -143,14 +143,15 @@ class WarehouseInventoryLogger extends Logger
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,
-
             'change_method' => $this->getChangeMethod(),
             'before_quantity' => $this->getBeforeQuantity(),
             'after_quantity' => $this->getAfterQuantity(),
             'add_quantity' => $this->getAddQuantity(),
             'deduce_quantity' => $this->getDeduceQuantity(),
             'remark' => $this->getRemark(),
-            'total_quantity' => $this->getAfterQuantity()
+            'total_quantity' => $this->getAfterQuantity(),
+            'before_maxcount' => $this->getBeforeMaxCount(),
+            'after_maxcount' => $this->getAfterMaxCount(),
         ];
     }
 }
