@@ -34,6 +34,7 @@ class ValidateSourceMiddleware
         'home.account.check-email-verify',
         'home.account.send-email-verify',
         'warehouses',
+        'sms.send-sms',
 
         // 账号登录、登出相关进行排除
         // Host 端
@@ -55,6 +56,7 @@ class ValidateSourceMiddleware
         'admin.batch-outbound-orders.print-labels',
         'admin.batch-outbound-orders.bulk-print-labels',
         'admin.return-plan-entries.print-label',
+        'admin.bulk-outbound-orders.get-labels',
         'bulk.outbound-orders.export-sub-boxes',
         'admin.bulk-warehouse-entries.print',
         'bulk.warehouse-entries.print',
@@ -63,6 +65,10 @@ class ValidateSourceMiddleware
         'home.commodities.print',
         'home.warehouse-entries.print',
         'home.commodities.print',
+        'images-to-pdf',
+        'admin.bulk-outbound-orders.print-pick-list',
+        'admin.bulk-outbound-orders.print-subbox-list',
+        'admin.warehouse-entries.print',
         // 批量创建
         'bulk.commodities.batch-store',
         'bulk.outbound-orders.batch-store',
@@ -86,6 +92,7 @@ class ValidateSourceMiddleware
 
         'bulk.warehouse-commodities',
         'home.warehouse-commodities.indexs',
+        'admin.user-panel.export-invoices-transfer',
     ];
     // 白名单，不受限制
     private $whiteList = [];
@@ -100,6 +107,11 @@ class ValidateSourceMiddleware
 
         /** @var User|null $user */
         $user = Auth::guard('web')->user();
+        if (!$user) {
+            $user = \auth('admin')->user();
+        }
+        $userId = $user ? $user->id : '';
+
         // 白名单用户、白名单路由、redis 临时放行、导出请求 放行
         if (
             ($user && in_array($user->id, $this->whiteList)) ||
@@ -119,7 +131,7 @@ class ValidateSourceMiddleware
                 $forbidden = true;
             }
         } else {
-            $msg = '路由：' . $request->path() . '[' . $routeName . '] - 未传签名';
+            $msg = '路由：' . $request->getMethod() . ' - ' . $request->path() . '[' . $routeName . '] - 未传签名 - ' . $userId;
             Helper::writeLog('validate_source', $msg);
             \App\Services\Notify\Feishu::sendNotifyText($msg);
             \array_unshift($this->tempList, $routeName);
