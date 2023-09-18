@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
@@ -203,6 +204,13 @@ class WarehousesStorageCommodity extends Model implements Auditable
             }
         }
         return $storageCommodities;
+    }
+
+
+    public function backlogsDraft()
+    {
+        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'batch_id')
+            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
     }
 
     public static function boot()

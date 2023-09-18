@@ -14,6 +14,7 @@ use App\OutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -431,8 +432,9 @@ class BatchOutboundOrdersController extends BaseController
 
             $warehouseId = null;
             foreach ($orders as $order) {
-                $order->appendSortDetail();
 
+                // 校验是否库存充足
+                $order->getSortDetail();
                 foreach ($order->items as $item) { // 判断每个 sku 在其发货区域，是否库存充足
                     if ($item['status'] == OrderItem::SKU_INSUFFINCIENCY) {
                         $message = "订单:{$order->orderId} 中，SKU：{$item->commodity->SKU} 库存不足，无法创建批次";
@@ -442,6 +444,8 @@ class BatchOutboundOrdersController extends BaseController
                         $message = "订单:{$order->orderId} 中，SKU：{$item->commodity->SKU} 需先补货";
                         throw new LogicException($message);
                     }
+                    // 为订单中每个 SKU 生成下架方案
+                    WarehousesStorage::generateBacklog($item->commodity->id, $warehouseId, $item->count, $order->id);
                 }
 
                 if (is_null($warehouseId)) {

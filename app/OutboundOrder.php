@@ -1650,7 +1650,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     /**
      * 用于获得分拣时 sku 的库存信息：
      */
-    public function appendSortDetail()
+    public function getSortDetail()
     {
         /** @phpstan-ignore-next-line */
         $this->items =  $this->items->map(function ($item) {

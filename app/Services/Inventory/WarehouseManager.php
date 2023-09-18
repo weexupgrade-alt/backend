@@ -61,6 +61,7 @@ class WarehouseManager
     }
 
     // 库存扣减
+
     public function outbound($commodityId, $warehouseId, $needCount, $changeMethod, $remark = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
@@ -71,8 +72,8 @@ class WarehouseManager
         if (!$commodity) {
             throw new InventoryException('找不到产品' . $commodityId);
         }
-        $area = $commodity->getOutboundArea($warehouseId);
 
+        $area = $commodity->getOutboundArea($warehouseId);
         $containers = WarehousesStorage::getContainersByArea($commodityId, $warehouseId, $area);
 
         if ($containers->count() == 0) {

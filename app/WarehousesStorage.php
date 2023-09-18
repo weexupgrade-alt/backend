@@ -365,15 +365,15 @@ class WarehousesStorage extends Model implements Auditable
      * @param string $area
      * 获取特定仓库特定产品特定区域的所有储位
      */
-    public static function getContainersByArea($commodityId, $warehouseId, string $area)
-    {
-        $containers = self::where('commodity_id', $commodityId)
-            ->where('warehouse_id', $warehouseId)
-            ->where('storage_area', $area)
-            ->orderBy('id', 'asc')
-            ->get();
-        return $containers;
-    }
+//    public static function getContainersByArea($commodityId, $warehouseId, string $area)
+//    {
+//        $containers = self::where('commodity_id', $commodityId)
+//            ->where('warehouse_id', $warehouseId)
+//            ->where('storage_area', $area)
+//            ->orderBy('id', 'asc')
+//            ->get();
+//        return $containers;
+//    }
 
     public function backlogs()
     {
@@ -388,6 +388,56 @@ class WarehousesStorage extends Model implements Auditable
     {
         $this->lock_count = $this->backlogs()->sum('count');
         $this->save();
+    }
+
+
+    /**
+     * @param $commodityId
+     * @param $warehouseId
+     * @param $count
+     * 生成下架方案
+     * @wuhuaji_notice 先根据订单的需求来生成，其他也许还不完全适用这里的逻辑
+     */
+    public static  function generateBacklog($commodityId, $warehouseId, $count, $sourceId)
+    {
+        // 获得发货区域
+        $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
+        $containers = self::where('commodity_id', $commodityId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('storage_area', $storageArea)
+            ->whereNotNull('take_batch_id')
+            ->orderBy('take_batch_time', 'asc')
+            ->get();
+        foreach ($containers as $container){
+            $batches = $container->storageCommodity()
+                ->where('mounted_count', '>', 0)
+                ->where('put_on_at', '>=', $container->take_batch_time)
+                ->get();
+            foreach ($batches as $batch){
+                $available = $batch->mounted_count - $batch->backlogsDraft()->sum('count');
+                if ($available > 0){
+                    $backlog = new WarehousesStorageCommoditiesBacklog([
+                        'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                        'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+                        'source_id' => $sourceId,
+                        'container_id' => $container->id,
+                        'commodity_id' => $commodityId,
+                        'warehouse_id' => $warehouseId,
+                        'batch_id' => $batch->id,
+                        'count' => min($available, $count),
+                        /** @wuhuaji_notice 要不要设置: is_location_last_storage 和 serial_number */
+//                        'is_location_last_storage' => $batch->is_location_last_storage,
+//                        'serial_number' => $batch->serial_number,
+                        'put_on_at' => $batch->put_on_at,
+                    ]);
+                    $backlog->save();
+                    $count -= $backlog->count;
+                    if ($count <= 0){
+                        break 2;
+                    }
+                }
+            }
+        }
     }
 
     public function hasFullDataAccess($currentWarehouse = null)

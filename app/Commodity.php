@@ -581,16 +581,24 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $types[$typeIndex]['short_name'];
     }
 
-    /**
-     * 根据仓库id，获得某个产品的发货区域
-     */
-    public function getOutboundArea($warehouseId)
+
+    public static function getOutboundAreaStatic($commodityId, $warehouseId)
     {
         $area = WarehouseCommoditiesArea::where([
-            'commodity_id' => $this->id,
+            'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ])->first();
         /** @wuhuaji_notice 如果后面能确保所有的都有商品，都有发货区域了，则可以不用默认值 */
         return $area ? $area->storage_area : Warehouse::AREA_RACK;
     }
+
+    /**
+     * 根据仓库id，获得某个产品的发货区域
+     */
+    public function getOutboundArea($warehouseId)
+    {
+        return self::getOutboundAreaStatic($this->id, $warehouseId);
+    }
+
+
 }

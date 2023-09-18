@@ -34,9 +34,11 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     ];
 
 
-    const STATUS_DRAFT = 'draft';
-    const STATUS_CANCEL = 'cancel';
-    const STATUS_CONFIRM = 'confirm';
+    public const STATUS_DRAFT = 'draft';
+    public const STATUS_CANCEL = 'cancel';
+    public const STATUS_CONFIRM = 'confirm';
+
+    public const SOURCE_ORDER = 'outbound';
 
     /**
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
