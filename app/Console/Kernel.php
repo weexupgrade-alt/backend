@@ -73,6 +73,7 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Data\DimensionsCorrect;
+use App\Console\Commands\Ones\AddFedexGroundLargeChannelToWarehouseBindChannels;
 use App\Console\Commands\Ones\CreateWarehouseEntry;
 use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
 use App\Console\Commands\Ones\Currency\CheckInitCadData;
@@ -308,6 +309,7 @@ class Kernel extends ConsoleKernel
         CheckInitCadData::class,
         RollBackCadReturnMoney::class,
         RollBackCadCurrency::class,
+        AddFedexGroundLargeChannelToWarehouseBindChannels::class,
         // --- ones 一次性命令 结束 ---
         LockBulkWaitShipOrderCommand::class,
         InitCurrencyCommand::class, // 多币种上线后初始化各个表里面的币种参数
