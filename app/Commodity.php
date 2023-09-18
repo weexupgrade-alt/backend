@@ -166,6 +166,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
     }
 
+    /**
+     * @param $warehouseId
+     * @wuhuaji_notice 储位 3.0 之后，这里只拿到特定的一个储位
+     * 这里的返回值会用在:
+     * - 大转小发站内消息： MessageHelper::notifyBulkCommodityToCommon
+     * - 小包订单 label 打水印：inventoryToDescription
+     * - 批次打印分拣单： printPickList
+     */
     public function storageByWarehouse($warehouseId)
     {
         return $this->warehouseStorage()->where('warehouse_id', $warehouseId)->first();
@@ -289,10 +297,19 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $manager->outbound($this->id, $warehouseId, $count, $changeMethod, $remark);
     }
 
-    public function totalCountByWarehouse($warehouseId)
+    /**
+     * @param $warehouseId
+     * @param $area
+     * @return int
+     * 如果不传 $area，则是获取总库存；否则是获取特定区域的库存
+     */
+    public function totalCountByWarehouse($warehouseId, $area = "")
     {
         $sum = 0;
         $query = $this->warehouseStorage()->where('warehouse_id', $warehouseId);
+        if (!empty($area)) {
+            $query->where('storage_area', $area);
+        }
 
         $res = $query->get();
         foreach ($res as $val) {
@@ -562,5 +579,18 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
         $typeIndex = max($lengthIndex, $widthIndex, $heightIndex, $weightIndex);
         return $types[$typeIndex]['short_name'];
+    }
+
+    /**
+     * 根据仓库id，获得某个产品的发货区域
+     */
+    public function getOutboundArea($warehouseId)
+    {
+        $area = WarehouseCommoditiesArea::where([
+            'commodity_id' => $this->id,
+            'warehouse_id' => $warehouseId,
+        ])->first();
+        /** @wuhuaji_notice 如果后面能确保所有的都有商品，都有发货区域了，则可以不用默认值 */
+        return $area ? $area->storage_area : Warehouse::AREA_RACK;
     }
 }

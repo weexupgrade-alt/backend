@@ -6,6 +6,7 @@ use App\Commodity;
 use App\OrderAddress;
 use App\OrderItem;
 use App\ReturnOrder;
+use App\Warehouse;
 use App\WarehousesStorage;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -38,6 +39,7 @@ class OrderItemsControllerTest extends FeatureTestCase
         $warehouseId = 1;
         $warehouseStorage = factory(WarehousesStorage::class)->create([
             'warehouse_id' => $warehouseId,
+            'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => null,
         ]);
         $this->mock('dispatch_service', function (MockInterface $mock) use ($warehouseStorage) {

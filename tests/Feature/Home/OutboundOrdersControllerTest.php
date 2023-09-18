@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Home;
 
+use App\Warehouse;
 use Mockery;
 use App\User;
 use App\Commodity;
@@ -29,7 +30,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
+        $user = User::query()->first();
+        $this->user = $user;
     }
+
     /**
      * 小包出库查看订单 - 成功
      * @group OutboundOrders
@@ -237,6 +241,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         // 构造需要核算的仓储货物
         $storage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => $order->warehouse->id,
         ]);
         factory(WarehousesStorageCommodity::class)->create([

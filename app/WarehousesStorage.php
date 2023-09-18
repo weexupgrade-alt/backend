@@ -12,7 +12,8 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property int $maxcount 最大存放数量
- * @property bool $for_shipping 是否是发货储位
+ * @property string $storage_area 储位区域：流通区|密集区
+ * @property bool $for_shipping
  */
 class WarehousesStorage extends Model implements Auditable
 {
@@ -321,17 +322,19 @@ class WarehousesStorage extends Model implements Auditable
             return;
         }
 
+        // 如果是流通区，且存在未释放的密集区储位，不释放
+        if ($this->storage_area == Warehouse::AREA_RACK) {
+            $exists = WarehousesStorage::where('warehouse_id', $this->warehouse_id)
+                ->where('storage_area', Warehouse::AREA_STACK)
+                ->where('commodity_id', $this->commodity_id)
+                ->exists();
+            if ($exists) {
+                return;
+            }
+        }
+
         $this->commodity_id = null;
         $this->save();
-
-        // 记录释放储位信息待复检请求使用
-        BusinessEventsContainer::addCommodityReleases([
-            'id' => $this->id,
-        ]);
-
-        // 通知dispatch-service释放储位
-        $service = app('dispatch_service');
-        $service->commodityStorageTouch($this->id, $this->warehouse_id, $this->container_id);
     }
 
     public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $putOnAt = null)

@@ -51,6 +51,7 @@ class CheckWarehouseStoreCurrencyErrorTest extends \Tests\TestCase
         $storage = factory(WarehousesStorage::class)->create([
             'warehouse_id' => $warehouse->id,
             'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
 
         $warehouseStorageCommodity = factory(WarehousesStorageCommodity::class)->create([
