@@ -61,9 +61,31 @@ class ValidateSourceMiddleware
         'bulk.commodities.print',
         'home.user-statements.bill.export',
         'home.commodities.print',
-        'home.online-charge.joinpay-callback',
         'home.warehouse-entries.print',
         'home.commodities.print',
+        // 批量创建
+        'bulk.commodities.batch-store',
+        'bulk.outbound-orders.batch-store',
+        'bulk.warehouse-entries.batch-store',
+        'home.commodities.batch-store',
+        'home.outbound-orders.batch-store',
+        'home.return-orders.batch-store',
+        'home.warehouse-entries.batch-store',
+        'return-plan.commodities.batch-store',
+        'return-plan.return-plan-entries.batch-store',
+        'truck.inbound-orders.batch-store',
+        'truck.query-batch-store',
+
+        // 支付相关
+        'home.online-charge.index',
+        'home.online-charge.create',
+        'home.online-charge.joinpay-callback',
+        'home.online-charge.paypal-callback',
+        'home.online-charge.joinpay-callback-bank',
+        'home.online-charge.search',
+
+        'bulk.warehouse-commodities',
+        'home.warehouse-commodities.indexs',
     ];
     // 白名单，不受限制
     private $whiteList = [];
