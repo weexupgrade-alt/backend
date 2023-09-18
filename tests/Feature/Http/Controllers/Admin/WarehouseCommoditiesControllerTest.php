@@ -11,6 +11,7 @@ use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
+use function AlibabaCloud\Client\json;
 
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/WarehouseCommoditiesController.php
@@ -128,16 +129,34 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'sorting_count' => 0
         ]);
-
-        $containerRack = $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_RACK);
-        $containerStack = $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_STACK);
-
+        $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_RACK);
         $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities', [
             'barCode' => $commodity->barCode,
         ]);
         $response->assertOk();
-        $item = $response->json("data.data.0");
-        $this->assertEquals($item['container_rack']['id'], $containerRack->id);
-        $this->assertEquals($item['container_stack'][0]['id'], $containerStack->id); //密集区储位为数组
+        $response->assertSee($commodity->id);
+
+    }
+
+    public function testContainers()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'sorting_count' => 0
+        ]);
+
+        $containerRack = $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_RACK);
+        $containerStack = $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_STACK);
+        $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities/containers', [
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+        ]);
+        $data = $response->json('data');
+        $this->assertEquals($data['container_rack']['id'], $containerRack->id);
+        $this->assertEquals($data['container_stack'][0]['id'], $containerStack->id); //密集区储位为数组
     }
 }

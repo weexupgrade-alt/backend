@@ -259,13 +259,7 @@ class WarehouseCommoditiesController extends BaseController
         foreach ($result as $item) {
             $item->need_count     = key_exists($item->id, $need_counts) ? $need_counts[$item->id] : 0;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
-
-            // 获取储位信息
-            $containers = WarehousesStorage::query()
-                ->where('commodity_id', $item->id)->where('warehouse_id', $warehouseId)
-                ->get()->groupBy('storage_area');
-            $item->container_rack = isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null;
-            $item->container_stack = isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null;
+            $item->commodity_id = $item->id;
         }
 
         if ($exportExcel) {
@@ -308,5 +302,23 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         return $this->response($resources);
+    }
+
+    public function containers()
+    {
+        $commodityId = request('commodity_id');
+        if (empty($commodityId)) {
+            return $this->response([], '商品ID必传', 400);
+        }
+        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        // 获取储位信息
+        $containers = WarehousesStorage::query()
+            ->where('commodity_id', $commodityId)->where('warehouse_id', $warehouseId)
+            ->get()->groupBy('storage_area');
+        $data = [
+            'container_rack' => isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null,
+            'container_stack' => isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null,
+        ];
+        return $this->response($data);
     }
 }
