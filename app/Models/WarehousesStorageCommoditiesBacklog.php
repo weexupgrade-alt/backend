@@ -27,6 +27,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         'is_location_last_storage',
         'put_on_at',
         'serial_number',
+        'warehouses_storages_id',
     ];
 
     protected $casts = [
@@ -56,6 +57,10 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+
+        /**
+         * @wuhuaji_notice 创建时似乎不会触发，待查
+         */
         self::updated(function (self $model) {
             $model->container->updateLockCount();
         });

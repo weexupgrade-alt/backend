@@ -383,7 +383,7 @@ class WarehousesStorage extends Model implements Auditable
 
     public function backlogs()
     {
-        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class)
+        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'warehouses_storages_id')
             ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
     }
 
@@ -414,13 +414,21 @@ class WarehousesStorage extends Model implements Auditable
             ->whereNotNull('take_batch_id')
             ->orderBy('take_batch_time', 'asc')
             ->get();
+        Helper::writeLog('backlog', "generateBacklog: " . $commodityId . " " . $warehouseId . " " . $count . " " . $sourceId . " " . $storageArea);
+        Helper::writeLog('backlog', $containers);
+        if ($containers->isEmpty()){
+            throw new InventoryException('没有可用的储位');
+        }
+
         foreach ($containers as $container){
             $batches = $container->storageCommodity()
                 ->where('mounted_count', '>', 0)
                 ->where('put_on_at', '>=', $container->take_batch_time)
                 ->get();
+            Helper::writeLog('backlog', $batches);
             foreach ($batches as $batch){
                 $available = $batch->mounted_count - $batch->backlogsDraft()->sum('count');
+                Helper::writeLog('backlog', "available: " . $available);
                 if ($available > 0){
                     $backlog = new WarehousesStorageCommoditiesBacklog([
                         'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
@@ -432,11 +440,15 @@ class WarehousesStorage extends Model implements Auditable
                         'warehouse_id' => $warehouseId,
                         'batch_id' => $batch->id,
                         'count' => min($available, $count),
-                        /** @wuhuaji_notice 要不要设置: is_location_last_storage 和 serial_number */
-//                        'is_location_last_storage' => $batch->is_location_last_storage,
-//                        'serial_number' => $batch->serial_number,
+                        /**
+                         * @wuhuaji_notice 要不要设置: is_location_last_storage 和 serial_number
+                         * 暂时设置一个值，后面如果真需要再想办法拿到正确的值
+                         */
+                        'is_location_last_storage' => false,
+                        'serial_number' => 1,
                         'put_on_at' => $batch->put_on_at,
                     ]);
+                    Helper::writeLog('backlog', $backlog);
                     $backlog->save();
                     $count -= $backlog->count;
                     if ($count <= 0){
@@ -450,10 +462,13 @@ class WarehousesStorage extends Model implements Auditable
     public static function cancelBackLog($commodityId, $warehouseId, $sourceId)
     {
         $logs = WarehousesStorageCommoditiesBacklog::where([
-            'commotity_id' => $commodityId,
+            'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
             'source_id' => $sourceId,
-        ]);
+        ])->get();
+        Helper::writeLog('backlog', 'cancel_backlog'. $commodityId . " " . $warehouseId . " " . $sourceId);
+        Helper::writeLog('backlog', $logs);
+
         foreach ($logs as $log){
             $log->status = WarehousesStorageCommoditiesBacklog::STATUS_CANCEL;
             $log->save();

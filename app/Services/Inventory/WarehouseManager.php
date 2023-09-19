@@ -5,6 +5,7 @@ namespace App\Services\Inventory;
 use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
@@ -70,6 +71,9 @@ class WarehouseManager
 
     // 库存扣减
 
+    /**
+     * @wuhuaji_notice 1. remark 的顺序应当放到最后； 2，当前只适配了订单出库
+     */
     public function outbound($commodityId, $warehouseId, $needCount, $changeMethod, $remark = null, $sourceId)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
@@ -82,12 +86,14 @@ class WarehouseManager
         }
 
         $area = $commodity->getOutboundArea($warehouseId);
+        Helper::writeLog('backlog', 'outbound: '. $commodityId . ' ' . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $remark . ' ' . $sourceId . ' ' . $area);
         // 找出下架方案
         $backLogs = WarehousesStorageCommoditiesBacklog::where([
-            'commotity_id' => $commodityId,
+            'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
             'source_id' => $sourceId,
-        ]);
+        ])->get();
+        Helper::writeLog('backlog', $backLogs);
 
         // 流通区或者密集区总库存
         $areaTotalCount = $commodity->totalCountByWarehouse($warehouseId, $area);
@@ -99,6 +105,9 @@ class WarehouseManager
         $remainCount = $areaTotalCount - $needCount;
         $remainAvailableCount = $availableCount - $needCount;
 
+        Helper::writeLog('backlog', "areaTotalCount: $areaTotalCount, sortingCount: $sortingCount,
+        availableCount: $availableCount, beforeQuantity: $beforeQuantity , remainCount: $remainCount, remainAvailableCount: $remainAvailableCount");
+
         // 库存低于产品最低库存数
         if ($remainAvailableCount < $commodity->lower_than || $remainCount < $commodity->lower_than) {
             MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than, $warehouseId);
@@ -106,9 +115,17 @@ class WarehouseManager
 
         \DB::transaction(function () use ($backLogs, $beforeQuantity, $changeMethod, $remark) {
             foreach ($backLogs as $backLog) {
+                // 修改下架方案状态
+                $backLog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+                $backLog->save();
+                Helper::writeLog('backlog', 'current backLog: ');
+                Helper::writeLog('backlog', $backLog);
+
+                // 批次扣减库存，及释放储位
                 $batch = $backLog->batch;
+                Helper::writeLog('backlog', 'current batch: ');
+                Helper::writeLog('backlog', $batch);
                 $batch->mounted_count -=  $backLog->count;
-                $batch->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
                 $batch->save();
                 $batch->tryRelease();
                 $batch->container->tryRelease();
