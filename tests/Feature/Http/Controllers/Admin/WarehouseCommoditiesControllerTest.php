@@ -11,6 +11,7 @@ use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
+
 use function AlibabaCloud\Client\json;
 
 /**
@@ -95,7 +96,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
 
     public function factoryContainerAndBatchByStorageArea($commodity, $area)
     {
-        $storage = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
@@ -106,12 +107,12 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'mounted_count' => 100,
             'user_id' => $this->user->id,
             'commodity_id' => $commodity->id,
-            'container_id' => $storage->container_id,
+            'container_id' => $container->container_id,
             'storage_area' => $area,
             'warehouse_id' => 1,
             'released_at' => null
         ]);
-        return $storage;
+        return $container;
     }
 
     /**
@@ -129,13 +130,13 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'sorting_count' => 0
         ]);
-        $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_RACK);
+        $containerRack = $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_RACK);
         $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities', [
             'barCode' => $commodity->barCode,
         ]);
         $response->assertOk();
         $response->assertSee($commodity->id);
-
+        $response->assertSee($containerRack->id);
     }
 
     public function testContainers()
