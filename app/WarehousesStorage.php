@@ -420,7 +420,8 @@ class WarehousesStorage extends Model implements Auditable
                         'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
                         'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
                         'source_id' => $sourceId,
-                        'container_id' => $container->id,
+                        'warehouses_storages_id' => $container->id,
+                        'container_id' => $container->container_id,
                         'commodity_id' => $commodityId,
                         'warehouse_id' => $warehouseId,
                         'batch_id' => $batch->id,
@@ -436,6 +437,25 @@ class WarehousesStorage extends Model implements Auditable
                         break 2;
                     }
                 }
+            }
+        }
+    }
+
+    public static function cancelBackLog($commodityId, $warehouseId, $sourceId)
+    {
+        $logs = WarehousesStorageCommoditiesBacklog::where([
+            'commotity_id' => $commodityId,
+            'warehouse_id' => $warehouseId,
+            'source_id' => $sourceId,
+        ]);
+        foreach ($logs as $log){
+            $log->status = WarehousesStorageCommoditiesBacklog::STATUS_CANCEL;
+            $log->save();
+            $container = $log->container;
+            if ($container->take_batch_time > $log->put_on_at){
+                $container->take_batch_time = $log->put_on_at;
+                $container->take_batch_id = $log->batch_id;
+                $container->save();
             }
         }
     }

@@ -45,7 +45,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      */
     public function container()
     {
-        return $this->belongsTo(WarehousesStorage::class, 'container_id');
+        return $this->belongsTo(WarehousesStorage::class, 'warehouses_storages_id');
     }
 
     public function batch()

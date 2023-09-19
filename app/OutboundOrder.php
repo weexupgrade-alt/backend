@@ -237,6 +237,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'to' => static::STATE_WAITING_FOR_SORT,
                 'before' => function () {
                     $this->cancelSort();
+                    foreach ($this->items as $item) {
+                        // 取消下架方案
+                        WarehousesStorage::cancelBackLog($item->commodity->id, $this->warehouse_id,  $this->id);
+                    }
                 },
             ],
             [
