@@ -339,6 +339,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 //    Route::get('warehouse-entries/put-away-storage', 'WarehouseEntriesController@doPutAwayStorage')->name('admin.warehouse-entries.put-away-storage');
     // 零星上架
     Route::post('scattered-shelves', 'ScatteredPutAwayController@shelves')->name('admin.scattered-put-away.shelves');
+    Route::get('warehouse-storage/container', 'WarehouseStorageController@container')->name('admin.warehouse-storage.container');
     /**
      * 储位3.0新增接口 结束
      */
@@ -383,6 +384,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 库存
     Route::patch('/warehouse-commodities/{id}/transfer', 'WarehouseCommoditiesController@transfer')->name('admin.warehouse-commodities.transfer');
     Route::resource('warehouse-commodities', 'WarehouseCommoditiesController', ['as' => 'admin', 'only' => 'index']);
+    Route::get('warehouse-commodities/containers', 'WarehouseCommoditiesController@containers')->name('admin.warehouse-commodities.containers');
     Route::get('warehouse-commodities/{id}/batch', 'WarehouseCommoditiesController@batch')->name('admin.warehouse-commodities.batch');
 
     // 库存日志

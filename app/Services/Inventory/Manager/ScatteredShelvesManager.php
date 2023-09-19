@@ -46,7 +46,7 @@ class ScatteredShelvesManager extends InventoryManager
     public static function putAway($shelvesData, $warehouseId)
     {
         $res = [];
-        DB::transaction(function () use ($shelvesData, $warehouseId,  &$res) {
+        DB::transaction(function () use ($shelvesData, $warehouseId, &$res) {
             foreach ($shelvesData as $data) {
                 $commodityId = $data['commodity_id'];
                 $commodity = Commodity::query()
@@ -61,7 +61,7 @@ class ScatteredShelvesManager extends InventoryManager
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY);
                 $manager->setExternalData(array_merge($data, ['warehouse_id' => $warehouseId, 'commodity_id' => $commodityId]));
                 $manager->setMeta($commodityId);
-                $manager->setStorageArea($data['area']); // 设置区域
+                $manager->setStorageArea($data['storage_area']); // 设置区域
                 $manager->setMaxcount($data['maxcount']);  // 最大发货数量
                 $manager->setContainerId($data['container_id']);  // 储位编号
                 $manager->doInventory();

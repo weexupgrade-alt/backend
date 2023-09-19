@@ -42,6 +42,7 @@ class ShelvesTest extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
+        $this->artisan('migrate');
     }
 
     /**
@@ -65,8 +66,8 @@ class ShelvesTest extends TestCase
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
-                'sku' => $commodity1->SKU,
-                'area' => $storage->storage_area,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
                 'count' => 10,
                 'maxcount' => '20',
@@ -77,8 +78,6 @@ class ShelvesTest extends TestCase
         $url = route('admin.scattered-put-away.shelves');
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
-//        $content = json_decode($response->content(), true);
-//        print_r($content);die;
 
         // 首次上架成功，查看一些相关数据是否成功写入
         // 首先查看储位是否被占用
@@ -95,6 +94,8 @@ class ShelvesTest extends TestCase
         if (empty($warehouseStorageCommodity)) {
             throw new \Exception('批次创建失败');
         }
+        $this->assertEquals($warehouseStorageCommodity->id, $storage->take_batch_id);
+        $this->assertEquals($warehouseStorageCommodity->put_on_at, $storage->take_batch_time);
         // 批次数据是否正确
         $this->assertEquals(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseStorageCommodity->source);
         $this->assertEquals(10, $warehouseStorageCommodity->count);
@@ -135,8 +136,8 @@ class ShelvesTest extends TestCase
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
-                'sku' => $commodity1->SKU,
-                'area' => $storage->storage_area,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
                 'count' => 10,
                 'maxcount' => '30',
@@ -181,8 +182,8 @@ class ShelvesTest extends TestCase
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
-                'sku' => $commodity1->SKU,
-                'area' => $storage->storage_area,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
                 'count' => 5,
                 'maxcount' => '40',

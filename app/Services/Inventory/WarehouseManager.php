@@ -36,6 +36,13 @@ class WarehouseManager
 
             $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $putOnAt);
 
+            // 更新批次id 和 上架时间
+            if (empty($container->take_batch_id) || empty($container->take_batch_time)) {
+                $container->take_batch_id = $storageCommodity->id;
+                $container->take_batch_time = $storageCommodity->put_on_at;
+                $container->save();
+            }
+
             // 记录出入库日志
             $log = WarehousePutAwayLogBuilder::getInstance();
             $log->setWarehousesStorageCommodity($storageCommodity);

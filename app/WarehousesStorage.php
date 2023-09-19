@@ -42,6 +42,7 @@ class WarehousesStorage extends Model implements Auditable
 
     protected $appends = [
         'total_mounted_count',
+        'can_count',
     ];
 
     public function getAvailableStatusName()
@@ -175,6 +176,11 @@ class WarehousesStorage extends Model implements Auditable
         return $this->belongsTo(Commodity::class, 'commodity_id');
     }
 
+    public function getCanCountAttribute()
+    {
+        return $this->getStashCount();
+    }
+
     public function getTotalMountedCountAttribute()
     {
         return $this->storageCommodity()->sum('mounted_count');
@@ -220,12 +226,12 @@ class WarehousesStorage extends Model implements Auditable
         // 商品首次上架 记录发货区域
         $firstCommodityAndArea = [];
         foreach ($shelvesData as $shelves) {
-            $containerId = $shelves['containerId'];
-            $commodityId = $shelves['commodityId'];
-            $storageArea = $shelves['area'];
+            $containerId = $shelves['container_id'];
+            $commodityId = $shelves['commodity_id'];
+            $storageArea = $shelves['storage_area'];
             $maxcount = intval($shelves['maxcount']);
             $count = intval($shelves['count']);
-            $sku = $shelves['sku'];
+            $sku = $shelves['SKU'];
 
             // 查询提交的储位是否在系统内
             $container = WarehousesStorage::query()
