@@ -20,13 +20,11 @@ class WarehouseStorageController extends BaseController
         $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
         $containerId = $request->input('container_id', null);
         $storageArea = $request->input('storage_area', null);
+
         $storageManager = new StorageManager();
-        $container = $storageManager->getStorageInfo($containerId, $warehouseId);
+        $container = $storageManager->getStorageInfo($containerId, $storageArea, $warehouseId);
         if (empty($container)) {
             return $this->response([], '没有找到对应储位！', 400);
-        }
-        if ($container->storage_area != $storageArea) {
-            return $this->response([], '传入的储位区域和对应储位不一致', 400);
         }
         return $this->response($container);
     }

@@ -85,10 +85,11 @@ class StorageManager
      * @param int $containerId
      * @param int $warehouseId
      */
-    public function getStorageInfo(int $containerId, int $warehouseId)
+    public function getStorageInfo(int $containerId, string $storageArea, int $warehouseId)
     {
         return WarehousesStorage::query()
             ->where('container_id', $containerId)
+            ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
             ->first();
     }

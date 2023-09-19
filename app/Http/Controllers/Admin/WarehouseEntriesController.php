@@ -170,7 +170,6 @@ class WarehouseEntriesController extends BaseController
             'data' => [],
             'total' => 0,
         ];
-        $requestData = $request->validated();
         $stocktake_id = $request->input('stocktake_id', null);
         $count = $request->input('count', null);
         $warehouseId = $request->input('warehouse_id', null);
