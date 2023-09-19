@@ -166,16 +166,15 @@ class WarehouseEntriesController extends BaseController
      */
     public function shelvesStorageInfo(ShelvesStorageInfoRequest $request)
     {
-        $resultData = [
+        $data = [
             'data' => [],
-            'count' => 0,
+            'total' => 0,
         ];
-        $requestData = $request->validated();
         $stocktake_id = $request->input('stocktake_id', null);
-        $count = $requestData['count'];
-        $warehouseId = $requestData['warehouse_id'];
-        $barCode = $requestData['barCode'];
-        $sourceId = $requestData['source_id'];
+        $count = $request->input('count', null);
+        $warehouseId = $request->input('warehouse_id', null);
+        $barCode = $request->input('barCode', null);
+        $sourceId = $request->input('source_id', null);
         // 针对传递的数据判断是否可以推荐储位
         if (empty($stocktake_id)) {
             if (empty($count) || empty($warehouseId) || empty($barCode)) {
@@ -200,9 +199,9 @@ class WarehouseEntriesController extends BaseController
             $commodity = Commodity::query()->where('barCode', $barCode)->first();
             $manager = new ShelvesManager($commodity->id, $warehouseId, $count, $sourceType, $sourceId);
             $shelvesStorageInfo = $manager->shelvesStorageInfo();
-            $resultData['data'][] = $shelvesStorageInfo;
-            $resultData['count'] += 1;
+            $data['data'] += $shelvesStorageInfo;
+            $data['total'] += 1;
         }
-        return $this->response($resultData);
+        return $this->response(compact('data'));
     }
 }

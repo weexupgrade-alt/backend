@@ -32,6 +32,7 @@ class ShelvesStorageInfoTest extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
+        $this->artisan('migrate');
     }
 
     /**
@@ -79,7 +80,7 @@ class ShelvesStorageInfoTest extends TestCase
         $response->assertOk();
         $content = json_decode($response->content(), true);
         // 查看是否返回了2个储位
-        $this->assertCount(2, $content['data'][0]['init_storage_areas']);
+        $this->assertCount(2, $content['data']['data'][0]['init_storage_areas']);
         $recommendCount = RecommendWarehouseStorage::query()->get();
         $this->assertCount(2, $recommendCount);
 
@@ -93,6 +94,6 @@ class ShelvesStorageInfoTest extends TestCase
 
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
         $content = json_decode($response->content(), true);
-        $this->assertCount(1, $content['data'][0]);
+        $this->assertCount(1, $content['data']['data']);
     }
 }

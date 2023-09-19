@@ -55,7 +55,7 @@ class ScatteredPutAwayController extends BaseController
         if (empty($shelvesData) || !is_array($shelvesData)) {
             return $this->response([], '上架数据不存在，或者格式错误', 400);
         }
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
 
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
