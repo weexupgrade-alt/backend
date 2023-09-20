@@ -463,23 +463,16 @@ class WarehousesStorage extends Model implements Auditable
 
     public static function cancelBackLog($commodityId, $warehouseId, $sourceId)
     {
-        $logs = WarehousesStorageCommoditiesBacklog::where([
+        $backlogs = WarehousesStorageCommoditiesBacklog::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
             'source_id' => $sourceId,
         ])->get();
         Helper::writeLog('backlog', 'cancel_backlog'. $commodityId . " " . $warehouseId . " " . $sourceId);
-        Helper::writeLog('backlog', $logs);
+        Helper::writeLog('backlog', $backlogs);
 
-        foreach ($logs as $log){
-            $log->status = WarehousesStorageCommoditiesBacklog::STATUS_CANCEL;
-            $log->save();
-            $container = $log->container;
-            if ($container->take_batch_time > $log->put_on_at){
-                $container->take_batch_time = $log->put_on_at;
-                $container->take_batch_id = $log->batch_id;
-                $container->save();
-            }
+        foreach ($backlogs as $log){
+            $log->cancel();
         }
     }
 

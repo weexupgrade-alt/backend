@@ -42,9 +42,8 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function finish(){
         if ($this->status != self::STATUS_STARTING){
-            throw new LogicException("任务状态不正确");
+            throw new LogicException("任务状态不正确，当前状态为： {$this->status}");
         }
-
         \DB::transaction(function ()  {
             $this->status = self::STATUS_FINISHED;
             $this->save();
@@ -87,4 +86,18 @@ class WarehouseStorageTask extends Model implements Auditable
         return $task;
     }
 
+    public function cancel()
+    {
+        if ($this->status != self::STATUS_STARTING){
+            throw new LogicException("任务状态不正确，当前状态为： {$this->status}");
+        }
+        \DB::transaction(function ()  {
+            $this->status = self::STATUS_CANCELED;
+            $this->save();
+            $backlogs = $this->backLogs();
+            foreach ($backlogs as $backlog){
+                $backlog->cancel();
+            }
+        });
+    }
 }

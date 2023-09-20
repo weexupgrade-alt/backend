@@ -10,6 +10,17 @@ use Illuminate\Support\Facades\Cache;
 
 class WarehouseStorageTaskController extends BaseController
 {
+    public function index()
+    {
+        $query = WarehouseStorageTask::query();
+        $query->with(['log', 'warehouse', 'commodity', 'source']);
+        $query->orderBy('id', 'desc');
+        $query->where('status', WarehouseStorageTask::STATUS_STARTING);
+        $query->where('source_type', WarehouseCommoditiesTransfer::class);
+        $tasks = $query->paginate();
+        return $this->response($tasks);
+    }
+
     /**
      * 生成订单补货方案
      */
@@ -46,4 +57,14 @@ class WarehouseStorageTaskController extends BaseController
         return $this->response([], "补货成功");
     }
 
+
+    /**
+     * @param $id
+     * 取消一个分拣方案
+     */
+    public function cancel($id){
+        $task = WarehouseStorageTask::find($id);
+        $task->cancel();
+        return $this->response([], "取消成功");
+    }
 }

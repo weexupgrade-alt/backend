@@ -106,6 +106,18 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         $transferLog->save();
     }
 
+    public function cancel()
+    {
+        $this->status = self::STATUS_CANCEL;
+        $this->save();
+        $container = $this->container;
+        if ($container->take_batch_time > $this->put_on_at){
+            $container->take_batch_time = $this->put_on_at;
+            $container->take_batch_id = $this->batch_id;
+            $container->save();
+        }
+    }
+
     public static function boot()
     {
         parent::boot();

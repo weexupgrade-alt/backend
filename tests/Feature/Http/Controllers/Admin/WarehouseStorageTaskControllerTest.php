@@ -35,7 +35,10 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->withoutExceptionHandling();
     }
 
-    public function testCreateAndFinish()
+    /**
+     * @return array
+     */
+    public function prepare(): array
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -95,6 +98,12 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->take_batch_id = $batch->id;
         $containerStack->take_batch_time = $batch->put_on_at;
         $containerStack->save();
+        return array($order, $orderItem, $storageRack, $containerStack);
+    }
+
+    public function testCreateAndFinish()
+    {
+        list($order, $orderItem, $storageRack, $containerStack) = $this->prepare();
 
         $response = $this->adminSignIn()->post(
             route("admin.storage-task.create-outbound-transfer"),[
@@ -121,7 +130,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
     public function finish($transferId, $containerRack, $containerStack)
     {
-        $response = $this->adminSignIn()->get(
+        $response = $this->adminSignIn()->post(
             route("admin.storage-task.finish", [
                 'id' => $transferId
             ])
@@ -142,5 +151,34 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->assertEquals($backlog->commodity_id, $containerStack->commodity_id);
         $this->assertEquals($backlog->warehouse_id, $containerStack->warehouse_id);
         $this->assertEquals($backlog->count, 7);
+    }
+
+
+    public function testCancel()
+    {
+        list($order, $orderItem, $storageRack, $containerStack) = $this->prepare();
+        $response = $this->adminSignIn()->post(
+            route("admin.storage-task.create-outbound-transfer"),[
+                'order_id' => $order->id,
+                'item_id' => $orderItem->id,
+            ]
+        );
+        $response->assertOk();
+        $taskId = $response->json()['data']['id'];
+        $response = $this->adminSignIn()->post(
+            route("admin.storage-task.cancel", [
+                'id' => $taskId,
+            ])
+        );
+        $response->assertOk();
+        $task = WarehouseStorageTask::first();
+        // 这个计划是已取消的状态
+        $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
+        $backlog = $task->backLogs()->first();
+        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+
+        /**
+         * @wuhuaji_notice 这里应当想办法验证下，储位的 take_batch_id / take_batch_time 是否被正确重置
+         */
     }
 }
