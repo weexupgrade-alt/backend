@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -22,11 +23,32 @@ class WarehouseStorageTask extends Model implements Auditable
     public const SOURCE_BULK_COMMODITY_CHANGE_TYPE = 'bulk_commodity_change_type';
     public const SOURCE_STACK_COMMODITIES_TRANSFER = 'stack_commodities_transfer';
     public const SOURCE_RACK_COMMODITIES_TRANSFER = 'rack_commodities_transfer';
-    public const SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'outbound_rack_commodities_transfer';
 
+    // 出库单补货
+    public const SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'outbound_rack_commodities_transfer';
 
     public function log()
     {
         return $this->hasOne(WarehouseStorageTaskLog::class);
+    }
+
+    public function backLogs()
+    {
+        return WarehousesStorageCommoditiesBacklog::where('source_id', $this->id)->get();
+    }
+
+    public function finish(){
+        if ($this->status != self::STATUS_STARTING){
+            throw new LogicException("任务状态不正确");
+        }
+
+        \DB::transaction(function ()  {
+            $this->status = self::STATUS_FINISHED;
+            $this->save();
+            $backlogs = $this->backLogs();
+            foreach ($backlogs as $backlog){
+                $backlog->finish();
+            }
+        });
     }
 }

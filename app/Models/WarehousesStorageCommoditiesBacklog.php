@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\HasSnowflakePrimary;
+use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Database\Eloquent\Model;
@@ -39,7 +40,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     public const STATUS_CANCEL = 'cancel';
     public const STATUS_CONFIRM = 'confirm';
 
-    public const SOURCE_ORDER = 'outbound';
+    public const SOURCE_ORDER = 'outbound'; //订单出库
+    public const SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'outbound_rack_commodities_transfer'; // 出库单补货
 
     /**
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
@@ -52,6 +54,56 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     public function batch()
     {
         return $this->belongsTo(WarehousesStorageCommodity::class, 'batch_id');
+    }
+
+    public function finish()
+    {
+        $this->status = self::STATUS_CONFIRM;
+        $this->save();
+        // 来源批次库存扣减
+        $batch = $this->batch;
+        $batch->mounted_count -= $this->count;
+        $batch->save();
+
+        /**
+         * @wuhuaji_notice 下面的逻辑只适用于订单补货
+         * 库存转移到流通区
+         */
+        $container = WarehousesStorage::where([
+            'commodity_id' => $this->commodity_id,
+            'warehouse_id' => $this->warehouse_id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ])->first();
+        $toBatch = new WarehousesStorageCommodity([
+            'container_id' => $container->container_id,
+            'put_on_at' => $batch->put_on_at,
+            'count' => $this->count,
+            'mounted_count' => $this->count,
+            'warehouse_id' => $batch->warehouse_id,
+            'commodity_id' => $batch->commodity_id,
+            'source' => $batch->source,
+            'user_id' => $batch->user_id,
+            'currency' => $batch->currency,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $toBatch->save();
+
+        $transferLog = new WarehouseStorageTransferLogs([
+            'from_warehouses_storages_id' => $this->warehouses_storages_id,
+            'to_warehouses_storages_id' => $container->id,
+            'from_container_id' => $this->container_id,
+            'to_container_id' => $container->container_id,
+            'from_storage_area' => Warehouse::AREA_STACK,
+            'to_storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => $this->warehouse_id,
+            'commodity_id' => $this->commodity_id,
+            'count' => $this->count,
+            'batch_id' => $batch->id,
+            'user_id' => $batch->user_id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            'source_id' => $this->source_id,
+        ]);
+        $transferLog->save();
     }
 
     public static function boot()

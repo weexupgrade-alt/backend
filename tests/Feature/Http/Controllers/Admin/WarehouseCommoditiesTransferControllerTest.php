@@ -4,10 +4,13 @@ namespace Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
@@ -32,9 +35,6 @@ class WarehouseCommoditiesTransferControllerTest extends FeatureTestCase
         $this->withoutExceptionHandling();
     }
 
-    /**
-     * @wuhuaji_notice 应该要验证补货的储位选择算法，但也许需要确定了锁定的逻辑后，再验证
-     */
     public function testCreateAndFinish()
     {
         $commodity = factory(Commodity::class)->create([
@@ -82,7 +82,7 @@ class WarehouseCommoditiesTransferControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
             'release_at' => null,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $order->user->id,
@@ -92,6 +92,10 @@ class WarehouseCommoditiesTransferControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
             'released_at' => null
         ]);
+        $containerStack->take_batch_id = $batch->id;
+        $containerStack->take_batch_time = $batch->put_on_at;
+        $containerStack->save();
+
         $response = $this->adminSignIn()->post(
             route("admin.outbound-order-transfer.create"),[
                 'order_id' => $order->id,
@@ -99,7 +103,8 @@ class WarehouseCommoditiesTransferControllerTest extends FeatureTestCase
             ]
         );
         $response->assertOk();
-        $transferId = $response->json()['data']['id'];
+
+        $taskId = $response->json()['data']['id'];
 
         // 再次请求，应该要读到之前的计划
         $responseAgain = $this->adminSignIn()->post(
@@ -109,10 +114,10 @@ class WarehouseCommoditiesTransferControllerTest extends FeatureTestCase
             ]
         );
         $responseAgain->assertOk();
-        $this->assertEquals($transferId, $responseAgain->json()['data']['id']);
+        $this->assertEquals($taskId, $responseAgain->json()['data']['id']);
 
         // 继续补货完成的验证
-        $this->finish($transferId, $storageRack, $containerStack);
+        $this->finish($taskId, $storageRack, $containerStack);
     }
 
     public function finish($transferId, $containerRack, $containerStack)
@@ -126,5 +131,17 @@ class WarehouseCommoditiesTransferControllerTest extends FeatureTestCase
         // 流通区库存增加 7个 ，密集区库存减少了7个
         $this->assertEquals($containerStack->refresh()->total_mounted_count, 93);
         $this->assertEquals($containerRack->refresh()->total_mounted_count, 10);
+        // 断言存在一条对应的补货任务
+        $task = WarehouseStorageTask::first();
+        $this->assertEquals($task->status, WarehouseStorageTask::STATUS_FINISHED);
+        $this->assertEquals($task->commodity_id, $containerStack->commodity_id);
+        $this->assertEquals($task->warehouse_id, $containerStack->warehouse_id);
+        $this->assertEquals($task->count, 7);
+
+        // 断言存在一条对应的 backlog
+        $backlog = WarehousesStorageCommoditiesBacklog::first();
+        $this->assertEquals($backlog->commodity_id, $containerStack->commodity_id);
+        $this->assertEquals($backlog->warehouse_id, $containerStack->warehouse_id);
+        $this->assertEquals($backlog->count, 7);
     }
 }

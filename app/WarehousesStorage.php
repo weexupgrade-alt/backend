@@ -404,18 +404,20 @@ class WarehousesStorage extends Model implements Auditable
      * 生成下架方案
      * @wuhuaji_notice 先根据订单的需求来生成，其他也许还不完全适用这里的逻辑
      */
-    public static  function generateBacklog($commodityId, $warehouseId, $count, $sourceId)
+    public static  function generateBacklog($commodityId, $warehouseId, $storageArea, $count, $sourceId, $source)
     {
-        // 获得发货区域
-        $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
         $containers = self::where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
             ->where('storage_area', $storageArea)
             ->whereNotNull('take_batch_id')
             ->orderBy('take_batch_time', 'asc')
             ->get();
-        Helper::writeLog('backlog', "generateBacklog: " . $commodityId . " " . $warehouseId . " " . $count . " " . $sourceId . " " . $storageArea);
+
+        Helper::writeLog('backlog', "generateBacklog: commodityId: " . $commodityId
+            . " warehouseId: " . $warehouseId . " storageArea: " . $storageArea
+            . " count: " . $count . " sourceId: " . $sourceId . " source: " . $source);
         Helper::writeLog('backlog', $containers);
+        Helper::writeLog('backlog', self::where('commodity_id', $commodityId)->get());
         if ($containers->isEmpty()){
             throw new InventoryException('没有可用的储位');
         }
@@ -432,7 +434,7 @@ class WarehousesStorage extends Model implements Auditable
                 if ($available > 0){
                     $backlog = new WarehousesStorageCommoditiesBacklog([
                         'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
-                        'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+                        'source' => $source,
                         'source_id' => $sourceId,
                         'warehouses_storages_id' => $container->id,
                         'container_id' => $container->container_id,
@@ -441,7 +443,7 @@ class WarehousesStorage extends Model implements Auditable
                         'batch_id' => $batch->id,
                         'count' => min($available, $count),
                         /**
-                         * @wuhuaji_notice 要不要设置: is_location_last_storage 和 serial_number
+                         * @wuhuaji_notice 要不要设置: is_location_last_storage 和 serial_number ?
                          * 暂时设置一个值，后面如果真需要再想办法拿到正确的值
                          */
                         'is_location_last_storage' => false,

@@ -9,6 +9,7 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Commodity;
@@ -445,7 +446,9 @@ class BatchOutboundOrdersController extends BaseController
                         throw new LogicException($message);
                     }
                     // 为订单中每个 SKU 生成下架方案
-                    WarehousesStorage::generateBacklog($item->commodity->id, $order->warehouse_id, $item->count, $order->id);
+                    $storageArea = $item->commodity->getOutboundArea();
+                    WarehousesStorage::generateBacklog($item->commodity->id, $order->warehouse_id, $storageArea, $item->count, $order->id,
+                        WarehousesStorageCommoditiesBacklog::SOURCE_ORDER);
                 }
                 // 删除掉 items 属性，否则 runEvent('sort') 会报错，原因未知：
                 unset($order->items);

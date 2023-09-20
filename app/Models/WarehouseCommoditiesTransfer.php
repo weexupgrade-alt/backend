@@ -5,6 +5,7 @@ namespace App\Models;
 
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -26,75 +27,46 @@ class WarehouseCommoditiesTransfer extends Model implements Auditable
     public const STATUS_STARTING = 'starting';
     public const STATUS_FINISHED = 'finished';
 
-    public function logs(){
+    public function logs()
+    {
         $warehouseStorageTransferLogs = WarehouseStorageTransferLogs::where('source', $this->source)
             ->where('source_id', $this->source_id)
             ->get();
-//        dd($warehouseStorageTransferLogs, WarehouseStorageTransferLogs::all());
         return $warehouseStorageTransferLogs;
     }
 
-    /**
-     * 生成补货方案
-     * @wuhuaji_notice
-     * 这里是否要精确到批次，还尚未完全确认。
-     * 如果确认只需要到储位这一级，那么这里的逻辑需要修改
-     */
-    public static function generate($order, $orderItem){
-        $fromContainers = WarehousesStorage::getContainersByArea($orderItem->commodity_id, $order->warehouse_id, Warehouse::AREA_STACK);
-        $toContainers = WarehousesStorage::getContainersByArea($orderItem->commodity_id, $order->warehouse_id, Warehouse::AREA_RACK);
-        $storageCommodities = WarehousesStorageCommodity::getByContainerIdsOrderByContainerAndPutOnAt(
-            $fromContainers->pluck('container_id')->toArray(),
-            $order->warehouse_id
-        );
-        $needCount = $orderItem->count - $orderItem->commodity->totalCountByWarehouse($order->warehouse_id, Warehouse::AREA_RACK);
-        $transfer = null;
-        DB::transaction(function () use ($toContainers, $needCount, $storageCommodities, $orderItem, $order, &$transfer) {
+    public static function generate($order, $orderItem)
+    {
+        $task = null;
+        DB::transaction(function () use ($order, $orderItem, &$task) {
             try {
-                $transferData = [
-                    'status' => self::STATUS_STARTING,
-                    'warehouse_id' => $order->warehouse_id,
-                    'commodity_id' => $orderItem->commodity_id,
-                    'user_id' => $order->user_id,
-                    'source' => self::SOURCE_OUTBOUND,
+                $needCount = $orderItem->count - $orderItem->commodity->totalCountByWarehouse($order->warehouse_id, Warehouse::AREA_RACK);
+                // 创建任务
+                $task = new WarehouseStorageTask([
+                    'status' => WarehouseStorageTask::STATUS_STARTING,
+                    'source_type' => WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                     'source_id' => $order->id,
-                    'from_storage_area' => Warehouse::AREA_STACK,
-                    'to_storage_area' => Warehouse::AREA_RACK,
-                ];
-
-                // 先写 transfer 表
-                $transfer = new WarehouseCommoditiesTransfer($transferData);
-                $transfer->save();
-
-                foreach ($storageCommodities as $storageCommodity){
-                    // 当前批次库存
-                    $storageCommodityCount = $storageCommodity->mounted_count;
-
-                    if ($needCount >= $storageCommodityCount) {
-                        $currentDeduceCount = $storageCommodityCount;
-                    } else {
-                        $currentDeduceCount = $needCount;
-                    }
-
-                    $log = new WarehouseStorageTransferLogs(array_merge([
-                        'from_container_id' => $storageCommodity->container_id,
-                        'to_container_id' => $toContainers->first()->container_id,
-                        'count' => $currentDeduceCount,
-                        'batch_id' => $storageCommodity->id,
-                    ], $transferData));
-                    $log->save();
-
-                    $needCount -= $currentDeduceCount;
-                    if ($needCount <= 0){
-                        break;
-                    }
-                }
+                    'commodity_id' => $orderItem->commodity_id,
+                    'warehouse_id' => $order->warehouse_id,
+                    'count' => $needCount,
+                    'user_id' => auth('admin')->user()->id,
+                ]);
+                $task->save();
+                WarehousesStorage::generateBacklog(
+                    $orderItem->commodity_id,
+                    $order->warehouse_id,
+                    Warehouse::AREA_STACK,
+                    $needCount,
+                    $task->id,
+                    WarehousesStorageCommoditiesBacklog::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                );
             } catch (\Exception $exception) {
                 throw new LogicException($exception->getMessage());
             }
         });
-        return $transfer;
+        return $task;
     }
+
 
     /**
      * @wuhuaji_notice
@@ -102,18 +74,19 @@ class WarehouseCommoditiesTransfer extends Model implements Auditable
      *
      * @wuhuaji_notice 这种内部之间的转移不写出入库日志吧？
      */
-    public function finish(){
-        if ($this->status == self::STATUS_FINISHED){
-            return ;
+    public function finish()
+    {
+        if ($this->status == self::STATUS_FINISHED) {
+            return;
         }
         $logs = $this->logs();
         DB::transaction(function () use ($logs) {
-            foreach ($logs as $log){
+            foreach ($logs as $log) {
                 // 转出批次 减去对应的数量
                 $fromBatch = WarehousesStorageCommodity::find($log->batch_id);
                 $fromBatch->mounted_count -= $log->count;
                 $fromBatch->save();
-                if ($fromBatch->mounted_count <= 0){
+                if ($fromBatch->mounted_count <= 0) {
                     $fromBatch->tryRelease();
                     $fromBatch->container->tryRelease();
                 }
@@ -125,8 +98,8 @@ class WarehouseCommoditiesTransfer extends Model implements Auditable
                 ])->first();
 
                 // 判断最大容量是否超出
-                if ($rackContainer['maxcount'] > $log->count + $rackContainer->storageCommodity()->sum('mounted_count')){
-                    throw new LogicException("流通区储位#". $rackContainer['container_id'] . "容量不足");
+                if ($rackContainer['maxcount'] > $log->count + $rackContainer->storageCommodity()->sum('mounted_count')) {
+                    throw new LogicException("流通区储位#" . $rackContainer['container_id'] . "容量不足");
                 }
 
                 $toBatch = new WarehousesStorageCommodity([

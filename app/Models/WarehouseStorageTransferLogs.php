@@ -12,4 +12,6 @@ class WarehouseStorageTransferLogs extends Model implements Auditable
     use HasSnowflakePrimary;
 
     protected $guarded = [];
+
+
 }
