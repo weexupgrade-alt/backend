@@ -5,6 +5,8 @@ namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
 use App\Commodity;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
+use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -41,6 +43,25 @@ class DoPutAwayStorageTest extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
+        $this->artisan('migrate');
+    }
+
+    /**
+     * 整理一下清点数据
+     */
+    public function arrangeStockTakeData()
+    {
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'stocktake_id' => $stockTake->id,
+        ]);
+
+        return $stockTake->id;
     }
 
     /**
@@ -50,17 +71,14 @@ class DoPutAwayStorageTest extends TestCase
      */
     public function testFirstPutAway()
     {
+        // 拿取清点数据
+        $stockTakeId = $this->arrangeStockTakeData();
+        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        // 开始进行上架操作
         // 整理测试数据
         $commodity1 = factory(Commodity::class)->create();
         $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
-        ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
-            'entry_id' => $entry->id,
-        ]);
-        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
-           'box_id' => $warehouseEntryBox->id,
-           'commodity_id' => $commodity1->id,
         ]);
         // 查找一个流通区储位
         $storage = WarehousesStorage::query()
@@ -71,23 +89,23 @@ class DoPutAwayStorageTest extends TestCase
         // 整理需要上架的商品数据
         $requestData = [
             'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
         ];
         $shelvesData = [
             [
-                'commodityId' => $commodity1->id,
-                'sku' => $commodity1->SKU,
-                'area' => $storage->storage_area,
-                'containerId' => $storage->container_id,
+                'commodity_id' => $commodity1->id,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => $storage->storage_area,
+                'container_id' => $storage->container_id,
                 'count' => 10,
                 'maxcount' => '20',
-                'boxid' => $warehouseEntryBox->id,
-                'unqualified_count' => 0,
             ]
         ];
-        $requestData['shelvesData'] = $shelvesData;
+        $requestData['shelves_data'] = $shelvesData;
 
         $url = route('admin.warehouse-entries.do-put-away');
-        $this->adminSignIn()->post($url, $requestData)->assertOk();
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
         // 首次上架成功，查看一些相关数据是否成功写入
         // 首先查看储位是否被占用
         $storage->refresh();
@@ -125,13 +143,6 @@ class DoPutAwayStorageTest extends TestCase
         $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
-            'entry_id' => $entry->id,
-        ]);
-        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
-            'box_id' => $warehouseEntryBox->id,
-            'commodity_id' => $commodity1->id,
-        ]);
         // 查找一个密集区储位
         $storage = WarehousesStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
@@ -141,23 +152,27 @@ class DoPutAwayStorageTest extends TestCase
         // 整理需要上架的商品数据
         $requestData = [
             'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
         ];
         $shelvesData = [
             [
-                'commodityId' => $commodity1->id,
-                'sku' => $commodity1->SKU,
-                'area' => $storage->storage_area,
-                'containerId' => $storage->container_id,
+                'commodity_id' => $commodity1->id,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => $storage->storage_area,
+                'container_id' => $storage->container_id,
                 'count' => 10,
                 'maxcount' => '30',
-                'boxid' => $warehouseEntryBox->id,
-                'unqualified_count' => 0,
             ]
         ];
-        $requestData['shelvesData'] = $shelvesData;
+        $stockTake->refresh();
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        $requestData['shelves_data'] = $shelvesData;
 
         $url = route('admin.warehouse-entries.do-put-away');
-        $this->adminSignIn()->post($url, $requestData)->assertOk();
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
         // 首先查看储位是否被占用
         $storage->refresh();
         $this->assertEquals($commodity1->id, $storage->commodity_id);
@@ -191,31 +206,27 @@ class DoPutAwayStorageTest extends TestCase
         $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
-            'entry_id' => $entry->id,
-        ]);
-        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
-            'box_id' => $warehouseEntryBox->id,
-            'commodity_id' => $commodity1->id,
-        ]);
         // 沿用之前密集区储位
         // 整理需要上架的商品数据
         $requestData = [
             'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
         ];
         $shelvesData = [
             [
-                'commodityId' => $commodity1->id,
-                'sku' => $commodity1->SKU,
-                'area' => $storage->storage_area,
-                'containerId' => $storage->container_id,
+                'commodity_id' => $commodity1->id,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => $storage->storage_area,
+                'container_id' => $storage->container_id,
                 'count' => 5,
                 'maxcount' => '40',
-                'boxid' => $warehouseEntryBox->id,
-                'unqualified_count' => 0,
             ]
         ];
-        $requestData['shelvesData'] = $shelvesData;
+        $requestData['shelves_data'] = $shelvesData;
+
+        $stockTake->refresh();
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
 
         $url = route('admin.warehouse-entries.do-put-away');
         $this->adminSignIn()->post($url, $requestData)->assertOk();

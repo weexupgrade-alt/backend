@@ -40,10 +40,10 @@ class ShelvesManager
     public static array $exitesStorageIds = [];
 
     // 来源类型
-    public const WAREHOUSE_ENTRIES = 'entries';
-    public const WAREHOUSE_SCATTERED = 'scattered';
-    public const WAREHOUSE_RETURN = 'return';
-    public const WAREHOUSE_COMMODITY = 'commodity';
+    public const SOURCE_TYPE_WAREHOUSE_ENTRIES = 'entries';
+    public const SOURCE_TYPE_WAREHOUSE_SCATTERED = 'scattered';
+    public const SOURCE_TYPE_WAREHOUSE_RETURN = 'return';
+    public const SOURCE_TYPE_WAREHOUSE_COMMODITY = 'commodity';
 
     public function __construct(int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId)
     {
@@ -75,10 +75,10 @@ class ShelvesManager
     public static function getSourceTypeList(): array
     {
         return [
-            self::WAREHOUSE_ENTRIES,
-            self::WAREHOUSE_SCATTERED,
-            self::WAREHOUSE_RETURN,
-            self::WAREHOUSE_COMMODITY,
+            self::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            self::SOURCE_TYPE_WAREHOUSE_SCATTERED,
+            self::SOURCE_TYPE_WAREHOUSE_RETURN,
+            self::SOURCE_TYPE_WAREHOUSE_COMMODITY,
         ];
     }
 
@@ -222,9 +222,9 @@ class ShelvesManager
         }
         // 首次上架新增状态显示
         if ($this->isOnePutAway()) {
-            $returnData['initialized'] = true;
-        } else {
             $returnData['initialized'] = false;
+        } else {
+            $returnData['initialized'] = true;
         }
         return $returnData;
     }

@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\WarehouseEntriesStocktake;
 use App\WarehouseEntryBoxItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
@@ -39,12 +40,20 @@ class WarehouseEntryManager extends InventoryManager
 
     public function doInventorySuccess()
     {
-        $boxItem = WarehouseEntryBoxItem::query()
-        ->where([
-            'commodity_id' => $this->externalData['commodityId'],
-            'box_id' => $this->externalData['boxid']
-        ])->first();
-
-        $boxItem->check($this->externalData['count'], $this->externalData['unqualified_count']);
+//        $boxItem = WarehouseEntryBoxItem::query()
+//        ->where([
+//            'commodity_id' => $this->externalData['commodityId'],
+//            'box_id' => $this->externalData['boxid']
+//        ])->first();
+//
+//        $boxItem->check($this->externalData['count'], $this->externalData['unqualified_count']);
+        // 修改清点单状态，
+        $stockTakeId = $this->externalData['stocktake_id'];
+        /** @var WarehouseEntriesStocktake $stockTake */
+        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        if (empty($stockTake)) {
+            throw new LogicException('没有查找到对应清点单');
+        }
+        $stockTake->runEvent('finished');
     }
 }

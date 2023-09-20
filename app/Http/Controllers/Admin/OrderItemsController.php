@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\OrderItem\PutAwayShelvesRequest;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Sales\AliExpressService;
+use App\WarehousesStorage;
 use Illuminate\Http\Request;
 
 class OrderItemsController extends Controller
@@ -100,6 +104,117 @@ class OrderItemsController extends Controller
             ]);
             $manager->doInventory();
             $res = $manager->result;
+
+            // 普通退件订单进行重复无效的扣费，ali退件订单进行真实扣费
+            if ($item->orderable_type == ReturnOrder::class) {
+                $chargeType = ChargeManager::CHARGE_TERM_MUTIPLE;
+                if ($order->source == ReturnOrder::SOURCE_ALI) {
+                    $chargeType = '';
+                    $order->savePriceTable();
+                }
+
+                $chargeManager = $order->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
+                $chargeManager->doCharge($chargeType);
+
+                // ali订单上架回调通知
+                if ($order->source == ReturnOrder::SOURCE_ALI) {
+                    $info  = $order->extend_info;
+                    $asnNo = isset($info['order']['asnNo']) ? $info['order']['asnNo'] : '';
+                    if ($asnNo) {
+                        $aliService = new AliExpressService();
+
+                        $params = [
+                            'storeCode'  => 'WMWHSE15',
+                            'locationID' => 'IL1',
+                            'asnlist'    => [
+                                [
+                                    'asnNo' => $asnNo,
+                                ],
+                            ],
+                        ];
+
+                        $aliService->orderSuccessCallback($params);
+                    }
+                }
+            }
+
+            if ($order->allMounted()) {
+                $order->runEvent('finish');
+            }
+        });
+
+        return $this->response($res);
+    }
+
+    public function putAwayShelves($id, PutAwayShelvesRequest $request)
+    {
+        $item = OrderItem::find($id);
+        if (!$item) {
+            throw new LogicException("Invalid order item id");
+        }
+        $order = $item->orderable;
+        if (!$order) {
+            throw new LogicException("未找到订单，无法认领");
+        }
+        if ($order->state == OutboundOrder::STATE_FINISHED) {
+            throw new LogicException("订单已完成，无法认领");
+        }
+
+        $shelvesData = $request->input('shelves_data');
+        $stockTakeId = $request->input('stocktake_id');
+
+        $res = null;
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = collect($shelvesData)->pluck('containerId')->toArray();
+        $storageManager = new StorageManager();
+        // 查看 是否有其他管理员正在执行上架操作
+        list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $order->warehouse_id);
+        if ($status) {
+            return $this->response([], $msg, 400);
+        }
+
+        \DB::transaction(function () use ($item, $order, $shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res) {
+            // 没有其他人执行，那么就开始锁定
+            $storageManager->batchStorageLock($storageNumberList, $order->warehouse_id);
+            // 进行尝试占用的判断，查看这批上架是否符合规范
+            WarehousesStorage::tryHoldJudge($shelvesData, $order->warehouse_id);
+
+            try {
+                foreach ($shelvesData as $shelves) {
+                    $count = $shelves['count'];
+                    $commodityId = $shelves['commodity_id'];
+                    $storageArea = $shelves['storage_area'];
+                    $maxcount = $shelves['maxcount'];
+                    $containerId = $shelves['container_id'];
+
+                    $commodity = Commodity::query()
+                        ->find($commodityId);
+                    if (empty($commodity)) {
+                        throw new LogicException($commodityId . '，商品不存在');
+                    }
+                    //记录上架数量
+                    $item->meta = ['mount_count' => $count];
+                    $item->save();
+                    // 库存变更
+                    $item->commodity->transferCount = $count;
+                    $manager = $item->commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
+                    $manager->setExternalData([
+                        'warehouse_id' => $order->warehouse_id,
+                        'order' => $order,
+                        'stocktake_id' => $stockTakeId,
+                    ]);
+                    $manager->setStorageArea($storageArea); // 设置区域
+                    $manager->setMaxcount($maxcount);  // 最大发货数量
+                    $manager->setContainerId($containerId);  // 储位编号
+                    $manager->doInventory();
+                    $res = $manager->result;
+                }
+            } catch (\Throwable $e) {
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id);
+                throw new \LogicException($e->getMessage());
+            }
 
             // 普通退件订单进行重复无效的扣费，ali退件订单进行真实扣费
             if ($item->orderable_type == ReturnOrder::class) {

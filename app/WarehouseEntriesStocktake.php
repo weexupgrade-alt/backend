@@ -1,0 +1,105 @@
+<?php
+
+namespace App;
+
+use App\Services\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
+use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Contracts\Auditable;
+
+class WarehouseEntriesStocktake extends Model implements Auditable
+{
+    use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
+    use StateMachine;
+
+    protected $table = 'warehouse_entries_stocktake';
+
+    // 来源
+    public const SOURCE_TYPE_WAREHOUSE_ENTRIES = 'entries';
+    public const SOURCE_TYPE_RETURN_ORDER = 'return';
+
+    // 状态
+    public const STATUS_WAIT_PUT = 'wait_put'; // 等待上架
+    public const STATUS_WAIT_PRINT = 'wait_print'; // 等待打印
+    public const STATUS_PRINTED = 'printed'; // 已打印清单
+    public const STATUS_FINISHED = 'finished'; // 已上架
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $states = [
+            self::STATUS_WAIT_PUT, // 等待上架
+            self::STATUS_WAIT_PRINT, // 等待打印
+            self::STATUS_PRINTED, // 已打印清单
+            self::STATUS_FINISHED, // 已上架
+        ];
+
+        $defaultState = static::STATUS_WAIT_PUT;
+
+        $events = [
+            [
+                'name' => 'wait_put', // 从等待上架到等待打印， 点击确认上架的时候变更此状态
+                'from' => self::STATUS_WAIT_PUT,
+                'to' => self::STATUS_WAIT_PRINT,
+            ],
+            [
+                'name' => 'print', // 打印推荐储位清单，进行状态变更
+                'from' => [
+                    self::STATUS_WAIT_PRINT,
+                    self::STATUS_PRINTED,
+                ],
+                'to' => self::STATUS_PRINTED,
+            ],
+            [
+                'name' => 'finished', // 上架完成后，清点单状态改为已上架
+                'from' => [
+                    self::STATUS_PRINTED,
+                    self::STATUS_WAIT_PRINT,
+                ],
+                'to' => self::STATUS_FINISHED,
+            ]
+        ];
+
+        $this->createMachine($states, $defaultState, $events);
+    }
+
+    public static function getSourceList()
+    {
+        return [
+            self::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            self::SOURCE_TYPE_RETURN_ORDER,
+        ];
+    }
+
+    /**
+     * 获取对应的清点管理函数
+     * @param $sourceType
+     * @return string|void
+     */
+    public static function getStockTakeManager($sourceType)
+    {
+        switch ($sourceType) {
+            case self::SOURCE_TYPE_RETURN_ORDER:
+                return ReturnOrderStockTakeManager::class;
+            default:
+                return WarehouseEntriesStockTakeManager::class;
+        }
+    }
+
+    public function stateColumn()
+    {
+        return 'status';
+    }
+
+    /**
+     * 清点单明细
+     */
+    public function items()
+    {
+        return $this->hasMany(WarehouseEntriesStocktakeItem::class, 'stocktake_id');
+    }
+}

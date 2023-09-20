@@ -48,7 +48,7 @@ class ShelvesStorageInfoTest extends TestCase
             'warehouse_id' => 'asdasw',
             'count' => 10,
             'barCode' => 'sdas1123qqqqq',
-            'source_type' => ShelvesManager::WAREHOUSE_ENTRIES,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'source_id' => '123123',
         ];
         $this->adminSignIn()->get($url . '?' . http_build_query($requestData))->assertStatus(400);
@@ -71,7 +71,7 @@ class ShelvesStorageInfoTest extends TestCase
             'warehouse_id' => 1,
             'barCode' => $commodity1->barCode,
             'count' => 2,
-            'source_type' => ShelvesManager::WAREHOUSE_ENTRIES,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'source_id' => '123123',
         ];
         $httpBuildQuery = http_build_query($requestData);
