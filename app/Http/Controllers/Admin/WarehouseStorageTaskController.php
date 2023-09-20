@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Commodity;
 use App\Models\WarehouseCommoditiesTransfer;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Warehouse;
+use App\WarehousesStorage;
 use Illuminate\Support\Facades\Cache;
 
 class WarehouseStorageTaskController extends BaseController
@@ -19,6 +22,36 @@ class WarehouseStorageTaskController extends BaseController
         $query->where('source_type', WarehouseCommoditiesTransfer::class);
         $tasks = $query->paginate();
         return $this->response($tasks);
+    }
+
+    public function canTransferList()
+    {
+        $barCode = request('barCode', null);
+        $containerId = request('containerId', null);
+        $query = WarehousesStorage::with('commodity')->where([
+            'is_full' => false,
+        ]);
+        // 必须要密集区有货才能转移, 先得到密集区有货的商品：
+        $commodityIds = WarehousesStorage::where('warehouse_id', 1)
+            ->whereNotNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->get()->pluck('commodity_id')->toArray();
+        $query->whereIn('commodity_id', $commodityIds);
+        if ($barCode) {
+            $commodity = Commodity::where('SKU', 'like', "$barCode")
+                ->orWhere('barCode', 'like', "%$barCode%")
+                ->first();
+            if ($commodity) {
+                $query->where('commodity_id', $commodity->id);
+            }else{
+                return $this->response([]);
+            }
+        }
+        if ($containerId) {
+            $query->where('container_id', $containerId);
+        }
+        $containers = $query->orderBy('id')->paginate(request('perPage', 20));
+        return $this->response($containers);
     }
 
     /**
@@ -41,7 +74,37 @@ class WarehouseStorageTaskController extends BaseController
         ])->first();
         if (!$task){
             // 生成补货方案
-            $task = WarehouseStorageTask::generate($order, $orderItem);
+            $task = WarehouseStorageTask::generate($commodity->id, $orderItem->count,
+                $order->warehouse_id, $order_id,
+                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER);
+        }
+        $task['backlogs'] = $task->backLogs();
+        return $this->response($task);
+    }
+
+    /**
+     * 生成手动补货方案
+     */
+    public function createTransfer(){
+        $this->validate(request(), [
+            'container_id' => 'required',
+        ]);
+        $container_id = request('container_id');
+        $container = WarehousesStorage::find($container_id);
+        $commodity = $container->commodity;
+        // 先查看有无已有任务：
+        $task = WarehouseStorageTask::where([
+            'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+            'commodity_id' => $commodity->id,
+        ])->first();
+        if (!$task){
+            // 生成补货方案
+            $task = WarehouseStorageTask::generate($container->commodity_id,
+                $container->maxcount,
+                $container->warehouse_id,
+                $container_id,
+                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+            );
         }
         $task['backlogs'] = $task->backLogs();
         return $this->response($task);
@@ -54,9 +117,8 @@ class WarehouseStorageTaskController extends BaseController
             $task = WarehouseStorageTask::find($id);
             $task->finish();
         });
-        return $this->response([], "补货成功");
+        return $this->response([], "操作成功");
     }
-
 
     /**
      * @param $id

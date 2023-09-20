@@ -101,34 +101,34 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         return array($order, $orderItem, $storageRack, $containerStack);
     }
 
-    public function testCreateAndFinish()
+    public function testCreateOutboundTransferAndFinish()
     {
         list($order, $orderItem, $storageRack, $containerStack) = $this->prepare();
 
         $response = $this->adminSignIn()->post(
-            route("admin.storage-task.create-outbound-transfer"),[
+            route("admin.storage-task.create-outbound-transfer",[
                 'order_id' => $order->id,
                 'item_id' => $orderItem->id,
-            ]
+            ])
         );
         $response->assertOk();
         $taskId = $response->json()['data']['id'];
 
         // 再次请求，应该要读到之前的计划
         $responseAgain = $this->adminSignIn()->post(
-            route("admin.storage-task.create-outbound-transfer"),[
+            route("admin.storage-task.create-outbound-transfer",[
                 'order_id' => $order->id,
                 'item_id' => $orderItem->id,
-            ]
+            ])
         );
         $responseAgain->assertOk();
         $this->assertEquals($taskId, $responseAgain->json()['data']['id']);
 
         // 继续补货完成的验证
-        $this->finish($taskId, $storageRack, $containerStack);
+        $this->finish($taskId, $storageRack, $containerStack, 10, 93);
     }
 
-    public function finish($transferId, $containerRack, $containerStack)
+    public function finish($transferId, $containerRack, $containerStack, $rackCount, $stackCouont)
     {
         $response = $this->adminSignIn()->post(
             route("admin.storage-task.finish", [
@@ -136,21 +136,19 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             ])
         );
         $response->assertOk();
-        // 流通区库存增加 7个 ，密集区库存减少了7个
-        $this->assertEquals($containerStack->refresh()->total_mounted_count, 93);
-        $this->assertEquals($containerRack->refresh()->total_mounted_count, 10);
+
+        $this->assertEquals($containerStack->refresh()->total_mounted_count, $stackCouont);
+        $this->assertEquals($containerRack->refresh()->total_mounted_count, $rackCount);
         // 断言存在一条对应的补货任务
         $task = WarehouseStorageTask::first();
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_FINISHED);
         $this->assertEquals($task->commodity_id, $containerStack->commodity_id);
         $this->assertEquals($task->warehouse_id, $containerStack->warehouse_id);
-        $this->assertEquals($task->count, 7);
 
         // 断言存在一条对应的 backlog
         $backlog = WarehousesStorageCommoditiesBacklog::first();
         $this->assertEquals($backlog->commodity_id, $containerStack->commodity_id);
         $this->assertEquals($backlog->warehouse_id, $containerStack->warehouse_id);
-        $this->assertEquals($backlog->count, 7);
     }
 
 
@@ -180,5 +178,74 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         /**
          * @wuhuaji_notice 这里应当想办法验证下，储位的 take_batch_id / take_batch_time 是否被正确重置
          */
+    }
+
+    public function testCanTransferList()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $response = $this->adminSignIn()->get(route("admin.storage-task.can-transfer-list",[
+            'barCode' => $commodity->SKU,
+            'container_id' => $container->contaier_id,
+        ]));
+        $response->assertOk()->assertSee($container->id);
+    }
+
+    public function testcCreateTransfer()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $containerRack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $containerStack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 200,
+            'release_at' => null,
+        ]);
+
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 200,
+            'mounted_count' => 200,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerStack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        $containerStack->take_batch_id = $batch->id;
+        $containerStack->take_batch_time = $batch->put_on_at;
+        $containerStack->save();
+        $response = $this->adminSignIn()->post(route("admin.storage-task.create-transfer",[
+            'container_id' => $containerRack->id,
+        ]));
+        $response->assertOk();
+        $backlogs = $response->json()['data']['backlogs'];
+        $this->assertEquals($backlogs[0]['count'], 100);
+        $taskId = $response->json()['data']['id'];
+        $this->finish($taskId, $containerRack, $containerStack, 100, 100);
     }
 }

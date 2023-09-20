@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use App\Warehouse;
@@ -25,6 +26,8 @@ class WarehouseStorageTask extends Model implements Auditable
     public const SOURCE_COMMODITIES_CHANGE_TYPE = 'commodities_change_type';
     public const SOURCE_BULK_COMMODITY_CHANGE_TYPE = 'bulk_commodity_change_type';
     public const SOURCE_STACK_COMMODITIES_TRANSFER = 'stack_commodities_transfer';
+
+    // 手动补货
     public const SOURCE_RACK_COMMODITIES_TRANSFER = 'rack_commodities_transfer';
 
     // 出库单补货
@@ -54,26 +57,28 @@ class WarehouseStorageTask extends Model implements Auditable
         });
     }
 
-    public static function generate($order, $orderItem)
+    public static function generate($commodityId, $count, $warehouseId, $sourceId, $source)
     {
         $task = null;
-        DB::transaction(function () use ($order, $orderItem, &$task) {
+        DB::transaction(function () use ($source, $sourceId, $commodityId, $count, $warehouseId, &$task) {
             try {
-                $needCount = $orderItem->count - $orderItem->commodity->totalCountByWarehouse($order->warehouse_id, Warehouse::AREA_RACK);
+                $commodity = Commodity::find($commodityId);
+                // 需要转移的数量 = 需求数量 - 已有数量
+                $needCount = $count - $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_RACK);
                 // 创建任务
                 $task = new WarehouseStorageTask([
                     'status' => WarehouseStorageTask::STATUS_STARTING,
-                    'source_type' => WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                    'source_id' => $order->id,
-                    'commodity_id' => $orderItem->commodity_id,
-                    'warehouse_id' => $order->warehouse_id,
+                    'source_type' => $source,
+                    'source_id' => $sourceId,
+                    'commodity_id' => $commodityId,
+                    'warehouse_id' => $warehouseId,
                     'count' => $needCount,
                     'user_id' => auth('admin')->user()->id,
                 ]);
                 $task->save();
                 WarehousesStorage::generateBacklog(
-                    $orderItem->commodity_id,
-                    $order->warehouse_id,
+                    $commodityId,
+                    $warehouseId,
                     Warehouse::AREA_STACK,
                     $needCount,
                     $task->id,

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Exceptions\LogicException;
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -74,6 +76,11 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             'warehouse_id' => $this->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
         ])->first();
+        if ($container->maxcount < $container->total_mounted_count + $this->count) {
+            Helper::writeLog('backlog', "储位容量不足：{$container->id}，{$container->total_mounted_count}，{$this->count}, {$container->maxcount}");
+            throw new LogicException("储位容量不足");
+//            储位容量不足：545224681356136448，3，7, 0 [] []
+        }
         $toBatch = new WarehousesStorageCommodity([
             'container_id' => $container->container_id,
             'put_on_at' => $batch->put_on_at,
