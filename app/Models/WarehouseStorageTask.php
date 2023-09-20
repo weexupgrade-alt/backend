@@ -4,7 +4,10 @@ namespace App\Models;
 
 use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
+use App\Warehouse;
+use App\WarehousesStorage;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseStorageTask extends Model implements Auditable
@@ -51,4 +54,37 @@ class WarehouseStorageTask extends Model implements Auditable
             }
         });
     }
+
+    public static function generate($order, $orderItem)
+    {
+        $task = null;
+        DB::transaction(function () use ($order, $orderItem, &$task) {
+            try {
+                $needCount = $orderItem->count - $orderItem->commodity->totalCountByWarehouse($order->warehouse_id, Warehouse::AREA_RACK);
+                // 创建任务
+                $task = new WarehouseStorageTask([
+                    'status' => WarehouseStorageTask::STATUS_STARTING,
+                    'source_type' => WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                    'source_id' => $order->id,
+                    'commodity_id' => $orderItem->commodity_id,
+                    'warehouse_id' => $order->warehouse_id,
+                    'count' => $needCount,
+                    'user_id' => auth('admin')->user()->id,
+                ]);
+                $task->save();
+                WarehousesStorage::generateBacklog(
+                    $orderItem->commodity_id,
+                    $order->warehouse_id,
+                    Warehouse::AREA_STACK,
+                    $needCount,
+                    $task->id,
+                    WarehousesStorageCommoditiesBacklog::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                );
+            } catch (\Exception $exception) {
+                throw new LogicException($exception->getMessage());
+            }
+        });
+        return $task;
+    }
+
 }

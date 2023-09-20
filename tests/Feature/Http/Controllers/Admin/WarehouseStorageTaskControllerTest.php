@@ -1,6 +1,6 @@
 <?php
 
-namespace Feature\Http\Controllers\Admin;
+namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\CommodityWarehouse;
@@ -19,7 +19,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
 
-class WarehouseCommoditiesTransferControllerTest extends FeatureTestCase
+class WarehouseStorageTaskControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
     use WithFaker;
@@ -97,18 +97,17 @@ class WarehouseCommoditiesTransferControllerTest extends FeatureTestCase
         $containerStack->save();
 
         $response = $this->adminSignIn()->post(
-            route("admin.outbound-order-transfer.create"),[
+            route("admin.storage-task.create-outbound-transfer"),[
                 'order_id' => $order->id,
                 'item_id' => $orderItem->id,
             ]
         );
         $response->assertOk();
-
         $taskId = $response->json()['data']['id'];
 
         // 再次请求，应该要读到之前的计划
         $responseAgain = $this->adminSignIn()->post(
-            route("admin.outbound-order-transfer.create"),[
+            route("admin.storage-task.create-outbound-transfer"),[
                 'order_id' => $order->id,
                 'item_id' => $orderItem->id,
             ]
@@ -123,7 +122,7 @@ class WarehouseCommoditiesTransferControllerTest extends FeatureTestCase
     public function finish($transferId, $containerRack, $containerStack)
     {
         $response = $this->adminSignIn()->get(
-            route("admin.outbound-order-transfer.finish", [
+            route("admin.storage-task.finish", [
                 'id' => $transferId
             ])
         );

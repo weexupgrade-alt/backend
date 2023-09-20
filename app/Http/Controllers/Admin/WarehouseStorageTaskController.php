@@ -8,12 +8,12 @@ use App\OrderItem;
 use App\OutboundOrder;
 use Illuminate\Support\Facades\Cache;
 
-class WarehouseCommoditiesTransferController extends BaseController
+class WarehouseStorageTaskController extends BaseController
 {
     /**
-     * 生成补货方案
+     * 生成订单补货方案
      */
-    public function create(){
+    public function createOutboundTransfer(){
         $this->validate(request(), [
             'order_id' => 'required',
             'item_id' => 'required',
@@ -30,7 +30,7 @@ class WarehouseCommoditiesTransferController extends BaseController
         ])->first();
         if (!$task){
             // 生成补货方案
-            $task = WarehouseCommoditiesTransfer::generate($order, $orderItem);
+            $task = WarehouseStorageTask::generate($order, $orderItem);
         }
         $task['backlogs'] = $task->backLogs();
         return $this->response($task);

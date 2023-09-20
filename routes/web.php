@@ -366,8 +366,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('batch-outbound-orders', 'BatchOutboundOrdersController', ['as' => 'admin']);
 
     // 订单补货
-    Route::post('outbound-order-transfer/create', 'WarehouseCommoditiesTransferController@create')->name('admin.outbound-order-transfer.create');
-    Route::get('outbound-order-transfer/finish/{id}', 'WarehouseCommoditiesTransferController@finish')->name('admin.outbound-order-transfer.finish');
+    Route::post('task/create-order-transfer', 'WarehouseStorageTaskController@createOutboundTransfer')->name('admin.storage-task.create-outbound-transfer');
+    Route::get('task/finish/{id}', 'WarehouseStorageTaskController@finish')->name('admin.storage-task.finish');
 
     // 上架
     // Route::patch('warehouse-entry-box-items/{id}', 'WarehouseEntryBoxItemsController@putAway')->name('admin.warehouse-entry-box-items.put-away');
