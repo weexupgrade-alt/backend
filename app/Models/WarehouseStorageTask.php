@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
 use App\Warehouse;
 use App\WarehousesStorage;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +16,7 @@ class WarehouseStorageTask extends Model implements Auditable
 {
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
+    use StateMachine;
 
     protected $guarded = [];
 
@@ -28,11 +30,53 @@ class WarehouseStorageTask extends Model implements Auditable
     public const SOURCE_BULK_COMMODITY_CHANGE_TYPE = 'bulk_commodity_change_type';
     public const SOURCE_STACK_COMMODITIES_TRANSFER = 'stack_commodities_transfer';
 
+
     // 手动补货
     public const SOURCE_RACK_COMMODITIES_TRANSFER = 'rack_commodities_transfer';
 
     // 出库单补货
     public const SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'outbound_rack_commodities_transfer';
+
+    public function stateColumn()
+    {
+        return 'status';
+    }
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+        $states = [
+            static::STATUS_STARTING,
+            static::STATUS_FINISHED,
+            static::STATUS_CANCELED,
+            static::STATUS_REJECTED,
+        ];
+        $events = [
+            [
+                'name' => 'finish',
+                'from' => static::STATUS_STARTING,
+                'to' => static::STATUS_FINISHED,
+                'before' => function () {
+                    $this->finish();
+                },
+                'after' => function () {
+                },
+            ],
+            [
+                'name' => 'cancel',
+                'from' => static::STATUS_STARTING,
+                'to' => static::STATUS_CANCELED,
+                'before' => function () {
+                    $this->cancel();
+                },
+                'after' => function () {
+                },
+            ],
+        ];
+
+        $defaultState = static::STATUS_STARTING;
+        $this->createMachine($states, $defaultState, $events);
+    }
 
     public function log()
     {
@@ -50,11 +94,9 @@ class WarehouseStorageTask extends Model implements Auditable
             throw new LogicException("任务状态不正确，当前状态为： {$this->status}");
         }
         \DB::transaction(function () {
-            $this->status = self::STATUS_FINISHED;
-            $this->save();
             $backlogs = $this->backLogs();
             foreach ($backlogs as $backlog) {
-                $backlog->finish();
+                $backlog->runEvent('finish');
             }
         });
     }
@@ -98,11 +140,9 @@ class WarehouseStorageTask extends Model implements Auditable
             throw new LogicException("任务状态不正确，当前状态为： {$this->status}");
         }
         \DB::transaction(function () {
-            $this->status = self::STATUS_CANCELED;
-            $this->save();
             $backlogs = $this->backLogs();
             foreach ($backlogs as $backlog) {
-                $backlog->cancel();
+                $backlog->runEvent('cancel');
             }
         });
     }

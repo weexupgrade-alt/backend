@@ -100,6 +100,7 @@ class WarehouseStorageTaskController extends BaseController
         /** @var WarehousesStorage $container */
         $container = WarehousesStorage::find($container_id);
         $commodity = $container->commodity;
+
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
             'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
@@ -124,7 +125,7 @@ class WarehouseStorageTaskController extends BaseController
         // 原子锁防止并发提交
         Cache::lock("oubound_transfer" . $id, 50)->get(function () use ($id) {
             $task = WarehouseStorageTask::find($id);
-            $task->finish();
+            $task->runEvent('finish');
         });
         return $this->response([], "操作成功");
     }
@@ -136,7 +137,7 @@ class WarehouseStorageTaskController extends BaseController
     public function cancel($id)
     {
         $task = WarehouseStorageTask::find($id);
-        $task->cancel();
+        $task->runEvent('cancel');
         return $this->response([], "取消成功");
     }
 }

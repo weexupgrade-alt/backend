@@ -6,6 +6,7 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -22,6 +23,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     use SoftDeletes;
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use StateMachine;
 
     protected $fillable = [
         'status',
@@ -41,6 +43,45 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     protected $casts = [
         'put_on_at' => 'datetime',
     ];
+
+    public function stateColumn()
+    {
+        return 'status';
+    }
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+        $states = [
+            self::STATUS_DRAFT,
+            self::STATUS_CANCEL,
+            self::STATUS_CONFIRM,
+        ];
+        $events = [
+            [
+                'name' => 'finish',
+                'from' => static::STATUS_DRAFT,
+                'to' => static::STATUS_CONFIRM,
+                'before' => function () {
+                    $this->finish();
+                },
+                'after' => function () {
+                },
+            ],
+            [
+                'name' => 'cancel',
+                'from' => static::STATUS_DRAFT,
+                'to' => static::STATUS_CANCEL,
+                'before' => function () {
+                    $this->cancel();
+                },
+                'after' => function () {
+                },
+            ],
+        ];
+        $defaultState = static::STATUS_DRAFT;
+        $this->createMachine($states, $defaultState, $events);
+    }
 
 
     public const STATUS_DRAFT = 'draft';
@@ -147,12 +188,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         }
     }
 
-
-
     public function finish()
     {
-        $this->status = self::STATUS_CONFIRM;
-        $this->save();
         // 来源批次库存扣减
         $batch = $this->batch;
         $batch->mounted_count -= $this->count;
@@ -171,8 +208,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     public function cancel()
     {
         Helper::writeLog('backlog', 'cancel a backlog:' . json_encode($this->getAttributes()));
-        $this->status = self::STATUS_CANCEL;
-        $this->save();
         $container = $this->container;
         if ($container->take_batch_time > $this->put_on_at) {
             Helper::writeLog(
@@ -192,7 +227,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         $backlogs = WarehousesStorageCommoditiesBacklog::where($condition)->get();
         Helper::writeLog('backlog', $backlogs);
         foreach ($backlogs as $log) {
-            $log->cancel();
+            $log->runEvent('cancel');
         }
     }
 
