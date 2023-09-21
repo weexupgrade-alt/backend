@@ -287,12 +287,15 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $manager->putAway($this->id, $warehouseId, $count, $changeMethod, $remark);
     }
 
+    /**
+     * @wuhuaji_notice 调用这个函数的2个地方需要改，因为 outbound 传参有变化
+     * 分别是：零星下架、和 PutAwayWarehouseEntry 脚本， 到时再看
+     */
     public function deduceCount($count, $changeMethod, $warehouseId, $remark = null)
     {
         if ($count > $this->totalCountByWarehouse($warehouseId)) {
             throw new InventoryException('库存不足');
         }
-
         $manager = new WarehouseManager();
         return $manager->outbound($this->id, $warehouseId, $count, $changeMethod, $remark);
     }

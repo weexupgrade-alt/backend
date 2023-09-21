@@ -7,6 +7,7 @@ use App\Exceptions\UserStatementException;
 use App\Interfaces\PrintAble;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\OrderLogistics;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BusinessEvents\BusinessEventsInventory;
@@ -238,8 +239,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'before' => function () {
                     $this->cancelSort();
                     foreach ($this->items as $item) {
-                        // 取消下架方案
-                        WarehousesStorage::cancelBackLog($item->commodity->id, $this->warehouse_id,  $this->id);
+                        WarehousesStorageCommoditiesBacklog::cancelByCondition([
+                            'commodity_id' => $item->commodity->id,
+                            'warehouse_id' => $this->warehouse_id,
+                            'source_id' => $this->id,
+                        ]);
                     }
                 },
             ],
@@ -555,7 +559,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     //分拣ID
     public function getSortIndexAttribute()
     {
-        $containers =  $this->items->first()->commodity->warehouseStorage->pluck('container_id')->toArray();
+        $containers = $this->items->first()->commodity->warehouseStorage->pluck('container_id')->toArray();
         return implode(", ", $containers);
     }
 
@@ -822,20 +826,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $width =
             $scanParams && $scanParams['width']
-            ? $scanParams['width']
-            : $this->width;
+                ? $scanParams['width']
+                : $this->width;
         $length =
             $scanParams && $scanParams['length']
-            ? $scanParams['length']
-            : $this->length;
+                ? $scanParams['length']
+                : $this->length;
         $height =
             $scanParams && $scanParams['height']
-            ? $scanParams['height']
-            : $this->height;
+                ? $scanParams['height']
+                : $this->height;
         $weight =
             $scanParams && $scanParams['weight']
-            ? $scanParams['weight']
-            : $this->weight;
+                ? $scanParams['weight']
+                : $this->weight;
 
         if (is_null($this->shipping_channel_key)) {
             throw new LogicException(__('exceptions.shipping-channel-required'));
@@ -1176,7 +1180,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getSortImageUrlAttribute()
     {
         if ($this->isUserDefinedChannelOrder()) {
-            $url = $this->sortImageUrl() . '?x-oss-process=image' .  $this->labelParams();
+            $url = $this->sortImageUrl() . '?x-oss-process=image' . $this->labelParams();
 
             return str_replace('|', '?', $url);
         } else {
@@ -1497,7 +1501,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function shipFromAddress()
     {
-        return (object) $this->fromAddress();
+        return (object)$this->fromAddress();
     }
 
     public function shipToAddress()
@@ -1657,15 +1661,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getSortDetail()
     {
         /** @phpstan-ignore-next-line */
-        $this->items =  $this->items->map(function ($item) {
+        $this->items = $this->items->map(function ($item) {
             $item['area'] = $item->commodity->getOutboundArea($this->warehouse_id);
             $item['storage_rack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_RACK);
             $item['storage_stack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_STACK);
             $item['status'] = OrderItem::SKU_INSUFFINCIENCY; //默认无货
             if ($item['area'] == Warehouse::AREA_RACK) {
-                if ($item['storage_rack'] >= $item['count']){ //流通区满足需求，有货
+                if ($item['storage_rack'] >= $item['count']) { //流通区满足需求，有货
                     $item['status'] = OrderItem::SKU_SUFFINCIENCY;
-                }elseif ($item['storage_stack'] + $item['storage_rack'] >= $item['count']){ //流通区+密集区 满足需求，等待补货
+                } elseif ($item['storage_stack'] + $item['storage_rack'] >= $item['count']) { //流通区+密集区 满足需求，等待补货
                     $item['status'] = OrderItem::SKU_WAIT_SUPPLY;
                 }
             } else {

@@ -74,7 +74,7 @@ class WarehouseManager
     /**
      * @wuhuaji_notice 1. remark 的顺序应当放到最后； 2，当前只适配了订单出库
      */
-    public function outbound($commodityId, $warehouseId, $needCount, $changeMethod, $remark = null, $sourceId)
+    public function outbound($commodityId, $warehouseId, $needCount, $changeMethod, $sourceId, $remark = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
@@ -86,7 +86,8 @@ class WarehouseManager
         }
 
         $area = $commodity->getOutboundArea($warehouseId);
-        Helper::writeLog('backlog', 'outbound: '. $commodityId . ' ' . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $remark . ' ' . $sourceId . ' ' . $area);
+        Helper::writeLog('backlog', 'outbound: '. $commodityId . ' '
+            . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId . ' ' . $area);
         // 找出下架方案
         $backLogs = WarehousesStorageCommoditiesBacklog::where([
             'commodity_id' => $commodityId,

@@ -54,6 +54,9 @@ class CommodityManager extends InventoryManager
             ->where('commodity_id', $this->inventoryable->id)
             ->value('put_on_at') ?? \now();
 
+        /**
+         * @wuhuaji_notice 在做小转大时，这里传参会有变化，需要传入一个 sourceId，到时再看
+         */
         $res1 = $this->warehouseManager->outbound(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],

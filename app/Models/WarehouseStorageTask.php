@@ -65,7 +65,6 @@ class WarehouseStorageTask extends Model implements Auditable
                 $commodity = Commodity::find($commodityId);
                 // 需要转移的数量 = 需求数量 - 已有数量
                 $needCount = $count - $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_RACK);
-                // 创建任务
                 $task = new WarehouseStorageTask([
                     'status' => WarehouseStorageTask::STATUS_STARTING,
                     'source_type' => $source,
@@ -76,7 +75,7 @@ class WarehouseStorageTask extends Model implements Auditable
                     'user_id' => auth('admin')->user()->id,
                 ]);
                 $task->save();
-                WarehousesStorage::generateBacklog(
+                WarehousesStorageCommoditiesBacklog::generate(
                     $commodityId,
                     $warehouseId,
                     Warehouse::AREA_STACK,

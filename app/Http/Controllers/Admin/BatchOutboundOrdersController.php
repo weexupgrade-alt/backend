@@ -402,7 +402,6 @@ class BatchOutboundOrdersController extends BaseController
             $batchOrder->orders->each(function ($order) {
                 $order->runEvent('cancel_sort');
             });
-
             $batchOrder->delete();
         });
 
@@ -447,7 +446,7 @@ class BatchOutboundOrdersController extends BaseController
                     }
                     // 为订单中每个 SKU 生成下架方案
                     $storageArea = $item->commodity->getOutboundArea();
-                    WarehousesStorage::generateBacklog($item->commodity->id, $order->warehouse_id, $storageArea, $item->count, $order->id,
+                    WarehousesStorageCommoditiesBacklog::generate($item->commodity->id, $order->warehouse_id, $storageArea, $item->count, $order->id,
                         WarehousesStorageCommoditiesBacklog::SOURCE_ORDER);
                 }
                 // 删除掉 items 属性，否则 runEvent('sort') 会报错，原因未知：
