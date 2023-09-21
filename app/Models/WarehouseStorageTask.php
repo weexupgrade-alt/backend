@@ -81,7 +81,7 @@ class WarehouseStorageTask extends Model implements Auditable
                     Warehouse::AREA_STACK,
                     $needCount,
                     $task->id,
-                    WarehousesStorageCommoditiesBacklog::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                    $source,
                 );
             } catch (\Exception $exception) {
                 throw new LogicException($exception->getMessage());
