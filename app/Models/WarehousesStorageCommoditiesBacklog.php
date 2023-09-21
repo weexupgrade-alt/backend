@@ -68,7 +68,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      */
     public static function generate($commodityId, $warehouseId, $storageArea, $count, $sourceId, $source)
     {
-        $containers = self::where('commodity_id', $commodityId)
+        $containers = WarehousesStorage::where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
             ->where('storage_area', $storageArea)
             ->whereNotNull('take_batch_id')

@@ -4,6 +4,8 @@ namespace Tests\Unit\Models;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
@@ -462,5 +464,73 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertNull($container1->refresh()->commodity_id);
         $this->assertEquals($batch3->refresh()->mounted_count, 8);
         $this->assertEquals($batch2->refresh()->commodity_id, $commodity->id);
+    }
+
+
+    /**
+     * 测试订单出库的情况
+     * 主要验证 backlog 是否符合预期
+     */
+    public function testOrderOutbound(){
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'is_package' => true,
+            'stock_sufficiency' => true,
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+        ]);
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $order->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $order->warehouse->id,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        // 生成下架方案
+        foreach ($order->items as $item) { // 判断每个 sku 在其发货区域，是否库存充足
+            // 为订单中每个 SKU 生成下架方案
+            $storageArea = $item->commodity->getOutboundArea($order->warehouse_id);
+            WarehousesStorageCommoditiesBacklog::generate($item->commodity->id, $order->warehouse_id, $storageArea, $item->count, $order->id,
+                WarehousesStorageCommoditiesBacklog::SOURCE_ORDER);
+        }
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $order->runEvent('deduce_success');
+
+        $this->assertEquals($batch->refresh()->mounted_count, 98);
+        $backlog = WarehousesStorageCommoditiesBacklog::first();
+        $this->assertEquals($backlog->count, 2);
+        $this->assertEquals($backlog->source, WarehousesStorageCommoditiesBacklog::SOURCE_ORDER);
+        $this->assertEquals($backlog->source_id, $order->id);
+        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM);
     }
 }
