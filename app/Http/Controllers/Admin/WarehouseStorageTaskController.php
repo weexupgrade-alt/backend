@@ -75,10 +75,12 @@ class WarehouseStorageTaskController extends BaseController
             'commodity_id' => $commodity->id,
         ])->first();
         if (!$task) {
+            // 需要转移的数量 = 需求数量 - 已有数量
+            $transferCount = $orderItem->count - $commodity->totalCountByWarehouse($order->warehouse_id, Warehouse::AREA_RACK);
             // 生成补货方案
             $task = WarehouseStorageTask::generate(
                 $commodity->id,
-                $orderItem->count,
+                $transferCount,
                 $order->warehouse_id,
                 $order_id,
                 WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
@@ -107,10 +109,11 @@ class WarehouseStorageTaskController extends BaseController
             'commodity_id' => $commodity->id,
         ])->first();
         if (!$task) {
-            // 生成补货方案
+            // 需要转移的数量 = 需求数量 - 已有数量
+            $transferCount = $container->maxcount - $container->total_mounted_count;
             $task = WarehouseStorageTask::generate(
                 $container->commodity_id,
-                $container->maxcount,
+                $transferCount,
                 $container->warehouse_id,
                 $container_id,
                 WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
@@ -139,5 +142,42 @@ class WarehouseStorageTaskController extends BaseController
         $task = WarehouseStorageTask::find($id);
         $task->runEvent('cancel');
         return $this->response([], "取消成功");
+    }
+
+
+    /**
+     * 创建零星下架任务
+     */
+    public function createScatterdDeduce()
+    {
+        $this->validate(request(), [
+            'commodity_id' => 'required',
+            'count' => 'required',
+        ]);
+
+        $commodityId = request('commodity_id');
+        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $count = request('count');
+
+        /** @var Commodity $commodity */
+        $commodity = Commodity::find($commodityId);
+
+        // 先查看有无已有任务：
+        $task = WarehouseStorageTask::where([
+            'source_type' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+            'commodity_id' => $commodity->id,
+        ])->first();
+        if (!$task) {
+            // 生成补货方案
+            $task = WarehouseStorageTask::generate(
+                $commodityId,
+                $count,
+                $warehouseId,
+                $commodityId, //零星下架，source 就先填充 商品id
+                WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+            );
+        }
+        $task['backlogs'] = $task->backLogs();
+        return $this->response($task);
     }
 }
