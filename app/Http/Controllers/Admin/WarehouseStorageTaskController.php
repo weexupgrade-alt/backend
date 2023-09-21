@@ -94,9 +94,9 @@ class WarehouseStorageTaskController extends BaseController
     public function createTransfer()
     {
         $this->validate(request(), [
-            'container_id' => 'required',
+            'id' => 'required',
         ]);
-        $container_id = request('container_id');
+        $container_id = request('id');
         /** @var WarehousesStorage $container */
         $container = WarehousesStorage::find($container_id);
         $commodity = $container->commodity;

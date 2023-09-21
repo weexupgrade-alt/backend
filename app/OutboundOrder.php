@@ -8,6 +8,7 @@ use App\Interfaces\PrintAble;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\OrderLogistics;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BusinessEvents\BusinessEventsInventory;
@@ -1675,6 +1676,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             } else {
                 $item['status'] = $item['storage_stack'] >= $item['count'] ? OrderItem::SKU_SUFFINCIENCY : OrderItem::SKU_INSUFFINCIENCY;
             }
+            $transferTask = WarehouseStorageTask::where([
+                'source_id' => $this->id,
+                'commodity_id' => $item->commodity->id,
+            ])->first();
+            $item['transfer_status'] = $transferTask ? $transferTask->status : null;
             return $item;
         });
     }
