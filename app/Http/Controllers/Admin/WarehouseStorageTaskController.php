@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Commodity;
+use App\Models\WarehouseStorageTask;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\Warehouse;
+use App\WarehousesStorage;
+use Illuminate\Support\Facades\Cache;
+
+class WarehouseStorageTaskController extends BaseController
+{
+    public function index()
+    {
+        $query = WarehouseStorageTask::query();
+        $tasks = $query->paginate();
+        return $this->response($tasks);
+    }
+
+    public function canTransferList()
+    {
+        $barCode = request('barCode', null);
+        $containerId = request('containerId', null);
+        $query = WarehousesStorage::with('commodity')->where([
+            'is_full' => false,
+        ]);
+        WarehousesStorage::where('warehouse_id', 1)
+            ->whereNotNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->pluck('commodity_id')->toArray();
+        // 必须要密集区有货才能转移, 先得到密集区有货的商品：
+        $commodityIds = WarehousesStorage::where('warehouse_id', 1)
+            ->whereNotNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->pluck('commodity_id')->toArray();
+        $query->whereIn('commodity_id', $commodityIds);
+        if ($barCode) {
+            $commodity = Commodity::where('SKU', 'like', "$barCode")
+                ->orWhere('barCode', 'like', "%$barCode%")
+                ->first();
+            if ($commodity) {
+                $query->where('commodity_id', $commodity->id);
+            } else {
+                return $this->response([]);
+            }
+        }
+        if ($containerId) {
+            $query->where('container_id', $containerId);
+        }
+        $containers = $query->orderBy('id')->paginate(request('perPage', 20));
+        return $this->response($containers);
+    }
+
+    /**
+     * 生成订单补货方案
+     */
+    public function createOutboundTransfer()
+    {
+        $this->validate(request(), [
+            'order_id' => 'required',
+            'item_id' => 'required',
+        ]);
+        $order_id = request('order_id');
+        $item_id = request('item_id');
+        /** @var OutboundOrder $order */
+        $order = OutboundOrder::find($order_id);
+        /** @var  OrderItem $orderItem */
+        $orderItem = OrderItem::find($item_id);
+        $commodity = $orderItem->commodity;
+        // 先查看有无已有任务：
+        $task = WarehouseStorageTask::where([
+            'source_id' => $order_id,
+            'commodity_id' => $commodity->id,
+        ])->first();
+        if (!$task) {
+            // 生成补货方案
+            $task = WarehouseStorageTask::generate(
+                $commodity->id,
+                $orderItem->count,
+                $order->warehouse_id,
+                $order_id,
+                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
+            );
+        }
+        $task['backlogs'] = $task->backLogs();
+        return $this->response($task);
+    }
+
+    /**
+     * 生成手动补货方案
+     */
+    public function createTransfer()
+    {
+        $this->validate(request(), [
+            'id' => 'required',
+        ]);
+        $container_id = request('id');
+        /** @var WarehousesStorage $container */
+        $container = WarehousesStorage::find($container_id);
+        $commodity = $container->commodity;
+
+        // 先查看有无已有任务：
+        $task = WarehouseStorageTask::where([
+            'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+            'commodity_id' => $commodity->id,
+        ])->first();
+        if (!$task) {
+            // 生成补货方案
+            $task = WarehouseStorageTask::generate(
+                $container->commodity_id,
+                $container->maxcount,
+                $container->warehouse_id,
+                $container_id,
+                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+            );
+        }
+        $task['backlogs'] = $task->backLogs();
+        return $this->response($task);
+    }
+
+    public function finish($id)
+    {
+        // 原子锁防止并发提交
+        Cache::lock("oubound_transfer" . $id, 50)->get(function () use ($id) {
+            $task = WarehouseStorageTask::find($id);
+            $task->runEvent('finish');
+        });
+        return $this->response([], "操作成功");
+    }
+
+    /**
+     * @param $id
+     * 取消一个分拣方案
+     */
+    public function cancel($id)
+    {
+        $task = WarehouseStorageTask::find($id);
+        $task->runEvent('cancel');
+        return $this->response([], "取消成功");
+    }
+}

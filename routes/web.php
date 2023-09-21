@@ -365,6 +365,13 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('batch-outbound-orders/{id}/print-pick-list', 'BatchOutboundOrdersController@printPickList')->name('admin.batch-outbound-orders.print-pick-list');
     Route::resource('batch-outbound-orders', 'BatchOutboundOrdersController', ['as' => 'admin']);
 
+    // 订单补货 + 手动补货
+    Route::post('task/create-order-transfer', 'WarehouseStorageTaskController@createOutboundTransfer')->name('admin.storage-task.create-outbound-transfer');
+    Route::post('task/finish/{id}', 'WarehouseStorageTaskController@finish')->name('admin.storage-task.finish');
+    Route::post('task/cancel/{id}', 'WarehouseStorageTaskController@cancel')->name('admin.storage-task.cancel');
+    Route::get('task/can-transfer-list', 'WarehouseStorageTaskController@canTransferList')->name('admin.storage-task.can-transfer-list');
+    Route::post('task/create-transfer', 'WarehouseStorageTaskController@createTransfer')->name('admin.storage-task.create-transfer');
+
     // 上架
     // Route::patch('warehouse-entry-box-items/{id}', 'WarehouseEntryBoxItemsController@putAway')->name('admin.warehouse-entry-box-items.put-away');
     Route::resource('warehouse-entry-box-items', 'WarehouseEntryBoxItemsController', ['as' => 'admin', 'only' => 'show']);

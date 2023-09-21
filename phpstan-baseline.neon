@@ -482,11 +482,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Empty/EmptyBulkCommodityStorage.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$container\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Empty/EmptyCommodityStorage.php
-
-		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Empty/EmptyCommodityStorage.php
@@ -3626,11 +3621,6 @@ parameters:
 			path: app/WarehouseHandleItem.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehousesStorage\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/WarehousesStorage.php
-
-		-
 			message: "#^Property App\\\\WarehousesStorage\\:\\:\\$commodity_id \\(int\\) does not accept null\\.$#"
 			count: 1
 			path: app/WarehousesStorage.php
@@ -3638,11 +3628,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$commodity\\.$#"
 			count: 1
-			path: app/WarehousesStorageCommodity.php
-
-		-
-			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$container\\.$#"
-			count: 2
 			path: app/WarehousesStorageCommodity.php
 
 		-
@@ -3664,3 +3649,8 @@ parameters:
 			message: "#^Access to an undefined property object\\:\\:\\$result\\.$#"
 			count: 1
 			path: app/Jobs/Kafka/AdminBatchOutboundOrderBulkPrintLabels.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$commodity\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/WarehouseStorageTaskController.php

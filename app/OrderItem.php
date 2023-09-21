@@ -16,6 +16,13 @@ class OrderItem extends Model implements Auditable
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
 
+    /**
+     * SKU 的库存状态：有货|无货|等待补货
+     */
+    public const SKU_SUFFINCIENCY = 'sufficiency';
+    public const SKU_INSUFFINCIENCY = 'insufficiency';
+    public const SKU_WAIT_SUPPLY = 'wait_supply';
+
     private $inventoryManager = null;
 
     protected $fillable = ['commodity_id', 'count'];

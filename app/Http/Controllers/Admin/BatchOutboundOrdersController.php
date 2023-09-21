@@ -9,11 +9,13 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -305,7 +307,7 @@ class BatchOutboundOrdersController extends BaseController
             if (true === $order->stock_sufficiency) {
                 $order->sufficiency = true;
             }
-            $order->appendSortDetail();
+            $order->getSortDetail();
         }
         $pagination->setCollection($orders);
         return $this->response($pagination);
@@ -400,7 +402,6 @@ class BatchOutboundOrdersController extends BaseController
             $batchOrder->orders->each(function ($order) {
                 $order->runEvent('cancel_sort');
             });
-
             $batchOrder->delete();
         });
 
@@ -431,6 +432,31 @@ class BatchOutboundOrdersController extends BaseController
 
             $warehouseId = null;
             foreach ($orders as $order) {
+                // 校验是否库存充足
+                $order->getSortDetail();
+                foreach ($order->items as $item) { // 判断每个 sku 在其发货区域，是否库存充足
+                    if ($item['status'] == OrderItem::SKU_INSUFFINCIENCY) {
+                        $message = "订单:{$order->orderId} 中，SKU：{$item->commodity->SKU} 库存不足，无法创建批次";
+                        throw new LogicException($message);
+                    }
+                    if ($item['status'] == OrderItem::SKU_WAIT_SUPPLY) {
+                        $message = "订单:{$order->orderId} 中，SKU：{$item->commodity->SKU} 需先补货";
+                        throw new LogicException($message);
+                    }
+                    // 为订单中每个 SKU 生成下架方案
+                    $storageArea = $item->commodity->getOutboundArea($order->warehouse_id);
+                    WarehousesStorageCommoditiesBacklog::generate(
+                        $item->commodity->id,
+                        $order->warehouse_id,
+                        $storageArea,
+                        $item->count,
+                        $order->id,
+                        WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
+                    );
+                }
+                // 删除掉 items 属性，否则 runEvent('sort') 会报错，原因未知：
+                unset($order->items);
+
                 if (is_null($warehouseId)) {
                     $warehouseId = $order->warehouse_id;
                 }
