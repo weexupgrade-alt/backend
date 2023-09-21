@@ -15,6 +15,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $maxcount 最大存放数量
  * @property string $storage_area 储位区域：流通区|密集区
  * @property bool $for_shipping
+ * @property Commodity $commodity
  */
 class WarehousesStorage extends Model implements Auditable
 {

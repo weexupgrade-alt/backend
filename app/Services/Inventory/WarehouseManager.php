@@ -86,7 +86,7 @@ class WarehouseManager
         }
 
         $area = $commodity->getOutboundArea($warehouseId);
-        Helper::writeLog('backlog', 'outbound: '. $commodityId . ' '
+        Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
             . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId . ' ' . $area);
         // 找出下架方案
         $backLogs = WarehousesStorageCommoditiesBacklog::where([
@@ -145,5 +145,4 @@ class WarehouseManager
             }
         });
     }
-
 }

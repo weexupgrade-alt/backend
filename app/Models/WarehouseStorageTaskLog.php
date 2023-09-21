@@ -10,6 +10,7 @@ class WarehouseStorageTaskLog extends Model implements Auditable
 {
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
+
     protected $guarded = [];
 
     protected $casts = [

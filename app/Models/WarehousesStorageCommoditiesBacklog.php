@@ -13,6 +13,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property WarehousesStorageCommodity $batch
+ * @property WarehousesStorage $container
+ */
 class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 {
     use SoftDeletes;
@@ -79,29 +83,29 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             . " warehouseId: " . $warehouseId . " storageArea: " . $storageArea
             . " count: " . $count . " sourceId: " . $sourceId . " source: " . $source);
         Helper::writeLog('backlog', $containers);
-        if ($containers->isEmpty()){
+        if ($containers->isEmpty()) {
             throw new InventoryException('没有可用的储位');
         }
 
-        foreach ($containers as $container){
+        foreach ($containers as $container) {
             $batches = $container->storageCommodity()
                 ->where('mounted_count', '>', 0)
                 ->where('put_on_at', '>=', $container->take_batch_time)
                 ->orderBy('put_on_at', 'asc')
                 ->get();
             Helper::writeLog('backlog', $batches);
-            foreach ($batches as $batch){
+            foreach ($batches as $batch) {
                 Helper::writeLog('backlog', "set container {$container->id}, {$container->container_id}, latest batch as: $batch->put_on_at, $batch->id");
                 $container->take_batch_time = $batch->put_on_at;
                 $container->take_batch_id = $batch->id;
                 $container->save();
 
-                Helper::writeLog('backlog', "current batch: " );
+                Helper::writeLog('backlog', "current batch: ");
                 Helper::writeLog('backlog', $batch);
                 // 这个批次可能已有部分用于其他下架方案了，所以可用库存 需要减去该批次 在其他下架方案中已用的数量(草稿中的)
                 $batchAvailable = $batch->mounted_count - $batch->backlogsDraft()->sum('count');
                 Helper::writeLog('backlog', "batchAvailable: " . $batchAvailable);
-                if ($batchAvailable <= 0){
+                if ($batchAvailable <= 0) {
                     continue;
                 }
                 $batchDeduceCount = min($batchAvailable, $count);
@@ -128,7 +132,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
                 // 该批次拿空了，这里可以先将储位的 take_batch_time 和 take_batch_id 设置为 null。
                 // 如果还有后续批次，进入循环时，则会重新设置
-                if ($batchDeduceCount == $batchAvailable){
+                if ($batchDeduceCount == $batchAvailable) {
                     $container->take_batch_time = null;
                     $container->take_batch_id = null;
                     $container->save();
@@ -136,7 +140,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 }
 
                 $count -= $backlog->count;
-                if ($count <= 0){
+                if ($count <= 0) {
                     break 2;
                 }
             }
@@ -154,10 +158,12 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         $batch->mounted_count -= $this->count;
         $batch->save();
 
-        if (in_array($this->source, [
+        if (
+            in_array($this->source, [
             WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
             WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
-        ])){
+            ])
+        ) {
             $this->finishTransfer($batch);
         }
     }
@@ -168,10 +174,12 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         $this->status = self::STATUS_CANCEL;
         $this->save();
         $container = $this->container;
-        if ($container->take_batch_time > $this->put_on_at){
-            Helper::writeLog('backlog',
+        if ($container->take_batch_time > $this->put_on_at) {
+            Helper::writeLog(
+                'backlog',
                 "set container {$container->id}, {$container->container_id},
-                latest batch as: $this->put_on_at, $this->batch_id");
+                latest batch as: $this->put_on_at, $this->batch_id"
+            );
             $container->take_batch_time = $this->put_on_at;
             $container->take_batch_id = $this->batch_id;
             $container->save();
@@ -180,10 +188,10 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
     public static function cancelByCondition($condition)
     {
-        Helper::writeLog('backlog', 'cancel by condition'. json_encode($condition));
+        Helper::writeLog('backlog', 'cancel by condition' . json_encode($condition));
         $backlogs = WarehousesStorageCommoditiesBacklog::where($condition)->get();
         Helper::writeLog('backlog', $backlogs);
-        foreach ($backlogs as $log){
+        foreach ($backlogs as $log) {
             $log->cancel();
         }
     }

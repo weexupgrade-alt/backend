@@ -16,6 +16,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property WarehousesStorage $container
+ */
 class WarehousesStorageCommodity extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

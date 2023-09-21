@@ -15,7 +15,6 @@ return new class extends Migration {
             $table->unsignedBigInteger('from_warehouses_storages_id')->comment("来源储位ID");
             $table->unsignedBigInteger('to_warehouses_storages_id')->comment("目标储位ID");
         });
-
     }
 
     public function down(): void

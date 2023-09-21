@@ -602,6 +602,4 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         return self::getOutboundAreaStatic($this->id, $warehouseId);
     }
-
-
 }

@@ -15,6 +15,7 @@ class WarehouseStorageTask extends Model implements Auditable
 {
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
+
     protected $guarded = [];
 
     public const STATUS_STARTING = 'starting';
@@ -43,15 +44,16 @@ class WarehouseStorageTask extends Model implements Auditable
         return WarehousesStorageCommoditiesBacklog::where('source_id', $this->id)->get();
     }
 
-    public function finish(){
-        if ($this->status != self::STATUS_STARTING){
+    public function finish()
+    {
+        if ($this->status != self::STATUS_STARTING) {
             throw new LogicException("任务状态不正确，当前状态为： {$this->status}");
         }
-        \DB::transaction(function ()  {
+        \DB::transaction(function () {
             $this->status = self::STATUS_FINISHED;
             $this->save();
             $backlogs = $this->backLogs();
-            foreach ($backlogs as $backlog){
+            foreach ($backlogs as $backlog) {
                 $backlog->finish();
             }
         });
@@ -92,14 +94,14 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function cancel()
     {
-        if ($this->status != self::STATUS_STARTING){
+        if ($this->status != self::STATUS_STARTING) {
             throw new LogicException("任务状态不正确，当前状态为： {$this->status}");
         }
-        \DB::transaction(function ()  {
+        \DB::transaction(function () {
             $this->status = self::STATUS_CANCELED;
             $this->save();
             $backlogs = $this->backLogs();
-            foreach ($backlogs as $backlog){
+            foreach ($backlogs as $backlog) {
                 $backlog->cancel();
             }
         });

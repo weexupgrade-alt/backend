@@ -455,5 +455,4 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         return array($commodity, $order);
     }
-
 }

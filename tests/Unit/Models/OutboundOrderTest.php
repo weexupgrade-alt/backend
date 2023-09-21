@@ -498,7 +498,8 @@ class OutboundOrderTest extends FeatureTestCase
      * 测试订单出库的情况
      * 主要验证 backlog 是否符合预期
      */
-    public function testOrderOutbound(){
+    public function testOrderOutbound()
+    {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
@@ -566,8 +567,14 @@ class OutboundOrderTest extends FeatureTestCase
         // 生成下架方案
         foreach ($order->items as $item) {
             $storageArea = $item->commodity->getOutboundArea($order->warehouse_id);
-            WarehousesStorageCommoditiesBacklog::generate($item->commodity->id, $order->warehouse_id, $storageArea, $item->count, $order->id,
-                WarehousesStorageCommoditiesBacklog::SOURCE_ORDER);
+            WarehousesStorageCommoditiesBacklog::generate(
+                $item->commodity->id,
+                $order->warehouse_id,
+                $storageArea,
+                $item->count,
+                $order->id,
+                WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
+            );
         }
     }
 }

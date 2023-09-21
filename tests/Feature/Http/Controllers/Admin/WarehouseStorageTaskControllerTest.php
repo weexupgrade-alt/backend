@@ -18,7 +18,6 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
-
 class WarehouseStorageTaskControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
@@ -106,7 +105,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         list($order, $orderItem, $storageRack, $containerStack) = $this->prepare();
 
         $response = $this->adminSignIn()->post(
-            route("admin.storage-task.create-outbound-transfer",[
+            route("admin.storage-task.create-outbound-transfer", [
                 'order_id' => $order->id,
                 'item_id' => $orderItem->id,
             ])
@@ -116,7 +115,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
         // 再次请求，应该要读到之前的计划
         $responseAgain = $this->adminSignIn()->post(
-            route("admin.storage-task.create-outbound-transfer",[
+            route("admin.storage-task.create-outbound-transfer", [
                 'order_id' => $order->id,
                 'item_id' => $orderItem->id,
             ])
@@ -156,7 +155,8 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
     {
         list($order, $orderItem, $storageRack, $containerStack) = $this->prepare();
         $response = $this->adminSignIn()->post(
-            route("admin.storage-task.create-outbound-transfer"),[
+            route("admin.storage-task.create-outbound-transfer"),
+            [
                 'order_id' => $order->id,
                 'item_id' => $orderItem->id,
             ]
@@ -199,7 +199,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $response = $this->adminSignIn()->get(route("admin.storage-task.can-transfer-list",[
+        $response = $this->adminSignIn()->get(route("admin.storage-task.can-transfer-list", [
             'barCode' => $commodity->SKU,
             'container_id' => $container->contaier_id,
         ]));
@@ -239,7 +239,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->take_batch_id = $batch->id;
         $containerStack->take_batch_time = $batch->put_on_at;
         $containerStack->save();
-        $response = $this->adminSignIn()->post(route("admin.storage-task.create-transfer",[
+        $response = $this->adminSignIn()->post(route("admin.storage-task.create-transfer", [
             'container_id' => $containerRack->id,
         ]));
         $response->assertOk();
