@@ -79,7 +79,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             . " warehouseId: " . $warehouseId . " storageArea: " . $storageArea
             . " count: " . $count . " sourceId: " . $sourceId . " source: " . $source);
         Helper::writeLog('backlog', $containers);
-        Helper::writeLog('backlog', self::where('commodity_id', $commodityId)->get());
         if ($containers->isEmpty()){
             throw new InventoryException('没有可用的储位');
         }

@@ -279,12 +279,12 @@ class OutboundOrderTest extends FeatureTestCase
 
         /**
      * @param $count
-     * @param mixed $commodity
-     * @param mixed $container
+     * @param $commodity
+     * @param $container
      * @param $warehouseId
      * @return \Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Model|mixed
      */
-    public function factoryBatch($count, mixed $commodity, mixed $container, $warehouseId, $putOnAt = null): mixed
+    public function factoryBatch($count, $commodity, $container, $warehouseId, $storageArea, $putOnAt = null): mixed
     {
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => $count,
@@ -295,6 +295,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'released_at' => null,
             'put_on_at' => $putOnAt == null ? now() : $putOnAt,
+            'storage_area' => $storageArea
         ]);
         return $batch;
     }
@@ -307,7 +308,7 @@ class OutboundOrderTest extends FeatureTestCase
     private function factoryStorage($commodity, $warehouseId, $area, $count): array
     {
         $container = $this->factoryContainer($commodity, $warehouseId, $area);
-        $batch = $this->factoryBatch($count, $commodity, $container, $warehouseId);
+        $batch = $this->factoryBatch($count, $commodity, $container, $warehouseId, $area);
         return [$container, $batch];
     }
 
@@ -377,14 +378,24 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'sorting_count' => 0
         ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
         $order = $this->factoryOrder($commodity, $warehouseId);
-        list($storage, $batch) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_RACK, 10);
+        list($container, $batch) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_RACK, 10);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
         $order->changeState(OutboundOrder::STATE_SORTED);
+        // 生成下架方案
+        $this->generateBacklog($order);
         $order->runEvent('deduce_success');
         // 断言批次库存已扣减，批次和储位已经被释放
         $this->assertEquals($batch->refresh()->mounted_count, 0);
         $this->assertNotNull($batch->refresh()->released_at);
-        $this->assertNull($storage->refresh()->commodity_id);
+        $this->assertNull($container->refresh()->commodity_id);
         // 断言有写入出入库日志
         $this->assertDatabaseHas('warehouse_inventory_logs', [
             'commodity_id' => $commodity->id,
@@ -413,13 +424,18 @@ class OutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
         ]);
         $order = $this->factoryOrder($commodity, $warehouseId);
-        list($storage, $batch) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 10);
+        list($container, $batch) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 10);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+        // 生成下架方案
+        $this->generateBacklog($order);
         $order->changeState(OutboundOrder::STATE_SORTED);
         $order->runEvent('deduce_success');
         // 断言批次库存已扣减，批次和储位已经被释放
         $this->assertEquals($batch->refresh()->mounted_count, 0);
         $this->assertNotNull($batch->refresh()->released_at);
-        $this->assertNull($storage->refresh()->commodity_id);
+        $this->assertNull($container->refresh()->commodity_id);
         // 断言有写入出入库日志
         $this->assertDatabaseHas('warehouse_inventory_logs', [
             'commodity_id' => $commodity->id,
@@ -453,8 +469,19 @@ class OutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
         ]);
         list($container1, $batch1) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 5);
-        $batch2 = $this->factoryBatch(3, $commodity, $container1, $warehouseId, '2023-08-03');
+        $batch2 = $this->factoryBatch(3, $commodity, $container1, $warehouseId, Warehouse::AREA_STACK, '2023-08-03');
         list($container2, $batch3) = $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 10);
+
+        $container1->take_batch_id = $batch2->id;
+        $container1->take_batch_time = $batch2->put_on_at;
+        $container1->save();
+
+        $container2->take_batch_id = $batch3->id;
+        $container2->take_batch_time = $batch3->put_on_at;
+        $container2->save();
+
+        $this->generateBacklog($order);
+
         $order->runEvent('deduce_success');
         // 应该 $container1 和其批次都释放了，$batch3 释放了 2 个
         $this->assertEquals($batch1->refresh()->mounted_count, 0);
@@ -517,12 +544,7 @@ class OutboundOrderTest extends FeatureTestCase
         ]);
 
         // 生成下架方案
-        foreach ($order->items as $item) { // 判断每个 sku 在其发货区域，是否库存充足
-            // 为订单中每个 SKU 生成下架方案
-            $storageArea = $item->commodity->getOutboundArea($order->warehouse_id);
-            WarehousesStorageCommoditiesBacklog::generate($item->commodity->id, $order->warehouse_id, $storageArea, $item->count, $order->id,
-                WarehousesStorageCommoditiesBacklog::SOURCE_ORDER);
-        }
+        $this->generateBacklog($order);
         $order->changeState(OutboundOrder::STATE_SORTED);
         $order->runEvent('deduce_success');
 
@@ -532,5 +554,20 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertEquals($backlog->source, WarehousesStorageCommoditiesBacklog::SOURCE_ORDER);
         $this->assertEquals($backlog->source_id, $order->id);
         $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM);
+    }
+
+    /**
+     * @param mixed $order
+     * @return void
+     * @throws \App\Exceptions\InventoryException
+     */
+    private function generateBacklog(mixed $order): void
+    {
+        // 生成下架方案
+        foreach ($order->items as $item) {
+            $storageArea = $item->commodity->getOutboundArea($order->warehouse_id);
+            WarehousesStorageCommoditiesBacklog::generate($item->commodity->id, $order->warehouse_id, $storageArea, $item->count, $order->id,
+                WarehousesStorageCommoditiesBacklog::SOURCE_ORDER);
+        }
     }
 }
