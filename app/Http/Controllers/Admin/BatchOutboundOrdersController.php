@@ -443,12 +443,9 @@ class BatchOutboundOrdersController extends BaseController
                         $message = "订单:{$order->orderId} 中，SKU：{$item->commodity->SKU} 需先补货";
                         throw new LogicException($message);
                     }
-                    // 为订单中每个 SKU 生成下架方案
-                    $storageArea = $item->commodity->getOutboundArea($order->warehouse_id);
                     WarehousesStorageCommoditiesBacklog::generate(
                         $item->commodity->id,
                         $order->warehouse_id,
-                        $storageArea,
                         $item->count,
                         $order->id,
                         WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
