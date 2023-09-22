@@ -22,16 +22,15 @@ class WarehouseStorageTaskController extends BaseController
     public function canTransferList()
     {
         $barCode = request('barCode', null);
-        $containerId = request('containerId', null);
+        $containerId = request('container_id', null);
+        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
         $query = WarehousesStorage::with('commodity')->where([
             'is_full' => false,
-        ]);
-        WarehousesStorage::where('warehouse_id', 1)
-            ->whereNotNull('commodity_id')
-            ->where('storage_area', Warehouse::AREA_RACK)
-            ->pluck('commodity_id')->toArray();
+            'warehouse_id' => $warehouseId,
+        ])->whereNotNull('commodity_id')
+           ->where('storage_area', Warehouse::AREA_RACK);
         // 必须要密集区有货才能转移, 先得到密集区有货的商品：
-        $commodityIds = WarehousesStorage::where('warehouse_id', 1)
+        $commodityIds = WarehousesStorage::where('warehouse_id', $warehouseId)
             ->whereNotNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_STACK)
             ->pluck('commodity_id')->toArray();
@@ -111,6 +110,7 @@ class WarehouseStorageTaskController extends BaseController
         ]);
         $container_id = request('id');
         /** @var WarehousesStorage $container */
+        $container = WarehousesStorage::find($container_id);
         $container = WarehousesStorage::find($container_id);
         $commodity = $container->commodity;
 
