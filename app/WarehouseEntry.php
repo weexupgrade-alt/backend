@@ -82,6 +82,7 @@ class WarehouseEntry extends AppModel implements Auditable
         'total_items_count',
         'total_items_mounted_count',
         'total_items_real_count',
+        'total_items_put_count', // 以上架商品数量
         'show_state'
     ];
 
@@ -231,6 +232,20 @@ class WarehouseEntry extends AppModel implements Auditable
         ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
         ->where("{$box_name}.entry_id", $this->id)
         ->sum("{$item_name}.mounted_count");
+    }
+
+    /**
+     * 已上架商品数量
+     */
+    public function getTotalItemsPutCountAttribute()
+    {
+        $stockTakeTable = (new WarehouseEntriesStocktake)->getTable();
+        $stockTakeItemTable = (new WarehouseEntriesStocktakeItem)->getTable();
+        return DB::table($stockTakeTable)
+            ->join($stockTakeItemTable, "{$stockTakeTable}.id", '=', "{$stockTakeItemTable}.stocktake_id")
+            ->where("{$stockTakeTable}.source", WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES)
+            ->where("{$stockTakeTable}.source_id", $this->id)
+            ->sum("{$stockTakeItemTable}.count");
     }
 
     /**
@@ -431,17 +446,17 @@ class WarehouseEntry extends AppModel implements Auditable
     public function runCharge($params)
     {
         $res = [];
-        list($containerStandard, $hasLiveUnloadingCharge, $shelvesData) = $params;
+        list($shelvesData, $stockTakeId) = $params;
 
-        DB::transaction(function () use (&$res, $containerStandard, $hasLiveUnloadingCharge, $shelvesData) {
+        DB::transaction(function () use (&$res, $shelvesData, $stockTakeId) {
             // 保存货柜规格，执行扣费
             // 入库单可重复上架，只有第一次上架需要执行扣费
             if ($this->canRunEvent('finished')) {
                 $this->setChargeType(static::CHARGE_UNLOADING);
-                $this->container_standard = $containerStandard;
-                if ($this->entry_type == static::TYPE_FULL) {
-                    $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
-                }
+//                $this->container_standard = $containerStandard;
+//                if ($this->entry_type == static::TYPE_FULL) {
+//                    $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
+//                }
                 $this->save();
 
                 $manager = $this->getChargeManager();
@@ -452,19 +467,19 @@ class WarehouseEntry extends AppModel implements Auditable
             // 执行上架，增加库存
             foreach ($shelvesData as $data) {
                 $commodity = Commodity::query()
-                    ->find($data['commodityId']);
+                    ->find($data['commodity_id']);
                 if (empty($commodity)) {
-                    throw new LogicException($data['commodityId'] . '，商品不存在');
+                    throw new LogicException($data['commodity_id'] . '，商品不存在');
                 }
                 $commodity->transferCount = $data['count'];
                 // 库存变更
                 /** @var WarehouseEntryManager $manager */
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
-                $manager->setExternalData(array_merge($data, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id' => $this->id]));
+                $manager->setExternalData(array_merge($data, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id' => $this->id, 'stocktake_id' => $stockTakeId]));
                 $manager->setMeta($this->entryId);
-                $manager->setStorageArea($data['area']); // 设置区域
+                $manager->setStorageArea($data['storage_area']); // 设置区域
                 $manager->setMaxcount($data['maxcount']);  // 最大发货数量
-                $manager->setContainerId($data['containerId']);  // 储位编号
+                $manager->setContainerId($data['container_id']);  // 储位编号
                 $manager->doInventory();
 
                 $res[$commodity->id] = $manager->result;

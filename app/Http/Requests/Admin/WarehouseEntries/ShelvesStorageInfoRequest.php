@@ -36,12 +36,11 @@ class ShelvesStorageInfoRequest extends FormRequest
                 'integer',
             ],
             'source_type' => [
-                'required',
                 'string',
                 Rule::in(ShelvesManager::getSourceTypeList())
             ],
             'source_id' => [
-                'required',
+                'int',
             ],
         ];
     }

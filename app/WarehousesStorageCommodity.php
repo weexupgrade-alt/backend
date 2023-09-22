@@ -41,7 +41,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'commodity_id',
         'user_id',
         'currency',
-        'storage_area'
+        'storage_area',
     ];
 
     public const FREE_DAYS = 31;

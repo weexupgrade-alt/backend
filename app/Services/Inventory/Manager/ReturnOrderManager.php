@@ -3,9 +3,11 @@
 namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\InventoryLog;
 use App\ReturnOrder;
 use App\Services\Inventory\WarehouseManager;
+use App\WarehouseEntriesStocktake;
 
 class ReturnOrderManager extends InventoryManager
 {
@@ -34,9 +36,24 @@ class ReturnOrderManager extends InventoryManager
             InventoryLog::CHANGE_METHOD_RETURN_ORDER,
             $remark,
             null,
-            $sourceId
+            $sourceId,
+            $this->getContainerId(),
+            $this->getStorageArea(),
+            $this->getMaxcount(),
         );
 
         return $this->result;
+    }
+
+    public function doInventorySuccess()
+    {
+        // 修改清点单状态，
+        $stockTakeId = $this->externalData['stocktake_id'];
+        /** @var WarehouseEntriesStocktake $stockTake */
+        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        if (empty($stockTake)) {
+            throw new LogicException('没有查找到对应清点单');
+        }
+        $stockTake->runEvent('finished');
     }
 }
