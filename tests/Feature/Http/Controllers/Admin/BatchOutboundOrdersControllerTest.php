@@ -8,9 +8,15 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
 use App\Commodity;
+use App\CommodityWarehouse;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
@@ -181,30 +187,14 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrderWaitSort()
     {
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
-        $order = factory(OutboundOrder::class)->create([
-            'user_id' => $this->user->id,
-            'state' => 'draft',
-            'shipping_channel_key' => 'ZIPTO_EXP',
-            'warehouse_id' => 1,
-            'label_image_url' => '',
-            'is_package' => true,
-        ]);
-        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $order['id'],
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 2,
-        ]);
+        list($commodity, $order) = $this->createOrder();
         $response = $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create');
         $response->assertOk();
         $response->assertSee($order->id);
         // 断言有流通区库存、密集区库存、发货区域
         $this->assertArrayHasKey('storage_rack', $response->json('data.data.0.items.0'));
         $this->assertArrayHasKey('storage_stack', $response->json('data.data.0.items.0'));
+        $this->assertArrayHasKey('status', $response->json('data.data.0.items.0'));
         $this->assertArrayHasKey('area', $response->json('data.data.0.items.0'));
     }
 
@@ -322,24 +312,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrderWaitSortWithFilter()
     {
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
-        $order = factory(OutboundOrder::class)->create([
-            'user_id' => $this->user->id,
-            'state' => 'draft',
-            'shipping_channel_key' => 'ZIPTO_EXP',
-            'warehouse_id' => 1,
-            'label_image_url' => '',
-            'is_package' => true,
-        ]);
-        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $order['id'],
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 2,
-        ]);
+        list($commodity, $order) = $this->createOrder();
         // 测试按照barcode筛选
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
             'barCode' => $commodity->barCode
@@ -394,5 +367,92 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
             'queryHasPackage' => 'false'
         ])->assertOk()->assertDontSee($order->id);
+    }
+
+
+    /**
+     * 测试创建小包分拣批次
+     */
+    public function testCreateOutboundBatch()
+    {
+        $this->withoutExceptionHandling();
+        list($commodity, $order) = $this->createOrder();
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $containerBatch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $order->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $order->warehouse->id,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $container->take_batch_id = $containerBatch->id;
+        $container->take_batch_time = $containerBatch->put_on_at;
+        $container->save();
+
+        $this->adminSignIn()->post('/admin/batch-outbound-orders', [
+            'ids' => [$order->id]
+        ])->assertOk();
+
+        // 断言 backlog 记录
+        $backlog = WarehousesStorageCommoditiesBacklog::first();
+        $this->assertEquals($backlog->count, 2);
+        $this->assertEquals($backlog->source_id, $order->id);
+        $this->assertEquals($backlog->batch_id, $containerBatch->id);
+        $this->assertEquals($backlog->warehouses_storages_id, $container->id);
+
+        $orderBatch = BatchOutboundOrder::first();
+        $this->cancelOutboundBatch($orderBatch, $backlog);
+    }
+
+    /**
+     * @param $orderBatch
+     * @param $backlog
+     * @wuhuaji_notice 这里后续还想办法构造数据测试下，储位 记录的 批次和上架时间，回退的情况
+     */
+    public function cancelOutboundBatch($orderBatch, $backlog)
+    {
+        $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $orderBatch->id . '/cancel')->assertOk();
+        $backlog->refresh();
+        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+    }
+
+    /**
+     * @return array
+     */
+    private function createOrder(): array
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'is_package' => true,
+            'stock_sufficiency' => true,
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+        ]);
+        return array($commodity, $order);
     }
 }

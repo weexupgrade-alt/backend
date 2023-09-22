@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
@@ -14,6 +15,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $maxcount 最大存放数量
  * @property string $storage_area 储位区域：流通区|密集区
  * @property bool $for_shipping
+ * @property Commodity $commodity
  */
 class WarehousesStorage extends Model implements Auditable
 {
@@ -161,6 +163,7 @@ class WarehousesStorage extends Model implements Auditable
     {
         return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
             ->where('warehouse_id', $this->warehouse_id)
+            ->where('storage_area', $this->storage_area)
             ->orderBy("put_on_at", "asc");
     }
 
@@ -360,6 +363,22 @@ class WarehousesStorage extends Model implements Auditable
             'commodity_id' => $this->commodity_id,
             'user_id' => $this->commodity->user_id
         ]);
+    }
+
+
+    public function backlogs()
+    {
+        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'warehouses_storages_id')
+            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+    }
+
+    /**
+     * 统计当前仓库，待下架的数量
+     */
+    public function updateLockCount()
+    {
+        $this->lock_count = $this->backlogs()->sum('count');
+        $this->save();
     }
 
     public function hasFullDataAccess($currentWarehouse = null)

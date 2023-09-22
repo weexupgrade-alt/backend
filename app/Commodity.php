@@ -287,12 +287,15 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $manager->putAway($this->id, $warehouseId, $count, $changeMethod, $remark);
     }
 
+    /**
+     * @wuhuaji_notice 调用这个函数的2个地方需要改，因为 outbound 传参有变化
+     * 分别是：零星下架、和 PutAwayWarehouseEntry 脚本， 到时再看
+     */
     public function deduceCount($count, $changeMethod, $warehouseId, $remark = null)
     {
         if ($count > $this->totalCountByWarehouse($warehouseId)) {
             throw new InventoryException('库存不足');
         }
-
         $manager = new WarehouseManager();
         return $manager->outbound($this->id, $warehouseId, $count, $changeMethod, $remark);
     }
@@ -581,16 +584,22 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $types[$typeIndex]['short_name'];
     }
 
+
+    public static function getOutboundAreaStatic($commodityId, $warehouseId)
+    {
+        $area = WarehouseCommoditiesArea::where([
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $warehouseId,
+        ])->first();
+        /** @wuhuaji_notice 如果后面能确保所有的都有商品，都有发货区域了，则可以不用默认值 */
+        return $area ? $area->storage_area : Warehouse::AREA_RACK;
+    }
+
     /**
      * 根据仓库id，获得某个产品的发货区域
      */
     public function getOutboundArea($warehouseId)
     {
-        $area = WarehouseCommoditiesArea::where([
-            'commodity_id' => $this->id,
-            'warehouse_id' => $warehouseId,
-        ])->first();
-        /** @wuhuaji_notice 如果后面能确保所有的都有商品，都有发货区域了，则可以不用默认值 */
-        return $area ? $area->storage_area : Warehouse::AREA_RACK;
+        return self::getOutboundAreaStatic($this->id, $warehouseId);
     }
 }

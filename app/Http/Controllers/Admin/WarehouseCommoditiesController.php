@@ -7,6 +7,7 @@ use App\CommodityWarehouse;
 use App\Helper;
 use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
+use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use DB;
@@ -98,16 +99,17 @@ class WarehouseCommoditiesController extends BaseController
             'search.containerId' => 'integer',
         ]);
         $barCode     = $request->input('barCode');
-        $isEnabled = $request->input('isEnabled');
+        $isEnabled = $request->input('enabled');
         $exportExcel = $request->input('exportExcel', false);
         $chineseName = $request->input('chineseName');
         $englishName = $request->input('englishName');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
         $perPage     = $request->input('perPage', 20);
         $page        = $request->input('page', 1);
-        $userId      = $request->input('userId');
+        $userId      = $request->input('user_id');
         $search      = $request->input('search');
-        $containerId = isset($search['containerId']) ? $search['containerId'] : null;
+        $storageArea = $request->input('storage_area');
+        $containerId = isset($search['container_id']) ? $search['container_id'] : null;
         $orderBy   = $request->input('orderBy');
         $orderDir   = $request->input('orderDir');
 
@@ -129,10 +131,17 @@ class WarehouseCommoditiesController extends BaseController
                   )
                 group by warehouse_entry_box_items.commodity_id,warehouse_entries.warehouse_id
         ) as a";
-        if ($containerId) {
+        if ($containerId || $storageArea) {
+            $where = "";
+            if ($containerId) {
+                $where .= " and container_id={$containerId}";
+            }
+            if ($storageArea) {
+                $where .= " and storage_area='{$storageArea}'";
+            }
             $viewSql =
             "(
-                SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null and container_id={$containerId} GROUP BY warehouse_id, commodity_id
+                SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null {$where} GROUP BY warehouse_id, commodity_id
              ) as a";
         }
 
@@ -258,13 +267,13 @@ class WarehouseCommoditiesController extends BaseController
         foreach ($result as $item) {
             $item->need_count     = key_exists($item->id, $need_counts) ? $need_counts[$item->id] : 0;
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
+            $item->commodity_id = $item->id;
 
-            $item->container_id = '';
-            //获取储位信息
-            $info = WarehousesStorage::query()->where('commodity_id', $item->id)->where('warehouse_id', $warehouseId)->first();
-            if (!empty($info)) {
-                $item->container_id = $info->container_id;
-            }
+            // 给出流通区储位
+            $item->container_rack = WarehousesStorage::query()
+                ->where('commodity_id', $item->id)
+                ->where('warehouse_id', $warehouseId)
+                ->where('storage_area', Warehouse::AREA_RACK)->first();
         }
 
         if ($exportExcel) {
@@ -307,5 +316,23 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         return $this->response($resources);
+    }
+
+    public function containers()
+    {
+        $commodityId = request('commodity_id');
+        if (empty($commodityId)) {
+            return $this->response([], '商品ID必传', 400);
+        }
+        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        // 获取储位信息
+        $containers = WarehousesStorage::query()
+            ->where('commodity_id', $commodityId)->where('warehouse_id', $warehouseId)
+            ->get()->groupBy('storage_area');
+        $data = [
+            'container_rack' => isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null,
+            'container_stack' => isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null,
+        ];
+        return $this->response($data);
     }
 }

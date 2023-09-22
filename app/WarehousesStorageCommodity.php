@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
@@ -15,6 +16,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property WarehousesStorage $container
+ */
 class WarehousesStorageCommodity extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -46,7 +50,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public function container()
     {
         return $this->belongsTo(WarehousesStorage::class, 'container_id', 'container_id')->where([
-            'warehouse_id' => $this->warehouse_id
+            'warehouse_id' => $this->warehouse_id,
+            'storage_area' => $this->storage_area
         ]);
     }
 
@@ -202,6 +207,13 @@ class WarehousesStorageCommodity extends Model implements Auditable
             }
         }
         return $storageCommodities;
+    }
+
+
+    public function backlogsDraft()
+    {
+        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'batch_id')
+            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
     }
 
     public static function boot()

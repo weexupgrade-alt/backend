@@ -1,0 +1,293 @@
+<?php
+
+namespace App\Models;
+
+use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
+use App\Helper;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use App\Warehouse;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use OwenIt\Auditing\Contracts\Auditable;
+
+/**
+ * @property WarehousesStorageCommodity $batch
+ * @property WarehousesStorage $container
+ */
+class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
+{
+    use SoftDeletes;
+    use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
+    use StateMachine;
+
+    protected $fillable = [
+        'status',
+        'source',
+        'source_id',
+        'container_id',
+        'commodity_id',
+        'warehouse_id',
+        'batch_id',
+        'count',
+        'is_location_last_storage',
+        'put_on_at',
+        'serial_number',
+        'warehouses_storages_id',
+    ];
+
+    protected $casts = [
+        'put_on_at' => 'datetime',
+    ];
+
+    public function stateColumn()
+    {
+        return 'status';
+    }
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+        $states = [
+            self::STATUS_DRAFT,
+            self::STATUS_CANCEL,
+            self::STATUS_CONFIRM,
+        ];
+        $events = [
+            [
+                'name' => 'finish',
+                'from' => static::STATUS_DRAFT,
+                'to' => static::STATUS_CONFIRM,
+                'before' => function () {
+                    $this->finish();
+                },
+                'after' => function () {
+                },
+            ],
+            [
+                'name' => 'cancel',
+                'from' => static::STATUS_DRAFT,
+                'to' => static::STATUS_CANCEL,
+                'before' => function () {
+                    $this->cancel();
+                },
+                'after' => function () {
+                },
+            ],
+        ];
+        $defaultState = static::STATUS_DRAFT;
+        $this->createMachine($states, $defaultState, $events);
+    }
+
+
+    public const STATUS_DRAFT = 'draft';
+    public const STATUS_CANCEL = 'cancel';
+    public const STATUS_CONFIRM = 'confirm';
+
+    public const SOURCE_ORDER = 'outbound'; // 订单出库
+    public const SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'outbound_rack_commodities_transfer'; // 出库单补货
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
+    public function container()
+    {
+        return $this->belongsTo(WarehousesStorage::class, 'warehouses_storages_id');
+    }
+
+    public function batch()
+    {
+        return $this->belongsTo(WarehousesStorageCommodity::class, 'batch_id');
+    }
+
+    /**
+     * @param $commodityId
+     * @param $warehouseId
+     * @param $count
+     * 生成下架方案
+     * note: 请确保在事务中调用此函数
+     */
+    public static function generate($commodityId, $warehouseId, $storageArea, $count, $sourceId, $source)
+    {
+        $containers = WarehousesStorage::where('commodity_id', $commodityId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('storage_area', $storageArea)
+            ->whereNotNull('take_batch_id')
+            ->orderBy('take_batch_time', 'asc')
+            ->get();
+
+        Helper::writeLog('backlog', "generateBacklog: commodityId: " . $commodityId
+            . " warehouseId: " . $warehouseId . " storageArea: " . $storageArea
+            . " count: " . $count . " sourceId: " . $sourceId . " source: " . $source);
+        Helper::writeLog('backlog', $containers);
+        if ($containers->isEmpty()) {
+            throw new InventoryException('没有可用的储位');
+        }
+
+        foreach ($containers as $container) {
+            $batches = $container->storageCommodity()
+                ->where('mounted_count', '>', 0)
+                ->where('put_on_at', '>=', $container->take_batch_time)
+                ->orderBy('put_on_at', 'asc')
+                ->get();
+            Helper::writeLog('backlog', $batches);
+            foreach ($batches as $batch) {
+                Helper::writeLog('backlog', "set container {$container->id}, {$container->container_id}, latest batch as: $batch->put_on_at, $batch->id");
+                $container->take_batch_time = $batch->put_on_at;
+                $container->take_batch_id = $batch->id;
+                $container->save();
+
+                Helper::writeLog('backlog', "current batch: ");
+                Helper::writeLog('backlog', $batch);
+                // 这个批次可能已有部分用于其他下架方案了，所以可用库存 需要减去该批次 在其他下架方案中已用的数量(草稿中的)
+                $batchAvailable = $batch->mounted_count - $batch->backlogsDraft()->sum('count');
+                Helper::writeLog('backlog', "batchAvailable: " . $batchAvailable);
+                if ($batchAvailable <= 0) {
+                    continue;
+                }
+                $batchDeduceCount = min($batchAvailable, $count);
+                $backlog = new WarehousesStorageCommoditiesBacklog([
+                    'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                    'source' => $source,
+                    'source_id' => $sourceId,
+                    'warehouses_storages_id' => $container->id,
+                    'container_id' => $container->container_id,
+                    'commodity_id' => $commodityId,
+                    'warehouse_id' => $warehouseId,
+                    'batch_id' => $batch->id,
+                    'count' => $batchDeduceCount,
+                    /**
+                     * @wuhuaji_notice 要不要设置: is_location_last_storage 和 serial_number ?
+                     * 暂时设置一个值，后面如果真需要再想办法拿到正确的值
+                     */
+                    'is_location_last_storage' => false,
+                    'serial_number' => 1,
+                    'put_on_at' => $batch->put_on_at,
+                ]);
+                Helper::writeLog('backlog', $backlog);
+                $backlog->save();
+
+                // 该批次拿空了，这里可以先将储位的 take_batch_time 和 take_batch_id 设置为 null。
+                // 如果还有后续批次，进入循环时，则会重新设置
+                if ($batchDeduceCount == $batchAvailable) {
+                    $container->take_batch_time = null;
+                    $container->take_batch_id = null;
+                    $container->save();
+                    Helper::writeLog('backlog', "container take_batch_time set null: " . $container->id . " " . $container->container_id);
+                }
+
+                $count -= $backlog->count;
+                if ($count <= 0) {
+                    break 2;
+                }
+            }
+        }
+    }
+
+    public function finish()
+    {
+        // 来源批次库存扣减
+        $batch = $this->batch;
+        $batch->mounted_count -= $this->count;
+        $batch->save();
+
+        if (
+            in_array($this->source, [
+            WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+            WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
+            ])
+        ) {
+            $this->finishTransfer($batch);
+        }
+    }
+
+    public function cancel()
+    {
+        Helper::writeLog('backlog', 'cancel a backlog:' . json_encode($this->getAttributes()));
+        $container = $this->container;
+        if ($container->take_batch_time > $this->put_on_at) {
+            Helper::writeLog(
+                'backlog',
+                "set container {$container->id}, {$container->container_id},
+                latest batch as: $this->put_on_at, $this->batch_id"
+            );
+            $container->take_batch_time = $this->put_on_at;
+            $container->take_batch_id = $this->batch_id;
+            $container->save();
+        }
+    }
+
+    public static function cancelByCondition($condition)
+    {
+        Helper::writeLog('backlog', 'cancel by condition' . json_encode($condition));
+        $backlogs = WarehousesStorageCommoditiesBacklog::where($condition)->get();
+        Helper::writeLog('backlog', $backlogs);
+        foreach ($backlogs as $log) {
+            $log->runEvent('cancel');
+        }
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+
+        /**
+         * @wuhuaji_notice 创建时似乎不会触发，待查
+         */
+        self::updated(function (self $model) {
+            $model->container->updateLockCount();
+        });
+    }
+
+    /**
+     * @param mixed $batch
+     * @return void
+     * @throws LogicException
+     */
+    public function finishTransfer(mixed $batch): void
+    {
+        $container = WarehousesStorage::where([
+            'commodity_id' => $this->commodity_id,
+            'warehouse_id' => $this->warehouse_id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ])->first();
+        if ($container->maxcount < $container->total_mounted_count + $this->count) {
+            Helper::writeLog('backlog', "储位容量不足：{$container->id}，{$container->total_mounted_count}，{$this->count}, {$container->maxcount}");
+            throw new LogicException("储位容量不足");
+        }
+        $toBatch = new WarehousesStorageCommodity([
+            'container_id' => $container->container_id,
+            'put_on_at' => $batch->put_on_at,
+            'count' => $this->count,
+            'mounted_count' => $this->count,
+            'warehouse_id' => $batch->warehouse_id,
+            'commodity_id' => $batch->commodity_id,
+            'source' => $batch->source,
+            'user_id' => $batch->user_id,
+            'currency' => $batch->currency,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $toBatch->save();
+
+        $transferLog = new WarehouseStorageTransferLogs([
+            'from_warehouses_storages_id' => $this->warehouses_storages_id,
+            'to_warehouses_storages_id' => $container->id,
+            'from_container_id' => $this->container_id,
+            'to_container_id' => $container->container_id,
+            'from_storage_area' => Warehouse::AREA_STACK,
+            'to_storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => $this->warehouse_id,
+            'commodity_id' => $this->commodity_id,
+            'count' => $this->count,
+            'batch_id' => $batch->id,
+            'user_id' => $batch->user_id,
+            'source' => $batch->source,
+            'source_id' => $this->source_id,
+        ]);
+        $transferLog->save();
+    }
+}

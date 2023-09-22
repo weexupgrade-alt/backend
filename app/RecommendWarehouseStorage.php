@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $maxcount
  * @property int $can_count
  * @property int $user_id
+ * @property int $warehouses_storages_id
  */
 class RecommendWarehouseStorage extends Model
 {
