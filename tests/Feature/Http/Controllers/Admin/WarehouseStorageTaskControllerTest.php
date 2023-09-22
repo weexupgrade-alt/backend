@@ -136,8 +136,10 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         );
         $response->assertOk();
 
+        // 断言储位的库存
         $this->assertEquals($containerStack->refresh()->total_mounted_count, $stackCouont);
         $this->assertEquals($containerRack->refresh()->total_mounted_count, $rackCount);
+
         // 断言存在一条对应的补货任务
         $task = WarehouseStorageTask::first();
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_FINISHED);
@@ -149,7 +151,6 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->assertEquals($backlog->commodity_id, $containerStack->commodity_id);
         $this->assertEquals($backlog->warehouse_id, $containerStack->warehouse_id);
     }
-
 
     public function testCancel()
     {
@@ -204,9 +205,15 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'container_id' => $container->contaier_id,
         ]));
         $response->assertOk()->assertSee($container->id);
+        // 断言有：transfer_status 字段
+        $oneContainer = $response->json('data.data.0');
+        $this->assertArrayHasKey('transfer_status', $oneContainer);
     }
 
-    public function testcCreateTransfer()
+    /**
+     * 手动补货 创建 + 完成测试
+     */
+    public function testcCreateTransferAndFinish()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -247,5 +254,72 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->assertEquals($backlogs[0]['count'], 100);
         $taskId = $response->json()['data']['id'];
         $this->finish($taskId, $containerRack, $containerStack, 100, 100);
+    }
+
+    /**
+     * 零星下架 创建 和 完成测试
+     */
+    public function testScatteredCreateAndFinish()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $containerRack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $containerStack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 200,
+            'release_at' => null,
+        ]);
+
+        $batchRack = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerRack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'put_on_at' => '2023-09-09',
+        ]);
+
+        $batchStack = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 200,
+            'mounted_count' => 200,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerStack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+            'put_on_at' => '2023-08-08',
+        ]);
+        $containerRack->take_batch_id = $batchRack->id;
+        $containerRack->take_batch_time = $batchRack->put_on_at;
+        $containerRack->save();
+        $containerStack->take_batch_id = $batchStack->id;
+        $containerStack->take_batch_time = $batchStack->put_on_at;
+        $containerStack->save();
+        $response = $this->adminSignIn()->post(route("admin.storage-task.create-scatterd-deduce", [
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'count' => 250,
+        ]));
+        $response->assertOk();
+        $backlogs = $response->json()['data']['backlogs'];
+        // 断言 $backlog 有2条，一条是从密集区扣除的，一条是从流通区扣除的
+        $this->assertEquals(count($backlogs), 2);
+        $this->assertEquals($backlogs[0]['count'], 200); // 密集区扣200
+        $this->assertEquals($backlogs[1]['count'], 50); // 流通区扣50
+        $taskId = $response->json()['data']['id'];
+        $this->finish($taskId, $containerRack, $containerStack, 50, 0);
     }
 }

@@ -49,8 +49,17 @@ class WarehouseStorageTaskController extends BaseController
         if ($containerId) {
             $query->where('container_id', $containerId);
         }
-        $containers = $query->orderBy('id')->paginate(request('perPage', 20));
-        return $this->response($containers);
+        $pagination = $query->orderBy('id')->paginate(request('perPage', 20));
+        $containers = $pagination->getCollection();
+        foreach ($containers as $container) {
+            $transferTask = WarehouseStorageTask::where([
+                'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                'commodity_id' => $container->commodity_id,
+            ])->first();
+            $container['transfer_status'] = $transferTask ? $transferTask->status : null;
+        }
+        $pagination->setCollection($containers);
+        return $this->response($pagination);
     }
 
     /**
