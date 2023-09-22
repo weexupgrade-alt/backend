@@ -300,16 +300,6 @@ class BatchOutboundOrdersController extends BaseController
                 'label_image_url'
             ]
         );
-        // 设置 sufficiency 字段，前端用到
-        $orders = $pagination->getCollection();
-        foreach ($orders as $order) {
-            $order->sufficiency = false;
-            if (true === $order->stock_sufficiency) {
-                $order->sufficiency = true;
-            }
-            $order->getSortDetail();
-        }
-        $pagination->setCollection($orders);
         return $this->response($pagination);
     }
 
