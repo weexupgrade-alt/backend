@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Interfaces\PrintAble;
+use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\ERP\MaBangService;
@@ -463,21 +464,30 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function toBulkCommodity($changeCount, $warehouseId, $bulkCommodity)
     {
         \DB::transaction(function () use ($changeCount, $warehouseId, $bulkCommodity) {
-            $this->transferCount = $changeCount;
-
-            // 转移库存，扣减一般库存，增加大宗库存
-            $inventoryManager = $this->getInventoryManager(
-                InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY
+            // 1, 先生成一下下架任务，但不生成下架方案，管理员开始操作时，再生成方案
+            WarehouseStorageTask::generate(
+                $this->id,
+                $changeCount,
+                $warehouseId,
+                $bulkCommodity->id,
+                WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE
             );
-            $inventoryManager->setBulkCommodity($bulkCommodity);
-            $inventoryManager->setExternalData(['warehouse_id' => $warehouseId,]);
-            $inventoryManager->doInventory();
 
-            // 保存价目明细
-            $this->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
-            $chargeManager = $this->getChargeManager();
-            $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
-            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
+//            $this->transferCount = $changeCount;
+//
+//            // 转移库存，扣减一般库存，增加大宗库存
+//            $inventoryManager = $this->getInventoryManager(
+//                InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY
+//            );
+//            $inventoryManager->setBulkCommodity($bulkCommodity);
+//            $inventoryManager->setExternalData(['warehouse_id' => $warehouseId,]);
+//            $inventoryManager->doInventory();
+//
+//            // 保存价目明细
+//            $this->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
+//            $chargeManager = $this->getChargeManager();
+//            $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
+//            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
         });
     }
 

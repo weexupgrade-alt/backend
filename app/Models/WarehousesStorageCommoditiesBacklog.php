@@ -261,10 +261,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     {
         parent::boot();
 
-        /**
-         * @wuhuaji_notice 创建时似乎不会触发，待查
-         */
-        self::updated(function (self $model) {
+        self::saved(function (self $model) {
             $model->container->updateLockCount();
         });
     }

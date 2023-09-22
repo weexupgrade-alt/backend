@@ -60,6 +60,6 @@ class CommoditiesController extends BaseController
             }
         });
 
-        return $this->response();
+        return $this->response("提交小转发请求成功, 请等待管理员操作.");
     }
 }
