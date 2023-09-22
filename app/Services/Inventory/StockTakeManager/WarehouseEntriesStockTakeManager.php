@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Services\Inventory\StockTakeManager;
+
+use App\Services\Inventory\StockTakeManager\StockTakeManager;
+use App\WarehouseEntriesStocktakeItem;
+use App\WarehouseEntry;
+
+class WarehouseEntriesStockTakeManager extends StockTakeManager
+{
+    /** @var WarehouseEntry $entry  */
+    public $entry = null;
+
+    public function validateData(): void
+    {
+        parent::validateData();
+        // 头程要验证一些数据输入传入进来，
+
+        if (!$this->containerStandard && $this->getEntry()->entry_type == WarehouseEntry::TYPE_FULL) {
+            throw new \LogicException('货柜规格必填');
+        }
+
+        if ($this->getEntry()->state == WarehouseEntry::STATE_ON_SHELVES && $this->getEntry()->container_standard != $this->containerStandard) {
+            throw new \LogicException('该入库单已上架且设置货柜规格为' . $this->getEntry()->container_standard . '，不可修改为' . $this->containerStandard);
+        }
+    }
+
+    /**
+     * @return WarehouseEntry
+     */
+    public function getEntry()
+    {
+        if (!isset($this->entry)) {
+            $this->entry = WarehouseEntry::query()->find($this->sourceId);
+        }
+        return $this->entry;
+    }
+    /**
+     * 头程保存清点之后，要修改头程订单里面规格，和是否有当场卸柜费，如果有的话
+     * @return void
+     */
+    public function stockTakeAfter()
+    {
+        $entry = $this->entry;
+        $isSave = false;
+        // 如果已经存在箱规属性了，那么就不用在次修改了
+        if (!empty($entry->container_standard)) {
+            return;
+        }
+        // 存储箱规属性， 和 是否有当场卸柜费属性
+        if ($this->containerStandard) {
+            $entry->container_standard = $this->containerStandard;
+            $isSave = true;
+        }
+
+        if ($this->getEntry()->entry_type == WarehouseEntry::TYPE_FULL) {
+            $entry->has_live_unloading_charge = $this->hasLiveUnloadingCharge;
+            $isSave = true;
+        }
+        if ($isSave) {
+            $entry->save();
+        }
+    }
+
+    /**
+     * 后续明细保存数据
+     */
+    public function stockTakeSave()
+    {
+        parent::stockTakeSave();
+        // 拿取头程数据
+        $entry = $this->getEntry();
+        $user = auth('admin')->user();
+        // 在这里继续存放明细数据，头程能获取到更多的数据，所有在这里进行额外的存储
+        foreach ($this->commodities as $commodity) {
+            $modelItem = new WarehouseEntriesStocktakeItem();
+            $modelItem->stocktake_id = $this->stockTake->id;
+            $modelItem->commodity_id = $commodity['id'];
+            $modelItem->warehouse_id = $entry->warehouse_id;
+            $modelItem->count = $commodity['count'];
+            $modelItem->unqualified_count = $commodity['unqualified_count'];
+            $modelItem->put_item_count = $entry->total_items_put_count;
+            $modelItem->entry_max_count = $entry->total_items_mounted_count;
+            $modelItem->user_id = $user->id;
+            $modelItem->save();
+        }
+        return true;
+    }
+}

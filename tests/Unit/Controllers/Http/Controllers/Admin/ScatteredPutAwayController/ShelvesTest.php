@@ -100,6 +100,7 @@ class ShelvesTest extends TestCase
         $this->assertEquals(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseStorageCommodity->source);
         $this->assertEquals(10, $warehouseStorageCommodity->count);
         $this->assertEquals($warehouseStorageCommodity->source_id, $commodity1->id);
+        $this->assertEquals($warehouseStorageCommodity->storage_area, $storage->storage_area);
 
         // 查看发货区域表是否正常创建
         $warehouseCommodityArea = WarehouseCommoditiesArea::query()

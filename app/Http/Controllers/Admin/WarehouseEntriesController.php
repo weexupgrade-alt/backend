@@ -11,6 +11,8 @@ use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\WeChatService;
+use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -33,14 +35,19 @@ class WarehouseEntriesController extends BaseController
         $id = $request->input('id');
 
         // 货柜规格，影响头程计费
-        $containerStandard = $request->input('containerStandard');
+//        $containerStandard = $request->input('containerStandard');
 //        $commodities = $request->input('commodities');
         // 是否有当场卸柜费
-        $hasLiveUnloadingCharge = $request->input('hasLiveUnloadingCharge', false);
+//        $hasLiveUnloadingCharge = $request->input('hasLiveUnloadingCharge', false);
         // 上架数据
-        $shelvesData = $request->input('shelvesData', null);
+        $shelvesData = $request->input('shelves_data', null);
         if (empty($shelvesData) || !is_array($shelvesData)) {
             return $this->response([], '上架数据不存在，或者格式错误', 400);
+        }
+        // 上架对应清点单id
+        $stockTakeId = $request->input('stocktake_id', null);
+        if (empty($stockTakeId)) {
+            return $this->response([], '对应清点单数据未传递', 400);
         }
 
         /** @var WarehouseEntry $entry */
@@ -50,13 +57,13 @@ class WarehouseEntriesController extends BaseController
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
 
-        if (!$containerStandard && $entry->entry_type == WarehouseEntry::TYPE_FULL) {
-            return $this->response([], '货柜规格必填', 400);
-        }
+//        if (!$containerStandard && $entry->entry_type == WarehouseEntry::TYPE_FULL) {
+//            return $this->response([], '货柜规格必填', 400);
+//        }
 
-        if ($entry->state == WarehouseEntry::STATE_ON_SHELVES && $entry->container_standard != $containerStandard) {
-            return $this->response([], '该入库单已上架且设置货柜规格为' . $entry->container_standard . '，不可修改为' . $containerStandard, 400);
-        }
+//        if ($entry->state == WarehouseEntry::STATE_ON_SHELVES && $entry->container_standard != $containerStandard) {
+//            return $this->response([], '该入库单已上架且设置货柜规格为' . $entry->container_standard . '，不可修改为' . $containerStandard, 400);
+//        }
 
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageNumberList = collect($shelvesData)->pluck('containerId')->toArray();
@@ -66,7 +73,6 @@ class WarehouseEntriesController extends BaseController
         if ($status) {
             return $this->response([], $msg, 400);
         }
-
         try {
             // 没有其他人执行，那么就开始锁定
             $storageManager->batchStorageLock($storageNumberList, $entry->warehouse_id);
@@ -74,7 +80,7 @@ class WarehouseEntriesController extends BaseController
             // 进行尝试占用的判断，查看这批上架是否符合规范
             WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
 //            $res = $entry->runCharge([$commodities, $containerStandard, $hasLiveUnloadingCharge, $shelvesData]);
-            $res = $entry->runCharge([$containerStandard, $hasLiveUnloadingCharge, $shelvesData]);
+            $res = $entry->runCharge([$shelvesData, $stockTakeId]);
 
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
@@ -170,30 +176,38 @@ class WarehouseEntriesController extends BaseController
             'data' => [],
             'total' => 0,
         ];
-        $stocktake_id = $request->input('stocktake_id', null);
+        $stockTakeId = $request->input('stocktake_id', null);
         $count = $request->input('count', null);
         $warehouseId = $request->input('warehouse_id', null);
         $barCode = $request->input('barCode', null);
         $sourceId = $request->input('source_id', null);
+        $sourceType = $request->input('source_type', null);
         // 针对传递的数据判断是否可以推荐储位
-        if (empty($stocktake_id)) {
+        if (empty($stockTakeId)) {
             if (empty($count) || empty($warehouseId) || empty($barCode)) {
-                throw new \LogicException('关键参数缺失');
+                throw new LogicException('关键参数缺失');
             }
         }
-        $sourceType = WarehouseEntry::class;
-        if (!empty($stocktake_id)) {
+        if (!empty($stockTakeId)) {
             // 走从清点单来查询推荐信息
-//            $idAndCount = $requestData['id_and_count'];
-//            $warehouseId = $warehouseEntries->warehouse_id;
-//            $warehouseArea = $request->input('warehouse_area', null);
-//
-//            // 根据本次清点的商品sku和数量计算可上架储位提示信息
-//            foreach ($idAndCount as $commodityId => $count) {
-//                $manager = new ShelvesManager($commodityId, $warehouseId, $count, $sourceType, $requestData['sourceId']);
-//                $shelvesStorageInfo = $manager->shelvesStorageInfo();
-//                $resultData[$commodityId] = $shelvesStorageInfo;
-//            }
+            /** @var WarehouseEntriesStocktake $stockTake */
+            $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId)->first();
+            if (empty($stockTake)) {
+                throw new LogicException('没有查找到清点数据');
+            }
+            $stockTakeItems = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->get();
+            if (empty($stockTakeItems)) {
+                throw new LogicException('清点数据商品数据为空');
+            }
+            // 修改清点单状态
+            $stockTake->runEvent('wait_put');
+
+            foreach ($stockTakeItems as $stockTakeItem) {
+                $manager = new ShelvesManager($stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
+                $shelvesStorageInfo = $manager->shelvesStorageInfo();
+                $data['data'] = array_merge_recursive($data['data'], $shelvesStorageInfo);
+                $data['total'] += 1;
+            }
         } else {
             // 走单个商品推荐
             $commodity = Commodity::query()->where('barCode', $barCode)->first();

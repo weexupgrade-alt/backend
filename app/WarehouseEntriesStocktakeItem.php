@@ -1,0 +1,20 @@
+<?php
+
+namespace App;
+
+use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Contracts\Auditable;
+
+class WarehouseEntriesStocktakeItem extends Model implements Auditable
+{
+    use \OwenIt\Auditing\Auditable;
+    use HasSnowflakePrimary;
+
+    protected $table = 'warehouse_entries_stocktake_item';
+
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class);
+    }
+}
