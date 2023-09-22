@@ -50,6 +50,7 @@ class WarehouseStorageTaskController extends BaseController
             $query->where('container_id', $containerId);
         }
         $pagination = $query->orderBy('id')->paginate(request('perPage', 20));
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $containers = $pagination->getCollection();
         foreach ($containers as $container) {
             $transferTask = WarehouseStorageTask::where([
@@ -58,6 +59,7 @@ class WarehouseStorageTaskController extends BaseController
             ])->first();
             $container['transfer_status'] = $transferTask ? $transferTask->status : null;
         }
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $pagination->setCollection($containers);
         return $this->response($pagination);
     }
