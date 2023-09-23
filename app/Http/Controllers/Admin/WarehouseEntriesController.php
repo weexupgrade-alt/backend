@@ -199,12 +199,12 @@ class WarehouseEntriesController extends BaseController
                 // 走从清点单来查询推荐信息
                 /** @var WarehouseEntriesStocktake $stockTake */
                 $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
-                if (empty($stockTake)) {
+                if ($stockTake == null) {
                     throw new LogicException('没有查找到清点数据');
                 }
-                /** @var WarehouseEntriesStocktakeItem $stockTakeItems */
+
                 $stockTakeItems = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->get();
-                if (empty($stockTakeItems)) {
+                if ($stockTakeItems->isEmpty()) {
                     throw new LogicException('清点数据商品数据为空');
                 }
                 // 修改清点单状态
