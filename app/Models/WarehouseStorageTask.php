@@ -20,6 +20,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
     protected $guarded = [];
 
+    public const STATUS_DRAFT = 'draft';
     public const STATUS_STARTING = 'starting';
     public const STATUS_FINISHED = 'finished';
     public const STATUS_CANCELED = 'canceled';

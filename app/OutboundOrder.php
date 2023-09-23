@@ -37,6 +37,7 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
  * @property mixed|null $dhl_packing_is_closeout
  * @property mixed|null $dhl_packing_id
  * @property mixed|null $dhl_packing_request_id
+ * @property string $sufficiency
  * @package App
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -1661,8 +1662,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function getSortDetail()
     {
+        $skuStatus = []; //sku 的库存状态统计
         /** @phpstan-ignore-next-line */
-        $this->items = $this->items->map(function ($item) {
+        $this->items = $this->items->map(function ($item) use (&$skuStatus) {
             $item['area'] = $item->commodity->getOutboundArea($this->warehouse_id);
             $item['storage_rack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_RACK);
             $item['storage_stack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_STACK);
@@ -1676,6 +1678,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             } else {
                 $item['status'] = $item['storage_stack'] >= $item['count'] ? OrderItem::SKU_SUFFINCIENCY : OrderItem::SKU_INSUFFINCIENCY;
             }
+            $skuStatus[$item['status']] =  $item['status'];
             $transferTask = WarehouseStorageTask::where([
                 'source_id' => $this->id,
                 'commodity_id' => $item->commodity->id,
@@ -1683,6 +1686,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $item['transfer_status'] = $transferTask ? $transferTask->status : null;
             return $item;
         });
+
+        // 如果有sku可补货，则状态置为可补货，其次才是缺货；都有货才为有货
+        if (isset($skuStatus[OrderItem::SKU_WAIT_SUPPLY])) {
+            $this->sufficiency = OrderItem::SKU_WAIT_SUPPLY;
+        } elseif (isset($skuStatus[OrderItem::SKU_INSUFFINCIENCY])) {
+            $this->sufficiency = OrderItem::SKU_INSUFFINCIENCY;
+        } else {
+            $this->sufficiency = OrderItem::SKU_SUFFINCIENCY;
+        }
     }
 
     public static function boot()

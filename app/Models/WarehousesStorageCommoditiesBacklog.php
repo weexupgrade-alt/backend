@@ -26,6 +26,10 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     use HasSnowflakePrimary;
     use StateMachine;
 
+    protected $appends = [
+        'transfer_container_id'
+    ];
+
     protected $fillable = [
         'status',
         'source',
@@ -133,6 +137,11 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     public function batch()
     {
         return $this->belongsTo(WarehousesStorageCommodity::class, 'batch_id');
+    }
+
+    public function commodity()
+    {
+        $this->belongsTo(Commodity::class);
     }
 
     /**
@@ -315,5 +324,28 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             'source_id' => $this->source_id,
         ]);
         $transferLog->save();
+    }
+
+
+    /**
+     * 如果是转移，需要算出流通区的储位
+     */
+    public function getTransferContainerIdAttribute()
+    {
+        $result = null;
+        if (
+            in_array($this->source, [
+            WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER
+            ])
+        ) {
+            $containerRack = WarehousesStorage::where([
+                'commodity_id' => $this->commodity_id,
+                'warehouse_id' => $this->warehouse_id,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])->first();
+            $result =  $containerRack->container_id;
+        }
+        return $result;
     }
 }

@@ -26,18 +26,20 @@ table, th, td
         <thead>
             <tr>
                 <th width="150">条码</th>
-                <th width="100">数量</th>
+                <th width="100">发货区域储位</th>
                 <th width="100">储位</th>
+                <th width="100">数量</th>
                 <th width="100">库存</th>
             </tr>
         <thead>
         <tbody>
-        @foreach ($pickLists as $key => $pickList)
+        @foreach ($pickLists as $key => $backlog)
             <tr>
-                <td>{{ $pickList['barCode'] }}</td>
-                <td>{{ $pickList['count'] }}</td>
-                <td>{{ $pickList['storageContainerId'] }}</td>
-                <td>{{ $pickList['totalCount'] }}</td>
+                <td>{{ $backlog->commodity->barCode }}</td>
+                <td>{{ $backlog->storage_area }}</td>
+                <td>{{ $backlog->container_id }}</td>
+                <td>{{ $backlog->count }}</td>
+                <td>{{ $backlog->container->total_mounted_count }}</td>
             </tr>
         @endforeach
         </tbody>
