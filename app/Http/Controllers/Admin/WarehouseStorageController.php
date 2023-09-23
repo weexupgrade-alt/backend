@@ -5,8 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehousesStorage\ContainerRequest;
+use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
+use App\Http\Requests\Admin\WarehousesStorage\stockTakePrintRequest;
+use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
+use App\Services\Inventory\StockTakeManager\StockTakeManager;
+use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Payment\JoinPaySDK\entity\Request;
+use App\WarehouseEntriesStocktake;
+use Illuminate\Http\JsonResponse;
 
 class WarehouseStorageController extends BaseController
 {
@@ -27,5 +34,56 @@ class WarehouseStorageController extends BaseController
             return $this->response([], '没有找到对应储位！', 400);
         }
         return $this->response($container);
+    }
+
+    public function stockTake(StockTakeRequest $request)
+    {
+        $commodities = $request->input('commodities', null);
+        $sourceId = $request->input('source_id', null);
+        $sourceType = $request->input('source_type', null);
+        $containerStandard = $request->input('container_standard', null);
+        $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge', null);
+        try {
+            $managerClass = WarehouseEntriesStocktake::getStockTakeManager($sourceType);
+            /** @var WarehouseEntriesStockTakeManager $manager */
+            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge);
+            $res = $manager->stockTake();
+        } catch (\LogicException $e) {
+            return $this->response([], $e->getMessage(), 400);
+        }
+        return $this->response($res);
+    }
+
+    public function getStockTake(GetStockTakeRequest $request)
+    {
+        $sourceType = $request->input('source_type', null);
+        $sourceId = $request->input('source_id', null);
+
+        return $this->response(WarehouseEntriesStocktake::query()
+            ->where('source', $sourceType)
+            ->where('source_id', $sourceId)
+            ->with([
+                'items.commodity'
+            ])->get());
+    }
+
+    /**
+     * 修改清点单状态
+     * @param stockTakePrintRequest $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
+    public function stockTakePrint(stockTakePrintRequest $request)
+    {
+        $stockTakeId = $request->input('stocktake_id');
+
+        /** @var WarehouseEntriesStocktake $stockTake */
+        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        if (empty($stockTake)) {
+            throw new \LogicException('未查找到清点数据');
+        }
+
+        $stockTake->runEvent('print');
+        return $this->response();
     }
 }

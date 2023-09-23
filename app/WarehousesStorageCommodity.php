@@ -41,7 +41,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'commodity_id',
         'user_id',
         'currency',
-        'storage_area'
+        'storage_area',
     ];
 
     public const FREE_DAYS = 31;
@@ -234,6 +234,16 @@ class WarehousesStorageCommodity extends Model implements Auditable
         });
 
         self::deleted(function (WarehousesStorageCommodity $model) {
+        });
+
+        self::saved(function (WarehousesStorageCommodity $batch) {
+            $container = $batch->container;
+            if ($container->total_mounted_count >= $container->maxcount) {
+                $container->is_full = true;
+            } else {
+                $container->is_full = false;
+            }
+            $container->save();
         });
     }
 }

@@ -55,7 +55,8 @@ class WarehouseStorageTaskController extends BaseController
             $transferTask = WarehouseStorageTask::where([
                 'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
                 'commodity_id' => $container->commodity_id,
-            ])->first();
+            ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+                ->first();
             $container['transfer_status'] = $transferTask ? $transferTask->status : null;
         }
         /** @psalm-suppress UndefinedInterfaceMethod */
@@ -114,11 +115,12 @@ class WarehouseStorageTaskController extends BaseController
         $container = WarehousesStorage::find($container_id);
         $commodity = $container->commodity;
 
-        // 先查看有无已有任务：
+        // 先查看有无进行中任务：
         $task = WarehouseStorageTask::where([
             'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
             'commodity_id' => $commodity->id,
-        ])->first();
+        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+        ->first();
         if (!$task) {
             // 需要转移的数量 = 需求数量 - 已有数量
             $transferCount = $container->maxcount - $container->total_mounted_count;
@@ -177,7 +179,8 @@ class WarehouseStorageTaskController extends BaseController
         $task = WarehouseStorageTask::where([
             'source_type' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
             'commodity_id' => $commodity->id,
-        ])->first();
+        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+        ->first();
         if (!$task) {
             // 生成补货方案
             $task = WarehouseStorageTask::generate(

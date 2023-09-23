@@ -22,7 +22,6 @@ class WarehouseStorageTask extends Model implements Auditable
     protected $guarded = [];
 
     public const STATUS_DRAFT = 'draft'; //小转大，默认先不生成下架方案，所以置为草稿，由管理员点击后生成方案
-
     public const STATUS_STARTING = 'starting';
     public const STATUS_FINISHED = 'finished';
     public const STATUS_CANCELED = 'canceled';
