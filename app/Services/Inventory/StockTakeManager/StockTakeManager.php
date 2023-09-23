@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Services\Inventory\StockTakeManager;
+use App\AdminUser;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,7 @@ class StockTakeManager
      */
     public function stockTakeSave()
     {
+        /** @var AdminUser $user */
         $user = auth('admin')->user();
         // 主要的存储逻辑
         $model = new WarehouseEntriesStocktake();
@@ -50,7 +52,7 @@ class StockTakeManager
 
         // 记录保存的模型
         $this->stockTake = $model;
-        return true;
+        return $this->stockTake;
     }
 
     /**

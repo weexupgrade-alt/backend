@@ -346,7 +346,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('warehouse-storage/stock-take', 'WarehouseStorageController@stockTake')->name('admin.warehouse-storage.stock-take');
     // 获取对应订单商品清点数据
     Route::get('warehouse-storage/get-stock-take', 'WarehouseStorageController@getStockTake')->name('admin.warehouse-storage.get-stock-take');
-    // 修改清点单状态
+    // 修改清点单打印
     Route::patch('warehouse-storage/stock-take-print', 'WarehouseStorageController@stockTakePrint')->name('admin.warehouse-storage.stock-take-print');
     /**
      * 储位3.0新增接口 结束

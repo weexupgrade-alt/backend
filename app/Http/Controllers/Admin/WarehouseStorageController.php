@@ -14,6 +14,7 @@ use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Payment\JoinPaySDK\entity\Request;
 use App\WarehouseEntriesStocktake;
 use Illuminate\Http\JsonResponse;
+use PhpParser\Builder\Class_;
 
 class WarehouseStorageController extends BaseController
 {
@@ -44,6 +45,7 @@ class WarehouseStorageController extends BaseController
         $containerStandard = $request->input('container_standard', null);
         $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge', null);
         try {
+            /** @var StockTakeManager $managerClass */
             $managerClass = WarehouseEntriesStocktake::getStockTakeManager($sourceType);
             /** @var WarehouseEntriesStockTakeManager $manager */
             $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge);
