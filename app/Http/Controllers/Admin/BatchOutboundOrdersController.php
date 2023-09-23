@@ -300,6 +300,11 @@ class BatchOutboundOrdersController extends BaseController
                 'label_image_url'
             ]
         );
+        $orders = $pagination->getCollection();
+        foreach ($orders as $order) {
+            $order->getSortDetail();
+        }
+        $pagination->setCollection($orders);
         return $this->response($pagination);
     }
 
