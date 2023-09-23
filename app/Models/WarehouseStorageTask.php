@@ -20,12 +20,13 @@ class WarehouseStorageTask extends Model implements Auditable
 
     protected $guarded = [];
 
+    public const STATUS_DRAFT = 'draft';
     public const STATUS_STARTING = 'starting';
     public const STATUS_FINISHED = 'finished';
     public const STATUS_CANCELED = 'canceled';
     public const STATUS_REJECTED = 'rejected';
 
-    public const SOURCE_SCATTERED_PUT_AWAY = 'scattered_put_away';
+    public const SOURCE_SCATTERED_PUT_AWAY = 'scattered_put_away'; // 零星下架
     public const SOURCE_COMMODITIES_CHANGE_TYPE = 'commodities_change_type';
     public const SOURCE_BULK_COMMODITY_CHANGE_TYPE = 'bulk_commodity_change_type';
     public const SOURCE_STACK_COMMODITIES_TRANSFER = 'stack_commodities_transfer';
@@ -106,24 +107,20 @@ class WarehouseStorageTask extends Model implements Auditable
         $task = null;
         DB::transaction(function () use ($source, $sourceId, $commodityId, $count, $warehouseId, &$task) {
             try {
-                $commodity = Commodity::find($commodityId);
-                // 需要转移的数量 = 需求数量 - 已有数量
-                $needCount = $count - $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_RACK);
                 $task = new WarehouseStorageTask([
                     'status' => WarehouseStorageTask::STATUS_STARTING,
                     'source_type' => $source,
                     'source_id' => $sourceId,
                     'commodity_id' => $commodityId,
                     'warehouse_id' => $warehouseId,
-                    'count' => $needCount,
+                    'count' => $count,
                     'user_id' => auth('admin')->user()->id,
                 ]);
                 $task->save();
                 WarehousesStorageCommoditiesBacklog::generate(
                     $commodityId,
                     $warehouseId,
-                    Warehouse::AREA_STACK,
-                    $needCount,
+                    $count,
                     $task->id,
                     $source,
                 );

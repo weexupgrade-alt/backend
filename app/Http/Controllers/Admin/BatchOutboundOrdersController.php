@@ -300,13 +300,8 @@ class BatchOutboundOrdersController extends BaseController
                 'label_image_url'
             ]
         );
-        // 设置 sufficiency 字段，前端用到
         $orders = $pagination->getCollection();
         foreach ($orders as $order) {
-            $order->sufficiency = false;
-            if (true === $order->stock_sufficiency) {
-                $order->sufficiency = true;
-            }
             $order->getSortDetail();
         }
         $pagination->setCollection($orders);
@@ -443,12 +438,9 @@ class BatchOutboundOrdersController extends BaseController
                         $message = "订单:{$order->orderId} 中，SKU：{$item->commodity->SKU} 需先补货";
                         throw new LogicException($message);
                     }
-                    // 为订单中每个 SKU 生成下架方案
-                    $storageArea = $item->commodity->getOutboundArea($order->warehouse_id);
                     WarehousesStorageCommoditiesBacklog::generate(
                         $item->commodity->id,
                         $order->warehouse_id,
-                        $storageArea,
                         $item->count,
                         $order->id,
                         WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
@@ -712,14 +704,15 @@ class BatchOutboundOrdersController extends BaseController
 
         $pickLists = [];
         foreach ($orderItems as $orderItem) {
-            if (isset($pickLists[$orderItem->commodity_id]['count'])) {
-                $pickLists[$orderItem->commodity_id]['count'] += $orderItem->count;
-            } else {
-                $pickLists[$orderItem->commodity_id]['barCode'] = $orderItem->commodity->barCode;
-                $pickLists[$orderItem->commodity_id]['count'] = $orderItem->count;
-                $pickLists[$orderItem->commodity_id]['storageContainerId'] = $orderItem->commodity->storageByWarehouse($orderItem->orderable->warehouse_id)->container_id ?? null;
-                $pickLists[$orderItem->commodity_id]['totalCount'] = $orderItem->commodity->totalCountByWarehouse($orderItem->orderable->warehouse_id);
-            }
+            /**
+             * @wuhuaji_notice 或许要根据储位来合并批次
+             * 因为管理员并不关心批次，只需要告知某储位需要拿多少
+             */
+            $backlogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+                'source_id' => $orderItem->orderable_id,
+                'commodity_id' => $orderItem->commodity_id,
+            ])->get();
+            $pickLists = array_merge($pickLists, $backlogs->toArray());
         }
 
         $html = view(

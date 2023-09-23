@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -25,6 +26,10 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     use HasSnowflakePrimary;
     use StateMachine;
 
+    protected $appends = [
+        'transfer_container_id'
+    ];
+
     protected $fillable = [
         'status',
         'source',
@@ -43,6 +48,36 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     protected $casts = [
         'put_on_at' => 'datetime',
     ];
+
+    /**
+     * @param $commodityId
+     * @param $warehouseId
+     * @param $storageArea
+     */
+    public static function getContainers($commodityId, $warehouseId, $source)
+    {
+        $query = WarehousesStorage::where('commodity_id', $commodityId)
+            ->where('warehouse_id', $warehouseId);
+        if ($source == self::SOURCE_ORDER) {
+            // 出库单，根据商品的出库区域来选择下架储位
+            $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
+            $query->where('storage_area', $storageArea);
+        } elseif (in_array($source, [WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])) {
+            // 出库单补货、手动补货，从密集区下架
+            $query->where('storage_area', Warehouse::AREA_STACK);
+        }
+        $containers = $query
+            ->whereNotNull('take_batch_id')
+            ->orderBy('take_batch_time', 'asc')
+            ->get();
+        // 零星下架，优先从密集区下架 ，不够再从流通区，这里重新排序，把密集区放前面
+        if ($source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY) {
+            $containers = $containers->sortByDesc(function ($container) {
+                return $container->storage_area == Warehouse::AREA_STACK;
+            });
+        }
+        return $containers;
+    }
 
     public function stateColumn()
     {
@@ -104,6 +139,11 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         return $this->belongsTo(WarehousesStorageCommodity::class, 'batch_id');
     }
 
+    public function commodity()
+    {
+        $this->belongsTo(Commodity::class);
+    }
+
     /**
      * @param $commodityId
      * @param $warehouseId
@@ -111,17 +151,12 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      * 生成下架方案
      * note: 请确保在事务中调用此函数
      */
-    public static function generate($commodityId, $warehouseId, $storageArea, $count, $sourceId, $source)
+    public static function generate($commodityId, $warehouseId, $count, $sourceId, $source)
     {
-        $containers = WarehousesStorage::where('commodity_id', $commodityId)
-            ->where('warehouse_id', $warehouseId)
-            ->where('storage_area', $storageArea)
-            ->whereNotNull('take_batch_id')
-            ->orderBy('take_batch_time', 'asc')
-            ->get();
+        $containers = self::getContainers($commodityId, $warehouseId, $source);
 
         Helper::writeLog('backlog', "generateBacklog: commodityId: " . $commodityId
-            . " warehouseId: " . $warehouseId . " storageArea: " . $storageArea
+            . " warehouseId: " . $warehouseId
             . " count: " . $count . " sourceId: " . $sourceId . " source: " . $source);
         Helper::writeLog('backlog', $containers);
         if ($containers->isEmpty()) {
@@ -289,5 +324,28 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             'source_id' => $this->source_id,
         ]);
         $transferLog->save();
+    }
+
+
+    /**
+     * 如果是转移，需要算出流通区的储位
+     */
+    public function getTransferContainerIdAttribute()
+    {
+        $result = null;
+        if (
+            in_array($this->source, [
+            WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER
+            ])
+        ) {
+            $containerRack = WarehousesStorage::where([
+                'commodity_id' => $this->commodity_id,
+                'warehouse_id' => $this->warehouse_id,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])->first();
+            $result =  $containerRack->container_id;
+        }
+        return $result;
     }
 }
