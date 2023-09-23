@@ -151,7 +151,7 @@ class OrderItemsController extends Controller
     {
         /** @var OrderItem $item */
         $item = OrderItem::query()->find($id);
-        if (!$item) {
+        if ($item == null) {
             throw new LogicException("Invalid order item id");
         }
         $order = $item->orderable;

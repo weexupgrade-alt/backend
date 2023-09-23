@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Services\Inventory\StockTakeManager;
+
 use App\AdminUser;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
@@ -16,6 +17,7 @@ class StockTakeManager
     public $hasLiveUnloadingCharge;
 
     public $stockTake;
+
     public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false)
     {
         $this->commodities = $commodities;
@@ -85,5 +87,4 @@ class StockTakeManager
             return $res;
         });
     }
-
 }

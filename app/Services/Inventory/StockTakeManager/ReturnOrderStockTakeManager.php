@@ -10,7 +10,7 @@ use App\WarehouseEntry;
 
 class ReturnOrderStockTakeManager extends StockTakeManager
 {
-    /** @var ReturnOrder $returnOrder */
+    /** @var ReturnOrder|null $returnOrder */
     public $returnOrder = null;
 
     /**

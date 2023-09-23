@@ -11,6 +11,32 @@ class StorageManager
 {
     public const PUT_AWAY_LOCK = "LOCK_COMMODITY_PUT_AWAY_WAREHOUSE_ID_%s_STORAGE_NUMBER_%s";
 
+    // 关于上架的参数验证
+    public static function validateShelvesArray()
+    {
+        return [
+            'shelves_data.*.commodity_id' => [
+                'required',
+            ],
+            'shelves_data.*.count' => [
+                'required',
+                'numeric',
+                'min:1',
+            ],
+            'shelves_data.*.storage_area' => [
+                'required',
+            ],
+            'shelves_data.*.maxcount' => [
+                'required',
+                'numeric',
+                'min:1',
+            ],
+            'shelves_data.*.container_id' => [
+                'required'
+            ],
+        ];
+    }
+
     /**
      * 以下几个函数保证执行上架操作的时候同一个储位不能并发修改，防止意外产生
      */

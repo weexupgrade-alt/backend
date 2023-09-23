@@ -293,12 +293,19 @@ class WarehousesStorage extends Model implements Auditable
         foreach ($firstCommodityAndArea as $commodityId => $item) {
             $storageArea = in_array(Warehouse::AREA_RACK, $item) ? Warehouse::AREA_RACK : Warehouse::AREA_STACK;
 
-            // 进行保存
-            $model = new WarehouseCommoditiesArea();
-            $model->warehouse_id = $warehouseId;
-            $model->storage_area = $storageArea;
-            $model->commodity_id = $commodityId;
-            $model->save();
+            // 如果本商品在此仓库已经有过发货区域，那么不记录
+            $exits = WarehouseCommoditiesArea::query()
+                ->where('warehouse_id', $warehouseId)
+                ->where('commodity_id', $commodityId)
+                ->exists();
+            if (!$exits) {
+                // 进行保存
+                $model = new WarehouseCommoditiesArea();
+                $model->warehouse_id = $warehouseId;
+                $model->storage_area = $storageArea;
+                $model->commodity_id = $commodityId;
+                $model->save();
+            }
         }
     }
 

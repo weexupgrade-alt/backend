@@ -53,7 +53,9 @@ class ScatteredPutAwayController extends BaseController
     public function shelves(Request $request)
     {
         $res = '';
-        $shelvesData = $request->input('shelves_data');
+        // 验证上架数据
+        $request->validate(StorageManager::validateShelvesArray());
+        $shelvesData = $request->input('shelves_data', null);
         if (empty($shelvesData) || !is_array($shelvesData)) {
             return $this->response([], '上架数据不存在，或者格式错误', 400);
         }
