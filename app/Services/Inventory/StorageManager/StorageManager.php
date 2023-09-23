@@ -3,6 +3,7 @@
 namespace App\Services\Inventory\StorageManager;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\WarehousesStorage;
 use Illuminate\Support\Facades\Cache;
 
@@ -22,6 +23,10 @@ class StorageManager
     public function batchStorageIsLock(array $storageNumberList, int $warehouseId)
     {
         foreach ($storageNumberList as $storageNumber) {
+            if (empty($storageNumber)) {
+                Helper::writeLog('put-away-lock-error', '头程被锁，但是储位id为空:' . json_encode($storageNumberList));
+                continue;
+            }
             $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
             $lock = Cache::get($lockStr);
             if ($lock) {
