@@ -3,12 +3,39 @@
 namespace App\Services\Inventory\StorageManager;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\WarehousesStorage;
 use Illuminate\Support\Facades\Cache;
 
 class StorageManager
 {
     public const PUT_AWAY_LOCK = "LOCK_COMMODITY_PUT_AWAY_WAREHOUSE_ID_%s_STORAGE_NUMBER_%s";
+
+    // 关于上架的参数验证
+    public static function validateShelvesArray()
+    {
+        return [
+            'shelves_data.*.commodity_id' => [
+                'required',
+            ],
+            'shelves_data.*.count' => [
+                'required',
+                'numeric',
+                'min:1',
+            ],
+            'shelves_data.*.storage_area' => [
+                'required',
+            ],
+            'shelves_data.*.maxcount' => [
+                'required',
+                'numeric',
+                'min:1',
+            ],
+            'shelves_data.*.container_id' => [
+                'required'
+            ],
+        ];
+    }
 
     /**
      * 以下几个函数保证执行上架操作的时候同一个储位不能并发修改，防止意外产生
@@ -22,6 +49,10 @@ class StorageManager
     public function batchStorageIsLock(array $storageNumberList, int $warehouseId)
     {
         foreach ($storageNumberList as $storageNumber) {
+            if (empty($storageNumber)) {
+                Helper::writeLog('put-away-lock-error', '头程被锁，但是储位id为空:' . json_encode($storageNumberList));
+                continue;
+            }
             $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
             $lock = Cache::get($lockStr);
             if ($lock) {

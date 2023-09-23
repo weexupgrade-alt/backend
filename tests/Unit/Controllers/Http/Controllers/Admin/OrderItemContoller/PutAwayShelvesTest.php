@@ -16,8 +16,6 @@ use Tests\Traits\SignIn;
 
 class PutAwayShelvesTest extends TestCase
 {
-
-
     // 重置数据
     use DatabaseTransactions;
 
@@ -95,7 +93,7 @@ class PutAwayShelvesTest extends TestCase
                     'storage_area' => $storage->storage_area,
                     'container_id' => $storage->container_id,
                     'count' => 10,
-                    'maxcount' => '20',
+                    'maxcount' => '1',
                 ]
             ],
         ];

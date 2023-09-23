@@ -24,6 +24,15 @@ class StockTakeRequest extends FormRequest
                 'required',
                 'array',
             ],
+            'commodities.*.id' => [
+                'required',
+                'numeric',
+            ],
+            'commodities.*.count' => [
+                'required',
+                'numeric',
+                'min:1',
+            ],
             'container_standard' => [
                 'string',
             ],

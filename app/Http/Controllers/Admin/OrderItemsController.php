@@ -149,7 +149,8 @@ class OrderItemsController extends Controller
 
     public function putAwayShelves($id, PutAwayShelvesRequest $request)
     {
-        $item = OrderItem::find($id);
+        /** @var OrderItem $item */
+        $item = OrderItem::query()->find($id);
         if (!$item) {
             throw new LogicException("Invalid order item id");
         }
@@ -262,7 +263,8 @@ class OrderItemsController extends Controller
     public function update($id, Request $request)
     {
         $meta = $request->json('meta');
-        $item = OrderItem::find($id);
+        /** @var OrderItem $item */
+        $item = OrderItem::query()->find($id);
 
         $newMeta = array_merge($item->meta, $meta);
         $item->meta = $newMeta;

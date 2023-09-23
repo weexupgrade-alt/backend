@@ -248,6 +248,7 @@ class WarehousesStorage extends Model implements Auditable
             // 储位有商品记录了，查看和现在准备上的商品是否一致。
             if (!empty($container->commodity_id)) {
                 if ($container->commodity_id != $commodityId) {
+                    Helper::writeLog('storage-3-0-put-away-try-hold-error', '$containerId' . ':' . $container->id . '；新上架商品id：' . $commodityId . '；仓库id：' . $warehouseId);
                     throw new InventoryException($containerId . '，此储位已经有其他商品了');
                 }
                 if (($container->total_mounted_count + $count) > $maxcount) {
@@ -262,7 +263,7 @@ class WarehousesStorage extends Model implements Auditable
                 $containerStack = WarehousesStorage::query()
                     ->where('warehouse_id', $warehouseId)
                     ->where('commodity_id', $commodityId)
-                    ->where('storage_area', $storageArea)
+                    ->where('storage_area', Warehouse::AREA_STACK)
                     ->exists();
                 if ($containerStack) {
                     throw new InventoryException('SKU：' . $sku . '，此商品有密集区储位，不可以上架流通区');
@@ -271,7 +272,7 @@ class WarehousesStorage extends Model implements Auditable
                 $containerRack = WarehousesStorage::query()
                     ->where('warehouse_id', $warehouseId)
                     ->where('commodity_id', $commodityId)
-                    ->where('storage_area', $storageArea)
+                    ->where('storage_area', Warehouse::AREA_RACK)
                     ->where('container_id', '!=', $containerId)
                     ->exists();
                 if ($containerRack) {
@@ -292,12 +293,19 @@ class WarehousesStorage extends Model implements Auditable
         foreach ($firstCommodityAndArea as $commodityId => $item) {
             $storageArea = in_array(Warehouse::AREA_RACK, $item) ? Warehouse::AREA_RACK : Warehouse::AREA_STACK;
 
-            // 进行保存
-            $model = new WarehouseCommoditiesArea();
-            $model->warehouse_id = $warehouseId;
-            $model->storage_area = $storageArea;
-            $model->commodity_id = $commodityId;
-            $model->save();
+            // 如果本商品在此仓库已经有过发货区域，那么不记录
+            $exits = WarehouseCommoditiesArea::query()
+                ->where('warehouse_id', $warehouseId)
+                ->where('commodity_id', $commodityId)
+                ->exists();
+            if (!$exits) {
+                // 进行保存
+                $model = new WarehouseCommoditiesArea();
+                $model->warehouse_id = $warehouseId;
+                $model->storage_area = $storageArea;
+                $model->commodity_id = $commodityId;
+                $model->save();
+            }
         }
     }
 
@@ -313,11 +321,6 @@ class WarehousesStorage extends Model implements Auditable
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->first();
-
-        // 记录占用储位信息待复检请求使用
-        BusinessEventsContainer::addCommodityHold([
-            'id' => $container->id,
-        ]);
 
         $container->commodity_id = $commodityId;
         $container->save();

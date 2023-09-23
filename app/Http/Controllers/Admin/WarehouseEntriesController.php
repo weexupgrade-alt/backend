@@ -20,6 +20,7 @@ use App\WxUser;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class WarehouseEntriesController extends BaseController
 {
@@ -33,12 +34,15 @@ class WarehouseEntriesController extends BaseController
     public function doPutAway(Request $request)
     {
         $id = $request->input('id');
-
+        $res = null;
         // 货柜规格，影响头程计费
 //        $containerStandard = $request->input('containerStandard');
 //        $commodities = $request->input('commodities');
         // 是否有当场卸柜费
 //        $hasLiveUnloadingCharge = $request->input('hasLiveUnloadingCharge', false);
+
+        // 验证上架数据
+        $request->validate(StorageManager::validateShelvesArray());
         // 上架数据
         $shelvesData = $request->input('shelves_data', null);
         if (empty($shelvesData) || !is_array($shelvesData)) {
@@ -74,16 +78,18 @@ class WarehouseEntriesController extends BaseController
             return $this->response([], $msg, 400);
         }
         try {
-            // 没有其他人执行，那么就开始锁定
-            $storageManager->batchStorageLock($storageNumberList, $entry->warehouse_id);
+            DB::transaction(function () use (&$res, $storageManager, $storageNumberList, $entry, $shelvesData, $stockTakeId) {
+                // 没有其他人执行，那么就开始锁定
+                $storageManager->batchStorageLock($storageNumberList, $entry->warehouse_id);
 
-            // 进行尝试占用的判断，查看这批上架是否符合规范
-            WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
+                // 进行尝试占用的判断，查看这批上架是否符合规范
+                WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
 //            $res = $entry->runCharge([$commodities, $containerStandard, $hasLiveUnloadingCharge, $shelvesData]);
-            $res = $entry->runCharge([$shelvesData, $stockTakeId]);
+                $res = $entry->runCharge([$shelvesData, $stockTakeId]);
 
-            // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
+            });
         } catch (\Exception $exception) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
@@ -188,34 +194,40 @@ class WarehouseEntriesController extends BaseController
                 throw new LogicException('关键参数缺失');
             }
         }
-        if (!empty($stockTakeId)) {
-            // 走从清点单来查询推荐信息
-            /** @var WarehouseEntriesStocktake $stockTake */
-            $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId)->first();
-            if (empty($stockTake)) {
-                throw new LogicException('没有查找到清点数据');
-            }
-            $stockTakeItems = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->get();
-            if (empty($stockTakeItems)) {
-                throw new LogicException('清点数据商品数据为空');
-            }
-            // 修改清点单状态
-            $stockTake->runEvent('wait_put');
+        DB::transaction(function () use (&$data, $barCode, $warehouseId, $count, $sourceType, $sourceId, $stockTakeId) {
+            if (!empty($stockTakeId)) {
+                // 走从清点单来查询推荐信息
+                /** @var WarehouseEntriesStocktake $stockTake */
+                $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+                if (empty($stockTake)) {
+                    throw new LogicException('没有查找到清点数据');
+                }
+                /** @var WarehouseEntriesStocktakeItem $stockTakeItems */
+                $stockTakeItems = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->get();
+                if (empty($stockTakeItems)) {
+                    throw new LogicException('清点数据商品数据为空');
+                }
+                // 修改清点单状态
+                if ($stockTake->canRunEvent('wait_put')) {
+                    $stockTake->runEvent('wait_put');
+                }
 
-            foreach ($stockTakeItems as $stockTakeItem) {
-                $manager = new ShelvesManager($stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
+                foreach ($stockTakeItems as $stockTakeItem) {
+                    $manager = new ShelvesManager($stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
+                    $shelvesStorageInfo = $manager->shelvesStorageInfo();
+                    $data['data'] = array_merge_recursive($data['data'], $shelvesStorageInfo);
+                    $data['total'] += 1;
+                }
+            } else {
+                // 走单个商品推荐
+                $commodity = Commodity::query()->where('barCode', $barCode)->first();
+                $manager = new ShelvesManager($commodity->id, $warehouseId, $count, $sourceType, $sourceId);
                 $shelvesStorageInfo = $manager->shelvesStorageInfo();
-                $data['data'] = array_merge_recursive($data['data'], $shelvesStorageInfo);
+                $data['data'] += $shelvesStorageInfo;
                 $data['total'] += 1;
             }
-        } else {
-            // 走单个商品推荐
-            $commodity = Commodity::query()->where('barCode', $barCode)->first();
-            $manager = new ShelvesManager($commodity->id, $warehouseId, $count, $sourceType, $sourceId);
-            $shelvesStorageInfo = $manager->shelvesStorageInfo();
-            $data['data'] += $shelvesStorageInfo;
-            $data['total'] += 1;
-        }
+        });
+        $data['total'] = count($data['data']);
         return $this->response(compact('data'));
     }
 }
