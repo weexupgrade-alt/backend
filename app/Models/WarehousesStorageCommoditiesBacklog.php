@@ -328,10 +328,12 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     public function getTransferContainerIdAttribute()
     {
         $result = null;
-        if (in_array($this->source, [
+        if (
+            in_array($this->source, [
             WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
             WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER
-        ])){
+            ])
+        ) {
             $containerRack = WarehousesStorage::where([
                 'commodity_id' => $this->commodity_id,
                 'warehouse_id' => $this->warehouse_id,

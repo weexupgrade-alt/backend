@@ -236,11 +236,11 @@ class WarehousesStorageCommodity extends Model implements Auditable
         self::deleted(function (WarehousesStorageCommodity $model) {
         });
 
-        self::saved(function (WarehousesStorageCommodity $batch){
+        self::saved(function (WarehousesStorageCommodity $batch) {
             $container = $batch->container;
-            if ($container->total_mounted_count >= $container->maxcount){
+            if ($container->total_mounted_count >= $container->maxcount) {
                 $container->is_full = true;
-            }else{
+            } else {
                 $container->is_full = false;
             }
             $container->save();

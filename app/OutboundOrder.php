@@ -37,6 +37,7 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
  * @property mixed|null $dhl_packing_is_closeout
  * @property mixed|null $dhl_packing_id
  * @property mixed|null $dhl_packing_request_id
+ * @property string $sufficiency
  * @package App
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
