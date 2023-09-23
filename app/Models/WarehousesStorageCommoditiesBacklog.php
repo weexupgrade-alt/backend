@@ -27,7 +27,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     use StateMachine;
 
     protected $appends = [
-        'transfer_container_id'
+        'transfer_container_id',
     ];
 
     protected $fillable = [
@@ -161,6 +161,18 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         Helper::writeLog('backlog', $containers);
         if ($containers->isEmpty()) {
             throw new InventoryException('没有可用的储位');
+        }
+
+        // 判断是否足够下架
+        $total = 0;
+        foreach ($containers as $container){
+            foreach ($container->storageCommodity as $batch){
+                $batchAvailable = $batch->mounted_count - $batch->backlogsDraft()->sum('count');
+                $total += $batchAvailable;
+            }
+        }
+        if ($total < $count) {
+            throw new InventoryException('库存不足，无法生成下架方案');
         }
 
         foreach ($containers as $container) {

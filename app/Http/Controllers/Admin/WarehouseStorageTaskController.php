@@ -14,9 +14,26 @@ class WarehouseStorageTaskController extends BaseController
 {
     public function index()
     {
+        $sourceType = request('source_type', null);
+        $status = request('status', null);
+        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
         $query = WarehouseStorageTask::query();
-        $tasks = $query->paginate();
-        return $this->response($tasks);
+        if ($sourceType) {
+            $query->where('source_type', $sourceType);
+        }
+        if ($status) {
+            $query->where('status', $status);
+        }
+        if ($warehouseId) {
+            $query->where('warehouse_id', $warehouseId);
+        }
+        $pagination = $query->paginate();
+        $tasks = $pagination->getCollection();
+        foreach ($tasks as $task) {
+            $task['backlogs'] = $task->backLogs();
+        }
+        $pagination->setCollection($tasks);
+        return $this->response($pagination);
     }
 
     public function canTransferList()
@@ -157,6 +174,24 @@ class WarehouseStorageTaskController extends BaseController
         return $this->response([], "取消成功");
     }
 
+    public function reject($id)
+    {
+
+    }
+
+
+    /**
+     * @param $id
+     * 开始处于 draft 状态的任务
+     */
+    public function start($id)
+    {
+        $task = WarehouseStorageTask::find($id);
+        $task->runEvent('start');
+        $task['backlogs'] = $task->backLogs();
+        return $this->response([], "操作成功");
+    }
+
 
     /**
      * 创建零星下架任务
@@ -194,4 +229,6 @@ class WarehouseStorageTaskController extends BaseController
         $task['backlogs'] = $task->backLogs();
         return $this->response($task);
     }
+
+
 }
