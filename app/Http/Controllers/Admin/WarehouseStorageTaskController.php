@@ -228,6 +228,9 @@ class WarehouseStorageTaskController extends BaseController
                 $commodityId, //零星下架，source 就先填充 商品id
                 WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
             );
+            $task['exist'] = false;
+        }else{
+            $task['exist'] = true;
         }
         $task['backlogs'] = $task->backLogs();
         return $this->response($task);
