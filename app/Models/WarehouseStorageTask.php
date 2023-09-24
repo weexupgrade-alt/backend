@@ -134,29 +134,52 @@ class WarehouseStorageTask extends Model implements Auditable
         }
     }
 
+
+    private function getBulkFromNewBarcode($newBarCode, $commodity)
+    {
+        $bulkCommodity = BulkCommodity::where('barCode', $newBarCode)->first();
+
+        if (!$bulkCommodity) {
+            $data = $commodity->toArray();
+            $attributes = Commodity::changeAbleColumns();
+
+            // 筛选能够作为转化参数的数据
+            $data = array_filter($data, function ($v, $key) use ($attributes) {
+                return in_array($key, $attributes);
+            }, ARRAY_FILTER_USE_BOTH);
+
+            $bulkCommodity = new BulkCommodity($data);
+            $bulkCommodity->barCode = $newBarCode;
+            $bulkCommodity->save();
+        }
+        return $bulkCommodity;
+    }
+
     private function finishCommodityChangeType()
     {
-        $log = $this->log;
-        $bulkCommodity = BulkCommodity::find($log->meta['bulk_id']);
-        $commodity = Commodity::find($log->meta['commodity_id']);
-        $commodity->transferCount = $this->count;
+        \DB::transaction(function () {
+            $log = $this->log;
+            $commodity = Commodity::find($log->meta['commodity_id']);
+            $bulkCommodity = $this->getBulkFromNewBarcode($log->meta['new_barCode'], $commodity);
+            $commodity->transferCount = $this->count;
 
-        // 转移库存，扣减一般库存，增加大宗库存
-        $inventoryManager = $commodity->getInventoryManager(
-            InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY
-        );
-        $inventoryManager->setBulkCommodity($bulkCommodity);
-        $inventoryManager->setExternalData([
-            'warehouse_id' => $this->warehouse_id,
-            'source_id' => $this->id,
-        ]);
-        $inventoryManager->doInventory();
+            // 转移库存，扣减一般库存，增加大宗库存
+            $inventoryManager = $commodity->getInventoryManager(
+                InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY
+            );
+            $inventoryManager->setBulkCommodity($bulkCommodity);
+            $inventoryManager->setExternalData([
+                'warehouse_id' => $this->warehouse_id,
+                'source_id' => $this->id,
+            ]);
+            $inventoryManager->doInventory();
 
-        // 计费
-        $commodity->currency = Warehouse::getCurrencyForWarehouseId($this->warehouse_id);
-        $chargeManager = $commodity->getChargeManager();
-        $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
-        $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
+            // 计费
+            $commodity->currency = Warehouse::getCurrencyForWarehouseId($this->warehouse_id);
+            $chargeManager = $commodity->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
+            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
+        });
     }
 
     public static function generate($commodityId, $count, $warehouseId, $sourceId, $source, $start = true)

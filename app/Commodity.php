@@ -461,9 +461,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
     }
 
     // 小转大
-    public function toBulkCommodity($changeCount, $warehouseId, $bulkCommodity)
+    public function toBulkCommodity($changeCount, $warehouseId, $newBarcode)
     {
-        \DB::transaction(function () use ($changeCount, $warehouseId, $bulkCommodity) {
+        \DB::transaction(function () use ($changeCount, $warehouseId, $newBarcode) {
             // 1, 先生成一下下架任务，但不生成下架方案，管理员开始操作时，再生成方案
             $task = WarehouseStorageTask::generate(
                 $this->id,
@@ -477,7 +477,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             $task->log()->create([
                 'meta' => [
                     'warehouse_id' => $warehouseId,
-                    'bulk_id' => $bulkCommodity->id,
+                    'new_barCode' => $newBarcode,
                     'commodity_id' => $this->id,
                 ],
             ]);
