@@ -82,7 +82,7 @@ class WarehouseManager
         }
 
         Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
-            . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId );
+            . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId);
         // 找出下架方案
         $backLogs = WarehousesStorageCommoditiesBacklog::where([
             'commodity_id' => $commodityId,

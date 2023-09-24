@@ -21,7 +21,7 @@ class CommodityManager extends InventoryManager
     private $bulkCommodity;
 
     //原储位
-    private $container;
+//    private $container;
 
     // 库存变更业务: 一般产品转大宗产品
     public function __construct(Commodity $commodity)

@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property WarehouseStorageTaskLog $log
+ */
 class WarehouseStorageTask extends Model implements Auditable
 {
     use HasSnowflakePrimary;
@@ -119,9 +122,9 @@ class WarehouseStorageTask extends Model implements Auditable
             throw new LogicException("任务状态不正确，当前状态为： {$this->status}");
         }
 
-        if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE){
+        if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
             $this->finishCommodityChangeType();
-        } else{
+        } else {
             \DB::transaction(function () {
                 $backlogs = $this->backLogs();
                 foreach ($backlogs as $backlog) {
@@ -129,7 +132,6 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
             });
         }
-
     }
 
     private function finishCommodityChangeType()
@@ -173,7 +175,7 @@ class WarehouseStorageTask extends Model implements Auditable
                     'user_id' => $user->id,
                 ]);
                 $task->save();
-                if ($start){
+                if ($start) {
                     $task->runEvent('start');
                 }
             } catch (\Exception $exception) {

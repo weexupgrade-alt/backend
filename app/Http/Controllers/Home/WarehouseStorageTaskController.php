@@ -25,10 +25,13 @@ class WarehouseStorageTaskController extends BaseController
             $query->where('warehouse_id', $warehouseId);
         }
         $pagination = $query->paginate();
+
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();
         foreach ($tasks as $task) {
             $task['backlogs'] = $task->backLogs();
         }
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $pagination->setCollection($tasks);
         return $this->response($pagination);
     }

@@ -28,10 +28,12 @@ class WarehouseStorageTaskController extends BaseController
             $query->where('warehouse_id', $warehouseId);
         }
         $pagination = $query->paginate();
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();
         foreach ($tasks as $task) {
             $task['backlogs'] = $task->backLogs();
         }
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $pagination->setCollection($tasks);
         return $this->response($pagination);
     }
@@ -128,7 +130,6 @@ class WarehouseStorageTaskController extends BaseController
         ]);
         $container_id = request('id');
         /** @var WarehousesStorage $container */
-        $container = WarehousesStorage::find($container_id);
         $container = WarehousesStorage::find($container_id);
         $commodity = $container->commodity;
 
@@ -231,6 +232,4 @@ class WarehouseStorageTaskController extends BaseController
         $task['backlogs'] = $task->backLogs();
         return $this->response($task);
     }
-
-
 }
