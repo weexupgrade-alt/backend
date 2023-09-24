@@ -82,7 +82,7 @@ class WarehouseStorageTask extends Model implements Auditable
             ],
             [
                 'name' => 'cancel',
-                'from' => static::STATUS_STARTING,
+                'from' => [static::STATUS_STARTING, static::STATUS_DRAFT],
                 'to' => static::STATUS_CANCELED,
                 'before' => function () {
                     $this->cancel();
