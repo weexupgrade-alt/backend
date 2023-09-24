@@ -322,7 +322,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         // 断言 $backlog 有2条，一条是从密集区扣除的，一条是从流通区扣除的
         $this->assertEquals(count($backlogs), 2);
         $this->assertEquals($backlogs[0]['count'], 200); // 密集区扣200
-        $this->assertEquals($backlogs[1]['count'], 50); // 流通区扣50
+        $this->assertEquals($backlogs[0]['storage_area'], Warehouse::AREA_STACK); // 密集区扣200
+        $this->assertEquals($backlogs[1]['count'], 50); // 流通区扣 50
+        $this->assertEquals($backlogs[1]['storage_area'], Warehouse::AREA_RACK); // 流通区扣50
 
         $this->finish($taskId, $containerRack, $containerStack, 50, 0);
     }

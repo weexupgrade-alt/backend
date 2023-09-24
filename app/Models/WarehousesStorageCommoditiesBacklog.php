@@ -28,7 +28,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
     protected $appends = [
         'transfer_container_id',
-        'storage_area',
     ];
 
     protected $fillable = [
@@ -44,6 +43,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         'put_on_at',
         'serial_number',
         'warehouses_storages_id',
+        'storage_area',
     ];
 
     protected $casts = [
@@ -163,7 +163,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         if ($containers->isEmpty()) {
             throw new InventoryException('没有可用的储位');
         }
-
         foreach ($containers as $container) {
             $batches = $container->storageCommodity()
                 ->where('mounted_count', '>', 0)
@@ -203,6 +202,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                     'is_location_last_storage' => false,
                     'serial_number' => 1,
                     'put_on_at' => $batch->put_on_at,
+                    'storage_area' => $container->storage_area,
                 ]);
                 Helper::writeLog('backlog', $backlog);
                 $backlog->save();
@@ -346,10 +346,5 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             $result =  $containerRack->container_id;
         }
         return $result;
-    }
-
-    public function getStorageAreaAttribute()
-    {
-        return $this->container->storage_area;
     }
 }
