@@ -156,7 +156,7 @@ class WarehouseStorageTaskController extends BaseController
     public function finish($id)
     {
         // 原子锁防止并发提交
-        Cache::lock("oubound_transfer" . $id, 50)->get(function () use ($id) {
+        Cache::lock("task_finish" . $id, 50)->get(function () use ($id) {
             $task = WarehouseStorageTask::find($id);
             $task->runEvent('finish');
         });
@@ -176,7 +176,9 @@ class WarehouseStorageTaskController extends BaseController
 
     public function reject($id)
     {
-
+        $task = WarehouseStorageTask::find($id);
+        $task->runEvent('reject');
+        return $this->response([], "操作成功");
     }
 
 

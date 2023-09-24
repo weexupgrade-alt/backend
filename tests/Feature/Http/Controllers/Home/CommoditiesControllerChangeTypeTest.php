@@ -9,7 +9,9 @@ use App\BulkWarehouseInventoryLog;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\Models\WarehouseStorageTask;
 use App\User;
+use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
@@ -35,8 +37,8 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
         $this->mockMessageServer();
-        $userInfo = User::where(['id' => $this->userId])->first();
-        $this->signIn($userInfo);
+        $this->user = User::where(['id' => $this->userId])->first();
+        $this->withoutExceptionHandling();
     }
 
     /**
@@ -70,27 +72,31 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
 
     /**
      * 构造数据
-     * @return void
      */
     private function factoryChangeType(int $mountedCount = 1)
     {
         $userId = $this->userId;
         $warehouseId = $this->warehouseId;
-        $commodities = factory(Commodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        $warehousesStorage = factory(WarehousesStorage::class)->create([
-            'commodity_id' => $commodities->id,
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $warehousesStorageCommodity = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehousesStorageCommodity::class)->create([
             'warehouse_id' => $warehouseId,
-            'container_id' => $warehousesStorage->container_id,
-            'commodity_id' => $commodities->id,
+            'container_id' => $container->container_id,
+            'commodity_id' => $commodity->id,
             'mounted_count' => $mountedCount,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $warehousesStorageCommodity->released_at = null;
-        $warehousesStorageCommodity->save();
+        $batch->released_at = null;
+        $batch->save();
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $userId,
         ]);
@@ -112,23 +118,88 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'container_id' => $bulkWarehouseStorage->container_id
         ]];
-        $this->mockDispatch($warehousesStorage->toArray(), $getStorageReturn);
-        return [$commodities];
+        $this->mockDispatch($container->toArray(), $getStorageReturn);
+        return [$commodity, $container, $batch];
     }
 
     /**
      * @group warehouses_storage_3.0
      * @return void
      */
-    public function testChangeTypeCharge()
+    public function testCommodityChangeToBulk()
     {
-        list($commodities) = $this->factoryChangeType(10);
-        $body = $this->formatGetChangeTypeBody(1, $commodities->barCode);
-        $response = $this->json('PATCH', sprintf($this->uri, $commodities->id), $body);
+        [$commodity, $container, $batch] = $this->factoryChangeType(10);
+        $body = $this->formatGetChangeTypeBody(1, $commodity->barCode);
+        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
         $response->assertStatus(200);
-        $chargeDetails = $commodities->chargeDetails()->getResults()->toArray();
-        Assert::assertNotEmpty($chargeDetails);
-        Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '换标费'));
+        // 断言生成了一个 task ，但还未生成下架方案
+        $task = WarehouseStorageTask::where([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $this->warehouseId,
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+        ])->first();
+        $this->assertNotEmpty($task);
+        $this->assertEquals($task->status, WarehouseStorageTask::STATUS_DRAFT);
+        // 断言log
+        $this->assertEquals($task->log->meta['warehouse_id'], $this->warehouseId);
+        $this->assertEquals($task->log->meta['commodity_id'], $commodity->id);
+        $this->assertEmpty($task->backLogs());
+
+        $this->checkTaskList($task);
+        $this->checkStart($task, $container, $batch);
+
+        $this->checkFinish($task, $container, $batch, $commodity);
+    }
+
+    public function checkStart(WarehouseStorageTask $task, $container, $batch)
+    {
+        $task->runEvent('start');
+        $task->refresh();
+        $this->assertEquals($task->status, WarehouseStorageTask::STATUS_STARTING);
+        $backlog = $task->backLogs()->first();
+        // 断言一下生成的下架方案
+        $this->assertEquals($backlog->warehouses_storages_id, $container->id);
+        $this->assertEquals($backlog->container_id, $container->container_id);
+        $this->assertEquals($backlog->batch_id, $batch->id);
+        $this->assertEquals($backlog->count, 1);
+    }
+
+    private function checkTaskList(WarehouseStorageTask $task)
+    {
+        $this->signIn($this->user)->get(route('home.storage-task.list'))
+            ->assertOk()->assertSee($task->id);
+    }
+
+    private function checkFinish(WarehouseStorageTask $task, $container, $batch, $commodity)
+    {
+        $task->runEvent('finish');
+
+        //验证小包产品库存扣减验证-1
+        $warehousesStorageCommodity = WarehousesStorageCommodity::where(['commodity_id' => $task->commodity_id])->get();
+        Assert::assertEquals($warehousesStorageCommodity->sum('mounted_count'), 9);
+
+        //验证是否有正常新增大宗产品
+        $bulkCommodity = BulkCommodity::where([
+            'user_id' => $this->userId,
+            'SKU' => $commodity->SKU,
+        ])->get();
+        Assert::assertEquals($bulkCommodity->count(), 1);
+        $bulkCommodityId = $bulkCommodity[0]->id;
+
+        //验证大宗产品库存扣减验证 +1
+        $bulkStorageBoxItems = BulkStorageBoxItem::where(['commodity_id' => $bulkCommodityId])
+            ->get();
+        Assert::assertEquals($bulkStorageBoxItems->sum('mounted_count'), 1);
+
+        // 验证大宗产品出入库日志上架总数
+        $log = BulkWarehouseInventoryLog::where([
+            'commodity_id' => $bulkCommodityId,
+            'user_id' => $this->userId,
+            'warehouse_id' => $this->warehouseId
+        ])->orderByDesc("id")->get();
+        dd(BulkWarehouseInventoryLog::all());exit;
+        Assert::assertEquals(1, $log->count());
+        Assert::assertEquals(1, $log[0]["after_quantity"]);
     }
 
     /**
@@ -137,55 +208,56 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
      *
      * @group warehouses_storage_3.0
      * @return void
+     * @note 因为储位3.0后，这个的测试方案已经不适用了,将在 task 中来测试
      */
-    public function testChangeTypeInventory()
-    {
-        $mountedCount = 10;
-        list($commodities) = $this->factoryChangeType($mountedCount);
-        $changeTypeCount = 1;
-        $mountedCount -= $changeTypeCount;
-        $body = $this->formatGetChangeTypeBody($changeTypeCount, $commodities->barCode);
-        $response = $this->json('PATCH', sprintf($this->uri, $commodities->id), $body);
-        $response->assertStatus(200);
-
-        //验证小包产品库存扣减验证-1
-        $warehousesStorageCommodity = WarehousesStorageCommodity::where(['commodity_id' => $commodities->id])->get();
-        Assert::assertEquals($warehousesStorageCommodity->sum('mounted_count'), $mountedCount);
-
-        //验证是否有正常新增大宗产品
-        $bulkCommodity = BulkCommodity::where([
-            'user_id' => $this->userId,
-            'SKU' => $commodities->SKU,
-        ])->get();
-        Assert::assertEquals($bulkCommodity->count(), $changeTypeCount);
-        $bulkCommodityId = $bulkCommodity[0]->id;
-
-        //验证大宗产品库存扣减验证-1
-        $bulkStorageBoxItems = BulkStorageBoxItem::where(['commodity_id' => $bulkCommodityId])->get();
-        Assert::assertEquals($bulkStorageBoxItems->sum('mounted_count'), $changeTypeCount);
-
-        //验证大宗产品出入库日志上架总数
-        $log = BulkWarehouseInventoryLog::where([
-            'commodity_id' => $bulkCommodityId,
-            'user_id' => $this->userId,
-            'warehouse_id' => $this->warehouseId
-        ])->orderByDesc("id")->get();
-        Assert::assertEquals(1, $log->count());
-        Assert::assertEquals($changeTypeCount, $log[0]["after_quantity"]);
-
-        //验证大宗产品还是有占用到储位
-        $containers = BulkWarehouseStorage::where([
-            'warehouse_id' => $this->warehouseId,
-            'source' => 'from_commodity',
-            "type" => BulkWarehouseStorage::TYPE_BOX,
-        ])->whereNotNull('container_id')->get();
-        Assert::assertEquals($containers->count(), 1);
-
-        //验证上架时间转移
-        $bulkBatch = BulkWarehousesPutStorageBatch::where([
-            'warehouse_id' => $this->warehouseId,
-            'source_id' => $commodities->id,
-        ])->get();
-        Assert::assertEquals($warehousesStorageCommodity[0]->put_on_at, $bulkBatch[0]->put_at);
-    }
+//    public function testChangeTypeInventory()
+//    {
+//        $mountedCount = 10;
+//        list($commodities) = $this->factoryChangeType($mountedCount);
+//        $changeTypeCount = 1;
+//        $mountedCount -= $changeTypeCount;
+//        $body = $this->formatGetChangeTypeBody($changeTypeCount, $commodities->barCode);
+//        $response = $this->json('PATCH', sprintf($this->uri, $commodities->id), $body);
+//        $response->assertStatus(200);
+//
+//        //验证小包产品库存扣减验证-1
+//        $warehousesStorageCommodity = WarehousesStorageCommodity::where(['commodity_id' => $commodities->id])->get();
+//        Assert::assertEquals($warehousesStorageCommodity->sum('mounted_count'), $mountedCount);
+//
+//        //验证是否有正常新增大宗产品
+//        $bulkCommodity = BulkCommodity::where([
+//            'user_id' => $this->userId,
+//            'SKU' => $commodities->SKU,
+//        ])->get();
+//        Assert::assertEquals($bulkCommodity->count(), $changeTypeCount);
+//        $bulkCommodityId = $bulkCommodity[0]->id;
+//
+//        //验证大宗产品库存扣减验证-1
+//        $bulkStorageBoxItems = BulkStorageBoxItem::where(['commodity_id' => $bulkCommodityId])->get();
+//        Assert::assertEquals($bulkStorageBoxItems->sum('mounted_count'), $changeTypeCount);
+//
+//        //验证大宗产品出入库日志上架总数
+//        $log = BulkWarehouseInventoryLog::where([
+//            'commodity_id' => $bulkCommodityId,
+//            'user_id' => $this->userId,
+//            'warehouse_id' => $this->warehouseId
+//        ])->orderByDesc("id")->get();
+//        Assert::assertEquals(1, $log->count());
+//        Assert::assertEquals($changeTypeCount, $log[0]["after_quantity"]);
+//
+//        //验证大宗产品还是有占用到储位
+//        $containers = BulkWarehouseStorage::where([
+//            'warehouse_id' => $this->warehouseId,
+//            'source' => 'from_commodity',
+//            "type" => BulkWarehouseStorage::TYPE_BOX,
+//        ])->whereNotNull('container_id')->get();
+//        Assert::assertEquals($containers->count(), 1);
+//
+//        //验证上架时间转移
+//        $bulkBatch = BulkWarehousesPutStorageBatch::where([
+//            'warehouse_id' => $this->warehouseId,
+//            'source_id' => $commodities->id,
+//        ])->get();
+//        Assert::assertEquals($warehousesStorageCommodity[0]->put_on_at, $bulkBatch[0]->put_at);
+//    }
 }

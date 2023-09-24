@@ -465,13 +465,22 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         \DB::transaction(function () use ($changeCount, $warehouseId, $bulkCommodity) {
             // 1, 先生成一下下架任务，但不生成下架方案，管理员开始操作时，再生成方案
-            WarehouseStorageTask::generate(
+            $task = WarehouseStorageTask::generate(
                 $this->id,
                 $changeCount,
                 $warehouseId,
-                $bulkCommodity->id,
-                WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE
+                $this->id,
+                WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+                false
             );
+
+            $task->log()->create([
+                'meta' => [
+                    'warehouse_id' => $warehouseId,
+                    'bulk_id' => $bulkCommodity->id,
+                    'commodity_id' => $this->id,
+                ],
+            ]);
 
 //            $this->transferCount = $changeCount;
 //

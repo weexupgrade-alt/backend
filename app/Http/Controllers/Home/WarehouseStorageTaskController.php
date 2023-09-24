@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Controllers\Home;
+
+use App\Commodity;
+use App\Http\Controllers\Admin\BaseController;
+use App\Models\WarehouseStorageTask;
+
+class WarehouseStorageTaskController extends BaseController
+{
+    public function index()
+    {
+        $sourceType = request('source_type', null);
+        $status = request('status', null);
+        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $query = WarehouseStorageTask::query()
+            ->where('user_id', \auth()->id()); // 只读取这个用户创建的任务
+        if ($sourceType) {
+            $query->where('source_type', $sourceType);
+        }
+        if ($status) {
+            $query->where('status', $status);
+        }
+        if ($warehouseId) {
+            $query->where('warehouse_id', $warehouseId);
+        }
+        $pagination = $query->paginate();
+        $tasks = $pagination->getCollection();
+        foreach ($tasks as $task) {
+            $task['backlogs'] = $task->backLogs();
+        }
+        $pagination->setCollection($tasks);
+        return $this->response($pagination);
+    }
+}
