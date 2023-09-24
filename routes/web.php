@@ -11,7 +11,7 @@ Route::get('/set-lang/{lang}', function ($lang) {
 Route::any('mabang/mabang-call-back', 'MabangController@mabangAuthorizeCallBack')->name('mabang-authorize-call-back');
 Route::get('mabang/get-order-info', 'MabangController@getOrderInfo')->name('home.mabang.get-order-info');
 
-Route::post('sms/send-sms', 'SmsController@sendSms');
+Route::post('sms/send-sms', 'SmsController@sendSms')->name('sms.send-sms');
 //Route::get('sms/checkcode/{mobileCountryCode}/{phone}/{code}', 'SmsController@checkCode');
 
 Auth::routes();

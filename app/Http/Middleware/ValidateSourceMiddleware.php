@@ -34,6 +34,7 @@ class ValidateSourceMiddleware
         'home.account.check-email-verify',
         'home.account.send-email-verify',
         'warehouses',
+        'sms.send-sms',
 
         // 账号登录、登出相关进行排除
         // Host 端
@@ -55,15 +56,72 @@ class ValidateSourceMiddleware
         'admin.batch-outbound-orders.print-labels',
         'admin.batch-outbound-orders.bulk-print-labels',
         'admin.return-plan-entries.print-label',
+        'admin.bulk-outbound-orders.get-labels',
         'bulk.outbound-orders.export-sub-boxes',
         'admin.bulk-warehouse-entries.print',
         'bulk.warehouse-entries.print',
         'bulk.commodities.print',
         'home.user-statements.bill.export',
         'home.commodities.print',
-        'home.online-charge.joinpay-callback',
         'home.warehouse-entries.print',
         'home.commodities.print',
+        'images-to-pdf',
+        'admin.bulk-outbound-orders.print-pick-list',
+        'admin.bulk-outbound-orders.print-subbox-list',
+        'admin.warehouse-entries.print',
+        // 批量创建
+        'bulk.commodities.batch-store',
+        'bulk.outbound-orders.batch-store',
+        'bulk.warehouse-entries.batch-store',
+        'home.commodities.batch-store',
+        'home.outbound-orders.batch-store',
+        'home.return-orders.batch-store',
+        'home.warehouse-entries.batch-store',
+        'return-plan.commodities.batch-store',
+        'return-plan.return-plan-entries.batch-store',
+        'truck.inbound-orders.batch-store',
+        'truck.query-batch-store',
+
+        // 特殊用户导入
+        'admin.import-82793-bulk-outbound-orders',
+        'admin.import-82793-bulk-warehouse-entries',
+
+        // 支付相关
+        'home.online-charge.index',
+        'home.online-charge.create',
+        'home.online-charge.joinpay-callback',
+        'home.online-charge.paypal-callback',
+        'home.online-charge.joinpay-callback-bank',
+        'home.online-charge.search',
+
+        // 队列相关
+        'horizon.jobs-batches.index',
+        'horizon.jobs-batches.retry',
+        'horizon.jobs-batches.show',
+        'horizon.completed-jobs.index',
+        'horizon.failed-jobs.index',
+        'horizon.failed-jobs.show',
+        'horizon.pending-jobs.index',
+        'horizon.retry-jobs.show',
+        'horizon.silenced-jobs.index',
+        'horizon.jobs.show',
+        'horizon.masters.index',
+        'horizon.jobs-metrics.index',
+        'horizon.jobs-metrics.show',
+        'horizon.queues-metrics.index',
+        'horizon.queues-metrics.show',
+        'horizon.monitoring.index',
+        'horizon.monitoring.store',
+        'horizon.monitoring-tag.paginate',
+        'horizon.monitoring-tag.destroy',
+        'horizon.stats.index',
+        'horizon.workload.index',
+        'horizon.index',
+
+        'bulk.warehouse-commodities',
+        'home.warehouse-commodities.indexs',
+        'admin.user-panel.export-invoices-transfer',
+        'bulk.commodities.storage-records',
     ];
     // 白名单，不受限制
     private $whiteList = [];
@@ -78,6 +136,12 @@ class ValidateSourceMiddleware
 
         /** @var User|null $user */
         $user = Auth::guard('web')->user();
+        if (!$user) {
+            /** @var User|null $user */
+            $user = \auth('admin')->user();
+        }
+        $userId = $user ? $user->id : '';
+
         // 白名单用户、白名单路由、redis 临时放行、导出请求 放行
         if (
             ($user && in_array($user->id, $this->whiteList)) ||
@@ -97,7 +161,7 @@ class ValidateSourceMiddleware
                 $forbidden = true;
             }
         } else {
-            $msg = '路由：' . $request->path() . '[' . $routeName . '] - 未传签名';
+            $msg = '路由：' . $request->getMethod() . ' - ' . $request->path() . '[' . $routeName . '] - 未传签名 - ' . $userId;
             Helper::writeLog('validate_source', $msg);
             \App\Services\Notify\Feishu::sendNotifyText($msg);
             \array_unshift($this->tempList, $routeName);
