@@ -229,7 +229,7 @@ class WarehouseStorageTaskController extends BaseController
                 WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
             );
             $task['exist'] = false;
-        }else{
+        } else {
             $task['exist'] = true;
         }
         $task['backlogs'] = $task->backLogs();

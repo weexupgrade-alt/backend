@@ -62,7 +62,7 @@ class WarehouseStorageTask extends Model implements Auditable
         $events = [
             [
                 'name' => 'start',
-                'from' => static::STATUS_DRAFT,
+                'from' => [static::STATUS_DRAFT,static::STATUS_STARTING],
                 'to' => static::STATUS_STARTING,
                 'before' => function () {
                     $this->start();
@@ -230,6 +230,9 @@ class WarehouseStorageTask extends Model implements Auditable
     public function start()
     {
         \DB::transaction(function () {
+            if ($this->status == self::STATUS_STARTING) {
+                return ;
+            }
             WarehousesStorageCommoditiesBacklog::generate(
                 $this->commodity_id,
                 $this->warehouse_id,
