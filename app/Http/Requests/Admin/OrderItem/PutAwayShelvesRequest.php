@@ -2,13 +2,14 @@
 
 namespace App\Http\Requests\Admin\OrderItem;
 
+use App\Services\Inventory\StorageManager\StorageManager;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PutAwayShelvesRequest extends FormRequest
 {
     public function rules(): array
     {
-        return [
+        $rules = array_merge([
             'shelves_data' => [
                 'required',
                 'array',
@@ -17,6 +18,7 @@ class PutAwayShelvesRequest extends FormRequest
                 'required',
                 'int',
             ],
-        ];
+        ], StorageManager::validateShelvesArray());
+        return $rules;
     }
 }

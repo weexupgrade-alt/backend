@@ -43,7 +43,10 @@ class WarehouseEntriesStocktake extends Model implements Auditable
         $events = [
             [
                 'name' => 'wait_put', // 从等待上架到等待打印， 点击确认上架的时候变更此状态
-                'from' => self::STATUS_WAIT_PUT,
+                'from' => [
+                    self::STATUS_WAIT_PUT,
+                    self::STATUS_WAIT_PRINT
+                ],
                 'to' => self::STATUS_WAIT_PRINT,
             ],
             [
@@ -59,6 +62,7 @@ class WarehouseEntriesStocktake extends Model implements Auditable
                 'from' => [
                     self::STATUS_PRINTED,
                     self::STATUS_WAIT_PRINT,
+                    self::STATUS_FINISHED,
                 ],
                 'to' => self::STATUS_FINISHED,
             ]
