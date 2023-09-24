@@ -2802,6 +2802,26 @@ parameters:
 			path: app/ReturnPlanEntryError.php
 
 		-
+			message: "#^Access to an undefined property App\\\\ReturnPlanEntryError\\:\\:\\$entry\\.$#"
+			count: 1
+			path: app/ReturnPlanEntryError.php
+
+		-
+			message: "#^Access to an undefined property App\\\\ReturnPlanEntryError\\:\\:\\$entryBox\\.$#"
+			count: 1
+			path: app/ReturnPlanEntryError.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$currency\\.$#"
+			count: 4
+			path: app/Services/Charge/Manager/ReturnPlanEntryErrorManager.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$id\\.$#"
+			count: 2
+			path: app/Services/Charge/Manager/ReturnPlanEntryErrorManager.php
+
+		-
 			message: "#^Expression \"null\" on a separate line does not do anything\\.$#"
 			count: 1
 			path: app/Services/BackendTask/BTaskAdminBulkOutboundOrdersDelete.php
