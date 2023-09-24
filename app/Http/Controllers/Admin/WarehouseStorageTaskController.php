@@ -17,7 +17,7 @@ class WarehouseStorageTaskController extends BaseController
         $sourceType = request('source_type', null);
         $status = request('status', null);
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
-        $query = WarehouseStorageTask::query();
+        $query = WarehouseStorageTask::with('commodity');
         if ($sourceType) {
             $query->where('source_type', $sourceType);
         }

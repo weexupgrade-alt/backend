@@ -333,5 +333,8 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
     {
         $response = $this->adminSignIn()->get(route("admin.storage-task.list"));
         $response->assertOk()->assertSee($taskId);
+        $task = $response->json('data.data.0');
+        // 判断存在 commodity
+        $this->assertArrayHasKey('commodity', $task);
     }
 }

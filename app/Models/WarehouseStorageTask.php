@@ -239,4 +239,9 @@ class WarehouseStorageTask extends Model implements Auditable
             );
         });
     }
+
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class);
+    }
 }
