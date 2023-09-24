@@ -192,7 +192,7 @@ class WarehouseStorageTaskController extends BaseController
         $task = WarehouseStorageTask::find($id);
         $task->runEvent('start');
         $task['backlogs'] = $task->backLogs();
-        return $this->response([], "操作成功");
+        return $this->response($task, "操作成功");
     }
 
 
