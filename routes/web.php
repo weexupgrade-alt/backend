@@ -214,6 +214,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         Route::resource('warehouse-address', 'WarehouseAddressController', ['as' => 'home']);
         Route::patch('warehouse-address/set-default/{id}', 'WarehouseAddressController@setDefaultAddress')->name('home.warehouse-address.set-default');
+        Route::get('task/list', 'WarehouseStorageTaskController@index')->name('home.storage-task.list');
     });
 });
 
@@ -373,10 +374,13 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('batch-outbound-orders/{id}/print-pick-list', 'BatchOutboundOrdersController@printPickList')->name('admin.batch-outbound-orders.print-pick-list');
     Route::resource('batch-outbound-orders', 'BatchOutboundOrdersController', ['as' => 'admin']);
 
-    // 订单补货 + 手动补货
+    // 下架任务相关
+    Route::get('task/list', 'WarehouseStorageTaskController@index')->name('admin.storage-task.list');
     Route::post('task/create-order-transfer', 'WarehouseStorageTaskController@createOutboundTransfer')->name('admin.storage-task.create-outbound-transfer');
     Route::post('task/finish/{id}', 'WarehouseStorageTaskController@finish')->name('admin.storage-task.finish');
     Route::post('task/cancel/{id}', 'WarehouseStorageTaskController@cancel')->name('admin.storage-task.cancel');
+    Route::post('task/start/{id}', 'WarehouseStorageTaskController@start')->name('admin.storage-task.start');
+    Route::post('task/reject/{id}', 'WarehouseStorageTaskController@reject')->name('admin.storage-task.reject');
     Route::get('task/can-transfer-list', 'WarehouseStorageTaskController@canTransferList')->name('admin.storage-task.can-transfer-list');
     Route::post('task/create-transfer', 'WarehouseStorageTaskController@createTransfer')->name('admin.storage-task.create-transfer');
     Route::post('task/create-scattered-deduce', 'WarehouseStorageTaskController@createScatterdDeduce')->name('admin.storage-task.create-scatterd-deduce');

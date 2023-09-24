@@ -19,6 +19,6 @@ class WarehouseStorageTaskLog extends Model implements Auditable
 
     public function task()
     {
-        return $this->belongsTo(WarehouseStorageTask::class);
+        return $this->belongsTo(WarehouseStorageTask::class, 'task_id', 'id');
     }
 }

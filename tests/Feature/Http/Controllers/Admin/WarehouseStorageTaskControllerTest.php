@@ -315,11 +315,23 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         ]));
         $response->assertOk();
         $backlogs = $response->json()['data']['backlogs'];
+
+        $taskId = $response->json()['data']['id'];
+        // 测试任务列表页
+        $this->list($taskId);
         // 断言 $backlog 有2条，一条是从密集区扣除的，一条是从流通区扣除的
         $this->assertEquals(count($backlogs), 2);
         $this->assertEquals($backlogs[0]['count'], 200); // 密集区扣200
-        $this->assertEquals($backlogs[1]['count'], 50); // 流通区扣50
-        $taskId = $response->json()['data']['id'];
+        $this->assertEquals($backlogs[0]['storage_area'], Warehouse::AREA_STACK); // 密集区扣200
+        $this->assertEquals($backlogs[1]['count'], 50); // 流通区扣 50
+        $this->assertEquals($backlogs[1]['storage_area'], Warehouse::AREA_RACK); // 流通区扣50
+
         $this->finish($taskId, $containerRack, $containerStack, 50, 0);
+    }
+
+    public function list($taskId)
+    {
+        $response = $this->adminSignIn()->get(route("admin.storage-task.list"));
+        $response->assertOk()->assertSee($taskId);
     }
 }

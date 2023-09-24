@@ -27,7 +27,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     use StateMachine;
 
     protected $appends = [
-        'transfer_container_id'
+        'transfer_container_id',
     ];
 
     protected $fillable = [
@@ -43,6 +43,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         'put_on_at',
         'serial_number',
         'warehouses_storages_id',
+        'storage_area',
     ];
 
     protected $casts = [
@@ -162,7 +163,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         if ($containers->isEmpty()) {
             throw new InventoryException('没有可用的储位');
         }
-
         foreach ($containers as $container) {
             $batches = $container->storageCommodity()
                 ->where('mounted_count', '>', 0)
@@ -202,6 +202,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                     'is_location_last_storage' => false,
                     'serial_number' => 1,
                     'put_on_at' => $batch->put_on_at,
+                    'storage_area' => $container->storage_area,
                 ]);
                 Helper::writeLog('backlog', $backlog);
                 $backlog->save();
@@ -270,10 +271,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     {
         parent::boot();
 
-        /**
-         * @wuhuaji_notice 创建时似乎不会触发，待查
-         */
-        self::updated(function (self $model) {
+        self::saved(function (self $model) {
             $model->container->updateLockCount();
         });
     }
@@ -282,6 +280,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      * @param mixed $batch
      * @return void
      * @throws LogicException
+     * 如果是补货，则需要把库存转移至流通区
      */
     public function finishTransfer(mixed $batch): void
     {
@@ -292,7 +291,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         ])->first();
         if ($container->maxcount < $container->total_mounted_count + $this->count) {
             Helper::writeLog('backlog', "储位容量不足：{$container->id}，{$container->total_mounted_count}，{$this->count}, {$container->maxcount}");
-            throw new LogicException("储位容量不足");
+            throw new LogicException("储位容量不足：储位id：{$container->id}，储位序号：{$container->container_id}, 最大容量：{$container->maxcount},已有库存：{$container->total_mounted_count}，本次补货库存：{$this->count}");
         }
         $toBatch = new WarehousesStorageCommodity([
             'container_id' => $container->container_id,

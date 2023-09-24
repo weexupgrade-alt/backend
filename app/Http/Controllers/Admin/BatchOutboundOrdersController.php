@@ -446,8 +446,9 @@ class BatchOutboundOrdersController extends BaseController
                         WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
                     );
                 }
-                // 删除掉 items 属性，否则 runEvent('sort') 会报错，原因未知：
+                // 删除掉多余属性
                 unset($order->items);
+                unset($order->sufficiency);
 
                 if (is_null($warehouseId)) {
                     $warehouseId = $order->warehouse_id;

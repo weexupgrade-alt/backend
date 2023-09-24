@@ -70,10 +70,6 @@ class WarehouseManager
     }
 
     // 库存扣减
-
-    /**
-     * @wuhuaji_notice 1. remark 的顺序应当放到最后； 2，当前只适配了订单出库
-     */
     public function outbound($commodityId, $warehouseId, $needCount, $changeMethod, $sourceId, $remark = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
@@ -85,9 +81,8 @@ class WarehouseManager
             throw new InventoryException('找不到产品' . $commodityId);
         }
 
-        $area = $commodity->getOutboundArea($warehouseId);
         Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
-            . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId . ' ' . $area);
+            . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId);
         // 找出下架方案
         $backLogs = WarehousesStorageCommoditiesBacklog::where([
             'commodity_id' => $commodityId,
@@ -97,20 +92,18 @@ class WarehouseManager
         Helper::writeLog('backlog', $backLogs);
 
         // 流通区或者密集区总库存
-        $areaTotalCount = $commodity->totalCountByWarehouse($warehouseId, $area);
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
-        $availableCount = $areaTotalCount - $sortingCount;
         $beforeQuantity = $commodity->totalCountByWarehouse($warehouseId); //流通区+密集区总库存，记录日志用
+        $availableCount = $beforeQuantity - $sortingCount;
 
         // 剩余库存数 = 当前储位可扣库存数 - 待扣减库存数
-        $remainCount = $areaTotalCount - $needCount;
         $remainAvailableCount = $availableCount - $needCount;
 
-        Helper::writeLog('backlog', "areaTotalCount: $areaTotalCount, sortingCount: $sortingCount,
-        availableCount: $availableCount, beforeQuantity: $beforeQuantity , remainCount: $remainCount, remainAvailableCount: $remainAvailableCount");
+        Helper::writeLog('backlog', "sortingCount: $sortingCount,
+        availableCount: $availableCount, beforeQuantity: $beforeQuantity , remainAvailableCount: $remainAvailableCount");
 
         // 库存低于产品最低库存数
-        if ($remainAvailableCount < $commodity->lower_than || $remainCount < $commodity->lower_than) {
+        if ($remainAvailableCount < $commodity->lower_than) {
             MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than, $warehouseId);
         }
 
@@ -144,5 +137,7 @@ class WarehouseManager
                 $beforeQuantity -= $backLog->count;
             }
         });
+
+        return true;
     }
 }

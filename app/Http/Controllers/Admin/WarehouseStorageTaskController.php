@@ -14,9 +14,28 @@ class WarehouseStorageTaskController extends BaseController
 {
     public function index()
     {
+        $sourceType = request('source_type', null);
+        $status = request('status', null);
+        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
         $query = WarehouseStorageTask::query();
-        $tasks = $query->paginate();
-        return $this->response($tasks);
+        if ($sourceType) {
+            $query->where('source_type', $sourceType);
+        }
+        if ($status) {
+            $query->where('status', $status);
+        }
+        if ($warehouseId) {
+            $query->where('warehouse_id', $warehouseId);
+        }
+        $pagination = $query->paginate();
+        /** @psalm-suppress UndefinedInterfaceMethod */
+        $tasks = $pagination->getCollection();
+        foreach ($tasks as $task) {
+            $task['backlogs'] = $task->backLogs();
+        }
+        /** @psalm-suppress UndefinedInterfaceMethod */
+        $pagination->setCollection($tasks);
+        return $this->response($pagination);
     }
 
     public function canTransferList()
@@ -138,7 +157,7 @@ class WarehouseStorageTaskController extends BaseController
     public function finish($id)
     {
         // 原子锁防止并发提交
-        Cache::lock("oubound_transfer" . $id, 50)->get(function () use ($id) {
+        Cache::lock("task_finish" . $id, 50)->get(function () use ($id) {
             $task = WarehouseStorageTask::find($id);
             $task->runEvent('finish');
         });
@@ -154,6 +173,26 @@ class WarehouseStorageTaskController extends BaseController
         $task = WarehouseStorageTask::find($id);
         $task->runEvent('cancel');
         return $this->response([], "取消成功");
+    }
+
+    public function reject($id)
+    {
+        $task = WarehouseStorageTask::find($id);
+        $task->runEvent('reject');
+        return $this->response([], "操作成功");
+    }
+
+
+    /**
+     * @param $id
+     * 开始处于 draft 状态的任务
+     */
+    public function start($id)
+    {
+        $task = WarehouseStorageTask::find($id);
+        $task->runEvent('start');
+        $task['backlogs'] = $task->backLogs();
+        return $this->response([], "操作成功");
     }
 
 
