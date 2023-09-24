@@ -2,6 +2,7 @@
 
 namespace App\Services\Inventory\StockTakeManager;
 
+use App\AdminUser;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
@@ -31,7 +32,11 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
     public function getEntry()
     {
         if (!isset($this->entry)) {
+            /** @var WarehouseEntry entry */
             $this->entry = WarehouseEntry::query()->find($this->sourceId);
+            if (empty($this->entry)) {
+                throw new \LogicException('根据来源id未查找到对应订单');
+            }
         }
         return $this->entry;
     }
@@ -70,6 +75,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
         parent::stockTakeSave();
         // 拿取头程数据
         $entry = $this->getEntry();
+        /** @var AdminUser $user */
         $user = auth('admin')->user();
         // 在这里继续存放明细数据，头程能获取到更多的数据，所有在这里进行额外的存储
         foreach ($this->commodities as $commodity) {
@@ -84,6 +90,6 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
             $modelItem->user_id = $user->id;
             $modelItem->save();
         }
-        return true;
+        return $this->stockTake;
     }
 }

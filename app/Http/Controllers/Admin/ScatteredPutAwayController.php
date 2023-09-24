@@ -11,6 +11,7 @@ use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\WarehousesStorage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ScatteredPutAwayController extends BaseController
 {
@@ -51,7 +52,10 @@ class ScatteredPutAwayController extends BaseController
      */
     public function shelves(Request $request)
     {
-        $shelvesData = $request->input('shelves_data');
+        $res = '';
+        // 验证上架数据
+        $request->validate(StorageManager::validateShelvesArray());
+        $shelvesData = $request->input('shelves_data', null);
         if (empty($shelvesData) || !is_array($shelvesData)) {
             return $this->response([], '上架数据不存在，或者格式错误', 400);
         }
@@ -66,16 +70,18 @@ class ScatteredPutAwayController extends BaseController
             return $this->response([], $msg, 400);
         }
         try {
-            // 没有其他人执行，那么就开始锁定
-            $storageManager->batchStorageLock($storageNumberList, $warehouseId);
+            DB::transaction(function () use (&$res, $storageNumberList, $storageManager, $warehouseId, $shelvesData) {
+                // 没有其他人执行，那么就开始锁定
+                $storageManager->batchStorageLock($storageNumberList, $warehouseId);
 
-            // 进行尝试占用的判断，查看这批上架是否符合规范
-            WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
-            // 执行上架，增加库存
-            $res = ScatteredShelvesManager::putAway($shelvesData, $warehouseId);
+                // 进行尝试占用的判断，查看这批上架是否符合规范
+                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                // 执行上架，增加库存
+                $res = ScatteredShelvesManager::putAway($shelvesData, $warehouseId);
 
-            // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+            });
         } catch (\Exception $exception) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);

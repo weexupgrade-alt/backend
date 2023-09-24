@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -30,6 +31,18 @@ class OrderItem extends Model implements Auditable
     protected $casts = [
         'meta' => 'json',
     ];
+
+    protected $appends = [
+        'stocktake',
+    ];
+
+    public function getStocktakeAttribute()
+    {
+        return WarehouseEntriesStocktake::query()
+            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER)
+            ->where('source_id', $this->id)
+            ->first();
+    }
 
     public function orderable()
     {

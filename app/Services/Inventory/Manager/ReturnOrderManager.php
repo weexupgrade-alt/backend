@@ -51,7 +51,7 @@ class ReturnOrderManager extends InventoryManager
         $stockTakeId = $this->externalData['stocktake_id'];
         /** @var WarehouseEntriesStocktake $stockTake */
         $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
-        if (empty($stockTake)) {
+        if ($stockTake == null) {
             throw new LogicException('没有查找到对应清点单');
         }
         $stockTake->runEvent('finished');
