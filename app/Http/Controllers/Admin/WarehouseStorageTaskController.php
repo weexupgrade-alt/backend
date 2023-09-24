@@ -235,4 +235,14 @@ class WarehouseStorageTaskController extends BaseController
         $task['backlogs'] = $task->backLogs();
         return $this->response($task);
     }
+
+    /**
+     * @param $id
+     */
+    public function show($id)
+    {
+        $task = WarehouseStorageTask::find($id);
+        $task['backlogs'] = $task->backLogs();
+        return $this->response($task);
+    }
 }
