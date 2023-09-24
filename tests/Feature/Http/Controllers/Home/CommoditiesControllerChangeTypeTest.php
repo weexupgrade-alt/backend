@@ -175,8 +175,8 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $task->runEvent('finish');
 
         //验证小包产品库存扣减验证-1
-        $warehousesStorageCommodity = WarehousesStorageCommodity::where(['commodity_id' => $task->commodity_id])->get();
-        Assert::assertEquals($warehousesStorageCommodity->sum('mounted_count'), 9);
+        $batches = WarehousesStorageCommodity::where(['commodity_id' => $task->commodity_id])->get();
+        Assert::assertEquals($batches->sum('mounted_count'), 9);
 
         //验证是否有正常新增大宗产品
         $bulkCommodity = BulkCommodity::where([
@@ -197,67 +197,27 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
             'user_id' => $this->userId,
             'warehouse_id' => $this->warehouseId
         ])->orderByDesc("id")->get();
-        dd(BulkWarehouseInventoryLog::all());exit;
         Assert::assertEquals(1, $log->count());
         Assert::assertEquals(1, $log[0]["after_quantity"]);
+
+
+        //验证大宗产品还是有占用到储位
+        $containers = BulkWarehouseStorage::where([
+            'warehouse_id' => $this->warehouseId,
+            'source' => 'from_commodity',
+            "type" => BulkWarehouseStorage::TYPE_BOX,
+        ])->whereNotNull('container_id')->get();
+        Assert::assertEquals($containers->count(), 1);
+
+        $bulkBatch = BulkWarehousesPutStorageBatch::where([
+            'warehouse_id' => $this->warehouseId,
+            'source_id' => $commodity->id,
+        ])->get();
+        Assert::assertEquals($batches[0]->put_on_at, $bulkBatch[0]->put_at);
+
+        $chargeDetails = $commodity->chargeDetails()->getResults()->toArray();
+        Assert::assertNotEmpty($chargeDetails);
+        Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '换标费'));
     }
 
-    /**
-     * 验证小包产品库存扣减验证/上架时间转移验证
-     * 验证大宗产品库存增加/出入库日志/正常占用储位验证
-     *
-     * @group warehouses_storage_3.0
-     * @return void
-     * @note 因为储位3.0后，这个的测试方案已经不适用了,将在 task 中来测试
-     */
-//    public function testChangeTypeInventory()
-//    {
-//        $mountedCount = 10;
-//        list($commodities) = $this->factoryChangeType($mountedCount);
-//        $changeTypeCount = 1;
-//        $mountedCount -= $changeTypeCount;
-//        $body = $this->formatGetChangeTypeBody($changeTypeCount, $commodities->barCode);
-//        $response = $this->json('PATCH', sprintf($this->uri, $commodities->id), $body);
-//        $response->assertStatus(200);
-//
-//        //验证小包产品库存扣减验证-1
-//        $warehousesStorageCommodity = WarehousesStorageCommodity::where(['commodity_id' => $commodities->id])->get();
-//        Assert::assertEquals($warehousesStorageCommodity->sum('mounted_count'), $mountedCount);
-//
-//        //验证是否有正常新增大宗产品
-//        $bulkCommodity = BulkCommodity::where([
-//            'user_id' => $this->userId,
-//            'SKU' => $commodities->SKU,
-//        ])->get();
-//        Assert::assertEquals($bulkCommodity->count(), $changeTypeCount);
-//        $bulkCommodityId = $bulkCommodity[0]->id;
-//
-//        //验证大宗产品库存扣减验证-1
-//        $bulkStorageBoxItems = BulkStorageBoxItem::where(['commodity_id' => $bulkCommodityId])->get();
-//        Assert::assertEquals($bulkStorageBoxItems->sum('mounted_count'), $changeTypeCount);
-//
-//        //验证大宗产品出入库日志上架总数
-//        $log = BulkWarehouseInventoryLog::where([
-//            'commodity_id' => $bulkCommodityId,
-//            'user_id' => $this->userId,
-//            'warehouse_id' => $this->warehouseId
-//        ])->orderByDesc("id")->get();
-//        Assert::assertEquals(1, $log->count());
-//        Assert::assertEquals($changeTypeCount, $log[0]["after_quantity"]);
-//
-//        //验证大宗产品还是有占用到储位
-//        $containers = BulkWarehouseStorage::where([
-//            'warehouse_id' => $this->warehouseId,
-//            'source' => 'from_commodity',
-//            "type" => BulkWarehouseStorage::TYPE_BOX,
-//        ])->whereNotNull('container_id')->get();
-//        Assert::assertEquals($containers->count(), 1);
-//
-//        //验证上架时间转移
-//        $bulkBatch = BulkWarehousesPutStorageBatch::where([
-//            'warehouse_id' => $this->warehouseId,
-//            'source_id' => $commodities->id,
-//        ])->get();
-//        Assert::assertEquals($warehousesStorageCommodity[0]->put_on_at, $bulkBatch[0]->put_at);
-//    }
 }

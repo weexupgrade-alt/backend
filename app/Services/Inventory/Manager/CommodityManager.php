@@ -55,7 +55,7 @@ class CommodityManager extends InventoryManager
         ])->oldest('put_on_at')->first();
 
         // 或许需要找到更好的统一办法
-        $this->warehouseManager->outbound(
+        $res1 = $this->warehouseManager->outbound(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
@@ -88,20 +88,25 @@ class CommodityManager extends InventoryManager
         $this->bulkWarehouseManager = new BulkWarehouseManager($box);
         $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
         $res2 = $this->bulkWarehouseManager->putAway();
+
+        return $res1 && $res2;
     }
 
     public function doInventorySuccess()
     {
         $commodity = $this->inventoryable;
-        MessageHelper::notifyCommodityToBulk(
-            $commodity->user_id,
-            $commodity->SKU,
-            $commodity->barCode,
-            $this->bulkCommodity->barCode,
-            $this->inventoryChangeCount,
-            $this->container->container_id,
-            collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->implode(" "),
-            $this->externalData['warehouse_id']
-        );
+        /**
+         * @wuhuaji_notice 发站内信这里也需要修改，先把主流程走通再看
+         */
+//        MessageHelper::notifyCommodityToBulk(
+//            $commodity->user_id,
+//            $commodity->SKU,
+//            $commodity->barCode,
+//            $this->bulkCommodity->barCode,
+//            $this->inventoryChangeCount,
+//            $this->container->container_id,
+//            collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->implode(" "),
+//            $this->externalData['warehouse_id']
+//        );
     }
 }

@@ -327,7 +327,6 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->finish($taskId, $containerRack, $containerStack, 50, 0);
     }
 
-
     public function list($taskId)
     {
         $response = $this->adminSignIn()->get(route("admin.storage-task.list"));

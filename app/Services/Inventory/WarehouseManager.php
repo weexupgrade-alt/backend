@@ -137,5 +137,7 @@ class WarehouseManager
                 $beforeQuantity -= $backLog->count;
             }
         });
+
+        return true;
     }
 }
