@@ -116,14 +116,14 @@ class BulkWarehouseStorage extends Model implements Auditable
         ]);
 
         //记录释放储位信息待复检请求使用
-        $data = [
-            'id' => $this->id,
-        ];
-        BusinessEventsContainer::addBulkReleases($data);
+//        $data = [
+//            'id' => $this->id,
+//        ];
+//        BusinessEventsContainer::addBulkReleases($data);
 
         //通知dispatch service释放储位
-        $service = app('dispatch_service');
-        $service->bulkStorageTouch($this->id, $this->warehouse_id, $this->container_id);
+//        $service = app('dispatch_service');
+//        $service->bulkStorageTouch($this->id, $this->warehouse_id, $this->container_id);
     }
 
     // 尝试占用储位
@@ -143,13 +143,14 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         //通知dispatch service占用储位
-        $service = app('dispatch_service');
-        $service->bulkStorageHold($this->warehouse_id, $this->type, $this->container_id, $userId);
+//        $service = app('dispatch_service');
+//        $service->bulkStorageHold($this->warehouse_id, $this->type, $this->container_id, $userId);
+
         //记录占用储位信息待复检请求使用
-        $data = [
-            'id' => $this->id,
-        ];
-        BusinessEventsContainer::addBulkHold($data);
+//        $data = [
+//            'id' => $this->id,
+//        ];
+//        BusinessEventsContainer::addBulkHold($data);
 
         // 保存储位
         $this->user_id = $userId;
@@ -289,13 +290,13 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         //通过dispatch-service获取可用储位
-        $service = app('dispatch_service');
-        $bulkStorage = $service->getBulkStorage($warehouseId, $storageType);
-        if (empty($bulkStorage)) {
-            throw new InventoryException('没有多余的储位可使用');
-        }
+//        $service = app('dispatch_service');
+//        $bulkStorage = $service->getBulkStorage($warehouseId, $storageType);
+//        if (empty($bulkStorage)) {
+//            throw new InventoryException('没有多余的储位可使用');
+//        }
 
-        $bulkStorageIds = array_column($bulkStorage, 'container_id');
+//        $bulkStorageIds = array_column($bulkStorage, 'container_id');
 
         $containerQuery = BulkWarehouseStorage::query()
             ->where('warehouse_id', $warehouseId)
@@ -304,7 +305,8 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         // 每次分配都获取一个新的储位
         if (BulkWarehouseBox::shouldAlwaysAllocateNewContainer($storageType)) {
-            $container = $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
+            $container = $containerQuery->whereNull('user_id')
+                ->first();
         } else {
             $existsContainerQuery = clone $containerQuery;
             $existsContainerQuery = $existsContainerQuery
@@ -357,7 +359,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $existsContainer = $existsContainerList->first();
             }
 
-            $container = $existsContainer ?? $containerQuery->whereNull('user_id')->whereIn('container_id', $bulkStorageIds)->first();
+            $container = $existsContainer ?? $containerQuery->whereNull('user_id')
+                ->first();
         }
 
         if (is_null($container)) {
