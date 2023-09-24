@@ -82,6 +82,10 @@ class ValidateSourceMiddleware
         'truck.inbound-orders.batch-store',
         'truck.query-batch-store',
 
+        // 特殊用户导入
+        'admin.import-82793-bulk-outbound-orders',
+        'admin.import-82793-bulk-warehouse-entries',
+
         // 支付相关
         'home.online-charge.index',
         'home.online-charge.create',
@@ -117,6 +121,7 @@ class ValidateSourceMiddleware
         'bulk.warehouse-commodities',
         'home.warehouse-commodities.indexs',
         'admin.user-panel.export-invoices-transfer',
+        'bulk.commodities.storage-records',
     ];
     // 白名单，不受限制
     private $whiteList = [];
@@ -132,6 +137,7 @@ class ValidateSourceMiddleware
         /** @var User|null $user */
         $user = Auth::guard('web')->user();
         if (!$user) {
+            /** @var User|null $user */
             $user = \auth('admin')->user();
         }
         $userId = $user ? $user->id : '';
