@@ -20,7 +20,7 @@ class WarehouseStorageTaskController extends BaseController
         $sourceType = request('source_type', null);
         $status = request('status', null);
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
-        $query = WarehouseStorageTask::query();
+        $query = WarehouseStorageTask::with('commodity');
         if ($sourceType) {
             $query->where('source_type', $sourceType);
         }
@@ -247,7 +247,20 @@ class WarehouseStorageTaskController extends BaseController
                 $commodityId, //零星下架，source 就先填充 商品id
                 WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
             );
+            $task['exist'] = false;
+        } else {
+            $task['exist'] = true;
         }
+        $task['backlogs'] = $task->backLogs();
+        return $this->response($task);
+    }
+
+    /**
+     * @param $id
+     */
+    public function show($id)
+    {
+        $task = WarehouseStorageTask::find($id);
         $task['backlogs'] = $task->backLogs();
         return $this->response($task);
     }

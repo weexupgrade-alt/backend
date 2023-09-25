@@ -337,6 +337,9 @@ class WarehouseStorageTask extends Model implements Auditable
     public function startGenerateBackLog()
     {
         \DB::transaction(function () {
+            if ($this->status == self::STATUS_STARTING) {
+                return ;
+            }
             if ($this->source_type != self::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
                 WarehousesStorageCommoditiesBacklog::generate(
                     $this->commodity_id,
@@ -414,5 +417,10 @@ class WarehouseStorageTask extends Model implements Auditable
         }
         $data['bulkStorage'] = $bulkStorageArr;
         $this->setShelvesData($data);
+    }
+
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class);
     }
 }
