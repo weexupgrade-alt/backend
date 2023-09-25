@@ -217,6 +217,10 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
                 $currentContainer->tryRelease();
             }
+            $targetContainer->commodity_id = $this->commodity_id;
+            $targetContainer->save();
+            $this->status = self::STATUS_FINISHED;
+            $this->save();
         });
     }
 
@@ -319,7 +323,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
             try {
                 $bulkCommodity->toCommodity($count, $warehouseId, $commonCommodity, $shelvesData);
-            } catch (UserStatementException|\Exception $exception) {
+            } catch (UserStatementException | \Exception $exception) {
                 throw new LogicException($exception->getMessage());
             }
             // 解除储位锁定
@@ -358,14 +362,19 @@ class WarehouseStorageTask extends Model implements Auditable
         $user = auth('admin')->user() ?
             auth('admin')->user() : Auth::guard('web')->user();
         $task = null;
+
         \DB::transaction(function () use ($containers, $user, $warehouseId, $commodityId, &$task) {
+            $commodity = Commodity::find($commodityId);
+            $totalCount = $commodity->totalCountByWarehouse($warehouseId, $containers[0]->first()->storage_area);
             $task = new WarehouseStorageTask([
                 'source_type' => self::SOURCE_COMMODITY_TRANSFER,
                 'source_id' => $commodityId,
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
                 'user_id' => $user->id,
+                'count' => $totalCount,
             ]);
+            $task->save();
             foreach ($containers as $container) {
                 $recommend = new RecommendWarehouseStorage([
                     'source_type' => RecommendWarehouseStorage::SOURCE_TYPE_TRANSFER,

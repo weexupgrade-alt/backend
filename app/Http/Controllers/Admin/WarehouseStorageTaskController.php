@@ -280,7 +280,6 @@ class WarehouseStorageTaskController extends BaseController
         if (!$commodity) {
             return $this->response([], '查询不到商品', 422);
         }
-
         // 获取储位信息
         $containers = WarehousesStorage::query()
             ->where('commodity_id', $commodity->id)
@@ -333,11 +332,17 @@ class WarehouseStorageTaskController extends BaseController
         $id = request('id');
         $containerId = request('container_id');
         $storageArea = request('storage_area');
-        $targetContainer = WarehousesStorage::find($containerId); //目标储位
+        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $targetContainer = WarehousesStorage::where([
+            'container_id' => $containerId,
+            'storage_area' => $storageArea,
+            'warehouse_id' => $warehouseId
+        ])->first(); //目标储位
         $task = WarehouseStorageTask::find($id);
         if ($targetContainer['storage_area'] != $storageArea) {
             return $this->response([], '储位类型不匹配', 422);
         }
         $task->finishCommodityTransfer($targetContainer, $storageArea);
+        return $this->response([], '操作成功');
     }
 }
