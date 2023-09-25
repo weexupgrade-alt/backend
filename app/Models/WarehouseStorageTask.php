@@ -42,6 +42,7 @@ class WarehouseStorageTask extends Model implements Auditable
     public const SOURCE_SCATTERED_PUT_AWAY = 'scattered_put_away'; // 零星下架
     public const SOURCE_COMMODITIES_CHANGE_TYPE = 'commodities_change_type'; //小转大
     public const SOURCE_BULK_COMMODITY_CHANGE_TYPE = 'bulk_commodity_change_type'; //大转小
+    public const SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE = 'return_plan_commodity_change_type';  // 退仓商品转为一般货物
     public const SOURCE_STACK_COMMODITIES_TRANSFER = 'stack_commodities_transfer';
 
     // 手动补货
@@ -55,6 +56,17 @@ class WarehouseStorageTask extends Model implements Auditable
 
     // 大转小传参
     public FinishBulkCommodityRequest $bulkCommodityShelvesRequest;
+
+    /**
+     * 需要走小包上架的来源
+     */
+    public static function putAwaySource()
+    {
+        return [
+            self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+            self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+        ];
+    }
 
     public function stateColumn()
     {
@@ -160,7 +172,7 @@ class WarehouseStorageTask extends Model implements Auditable
         }
 
         // 大转小
-        if ($this->source_type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
+        if (in_array($this->source_type, self::putAwaySource())) {
             $this->finishBulkCommodityChangeType();
             return;
         }
@@ -340,7 +352,7 @@ class WarehouseStorageTask extends Model implements Auditable
             if ($this->status == self::STATUS_STARTING) {
                 return ;
             }
-            if ($this->source_type != self::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
+            if (!in_array($this->source_type, self::putAwaySource())) {
                 WarehousesStorageCommoditiesBacklog::generate(
                     $this->commodity_id,
                     $this->warehouse_id,
@@ -355,8 +367,8 @@ class WarehouseStorageTask extends Model implements Auditable
     public function startGenerateShelvesData()
     {
         $data = [];
-        if ($this->source_type != self::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
-            return ;
+        if (!in_array($this->source_type, self::putAwaySource())) {
+            return;
         }
 
         // 判断下数量是否足够转移
@@ -400,7 +412,7 @@ class WarehouseStorageTask extends Model implements Auditable
             $box = $item->box;
             /** @var BulkWarehouseStorage $container */
             $container = BulkWarehouseStorage::query()->find($box->container_id); // 储位表主键
-            if ($remainCount > 0) {
+            if ($remainCount >= 0) {
                 // 够扣，记录一下
                 $bulkStorageArr[] = [
                     'container_number' => $container->container_id,
@@ -422,5 +434,10 @@ class WarehouseStorageTask extends Model implements Auditable
     public function commodity()
     {
         return $this->belongsTo(Commodity::class);
+    }
+
+    public function bulkCommodity()
+    {
+        return $this->belongsTo(BulkCommodity::class, 'commodity_id');
     }
 }
