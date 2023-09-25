@@ -400,7 +400,7 @@ class WarehouseStorageTask extends Model implements Auditable
             $box = $item->box;
             /** @var BulkWarehouseStorage $container */
             $container = BulkWarehouseStorage::query()->find($box->container_id); // 储位表主键
-            if ($remainCount > 0) {
+            if ($remainCount >= 0) {
                 // 够扣，记录一下
                 $bulkStorageArr[] = [
                     'container_number' => $container->container_id,
@@ -422,5 +422,10 @@ class WarehouseStorageTask extends Model implements Auditable
     public function commodity()
     {
         return $this->belongsTo(Commodity::class);
+    }
+
+    public function bulkCommodity()
+    {
+        return $this->belongsTo(BulkCommodity::class, 'commodity_id');
     }
 }

@@ -13,7 +13,7 @@ class WarehouseStorageTaskController extends BaseController
         $sourceType = request('source_type', null);
         $status = request('status', null);
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
-        $query = WarehouseStorageTask::with('commodity')
+        $query = WarehouseStorageTask::query()
             ->where('user_id', \auth()->id()); // 只读取这个用户创建的任务
         if ($sourceType) {
             $query->where('source_type', $sourceType);
@@ -24,6 +24,12 @@ class WarehouseStorageTaskController extends BaseController
         if ($warehouseId) {
             $query->where('warehouse_id', $warehouseId);
         }
+        if ($sourceType == WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
+            $query->with('bulkCommodity');
+        } else {
+            $query->with('commodity');
+        }
+
         $pagination = $query->paginate();
 
         /** @psalm-suppress UndefinedInterfaceMethod */

@@ -2,6 +2,7 @@
 
 namespace Http\Controllers\Admin\WarehouseStorageTakeController;
 
+use App\AdminUser;
 use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
@@ -19,6 +20,7 @@ class BulkCommoditytoCommodityTest extends TestCase
 {
     // 重置数据
     use DatabaseTransactions;
+
     // 方便登陆
     use SignIn;
 
@@ -64,9 +66,9 @@ class BulkCommoditytoCommodityTest extends TestCase
         ]);
         // 首先拿取一个大宗储位
         $bulkStorage = factory(BulkWarehouseStorage::class)->create([
-           'warehouse_id' => 1,
-           'user_id' => 80000,
-           'source' => 'bulk_warehouse_entry',
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+            'source' => 'bulk_warehouse_entry',
             'type' => 'box'
         ]);
 
@@ -109,10 +111,27 @@ class BulkCommoditytoCommodityTest extends TestCase
         $this->assertEquals($bulkCommodity->id, $task->commodity_id);
         $this->assertEquals(10, $task->count);
 
-        // 开始执行任务，拿取推荐储位数据
+        // 查看任务单列表
+//        $url = route('home.storage-task.list');
+//        $response = $this->signIn($user)->get($url . '?' . http_build_query([
+//                'source_type' => 'bulk_commodity_change_type'
+//            ]));
+//        $response->assertOk();
+//        $task->refresh();
+
+        // 退出登陆
         auth()->logout();
         // 登陆管理员
         $this->adminSignIn();
+        // 查看一下任务详情
+        $url = route('admin.storage-task.show', [
+            'id' => $taskId,
+        ]);
+        $response = $this->adminSignIn()->get($url);
+        $content = json_decode($response->content(), true);
+        $response->assertOk();
+
+        // 开始执行任务，拿取推荐储位数据
         $url = route('admin.storage-task.start', [
             'id' => $taskId
         ]);
@@ -129,14 +148,14 @@ class BulkCommoditytoCommodityTest extends TestCase
             'id' => $taskId,
         ]);
         $response = $this->adminSignIn()->post($url, [
-           'shelves_data' => [
-               [
-                   'storage_area' => $storage->storage_area,
-                   'container_id' => $storage->container_id,
-                   'count' => 10,
-                   'maxcount' => '30',
-               ]
-           ]
+            'shelves_data' => [
+                [
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => 10,
+                    'maxcount' => '30',
+                ]
+            ]
         ]);
 //        $content = json_decode($response->content(), true);
         $response->assertOk();

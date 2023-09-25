@@ -20,7 +20,7 @@ class WarehouseStorageTaskController extends BaseController
         $sourceType = request('source_type', null);
         $status = request('status', null);
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
-        $query = WarehouseStorageTask::with('commodity');
+        $query = WarehouseStorageTask::query();
         if ($sourceType) {
             $query->where('source_type', $sourceType);
         }
@@ -29,6 +29,11 @@ class WarehouseStorageTaskController extends BaseController
         }
         if ($warehouseId) {
             $query->where('warehouse_id', $warehouseId);
+        }
+        if ($sourceType == WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
+            $query->with('bulkCommodity');
+        } else {
+            $query->with('commodity');
         }
         $pagination = $query->paginate();
         /** @psalm-suppress UndefinedInterfaceMethod */
@@ -262,6 +267,9 @@ class WarehouseStorageTaskController extends BaseController
     {
         $task = WarehouseStorageTask::find($id);
         $task['backlogs'] = $task->backLogs();
+        // 生成大转小方案
+        $task->startGenerateShelvesData();
+        $task['shelves'] = $task->getShelvesData();
         return $this->response($task);
     }
 }
