@@ -251,7 +251,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'container_id' => $storage->container_id,
             'warehouse_id' => $order->warehouse->id,
-            'released_at' => null
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,

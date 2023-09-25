@@ -74,7 +74,8 @@ class InventoryCheck3Test extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'container_id' => $storage->container_id,
             'warehouse_id' => 1,
-            'released_at' => null
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
 
         $bulkCommodity = factory(BulkCommodity::class)->create([

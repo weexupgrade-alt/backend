@@ -218,5 +218,6 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $chargeDetails = $commodity->chargeDetails()->getResults()->toArray();
         Assert::assertNotEmpty($chargeDetails);
         Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '换标费'));
+
     }
 }

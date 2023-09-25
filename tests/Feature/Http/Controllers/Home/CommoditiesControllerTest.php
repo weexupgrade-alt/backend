@@ -72,6 +72,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'container_id' => $warehousesStorage->container_id,
             'commodity_id' => $commodities->id,
             'mounted_count' => 10,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => 80000,

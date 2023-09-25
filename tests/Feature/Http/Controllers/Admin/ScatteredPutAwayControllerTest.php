@@ -77,6 +77,7 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'mounted_count' => 10,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         $bodyList = array(
             0 =>
@@ -110,6 +111,7 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'mounted_count' => 10,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         $this->adminSignIn()->json('PATCH', 'admin/scattered-put-away/' . $commodity->id, [
             'change-method' => 'deduce',
