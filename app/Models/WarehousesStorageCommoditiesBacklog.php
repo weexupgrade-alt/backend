@@ -156,8 +156,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     {
         $containers = self::getContainers($commodityId, $warehouseId, $source);
 
-        Commodity::banByConcurrency($commodityId, $warehouseId);
-
         Helper::writeLog('backlog', "generateBacklog: commodityId: " . $commodityId
             . " warehouseId: " . $warehouseId
             . " count: " . $count . " sourceId: " . $sourceId . " source: " . $source);

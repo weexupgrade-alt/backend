@@ -77,10 +77,13 @@ class WarehouseStorageTask extends Model implements Auditable
                 ],
                 'to' => static::STATUS_STARTING,
                 'before' => function () {
+                    $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
+
                     // 生成下架方案，
                     $this->startGenerateBackLog();
                     // 生成推荐储位方案
                     $this->startGenerateShelvesData();
+                    $lock->forceRelease();
                 },
                 'after' => function () {
                 },
@@ -152,16 +155,15 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function finish()
     {
-        Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
+        $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
+
         // 大转小
         if ($this->source_type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
             $this->finishBulkCommodityChangeType();
-            return;
         }
 
         if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
             $this->finishCommodityChangeType();
-            return;
         } else {
             \DB::transaction(function () {
                 $backlogs = $this->backLogs();
@@ -170,6 +172,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
             });
         }
+        $lock->forceRelease();
     }
 
 
@@ -365,14 +368,14 @@ class WarehouseStorageTask extends Model implements Auditable
             $existTask = WarehouseStorageTask::where([
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
-                'status' =>[WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT],
+                'status' => [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT],
             ])->where('source_type', '!=', self::SOURCE_COMMODITY_TRANSFER)->get();
             $existBackLog = WarehousesStorageCommoditiesBacklog::where([
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
                 'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
             ])->get();
-            if ($existTask->isNotEmpty() || $existBackLog->isNotEmpty()){
+            if ($existTask->isNotEmpty() || $existBackLog->isNotEmpty()) {
                 throw new LogicException('当前商品有未完成的出库或下架任务');
             }
 
@@ -409,7 +412,6 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public static function generate($commodityId, $count, $warehouseId, $sourceId, $source, $start = true)
     {
-        Commodity::banByConcurrency($commodityId, $warehouseId);
         $task = null;
         DB::transaction(function () use ($start, $source, $sourceId, $commodityId, $count, $warehouseId, &$task) {
             try {
@@ -455,8 +457,6 @@ class WarehouseStorageTask extends Model implements Auditable
      */
     public function startGenerateBackLog()
     {
-        Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
-
         \DB::transaction(function () {
             if ($this->status == self::STATUS_STARTING) {
                 return;
@@ -475,7 +475,6 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function startGenerateShelvesData()
     {
-        Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
         $data = [];
         if ($this->source_type != self::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
             return;

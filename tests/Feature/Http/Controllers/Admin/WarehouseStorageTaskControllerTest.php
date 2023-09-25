@@ -247,6 +247,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->take_batch_id = $batch->id;
         $containerStack->take_batch_time = $batch->put_on_at;
         $containerStack->save();
+
         $response = $this->adminSignIn()->post(route("admin.storage-task.create-transfer", [
             'id' => $containerRack->id,
         ]));

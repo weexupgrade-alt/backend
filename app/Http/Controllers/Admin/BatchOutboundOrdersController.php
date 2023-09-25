@@ -438,6 +438,8 @@ class BatchOutboundOrdersController extends BaseController
                         $message = "订单:{$order->orderId} 中，SKU：{$item->commodity->SKU} 需先补货";
                         throw new LogicException($message);
                     }
+
+                    $lock = Commodity::banByConcurrency($item->commodity->id, $order->warehouse_id,);
                     WarehousesStorageCommoditiesBacklog::generate(
                         $item->commodity->id,
                         $order->warehouse_id,
@@ -445,6 +447,7 @@ class BatchOutboundOrdersController extends BaseController
                         $order->id,
                         WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
                     );
+                    $lock->forceRelease();
                 }
                 // 删除掉多余属性
                 unset($order->items);

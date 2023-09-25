@@ -625,29 +625,31 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     /**
      * @param $commodityId
-     * @return void
      * @throws LogicException
      * 用于确保： 上架/出库/补货/商品转移，不会同时触发
      */
     public static function banByConcurrency($commodityId, $warehouseId)
     {
-        self::banByCommodityId($commodityId);
+        $lock = self::banByCommodityId($commodityId);
         self::banByTransfer($commodityId, $warehouseId);
+        return $lock;
     }
 
     /**
      * @param $commodityId
-     * @return void
      * @throws LogicException
      * 确保当前没有其他操作库存的任务
+     * 暂时设置一个 20s 的锁
+     * 如果当前有其他任务在操作库存，则抛出异常
      */
     public static function banByCommodityId($commodityId)
     {
         $key = $commodityId . '-TRANSFER';
         $lock = Cache::lock($key, 20);
-        if (!$lock->get()){
+        if (!$lock->get()) {
             throw new LogicException('当前正在操作商品库存，请稍后再试');
         }
+        return $lock;
     }
 
     /**

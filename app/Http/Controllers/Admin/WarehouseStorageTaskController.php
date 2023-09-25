@@ -302,7 +302,7 @@ class WarehouseStorageTaskController extends BaseController
         $storageArea = request('storage_area');
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
 
-        Commodity::banByCommodityId($commodityId);
+        $lock = Commodity::banByCommodityId($commodityId);
 
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
@@ -321,6 +321,7 @@ class WarehouseStorageTaskController extends BaseController
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;
         }
+        $lock->forceRelease();
         return $this->response($task);
     }
 
