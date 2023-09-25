@@ -378,6 +378,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('task/list', 'WarehouseStorageTaskController@index')->name('admin.storage-task.list');
     Route::post('task/create-order-transfer', 'WarehouseStorageTaskController@createOutboundTransfer')->name('admin.storage-task.create-outbound-transfer');
     Route::post('task/finish/{id}', 'WarehouseStorageTaskController@finish')->name('admin.storage-task.finish');
+    Route::post('task/finish-bulk-commodity/{id}', 'WarehouseStorageTaskController@finishBulkCommodity')->name('admin.storage-task.finish-bulk-commodity');
     Route::post('task/cancel/{id}', 'WarehouseStorageTaskController@cancel')->name('admin.storage-task.cancel');
     Route::post('task/start/{id}', 'WarehouseStorageTaskController@start')->name('admin.storage-task.start');
     Route::post('task/reject/{id}', 'WarehouseStorageTaskController@reject')->name('admin.storage-task.reject');

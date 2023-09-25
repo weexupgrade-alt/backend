@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\Payment\JoinPaySDK\entity\Request;
 use App\Warehouse;
 use App\WarehousesStorage;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class WarehouseStorageTaskController extends BaseController
 {
@@ -164,6 +167,20 @@ class WarehouseStorageTaskController extends BaseController
         return $this->response([], "操作成功");
     }
 
+    public function finishBulkCommodity($id, FinishBulkCommodityRequest $request)
+    {
+        Cache::lock("task_finish" . $id, 50)->get(function () use ($id, $request) {
+            DB::transaction(function () use ($id, $request) {
+                /** @var WarehouseStorageTask $task */
+                $task = WarehouseStorageTask::query()->find($id);
+                $task->bulkCommodityShelvesRequest = $request;
+                $task->runEvent('finish');
+            });
+        });
+
+        return $this->response();
+    }
+
     /**
      * @param $id
      * 取消一个分拣方案
@@ -189,10 +206,12 @@ class WarehouseStorageTaskController extends BaseController
      */
     public function start($id)
     {
-        $task = WarehouseStorageTask::find($id);
+        /** @var WarehouseStorageTask $task */
+        $task = WarehouseStorageTask::query()->find($id);
         $task->runEvent('start');
         $task['backlogs'] = $task->backLogs();
-        return $this->response([], "操作成功");
+        $task['shelves'] = $task->getShelvesData();
+        return $this->response($task, "操作成功");
     }
 
 

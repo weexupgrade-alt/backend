@@ -59,15 +59,29 @@ class BulkCommodityManager extends InventoryManager
         $res1 = $this->bulkWarehouseManager->outbound();
 
         // 增加一般产品库存
-        $this->warehouseManager = new WarehouseManager();
-        $res2 = $this->warehouseManager->putAway(
-            $this->commodity->id,
-            $this->externalData['warehouse_id'],
-            $this->inventoryChangeCount,
-            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
-            null,
-            $items[0]->put_on_at
-        );
+        $shelvesData = $this->externalData['shelvesData'];
+        foreach ($shelvesData as $data) {
+            // 这里小包上架要按照管理员提交过来的数据进行上架
+            $this->warehouseManager = new WarehouseManager();
+
+            $storageArea = $data['storage_area']; // 设置区域
+            $maxCount = $data['maxcount'];  // 最大发货数量
+            $containerId = $data['container_id'];  // 储位编号
+            $count = $data['count']; // 上架数量
+
+            $res2 = $this->warehouseManager->putAway(
+                $this->commodity->id,
+                $this->externalData['warehouse_id'],
+                $count,
+                InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
+                null,
+                $items[0]->put_on_at,
+                null,
+                $containerId,
+                $storageArea,
+                $maxCount
+            );
+        }
 
         return $res1 && $res2;
     }
