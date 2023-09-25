@@ -252,22 +252,12 @@ parameters:
 			path: app/BulkWarehouseStorage.php
 
 		-
-			message: "#^Result of method App\\\\Services\\\\DispatchService\\:\\:getBulkStorage\\(\\) \\(void\\) is used\\.$#"
-			count: 1
-			path: app/BulkWarehouseStorage.php
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 1
-			path: app/BulkWarehouseStorage.php
-
-		-
-			message: "#^Variable \\$bulkStorage in empty\\(\\) always exists and is always falsy\\.$#"
-			count: 1
-			path: app/BulkWarehouseStorage.php
-
-		-
 			message: "#^Variable \\$container might not be defined\\.$#"
+			count: 2
+			path: app/BulkWarehouseStorage.php
+
+		-
+			message: "#^Relation 'storageBoxes' is not found in App\\\\BulkWarehouseStorage model\\.$#"
 			count: 2
 			path: app/BulkWarehouseStorage.php
 

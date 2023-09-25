@@ -3,10 +3,16 @@
 namespace App\Models;
 
 use App\BulkCommodity;
+use App\BulkWarehouseBox;
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Exceptions\UserStatementException;
+use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\InventoryLog;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
@@ -44,6 +50,12 @@ class WarehouseStorageTask extends Model implements Auditable
     // 出库单补货
     public const SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'outbound_rack_commodities_transfer';
 
+    // 大转小转移方案
+    public $shelvesData = '';
+
+    // 大转小传参
+    public FinishBulkCommodityRequest $bulkCommodityShelvesRequest;
+
     public function stateColumn()
     {
         return 'status';
@@ -62,10 +74,16 @@ class WarehouseStorageTask extends Model implements Auditable
         $events = [
             [
                 'name' => 'start',
-                'from' => [static::STATUS_DRAFT,static::STATUS_STARTING],
+                'from' => [
+                    static::STATUS_DRAFT,
+                    static::STATUS_STARTING
+                ],
                 'to' => static::STATUS_STARTING,
                 'before' => function () {
-                    $this->start();
+                    // 生成下架方案，
+                    $this->startGenerateBackLog();
+                    // 生成推荐储位方案
+                    $this->startGenerateShelvesData();
                 },
                 'after' => function () {
                 },
@@ -106,6 +124,25 @@ class WarehouseStorageTask extends Model implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    /**
+     * 获取大转小转移方案
+     * @return void
+     */
+    public function getShelvesData()
+    {
+        return $this->shelvesData;
+    }
+
+    /**
+     * 设置大转小转移方案
+     * @param $shelvesData
+     * @return void
+     */
+    public function setShelvesData($shelvesData)
+    {
+        $this->shelvesData = $shelvesData;
+    }
+
     public function log()
     {
         return $this->hasOne(WarehouseStorageTaskLog::class, 'task_id', 'id');
@@ -120,6 +157,12 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         if ($this->status != self::STATUS_STARTING) {
             throw new LogicException("任务状态不正确，当前状态为： {$this->status}");
+        }
+
+        // 大转小
+        if ($this->source_type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
+            $this->finishBulkCommodityChangeType();
+            return;
         }
 
         if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
@@ -182,6 +225,70 @@ class WarehouseStorageTask extends Model implements Auditable
         });
     }
 
+    public function finishBulkCommodityChangeType()
+    {
+        $request = $this->bulkCommodityShelvesRequest;
+        if (empty($request)) {
+            throw new LogicException('没有正确传递上架参数');
+        }
+        $warehouseId = $this->warehouse_id;
+        $count = $this->count;
+        $bulkCommodityId = $this->commodity_id;
+
+        // 获取上架数据
+        $shelvesData = $request->input('shelves_data', null);
+
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
+        $storageManager = new StorageManager();
+        // 查看 是否有其他管理员正在执行上架操作
+        list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
+        if ($status) {
+            return $this->response([], $msg, 400);
+        }
+        try {
+            // 整理数据
+            $bulkCommodity = BulkCommodity::query()->where('id', $bulkCommodityId)->first();
+            $data = $bulkCommodity->toArray();
+            $attributes = BulkCommodity::changeAbleColumns();
+
+            // 筛选能够作为转化参数的数据
+            $data = array_filter($data, function ($v, $key) use ($attributes) {
+                return in_array($key, $attributes);
+            }, ARRAY_FILTER_USE_BOTH);
+
+            $commonCommodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)->first();
+
+            // 如果小包商品不存在，则创建商品
+            if (!$commonCommodity) {
+                $commonCommodity = new Commodity($data);
+                $commonCommodity->save();
+            }
+            // 更新一下商品id
+            foreach ($shelvesData as &$data) {
+                $data['commodity_id'] = $commonCommodity->id;
+                $data['SKU'] = $commonCommodity->SKU;
+            }
+
+            // 没有其他人执行，那么就开始锁定
+            $storageManager->batchStorageLock($storageNumberList, $warehouseId);
+            // 进行尝试占用的判断，查看这批上架是否符合规范
+            WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+
+            try {
+                $bulkCommodity->toCommodity($count, $warehouseId, $commonCommodity, $shelvesData);
+            } catch (UserStatementException | \Exception $exception) {
+                throw new LogicException($exception->getMessage());
+            }
+            // 解除储位锁定
+            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+        } catch (\Throwable $e) {
+            // 解除储位锁定
+            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+            throw new LogicException($e->getMessage());
+        }
+    }
+
     public static function generate($commodityId, $count, $warehouseId, $sourceId, $source, $start = true)
     {
         $task = null;
@@ -227,20 +334,89 @@ class WarehouseStorageTask extends Model implements Auditable
     /**
      * start 的时候，生成下架方案
      */
-    public function start()
+    public function startGenerateBackLog()
     {
         \DB::transaction(function () {
             if ($this->status == self::STATUS_STARTING) {
                 return ;
             }
-            WarehousesStorageCommoditiesBacklog::generate(
-                $this->commodity_id,
-                $this->warehouse_id,
-                $this->count,
-                $this->id,
-                $this->source_type
-            );
+            if ($this->source_type != self::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
+                WarehousesStorageCommoditiesBacklog::generate(
+                    $this->commodity_id,
+                    $this->warehouse_id,
+                    $this->count,
+                    $this->id,
+                    $this->source_type
+                );
+            }
         });
+    }
+
+    public function startGenerateShelvesData()
+    {
+        $data = [];
+        if ($this->source_type != self::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
+            return ;
+        }
+
+        // 判断下数量是否足够转移
+        /** @var BulkCommodity $bulkCommodity */
+        $bulkCommodity = BulkCommodity::query()->where('id', $this->commodity_id)->first();
+        $commodityTotalCount = $bulkCommodity->availableCount($this->warehouse_id);
+        if ($this->count > $commodityTotalCount) {
+            throw new \LogicException('转换失败 数量不足(只能从非转运储位,且未锁定部分扣减库存)，库存数量为' . $commodityTotalCount);
+        }
+
+        // 如果同样的 SKU有商品，那么看下现有小包商品的归属是否正确
+        $commodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)->first();
+        if ($commodity == null) {
+            // 拿取一个不存在的商品id
+            $commodityId = -1;
+        } else {
+            $commodityId = $commodity->id;
+        }
+        $shelvesManager = new ShelvesManager($commodityId, $this->warehouse_id, $this->count, ShelvesManager::SOURCE_TYPE_BULK_COMMODITY, $this->id);
+        $shelvesManager->commodity = $bulkCommodity;
+        $data['shelvesStorageInfo'] = $shelvesManager->shelvesStorageInfo();
+
+        // 加入大宗储位信息
+        // 这里是拿到箱子了， 还要进一步拿到箱子所处的储位
+        $bulkStorageArr = [];
+        $box = BulkWarehouseBox::outboundBuild([
+            'commodity' => $bulkCommodity,
+            'count' => $this->count,
+        ], $this->warehouse_id);
+        $isTransport = $box->isTransport();
+        $entryBoxIds = $box->getMeta('entryBoxIds');
+
+        $items = BulkWarehouseStorage::getOrderedContainers($this->commodity_id, $this->warehouse_id, $isTransport, $entryBoxIds);
+        // 需要的数量
+        $remainCount = $this->count;
+        foreach ($items as $item) {
+            // 该位置扣完之后还缺多少
+            $tempRemainCount = $remainCount;
+            $remainCount = $item->mounted_count - $remainCount;
+
+            $box = $item->box;
+            /** @var BulkWarehouseStorage $container */
+            $container = BulkWarehouseStorage::query()->find($box->container_id); // 储位表主键
+            if ($remainCount > 0) {
+                // 够扣，记录一下
+                $bulkStorageArr[] = [
+                    'container_number' => $container->container_id,
+                    'count' => $tempRemainCount,
+                ];
+                break;
+            } else {
+                // 如果不够扣，记录一下，继续去扣
+                $bulkStorageArr[] = [
+                    'container_number' => $container->container_id,
+                    'count' => $this->mounted_count,
+                ];
+            }
+        }
+        $data['bulkStorage'] = $bulkStorageArr;
+        $this->setShelvesData($data);
     }
 
     public function commodity()
