@@ -44,18 +44,21 @@ class ShelvesManager
     public const SOURCE_TYPE_WAREHOUSE_SCATTERED = 'scattered';
     public const SOURCE_TYPE_WAREHOUSE_RETURN = 'return';
     public const SOURCE_TYPE_WAREHOUSE_COMMODITY = 'commodity';
+    public const SOURCE_TYPE_BULK_COMMODITY = 'bulk-commodity';
 
     public function __construct(int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId)
     {
-        // 查看商品是否存在
-        $commodity = Commodity::query()
-            ->where('id', $commodityId)
-            ->first();
-        if (empty($commodity)) {
-            throw new LogicException('需要上架的商品不存在');
+        if ($sourceType != self::SOURCE_TYPE_BULK_COMMODITY) {
+            // 查看商品是否存在
+            $commodity = Commodity::query()
+                ->where('id', $commodityId)
+                ->first();
+            if (empty($commodity)) {
+                throw new LogicException('需要上架的商品不存在');
+            }
+            $this->commodity = $commodity;
         }
 
-        $this->commodity = $commodity;
         $this->commodityId = $commodityId;
         $this->warehouseId = $warehouseId;
         $this->count = $count;
@@ -79,6 +82,7 @@ class ShelvesManager
             self::SOURCE_TYPE_WAREHOUSE_SCATTERED,
             self::SOURCE_TYPE_WAREHOUSE_RETURN,
             self::SOURCE_TYPE_WAREHOUSE_COMMODITY,
+            self::SOURCE_TYPE_BULK_COMMODITY,
         ];
     }
 

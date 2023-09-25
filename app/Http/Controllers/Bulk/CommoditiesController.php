@@ -15,7 +15,9 @@ use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
+use App\Models\WarehouseStorageTask;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
+use App\User;
 use App\UserBill;
 use App\Warehouse;
 use Auth;
@@ -54,32 +56,43 @@ class CommoditiesController extends BaseController
             return $this->response([], '转换失败 数量不足(只能从非转运储位,且未锁定部分扣减库存)，库存数量为' . $commodityTotalCount, 400);
         }
 
-        DB::transaction(function () use ($bulkCommodity, $changeCount, $warehouseId) {
-            $commonCommodity = Commodity::where('SKU', $bulkCommodity->SKU)->first();
+        // 如果同样的 SKU有商品，那么看下现有小包商品的归属是否正确
+        $commonCommodity = Commodity::where('SKU', $bulkCommodity->SKU)->first();
 
-            if ($commonCommodity && $commonCommodity->user_id != \auth()->id()) {
-                throw new LogicException("SKU is exists, please choose new one.");
-            }
+        if ($commonCommodity && $commonCommodity->user_id != \auth()->id()) {
+            throw new LogicException("SKU is exists, please choose new one.");
+        }
 
-            $data = $bulkCommodity->toArray();
-            $attributes = BulkCommodity::changeAbleColumns();
+        // 到这里就行，创建一个任务就结束
+        $task = WarehouseStorageTask::generate($id, $changeCount, $warehouseId, $id, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE, false);
+        return $this->response($task);
 
-            // 筛选能够作为转化参数的数据
-            $data = array_filter($data, function ($v, $key) use ($attributes) {
-                return in_array($key, $attributes);
-            }, ARRAY_FILTER_USE_BOTH);
+        // 2. 找一个地方，任务开始执行，给个推荐储位，去查找商品，如果能找到商品，那么走后续上架的推荐， 如果是新商品，那么走新商品首次上架的推荐，在这一步创建商品
+        // 2. 在这里要再次判断库存是否充足。
+        // 开始上架， 拿到任务id，可以获取商品数量，根据接口获取参数，还是上架的那套参数，走上架逻辑，
 
-            if (!$commonCommodity) {
-                $commonCommodity = new Commodity($data);
-                $commonCommodity->save();
-            }
-
-            try {
-                $bulkCommodity->toCommodity($changeCount, $warehouseId, $commonCommodity);
-            } catch (UserStatementException | \Exception $exception) {
-                throw new LogicException($exception->getMessage());
-            }
-        });
+//        DB::transaction(function () use ($bulkCommodity, $changeCount, $warehouseId) {
+//
+//
+//            $data = $bulkCommodity->toArray();
+//            $attributes = BulkCommodity::changeAbleColumns();
+//
+//            // 筛选能够作为转化参数的数据
+//            $data = array_filter($data, function ($v, $key) use ($attributes) {
+//                return in_array($key, $attributes);
+//            }, ARRAY_FILTER_USE_BOTH);
+//
+//            if (!$commonCommodity) {
+//                $commonCommodity = new Commodity($data);
+//                $commonCommodity->save();
+//            }
+//
+//            try {
+//                $bulkCommodity->toCommodity($changeCount, $warehouseId, $commonCommodity);
+//            } catch (UserStatementException | \Exception $exception) {
+//                throw new LogicException($exception->getMessage());
+//            }
+//        });
 
         return $this->response();
     }
