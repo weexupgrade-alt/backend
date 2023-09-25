@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\RecommendWarehouseStorage;
 use App\Services\Payment\JoinPaySDK\entity\Request;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -280,16 +281,32 @@ class WarehouseStorageTaskController extends BaseController
         if (!$commodity) {
             return $this->response([], '查询不到商品', 422);
         }
-        // 获取储位信息
-        $containers = WarehousesStorage::query()
-            ->where('commodity_id', $commodity->id)
-            ->where('warehouse_id', $warehouseId)
-            ->get()->groupBy('storage_area');
-        $data = [
-            'container_rack' => isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null,
-            'container_stack' => isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null,
-        ];
-        return $this->response($data);
+        // 先查看有无已有任务：
+        $task = WarehouseStorageTask::where([
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+            'commodity_id' => $commodity->id,
+        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+            ->first();
+        if ($task) {
+            $oneRecommendContaier = RecommendWarehouseStorage::where('source_id', $task->id)->first();
+            // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodity->id, $warehouseId, $oneRecommendContaier);
+            $task->updateRecommendContainer($recommendContainers);
+            $task['containers'] = $recommendContainers;
+            $task['exist'] = true;
+        } else {
+            // 获取储位信息
+            $containers = WarehousesStorage::query()
+                ->where('commodity_id', $commodity->id)
+                ->where('warehouse_id', $warehouseId)
+                ->get()->groupBy('storage_area');
+            $data = [
+                'container_rack' => isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null,
+                'container_stack' => isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null,
+                'exist' => false,
+            ];
+            return $this->response($data);
+        }
     }
 
     public function createCommodityTransfer()
@@ -318,6 +335,7 @@ class WarehouseStorageTaskController extends BaseController
         } else {
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
             $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea);
+            $task->updateRecommendContainer($recommendContainers);
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;
         }

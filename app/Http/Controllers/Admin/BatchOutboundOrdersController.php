@@ -439,7 +439,7 @@ class BatchOutboundOrdersController extends BaseController
                         throw new LogicException($message);
                     }
 
-                    $lock = Commodity::banByConcurrency($item->commodity->id, $order->warehouse_id,);
+                    $lock = Commodity::banByConcurrency($item->commodity->id, $order->warehouse_id);
                     WarehousesStorageCommoditiesBacklog::generate(
                         $item->commodity->id,
                         $order->warehouse_id,
