@@ -302,6 +302,8 @@ class WarehouseStorageTaskController extends BaseController
         $storageArea = request('storage_area');
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
 
+        Commodity::banByCommodityId($commodityId);
+
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
             'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,

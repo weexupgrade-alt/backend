@@ -37,6 +37,8 @@ class BulkCommodityManager extends InventoryManager
 
     public function saveInventories()
     {
+        Commodity::banByConcurrency($this->commodity->id, $this->externalData['warehouse_id']);
+
         // 扣减大宗产品库存
         $box = BulkWarehouseBox::outboundBuild([
             'commodity' => $this->inventoryable,

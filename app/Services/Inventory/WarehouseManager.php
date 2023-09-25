@@ -17,6 +17,7 @@ use App\Services\Lock\SimpleRoughLock;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
+use Illuminate\Support\Facades\Cache;
 
 class WarehouseManager
 {
@@ -24,6 +25,9 @@ class WarehouseManager
     public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null, $sourceId = null, $containerId = null, $storageArea = null, $maxcount = 0)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+
+        Commodity::banByConcurrency($commodityId, $warehouseId);
+
         $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount) {
             // 查找到上架储位信息
             $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId);
