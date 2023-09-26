@@ -705,8 +705,7 @@ class BatchOutboundOrdersController extends BaseController
             ->orderBy('commodity_id', 'desc')
             ->get();
 
-
-        $pickLists = [];
+        $pickLists = collect();
         foreach ($orderItems as $orderItem) {
             /**
              * @wuhuaji_notice 或许要根据储位来合并批次
@@ -716,7 +715,7 @@ class BatchOutboundOrdersController extends BaseController
                 'source_id' => $orderItem->orderable_id,
                 'commodity_id' => $orderItem->commodity_id,
             ])->get();
-            $pickLists = array_merge($pickLists, $backlogs->toArray());
+            $pickLists = $pickLists->merge($backlogs);
         }
 
         $html = view(
