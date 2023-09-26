@@ -67,6 +67,7 @@ class UserEmployeesController extends BaseController
         $model = new UserEmployee();
         $rules = $this->getValidateRulesOnStore($model->getValidateRules());
         $model->validate($data, $rules);
+        $data = \array_filter($data);
         $model->create($data);
 
         return $this->response();
@@ -86,7 +87,7 @@ class UserEmployeesController extends BaseController
         $model = new UserEmployee();
         $rules = $this->getValidateRulesOnUpdate([], $id);
         $model->validate($data, $rules);
-
+        $data = \array_filter($data);
         $employee->update($data);
         return $this->response();
     }
