@@ -745,7 +745,11 @@ class ShippingChannel
             $shortPostalCode3 = substr($shipToPostalCode, 0, 3);
             $shortPostalCode5 = substr($shipToPostalCode, 0, 5);
 
-            if ($mather->matching($shipToPostalCode) || $mather->matching($shortPostalCode3) || $mather->matching($shortPostalCode5)) {
+            // 判断邮编地区，前置0的情况应由前3位匹配处理 https://github.com/zipto/backend-app/issues/1760
+            if (!starts_with($shipToPostalCode, '0') && ($mather->matching($shipToPostalCode) || $mather->matching($shortPostalCode5))) {
+                return $zone;
+            }
+            if ($mather->matching($shortPostalCode3)) {
                 return $zone;
             }
         }
@@ -1029,6 +1033,11 @@ class ShippingChannel
         return collect($keys)->map(function ($key) use ($userId, $warehouseId) {
             return static::get($key, $userId, $warehouseId);
         });
+    }
+
+    public function getBusySeasonPrice()
+    {
+        return $this->getAttribute('busy_season_price');
     }
 
     public function getSigconPrice()

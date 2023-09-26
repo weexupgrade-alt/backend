@@ -299,7 +299,7 @@ class BulkOutboundOrderManager extends ChargeManager
         $longWeightBox = array_merge($overLongPrice->getSubItem(), $overWeightPrice->getSubItem());
         foreach ($longWeightBox as $sub) {
             if ($sub->price() > 0) {
-                $money = static::$busySeasonPrice['long_weight'];
+                $money = $this->getBusySeasonPrice('long_weight');
                 $charge = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => $money,
                     Warehouse::CURRENCY_CAD => 0,
@@ -316,7 +316,7 @@ class BulkOutboundOrderManager extends ChargeManager
         // 判断每个箱子是否超大件
         foreach ($overLargePrice->getSubItem() as $sub) {
             if ($sub->price() > 0) {
-                $money = static::$busySeasonPrice['large'];
+                $money = $this->getBusySeasonPrice('large');
                 $charge = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => $money,
                     Warehouse::CURRENCY_CAD => 0,

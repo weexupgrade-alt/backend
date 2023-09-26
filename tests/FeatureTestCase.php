@@ -2,7 +2,7 @@
 
 namespace Tests;
 
-use App\BulkWarehouseStorage;
+use App\Services\UserPanel\UserPanelService;
 use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -10,6 +10,7 @@ use Mockery\MockInterface;
 use Tests\Traits\Asserts;
 use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
+use Mockery;
 
 class FeatureTestCase extends TestCase
 {
@@ -35,10 +36,31 @@ class FeatureTestCase extends TestCase
     public function mockUserPanel(array $userInfo, array $mockParam = [])
     {
         $chargeNamesMockData = $this->getChargeNamesMockData();
-        $this->mock('user_panel', function (MockInterface $mock) use ($userInfo, $mockParam, $chargeNamesMockData) {
-            // 用户返回wallets钱包字段
-            if (empty($userInfo['wallets'])) {
-                $userInfo['wallets'] = [];
+        $mock = Mockery::mock(UserPanelService::class)->makePartial();
+        // 用户返回wallets钱包字段
+        if (empty($userInfo['wallets'])) {
+            $userInfo['wallets'] = [];
+        }
+        $mock->shouldReceive('pushUser')->withAnyArgs();
+        $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn([]);
+        $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);
+        $mock->shouldReceive('getDiscount')->withAnyArgs()->andReturn([]);
+        $mock->shouldReceive('pay')->withAnyArgs();
+        $mock->shouldReceive('getUser')->withAnyArgs()->andReturn($userInfo);
+        $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([$userInfo]);
+        $mock->shouldReceive('getStatements')->withAnyArgs()->andReturn();
+        $mock->shouldReceive('statementsExport')->withAnyArgs()->andReturn();
+        $mock->shouldReceive('changeUserStatus')->withAnyArgs()->andReturn();
+        $mock->shouldReceive('updateUserInfo')->withAnyArgs()->andReturn();
+        $mock->shouldReceive('getBills')->withAnyArgs()->andReturn();
+        $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($chargeNamesMockData);
+        $mock->shouldReceive('beforeRequestParamsHandle')->withAnyArgs()->andReturn();
+        foreach ($mockParam as $key => $value) {
+            $return = isset($value['return']) ? $value['return'] : [];
+            if (isset($value['args'])) {
+                $mock->shouldReceive($key)->withArgs($value['args'])->andReturn($return);
+            } else {
+                $mock->shouldReceive($key)->withAnyArgs()->andReturn($return);
             }
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn([]);
@@ -72,7 +94,8 @@ class FeatureTestCase extends TestCase
                     $mock->shouldReceive($key)->withAnyArgs()->andReturn($return);
                 }
             }
-        });
+        }
+        $this->instance('user_panel', $mock);
     }
 
     /**
