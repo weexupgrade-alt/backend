@@ -120,7 +120,7 @@ class WarehouseStorageTaskController extends BaseController
                 WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
             );
         }
-        $task['backlogs'] = $task->backLogs();
+        $task['backlogs'] = $task->backLogsGroupByContainer();
         return $this->response($task);
     }
 
@@ -154,7 +154,7 @@ class WarehouseStorageTaskController extends BaseController
                 WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
             );
         }
-        $task['backlogs'] = $task->backLogs();
+        $task['backlogs'] = $task->backLogsGroupByContainer();
         return $this->response($task);
     }
 
@@ -210,7 +210,7 @@ class WarehouseStorageTaskController extends BaseController
         /** @var WarehouseStorageTask $task */
         $task = WarehouseStorageTask::query()->find($id);
         $task->runEvent('start');
-        $task['backlogs'] = $task->backLogs();
+        $task['backlogs'] = $task->backLogsGroupByContainer();
         $task['shelves'] = $task->getShelvesData();
         return $this->response($task, "操作成功");
     }
@@ -252,7 +252,7 @@ class WarehouseStorageTaskController extends BaseController
         } else {
             $task['exist'] = true;
         }
-        $task['backlogs'] = $task->backLogs();
+        $task['backlogs'] = $task->backLogsGroupByContainer();
         return $this->response($task);
     }
 
@@ -262,7 +262,7 @@ class WarehouseStorageTaskController extends BaseController
     public function show($id)
     {
         $task = WarehouseStorageTask::find($id);
-        $task['backlogs'] = $task->backLogs();
+        $task['backlogs'] = $task->backLogsGroupByContainer();
         return $this->response($task);
     }
 

@@ -705,17 +705,20 @@ class BatchOutboundOrdersController extends BaseController
             ->orderBy('commodity_id', 'desc')
             ->get();
 
-        $pickLists = collect();
+        $pickLists = [];
         foreach ($orderItems as $orderItem) {
-            /**
-             * @wuhuaji_notice 或许要根据储位来合并批次
-             * 因为管理员并不关心批次，只需要告知某储位需要拿多少
-             */
-            $backlogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+            // 读出下架方案，并按照储位合并
+            $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
                 'source_id' => $orderItem->orderable_id,
                 'commodity_id' => $orderItem->commodity_id,
             ])->get();
-            $pickLists = $pickLists->merge($backlogs);
+            foreach ($backLogs as $backLog) {
+                if (!isset($pickLists[$backLog->warehouses_storages_id])) {
+                    $pickLists[$backLog->warehouses_storages_id] = $backLog;
+                } else {
+                    $pickLists[$backLog->warehouses_storages_id]->count += $backLog->count;
+                }
+            }
         }
 
         $html = view(
