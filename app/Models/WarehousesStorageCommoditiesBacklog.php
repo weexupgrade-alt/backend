@@ -6,6 +6,8 @@ use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\InventoryLog;
+use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
@@ -142,7 +144,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
     public function commodity()
     {
-        $this->belongsTo(Commodity::class);
+        return $this->belongsTo(Commodity::class);
     }
 
     /**
@@ -245,6 +247,20 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ])
         ) {
             $this->finishTransfer($batch);
+        }
+
+        // 写零星下架出入库日志
+        if ($this->source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY){
+            $beforeQuantity = $this->commodity->totalCountByWarehouse($this->warehouse_id);
+            $log = WarehouseOutboundLogBuilder::getInstance();
+            $log->setWarehousesStorageCommodity($batch);
+            $log->setChangeMethod(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY);
+            $log->setBeforeQuantity($beforeQuantity);
+            $log->setDeduceQuantity($this->count);
+            $log->setBeforeMaxCount($batch->container->maxcount);
+            $log->setAfterMaxCount($batch->container->maxcount);
+            $log->setRemark(null);
+            $log->saveLog();
         }
     }
 
