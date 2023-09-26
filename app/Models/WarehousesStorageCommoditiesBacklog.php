@@ -166,6 +166,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             throw new InventoryException('没有可用的储位');
         }
         $totalDeduceCount = 0;
+        $totalNeedCount = $count;
         foreach ($containers as $container) {
             $batches = $container->storageCommodity()
                 ->where('mounted_count', '>', 0)
@@ -237,7 +238,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         }
         //如果把所有批次都拿完了，还是没有减够数量，则抛出异常
         if ($totalDeduceCount < $count) {
-            throw new InventoryException("没有足够的库存供下架，需要：$count, 最多只能下架：$totalDeduceCount");
+            throw new InventoryException("没有足够的库存供下架，需要：$totalNeedCount, 最多只能下架：$totalDeduceCount");
         }
     }
 
