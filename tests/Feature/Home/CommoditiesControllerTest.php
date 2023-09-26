@@ -84,6 +84,11 @@ class CommoditiesControllerTest extends FeatureTestCase
         }
     }
 
+    /**
+     * note: 这个单元测试是想验证，如果一个小转大需要从多个批次中扣除，会生成多条出入库日志记录
+     * 每条出入库日志记录都有一个 request_id
+     * 但是现在小转大不是立即完成的，如果仍然需要验证，这里需要重写
+     */
     public function testEveryInventoryLogHasRequestId()
     {
         $bulkContainers = factory(BulkWarehouseStorage::class, 50)->create([
@@ -112,7 +117,8 @@ class CommoditiesControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'container_id' => $storage->container_id,
             'warehouse_id' => 1,
-            'released_at' => null
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         $response = $this->signIn($this->user)->patchJson("home/commodities/{$commodity->id}/change-type", [
             'newBarCode' => $this->faker->numerify('##'),

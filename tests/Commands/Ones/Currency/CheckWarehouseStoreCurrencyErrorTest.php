@@ -58,6 +58,7 @@ class CheckWarehouseStoreCurrencyErrorTest extends \Tests\TestCase
             'container_id' => $storage->container_id,
             'warehouse_id' => $warehouse->id,
             'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         $warehouseStorageCommodity->currency = Warehouse::CURRENCY_USD;
         $warehouseStorageCommodity->save();

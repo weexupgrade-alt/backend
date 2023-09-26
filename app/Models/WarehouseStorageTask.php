@@ -10,6 +10,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\InventoryLog;
+use App\RecommendWarehouseStorage;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -43,13 +44,9 @@ class WarehouseStorageTask extends Model implements Auditable
     public const SOURCE_COMMODITIES_CHANGE_TYPE = 'commodities_change_type'; //小转大
     public const SOURCE_BULK_COMMODITY_CHANGE_TYPE = 'bulk_commodity_change_type'; //大转小
     public const SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE = 'return_plan_commodity_change_type';  // 退仓商品转为一般货物
-    public const SOURCE_STACK_COMMODITIES_TRANSFER = 'stack_commodities_transfer';
-
-    // 手动补货
-    public const SOURCE_RACK_COMMODITIES_TRANSFER = 'rack_commodities_transfer';
-
-    // 出库单补货
-    public const SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'outbound_rack_commodities_transfer';
+    public const SOURCE_COMMODITY_TRANSFER = 'commodity_transfer'; //商品转移
+    public const SOURCE_RACK_COMMODITIES_TRANSFER = 'rack_commodities_transfer'; // 手动补货
+    public const SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'outbound_rack_commodities_transfer'; // 出库单补货
 
     // 大转小转移方案
     public $shelvesData = '';
@@ -92,17 +89,20 @@ class WarehouseStorageTask extends Model implements Auditable
                 ],
                 'to' => static::STATUS_STARTING,
                 'before' => function () {
+                    $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
+
                     // 生成下架方案，
                     $this->startGenerateBackLog();
                     // 生成推荐储位方案
                     $this->startGenerateShelvesData();
+                    $lock->forceRelease();
                 },
                 'after' => function () {
                 },
             ],
             [
                 'name' => 'finish',
-                'from' => static::STATUS_STARTING,
+                'from' => [static::STATUS_DRAFT, static::STATUS_STARTING],
                 'to' => static::STATUS_FINISHED,
                 'before' => function () {
                     $this->finish();
@@ -167,16 +167,14 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function finish()
     {
-        if ($this->status != self::STATUS_STARTING) {
-            throw new LogicException("任务状态不正确，当前状态为： {$this->status}");
-        }
+        $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
 
         // 大转小
         if (in_array($this->source_type, self::putAwaySource())) {
             $this->finishBulkCommodityChangeType();
-            return;
         }
 
+        // 小转大
         if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
             $this->finishCommodityChangeType();
         } else {
@@ -187,8 +185,59 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
             });
         }
+        $lock->forceRelease();
     }
 
+
+    public function finishCommodityTransfer($targetContainer, $storageArea)
+    {
+        if ($targetContainer->commodity_id != null) {
+            throw new LogicException("目标储位 {$targetContainer->container_id} 已经被占用");
+        }
+//        $commodity = Commodity::find($this->commodity_id);
+//        $totalCount = $commodity->totalCountByWarehouse($this->warehouse_id, $storageArea);
+//        if ($targetContainer->maxcount < $totalCount) {
+//            throw new LogicException("目标储位容量不足，容量为：{$targetContainer->maxcount}，当前数量为：{$totalCount}");
+//        }
+        $currentContainers = WarehousesStorage::where([
+            'warehouse_id' => $this->warehouse_id,
+            'commodity_id' => $this->commodity_id,
+            'storage_area' => $storageArea,
+        ])->get();
+        \DB::transaction(function () use ($targetContainer, $currentContainers) {
+            // 把原储位的所有批次，储位号都改为目标储位的储位号
+            foreach ($currentContainers as $currentContainer) {
+                $batches = $currentContainer->storageCommodity;
+                foreach ($batches as $batch) {
+                    $batch->container_id = $targetContainer->container_id;
+                    $batch->save();
+                    $transferLog = new WarehouseStorageTransferLogs([
+                        'from_warehouses_storages_id' => $currentContainer->id,
+                        'to_warehouses_storages_id' => $targetContainer->id,
+                        'from_container_id' => $currentContainer->container_id,
+                        'to_container_id' => $currentContainer->container_id,
+                        'from_storage_area' => $currentContainer->storage_area,
+                        'to_storage_area' => $currentContainer->storage_area,
+                        'warehouse_id' => $this->warehouse_id,
+                        'commodity_id' => $this->commodity_id,
+                        'count' => $batch->mounted_count,
+                        'batch_id' => $batch->id,
+                        'user_id' => $batch->user_id,
+                        'source' => self::SOURCE_COMMODITY_TRANSFER,
+                        'source_id' => $this->id,
+                    ]);
+                    $transferLog->save();
+                }
+                $currentContainer->tryRelease();
+            }
+            $targetContainer->commodity_id = $this->commodity_id;
+            //空储位maxcount都为0，所以转移时，把maxcount改为原储位的maxcount
+            $targetContainer->maxcount = $currentContainer->maxcount;
+            $targetContainer->save();
+            $this->status = self::STATUS_FINISHED;
+            $this->save();
+        });
+    }
 
     private function getBulkFromNewBarcode($newBarCode, $commodity)
     {
@@ -301,6 +350,81 @@ class WarehouseStorageTask extends Model implements Auditable
         }
     }
 
+    public function updateRecommendContainer($containers)
+    {
+        \DB::transaction(function () use ($containers) {
+            RecommendWarehouseStorage::where('source_id', $this->id)->delete();
+            foreach ($containers as $container) {
+                $recommend = new RecommendWarehouseStorage([
+                    'source_type' => RecommendWarehouseStorage::SOURCE_TYPE_TRANSFER,
+                    'source_id' => $this->id,
+                    'warehouse_id' => $this->warehouse_id,
+                    'commodity_id' => $this->commodity_id,
+                    'container_id' => $container['container_id'],
+                    'storage_area' => $container['storage_area'],
+                    'warehouses_storages_id' => $container['id'],
+                    'maxcount' => $container['maxcount'],
+                    'can_count' => $container['maxcount'],
+                    'user_id' => $this->user_id,
+                ]);
+                $recommend->save();
+            }
+        });
+    }
+
+    public static function commodityTransferGenerate($commodityId, $warehouseId, $containers)
+    {
+        $user = auth('admin')->user() ?
+            auth('admin')->user() : Auth::guard('web')->user();
+        $task = null;
+
+        \DB::transaction(function () use ($containers, $user, $warehouseId, $commodityId, &$task) {
+            // 确保当前商品在当前仓库，没有待出库的任务
+            $existTask = WarehouseStorageTask::where([
+                'commodity_id' => $commodityId,
+                'warehouse_id' => $warehouseId,
+                'status' => [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT],
+            ])->where('source_type', '!=', self::SOURCE_COMMODITY_TRANSFER)->get();
+            $existBackLog = WarehousesStorageCommoditiesBacklog::where([
+                'commodity_id' => $commodityId,
+                'warehouse_id' => $warehouseId,
+                'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            ])->get();
+            if ($existTask->isNotEmpty() || $existBackLog->isNotEmpty()) {
+                throw new LogicException('当前商品有未完成的出库或下架任务');
+            }
+
+            $commodity = Commodity::find($commodityId);
+            $totalCount = $commodity->totalCountByWarehouse($warehouseId, $containers[0]->first()->storage_area);
+            $task = new WarehouseStorageTask([
+                'source_type' => self::SOURCE_COMMODITY_TRANSFER,
+                'source_id' => $commodityId,
+                'commodity_id' => $commodityId,
+                'warehouse_id' => $warehouseId,
+                'user_id' => $user->id,
+                'count' => $totalCount,
+            ]);
+            $task->save();
+            foreach ($containers as $container) {
+                $recommend = new RecommendWarehouseStorage([
+                    'source_type' => RecommendWarehouseStorage::SOURCE_TYPE_TRANSFER,
+                    'source_id' => $task->id,
+                    'warehouse_id' => $warehouseId,
+                    'commodity_id' => $commodityId,
+                    'container_id' => $container['container_id'],
+                    'storage_area' => $container['storage_area'],
+                    'warehouses_storages_id' => $container['id'],
+                    'maxcount' => $container['maxcount'],
+                    'can_count' => $container['maxcount'],
+                    'user_id' => $user->id,
+                ]);
+                $recommend->save();
+            }
+            $task['containers'] = $containers;
+        });
+        return $task;
+    }
+
     public static function generate($commodityId, $count, $warehouseId, $sourceId, $source, $start = true)
     {
         $task = null;
@@ -350,7 +474,7 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         \DB::transaction(function () {
             if ($this->status == self::STATUS_STARTING) {
-                return ;
+                return;
             }
             if (!in_array($this->source_type, self::putAwaySource())) {
                 WarehousesStorageCommoditiesBacklog::generate(

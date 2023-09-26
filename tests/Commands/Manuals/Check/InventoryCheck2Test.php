@@ -82,7 +82,8 @@ class InventoryCheck2Test extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'container_id' => $storage->container_id,
             'warehouse_id' => 1,
-            'released_at' => null
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
 
         // 大宗，只构建一条出入库记录，那么这一天之前的为0，最新库存也为0，也能检验出库存对应不上

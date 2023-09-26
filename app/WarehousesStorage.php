@@ -4,10 +4,10 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -16,6 +16,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $storage_area 储位区域：流通区|密集区
  * @property bool $for_shipping
  * @property Commodity $commodity
+ * @property Collection $storageCommodity
  */
 class WarehousesStorage extends Model implements Auditable
 {
@@ -392,5 +393,61 @@ class WarehousesStorage extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+    }
+
+
+    /**
+     * 获得商品转移推荐储位
+     * 返回数组
+     */
+    public static function getCommodityTransferContainer($commodityId, $warehouseId, $storageArea)
+    {
+        Helper::writeLog('transfer', "start:");
+        Helper::writeLog('transfer', "commodity: $commodityId, warehouse: $warehouseId, storageArea: $storageArea");
+        // 先获得对应区域的库存
+        $commodity = Commodity::find($commodityId);
+        $count = $commodity->totalCountByWarehouse($warehouseId, $storageArea);
+        if ($count == 0) {
+            Helper::writeLog('transfer', "count is 0");
+            throw new InventoryException('商品库存为0，无需转移');
+        }
+        $containers = [];
+        // 流通区推荐一个，可以放下当前库存的储位
+        if ($storageArea ==  Warehouse::AREA_RACK) {
+            $container = self::where('warehouse_id', $warehouseId)
+                ->where('storage_area', Warehouse::AREA_RACK)
+                ->where('commodity_id', null)
+                ->orderBy('container_id', 'asc')
+                ->first();
+            Helper::writeLog('transfer', "get container");
+            Helper::writeLog('transfer', $container);
+            if (!$container) {
+                throw new Exceptions\LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
+            }
+            $containers[] = $container;
+        } elseif ($storageArea == Warehouse::AREA_STACK) {
+            // 先找这个商品当前占据的密集区储位，把能够放下的储位都找出来
+            $containers = self::where('warehouse_id', $warehouseId)
+                ->where('storage_area', Warehouse::AREA_STACK)
+                ->where('commodity_id', $commodityId)
+                ->where('maxcount', '>=', $count)
+                ->orderBy('maxcount', 'desc') // 按照容量排序
+                ->get();
+            Helper::writeLog('transfer', "get containers");
+            Helper::writeLog('transfer', $containers);
+            if ($containers->isEmpty()) { // 如果已有储位放不下，则推荐一个空储位
+                $container = self::where('warehouse_id', $warehouseId)
+                ->where('storage_area', Warehouse::AREA_STACK)
+                ->where('commodity_id', null)
+                ->where('maxcount', '>=', $count)
+                ->orderBy('id', 'asc')
+                ->first();
+                if (!$container) {
+                    throw new Exceptions\LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
+                }
+                $containers[] = $container;
+            }
+        }
+        return $containers;
     }
 }

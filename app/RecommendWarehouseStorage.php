@@ -19,4 +19,8 @@ use Illuminate\Database\Eloquent\Model;
 class RecommendWarehouseStorage extends Model
 {
     protected $table = 'recommend_warehouses_storage';
+
+    public const SOURCE_TYPE_TRANSFER = 'commodity_transfer';
+
+    protected $guarded = [];
 }

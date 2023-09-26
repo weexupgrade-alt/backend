@@ -6,6 +6,7 @@ use App\Commodity;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Warehouse;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -91,6 +92,7 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
             $warehousesStorage = factory(WarehousesStorage::class)->create([
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
+                'storage_area' => Warehouse::AREA_RACK,
             ]);
             factory(WarehousesStorageCommodity::class)->create([
                 'count' => 1,
@@ -98,6 +100,7 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
                 'mounted_count' => $mountedCount,
+                'storage_area' => Warehouse::AREA_RACK,
             ]);
             $this->mockDispatch($warehousesStorage->toArray(), []);
         }
