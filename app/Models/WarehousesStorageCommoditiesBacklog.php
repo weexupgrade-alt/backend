@@ -236,7 +236,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         $batch = $this->batch;
         $batch->mounted_count -= $this->count;
         $batch->save();
-
+        $batch->tryRelease();
+        $batch->container->tryRelease();
         if (
             in_array($this->source, [
             WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
