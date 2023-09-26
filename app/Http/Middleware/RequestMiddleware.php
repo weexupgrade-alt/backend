@@ -26,14 +26,17 @@ class RequestMiddleware
      */
     public function handle(Request $request, Closure $next)
     {
-        // 全局入参验证
-        $request->validate([
-            'userId' => 'integer|min:80000|max:90000',
-            'user_id' => 'integer|min:80000|max:90000',
-            'queryUserId' => 'integer|min:80000|max:90000',
-            'filter_userid' => 'integer|min:80000|max:90000',
-            'categoryId' => 'integer:min:1',
-        ]);
+        // 排除子账号登录接口（因为子账号登录接口的主账号id 是经过 hash 的加密字符串）
+        if (!preg_match('/^ram\/([^\/]+)\/login$/', $request->path())) {
+            // 全局入参验证
+            $request->validate([
+                'userId' => 'integer|min:80000|max:90000',
+                'user_id' => 'integer|min:80000|max:90000',
+                'queryUserId' => 'integer|min:80000|max:90000',
+                'filter_userid' => 'integer|min:80000|max:90000',
+                'categoryId' => 'integer:min:1',
+            ]);
+        }
 
         return $next($request);
     }
