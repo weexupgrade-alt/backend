@@ -162,6 +162,7 @@ class WarehouseStorageTask extends Model implements Auditable
             $this->finishBulkCommodityChangeType();
         }
 
+        // 小转大
         if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
             $this->finishCommodityChangeType();
         } else {
@@ -181,11 +182,11 @@ class WarehouseStorageTask extends Model implements Auditable
         if ($targetContainer->commodity_id != null) {
             throw new LogicException("目标储位 {$targetContainer->container_id} 已经被占用");
         }
-        $commodity = Commodity::find($this->commodity_id);
-        $totalCount = $commodity->totalCountByWarehouse($this->warehouse_id, $storageArea);
-        if ($targetContainer->maxcount < $totalCount) {
-            throw new LogicException("目标储位容量不足，容量为：{$targetContainer->maxcount}，当前数量为：{$totalCount}");
-        }
+//        $commodity = Commodity::find($this->commodity_id);
+//        $totalCount = $commodity->totalCountByWarehouse($this->warehouse_id, $storageArea);
+//        if ($targetContainer->maxcount < $totalCount) {
+//            throw new LogicException("目标储位容量不足，容量为：{$targetContainer->maxcount}，当前数量为：{$totalCount}");
+//        }
         $currentContainers = WarehousesStorage::where([
             'warehouse_id' => $this->warehouse_id,
             'commodity_id' => $this->commodity_id,
@@ -218,6 +219,8 @@ class WarehouseStorageTask extends Model implements Auditable
                 $currentContainer->tryRelease();
             }
             $targetContainer->commodity_id = $this->commodity_id;
+            //空储位maxcount都为0，所以转移时，把maxcount改为原储位的maxcount
+            $targetContainer->maxcount = $currentContainer->maxcount;
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;
             $this->save();

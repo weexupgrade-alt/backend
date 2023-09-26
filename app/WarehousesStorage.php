@@ -417,8 +417,7 @@ class WarehousesStorage extends Model implements Auditable
             $container = self::where('warehouse_id', $warehouseId)
                 ->where('storage_area', Warehouse::AREA_RACK)
                 ->where('commodity_id', null)
-                ->where('maxcount', '>=', $count)
-                ->orderBy('id', 'asc')
+                ->orderBy('container_id', 'asc')
                 ->first();
             Helper::writeLog('transfer', "get container");
             Helper::writeLog('transfer', $container);
