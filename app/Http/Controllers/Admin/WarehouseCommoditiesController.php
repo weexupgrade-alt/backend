@@ -269,11 +269,16 @@ class WarehouseCommoditiesController extends BaseController
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
             $item->commodity_id = $item->id;
 
-            // 给出流通区储位
-            $item->container_rack = WarehousesStorage::query()
-                ->where('commodity_id', $item->id)
-                ->where('warehouse_id', $warehouseId)
-                ->where('storage_area', Warehouse::AREA_RACK)->first();
+            $item->has_container_rack = (bool)WarehousesStorage::where([
+                'commodity_id' => $item->id,
+                'warehouse_id' => $warehouseId,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])->first();
+            $item->has_container_stack = (bool)WarehousesStorage::where([
+                'commodity_id' => $item->id,
+                'warehouse_id' => $warehouseId,
+                'storage_area' => Warehouse::AREA_STACK,
+            ])->first();
         }
 
         if ($exportExcel) {
