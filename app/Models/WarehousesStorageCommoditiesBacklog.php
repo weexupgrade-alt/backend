@@ -243,6 +243,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
     public function finish()
     {
+        $beforeQuantity = $this->commodity->totalCountByWarehouse($this->warehouse_id);
+
         // 来源批次库存扣减
         $batch = $this->batch;
         $batch->mounted_count -= $this->count;
@@ -260,7 +262,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
         // 写零星下架出入库日志
         if ($this->source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY){
-            $beforeQuantity = $this->commodity->totalCountByWarehouse($this->warehouse_id);
             $log = WarehouseOutboundLogBuilder::getInstance();
             $log->setWarehousesStorageCommodity($batch);
             $log->setChangeMethod(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY);
