@@ -44,6 +44,10 @@ class CommoditiesController extends BaseController
     {
         $changeCount = $request->input('count');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $type = $request->input('type', null);
+        if (!in_array($type, WarehouseStorageTask::putAwaySource())) {
+            return $this->response([], '请传入转换类型', 400);
+        }
 
         $bulkCommodity = $this->findResourceById($id);
 
@@ -64,7 +68,7 @@ class CommoditiesController extends BaseController
         }
 
         // 到这里就行，创建一个任务就结束
-        $task = WarehouseStorageTask::generate($id, $changeCount, $warehouseId, $id, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE, false);
+        $task = WarehouseStorageTask::generate($id, $changeCount, $warehouseId, $id, $type, false);
         return $this->response($task);
 
         // 2. 找一个地方，任务开始执行，给个推荐储位，去查找商品，如果能找到商品，那么走后续上架的推荐， 如果是新商品，那么走新商品首次上架的推荐，在这一步创建商品
