@@ -626,7 +626,8 @@ class InitCadCurrencyDataTest extends \Tests\TestCase
             'container_id' => $warehouseStorage->container_id,
             'warehouse_id' => $this->warehouseId,
             'put_on_at' => now()->addDays(-70),
-            'currency' => Warehouse::CURRENCY_USD
+            'currency' => Warehouse::CURRENCY_USD,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         // 构建大宗出库单
         factory(BulkOutboundOrder::class)->create([

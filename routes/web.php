@@ -386,6 +386,9 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('task/can-transfer-list', 'WarehouseStorageTaskController@canTransferList')->name('admin.storage-task.can-transfer-list');
     Route::post('task/create-transfer', 'WarehouseStorageTaskController@createTransfer')->name('admin.storage-task.create-transfer');
     Route::post('task/create-scattered-deduce', 'WarehouseStorageTaskController@createScatterdDeduce')->name('admin.storage-task.create-scatterd-deduce');
+    Route::get('task/commodity-transfer-search', 'WarehouseStorageTaskController@transferSearch')->name('admin.storage-task.commodity-transfer-search');
+    Route::post('task/commodity-transfer-create', 'WarehouseStorageTaskController@createCommodityTransfer')->name('admin.storage-task.commodity-transfer-create');
+    Route::post('task/commodity-transfer-finish', 'WarehouseStorageTaskController@finishTransfer')->name('admin.storage-task.commodity-transfer-finish');
 
     // 上架
     // Route::patch('warehouse-entry-box-items/{id}', 'WarehouseEntryBoxItemsController@putAway')->name('admin.warehouse-entry-box-items.put-away');

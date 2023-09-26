@@ -6,6 +6,7 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
+use App\Models\WarehouseStorageTransferLogs;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
@@ -246,6 +247,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->take_batch_id = $batch->id;
         $containerStack->take_batch_time = $batch->put_on_at;
         $containerStack->save();
+
         $response = $this->adminSignIn()->post(route("admin.storage-task.create-transfer", [
             'id' => $containerRack->id,
         ]));
@@ -336,5 +338,169 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $task = $response->json('data.data.0');
         // 判断存在 commodity
         $this->assertArrayHasKey('commodity', $task);
+    }
+
+
+    public function testCommodityTransfer()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $containerRack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $containerStack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 200,
+            'release_at' => null,
+        ]);
+
+        $batchRack = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerRack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'put_on_at' => '2023-09-09',
+        ]);
+
+        $batchStack = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 200,
+            'mounted_count' => 200,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerStack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+            'put_on_at' => '2023-08-08',
+        ]);
+        $containerRack->take_batch_id = $batchRack->id;
+        $containerRack->take_batch_time = $batchRack->put_on_at;
+        $containerRack->save();
+        $containerStack->take_batch_id = $batchStack->id;
+        $containerStack->take_batch_time = $batchStack->put_on_at;
+        $containerStack->save();
+
+        $response = $this->adminSignIn()->get(route("admin.storage-task.commodity-transfer-search", [
+            'barCode' => $commodity->barCode,
+        ]));
+
+        // 应该能把流通区和密集区储位查出来
+        $data = $response->json('data');
+        $this->assertArrayHasKey('container_rack', $data);
+        $this->assertArrayHasKey('container_stack', $data);
+
+//        list($taskId, $targetContainer) = $this->transferRack($commodity);
+//        $this->finishTransferRack($taskId, $containerRack, $targetContainer);
+
+        $taskId = $this->transferStack($commodity);
+        $this->finishTransferStack($taskId, $containerStack, $commodity);
+    }
+
+    public function transferRack($commodity)
+    {
+        // 创建一个目标储位
+        $containerRack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => null,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 500,
+            'release_at' => null,
+        ]);
+        // 把流通区储位转移
+        $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-create", [
+            'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]));
+        $response->assertOk();
+        $taskId = $response->json('data.id');
+        return [$taskId, $containerRack];
+    }
+
+    public function finishTransferRack($taskId, $fromContainer, $targetContainer)
+    {
+        $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-finish", [
+            'id' => $taskId,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'container_id' => $targetContainer->container_id
+        ]))->assertOk();
+        $fromContainer->refresh();
+        $targetContainer->refresh();
+        // 断言： 1. 原储位库存为0
+        $this->assertEquals($fromContainer->total_mounted_count, 0);
+        // 断言： 2. 目标储位库存为 100，且被当前商品占据
+        $this->assertEquals($targetContainer->total_mounted_count, 100);
+        $this->assertEquals($targetContainer->commodity_id, $fromContainer->commodity_id);
+        // 断言： 3. 任务状态为已完成
+        $task = WarehouseStorageTask::find($taskId);
+        $this->assertEquals($task->status, WarehouseStorageTask::STATUS_FINISHED);
+
+        // 断言4：有一条转移记录
+        $transferLog = WarehouseStorageTransferLogs::where([
+            'source_id' => $taskId,
+        ])->first();
+        $this->assertEquals($transferLog->from_warehouses_storages_id, $fromContainer->id);
+        $this->assertEquals($transferLog->to_warehouses_storages_id, $targetContainer->id);
+        $this->assertEquals($transferLog->count, 100);
+    }
+
+    private function transferStack($commodity)
+    {
+        // 把流通区储位转移
+        $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-create", [
+            'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]));
+        $response->assertOk();
+        $taskId = $response->json('data.id');
+        return $taskId;
+    }
+
+    private function finishTransferStack($taskId, $fromContainer, $commodity)
+    {
+        // 创建一个目标储位
+        $targetContainer = factory(WarehousesStorage::class)->create([
+            'commodity_id' => null,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 500,
+            'release_at' => null,
+        ]);
+        $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-finish", [
+            'id' => $taskId,
+            'storage_area' => Warehouse::AREA_STACK,
+            'warehouse_id' => 1,
+            'container_id' => $targetContainer->container_id
+        ]))->assertOk();
+
+        $fromContainer->refresh();
+        $targetContainer->refresh();
+        // 断言： 1. 原储位库存为0
+        $this->assertEquals($fromContainer->total_mounted_count, 0);
+        // 断言： 2. 目标储位库存为 200，且被当前商品占据
+        $this->assertEquals($targetContainer->total_mounted_count, 200);
+        $this->assertEquals($targetContainer->commodity_id, $commodity->id);
+        // 断言： 3. 任务状态为已完成
+        $task = WarehouseStorageTask::find($taskId);
+        $this->assertEquals($task->status, WarehouseStorageTask::STATUS_FINISHED);
+
+        // 断言4：有一条转移记录
+        $transferLog = WarehouseStorageTransferLogs::where([
+            'source_id' => $taskId,
+        ])->first();
+        $this->assertEquals($transferLog->from_warehouses_storages_id, $fromContainer->id);
+        $this->assertEquals($transferLog->to_warehouses_storages_id, $targetContainer->id);
+        $this->assertEquals($transferLog->count, 200);
     }
 }

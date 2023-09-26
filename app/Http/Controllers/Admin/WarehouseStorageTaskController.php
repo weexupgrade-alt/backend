@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\RecommendWarehouseStorage;
 use App\Services\Payment\JoinPaySDK\entity\Request;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -237,7 +238,7 @@ class WarehouseStorageTaskController extends BaseController
             'source_type' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
             'commodity_id' => $commodity->id,
         ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
-        ->first();
+            ->first();
         if (!$task) {
             // 生成补货方案
             $task = WarehouseStorageTask::generate(
@@ -263,5 +264,106 @@ class WarehouseStorageTaskController extends BaseController
         $task = WarehouseStorageTask::find($id);
         $task['backlogs'] = $task->backLogs();
         return $this->response($task);
+    }
+
+
+    /**
+     * 商品转移，搜索任务
+     */
+    public function transferSearch()
+    {
+        $this->validate(request(), [
+            'barCode' => 'required',
+        ]);
+        $barCode = request('barCode');
+        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $commodity = Commodity::where('barCode', $barCode)->first();
+        if (!$commodity) {
+            return $this->response([], '查询不到商品', 422);
+        }
+        // 先查看有无已有任务：
+        $task = WarehouseStorageTask::where([
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+            'commodity_id' => $commodity->id,
+        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+            ->first();
+        if ($task) {
+            $oneRecommendContaier = RecommendWarehouseStorage::where('source_id', $task->id)->first();
+            // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodity->id, $warehouseId, $oneRecommendContaier);
+            $task->updateRecommendContainer($recommendContainers);
+            $task['containers'] = $recommendContainers;
+            $task['exist'] = true;
+        } else {
+            // 获取储位信息
+            $containers = WarehousesStorage::query()
+                ->where('commodity_id', $commodity->id)
+                ->where('warehouse_id', $warehouseId)
+                ->get()->groupBy('storage_area');
+            $data = [
+                'container_rack' => isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null,
+                'container_stack' => isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null,
+                'exist' => false,
+            ];
+            return $this->response($data);
+        }
+    }
+
+    public function createCommodityTransfer()
+    {
+        $this->validate(request(), [
+            'commodity_id' => 'required',
+            'storage_area' => 'required'
+        ]);
+        $commodityId = request('commodity_id');
+        $storageArea = request('storage_area');
+        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+
+        $lock = Commodity::banByCommodityId($commodityId);
+
+        // 先查看有无已有任务：
+        $task = WarehouseStorageTask::where([
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+            'commodity_id' => $commodityId,
+        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+            ->first();
+
+        if (!$task) {
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea);
+            $task = WarehouseStorageTask::commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers);
+            $task['exist'] = false;
+        } else {
+            // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea);
+            $task->updateRecommendContainer($recommendContainers);
+            $task['containers'] = $recommendContainers;
+            $task['exist'] = true;
+        }
+        $lock->forceRelease();
+        return $this->response($task);
+    }
+
+    public function finishTransfer()
+    {
+        $this->validate(request(), [
+            'id' => 'required',
+            'container_id' => 'required',
+            'storage_area' => 'required'
+        ]);
+        $id = request('id');
+        $containerId = request('container_id');
+        $storageArea = request('storage_area');
+        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $targetContainer = WarehousesStorage::where([
+            'container_id' => $containerId,
+            'storage_area' => $storageArea,
+            'warehouse_id' => $warehouseId
+        ])->first(); //目标储位
+        $task = WarehouseStorageTask::find($id);
+        if ($targetContainer['storage_area'] != $storageArea) {
+            return $this->response([], '储位类型不匹配', 422);
+        }
+        $task->finishCommodityTransfer($targetContainer, $storageArea);
+        return $this->response([], '操作成功');
     }
 }

@@ -13,6 +13,7 @@ use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\WarehouseManager;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -620,5 +621,49 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function getOutboundArea($warehouseId)
     {
         return self::getOutboundAreaStatic($this->id, $warehouseId);
+    }
+
+    /**
+     * @param $commodityId
+     * @throws LogicException
+     * 用于确保： 上架/出库/补货/商品转移，不会同时触发
+     */
+    public static function banByConcurrency($commodityId, $warehouseId)
+    {
+        $lock = self::banByCommodityId($commodityId);
+        self::banByTransfer($commodityId, $warehouseId);
+        return $lock;
+    }
+
+    /**
+     * @param $commodityId
+     * @throws LogicException
+     * 确保当前没有其他操作库存的任务
+     * 暂时设置一个 20s 的锁
+     * 如果当前有其他任务在操作库存，则抛出异常
+     */
+    public static function banByCommodityId($commodityId)
+    {
+        $key = $commodityId . '-TRANSFER';
+        $lock = Cache::lock($key, 20);
+        if (!$lock->get()) {
+            throw new LogicException('当前正在操作商品库存，请稍后再试');
+        }
+        return $lock;
+    }
+
+    /**
+     * 如果商品正在转移中，不能发起触发库存变更的操作
+     */
+    private static function banByTransfer($commodityId, $warehouseId)
+    {
+        $task = WarehouseStorageTask::where([
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $warehouseId,
+        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+            ->first();
+
+        return $task ? true : false;
     }
 }
