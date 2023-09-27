@@ -16,12 +16,23 @@ class WarehouseInventoryLogger extends Logger
     protected int $beforeQuantity;
     protected int $addQuantity = 0;
     protected int $deduceQuantity = 0;
+    protected string $storageArea;
     protected WarehousesStorageCommodity $storageCommodity;
 
     protected $remark = '';
 
     protected $beforeMaxCount = 0;
     protected $afterMaxCount = 0;
+
+    public function setStorageArea(string $storageArea): void
+    {
+        $this->storageArea = $storageArea;
+    }
+
+    public function getStorageArea(): string
+    {
+        return $this->storageArea;
+    }
 
     public function setBeforeMaxCount(int $beforeMaxCount): void
     {
@@ -138,7 +149,8 @@ class WarehouseInventoryLogger extends Logger
     public function buildLog()
     {
         return [
-            'storage_area' => $this->storageCommodity->id,
+//            'storage_area' => $this->storageCommodity->id,
+            'storage_area' => $this->getStorageArea(),
             'container_id' => $this->storageCommodity->container_id,
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,

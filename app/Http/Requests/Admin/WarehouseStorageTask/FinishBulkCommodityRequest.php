@@ -19,4 +19,9 @@ class FinishBulkCommodityRequest extends FormRequest
         ], $commonShelvesValidate);
         return $rules;
     }
+
+    public function messages(): array
+    {
+        return StorageManager::validateShelvesErrorMessageArray();
+    }
 }

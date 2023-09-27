@@ -13,6 +13,7 @@ use App\Services\Inventory\StorageManager\StorageManager;
 use App\WarehousesStorage;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Validator;
 
 class ReturnOrdersController extends BaseController
 {
@@ -98,7 +99,7 @@ class ReturnOrdersController extends BaseController
         if ($queryDateRange) {
             [$startDate, $endDate] = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
-            $to   = Carbon::parse($endDate)->endOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
             $orders_query->whereBetween('created_at', [$from, $to]);
             $removeTime = true;
         }
@@ -124,13 +125,17 @@ class ReturnOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = ReturnOrder::withTrashed()->with(['items.commodity','shipFrom'])->find($id);
+        $order = ReturnOrder::withTrashed()->with(['items.commodity', 'shipFrom'])->find($id);
         return $this->response($order->toArray());
     }
 
     public function claim(Request $request)
     {
-        $request->validate(StorageManager::validateShelvesArray());
+        Validator::make(
+            $request->all(),
+            StorageManager::validateShelvesArray(),
+            StorageManager::validateShelvesErrorMessageArray()
+        )->validate();
         $id = $request->input('id');
         $shelvesData = $request->input('shelves_data');
 //        $commodities = $request->input('commodities');

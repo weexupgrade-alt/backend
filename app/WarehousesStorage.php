@@ -256,9 +256,14 @@ class WarehousesStorage extends Model implements Auditable
                     throw new InventoryException($containerId . '，储位容量不足，储位已有数量：' . $container->total_mounted_count . '，请增大储位容量');
                 }
             } else {
+                // 首次上架，如果商品数量大于最大容量进行报错
+                if ($count > $maxcount) {
+                    throw new InventoryException($containerId . '，上架数量不能大于最大存放数量');
+                }
                 // 首次上架，记录发货区域
                 $firstCommodityAndArea[$commodityId][] = $storageArea;
             }
+
             // 如果上架的是流通区，那么要判断当前商品是否占用的有密集区，如果占用的有密集区那么则报错
             if ($container->storage_area == Warehouse::AREA_RACK) {
                 $containerStack = WarehousesStorage::query()

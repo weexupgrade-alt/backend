@@ -21,4 +21,9 @@ class PutAwayShelvesRequest extends FormRequest
         ], StorageManager::validateShelvesArray());
         return $rules;
     }
+
+    public function messages(): array
+    {
+        return StorageManager::validateShelvesErrorMessageArray();
+    }
 }
