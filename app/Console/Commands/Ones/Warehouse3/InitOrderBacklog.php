@@ -37,7 +37,7 @@ class InitOrderBacklog extends Command
         foreach ($orders as $order) {
             Helper::writeLog($log, '开始处理订单：' . $order->id . '-' . $order->orderId);
             try {
-                \DB::transaction(function () use ($order) {
+                \DB::transaction(function () use ($log, $order) {
                     $order->getSortDetail();
                     foreach ($order->items as $item) { // 判断每个 sku 在其发货区域，是否库存充足
                         if ($item['status'] == OrderItem::SKU_INSUFFINCIENCY) {
@@ -48,6 +48,16 @@ class InitOrderBacklog extends Command
                             $message = "订单:{$order->orderId} 中，SKU：{$item->commodity->SKU} 需先补货";
                             throw new LogicException($message);
                         }
+
+                        $exists = WarehousesStorageCommoditiesBacklog::where('source_id', $order->id)
+                            ->where('commodity_id', $item->commodity->id)
+                            ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_ORDER)
+                            ->exists();
+                        if ($exists) {
+                            Helper::writeLog($log, '订单：' . $order->id . '-' . $order->orderId . '-' . $item->commodity->id . '已经存在下架方案，跳过');
+                            continue;
+                        }
+
                         WarehousesStorageCommoditiesBacklog::generate(
                             $item->commodity->id,
                             $order->warehouse_id,
