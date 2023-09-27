@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
-use App\Services\Payment\JoinPaySDK\entity\Request;
 use App\Warehouse;
 use App\WarehousesStorage;
 use Illuminate\Support\Facades\Cache;
@@ -234,8 +234,8 @@ class WarehouseStorageTaskController extends BaseController
         $commodity = Commodity::find($commodityId);
 
         $totalCountByWarehouse = $commodity->totalCountByWarehouse($warehouseId);
-        if ($count > $totalCountByWarehouse){
-            throw new \Exception("没有足够库存供下架，当前库存：$totalCountByWarehouse");
+        if ($count > $totalCountByWarehouse) {
+            throw new LogicException("没有足够库存供下架，当前库存：$totalCountByWarehouse");
         }
 
         // 先查看有无已有任务：

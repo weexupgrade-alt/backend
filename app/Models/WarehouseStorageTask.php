@@ -162,7 +162,7 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         $result = [];
         $backLogs = $this->backLogs();
-        foreach ($backLogs as $backLog){
+        foreach ($backLogs as $backLog) {
             if (!isset($result[$backLog->warehouses_storages_id])) {
                 $result[$backLog->warehouses_storages_id] = $backLog;
             } else {
@@ -235,11 +235,17 @@ class WarehouseStorageTask extends Model implements Auditable
                     ]);
                     $transferLog->save();
                 }
+                // 空储位 maxcount 都为0，所以转移时，把maxcount改为原储位的maxcount
+                $targetContainer->maxcount = $targetContainer->maxcount < $currentContainer->maxcount ?
+                    $targetContainer->maxcount : $currentContainer->maxcount;
                 $currentContainer->tryRelease();
             }
             $targetContainer->commodity_id = $this->commodity_id;
-            //空储位maxcount都为0，所以转移时，把maxcount改为原储位的maxcount
-            $targetContainer->maxcount = $currentContainer->maxcount;
+            // 对于密集区转移，因为可能把多个储位集合到一个，所以修改 maxcount 使得至少能放下所有库存
+            if ($targetContainer->maxcount < $targetContainer->total_mounted_count){
+                $targetContainer->maxcount = $targetContainer->total_mounted_count;
+            }
+
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;
             $this->save();

@@ -262,7 +262,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         }
 
         // 写零星下架出入库日志
-        if ($this->source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY){
+        if ($this->source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY) {
             $log = WarehouseOutboundLogBuilder::getInstance();
             $log->setWarehousesStorageCommodity($batch);
             $log->setChangeMethod(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY);
