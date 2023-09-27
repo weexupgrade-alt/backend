@@ -40,6 +40,7 @@ class WarehousesStorage extends Model implements Auditable
         'commodity_id',
         'release_at',
         'warehouse_id',
+        'maxcount'
     ];
 
     protected $appends = [
@@ -123,7 +124,7 @@ class WarehousesStorage extends Model implements Auditable
         $maxcount = $this->maxcount;
         // 获取对应批次占据的数量
         $totalMountedCount = $this->total_mounted_count;
-        return $maxcount - $totalMountedCount;
+        return $maxcount - $totalMountedCount >= 0 ? $maxcount - $totalMountedCount : 0;
     }
 
     /**

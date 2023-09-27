@@ -164,6 +164,25 @@ class WarehouseStorageTask extends Model implements Auditable
         return WarehousesStorageCommoditiesBacklog::where('source_id', $this->id)->get();
     }
 
+    /**
+     * 生成的下架方案中，是以批次为单位的
+     * 但一些场景下，是给管理员看的，并不需要知道批次的信息，只需要知道从多少储位拿多少个就可以
+     * 所以对 backlogs 按照储位来累加数量
+     */
+    public function backLogsGroupByContainer()
+    {
+        $result = [];
+        $backLogs = $this->backLogs();
+        foreach ($backLogs as $backLog) {
+            if (!isset($result[$backLog->warehouses_storages_id])) {
+                $result[$backLog->warehouses_storages_id] = $backLog;
+            } else {
+                $result[$backLog->warehouses_storages_id]->count += $backLog->count;
+            }
+        }
+        return array_values($result);
+    }
+
     public function finish()
     {
         $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
@@ -227,11 +246,17 @@ class WarehouseStorageTask extends Model implements Auditable
                     ]);
                     $transferLog->save();
                 }
+                // 空储位 maxcount 都为0，所以转移时，把maxcount改为原储位的maxcount
+                $targetContainer->maxcount = $targetContainer->maxcount < $currentContainer->maxcount ?
+                    $targetContainer->maxcount : $currentContainer->maxcount;
                 $currentContainer->tryRelease();
             }
             $targetContainer->commodity_id = $this->commodity_id;
-            //空储位maxcount都为0，所以转移时，把maxcount改为原储位的maxcount
-            $targetContainer->maxcount = $currentContainer->maxcount;
+            // 对于密集区转移，因为可能把多个储位集合到一个，所以修改 maxcount 使得至少能放下所有库存
+            if ($targetContainer->maxcount < $targetContainer->total_mounted_count) {
+                $targetContainer->maxcount = $targetContainer->total_mounted_count;
+            }
+
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;
             $this->save();

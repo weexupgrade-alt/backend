@@ -107,6 +107,7 @@ use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage;
 use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
+use App\Console\Commands\Ones\Warehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\Warehouse3\InitStorageAreaField;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageAreaRack;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageTakeBatch;
@@ -339,6 +340,7 @@ class Kernel extends ConsoleKernel
         InitStorageAreaField::class,
         InitWarehouseStorageTakeBatch::class,
         AddStackStorage::class,
+        InitOrderBacklog::class,
     ];
 
     /**

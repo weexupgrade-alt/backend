@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
-use App\Services\Payment\JoinPaySDK\entity\Request;
 use App\Warehouse;
 use App\WarehousesStorage;
 use Illuminate\Support\Facades\Cache;
@@ -267,7 +267,7 @@ class WarehouseStorageTaskController extends BaseController
     public function show($id)
     {
         $task = WarehouseStorageTask::find($id);
-        $task['backlogs'] = $task->backLogs();
+        $task['backlogs'] = $task->backLogsGroupByContainer();
         // 生成大转小方案
         $task->startGenerateShelvesData();
         $task['shelves'] = $task->getShelvesData();
@@ -290,7 +290,7 @@ class WarehouseStorageTaskController extends BaseController
             return $this->response([], '查询不到商品', 422);
         }
         // 先查看有无已有任务：
-        $task = WarehouseStorageTask::where([
+        $task = WarehouseStorageTask::with('commodity')->where([
             'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
             'commodity_id' => $commodity->id,
         ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
@@ -304,7 +304,7 @@ class WarehouseStorageTaskController extends BaseController
             $task['exist'] = true;
         } else {
             // 获取储位信息
-            $containers = WarehousesStorage::query()
+            $containers = WarehousesStorage::with('commodity')
                 ->where('commodity_id', $commodity->id)
                 ->where('warehouse_id', $warehouseId)
                 ->get()->groupBy('storage_area');

@@ -269,11 +269,16 @@ class WarehouseCommoditiesController extends BaseController
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
             $item->commodity_id = $item->id;
 
-            // 给出流通区储位
-            $item->container_rack = WarehousesStorage::query()
-                ->where('commodity_id', $item->id)
-                ->where('warehouse_id', $warehouseId)
-                ->where('storage_area', Warehouse::AREA_RACK)->first();
+            $item->has_container_rack = (bool)WarehousesStorage::where([
+                'commodity_id' => $item->id,
+                'warehouse_id' => $warehouseId,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])->first();
+            $item->has_container_stack = (bool)WarehousesStorage::where([
+                'commodity_id' => $item->id,
+                'warehouse_id' => $warehouseId,
+                'storage_area' => Warehouse::AREA_STACK,
+            ])->first();
         }
 
         if ($exportExcel) {
@@ -334,5 +339,19 @@ class WarehouseCommoditiesController extends BaseController
             'container_stack' => isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null,
         ];
         return $this->response($data);
+    }
+
+    /**
+     * @param $id
+     * 修改储位信息，供修改最大容量使用
+     */
+    public function updateContainer($id)
+    {
+        $container = WarehousesStorage::find($id);
+        if (empty($container)) {
+            return $this->response([], '储位不存在', 400);
+        }
+        $container->update(request()->all());
+        return $this->response();
     }
 }
