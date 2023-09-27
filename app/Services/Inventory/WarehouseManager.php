@@ -50,6 +50,7 @@ class WarehouseManager
 
             // 记录出入库日志
             $log = WarehousePutAwayLogBuilder::getInstance();
+            $log->setStorageArea($storageArea);
             $log->setWarehousesStorageCommodity($storageCommodity);
             $log->setChangeMethod($changeMethod);
             $log->setBeforeQuantity($beforeQuantity);

@@ -12,6 +12,7 @@ use App\Services\Inventory\StorageManager\StorageManager;
 use App\WarehousesStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class ScatteredPutAwayController extends BaseController
 {
@@ -54,7 +55,11 @@ class ScatteredPutAwayController extends BaseController
     {
         $res = '';
         // 验证上架数据
-        $request->validate(StorageManager::validateShelvesArray());
+        Validator::make(
+            $request->all(),
+            StorageManager::validateShelvesArray(),
+            StorageManager::validateShelvesErrorMessageArray()
+        )->validate();
         $shelvesData = $request->input('shelves_data', null);
         if (empty($shelvesData) || !is_array($shelvesData)) {
             return $this->response([], '上架数据不存在，或者格式错误', 400);

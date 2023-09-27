@@ -838,6 +838,11 @@ parameters:
 			path: app/Console/Commands/Manuals/Match/MatchOutboundOrderWarehouseID.php
 
 		-
+			message: "#^Access to protected property Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntriesStocktake\\>\\:\\:\\$items\\.$#"
+			count: 1
+			path: app/Services/Inventory/StorageManager/StorageManager.php
+
+		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/MountedCount/AdjustTotalMountedCount.php
