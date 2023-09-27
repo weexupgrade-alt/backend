@@ -299,12 +299,12 @@ class WarehouseStorageTaskController extends BaseController
             $fromContainer = WarehousesStorage::find($task->log->meta['from_container_id']);
             $oneRecommendContaier = RecommendWarehouseStorage::where('source_id', $task->id)->first();
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodity->id, $warehouseId, $oneRecommendContaier, $fromContainer);
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodity->id, $warehouseId, $oneRecommendContaier->storage_area, $fromContainer);
             $task->updateRecommendContainer($recommendContainers);
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;
-        } else {
-            // 获取储位信息
+            return $this->response($task);
+        } else { // 不存在任务，展示储位信息
             $containers = WarehousesStorage::with('commodity')
                 ->where('commodity_id', $commodity->id)
                 ->where('warehouse_id', $warehouseId)
