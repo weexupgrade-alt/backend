@@ -144,13 +144,13 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         // 断言存在一条对应的补货任务
         $task = WarehouseStorageTask::first();
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_FINISHED);
-        $this->assertEquals($task->commodity_id, $containerStack->commodity_id);
-        $this->assertEquals($task->warehouse_id, $containerStack->warehouse_id);
+        $this->assertEquals($task->commodity_id, $containerRack->commodity_id);
+        $this->assertEquals($task->warehouse_id, $containerRack->warehouse_id);
 
         // 断言存在一条对应的 backlog
         $backlog = WarehousesStorageCommoditiesBacklog::first();
-        $this->assertEquals($backlog->commodity_id, $containerStack->commodity_id);
-        $this->assertEquals($backlog->warehouse_id, $containerStack->warehouse_id);
+        $this->assertEquals($backlog->commodity_id, $containerRack->commodity_id);
+        $this->assertEquals($backlog->warehouse_id, $containerRack->warehouse_id);
     }
 
     public function testCancel()
@@ -400,17 +400,17 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('container_rack', $data);
         $this->assertArrayHasKey('container_stack', $data);
 
-//        list($taskId, $targetContainer) = $this->transferRack($commodity);
-//        $this->finishTransferRack($taskId, $containerRack, $targetContainer);
+        list($taskId, $targetContainer) = $this->transferRack($commodity, $containerRack);
+        $this->finishTransferRack($taskId, $containerRack, $targetContainer);
 
-        $taskId = $this->transferStack($commodity);
+        $taskId = $this->transferStack($commodity, $containerStack);
         $this->finishTransferStack($taskId, $containerStack, $commodity);
     }
 
-    public function transferRack($commodity)
+    public function transferRack($commodity, $containerRack)
     {
         // 创建一个目标储位
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $targetContainer = factory(WarehousesStorage::class)->create([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -421,10 +421,11 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-create", [
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $containerRack->container_id,
         ]));
         $response->assertOk();
         $taskId = $response->json('data.id');
-        return [$taskId, $containerRack];
+        return [$taskId, $targetContainer];
     }
 
     public function finishTransferRack($taskId, $fromContainer, $targetContainer)
@@ -455,12 +456,13 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->assertEquals($transferLog->count, 100);
     }
 
-    private function transferStack($commodity)
+    private function transferStack($commodity, $containerStack)
     {
         // 把流通区储位转移
         $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-create", [
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_STACK,
+            'container_id' => $containerStack->container_id,
         ]));
         $response->assertOk();
         $taskId = $response->json('data.id');

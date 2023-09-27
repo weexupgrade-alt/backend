@@ -36,7 +36,7 @@ class WarehouseStorageTaskController extends BaseController
         } else {
             $query->with('commodity');
         }
-        $pagination = $query->paginate();
+        $pagination = $query->orderByDesc('id')->paginate();
         /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();
         foreach ($tasks as $task) {
@@ -296,9 +296,10 @@ class WarehouseStorageTaskController extends BaseController
         ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
         if ($task) {
+            $fromContainer = WarehousesStorage::find($task->log->meta['from_container_id']);
             $oneRecommendContaier = RecommendWarehouseStorage::where('source_id', $task->id)->first();
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodity->id, $warehouseId, $oneRecommendContaier);
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodity->id, $warehouseId, $oneRecommendContaier, $fromContainer);
             $task->updateRecommendContainer($recommendContainers);
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;
@@ -321,13 +322,21 @@ class WarehouseStorageTaskController extends BaseController
     {
         $this->validate(request(), [
             'commodity_id' => 'required',
-            'storage_area' => 'required'
+            'storage_area' => 'required',
+            'container_id' => 'required', // 储位号
         ]);
         $commodityId = request('commodity_id');
         $storageArea = request('storage_area');
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $containerId = request('container_id'); //储位号
 
         $lock = Commodity::banByCommodityId($commodityId);
+
+        $fromContainer = WarehousesStorage::where([
+            'storage_area' => $storageArea,
+            'warehouse_id' => $warehouseId,
+            'container_id' => $containerId,
+        ])->first();
 
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
@@ -337,12 +346,12 @@ class WarehouseStorageTaskController extends BaseController
             ->first();
 
         if (!$task) {
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea);
-            $task = WarehouseStorageTask::commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers);
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer);
+            $task = WarehouseStorageTask::commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers, $fromContainer);
             $task['exist'] = false;
         } else {
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea);
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer);
             $task->updateRecommendContainer($recommendContainers);
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;
@@ -355,7 +364,7 @@ class WarehouseStorageTaskController extends BaseController
     {
         $this->validate(request(), [
             'id' => 'required',
-            'container_id' => 'required',
+            'container_id' => 'required', //转入的储位号
             'storage_area' => 'required'
         ]);
         $id = request('id');

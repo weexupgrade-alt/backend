@@ -30,7 +30,7 @@ class WarehouseStorageTaskController extends BaseController
             $query->with('commodity');
         }
 
-        $pagination = $query->paginate();
+        $pagination = $query->orderByDesc('id')->paginate();
 
         /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();
