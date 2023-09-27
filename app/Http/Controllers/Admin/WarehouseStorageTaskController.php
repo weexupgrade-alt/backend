@@ -233,6 +233,11 @@ class WarehouseStorageTaskController extends BaseController
         /** @var Commodity $commodity */
         $commodity = Commodity::find($commodityId);
 
+        $totalCountByWarehouse = $commodity->totalCountByWarehouse($warehouseId);
+        if ($count > $totalCountByWarehouse){
+            throw new \Exception("没有足够库存供下架，当前库存：$totalCountByWarehouse");
+        }
+
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
             'source_type' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
