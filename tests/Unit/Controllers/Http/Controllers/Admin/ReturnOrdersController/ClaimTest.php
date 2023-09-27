@@ -87,7 +87,7 @@ class ClaimTest extends TestCase
                 'SKU' => $commodity1->SKU,
                 'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
-                'count' => 10,
+                'count' => '10',
                 'maxcount' => '20',
             ]
         ];
@@ -95,7 +95,7 @@ class ClaimTest extends TestCase
 
         $url = '/admin/return-orders/claim';
         $response = $this->adminSignIn()->post($url, $requestData);
-        $content = json_decode($response->content(), true);
+//        $content = json_decode($response->content(), true);
         $response->assertOk();
 
         // 首次上架成功，查看一些相关数据是否成功写入

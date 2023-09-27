@@ -21,6 +21,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class WarehouseEntriesController extends BaseController
 {
@@ -42,7 +43,11 @@ class WarehouseEntriesController extends BaseController
 //        $hasLiveUnloadingCharge = $request->input('hasLiveUnloadingCharge', false);
 
         // 验证上架数据
-        $request->validate(StorageManager::validateShelvesArray());
+        Validator::make(
+            $request->all(),
+            StorageManager::validateShelvesArray(),
+            StorageManager::validateShelvesErrorMessageArray()
+        )->validate();
         // 上架数据
         $shelvesData = $request->input('shelves_data', null);
         if (empty($shelvesData) || !is_array($shelvesData)) {
@@ -60,6 +65,9 @@ class WarehouseEntriesController extends BaseController
         if (!$entry) {
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
+
+        // 验证上架数据和清点数据是否一致
+        StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData);
 
 //        if (!$containerStandard && $entry->entry_type == WarehouseEntry::TYPE_FULL) {
 //            return $this->response([], '货柜规格必填', 400);

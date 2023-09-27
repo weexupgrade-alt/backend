@@ -15,10 +15,8 @@ use Tests\Traits\SignIn;
 
 class StockTakeTest extends TestCase
 {
-
     // 重置数据
     use DatabaseTransactions;
-
     // 方便登陆
     use SignIn;
 
@@ -89,6 +87,7 @@ class StockTakeTest extends TestCase
             ],
         ];
         $response = $this->adminSignIn()->post($url, $requestData);
+//        $content = json_decode($response->content(), true);
         $response->assertOk();
 
         // 查看数据是否进行了保存

@@ -4,6 +4,7 @@ namespace App\Services\Inventory\StorageManager;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\WarehouseEntriesStocktake;
 use App\WarehousesStorage;
 use Illuminate\Support\Facades\Cache;
 
@@ -36,6 +37,50 @@ class StorageManager
             ],
         ];
     }
+
+    public static function validateShelvesErrorMessageArray()
+    {
+        return [
+            'shelves_data.*.commodity_id.required' => '商品id必须传递',
+            'shelves_data.*.count.required' => '商品数量必须填写',
+            'shelves_data.*.count.numeric' => '商品数量格式错误，请填写数字',
+            'shelves_data.*.count.min' => '商品数量必须大于1',
+            'shelves_data.*.storage_area.required' => '区域类型必须填写',
+            'shelves_data.*.maxcount.required' => '最大存放数量必须填写',
+            'shelves_data.*.maxcount.numeric' => '最大存放数量格式错误，请填写数字',
+            'shelves_data.*.maxcount.min' => '最大存放数量必须大于1',
+            'shelves_data.*.container_id.required' => '存放储位信息必须填写',
+        ];
+    }
+
+    /**
+     * 有清点单的上架，这里需要一个验证，验证上架的商品数量，和清点的商品数量要一致
+     * 不一致要报错
+     */
+    public static function validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData)
+    {
+        $stockTake = WarehouseEntriesStocktake::query()->with('items')->find($stockTakeId);
+        if ($stockTake == null) {
+            throw new \LogicException('清点数据不存在！');
+        }
+        $commodityIdShelvesList = collect($shelvesData)->pluck('commodity_id')->toArray();
+//        $commodityCountShelvesList = collect($shelvesData)->pluck('count');
+        /** @psalm-suppress InaccessibleProperty */
+        foreach ($stockTake->items as $item) {
+            if (!in_array($item->commodity_id, $commodityIdShelvesList)) {
+                throw new \LogicException('发现清点中的商品没有进行上架');
+            }
+            foreach ($shelvesData as $datum) {
+                if ($datum['commodity_id'] == $item->commodity_id) {
+                    if (intval($datum['count']) != intval($item->count)) {
+                        $commodity = $item->commodity;
+                        throw new \LogicException('商品：' . $commodity->barCode . '；清点数量：' . $item->count . '；上架数量：' . $datum['count'] . '；不一致');
+                    }
+                }
+            }
+        }
+    }
+
 
     /**
      * 以下几个函数保证执行上架操作的时候同一个储位不能并发修改，防止意外产生

@@ -64,6 +64,7 @@ class WarehouseStorageController extends BaseController
         return $this->response(WarehouseEntriesStocktake::query()
             ->where('source', $sourceType)
             ->where('source_id', $sourceId)
+            ->orderBy('status', 'desc')
             ->with([
                 'items.commodity'
             ])->get());
