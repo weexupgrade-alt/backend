@@ -23,7 +23,12 @@ class ReturnOrderClaimManager extends InventoryManager
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_RETURN_CLAIM,
-            $this->getMeta()
+            $this->getMeta(),
+            null,
+            null,
+            $this->getContainerId(),
+            $this->getStorageArea(),
+            $this->getMaxcount(),
         );
 
         return $this->result;

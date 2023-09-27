@@ -21,7 +21,7 @@ class WarehouseStorageTaskController extends BaseController
         $sourceType = request('source_type', null);
         $status = request('status', null);
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
-        $query = WarehouseStorageTask::with('commodity');
+        $query = WarehouseStorageTask::query();
         if ($sourceType) {
             $query->where('source_type', $sourceType);
         }
@@ -30,6 +30,11 @@ class WarehouseStorageTaskController extends BaseController
         }
         if ($warehouseId) {
             $query->where('warehouse_id', $warehouseId);
+        }
+        if (in_array($sourceType, WarehouseStorageTask::putAwaySource())) {
+            $query->with('bulkCommodity');
+        } else {
+            $query->with('commodity');
         }
         $pagination = $query->paginate();
         /** @psalm-suppress UndefinedInterfaceMethod */
@@ -120,7 +125,7 @@ class WarehouseStorageTaskController extends BaseController
                 WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
             );
         }
-        $task['backlogs'] = $task->backLogsGroupByContainer();
+        $task['backlogs'] = $task->backLogs();
         return $this->response($task);
     }
 
@@ -154,7 +159,7 @@ class WarehouseStorageTaskController extends BaseController
                 WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
             );
         }
-        $task['backlogs'] = $task->backLogsGroupByContainer();
+        $task['backlogs'] = $task->backLogs();
         return $this->response($task);
     }
 
@@ -210,7 +215,7 @@ class WarehouseStorageTaskController extends BaseController
         /** @var WarehouseStorageTask $task */
         $task = WarehouseStorageTask::query()->find($id);
         $task->runEvent('start');
-        $task['backlogs'] = $task->backLogsGroupByContainer();
+        $task['backlogs'] = $task->backLogs();
         $task['shelves'] = $task->getShelvesData();
         return $this->response($task, "操作成功");
     }
@@ -233,11 +238,6 @@ class WarehouseStorageTaskController extends BaseController
         /** @var Commodity $commodity */
         $commodity = Commodity::find($commodityId);
 
-        $totalCountByWarehouse = $commodity->totalCountByWarehouse($warehouseId);
-        if ($count > $totalCountByWarehouse) {
-            throw new LogicException("没有足够库存供下架，当前库存：$totalCountByWarehouse");
-        }
-
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
             'source_type' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
@@ -257,7 +257,7 @@ class WarehouseStorageTaskController extends BaseController
         } else {
             $task['exist'] = true;
         }
-        $task['backlogs'] = $task->backLogsGroupByContainer();
+        $task['backlogs'] = $task->backLogs();
         return $this->response($task);
     }
 
@@ -268,6 +268,9 @@ class WarehouseStorageTaskController extends BaseController
     {
         $task = WarehouseStorageTask::find($id);
         $task['backlogs'] = $task->backLogsGroupByContainer();
+        // 生成大转小方案
+        $task->startGenerateShelvesData();
+        $task['shelves'] = $task->getShelvesData();
         return $this->response($task);
     }
 
