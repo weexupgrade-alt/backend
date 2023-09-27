@@ -68,7 +68,7 @@ class StockTakeManager
         if (!is_array($this->commodities)) {
             throw new LogicException('清点商品数据格式错误');
         }
-        if (count($this->commodities) <= 0) {
+        if (!(count($this->commodities) > 0)) {
             throw new LogicException('传递的清点商品数为0');
         }
     }
