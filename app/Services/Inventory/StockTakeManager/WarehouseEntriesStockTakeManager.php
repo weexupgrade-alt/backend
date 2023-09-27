@@ -26,15 +26,11 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
         }
     }
 
-    /**
-     * @return WarehouseEntry
-     */
     public function getEntry()
     {
-        if (!isset($this->entry)) {
-            /** @var WarehouseEntry entry */
+        if ($this->entry == null) {
             $this->entry = WarehouseEntry::query()->find($this->sourceId);
-            if (empty($this->entry)) {
+            if ($this->entry == null) {
                 throw new \LogicException('根据来源id未查找到对应订单');
             }
         }
