@@ -828,6 +828,11 @@ parameters:
 			path: app/Console/Commands/Manuals/Match/MatchOutboundOrderWarehouseID.php
 
 		-
+			message: "#^Comparison operation \"\\>\" between int\\<1, max\\> and 0 is always true\\.$#"
+			count: 1
+			path: app/Services/Inventory/StockTakeManager/StockTakeManager.php
+
+		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Match/MatchOutboundOrderWarehouseID.php
@@ -1588,6 +1593,31 @@ parameters:
 			message: "#^Access to an undefined property App\\\\OrderItem\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\OrderItem\\>\\:\\:\\$orderable\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/OrderItemsController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/OrderItemsController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$commodity\\.$#"
+			count: 2
+			path: app/Http/Controllers/Admin/OrderItemsController.php
+
+		-
+			message: "#^Variable \\$request in empty\\(\\) always exists and is not falsy\\.$#"
+			count: 1
+			path: app/Models/WarehouseStorageTask.php
+
+		-
+			message: "#^Variable \\$currentContainer might not be defined\\.$#"
+			count: 1
+			path: app/Models/WarehouseStorageTask.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\WarehouseStorageTask\\:\\:\\$mounted_count\\.$#"
+			count: 1
+			path: app/Models/WarehouseStorageTask.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\OutboundOrder\\>\\:\\:\\$user\\.$#"

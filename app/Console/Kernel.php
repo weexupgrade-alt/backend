@@ -105,6 +105,11 @@ use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
 use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
+use App\Console\Commands\Ones\Warehouse3\AddStackStorage;
+use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
+use App\Console\Commands\Ones\Warehouse3\InitStorageAreaField;
+use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageAreaRack;
+use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageTakeBatch;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
@@ -327,6 +332,13 @@ class Kernel extends ConsoleKernel
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,
         InitWarehouseStorage::class,
+
+        // 储位3.0初始化脚本
+        InitWarehouseStorageAreaRack::class,
+        InitCommodityArea::class,
+        InitStorageAreaField::class,
+        InitWarehouseStorageTakeBatch::class,
+        AddStackStorage::class,
     ];
 
     /**

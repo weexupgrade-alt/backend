@@ -13,15 +13,11 @@ class ReturnOrderStockTakeManager extends StockTakeManager
     /** @var ReturnOrder|null $returnOrder */
     public $returnOrder = null;
 
-    /**
-     * @return ReturnOrder
-     */
     public function getReturnOrder()
     {
         if (!isset($this->returnOrder)) {
             /** @var OrderItem $orderItem */
             $orderItem = OrderItem::query()->find($this->sourceId);
-            /** @var ReturnOrder returnOrder */
             $this->returnOrder = ReturnOrder::query()->find($orderItem->orderable_id);
         }
         return $this->returnOrder;
