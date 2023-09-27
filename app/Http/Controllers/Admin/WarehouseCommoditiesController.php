@@ -340,4 +340,18 @@ class WarehouseCommoditiesController extends BaseController
         ];
         return $this->response($data);
     }
+
+    /**
+     * @param $id
+     * 修改储位信息，供修改最大容量使用
+     */
+    public function updateContainer($id)
+    {
+        $container = WarehousesStorage::find($id);
+        if (empty($container)) {
+            return $this->response([], '储位不存在', 400);
+        }
+        $container->update(request()->all());
+        return $this->response();
+    }
 }

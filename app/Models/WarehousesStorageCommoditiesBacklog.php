@@ -20,6 +20,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property WarehousesStorageCommodity $batch
  * @property WarehousesStorage $container
+ * @property Commodity $commodity
  */
 class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 {
