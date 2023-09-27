@@ -138,7 +138,6 @@ class WarehouseStorageTask extends Model implements Auditable
 
     /**
      * 获取大转小转移方案
-     * @return void
      */
     public function getShelvesData()
     {
@@ -305,7 +304,7 @@ class WarehouseStorageTask extends Model implements Auditable
         // 查看 是否有其他管理员正在执行上架操作
         list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
         if ($status) {
-            return $this->response([], $msg, 400);
+            throw new \LogicException($msg);
         }
         try {
             // 整理数据

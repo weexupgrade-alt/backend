@@ -57,6 +57,7 @@ class BulkCommodityManager extends InventoryManager
         );
 
         $res1 = $this->bulkWarehouseManager->outbound();
+        $res2 = '';
 
         // 增加一般产品库存
         $shelvesData = $this->externalData['shelvesData'];
