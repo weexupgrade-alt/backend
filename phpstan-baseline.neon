@@ -1615,11 +1615,6 @@ parameters:
 			path: app/Models/WarehouseStorageTask.php
 
 		-
-			message: "#^Variable \\$currentContainer might not be defined\\.$#"
-			count: 1
-			path: app/Models/WarehouseStorageTask.php
-
-		-
 			message: "#^Access to an undefined property App\\\\Models\\\\WarehouseStorageTask\\:\\:\\$mounted_count\\.$#"
 			count: 1
 			path: app/Models/WarehouseStorageTask.php

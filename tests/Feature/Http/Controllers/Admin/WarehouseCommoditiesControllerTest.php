@@ -160,4 +160,21 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $this->assertEquals($data['container_rack']['id'], $containerRack->id);
         $this->assertEquals($data['container_stack'][0]['id'], $containerStack->id); //密集区储位为数组
     }
+
+    public function testUpdateContainer()
+    {
+        $container = factory(WarehousesStorage::class)->create([
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $response = $this->adminSignIn()->post(route('admin.warehouse-commodities.update-container', [
+            'id' => $container->id
+        ]), [
+            'maxcount' => 12345,
+        ]);
+        $response->assertOk();
+        $container->refresh();
+        $this->assertEquals(12345, $container->maxcount);
+    }
 }

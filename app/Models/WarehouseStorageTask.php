@@ -164,6 +164,25 @@ class WarehouseStorageTask extends Model implements Auditable
         return WarehousesStorageCommoditiesBacklog::where('source_id', $this->id)->get();
     }
 
+    /**
+     * 生成的下架方案中，是以批次为单位的
+     * 但一些场景下，是给管理员看的，并不需要知道批次的信息，只需要知道从多少储位拿多少个就可以
+     * 所以对 backlogs 按照储位来累加数量
+     */
+    public function backLogsGroupByContainer()
+    {
+        $result = [];
+        $backLogs = $this->backLogs();
+        foreach ($backLogs as $backLog) {
+            if (!isset($result[$backLog->warehouses_storages_id])) {
+                $result[$backLog->warehouses_storages_id] = $backLog;
+            } else {
+                $result[$backLog->warehouses_storages_id]->count += $backLog->count;
+            }
+        }
+        return array_values($result);
+    }
+
     public function finish()
     {
         $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
@@ -193,45 +212,39 @@ class WarehouseStorageTask extends Model implements Auditable
         if ($targetContainer->commodity_id != null) {
             throw new LogicException("目标储位 {$targetContainer->container_id} 已经被占用");
         }
-//        $commodity = Commodity::find($this->commodity_id);
-//        $totalCount = $commodity->totalCountByWarehouse($this->warehouse_id, $storageArea);
-//        if ($targetContainer->maxcount < $totalCount) {
-//            throw new LogicException("目标储位容量不足，容量为：{$targetContainer->maxcount}，当前数量为：{$totalCount}");
-//        }
-        $currentContainers = WarehousesStorage::where([
-            'warehouse_id' => $this->warehouse_id,
-            'commodity_id' => $this->commodity_id,
-            'storage_area' => $storageArea,
-        ])->get();
-        \DB::transaction(function () use ($targetContainer, $currentContainers) {
+        $fromContainer = WarehousesStorage::find($this->log->meta['from_container_id']);
+        \DB::transaction(function () use ($targetContainer, $fromContainer) {
             // 把原储位的所有批次，储位号都改为目标储位的储位号
-            foreach ($currentContainers as $currentContainer) {
-                $batches = $currentContainer->storageCommodity;
-                foreach ($batches as $batch) {
-                    $batch->container_id = $targetContainer->container_id;
-                    $batch->save();
-                    $transferLog = new WarehouseStorageTransferLogs([
-                        'from_warehouses_storages_id' => $currentContainer->id,
-                        'to_warehouses_storages_id' => $targetContainer->id,
-                        'from_container_id' => $currentContainer->container_id,
-                        'to_container_id' => $currentContainer->container_id,
-                        'from_storage_area' => $currentContainer->storage_area,
-                        'to_storage_area' => $currentContainer->storage_area,
-                        'warehouse_id' => $this->warehouse_id,
-                        'commodity_id' => $this->commodity_id,
-                        'count' => $batch->mounted_count,
-                        'batch_id' => $batch->id,
-                        'user_id' => $batch->user_id,
-                        'source' => self::SOURCE_COMMODITY_TRANSFER,
-                        'source_id' => $this->id,
-                    ]);
-                    $transferLog->save();
-                }
-                $currentContainer->tryRelease();
+            $batches = $fromContainer->storageCommodity;
+            foreach ($batches as $batch) {
+                $batch->container_id = $targetContainer->container_id;
+                $batch->save();
+                $transferLog = new WarehouseStorageTransferLogs([
+                    'from_warehouses_storages_id' => $fromContainer->id,
+                    'to_warehouses_storages_id' => $targetContainer->id,
+                    'from_container_id' => $fromContainer->container_id,
+                    'to_container_id' => $targetContainer->container_id,
+                    'from_storage_area' => $fromContainer->storage_area,
+                    'to_storage_area' => $targetContainer->storage_area,
+                    'warehouse_id' => $this->warehouse_id,
+                    'commodity_id' => $this->commodity_id,
+                    'count' => $batch->mounted_count,
+                    'batch_id' => $batch->id,
+                    'user_id' => $batch->user_id,
+                    'source' => self::SOURCE_COMMODITY_TRANSFER,
+                    'source_id' => $this->id,
+                ]);
+                $transferLog->save();
+            }
+
+            $fromContainer->tryRelease();
+            // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
+            // 如果 target 为已有的密集区储位，其 maxcount 肯定能放下转移过来的库存
+            if ($targetContainer->maxcount == 0) {
+                $targetContainer->maxcount = $fromContainer->maxcount;
             }
             $targetContainer->commodity_id = $this->commodity_id;
-            //空储位maxcount都为0，所以转移时，把maxcount改为原储位的maxcount
-            $targetContainer->maxcount = $currentContainer->maxcount;
+
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;
             $this->save();
@@ -371,13 +384,13 @@ class WarehouseStorageTask extends Model implements Auditable
         });
     }
 
-    public static function commodityTransferGenerate($commodityId, $warehouseId, $containers)
+    public static function commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers, $fromContainer)
     {
         $user = auth('admin')->user() ?
             auth('admin')->user() : Auth::guard('web')->user();
         $task = null;
 
-        \DB::transaction(function () use ($containers, $user, $warehouseId, $commodityId, &$task) {
+        \DB::transaction(function () use ($fromContainer, $recommendContainers, $user, $warehouseId, $commodityId, &$task) {
             // 确保当前商品在当前仓库，没有待出库的任务
             $existTask = WarehouseStorageTask::where([
                 'commodity_id' => $commodityId,
@@ -394,7 +407,7 @@ class WarehouseStorageTask extends Model implements Auditable
             }
 
             $commodity = Commodity::find($commodityId);
-            $totalCount = $commodity->totalCountByWarehouse($warehouseId, $containers[0]->first()->storage_area);
+            $totalCount = $commodity->totalCountByWarehouse($warehouseId, $recommendContainers[0]->first()->storage_area);
             $task = new WarehouseStorageTask([
                 'source_type' => self::SOURCE_COMMODITY_TRANSFER,
                 'source_id' => $commodityId,
@@ -404,7 +417,12 @@ class WarehouseStorageTask extends Model implements Auditable
                 'count' => $totalCount,
             ]);
             $task->save();
-            foreach ($containers as $container) {
+            $task->log()->create([
+                'meta' => [
+                    'from_container_id' => $fromContainer->id,
+                ],
+            ]);
+            foreach ($recommendContainers as $container) {
                 $recommend = new RecommendWarehouseStorage([
                     'source_type' => RecommendWarehouseStorage::SOURCE_TYPE_TRANSFER,
                     'source_id' => $task->id,
@@ -419,7 +437,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 ]);
                 $recommend->save();
             }
-            $task['containers'] = $containers;
+            $task['containers'] = $recommendContainers;
         });
         return $task;
     }

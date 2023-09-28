@@ -239,8 +239,8 @@ class WarehouseEntry extends AppModel implements Auditable
      */
     public function getTotalItemsPutCountAttribute()
     {
-        $stockTakeTable = (new WarehouseEntriesStocktake)->getTable();
-        $stockTakeItemTable = (new WarehouseEntriesStocktakeItem)->getTable();
+        $stockTakeTable = (new WarehouseEntriesStocktake())->getTable();
+        $stockTakeItemTable = (new WarehouseEntriesStocktakeItem())->getTable();
         return DB::table($stockTakeTable)
             ->join($stockTakeItemTable, "{$stockTakeTable}.id", '=', "{$stockTakeItemTable}.stocktake_id")
             ->where("{$stockTakeTable}.source", WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES)

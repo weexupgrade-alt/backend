@@ -40,6 +40,7 @@ class WarehousesStorage extends Model implements Auditable
         'commodity_id',
         'release_at',
         'warehouse_id',
+        'maxcount'
     ];
 
     protected $appends = [
@@ -123,7 +124,7 @@ class WarehousesStorage extends Model implements Auditable
         $maxcount = $this->maxcount;
         // 获取对应批次占据的数量
         $totalMountedCount = $this->total_mounted_count;
-        return $maxcount - $totalMountedCount;
+        return $maxcount - $totalMountedCount >= 0 ? $maxcount - $totalMountedCount : 0;
     }
 
     /**
@@ -406,13 +407,13 @@ class WarehousesStorage extends Model implements Auditable
      * 获得商品转移推荐储位
      * 返回数组
      */
-    public static function getCommodityTransferContainer($commodityId, $warehouseId, $storageArea)
+    public static function getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer)
     {
         Helper::writeLog('transfer', "start:");
-        Helper::writeLog('transfer', "commodity: $commodityId, warehouse: $warehouseId, storageArea: $storageArea");
-        // 先获得对应区域的库存
-        $commodity = Commodity::find($commodityId);
-        $count = $commodity->totalCountByWarehouse($warehouseId, $storageArea);
+        Helper::writeLog('transfer', "commodity: $commodityId,
+            warehouse: $warehouseId, storageArea: $storageArea ");
+        Helper::writeLog('transfer', $fromContainer);
+        $count = $fromContainer->total_mounted_count;
         if ($count == 0) {
             Helper::writeLog('transfer', "count is 0");
             throw new InventoryException('商品库存为0，无需转移');
@@ -436,20 +437,23 @@ class WarehousesStorage extends Model implements Auditable
             $containers = self::where('warehouse_id', $warehouseId)
                 ->where('storage_area', Warehouse::AREA_STACK)
                 ->where('commodity_id', $commodityId)
-                ->where('maxcount', '>=', $count)
+                ->where('id', '!=', $fromContainer->id) //排除自身
                 ->orderBy('maxcount', 'desc') // 按照容量排序
                 ->get();
+            // 把放不下的储位排除掉
+            $containers = $containers->filter(function ($item) use ($count) {
+                return $item->maxcount >= $item->total_mounted_count + $count;
+            });
             Helper::writeLog('transfer', "get containers");
             Helper::writeLog('transfer', $containers);
             if ($containers->isEmpty()) { // 如果已有储位放不下，则推荐一个空储位
                 $container = self::where('warehouse_id', $warehouseId)
                 ->where('storage_area', Warehouse::AREA_STACK)
                 ->where('commodity_id', null)
-                ->where('maxcount', '>=', $count)
                 ->orderBy('id', 'asc')
                 ->first();
                 if (!$container) {
-                    throw new Exceptions\LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
+                    throw new LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
                 }
                 $containers[] = $container;
             }
