@@ -111,7 +111,7 @@ class StorageManager
     {
         foreach ($storageNumberList as $storageNumber) {
             $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
-            Cache::put($lockStr, 1);
+            Cache::put($lockStr, 1, 300);
         }
     }
 

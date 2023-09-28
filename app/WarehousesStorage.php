@@ -239,6 +239,7 @@ class WarehousesStorage extends Model implements Auditable
             $container = WarehousesStorage::query()
                 ->where('container_id', $containerId)
                 ->where('warehouse_id', $warehouseId)
+                ->where('storage_area', $storageArea)
                 ->first();
             if (empty($container)) {
                 throw new InventoryException('提交的储位：' . $containerId . '，不存在于系统内');
