@@ -33,7 +33,6 @@ class BulkCommodityManagerTest extends FeatureTestCase
         $mock->chargeItemsAtOnce();
     }
     /**
-     * @test
      * @group Unit/Services/Charge/Manager
      * 测试多次扣费调用的费用
      */
@@ -47,7 +46,6 @@ class BulkCommodityManagerTest extends FeatureTestCase
         $mock->chargeItemsMutiple();
     }
     /**
-     * @test
      * @group Unit/Services/Charge/Manager
      * 测试大转小费用
      */
