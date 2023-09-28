@@ -173,8 +173,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
      * @wuhuaji_notice 储位 3.0 之后，这里只拿到特定的一个储位
      * 这里的返回值会用在:
      * - 大转小发站内消息： MessageHelper::notifyBulkCommodityToCommon
-     * - 小包订单 label 打水印：inventoryToDescription
-     * - 批次打印分拣单： printPickList
      */
     public function storageByWarehouse($warehouseId)
     {
@@ -247,17 +245,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 return $category_id == $category['id'];
             })
             ->first();
-    }
-
-    public function inventoryToDescription($warehouseId)
-    {
-        $desc = '';
-
-        $storage = $this->storageByWarehouse($warehouseId);
-        if ($storage) {
-            $desc .= $storage->container_id;
-        }
-        return $desc;
     }
 
     /**

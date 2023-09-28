@@ -1340,7 +1340,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             $firstLine[] = "{$commodity->barCode} * {$item->count}  ";
             $secondLine[] = "{$commodity->SKU} * {$item->count}  ";
-            $thirdLine[] = "{$commodity->inventoryToDescription($this->warehouse_id)}";
+            $thirdLine[] = $item->getLabelContainers();
         }
 
         if (isset($this->sku_info) && $this->sku_info) {

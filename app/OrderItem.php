@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -127,5 +128,24 @@ class OrderItem extends Model implements Auditable
         return [
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager($this),
         ];
+    }
+
+
+    public function backlogs()
+    {
+        return WarehousesStorageCommoditiesBacklog::where([
+            'source_id' => $this->orderable_id,
+            'commodity_id' => $this->commodity_id,
+        ])->get();
+    }
+
+    public function getLabelContainers()
+    {
+        $backlogs = $this->backlogs();
+        $containers = [];
+        foreach ($backlogs as $backlog) {
+            $containers[$backlog['warehouses_storages_id']] = $backlog->container->storage_area . '-'. $backlog->container->container_id;
+        }
+        return implode(',', $containers);
     }
 }
