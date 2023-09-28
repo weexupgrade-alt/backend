@@ -598,8 +598,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ])->first();
-        /** @wuhuaji_notice 如果后面能确保所有的都有商品，都有发货区域了，则可以不用默认值 */
-        return $area ? $area->storage_area : Warehouse::AREA_RACK;
+        return $area->storage_area;
     }
 
     /**
