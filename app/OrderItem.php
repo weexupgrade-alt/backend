@@ -21,7 +21,7 @@ class OrderItem extends Model implements Auditable
     /**
      * SKU 的库存状态：超过储位上限/有货|无货|等待补货
      */
-    public const SKU_CONTAINER_INSUFFINCIENCY = 'container_sufficiency';
+    public const SKU_CONTAINER_INSUFFINCIENCY = 'container_insufficiency';
     public const SKU_SUFFINCIENCY = 'sufficiency';
     public const SKU_INSUFFINCIENCY = 'insufficiency';
     public const SKU_WAIT_SUPPLY = 'wait_supply';
