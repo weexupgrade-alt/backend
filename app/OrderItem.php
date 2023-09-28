@@ -145,7 +145,7 @@ class OrderItem extends Model implements Auditable
         $backlogs = $this->backlogs();
         $containers = [];
         foreach ($backlogs as $backlog) {
-            $containers[$backlog['warehouses_storages_id']] = $backlog->container->storage_area . '-'. $backlog->container->container_id;
+            $containers[$backlog['warehouses_storages_id']] = $backlog->container->storage_area . '-' . $backlog->container->container_id;
         }
         return implode(',', $containers);
     }
