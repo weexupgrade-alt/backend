@@ -272,6 +272,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             $log->setBeforeMaxCount($batch->container->maxcount);
             $log->setAfterMaxCount($batch->container->maxcount);
             $log->setRemark(null);
+            $log->setStorageArea($batch->container->storage_area);
             $log->saveLog();
         }
     }
