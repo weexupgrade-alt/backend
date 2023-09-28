@@ -1669,8 +1669,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $item['storage_rack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_RACK);
             $item['storage_stack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_STACK);
             $item['status'] = OrderItem::SKU_INSUFFINCIENCY; //默认无货
+
             if ($item['area'] == Warehouse::AREA_RACK) {
-                if ($item['storage_rack'] >= $item['count']) { //流通区满足需求，有货
+                $container = WarehousesStorage::where([
+                    'warehouse_id' => $this->warehouse_id,
+                    'commodity_id' => $item->commodity->id,
+                    'area' => Warehouse::AREA_RACK,
+                ])->first();
+                // 如果 发货数量，小于流通区储位容量，状态为：超过储位上限
+                if ($container->maxcount >= $item['count']){
+                    $item['status'] = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
+                } elseif ($item['storage_rack'] >= $item['count']) { //流通区满足需求，有货
                     $item['status'] = OrderItem::SKU_SUFFINCIENCY;
                 } elseif ($item['storage_stack'] + $item['storage_rack'] >= $item['count']) { //流通区+密集区 满足需求，等待补货
                     $item['status'] = OrderItem::SKU_WAIT_SUPPLY;
@@ -1688,7 +1697,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         });
 
         // 如果有sku可补货，则状态置为可补货，其次才是缺货；都有货才为有货
-        if (isset($skuStatus[OrderItem::SKU_WAIT_SUPPLY])) {
+        if (isset($skuStatus[OrderItem::SKU_CONTAINER_INSUFFINCIENCY])) {
+            $this->sufficiency = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
+        } else if (isset($skuStatus[OrderItem::SKU_WAIT_SUPPLY])) {
             $this->sufficiency = OrderItem::SKU_WAIT_SUPPLY;
         } elseif (isset($skuStatus[OrderItem::SKU_INSUFFINCIENCY])) {
             $this->sufficiency = OrderItem::SKU_INSUFFINCIENCY;
