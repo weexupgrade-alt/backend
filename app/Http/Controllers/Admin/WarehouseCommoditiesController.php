@@ -348,7 +348,6 @@ class WarehouseCommoditiesController extends BaseController
     public function updateContainer(Request $request, $id)
     {
         $this->validate($request, [
-            'id' => 'required',
             'maxcount' => 'required|integer',
         ]);
         $container = WarehousesStorage::find($id);
