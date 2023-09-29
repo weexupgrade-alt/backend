@@ -1674,7 +1674,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $container = WarehousesStorage::where([
                     'warehouse_id' => $this->warehouse_id,
                     'commodity_id' => $item->commodity->id,
-                    'area' => Warehouse::AREA_RACK,
+                    'storage_area' => Warehouse::AREA_RACK,
                 ])->first();
                 // 如果 发货数量，小于流通区储位容量，状态为：超过储位上限
                 if ($container->maxcount >= $item['count']) {
