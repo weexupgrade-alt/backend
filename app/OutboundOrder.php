@@ -1677,7 +1677,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     'storage_area' => Warehouse::AREA_RACK,
                 ])->first();
                 // 如果 发货数量，小于流通区储位容量，状态为：超过储位上限
-                if ($container && $container->maxcount >= $item['count']) {
+                if ($container && $container->maxcount < $item['count']) {
                     $item['status'] = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
                 } elseif ($item['storage_rack'] >= $item['count']) { //流通区满足需求，有货
                     $item['status'] = OrderItem::SKU_SUFFINCIENCY;

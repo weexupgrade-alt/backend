@@ -74,8 +74,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ->whereNotNull('take_batch_id')
             ->orderBy('take_batch_time', 'asc')
             ->get();
-        // 零星下架，优先从密集区下架 ，不够再从流通区，这里重新排序，把密集区放前面
-        if ($source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY) {
+        // 零星下架 和 小转大，优先从密集区下架 ，不够再从流通区，这里重新排序，把密集区放前面
+        if ($source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY || $source == WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE) {
             $containers = $containers->sortByDesc(function ($container) {
                 return $container->storage_area == Warehouse::AREA_STACK;
             });
