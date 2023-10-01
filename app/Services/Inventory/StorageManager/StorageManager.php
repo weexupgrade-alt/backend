@@ -72,7 +72,10 @@ class StorageManager
             }
             foreach ($shelvesData as $datum) {
                 if ($datum['commodity_id'] == $item->commodity_id) {
-                    if (intval($datum['count']) != intval($item->count)) {
+                    $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
+                        return $row['commodity_id'] == $item->commodity_id;
+                    })->sum('count');
+                    if ($commodityShelvesCount != intval($item->count)) {
                         $commodity = $item->commodity;
                         throw new \LogicException('商品：' . $commodity->barCode . '；清点数量：' . $item->count . '；上架数量：' . $datum['count'] . '；不一致');
                     }
