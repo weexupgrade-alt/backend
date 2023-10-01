@@ -24,7 +24,6 @@ class ClaimTest extends TestCase
     use DatabaseTransactions;
     // 方便登陆
     use SignIn;
-
     protected function setUp(): void
     {
         parent::setUp();

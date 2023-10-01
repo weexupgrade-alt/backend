@@ -313,6 +313,10 @@ class WarehouseStorageTask extends Model implements Auditable
 
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
+        $shelvesCount = collect($shelvesData)->pluck('count')->sum();
+        if ($shelvesCount != intval($count)) {
+            throw new \LogicException('上架数量和大转小的商品数量不一致');
+        }
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
         list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
