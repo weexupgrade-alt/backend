@@ -189,9 +189,11 @@ class WarehousesStorage extends Model implements Auditable
         return $this->storageCommodity()->sum('mounted_count');
     }
 
-    public static function currentTotalCount($containerId, $warehouseId = null)
+    public static function currentTotalCount($containerId, $warehouseId = null, $storageArea = null)
     {
-        $query = WarehousesStorageCommodity::query()->where('container_id', $containerId);
+        $query = WarehousesStorageCommodity::query()
+            ->where('container_id', $containerId)
+            ->where('storage_area', $storageArea);
 
         if ($warehouseId) {
             $query = $query->where('warehouse_id', $warehouseId);
@@ -240,6 +242,7 @@ class WarehousesStorage extends Model implements Auditable
             $container = WarehousesStorage::query()
                 ->where('container_id', $containerId)
                 ->where('warehouse_id', $warehouseId)
+                ->where('storage_area', $storageArea)
                 ->first();
             if (empty($container)) {
                 throw new InventoryException('提交的储位：' . $containerId . '，不存在于系统内');
@@ -316,15 +319,20 @@ class WarehousesStorage extends Model implements Auditable
         }
     }
 
-    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null)
+    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null)
     {
         if ($count == 0) {
             throw new InventoryException('货物数量为0, 不占用储位');
         }
 
+        if (is_null($storageArea)) {
+            throw new InventoryException('上架中，缺少上架区域字段');
+        }
+
         // 拿取需要上架的储位
         $container = self::query()
             ->where('container_id', $containerId)
+            ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->first();
