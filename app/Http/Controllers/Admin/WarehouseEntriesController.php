@@ -138,6 +138,7 @@ class WarehouseEntriesController extends BaseController
 
     public function entryDetail($id)
     {
+        /** @var WarehouseEntry $res */
         $res = WarehouseEntry::query()->find($id);
         // 拿取清点单
         $warehouseEntriesStockTakeIds = WarehouseEntriesStocktake::query()
@@ -154,7 +155,7 @@ class WarehouseEntriesController extends BaseController
 
         $data = [];
 
-        if (isset($items)) {
+        if ($items->isNotEmpty()) {
             foreach ($items as $item) {
                 $commodity = $item->commodity;
                 $barCode = $commodity->barCode;
