@@ -67,27 +67,6 @@ class WarehousesStorage extends Model implements Auditable
     }
 
     /**
-     * 储位是否被占据的状态
-     * @return string occupy：储位被占据， not_occupy：储位未被占据
-     */
-    public function getAvailableStatus(): string
-    {
-        // 查看是否有批次占用此储位，并且还未释放的
-        $exists = WarehousesStorageCommodity::query()
-            ->where('container_id', $this->container_id)
-            ->where('warehouse_id', $this->warehouse_id)
-            ->whereNull('released_at')
-            ->exists();
-
-        if ($exists) {
-            // 还存在有批次占用
-            return self::AVAILABLE_STATUS_OCCUPY;
-        }
-        // 没有批次占用
-        return self::AVAILABLE_STATUS_NOT_OCCUPY;
-    }
-
-    /**
      * 储位当前容量状态
      * @return string 容量状态：full 储位已满， not_full 储位未满， empty 储位为空
      */
@@ -189,10 +168,11 @@ class WarehousesStorage extends Model implements Auditable
         return $this->storageCommodity()->sum('mounted_count');
     }
 
-    public static function currentTotalCount($commodityId, $warehouseId = null)
+    public static function currentTotalCount($containerId, $warehouseId = null, $storageArea = null)
     {
         $query = WarehousesStorageCommodity::query()
-            ->where('commodity_id', $commodityId);
+            ->where('container_id', $containerId)
+            ->where('storage_area', $storageArea);
 
         if ($warehouseId) {
             $query = $query->where('warehouse_id', $warehouseId);

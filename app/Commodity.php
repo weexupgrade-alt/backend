@@ -173,8 +173,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
      * @wuhuaji_notice 储位 3.0 之后，这里只拿到特定的一个储位
      * 这里的返回值会用在:
      * - 大转小发站内消息： MessageHelper::notifyBulkCommodityToCommon
-     * - 小包订单 label 打水印：inventoryToDescription
-     * - 批次打印分拣单： printPickList
      */
     public function storageByWarehouse($warehouseId)
     {
@@ -247,17 +245,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 return $category_id == $category['id'];
             })
             ->first();
-    }
-
-    public function inventoryToDescription($warehouseId)
-    {
-        $desc = '';
-
-        $storage = $this->storageByWarehouse($warehouseId);
-        if ($storage) {
-            $desc .= $storage->container_id;
-        }
-        return $desc;
     }
 
     /**
@@ -611,8 +598,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ])->first();
-        /** @wuhuaji_notice 如果后面能确保所有的都有商品，都有发货区域了，则可以不用默认值 */
-        return $area ? $area->storage_area : Warehouse::AREA_RACK;
+        return $area->storage_area;
     }
 
     /**

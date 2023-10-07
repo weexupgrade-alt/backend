@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -18,8 +19,9 @@ class OrderItem extends Model implements Auditable
     protected static $flushCacheOnUpdate = true;
 
     /**
-     * SKU 的库存状态：有货|无货|等待补货
+     * SKU 的库存状态：超过储位上限/有货|无货|等待补货
      */
+    public const SKU_CONTAINER_INSUFFINCIENCY = 'container_insufficiency';
     public const SKU_SUFFINCIENCY = 'sufficiency';
     public const SKU_INSUFFINCIENCY = 'insufficiency';
     public const SKU_WAIT_SUPPLY = 'wait_supply';
@@ -127,5 +129,24 @@ class OrderItem extends Model implements Auditable
         return [
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager($this),
         ];
+    }
+
+
+    public function backlogs()
+    {
+        return WarehousesStorageCommoditiesBacklog::where([
+            'source_id' => $this->orderable_id,
+            'commodity_id' => $this->commodity_id,
+        ])->get();
+    }
+
+    public function getLabelContainers()
+    {
+        $backlogs = $this->backlogs();
+        $containers = [];
+        foreach ($backlogs as $backlog) {
+            $containers[$backlog['warehouses_storages_id']] = $backlog->container->storage_area . '-' . $backlog->container->container_id;
+        }
+        return implode(',', $containers);
     }
 }
