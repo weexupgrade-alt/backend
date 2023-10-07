@@ -843,6 +843,11 @@ parameters:
 			path: app/Services/Inventory/StorageManager/StorageManager.php
 
 		-
+			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable.$#"
+			count: 1
+			path: app/Services/Inventory/StockTakeManager/ReturnOrderStockTakeManager.php
+
+		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/MountedCount/AdjustTotalMountedCount.php
@@ -1750,17 +1755,17 @@ parameters:
 			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
-
-		-
-			message: "#^Access to protected property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
-
-		-
 			message: "#^Negated boolean expression is always false\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehouseEntriesStocktakeItem\\:\\:\\$commodity\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
 

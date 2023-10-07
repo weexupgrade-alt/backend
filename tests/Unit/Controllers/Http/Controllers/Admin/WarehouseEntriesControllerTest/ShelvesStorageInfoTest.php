@@ -8,6 +8,8 @@ use App\Helper;
 use App\RecommendWarehouseStorage;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Warehouse;
+use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
@@ -20,6 +22,7 @@ class ShelvesStorageInfoTest extends TestCase
 {
     use DatabaseTransactions;
     use SignIn;
+
 
     protected function setUp(): void
     {
@@ -52,6 +55,79 @@ class ShelvesStorageInfoTest extends TestCase
             'source_id' => '123123',
         ];
         $this->adminSignIn()->get($url . '?' . http_build_query($requestData))->assertStatus(400);
+    }
+
+    /**
+     * 测试产品在后续上架的时候，推荐储位的 maxcount 和 can_count 是否正确显示
+     * @test
+     * @group warehouse-entries-shelves-storage-put-away-two
+     * @return void
+     */
+    public function testShelvesStoragePutAwayTwo()
+    {
+        // 首先找个储位，营造一个 已上架的情况
+        $commodity1 = factory(Commodity::class)->create();
+        // 进一个密集区
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity1->id,
+            'maxcount' => 6,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'is_full' => false,
+        ]);
+        // 推荐一下储位看看
+        $url = route('admin.warehouse-entries.recommend');
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity1->barCode,
+            'count' => 30,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        // 首次上架，返回一个流通区储位，和一个密集区储位
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        $data = $content['data']['data'][1];
+        $this->assertEquals(6, $data['maxcount']);
+        $this->assertEquals(6, $data['can_count']);
+    }
+
+    /**
+     * 通过清点单来获取推荐储位
+     * @test
+     * @group warehouse-entries-shelves-storage-stock-info-test
+     * @return void
+     */
+    public function testShelvesStorageStockInfo()
+    {
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        $commodity1 = factory(Commodity::class)->create();
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'commodity_id' => $commodity1,
+            'count' => 10,
+            'stocktake_id' => $stockTake->id,
+            'warehouse_id' => 1,
+        ]);
+
+        // 走推荐储位流程
+        $url = route('admin.warehouse-entries.recommend');
+        $requestData = [
+            'stocktake_id' => $stockTake->id,
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        // 首次上架，返回一个流通区储位，和一个密集区储位
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        $data = $content['data']['data'][0];
+        $this->assertEquals(10, $data['stock_count']);
     }
 
     /**

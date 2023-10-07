@@ -138,6 +138,7 @@ class WarehouseEntriesController extends BaseController
 
     public function entryDetail($id)
     {
+        /** @var WarehouseEntry $res */
         $res = WarehouseEntry::query()->find($id);
         // 拿取清点单
         $warehouseEntriesStockTakeIds = WarehouseEntriesStocktake::query()
@@ -154,7 +155,7 @@ class WarehouseEntriesController extends BaseController
 
         $data = [];
 
-        if (isset($items)) {
+        if ($items->isNotEmpty()) {
             foreach ($items as $item) {
                 $commodity = $item->commodity;
                 $barCode = $commodity->barCode;
@@ -232,6 +233,9 @@ class WarehouseEntriesController extends BaseController
                 foreach ($stockTakeItems as $stockTakeItem) {
                     $manager = new ShelvesManager($stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
                     $shelvesStorageInfo = $manager->shelvesStorageInfo();
+                    foreach ($shelvesStorageInfo as $key => $info) {
+                        $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
+                    }
                     $data['data'] = array_merge_recursive($data['data'], $shelvesStorageInfo);
                     $data['total'] += 1;
                 }

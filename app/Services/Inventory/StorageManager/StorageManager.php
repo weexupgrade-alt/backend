@@ -190,6 +190,9 @@ class StorageManager
             ->whereNotIn('id', $excludeIds)
             ->orderBy('container_id', 'asc')
             ->first();
+        if (is_null($container)) {
+            throw new LogicException('系统中没有新的闲置储位了');
+        }
         return $container;
     }
 }
