@@ -179,6 +179,42 @@ return [
                     'admin.inventory-logs.index'
                 ],
             ],
+            [
+                'name' => '获取推荐储位',
+                'values' => [
+                    'admin.warehouse-entries.recommend'
+                ],
+            ],
+            [
+                'name' => '零星上架',
+                'values' => [
+                    'admin.scattered-put-away.shelves'
+                ],
+            ],
+            [
+                'name' => '获取储位信息',
+                'values' => [
+                    'admin.warehouse-storage.container'
+                ],
+            ],
+            [
+                'name' => '提交清点商品数据',
+                'values' => [
+                    'admin.warehouse-storage.stock-take'
+                ],
+            ],
+            [
+                'name' => '获取对应订单商品清点数据',
+                'values' => [
+                    'admin.warehouse-storage.get-stock-take'
+                ],
+            ],
+            [
+                'name' => '修改清点单打印',
+                'values' => [
+                    'admin.warehouse-storage.stock-take-print'
+                ],
+            ],
             // [
             //     'name' => '盘点列表',
             //     'values' => [

@@ -3,10 +3,10 @@
 namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
+use App\Exceptions\LogicException;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use Illuminate\Support\Facades\DB;
-use LogicException;
 
 class StockTakeManager
 {
@@ -25,6 +25,15 @@ class StockTakeManager
         $this->sourceId = $sourceId;
         $this->containerStandard = $containerStandard;
         $this->hasLiveUnloadingCharge = $hasLiveUnloadingCharge;
+    }
+
+    /**
+     * 保存前的处理
+     * @return void
+     */
+    public function stockTakeBefore()
+    {
+        // pass 子集里面自己实现
     }
 
     /**
@@ -81,6 +90,7 @@ class StockTakeManager
         return DB::transaction(function () {
             $this->validateData();
             // 如果有必要 这里可以在增加一个 保存前的处理
+            $this->stockTakeBefore(); // 退件订单上架， 需要在保存数据前 进行长宽高的处理
             $res = $this->stockTakeSave();  // 保存数据
             $this->stockTakeAfter();  // 保存后的处理
 

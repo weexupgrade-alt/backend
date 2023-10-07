@@ -61,14 +61,14 @@ class StorageManager
     {
         $stockTake = WarehouseEntriesStocktake::query()->with('items')->find($stockTakeId);
         if ($stockTake == null) {
-            throw new \LogicException('清点数据不存在！');
+            throw new LogicException('清点数据不存在！');
         }
         $commodityIdShelvesList = collect($shelvesData)->pluck('commodity_id')->toArray();
 //        $commodityCountShelvesList = collect($shelvesData)->pluck('count');
         /** @psalm-suppress InaccessibleProperty */
         foreach ($stockTake->items as $item) {
             if (!in_array($item->commodity_id, $commodityIdShelvesList)) {
-                throw new \LogicException('发现清点中的商品没有进行上架');
+                throw new LogicException('发现清点中的商品没有进行上架');
             }
             foreach ($shelvesData as $datum) {
                 if ($datum['commodity_id'] == $item->commodity_id) {
@@ -77,7 +77,7 @@ class StorageManager
                     })->sum('count');
                     if ($commodityShelvesCount != intval($item->count)) {
                         $commodity = $item->commodity;
-                        throw new \LogicException('商品：' . $commodity->barCode . '；清点数量：' . $item->count . '；上架数量：' . $datum['count'] . '；不一致');
+                        throw new LogicException('商品：' . $commodity->barCode . '；清点数量：' . $item->count . '；上架数量：' . $datum['count'] . '；不一致');
                     }
                 }
             }
