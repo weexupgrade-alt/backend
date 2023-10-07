@@ -3036,11 +3036,6 @@ parameters:
 			path: app/Services/DispatchService.php
 
 		-
-			message: "#^Method App\\\\Services\\\\DispatchService\\:\\:getBulkStorage\\(\\) with return type void returns mixed but should not return anything\\.$#"
-			count: 1
-			path: app/Services/DispatchService.php
-
-		-
 			message: "#^PHPDoc tag @param has invalid value \\(\\[type\\] \\$commodityId\\)\\: Unexpected token \"\\[\", expected type at offset 85$#"
 			count: 2
 			path: app/Services/DispatchService.php

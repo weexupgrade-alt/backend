@@ -139,6 +139,7 @@ class WarehouseManager
                 $log->setBeforeMaxCount($batch->container->maxcount);
                 $log->setAfterMaxCount($batch->container->maxcount);
                 $log->setRemark($remark);
+                $log->setStorageArea($batch->container->storage_area);
                 $log->saveLog();
 
                 $beforeQuantity -= $backLog->count;
