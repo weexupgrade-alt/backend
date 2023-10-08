@@ -52,7 +52,7 @@ return [
                     return array_merge([
                         "extra_price" => $price,
                         "over_long_weight" => $overlengthWeight,
-                        "over_long" => ($overlength || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                        "over_long" => ($lengthArr[0] > 100 || $lengthArr[1] > 100 || $lengthArr[2] > 100),
                         "over_weight" => $overWeight,
                         "meta" => [
                             'weight' => $weight,
