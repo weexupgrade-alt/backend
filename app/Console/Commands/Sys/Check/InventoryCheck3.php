@@ -12,9 +12,12 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\Services\Notify\Feishu;
+use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 /**
  * https://github.com/zipto/backend-app/issues/1381#issuecomment-1631708809
@@ -225,11 +228,14 @@ class InventoryCheck3 extends Command
         if (!$entry) {
             return false;
         }
-        /** @phpstan-ignore-next-line */
-        $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
-            return $item->commodity_id == $commodityId;
-        })->sum("real_count");
-
+        $stockTakeTable = (new WarehouseEntriesStocktake())->getTable();
+        $stockTakeItemTable = (new WarehouseEntriesStocktakeItem())->getTable();
+        $orderCount = DB::table($stockTakeTable)
+            ->join($stockTakeItemTable, "{$stockTakeTable}.id", '=', "{$stockTakeItemTable}.stocktake_id")
+            ->where("{$stockTakeTable}.source", WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES)
+            ->where("{$stockTakeTable}.source_id", $entry->id)
+            ->where("{$stockTakeItemTable}.commodity_id", $commodityId)
+            ->sum("{$stockTakeItemTable}.put_item_count");
         $inventoryCount = WarehouseInventoryLog::where('commodity_id', $commodityId)
             ->where('remark', $entryId)
             ->get()->reduce(function ($count, $item) {
