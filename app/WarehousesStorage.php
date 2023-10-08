@@ -438,4 +438,31 @@ class WarehousesStorage extends Model implements Auditable
         }
         return $containers;
     }
+
+    /**
+     * 获得当前储位，有多少库存被下架方案锁定了
+     * @return int
+     */
+    public function countLocked()
+    {
+        // 拿到所有批次
+        $batches = $this->storageCommodity()
+            ->where('mounted_count', '>', 0)
+            ->get();
+        $lockedCount = 0;
+        // 依次统计每个批次的锁定数量
+        foreach ($batches as $batch) {
+            $lockedCount += $batch->backlogsDraft()->sum('count');
+        }
+        return $lockedCount;
+    }
+
+    /**
+     * 获得当前储位，有多少库存未被锁定
+     * @return int
+     */
+    public function countFree()
+    {
+        return $this->getTotalMountedCountAttribute() - $this->countLocked();
+    }
 }

@@ -255,8 +255,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         $batch->container->tryRelease();
         if (
             in_array($this->source, [
-            WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-            WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
+                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
             ])
         ) {
             $this->finishTransfer($batch);
@@ -281,7 +281,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     {
         Helper::writeLog('backlog', 'cancel a backlog:' . json_encode($this->getAttributes()));
         $container = $this->container;
-        if ($container->take_batch_time > $this->put_on_at) {
+        if ($container->take_batch_time == null || $container->take_batch_time > $this->put_on_at) {
             Helper::writeLog(
                 'backlog',
                 "set container {$container->id}, {$container->container_id},
@@ -295,12 +295,15 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
     public static function cancelByCondition($condition)
     {
-        Helper::writeLog('backlog', 'cancel by condition' . json_encode($condition));
-        $backlogs = WarehousesStorageCommoditiesBacklog::where($condition)->get();
-        Helper::writeLog('backlog', $backlogs);
-        foreach ($backlogs as $log) {
-            $log->runEvent('cancel');
-        }
+        \DB::transaction(function () use ($condition) {
+            Helper::writeLog('backlog', 'cancel by condition' . json_encode($condition));
+            $condition['status'] = WarehousesStorageCommoditiesBacklog::STATUS_DRAFT;
+            $backlogs = WarehousesStorageCommoditiesBacklog::where($condition)->get();
+            Helper::writeLog('backlog', $backlogs);
+            foreach ($backlogs as $log) {
+                $log->runEvent('cancel');
+            }
+        });
     }
 
     public static function boot()
@@ -343,6 +346,18 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         ]);
         $toBatch->save();
 
+        // 需要更新储位的 take_batch_time 和 take_batch_id
+        if ($container->take_batch_time == null || $container->take_batch_time > $toBatch->put_on_at) {
+            Helper::writeLog(
+                'backlog',
+                "set container {$container->id}, {$container->container_id},
+                latest batch as: $toBatch->put_on_at, $toBatch->id"
+            );
+            $container->take_batch_time = $toBatch->put_on_at;
+            $container->take_batch_id = $toBatch->id;
+            $container->save();
+        }
+
         $transferLog = new WarehouseStorageTransferLogs([
             'from_warehouses_storages_id' => $this->warehouses_storages_id,
             'to_warehouses_storages_id' => $container->id,
@@ -370,8 +385,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         $result = null;
         if (
             in_array($this->source, [
-            WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-            WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER
+                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER
             ])
         ) {
             $containerRack = WarehousesStorage::where([
@@ -379,7 +394,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 'warehouse_id' => $this->warehouse_id,
                 'storage_area' => Warehouse::AREA_RACK,
             ])->first();
-            $result =  $containerRack->container_id;
+            $result = $containerRack->container_id;
         }
         return $result;
     }

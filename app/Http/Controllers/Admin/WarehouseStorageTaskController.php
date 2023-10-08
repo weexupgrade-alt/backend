@@ -114,8 +114,15 @@ class WarehouseStorageTaskController extends BaseController
             'commodity_id' => $commodity->id,
         ])->first();
         if (!$task) {
-            // 需要转移的数量 = 需求数量 - 已有数量
-            $transferCount = $orderItem->count - $commodity->totalCountByWarehouse($order->warehouse_id, Warehouse::AREA_RACK);
+            $container = WarehousesStorage::where([
+                'warehouse_id' => $order->warehouse_id,
+                'commodity_id' => $commodity->id,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])->first();
+            $countRackFree = $container->countFree(); // 流通区未锁定数量
+            $maxTransferCount = $container->maxcount - $container->getTotalMountedCountAttribute(); //最大转移数量
+            // 需要补货的数量 = 需求数量 - 储位未锁定数量，但不能超过最大转移数量
+            $transferCount = $orderItem->count - $countRackFree > $maxTransferCount ? $maxTransferCount : $orderItem->count - $countRackFree;
             // 生成补货方案
             $task = WarehouseStorageTask::generate(
                 $commodity->id,
