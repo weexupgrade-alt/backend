@@ -214,7 +214,7 @@ class OrderItemsController extends Controller
             } catch (\Throwable $e) {
                 // 解除储位锁定
                 $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id);
-                throw new \LogicException($e->getMessage());
+                throw new LogicException($e->getMessage());
             }
 
             // 普通退件订单进行重复无效的扣费，ali退件订单进行真实扣费
