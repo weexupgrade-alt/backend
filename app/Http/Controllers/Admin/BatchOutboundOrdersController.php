@@ -63,6 +63,21 @@ class BatchOutboundOrdersController extends BaseController
             }
         ])->whereIn('batch_id', $ids)->get();
 
+        $allMarked = true;
+        foreach ($orders as $order){
+            // 如果数据库中存有 label_image_url ，且还未打水印成功，则先打水印
+            if ($order->getAttributes()['label_image_url'] && !isset($order->meta['label_marked'])){
+                $order->labelImageWatermarkByKafka();
+                $allMarked = false;
+            }
+        }
+
+        // 如果还未打印好标签，渲染页面，让用户5秒后刷新
+        if ($allMarked === false){
+            $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => null, 'error' => null]);
+            return response($html);
+        }
+
         if ($orders->count() == 0) {
             Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | exited with an error : no orders found');
             throw new LogicException('no orders found');

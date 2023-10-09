@@ -62,6 +62,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                 }
 
                 if ($order->state == \App\OutboundOrder::STATE_CONFIRMING) {
+                    // @wuhuaji_notice: 在创建批次时，打印水印超时，应该如何处理？
                     \App\Services\Notify\Feishu::sendNotifyText("小包出库单打水印超时，回滚为草稿，订单号：{$order->orderId}");
                     \DB::transaction(function () use ($order) {
                         $order->runEvent('cancel_confirming');

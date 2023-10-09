@@ -100,6 +100,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'order_type',
         'state',
         'remark',
+        'meta',
     ];
 
     protected $casts = [
@@ -705,7 +706,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getLabel($scene = '')
     {
         parent::getLabel();
-        return $this->labelImageWatermarkByKafka($scene);
+        //  打水印放到创建分拣后，因为那时候才能知道需要去哪个储位拿多少库存
+        //  return $this->labelImageWatermarkByKafka($scene);
     }
 
     /**
