@@ -364,6 +364,7 @@ class WarehouseCommoditiesController extends BaseController
         }
         $container->update([
             'maxcount' => $maxCount,
+            'is_full' => $currentMountedCount >= $maxCount
         ]);
         // 如果储位被占据，那么修改最大容量后，需要看这个商品是否有某些订单可以由 【超过储位最大容量】变为【等待补货】
         if ($container->commodity != null) {
