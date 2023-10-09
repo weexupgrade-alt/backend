@@ -132,7 +132,8 @@ class WarehouseStorageTaskController extends BaseController
                 WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
             );
         }
-        $task['backlogs'] = $task->backLogs();
+        $task['backlogs'] = $task->backLogsGroupByContainer();
+        $task['commodity'] = $task->commodity;
         return $this->response($task);
     }
 
@@ -166,7 +167,8 @@ class WarehouseStorageTaskController extends BaseController
                 WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
             );
         }
-        $task['backlogs'] = $task->backLogs();
+        $task['backlogs'] = $task->backLogsGroupByContainer();
+        $task['commodity'] = $task->commodity;
         return $this->response($task);
     }
 
