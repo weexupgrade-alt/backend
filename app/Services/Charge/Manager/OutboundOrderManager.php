@@ -395,7 +395,7 @@ class OutboundOrderManager extends ChargeManager
 
     /**
      * 旺季附加费
-     * 收费规则：订单有超长或超重附加费时 旺季附加费收 $4.1 ； 订单有超大附加费时 旺季附加费 $47
+     * 收费规则：订单有超长或超重附加费时，收超长超重旺季附加费；订单有超大附加费时，收超大旺季附加费
      */
     public function getBusySeasonCharge()
     {
