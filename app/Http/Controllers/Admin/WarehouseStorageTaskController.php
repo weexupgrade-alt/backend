@@ -174,13 +174,19 @@ class WarehouseStorageTaskController extends BaseController
         return $this->response($tasks);
     }
 
-    public function finish($id)
+    public function finish()
     {
-        // 原子锁防止并发提交
-        Cache::lock("task_finish" . $id, 50)->get(function () use ($id) {
-            $task = WarehouseStorageTask::find($id);
-            $task->runEvent('finish');
-        });
+        $this->validate(request(), [
+            'ids' => 'required',
+        ]);
+        $ids = explode(',', request('ids', ''));
+        foreach ($ids as $id){
+            // 原子锁防止并发提交
+            Cache::lock("task_finish" . $id, 50)->get(function () use ($id) {
+                $task = WarehouseStorageTask::find($id);
+                $task->runEvent('finish');
+            });
+        }
         return $this->response([], "操作成功");
     }
 
