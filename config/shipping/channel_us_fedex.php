@@ -127,6 +127,10 @@ return [
             'zoneb' => 8.5,
             'mountainous' => 16,
         ],
+        'busy_season_price' => [
+            'large' => 86,  //超大旺季附加费
+            'long_weight' => 8.2, //超长超重旺季附加费
+        ],
         'price_table' => 'fedex_ground',
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => $watermarkParams,
@@ -232,8 +236,8 @@ return [
             'mountainous' => 6.5,
         ],
         'busy_season_price' => [
-            'large' => 13,  //旺季附加费，超大收取13美金
-            'long_weight' => 1.2, //旺季附加费，超长 或 超重收取1.2美金
+            'large' => 23.5,  //超大旺季附加费
+            'long_weight' => 2.3, //超长超重旺季附加费
         ],
         'price_table' => 'fedex_ground_large',
         'price_table_weight_unit' => 'g',

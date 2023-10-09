@@ -334,9 +334,11 @@ class OutboundOrderManager extends ChargeManager
         }
 
         if ($shippingChannel->isUPS()) {
-            $charge = 2;
+            $charge = 2.2;
         } elseif ($shippingChannel->isFEDEX()) {
-            $charge = 2.4;
+            $charge = 2.2;
+        } elseif ($shippingChannel->isFEDEXLARGE()) {
+            $charge = 0.6;
         } elseif ($shippingChannel->isUPSCAD()) {
             $charge = 0;
         } elseif ($shippingChannel->isPOSTCAD()) {
@@ -390,7 +392,6 @@ class OutboundOrderManager extends ChargeManager
         $data = $channel->getExtraPrice($this->chargeable, true);
         return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LARGE'), $data['over_large_price']);
     }
-
 
     /**
      * 旺季附加费

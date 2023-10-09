@@ -1079,7 +1079,12 @@ class ShippingChannel
 
     public function isFEDEX()
     {
-        return 0 === strpos($this->getAttribute('key'), 'FedEx_GRD');
+        return $this->getAttribute('key') == 'FedEx_GRD';
+    }
+
+    public function isFEDEXLARGE()
+    {
+        return $this->getAttribute('key') == 'FedEx_GRD_LARGE';
     }
 
     public function isOSM()

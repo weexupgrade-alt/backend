@@ -750,18 +750,18 @@ class ChargeManager
      */
     public function getBusySeasonPrice($type)
     {
-        $busySeasonPrice = [
-            'large' => 47, //旺季附加费，超大收取47美金
-            'long_weight' => 4.1  //旺季附加费，超长 或 超重收取4.1美金
-        ];
         $channel = $this->chargeable->getShippingChannel();
-        if ($channel) {
-            $channelPrice = $channel->getBusySeasonPrice();
-            if (isset($channelPrice[$type])) {
-                return $channelPrice[$type];
-            }
+        
+        if (!$channel) {
+            throw new ChargeException("getBusySeasonPrice {$type} 渠道不存在");
         }
-        return $busySeasonPrice[$type];
+        
+        $channelPrice = $channel->getBusySeasonPrice();
+        if (!isset($channelPrice[$type])) {
+            return 0;
+        }
+
+        return $channelPrice[$type];
     }
 
     // 旺季附加费
