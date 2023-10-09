@@ -67,7 +67,6 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     if (!isset($this->data->error)) {
                         \DB::transaction(function () use ($outboundOrder) {
                             $outboundOrder->label_image_url = $this->data->result->files[0]->oss;
-                            $outboundOrder->meta = ['label_marked' => true];
                             $outboundOrder->save();
                         });
                         $logText .= "updated";
@@ -92,7 +91,6 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                 if (isset($this->data->error)) {
                     $logText .= 'file service error :' . json_encode($this->data->error);
                     //重置订单为草稿状态
-                    // @wuhuaji: 改为在创建分拣后，如果打水印失败，订单该如何处理？
                     \DB::transaction(function () use ($outboundOrder) {
                         $outboundOrder->runEvent('cancel_confirming');
                     });
