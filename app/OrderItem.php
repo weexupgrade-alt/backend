@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property string $lock_status
+ */
 class OrderItem extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
@@ -28,7 +31,7 @@ class OrderItem extends Model implements Auditable
 
     private $inventoryManager = null;
 
-    protected $fillable = ['commodity_id', 'count'];
+    protected $fillable = ['commodity_id', 'count', 'lock_status'];
 
     protected $casts = [
         'meta' => 'json',
