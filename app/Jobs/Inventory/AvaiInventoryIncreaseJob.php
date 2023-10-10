@@ -87,10 +87,8 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
     }
 
 
-
     /**
      * Execute the job.
-     * @throws
      * @return void
      */
     public function handle()
@@ -157,14 +155,12 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             }
         }
 
-        // 储位3.0： 如果是小包订单，且为流通区发货，则尝试为该商品所在订单，按顺序依次锁定流通区库存
+        // 储位3.0： 如果是小包订单，且为流通区发货，则尝试为该商品所在订单，按顺序依次锁定流通区库存 --废弃了
         if ($this->type == OutboundOrder::class) {
             /** @var Commodity $commodity */
             $commodity = Commodity::findOrFail($this->commodityId);
             Helper::writeLog('item_lock', "relock item in available increase job, commodity_id: {$commodity->id}, warehouse_id: {$this->warehouseId}");
-            if ($commodity->getOutboundArea($this->warehouseId) === Warehouse::AREA_RACK) {
-                // 找到这个商品在 order_item 中，库存不充足的订单，且订单库存为充足的
-                $orders = OutboundOrder::where('user_id', $commodity->user_id)
+            $orders = OutboundOrder::where('user_id', $commodity->user_id)
                 ->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
                 ->where('stock_sufficiency', true) // 必须要订单所有 sku 都库存充足。如果是增加库存的操作，如上架/撤回订单，该脚本的前面的逻辑会将订单置为库存充足
                 ->whereHas('items', function ($query) use ($commodity) {
@@ -174,9 +170,8 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                                 ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
                         });
                 })->orderBy('confirm_at', 'asc')->get();
-                foreach ($orders as $order) {
-                    $order->tryLockItems();
-                }
+            foreach ($orders as $order) {
+                $order->tryLockItems();
             }
         }
     }

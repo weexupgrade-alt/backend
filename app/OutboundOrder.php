@@ -250,16 +250,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'to' => static::STATE_WAITING_FOR_SORT,
                 'before' => function () {
                     $this->cancelSort();
-                    foreach ($this->items as $item) {
-                        // 撤销分拣，需要把密集区的下架方案撤销
-                        if ($item->commodity->getOutboundArea($this->warehouse_id) == Warehouse::AREA_STACK) {
-                            WarehousesStorageCommoditiesBacklog::cancelByCondition([
-                                'commodity_id' => $item->commodity->id,
-                                'warehouse_id' => $this->warehouse_id,
-                                'source_id' => $this->id,
-                            ]);
-                        }
-                    }
                 },
             ],
             [
@@ -685,16 +675,19 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function afterConfirm()
     {
+        \DB::transaction(function () {
+            $this->runEvent('confirming');
+        });
         // 不需要label的渠道无需打水印，将进入下一步确认状态
-        if (!$this->isShippingLabelRequired()) {
-            \DB::transaction(function () {
-                $this->runEvent('confirming');
-            });
-            Helper::WriteLog(
-                'kafka_outbound_label_watermark',
-                " order id : " . $this->getOrderId() . " confirm with no label"
-            );
-        }
+//        if (!$this->isShippingLabelRequired()) {
+//            \DB::transaction(function () {
+//                $this->runEvent('confirming');
+//            });
+//            Helper::WriteLog(
+//                'kafka_outbound_label_watermark',
+//                " order id : " . $this->getOrderId() . " confirm with no label"
+//            );
+//        }
     }
 
     /**
@@ -705,7 +698,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getLabel($scene = '')
     {
         parent::getLabel();
-        return $this->labelImageWatermarkByKafka($scene);
+        // 改为每个 sku 都有货的情况下，对订单进行打水印
+        // return $this->labelImageWatermarkByKafka($scene);
+        return true;
     }
 
     /**
@@ -732,6 +727,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             );
             return false;
         }
+
+        if (isset($this->meta['origin_label'])) {
+            // 如果已经打印过，使用 meta 中的 origin_label，即使用原始label
+            $originUrl = Helper::ossUrl($this->meta['origin_label']);
+        } else {
+            // 如果第一次打印，保存 label 原始图片到 meta
+            $data = ['origin_label' => $this->attributes['label_image_url']];
+            $this->meta = $this->meta  ? array_merge($this->meta, $data) : $data;
+        }
+
         $url = $originUrl . "?" . $this->labelCropParams();
         $desc = $this->itemsToDescription();
         $shippingChannel = $this->getShippingChannel();
@@ -1143,6 +1148,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($this->shipTo) {
             $this->shipTo->is_residence = 0;
             $this->shipTo->save();
+        }
+        if (isset($this->meta['origin_label'])) {
+            $meta = $this->meta;
+            unset($meta['origin_label']);
+            $this->meta = $meta;
         }
         $this->save();
     }
@@ -1764,51 +1774,78 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         Helper::writeLog('item_lock', 'into try lock item');
         // 1, 如果订单有某个 sku 总库存不足，也就是订单为缺货，则不生成下架方案
         if ($this->stock_sufficiency !== true) {
-            Helper::writeLog('item_lock', '库存不足');
+            Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 为缺货，不生成下架方案");
             return;
         }
-        foreach ($this->items as $item) {
-            Helper::writeLog('item_lock', $item);
-            // 2. 如果该sku不是流通区发货，则不在此时生成下架方案
-            if ($item->commodity->getOutboundArea($this->warehouse_id) !== Warehouse::AREA_RACK) {
-                Helper::writeLog('item_lock', '不是流通区发货');
-                continue;
-            }
-            $container = WarehousesStorage::where([
-                'warehouse_id' => $this->warehouse_id,
-                'commodity_id' => $item->commodity->id,
-                'storage_area' => Warehouse::AREA_RACK,
-            ])->first();
-            Helper::writeLog('item_lock', $container);
 
-            $countRackFree = $container->countFree(); // 流通区未锁定数量
-            Helper::writeLog('item_lock', $countRackFree);
-            $countStack = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_STACK);
-            Helper::writeLog('item_lock', $countStack);
+        \DB::transaction(function () {
+            foreach ($this->items as $item) {
+                Helper::writeLog('item_lock', $item);
+                // sku 为流通区发货的情况
+                if ($item->commodity->getOutboundArea($this->warehouse_id) == Warehouse::AREA_RACK) {
+                    Helper::writeLog('item_lock', 'sku 为流通区发货的情况');
+                    $container = WarehousesStorage::where([
+                        'warehouse_id' => $this->warehouse_id,
+                        'commodity_id' => $item->commodity->id,
+                        'storage_area' => Warehouse::AREA_RACK,
+                    ])->first();
+                    Helper::writeLog('item_lock', $container);
 
-            // 3. 如果该 sku 发货数量，大于流通区储位容量，则状态置为：超过储位上限
-            if ($container && $container->maxcount < $item['count']) {
-                $item->lock_status = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
-                $item->save();
-                Helper::writeLog('item_lock', $item->lock_status);
-            } elseif ($countRackFree < $item['count'] && $countStack + $countRackFree >= $item['count']) {
-                // 4. 流通区未锁定库存不足，但是流通区+密集区满足需求，状态置为：等待补货
-                $item->lock_status = OrderItem::SKU_WAIT_SUPPLY;
-                $item->save();
-                Helper::writeLog('item_lock', $item->lock_status);
-            } else {
-                // 5. 逻辑走到这里，应当是库存充足，生成下架方案
-                $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
-                Helper::writeLog('item_lock', $item->lock_status);
-                $item->save();
-                WarehousesStorageCommoditiesBacklog::generate(
-                    $item->commodity->id,
-                    $this->warehouse_id,
-                    $item->count,
-                    $this->id,
-                    WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
-                );
+                    $countRackFree = $container->countFree(); // 流通区未锁定数量
+                    Helper::writeLog('item_lock', $countRackFree);
+                    $countStack = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_STACK);
+                    Helper::writeLog('item_lock', $countStack);
+
+                    // 3. 如果该 sku 发货数量，大于流通区储位容量，则状态置为：超过储位上限
+                    if ($container && $container->maxcount < $item['count']) {
+                        $item->lock_status = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
+                        $item->save();
+                        Helper::writeLog('item_lock', $item->lock_status);
+                    } elseif ($countRackFree < $item['count'] && $countStack + $countRackFree >= $item['count']) {
+                        // 4. 流通区未锁定库存不足，但是流通区+密集区满足需求，状态置为：等待补货
+                        $item->lock_status = OrderItem::SKU_WAIT_SUPPLY;
+                        $item->save();
+                        Helper::writeLog('item_lock', $item->lock_status);
+                    } else {
+                        // 5. 逻辑走到这里，应当是库存充足，生成下架方案
+                        $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
+                        Helper::writeLog('item_lock', $item->lock_status);
+                        $item->save();
+                        WarehousesStorageCommoditiesBacklog::generate(
+                            $item->commodity->id,
+                            $this->warehouse_id,
+                            $item->count,
+                            $this->id,
+                            WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
+                        );
+                    }
+                } else {
+                    // 走到这里是密集区发货，且订单整体来说是有货的情况，那么密集区是够发的，可以直接生成下架方案
+                    $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
+                    Helper::writeLog('item_lock', $item->lock_status);
+                    $item->save();
+                    WarehousesStorageCommoditiesBacklog::generate(
+                        $item->commodity->id,
+                        $this->warehouse_id,
+                        $item->count,
+                        $this->id,
+                        WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
+                    );
+                }
             }
+        });
+
+
+        // 如果 所有 sku 都有货，则打水印
+        try {
+            $allSufficiency = $this->items->every(function ($item) {
+                return $item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY;
+            });
+            if ($allSufficiency) {
+                $this->labelImageWatermarkByKafka();
+            }
+        } catch (LogicException $e) {
+            Helper::writeLog('item_lock', $e->getMessage());
         }
     }
 

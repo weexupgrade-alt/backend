@@ -206,9 +206,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                     'put_on_at' => $batch->put_on_at,
                     'storage_area' => $container->storage_area,
                 ]);
-                Helper::writeLog('backlog', $backlog);
                 $backlog->save();
-
+                Helper::writeLog('backlog', $backlog);
                 // 该批次拿空了，看储位有无下一个批次，如果有，则设置为下一个批次
                 // 如果无，则设置为 null;
                 if ($batchDeduceCount == $batchAvailable) {
