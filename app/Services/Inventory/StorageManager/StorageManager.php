@@ -23,6 +23,7 @@ class StorageManager
                 'required',
                 'numeric',
                 'min:1',
+                'max:100000',
             ],
             'shelves_data.*.storage_area' => [
                 'required',
@@ -31,6 +32,7 @@ class StorageManager
                 'required',
                 'numeric',
                 'min:1',
+                'max:100000',
             ],
             'shelves_data.*.container_id' => [
                 'required'
@@ -44,11 +46,13 @@ class StorageManager
             'shelves_data.*.commodity_id.required' => '商品id必须传递',
             'shelves_data.*.count.required' => '商品数量必须填写',
             'shelves_data.*.count.numeric' => '商品数量格式错误，请填写数字',
-            'shelves_data.*.count.min' => '商品数量必须大于1',
+            'shelves_data.*.count.min' => '上架商品数量必须大于1',
+            'shelves_data.*.count.max' => '上架商品数量不能超过10万',
             'shelves_data.*.storage_area.required' => '区域类型必须填写',
             'shelves_data.*.maxcount.required' => '最大存放数量必须填写',
             'shelves_data.*.maxcount.numeric' => '最大存放数量格式错误，请填写数字',
             'shelves_data.*.maxcount.min' => '最大存放数量必须大于1',
+            'shelves_data.*.maxcount.max' => '最大存放数量不能超过10万',
             'shelves_data.*.container_id.required' => '存放储位信息必须填写',
         ];
     }
@@ -77,7 +81,7 @@ class StorageManager
                     })->sum('count');
                     if ($commodityShelvesCount != intval($item->count)) {
                         $commodity = $item->commodity;
-                        throw new LogicException('商品：' . $commodity->barCode . '；清点数量：' . $item->count . '；上架数量：' . $datum['count'] . '；不一致');
+                        throw new LogicException('商品：' . $commodity->barCode . '；清点数量：' . $item->count . '；上架数量：' . $commodityShelvesCount . '；不一致');
                     }
                 }
             }

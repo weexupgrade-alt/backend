@@ -205,6 +205,7 @@ class WarehousesStorage extends Model implements Auditable
          * 5. 上架的商品数量 + 储位已有的数量 不能大于储位容量
          * 6. 如果是首次上架，那么记录上架区域
          * 7. 如果是首次上架密集区，那么查看流通区是否放满了，没放满则要求放满
+         * 8. 商品首次上架，如果上架的有流通区和密集区，那么流通区要放满
          */
         // 方便排查商品是否占用了两个流通区
         $commodityAndArea = [];
@@ -246,6 +247,18 @@ class WarehousesStorage extends Model implements Auditable
                 }
                 // 首次上架，记录发货区域
                 $firstCommodityAndArea[$commodityId][] = $storageArea;
+                // 如果是首次上架， 如果上架的是流通区，那么查看是否给流通区占满了
+                // 如果没有占满，那么查看是否同时也上架了密集区，如果上架的有密集区，那么进行报错
+                if ($storageArea == Warehouse::AREA_RACK) {
+                    if ($count < $maxcount) {
+                        $exits = collect($shelvesData)->filter(function ($row) use ($commodityId) {
+                            return ($row['commodity_id'] == $commodityId && $row['storage_area'] == Warehouse::AREA_STACK);
+                        })->isNotEmpty();
+                        if ($exits) {
+                            throw new InventoryException('商品：' . $sku . '；流通区未放满，不可以上架密集区');
+                        }
+                    }
+                }
             }
 
             // 如果上架的是首次上架密集区，那么查看流通区是否放满
@@ -267,8 +280,8 @@ class WarehousesStorage extends Model implements Auditable
                     if (!is_null($containerRack)) {
                         if ($containerRack->getCapacityStatus() != self::CAPACITY_STATUS_FULL) {
                             // 如果储位容量不是满的，则查看本次上架的是否有次流通区的商品。看看加起来是否能满
-                            $sumCount = collect($shelvesData)->filter(function ($row) use ($sku, $containerRack, $commodityId) {
-                                return ($row->commodity_id == $commodityId && $row->container_id == $containerRack->container_id);
+                            $sumCount = collect($shelvesData)->filter(function ($row) use ($containerRack, $commodityId) {
+                                return ($row['commodity_id'] == $commodityId && $row['container_id'] == $containerRack->container_id);
                             })->sum('count');
                             // 如果本次还准备上架此储位的商品数量 还是没有放满，那么进行报错
                             if ($sumCount + $containerRack->total_mounted_count < $containerRack->maxcount) {
