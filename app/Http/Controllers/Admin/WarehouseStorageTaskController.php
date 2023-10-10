@@ -180,7 +180,7 @@ class WarehouseStorageTaskController extends BaseController
             'ids' => 'required',
         ]);
         $ids = explode(',', request('ids', ''));
-        foreach ($ids as $id){
+        foreach ($ids as $id) {
             // 原子锁防止并发提交
             Cache::lock("task_finish" . $id, 50)->get(function () use ($id) {
                 $task = WarehouseStorageTask::find($id);

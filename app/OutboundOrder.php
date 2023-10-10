@@ -700,6 +700,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         parent::getLabel();
         // 改为每个 sku 都有货的情况下，对订单进行打水印
         // return $this->labelImageWatermarkByKafka($scene);
+        return true;
     }
 
     /**
@@ -727,10 +728,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        if (isset($this->meta['origin_label'])){
+        if (isset($this->meta['origin_label'])) {
             // 如果已经打印过，使用 meta 中的 origin_label，即使用原始label
             $originUrl = Helper::ossUrl($this->meta['origin_label']);
-        } else{
+        } else {
             // 如果第一次打印，保存 label 原始图片到 meta
             $data = ['origin_label' => $this->attributes['label_image_url']];
             $this->meta = $this->meta  ? array_merge($this->meta, $data) : $data;

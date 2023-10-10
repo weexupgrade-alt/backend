@@ -90,7 +90,6 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
     /**
      * Execute the job.
      * @return void
-     * @throws
      */
     public function handle()
     {
