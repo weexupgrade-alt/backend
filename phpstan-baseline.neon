@@ -3640,6 +3640,11 @@ parameters:
 			path: app/WarehousesStorage.php
 
 		-
+			message: "#^Comparison operation \"\\<\" between \\(array\\|float\\|int\\) and int results in an error\\.$#"
+			count: 1
+			path: app/WarehousesStorage.php
+
+		-
 			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$commodity\\.$#"
 			count: 1
 			path: app/WarehousesStorageCommodity.php

@@ -15,10 +15,10 @@ class ContainerRequest extends FormRequest
             ],
             'container_id' => [
                 'required',
-                'int',
+                'numeric',
             ],
             'warehouse_id' => [
-                'int'
+                'numeric'
             ],
         ];
     }

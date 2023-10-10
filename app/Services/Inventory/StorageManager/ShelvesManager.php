@@ -179,7 +179,7 @@ class ShelvesManager
             $containerCount = ceil($surplusCount / $storageMaxCount);
             for ($i = 0; $i < $containerCount; $i++) {
                 $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK);
-                $returnData[] = $this->handleContainerData($tempContainer);
+                $returnData[] = $this->handleContainerData($tempContainer, $storageMaxCount);
             }
         }
         return $returnData;
@@ -218,6 +218,10 @@ class ShelvesManager
             $returnData['can_count'] = 0;
         } else {
             $returnData['can_count'] = $stashCount;
+        }
+
+        if ($returnData['maxcount'] == 0) {
+            $returnData['maxcount'] = $stashCount;
         }
 
         // 将推荐的信息保存下来,强制要求上架的储位不记录，只记录我们推荐的储位

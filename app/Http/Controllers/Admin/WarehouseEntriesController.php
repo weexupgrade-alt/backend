@@ -70,16 +70,12 @@ class WarehouseEntriesController extends BaseController
         // 验证上架数据和清点数据是否一致
         StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData);
 
-//        if (!$containerStandard && $entry->entry_type == WarehouseEntry::TYPE_FULL) {
-//            return $this->response([], '货柜规格必填', 400);
-//        }
-
-//        if ($entry->state == WarehouseEntry::STATE_ON_SHELVES && $entry->container_standard != $containerStandard) {
-//            return $this->response([], '该入库单已上架且设置货柜规格为' . $entry->container_standard . '，不可修改为' . $containerStandard, 400);
-//        }
+        /**
+         * 货柜规格相关的判断与录入放到了清点环节
+         */
 
         // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('containerId')->toArray();
+        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
         list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
@@ -102,6 +98,7 @@ class WarehouseEntriesController extends BaseController
         } catch (\Exception $exception) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
+//            print_r($exception->getTraceAsString());die;
             throw new LogicException($exception->getMessage());
         }
 
@@ -233,6 +230,9 @@ class WarehouseEntriesController extends BaseController
                 foreach ($stockTakeItems as $stockTakeItem) {
                     $manager = new ShelvesManager($stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
                     $shelvesStorageInfo = $manager->shelvesStorageInfo();
+                    foreach ($shelvesStorageInfo as $key => $info) {
+                        $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
+                    }
                     $data['data'] = array_merge_recursive($data['data'], $shelvesStorageInfo);
                     $data['total'] += 1;
                 }
