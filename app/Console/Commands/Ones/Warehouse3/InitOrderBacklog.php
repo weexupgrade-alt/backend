@@ -34,7 +34,7 @@ class InitOrderBacklog extends Command
             OutboundOrder::STATE_UNCHARGED,
             OutboundOrder::STATE_CHARGING,
             OutboundOrder::STATE_WAITING_FOR_SORT
-        ])->orderBy('id', 'asc')->get();
+        ])->orderBy('confirm_at', 'asc')->get();
 
         foreach ($orders as $order) {
             Helper::writeLog($log, '开始处理订单：' . $order->id . '-' . $order->orderId);
@@ -50,21 +50,7 @@ class InitOrderBacklog extends Command
                             Helper::writeLog($log, '订单：' . $order->id . '-' . $order->orderId . '-' . $item->commodity->id . '已经存在下架方案，跳过');
                             continue;
                         }
-
-                        // 如果当前为等待分拣(已确认)状态，且发货区域为流通区，走 tryLockItems 逻辑
-                        if ($order->state == OutboundOrder::STATE_WAITING_FOR_SORT) {
-                            if ($item->commodity->getOutboundArea($order->warehouse_id) == Warehouse::AREA_RACK){
-                                $order->tryLockItems();
-                            }
-                        }else {
-                            WarehousesStorageCommoditiesBacklog::generate(
-                                $item->commodity->id,
-                                $order->warehouse_id,
-                                $item->count,
-                                $order->id,
-                                WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
-                            );
-                        }
+                        $order->tryLockItems();
                     }
                 });
             } catch (\Exception $e) {

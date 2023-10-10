@@ -86,19 +86,8 @@ class InitOrderBacklogTest extends FeatureTestCase
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
 
         $this->artisan('ones:warehouse3:init-order-backlog')->assertSuccessful();
-        // 因为当前订单为等待分拣，那么只有 commodityRack 的商品，才有 backlog
-        $this->assertEquals(1, WarehousesStorageCommoditiesBacklog::where([
-            'commodity_id' => $commodityRack->id,
-            'source_id' => $order->id,
-        ])->count());
-        $this->assertEquals(0, WarehousesStorageCommoditiesBacklog::where([
-            'commodity_id' => $commodityStack->id,
-            'source_id' => $order->id,
-        ])->count());
 
-        // 变更订单状态为分拣中，再次运行，断言密集区发货的，也有了 backlog
-        $order->changeState(OutboundOrder::STATE_SORTING);
-        $this->artisan('ones:warehouse3:init-order-backlog')->assertSuccessful();
+        // 断言都生成了 backlog
         $this->assertEquals(1, WarehousesStorageCommoditiesBacklog::where([
             'commodity_id' => $commodityRack->id,
             'source_id' => $order->id,
