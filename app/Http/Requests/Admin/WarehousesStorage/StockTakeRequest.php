@@ -13,7 +13,7 @@ class StockTakeRequest extends FormRequest
         return [
             'source_id' => [
                 'required',
-                'int',
+                'numeric',
             ],
             'source_type' => [
                 'required',
@@ -32,6 +32,7 @@ class StockTakeRequest extends FormRequest
                 'required',
                 'numeric',
                 'min:1',
+                'max:100000'
             ],
             'container_standard' => [
                 'string',
@@ -50,6 +51,7 @@ class StockTakeRequest extends FormRequest
             'commodities.*.count.required' => '商品数量不能为空',
             'commodities.*.count.numeric' => '商品数量格式错误，请填写数字',
             'commodities.*.count.min' => '商品数量必须大于1',
+            'commodities.*.count.max' => '上架商品数量不能超过10万',
             'commodities.required' => '请填写清点数据',
             'commodities.array' => '清点数据格式不正确',
         ];

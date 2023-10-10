@@ -6,14 +6,14 @@ use App\WarehouseEntriesStocktake;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class stockTakePrintRequest extends FormRequest
+class StockTakePrintRequest extends FormRequest
 {
     public function rules(): array
     {
         return [
             'stocktake_id' => [
                 'required',
-                'int',
+                'numeric',
             ],
         ];
     }
