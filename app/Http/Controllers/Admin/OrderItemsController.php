@@ -167,7 +167,7 @@ class OrderItemsController extends Controller
 
         $res = null;
         // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('containerId')->toArray();
+        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
         list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $order->warehouse_id);
@@ -214,7 +214,7 @@ class OrderItemsController extends Controller
             } catch (\Throwable $e) {
                 // 解除储位锁定
                 $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id);
-                throw new \LogicException($e->getMessage());
+                throw new LogicException($e->getMessage());
             }
 
             // 普通退件订单进行重复无效的扣费，ali退件订单进行真实扣费

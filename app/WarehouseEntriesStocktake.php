@@ -60,6 +60,7 @@ class WarehouseEntriesStocktake extends Model implements Auditable
             [
                 'name' => 'finished', // 上架完成后，清点单状态改为已上架
                 'from' => [
+                    self::STATUS_WAIT_PUT,
                     self::STATUS_PRINTED,
                     self::STATUS_WAIT_PRINT,
                     self::STATUS_FINISHED,

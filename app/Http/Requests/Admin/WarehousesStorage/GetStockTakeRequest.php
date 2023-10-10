@@ -18,7 +18,7 @@ class GetStockTakeRequest extends FormRequest
             ],
             'source_id' => [
                 'required',
-                'int'
+                'numeric'
             ],
         ];
     }

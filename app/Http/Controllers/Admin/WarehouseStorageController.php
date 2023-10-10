@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehousesStorage\ContainerRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
-use App\Http\Requests\Admin\WarehousesStorage\stockTakePrintRequest;
+use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
@@ -72,11 +72,11 @@ class WarehouseStorageController extends BaseController
 
     /**
      * 修改清点单状态
-     * @param stockTakePrintRequest $request
+     * @param StockTakePrintRequest $request
      * @return JsonResponse
      * @throws LogicException
      */
-    public function stockTakePrint(stockTakePrintRequest $request)
+    public function stockTakePrint(StockTakePrintRequest $request)
     {
         $stockTakeId = $request->input('stocktake_id');
 

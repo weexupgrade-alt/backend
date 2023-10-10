@@ -3,12 +3,12 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -168,9 +168,11 @@ class WarehousesStorage extends Model implements Auditable
         return $this->storageCommodity()->sum('mounted_count');
     }
 
-    public static function currentTotalCount($containerId, $warehouseId = null)
+    public static function currentTotalCount($containerId, $warehouseId = null, $storageArea = null)
     {
-        $query = WarehousesStorageCommodity::query()->where('container_id', $containerId);
+        $query = WarehousesStorageCommodity::query()
+            ->where('container_id', $containerId)
+            ->where('storage_area', $storageArea);
 
         if ($warehouseId) {
             $query = $query->where('warehouse_id', $warehouseId);
@@ -202,6 +204,8 @@ class WarehousesStorage extends Model implements Auditable
          * 4. 同个储位不能占用多个商品
          * 5. 上架的商品数量 + 储位已有的数量 不能大于储位容量
          * 6. 如果是首次上架，那么记录上架区域
+         * 7. 如果是首次上架密集区，那么查看流通区是否放满了，没放满则要求放满
+         * 8. 商品首次上架，如果上架的有流通区和密集区，那么流通区要放满
          */
         // 方便排查商品是否占用了两个流通区
         $commodityAndArea = [];
@@ -219,29 +223,73 @@ class WarehousesStorage extends Model implements Auditable
             $container = WarehousesStorage::query()
                 ->where('container_id', $containerId)
                 ->where('warehouse_id', $warehouseId)
+                ->where('storage_area', $storageArea)
                 ->first();
             if (empty($container)) {
                 throw new InventoryException('提交的储位：' . $containerId . '，不存在于系统内');
             }
             if ($container->storage_area != $storageArea) {
-                throw new InventoryException($containerId . '；提交的储位区域信息和对应储位不匹配');
+                throw new InventoryException('储位编号：' . $containerId . '；提交的储位区域信息和对应储位不匹配');
             }
             // 储位有商品记录了，查看和现在准备上的商品是否一致。
             if (!empty($container->commodity_id)) {
                 if ($container->commodity_id != $commodityId) {
                     Helper::writeLog('storage-3-0-put-away-try-hold-error', '$containerId' . ':' . $container->id . '；新上架商品id：' . $commodityId . '；仓库id：' . $warehouseId);
-                    throw new InventoryException($containerId . '，此储位已经有其他商品了');
+                    throw new InventoryException('储位编号：' . $containerId . '，此储位已经有其他商品了');
                 }
                 if (($container->total_mounted_count + $count) > $maxcount) {
-                    throw new InventoryException($containerId . '，储位容量不足，储位已有数量：' . $container->total_mounted_count . '，请增大储位容量');
+                    throw new InventoryException('储位编号：' . $containerId . '，储位容量不足，储位已有数量：' . $container->total_mounted_count . '，请增大储位容量');
                 }
             } else {
                 // 首次上架，如果商品数量大于最大容量进行报错
                 if ($count > $maxcount) {
-                    throw new InventoryException($containerId . '，上架数量不能大于最大存放数量');
+                    throw new InventoryException('储位编号：' . $containerId . '，上架数量不能大于最大存放数量');
                 }
                 // 首次上架，记录发货区域
                 $firstCommodityAndArea[$commodityId][] = $storageArea;
+                // 如果是首次上架， 如果上架的是流通区，那么查看是否给流通区占满了
+                // 如果没有占满，那么查看是否同时也上架了密集区，如果上架的有密集区，那么进行报错
+                if ($storageArea == Warehouse::AREA_RACK) {
+                    if ($count < $maxcount) {
+                        $exits = collect($shelvesData)->filter(function ($row) use ($commodityId) {
+                            return ($row['commodity_id'] == $commodityId && $row['storage_area'] == Warehouse::AREA_STACK);
+                        })->isNotEmpty();
+                        if ($exits) {
+                            throw new InventoryException('商品：' . $sku . '；流通区未放满，不可以上架密集区');
+                        }
+                    }
+                }
+            }
+
+            // 如果上架的是首次上架密集区，那么查看流通区是否放满
+            if ($container->storage_area == Warehouse::AREA_STACK) {
+                // 查看是否已经有密集区储位了， 如果有则说明不是首次上架密集区，不处理
+                $containerStack = WarehousesStorage::query()
+                    ->where('warehouse_id', $warehouseId)
+                    ->where('commodity_id', $commodityId)
+                    ->where('storage_area', Warehouse::AREA_STACK)
+                    ->exists();
+                if (!$containerStack) {
+                    // 如果此商品还没上架过密集区，那么看一下流通区是否放满了
+                    $containerRack = WarehousesStorage::query()
+                        ->where('warehouse_id', $warehouseId)
+                        ->where('commodity_id', $commodityId)
+                        ->where('storage_area', Warehouse::AREA_RACK)
+                        ->first();
+                    // 如果没有流通区则直接跳过不处理，说明商品是直接上架密集区的
+                    if (!is_null($containerRack)) {
+                        if ($containerRack->getCapacityStatus() != self::CAPACITY_STATUS_FULL) {
+                            // 如果储位容量不是满的，则查看本次上架的是否有次流通区的商品。看看加起来是否能满
+                            $sumCount = collect($shelvesData)->filter(function ($row) use ($containerRack, $commodityId) {
+                                return ($row['commodity_id'] == $commodityId && $row['container_id'] == $containerRack->container_id);
+                            })->sum('count');
+                            // 如果本次还准备上架此储位的商品数量 还是没有放满，那么进行报错
+                            if ($sumCount + $containerRack->total_mounted_count < $containerRack->maxcount) {
+                                throw new LogicException('商品：' . $sku . '；流通区未放满，不能存放到密集区');
+                            }
+                        }
+                    }
+                }
             }
 
             // 如果上架的是流通区，那么要判断当前商品是否占用的有密集区，如果占用的有密集区那么则报错
@@ -295,15 +343,20 @@ class WarehousesStorage extends Model implements Auditable
         }
     }
 
-    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null)
+    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null)
     {
         if ($count == 0) {
             throw new InventoryException('货物数量为0, 不占用储位');
         }
 
+        if (is_null($storageArea)) {
+            throw new InventoryException('上架中，缺少上架区域字段');
+        }
+
         // 拿取需要上架的储位
         $container = self::query()
             ->where('container_id', $containerId)
+            ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->first();
@@ -398,7 +451,7 @@ class WarehousesStorage extends Model implements Auditable
         }
         $containers = [];
         // 流通区推荐一个，可以放下当前库存的储位
-        if ($storageArea ==  Warehouse::AREA_RACK) {
+        if ($storageArea == Warehouse::AREA_RACK) {
             $container = self::where('warehouse_id', $warehouseId)
                 ->where('storage_area', Warehouse::AREA_RACK)
                 ->where('commodity_id', null)
@@ -407,7 +460,7 @@ class WarehousesStorage extends Model implements Auditable
             Helper::writeLog('transfer', "get container");
             Helper::writeLog('transfer', $container);
             if (!$container) {
-                throw new Exceptions\LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
+                throw new LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
             }
             $containers[] = $container;
         } elseif ($storageArea == Warehouse::AREA_STACK) {
@@ -426,10 +479,10 @@ class WarehousesStorage extends Model implements Auditable
             Helper::writeLog('transfer', $containers);
             if ($containers->isEmpty()) { // 如果已有储位放不下，则推荐一个空储位
                 $container = self::where('warehouse_id', $warehouseId)
-                ->where('storage_area', Warehouse::AREA_STACK)
-                ->where('commodity_id', null)
-                ->orderBy('id', 'asc')
-                ->first();
+                    ->where('storage_area', Warehouse::AREA_STACK)
+                    ->where('commodity_id', null)
+                    ->orderBy('id', 'asc')
+                    ->first();
                 if (!$container) {
                     throw new LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
                 }

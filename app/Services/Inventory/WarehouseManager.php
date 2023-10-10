@@ -30,9 +30,9 @@ class WarehouseManager
 
         $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount) {
             // 查找到上架储位信息
-            $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId);
+            $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea);
 
-            $beforeQuantity = WarehousesStorage::currentTotalCount($container->container_id, $container->warehouse_id);
+            $beforeQuantity = WarehousesStorage::currentTotalCount($container->container_id, $container->warehouse_id, $storageArea);
             $afterQuantity = $beforeQuantity + $count;
             $beforeMaxCount = $container->maxcount;
             $afterMaxCount = $maxcount;

@@ -3,6 +3,7 @@
 namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
+use App\Exceptions\LogicException;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
@@ -18,11 +19,11 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
         // 头程要验证一些数据输入传入进来，
 
         if (!$this->containerStandard && $this->getEntry()->entry_type == WarehouseEntry::TYPE_FULL) {
-            throw new \LogicException('货柜规格必填');
+            throw new LogicException('货柜规格必填');
         }
 
         if ($this->getEntry()->state == WarehouseEntry::STATE_ON_SHELVES && $this->getEntry()->container_standard != $this->containerStandard) {
-            throw new \LogicException('该入库单已上架且设置货柜规格为' . $this->getEntry()->container_standard . '，不可修改为' . $this->containerStandard);
+            throw new LogicException('该入库单已上架且设置货柜规格为' . $this->getEntry()->container_standard . '，不可修改为' . $this->containerStandard);
         }
     }
 
@@ -31,7 +32,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
         if ($this->entry == null) {
             $this->entry = WarehouseEntry::query()->find($this->sourceId);
             if ($this->entry == null) {
-                throw new \LogicException('根据来源id未查找到对应订单');
+                throw new LogicException('根据来源id未查找到对应订单');
             }
         }
         return $this->entry;
@@ -81,8 +82,8 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
             $modelItem->warehouse_id = $entry->warehouse_id;
             $modelItem->count = $commodity['count'];
             $modelItem->unqualified_count = $commodity['unqualified_count'];
-            $modelItem->put_item_count = $entry->total_items_put_count;
-            $modelItem->entry_max_count = $entry->total_items_mounted_count;
+            $modelItem->put_item_count = 0;
+            $modelItem->entry_max_count = $entry->total_items_count;
             $modelItem->user_id = $user->id;
             $modelItem->save();
         }

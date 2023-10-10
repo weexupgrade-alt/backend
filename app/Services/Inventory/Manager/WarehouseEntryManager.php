@@ -5,6 +5,7 @@ namespace App\Services\Inventory\Manager;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntryBoxItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
@@ -53,6 +54,16 @@ class WarehouseEntryManager extends InventoryManager
         $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
         if ($stockTake == null) {
             throw new LogicException('没有查找到对应清点单');
+        }
+        // 修改清点单详情的商品上架数量
+        $stockTakeItems = WarehouseEntriesStocktakeItem::query()
+            ->where('stocktake_id', $stockTakeId)
+            ->get();
+        foreach ($stockTakeItems as $takeItem) {
+            if ($takeItem->commodity_id == $this->inventoryable->id) {
+                $takeItem->put_item_count = $this->inventoryChangeCount;
+                $takeItem->save();
+            }
         }
         $stockTake->runEvent('finished');
     }
