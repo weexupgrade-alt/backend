@@ -120,10 +120,8 @@ class WarehouseStorageTaskController extends BaseController
                 'commodity_id' => $commodity->id,
                 'storage_area' => Warehouse::AREA_RACK,
             ])->first();
-            $countRackFree = $container->countFree(); // 流通区未锁定数量
-            $maxTransferCount = $container->maxcount - $container->getTotalMountedCountAttribute(); //最大转移数量
-            // 需要补货的数量 = 需求数量 - 储位未锁定数量，但不能超过最大转移数量
-            $transferCount = $orderItem->count - $countRackFree > $maxTransferCount ? $maxTransferCount : $orderItem->count - $countRackFree;
+            // 最大转移数量，直接补满
+            $transferCount = $container->maxcount - $container->getTotalMountedCountAttribute();
             // 生成补货方案
             $task = WarehouseStorageTask::generate(
                 $commodity->id,
@@ -255,6 +253,12 @@ class WarehouseStorageTaskController extends BaseController
 
         /** @var Commodity $commodity */
         $commodity = Commodity::find($commodityId);
+
+        $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
+        $total = $commodity->totalCountByWarehouse($warehouseId);
+        if ($count > $total - $sortingCount){
+            return $this->response([], "库存不足以下架，总库存：$total,锁定库存: $sortingCount, 需要下架: $count ", 422);
+        }
 
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
