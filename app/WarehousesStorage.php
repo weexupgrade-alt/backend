@@ -40,7 +40,8 @@ class WarehousesStorage extends Model implements Auditable
         'commodity_id',
         'release_at',
         'warehouse_id',
-        'maxcount'
+        'maxcount',
+        'is_full'
     ];
 
     protected $appends = [
