@@ -385,6 +385,7 @@ class WarehousesStorage extends Model implements Auditable
         }
 
         $this->commodity_id = null;
+        $this->maxcount = 0;
         $this->save();
     }
 

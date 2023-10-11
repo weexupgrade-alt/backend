@@ -40,7 +40,7 @@ class WarehouseStorageTaskController extends BaseController
         /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();
         foreach ($tasks as $task) {
-            $task['backlogs'] = $task->backLogs();
+            $task['backlogs'] = $task->backLogsGroupByContainer();
         }
         /** @psalm-suppress UndefinedInterfaceMethod */
         $pagination->setCollection($tasks);
@@ -108,11 +108,12 @@ class WarehouseStorageTaskController extends BaseController
         /** @var  OrderItem $orderItem */
         $orderItem = OrderItem::find($item_id);
         $commodity = $orderItem->commodity;
-        // 先查看有无已有任务：
+        // 先查看有无未完成的任务：
         $task = WarehouseStorageTask::where([
             'source_id' => $order_id,
             'commodity_id' => $commodity->id,
-        ])->first();
+        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+            ->first();
         if (!$task) {
             $container = WarehousesStorage::where([
                 'warehouse_id' => $order->warehouse_id,
@@ -232,7 +233,7 @@ class WarehouseStorageTaskController extends BaseController
         /** @var WarehouseStorageTask $task */
         $task = WarehouseStorageTask::query()->find($id);
         $task->runEvent('start');
-        $task['backlogs'] = $task->backLogs();
+        $task['backlogs'] = $task->backLogsGroupByContainer();
         $task['shelves'] = $task->getShelvesData();
         return $this->response($task, "操作成功");
     }
@@ -274,7 +275,7 @@ class WarehouseStorageTaskController extends BaseController
         } else {
             $task['exist'] = true;
         }
-        $task['backlogs'] = $task->backLogs();
+        $task['backlogs'] = $task->backLogsGroupByContainer();
         return $this->response($task);
     }
 
