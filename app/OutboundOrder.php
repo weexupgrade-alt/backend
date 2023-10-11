@@ -737,7 +737,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->meta = $this->meta  ? array_merge($this->meta, $data) : $data;
         }
 
-        $url = $originUrl . "?" . $this->labelCropParams();
+        // 如果是已经打过了水印，那么再次打，不能添加 QueryString
+        // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
+        // 如果打过了水印，label 地址是类似：/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf
+        if (str_contains($originUrl, $this->orderId)){
+            $url = $originUrl . "?" . $this->labelCropParams();
+        }else {
+            $url = $originUrl;
+        }
+
         $desc = $this->itemsToDescription();
         $shippingChannel = $this->getShippingChannel();
         $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');

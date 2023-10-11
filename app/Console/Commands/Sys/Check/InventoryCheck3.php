@@ -234,13 +234,15 @@ class InventoryCheck3 extends Command
             ->join($stockTakeItemTable, "{$stockTakeTable}.id", '=', "{$stockTakeItemTable}.stocktake_id")
             ->where("{$stockTakeTable}.source", WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES)
             ->where("{$stockTakeTable}.source_id", $entry->id)
+            ->where("{$stockTakeTable}.status", WarehouseEntriesStocktake::STATUS_FINISHED)
             ->where("{$stockTakeItemTable}.commodity_id", $commodityId)
-            ->sum("{$stockTakeItemTable}.put_item_count");
+            ->sum("{$stockTakeItemTable}.count");
         $inventoryCount = WarehouseInventoryLog::where('commodity_id', $commodityId)
             ->where('remark', $entryId)
             ->get()->reduce(function ($count, $item) {
                 return $count + $item->add_quantity - $item->deduce_quantity;
             }, 0);
+        $this->info("entryId: $entryId, commodityId: $commodityId, orderCount: $orderCount, inventoryCount: $inventoryCount");
         return $orderCount == $inventoryCount;
     }
 
