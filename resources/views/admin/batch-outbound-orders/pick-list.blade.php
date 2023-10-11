@@ -36,7 +36,7 @@ table, th, td
         @foreach ($pickLists as $key => $backlog)
             <tr>
                 <td>{{ $backlog->commodity->barCode }}</td>
-                <td>{{ $backlog->storage_area }}</td>
+                <td>{{ $backlog->storage_area == \App\Warehouse::AREA_RACK ? '流通区' : '密集区' }}</td>
                 <td>{{ $backlog->container_id }}</td>
                 <td>{{ $backlog->count }}</td>
                 <td>{{ $backlog->container->total_mounted_count }}</td>
