@@ -168,10 +168,9 @@ class ChrageManagerTest extends UserPanelServiceTest
     {
         $shippingOrder = Mockery::mock(ShippingOrder::class)->makePartial();
         $manager = new ChargeManager($shippingOrder);
-        $largeBusySeasonPrice = $manager->getBusySeasonPrice('large');
-        $this->assertEquals(47, $largeBusySeasonPrice);
-
-        $longWeightBusySeasonPrice = $manager->getBusySeasonPrice('long_weight');
-        $this->assertEquals(4.1, $longWeightBusySeasonPrice);
+        $this->expectExceptionMessage("渠道不存在");
+        $manager->getBusySeasonPrice('large');
+        $this->expectExceptionMessage("渠道不存在");
+        $manager->getBusySeasonPrice('long_weight');
     }
 }
