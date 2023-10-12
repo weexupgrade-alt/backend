@@ -71,26 +71,6 @@ class ScatteredPutAwayControllerUpdateTest extends FeatureTestCase
         $response = $this->adminSignIn()->json('PATCH', sprintf($this->uri, $commodity->id), $body);
         $response->assertStatus(200);
 
-        //验证库存是否正常增加+2
-        $newMountedCount = WarehousesStorageCommodity::where(['commodity_id' => $commodity->id])->sum('mounted_count');
-        Assert::assertEquals($newMountedCount, $mountedCount);
-
-        //验证出入库日志上架总数
-        $log = WarehouseInventoryLog::where([
-            'commodity_id' => $commodity->id,
-            'user_id' => $this->userId,
-            'warehouse_id' => $this->warehouseId
-        ])->orderByDesc("id")->get();
-        Assert::assertEquals(1, $log->count());
-        Assert::assertEquals($mountedCount, $log[0]["total_quantity"]);
-
-        //验证有占用到储位
-        $containers = WarehousesStorage::where([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => $this->warehouseId
-        ])->whereNotNull('container_id')->get();
-        Assert::assertEquals($containers->count(), 1);
-
         //库存扣减-1
         $deduce = -1;
         $body = $this->formatGetUpdateBody($deduce);

@@ -149,6 +149,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->patchJson(
             route('bulk.commodities.change-type', [
                 'id' => $bulkCommodity->id,
+                'type' => 'bulk_commodity_change_type',
             ]),
             [
                 'warehouseId' => 1,

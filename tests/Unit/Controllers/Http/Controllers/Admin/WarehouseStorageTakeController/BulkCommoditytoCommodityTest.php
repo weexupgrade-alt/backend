@@ -7,12 +7,16 @@ use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\Models\WarehouseStorageTask;
 use App\User;
 use App\Warehouse;
+use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Testing\Assert;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -92,6 +96,9 @@ class BulkCommoditytoCommodityTest extends TestCase
             ->where('warehouse_id', 1)
             ->first();
 
+        // 记录大宗的产品变动前数量
+        $bulkStorageBoxItems = BulkStorageBoxItem::where(['commodity_id' => $bulkCommodity->id])->get();
+        $beforeBulkCount = $bulkStorageBoxItems->sum('mounted_count');
         // 创建大转小任务单
         $url = route('bulk.commodities.change-type', [
             'id' => $bulkCommodity->id,
@@ -100,6 +107,7 @@ class BulkCommoditytoCommodityTest extends TestCase
         $user = User::query()->find(80000);
         $response = $this->signIn($user)->patch($url, [
             'count' => 10,
+            'type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
         ]);
         $response->assertOk();
 
@@ -110,14 +118,6 @@ class BulkCommoditytoCommodityTest extends TestCase
         $task = WarehouseStorageTask::query()->find($taskId);
         $this->assertEquals($bulkCommodity->id, $task->commodity_id);
         $this->assertEquals(10, $task->count);
-
-        // 查看任务单列表
-//        $url = route('home.storage-task.list');
-//        $response = $this->signIn($user)->get($url . '?' . http_build_query([
-//                'source_type' => 'bulk_commodity_change_type'
-//            ]));
-//        $response->assertOk();
-//        $task->refresh();
 
         // 退出登陆
         auth()->logout();
@@ -163,5 +163,53 @@ class BulkCommoditytoCommodityTest extends TestCase
         // 查看任务状态
         $task->refresh();
         $this->assertEquals(WarehouseStorageTask::STATUS_FINISHED, $task->status);
+
+        // 新增验证， 大宗产品库存是否 -1
+        // 看下现在大宗的商品库存
+        $bulkStorageBoxItems = BulkStorageBoxItem::where(['commodity_id' => $bulkCommodity->id])->get();
+        $afterBulkCount = $bulkStorageBoxItems->sum('mounted_count');
+        $this->assertEquals($afterBulkCount, $beforeBulkCount - 10);
+        // 查看小包商品是否成功创建
+        $commodity = Commodity::query()
+            ->where('SKU', $bulkCommodity->SKU)
+            ->where('user_id', 80000)
+            ->first();
+        $this->assertNotEmpty($commodity);
+
+        //验证小包产品库存是否正常+1
+        $warehousesStorageCommoditys = WarehousesStorageCommodity::query()->where(['commodity_id' => $commodity->id])->get();
+        $count = $warehousesStorageCommoditys->sum('mounted_count');
+        $this->assertEquals(10, $count);
+
+        //验证小包产品出入库日志上架总数
+        $log = WarehouseInventoryLog::query()->
+        where([
+            'commodity_id' => $commodity->id,
+            'user_id' => 80000,
+            'warehouse_id' => 1
+        ])->orderByDesc("id")->get();
+        Assert::assertEquals(1, $log->count());
+        Assert::assertEquals(10, $log[0]["total_quantity"]);
+
+        //验证小包产品还是有占用到储位
+        $containers = WarehousesStorage::query()
+        ->where([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1
+        ])->whereNotNull('container_id')->get();
+        Assert::assertEquals($containers->count(), 1);
+
+        //验证上架时间转移
+        Assert::assertEquals($warehousesStorageCommoditys[0]->put_on_at, $bulkStorageBoxItems[0]->put_on_at);
+
+        // 验证是否正常扣费了
+        $chargeDetails = $bulkCommodity->chargeDetails()->getResults()->toArray();
+        Assert::assertNotEmpty($chargeDetails);
+        $exits = collect($chargeDetails)->filter(function ($chargeVal) {
+            if (isset($chargeVal['name']) && $chargeVal['name'] == 'CHARGE_NAME_CHANGE_BARCODE') {
+                return true;
+            }
+        });
+        $this->assertEquals(1, $exits->count());
     }
 }
