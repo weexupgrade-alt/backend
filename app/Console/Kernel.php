@@ -106,6 +106,7 @@ use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage;
+use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\Warehouse3\InitStorageAreaField;
@@ -341,6 +342,8 @@ class Kernel extends ConsoleKernel
         InitWarehouseStorageTakeBatch::class,
         AddStackStorage::class,
         InitOrderBacklog::class,
+        // 储位3.0 检测脚本
+        CheckContainerBackLog::class,
     ];
 
     /**

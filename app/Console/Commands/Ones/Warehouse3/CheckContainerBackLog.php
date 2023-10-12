@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Console\Commands\Ones\Warehouse3;
+
+use App\Exceptions\LogicException;
+use App\Helper;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\Services\Notify\Feishu;
+use App\Warehouse;
+use App\WarehousesStorage;
+use Illuminate\Console\Command;
+
+/**
+ * 储位锁定和储位最老批次时间字段检测和修复脚本
+ */
+class CheckContainerBackLog extends Command
+{
+    protected $signature = 'storage3:check-container-backlog';
+
+    protected $description = '储位锁定和储位最老批次时间字段检测和修复脚本';
+
+    public function handle()
+    {
+        $log = 'check-container-backlog';
+        Helper::writeLog($log, '开始检测储位锁定和储位最老批次时间字段');
+        WarehousesStorage::whereNotNull('commodity_id')
+            ->chunkById(1000, function ($containers) use ($log) {
+            foreach ($containers as $container) {
+                $this->checkStorage($container, $log);
+            }
+        });
+    }
+
+
+    public function checkStorage($container, $log)
+    {
+        // 校验储位的最老批次对不对
+        $batches = $container->storageCommodity;
+        foreach ($batches as $batch) {
+            $lockSum = $batch->backlogsDraft()->sum('count');
+            Helper::writeLog($log, "当前批次：$batch->id, 锁定数量：$lockSum, 库存数量：$batch->mounted_count");
+            if ($lockSum < $batch->mounted_count) {
+                // 如果当前批次未有全部锁定，那么储位的最老批次应当是 当前批次
+                if ($container->take_batch_id != $batch->id) {
+                    Helper::writeLog($log, '储位：' . $container->id . ' ' . $container->container_id . '；批次：' . $batch->id .
+                    '；锁定数量：' . $lockSum . '；批次数量：' . $batch->mounted_count);
+                    $message = '储位：' . $container->id . ' ' . $container->container_id . '；最老批次应该为：' . $batch->id . '；但记录为：' . $container->take_batch_id;
+                    Helper::writeLog($log, $message);
+                    Feishu::sendNotifyText($message);
+                    // note: 先不修改数据，前期人工核查
+                    // $container->take_batch_id = $batch->id;
+                    // $container->take_batch_time = $batch->put_on_at;
+                    // $container->save();
+                }
+                break;
+            } else if ($lockSum > $batch->mounted_count) {
+                $message = "储位： $container->id  $container->container_id 的批次 $batch->id, 锁定数量：$lockSum , 超过批次数量: $batch->mounted_count ";
+                Helper::writeLog($log, $message);
+                Feishu::sendNotifyText($message);
+            }
+        }
+
+        // 从储位的角度来看，如果其为 null 了，那么锁定的数量，应当等于当前的库存数量
+        if ($container->take_batch_id === null) {
+            $lockCount = WarehousesStorageCommoditiesBacklog::where([
+                'warehouses_storages_id' => $container->id,
+                'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            ])->sum('count');
+            if ($lockCount !== $container->getTotalMountedCountAttribute()) {
+                $message = '储位：' . $container->id . ' ' . $container->container_id . ' 最老批次为 null，但当前锁定数量：' . $lockCount . ' 库存数量：' . $container->getTotalMountedCountAttribute();
+                Helper::writeLog($log, $message);
+                Feishu::sendNotifyText($message);
+            }
+        }
+    }
+}
