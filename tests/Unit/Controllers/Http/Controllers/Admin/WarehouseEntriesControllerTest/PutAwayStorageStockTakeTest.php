@@ -7,6 +7,7 @@ use App\Commodity;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
+use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -197,5 +198,11 @@ class PutAwayStorageStockTakeTest extends TestCase
         $this->assertEquals(2, $item2->put_item_count);
         $this->assertEquals(1, $item3->count);
         $this->assertEquals(1, $item3->put_item_count);
+
+        // 在这里查下 这三个商品上架之后的出入库日志 request_id 是否一致
+        $log1 = WarehouseInventoryLog::query()->where('commodity_id', $commodity1->id)->latest()->first();
+        $log2 = WarehouseInventoryLog::query()->where('commodity_id', $commodity2->id)->latest()->first();
+        $log3 = WarehouseInventoryLog::query()->where('commodity_id', $commodity3->id)->latest()->first();
+        $this->assertEquals($log1->request_id, $log2->request_id, $log3->request_id);
     }
 }
