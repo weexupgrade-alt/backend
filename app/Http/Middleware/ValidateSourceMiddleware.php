@@ -73,7 +73,6 @@ class ValidateSourceMiddleware
 
     public function handle(Request $request, Closure $next)
     {
-        return $next($request);
         $this->tempList = (array)Cache::get('validateSourceRouteTempList');
         $routeName = $request->route()->getName();
 

@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
+use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
@@ -238,7 +240,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         }
         // 如果把所有批次都拿完了，都无法足够下架，则抛出异常
         // 但补货例外，应当有多少补多少
-        if ($totalDeduceCount < $count && !in_array($source, [
+        if (
+            $totalDeduceCount < $count && !in_array($source, [
             WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                 WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])
         ) {
@@ -294,6 +297,13 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             $container->take_batch_id = $this->batch_id;
             $container->save();
         }
+
+        // 当取消了方案，那么应当要检查下，是否有某些订单可以变为有货了
+        BusinessEventsInventory::availableIncreaseEvent(
+            $this->commodity->user_id,
+            $this->warehouse_id,
+            $this->commodity_id
+        );
     }
 
     public static function cancelByCondition($condition)

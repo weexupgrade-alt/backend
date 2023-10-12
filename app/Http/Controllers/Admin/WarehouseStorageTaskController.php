@@ -254,11 +254,7 @@ class WarehouseStorageTaskController extends BaseController
         /** @var Commodity $commodity */
         $commodity = Commodity::find($commodityId);
 
-        $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
-        $total = $commodity->totalCountByWarehouse($warehouseId);
-        if ($count > $total - $sortingCount){
-            return $this->response([], "库存不足以下架，总库存：$total,锁定库存: $sortingCount, 需要下架: $count ", 422);
-        }
+        $commodity->canDeduceCount($count, $warehouseId);
 
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([

@@ -27,11 +27,7 @@ class CommoditiesController extends BaseController
             return $this->response([], '转换失败, 转换数量必须大于0. 大宗条码必填. ', 400);
         }
 
-        $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
-        $total = $commodity->totalCountByWarehouse($warehouseId);
-        if ($changeCount > $total - $sortingCount){
-            return $this->response([], "库存不足以下架，总库存：$total,锁定库存: $sortingCount, 需要下架: $changeCount ", 422);
-        }
+        $commodity->canDeduceCount($changeCount, $warehouseId);
 
         $commodityTotalCount = $commodity->totalCountByWarehouse($warehouseId);
         if ($changeCount > $commodityTotalCount) {

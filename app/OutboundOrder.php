@@ -740,9 +740,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 如果是已经打过了水印，那么再次打，不能添加 QueryString
         // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
         // 如果打过了水印，label 地址是类似：/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf
-        if (str_contains($originUrl, $this->orderId)){
+        if (str_contains($originUrl, $this->orderId)) {
             $url = $originUrl . "?" . $this->labelCropParams();
-        }else {
+        } else {
             $url = $originUrl;
         }
 
@@ -1700,8 +1700,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $item['storage_rack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_RACK);
             $item['storage_stack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_STACK);
 
-            // 流通区发货，就用 lock_status 作为状态
-            if ($item['area'] == Warehouse::AREA_RACK) {
+            if ($this->stock_sufficiency === false) {
+                // 如果订单本身缺货，那 sku 也缺货。（因为缺货未有生成下架方案，所以其 status 为 null, 这里赋值为 OrderItem::SKU_INSUFFINCIENCY）
+                $item['status'] = OrderItem::SKU_INSUFFINCIENCY;
+            } elseif ($item['area'] == Warehouse::AREA_RACK) {
+                // 流通区发货，就用 lock_status 作为状态
                 $item['status'] = $item['lock_status'];
             } else {
                 // 密集区发货，看密集区库存是否满足。
