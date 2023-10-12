@@ -87,7 +87,7 @@ class ClaimTest extends TestCase
                 'SKU' => $commodity1->SKU,
                 'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
-                'count' => '10',
+                'count' => '20',
                 'maxcount' => '20',
             ]
         ];
@@ -103,7 +103,7 @@ class ClaimTest extends TestCase
         $storage->refresh();
         $this->assertEquals($commodity1->id, $storage->commodity_id);
         $this->assertEquals(20, $storage->maxcount);
-        $this->assertEquals(10, $storage->total_mounted_count);
+        $this->assertEquals(20, $storage->total_mounted_count);
         // 批次是否成功被创建
         $warehouseStorageCommodity = WarehousesStorageCommodity::query()
             ->where('container_id', $storage->container_id)
@@ -117,7 +117,7 @@ class ClaimTest extends TestCase
         $this->assertEquals($warehouseStorageCommodity->put_on_at, $storage->take_batch_time);
         // 批次数据是否正确
         $this->assertEquals(InventoryLog::CHANGE_METHOD_RETURN_CLAIM, $warehouseStorageCommodity->source);
-        $this->assertEquals(10, $warehouseStorageCommodity->count);
+        $this->assertEquals(20, $warehouseStorageCommodity->count);
         $this->assertEquals($warehouseStorageCommodity->storage_area, $storage->storage_area);
 
         // 查看发货区域表是否正常创建
