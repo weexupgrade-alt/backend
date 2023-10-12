@@ -24,6 +24,7 @@ use App\Services\UserPanel\UserPanelService;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Services\Lock\SimpleRoughLock;
 
 class UserPanelController extends BaseController
 {
@@ -1161,6 +1162,8 @@ class UserPanelController extends BaseController
      */
     public function exportStatementsTransfer(ExportStatementsTransferRequest $request)
     {
+        // 系统扣仓储费时，不允许导出流水
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
         $data = $request->validated();
         $retData = $this->userPanel->postExportStatementsForTransfer($data);
         return $this->response($retData);
