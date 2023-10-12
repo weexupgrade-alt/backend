@@ -32,7 +32,7 @@ class WarehouseManager
             // 查找到上架储位信息
             $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea);
 
-            $beforeQuantity = WarehousesStorage::currentTotalCount($container->container_id, $container->warehouse_id, $storageArea);
+            $beforeQuantity = WarehousesStorage::currentTotalCount($commodityId, $container->warehouse_id);
             $afterQuantity = $beforeQuantity + $count;
             $beforeMaxCount = $container->maxcount;
             $afterMaxCount = $maxcount;

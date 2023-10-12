@@ -552,24 +552,24 @@ class WarehouseStorageTask extends Model implements Auditable
         foreach ($items as $item) {
             // 该位置扣完之后还缺多少
             $tempRemainCount = $remainCount;
-            $remainCount = $item->mounted_count - $remainCount;
+            $remainCount = $remainCount - $item->mounted_count;
 
             $box = $item->box;
             /** @var BulkWarehouseStorage $container */
             $container = BulkWarehouseStorage::query()->find($box->container_id); // 储位表主键
-            if ($remainCount >= 0) {
-                // 够扣，记录一下
+            if ($remainCount > 0) {
+                // 够扣，记录一下, 继续去扣
+                $bulkStorageArr[] = [
+                    'container_number' => $container->container_id,
+                    'count' => $remainCount,
+                ];
+            } else {
+                // 扣完了
                 $bulkStorageArr[] = [
                     'container_number' => $container->container_id,
                     'count' => $tempRemainCount,
                 ];
                 break;
-            } else {
-                // 如果不够扣，记录一下，继续去扣
-                $bulkStorageArr[] = [
-                    'container_number' => $container->container_id,
-                    'count' => $this->mounted_count,
-                ];
             }
         }
         $data['bulkStorage'] = $bulkStorageArr;

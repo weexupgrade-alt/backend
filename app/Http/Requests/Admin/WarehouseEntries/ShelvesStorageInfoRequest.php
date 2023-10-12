@@ -19,7 +19,6 @@ class ShelvesStorageInfoRequest extends FormRequest
             ],
             // 零星上架数量
             'count' => [
-                'required',
                 'numeric',
                 'min:1',
                 'max:100000'

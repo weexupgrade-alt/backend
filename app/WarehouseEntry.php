@@ -199,6 +199,7 @@ class WarehouseEntry extends AppModel implements Auditable
     {
         return new WarehouseEntryBox();
     }
+
     public function getBoxItemInstances()
     {
         return new WarehouseEntryBoxItem();
@@ -209,9 +210,9 @@ class WarehouseEntry extends AppModel implements Auditable
         $box_name = $this->getBoxInstances()->getTable();
         $item_name = $this->getBoxItemInstances()->getTable();
         return DB::table($box_name)
-        ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-        ->where("{$box_name}.entry_id", $this->id)
-        ->sum("{$item_name}.count");
+            ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
+            ->where("{$box_name}.entry_id", $this->id)
+            ->sum("{$item_name}.count");
     }
 
     public function getTotalItemsRealCountAttribute()
@@ -219,9 +220,9 @@ class WarehouseEntry extends AppModel implements Auditable
         $box_name = $this->getBoxInstances()->getTable();
         $item_name = $this->getBoxItemInstances()->getTable();
         return DB::table($box_name)
-        ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-        ->where("{$box_name}.entry_id", $this->id)
-        ->sum("{$item_name}.real_count");
+            ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
+            ->where("{$box_name}.entry_id", $this->id)
+            ->sum("{$item_name}.real_count");
     }
 
     public function getTotalItemsMountedCountAttribute()
@@ -229,9 +230,9 @@ class WarehouseEntry extends AppModel implements Auditable
         $box_name = $this->getBoxInstances()->getTable();
         $item_name = $this->getBoxItemInstances()->getTable();
         return DB::table($box_name)
-        ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-        ->where("{$box_name}.entry_id", $this->id)
-        ->sum("{$item_name}.mounted_count");
+            ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
+            ->where("{$box_name}.entry_id", $this->id)
+            ->sum("{$item_name}.mounted_count");
     }
 
     /**
