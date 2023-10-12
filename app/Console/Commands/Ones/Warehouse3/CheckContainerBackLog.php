@@ -27,10 +27,10 @@ class CheckContainerBackLog extends Command
         Helper::writeLog($log, '开始检测储位锁定和储位最老批次时间字段');
         WarehousesStorage::whereNotNull('commodity_id')
             ->chunkById(1000, function ($containers) use ($log) {
-            foreach ($containers as $container) {
-                $this->checkStorage($container, $log);
-            }
-        });
+                foreach ($containers as $container) {
+                    $this->checkStorage($container, $log);
+                }
+            });
     }
 
 
@@ -55,7 +55,7 @@ class CheckContainerBackLog extends Command
                     // $container->save();
                 }
                 break;
-            } else if ($lockSum > $batch->mounted_count) {
+            } elseif ($lockSum > $batch->mounted_count) {
                 $message = "储位： $container->id  $container->container_id 的批次 $batch->id, 锁定数量：$lockSum , 超过批次数量: $batch->mounted_count ";
                 Helper::writeLog($log, $message);
                 Feishu::sendNotifyText($message);
