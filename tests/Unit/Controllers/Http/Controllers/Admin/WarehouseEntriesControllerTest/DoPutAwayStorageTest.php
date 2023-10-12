@@ -47,6 +47,7 @@ class DoPutAwayStorageTest extends TestCase
             define('LARAVEL_START', microtime(true));
         }
         $this->artisan('migrate');
+        $this->commodity1 = factory(Commodity::class)->create();
     }
 
     /**
@@ -62,7 +63,7 @@ class DoPutAwayStorageTest extends TestCase
 
         factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $this->commodity1,
-            'count' => 10,
+            'count' => 20,
             'stocktake_id' => $stockTake->id,
         ]);
 
@@ -101,7 +102,7 @@ class DoPutAwayStorageTest extends TestCase
                 'SKU' => $this->commodity1->SKU,
                 'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
-                'count' => 10,
+                'count' => 20,
                 'maxcount' => '20',
             ]
         ];
@@ -109,15 +110,13 @@ class DoPutAwayStorageTest extends TestCase
 
         $url = route('admin.warehouse-entries.do-put-away');
         $response = $this->adminSignIn()->post($url, $requestData);
-//        $content = json_decode($response->content(), true);
-//        print_r($content);die;
         $response->assertOk();
         // 首次上架成功，查看一些相关数据是否成功写入
         // 首先查看储位是否被占用
         $storage->refresh();
         $this->assertEquals($this->commodity1->id, $storage->commodity_id);
         $this->assertEquals(20, $storage->maxcount);
-        $this->assertEquals(10, $storage->total_mounted_count);
+        $this->assertEquals(20, $storage->total_mounted_count);
         // 查看出入库日志是否有问题
         $log = WarehouseInventoryLog::query()
             ->where('warehouse_id', $storage->warehouse_id)
@@ -135,7 +134,7 @@ class DoPutAwayStorageTest extends TestCase
         }
         // 批次数据是否正确
         $this->assertEquals('warehouse-entry', $warehouseStorageCommodity->source);
-        $this->assertEquals(10, $warehouseStorageCommodity->count);
+        $this->assertEquals(20, $warehouseStorageCommodity->count);
         $this->assertEquals($warehouseStorageCommodity->source_id, $entry->id);
 
         // 查看发货区域表是否正常创建
@@ -172,7 +171,7 @@ class DoPutAwayStorageTest extends TestCase
                 'SKU' => $this->commodity1->SKU,
                 'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
-                'count' => 10,
+                'count' => 20,
                 'maxcount' => '30',
             ]
         ];
@@ -189,7 +188,7 @@ class DoPutAwayStorageTest extends TestCase
         $storage->refresh();
         $this->assertEquals($this->commodity1->id, $storage->commodity_id);
         $this->assertEquals(30, $storage->maxcount);
-        $this->assertEquals(10, $storage->total_mounted_count);
+        $this->assertEquals(20, $storage->total_mounted_count);
         // 批次是否成功被创建
         $warehouseStorageCommodity = WarehousesStorageCommodity::query()
             ->where('container_id', $storage->container_id)
@@ -201,7 +200,7 @@ class DoPutAwayStorageTest extends TestCase
         }
         // 批次数据是否正确
         $this->assertEquals('warehouse-entry', $warehouseStorageCommodity->source);
-        $this->assertEquals(10, $warehouseStorageCommodity->count);
+        $this->assertEquals(20, $warehouseStorageCommodity->count);
         $this->assertEquals($warehouseStorageCommodity->source_id, $entry->id);
 
         // 查看发货区域表是否正常创建
@@ -230,7 +229,7 @@ class DoPutAwayStorageTest extends TestCase
                 'SKU' => $this->commodity1->SKU,
                 'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
-                'count' => 10,
+                'count' => 20,
                 'maxcount' => '40',
             ]
         ];
@@ -246,7 +245,7 @@ class DoPutAwayStorageTest extends TestCase
         $storage->refresh();
         $this->assertEquals($this->commodity1->id, $storage->commodity_id);
         $this->assertEquals(40, $storage->maxcount);
-        $this->assertEquals(20, $storage->total_mounted_count);
+        $this->assertEquals(40, $storage->total_mounted_count);
         // 批次是否成功被创建
         $warehouseStorageCommodity = WarehousesStorageCommodity::query()
             ->where('container_id', $storage->container_id)
@@ -259,7 +258,7 @@ class DoPutAwayStorageTest extends TestCase
         }
         // 批次数据是否正确
         $this->assertEquals('warehouse-entry', $warehouseStorageCommodity->source);
-        $this->assertEquals(10, $warehouseStorageCommodity->count);
+        $this->assertEquals(20, $warehouseStorageCommodity->count);
         $this->assertEquals($warehouseStorageCommodity->source_id, $entry->id);
 
         // 查看发货区域表是否正常创建

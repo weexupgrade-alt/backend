@@ -7,6 +7,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
+use App\Models\WarehouseStorageTask;
 use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -76,6 +77,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'count' => '1',
+                    'type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
                 ),
         );
         foreach ($bodyList as $body) {

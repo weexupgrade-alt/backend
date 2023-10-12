@@ -9,9 +9,12 @@ use App\ReturnOrder;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Http\Controllers\Admin\WarehouseEntriesControllerTest\DoPutAwayStorageTest;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Testing\Assert;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -88,29 +91,31 @@ class PutAwayShelvesTest extends TestCase
      */
     public function testPutAwayShelvesTest()
     {
+        $commodity1 = factory(Commodity::class)->create();
         /** @var ReturnOrder $returnOrder */
         $returnOrder = factory(ReturnOrder::class)->create([
             'warehouse_id' => 1,
-            'shipping_channel_key' => 'PAC_SS',
+            'orderId' => '123456789',
+            'shipping_channel_key' => 'UPS_GRD',
+            'created_at' => Carbon::now()->subDays(),
         ]);
         $orderItem = factory(OrderItem::class)->create([
             'orderable_id' => $returnOrder->id,
-            'orderable_type' => ReturnOrder::class
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity1->id,
+            'count' => 10,
         ]);
         $orderAddress = factory(OrderAddress::class)->create([
             'orderable_type' => ReturnOrder::class,
             'orderable_id' => $returnOrder->id,
-            'postal_code' => '60632',
-            'country' => 'US',
-            'state' => 'IL',
-            'street1' => 'zxczxc',
         ]);
+        $returnOrder->items()->save($orderItem);
         // 确认订单
-        $returnOrder->runEvent('confirm');
+        $returnOrder->state = ReturnOrder::STATE_CONFIRMED;
+        $returnOrder->save();
+//        $returnOrder->runEvent('confirm');
 
         // 走清点流程
-        $commodity1 = factory(Commodity::class)->create();
-
         $requestData = [
             'source_id' => $orderItem->id,
             'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER,
@@ -163,6 +168,10 @@ class PutAwayShelvesTest extends TestCase
         $url = route('admin.order-items.put-away-shelves', [
             'id' => $orderItem->id,
         ]);
+        // 记录退件上架前的库存数量
+        $beforeMountedCount = WarehousesStorageCommodity::query()
+            ->where('commodity_id', $commodity1->id)
+            ->sum('mounted_count');
 
         $requestData = [
             'stocktake_id' => $stockTakeId,
@@ -178,7 +187,21 @@ class PutAwayShelvesTest extends TestCase
             ],
         ];
         $response = $this->adminSignIn()->patch($url, $requestData);
-        $content = json_decode($response->content(), true);
-        $this->assertEquals('Cant find shipping zone of order', $content['message']);
+        $response->assertOk();
+        // 记录上架后库存数量
+        $afterMountedCount = WarehousesStorageCommodity::query()
+            ->where('commodity_id', $commodity1->id)
+            ->sum('mounted_count');
+        $this->assertEquals($afterMountedCount, $beforeMountedCount + 10);
+
+        // 验证是否占用到储位了，
+        $storage = WarehousesStorage::query()->where('id', $storage->id)->first();
+        $this->assertEquals($commodity1->id, $storage->commodity_id);
+
+        // 测试费用
+        $chargeDetails = $returnOrder->chargeDetails()->getResults()->toArray();
+        Assert::assertNotEmpty($chargeDetails);
+        $chargeDetails = array_reverse($chargeDetails);
+        Assert::assertArraySubset([['name' => "CHARGE_NAME_SHIPPING"]], $chargeDetails);
     }
 }

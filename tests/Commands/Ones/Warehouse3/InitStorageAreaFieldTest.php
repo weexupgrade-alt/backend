@@ -23,6 +23,54 @@ class InitStorageAreaFieldTest extends TestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->artisan('migrate');
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('pay')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
+            $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getOneDiscount')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_HANDLE',
+                    'chinese_name' => 'CHARGE_NAME_HANDLE',
+                    'name' => 'CHARGE_NAME_HANDLE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_LONG',
+                    'chinese_name' => 'CHARGE_NAME_OVER_LONG',
+                    'name' => 'CHARGE_NAME_OVER_LONG',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_WEIGHT',
+                    'chinese_name' => 'CHARGE_NAME_OVER_WEIGHT',
+                    'name' => 'CHARGE_NAME_OVER_WEIGHT',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_LARGE',
+                    'chinese_name' => 'CHARGE_NAME_OVER_LARGE',
+                    'name' => 'CHARGE_NAME_OVER_LARGE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_BUSY_SEASON',
+                    'chinese_name' => 'CHARGE_NAME_BUSY_SEASON',
+                    'name' => 'CHARGE_NAME_BUSY_SEASON',
+                ]
+            ]);
+        });
     }
 
     /**
