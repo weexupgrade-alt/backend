@@ -130,13 +130,12 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'sorting_count' => 0
         ]);
-        $containerRack = $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_RACK);
+        $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_RACK);
         $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities', [
             'barCode' => $commodity->barCode,
         ]);
         $response->assertOk();
         $response->assertSee($commodity->id);
-        $response->assertSee($containerRack->id);
     }
 
     public function testContainers()

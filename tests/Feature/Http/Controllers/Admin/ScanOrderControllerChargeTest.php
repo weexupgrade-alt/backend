@@ -7,6 +7,7 @@ use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -68,11 +69,18 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
                 'height' => '20',
                 'length' => '30',
             ]);
+            factory(WarehouseCommoditiesArea::class)->create([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => $warehouseId,
+                'storage_area' => Warehouse::AREA_RACK,
+            ]);
             $commodityId = $commodity->id;
         }
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
+            'stock_sufficiency' => true,
+            'label_image_url' => null,
         ]);
         $item = factory(OrderItem::class)->create([
             'orderable_id' => $order->id,
@@ -89,20 +97,23 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
         $order->save();
 
         if ($mountedCount > 0) {
-            $warehousesStorage = factory(WarehousesStorage::class)->create([
+            $container = factory(WarehousesStorage::class)->create([
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
                 'storage_area' => Warehouse::AREA_RACK,
             ]);
-            factory(WarehousesStorageCommodity::class)->create([
+            $batch = factory(WarehousesStorageCommodity::class)->create([
                 'count' => 1,
-                'container_id' => $warehousesStorage->container_id,
+                'container_id' => $container->container_id,
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
                 'mounted_count' => $mountedCount,
                 'storage_area' => Warehouse::AREA_RACK,
             ]);
-            $this->mockDispatch($warehousesStorage->toArray(), []);
+            $container->take_batch_id = $batch->id;
+            $container->take_batch_time = $batch->put_on_at;
+            $container->save();
+            $this->mockDispatch($container->toArray(), []);
         }
         return [$commodityId, $order];
     }
@@ -139,11 +150,10 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
      */
     public function testInventory()
     {
-        $userId = $this->userId;
-        $warehouseId = $this->warehouseId;
         $mountedCount = 10;
         $deduce = 1;
         list($commodityId, $order) = $this->factoryCharge($deduce, $mountedCount);
+        $order->tryLockItems();
 
         $body = [];
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge', $body);

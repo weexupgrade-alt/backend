@@ -669,7 +669,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 throw new LogicException('获取Tracking失败..');
             }
         }
-
         $this->confirm_at = Carbon::now();
     }
 
