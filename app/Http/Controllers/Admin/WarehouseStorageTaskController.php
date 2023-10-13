@@ -40,7 +40,7 @@ class WarehouseStorageTaskController extends BaseController
         /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();
         foreach ($tasks as $task) {
-            $task['backlogs'] = $task->backLogs();
+            $task['backlogs'] = $task->backLogsGroupByContainer();
         }
         /** @psalm-suppress UndefinedInterfaceMethod */
         $pagination->setCollection($tasks);
@@ -108,21 +108,20 @@ class WarehouseStorageTaskController extends BaseController
         /** @var  OrderItem $orderItem */
         $orderItem = OrderItem::find($item_id);
         $commodity = $orderItem->commodity;
-        // 先查看有无已有任务：
+        // 先查看有无未完成的任务：
         $task = WarehouseStorageTask::where([
             'source_id' => $order_id,
             'commodity_id' => $commodity->id,
-        ])->first();
+        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+            ->first();
         if (!$task) {
             $container = WarehousesStorage::where([
                 'warehouse_id' => $order->warehouse_id,
                 'commodity_id' => $commodity->id,
                 'storage_area' => Warehouse::AREA_RACK,
             ])->first();
-            $countRackFree = $container->countFree(); // 流通区未锁定数量
-            $maxTransferCount = $container->maxcount - $container->getTotalMountedCountAttribute(); //最大转移数量
-            // 需要补货的数量 = 需求数量 - 储位未锁定数量，但不能超过最大转移数量
-            $transferCount = $orderItem->count - $countRackFree > $maxTransferCount ? $maxTransferCount : $orderItem->count - $countRackFree;
+            // 最大转移数量，直接补满
+            $transferCount = $container->maxcount - $container->getTotalMountedCountAttribute();
             // 生成补货方案
             $task = WarehouseStorageTask::generate(
                 $commodity->id,
@@ -232,7 +231,7 @@ class WarehouseStorageTaskController extends BaseController
         /** @var WarehouseStorageTask $task */
         $task = WarehouseStorageTask::query()->find($id);
         $task->runEvent('start');
-        $task['backlogs'] = $task->backLogs();
+        $task['backlogs'] = $task->backLogsGroupByContainer();
         $task['shelves'] = $task->getShelvesData();
         return $this->response($task, "操作成功");
     }
@@ -255,6 +254,8 @@ class WarehouseStorageTaskController extends BaseController
         /** @var Commodity $commodity */
         $commodity = Commodity::find($commodityId);
 
+        $commodity->canDeduceCount($count, $warehouseId);
+
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
             'source_type' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
@@ -274,7 +275,7 @@ class WarehouseStorageTaskController extends BaseController
         } else {
             $task['exist'] = true;
         }
-        $task['backlogs'] = $task->backLogs();
+        $task['backlogs'] = $task->backLogsGroupByContainer();
         return $this->response($task);
     }
 

@@ -40,7 +40,8 @@ class WarehousesStorage extends Model implements Auditable
         'commodity_id',
         'release_at',
         'warehouse_id',
-        'maxcount'
+        'maxcount',
+        'is_full'
     ];
 
     protected $appends = [
@@ -385,6 +386,7 @@ class WarehousesStorage extends Model implements Auditable
         }
 
         $this->commodity_id = null;
+        $this->maxcount = 0;
         $this->save();
     }
 
