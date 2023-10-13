@@ -3,8 +3,6 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\Warehouse;
-use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

@@ -61,7 +61,8 @@ class WarehouseEntryManager extends InventoryManager
             ->get();
         foreach ($stockTakeItems as $takeItem) {
             if ($takeItem->commodity_id == $this->inventoryable->id) {
-                $takeItem->put_item_count = $this->inventoryChangeCount;
+                // 可能存在一个商品同时上架了两个储位，所以这里累加
+                $takeItem->put_item_count += $this->inventoryChangeCount;
                 $takeItem->save();
             }
         }

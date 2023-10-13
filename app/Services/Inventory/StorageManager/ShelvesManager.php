@@ -108,17 +108,21 @@ class ShelvesManager
         if (!$this->isOnePutAway()) {
             return [];
         }
+        $returnData = [
+            $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK)),
+            $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK))
+        ];
         // 首次上架需要包括起来给前端返回
         // 密集区储位肯定推荐，流通区储位是否推荐要查看用户的发货区域是否是流通区
-        $initStorageAreas = [
-            Warehouse::AREA_RACK => $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK)),
-            Warehouse::AREA_STACK => $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK))
-        ];
-
-        $returnData = $initStorageAreas[Warehouse::AREA_RACK];
-        $returnData['init_storage_areas'] = $initStorageAreas;
+//        $initStorageAreas = [
+//            Warehouse::AREA_RACK => $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK)),
+//            Warehouse::AREA_STACK => $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK))
+//        ];
+//
+//        $returnData = $initStorageAreas[Warehouse::AREA_RACK];
+//        $returnData['init_storage_areas'] = $initStorageAreas;
         // 格式化数据后进行返回
-        return [$returnData];
+        return $returnData;
     }
 
     /**

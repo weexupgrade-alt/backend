@@ -156,7 +156,6 @@ class ShelvesStorageInfoTest extends TestCase
         $response->assertOk();
         $content = json_decode($response->content(), true);
         // 查看是否返回了2个储位
-        $this->assertCount(2, $content['data']['data'][0]['init_storage_areas']);
         $recommendCount = RecommendWarehouseStorage::query()->get();
         $this->assertCount(2, $recommendCount);
 

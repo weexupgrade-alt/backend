@@ -7,6 +7,7 @@ use App\Commodity;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
+use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -86,16 +87,19 @@ class PutAwayStorageStockTakeTest extends TestCase
             'commodity_id' => $commodity3,
             'count' => 3,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity2,
             'count' => 2,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
         $item3 = factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity1,
             'count' => 1,
             'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
         ]);
 
         // 清点数据有了， 执行一次上架操作，上架数量和清点数量不一致，查看是否可以上架成功
@@ -197,5 +201,11 @@ class PutAwayStorageStockTakeTest extends TestCase
         $this->assertEquals(2, $item2->put_item_count);
         $this->assertEquals(1, $item3->count);
         $this->assertEquals(1, $item3->put_item_count);
+
+        // 在这里查下 这三个商品上架之后的出入库日志 request_id 是否一致
+        $log1 = WarehouseInventoryLog::query()->where('commodity_id', $commodity1->id)->latest()->first();
+        $log2 = WarehouseInventoryLog::query()->where('commodity_id', $commodity2->id)->latest()->first();
+        $log3 = WarehouseInventoryLog::query()->where('commodity_id', $commodity3->id)->latest()->first();
+        $this->assertEquals($log1->request_id, $log2->request_id, $log3->request_id);
     }
 }
