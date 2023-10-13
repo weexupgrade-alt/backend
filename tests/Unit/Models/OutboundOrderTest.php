@@ -309,6 +309,9 @@ class OutboundOrderTest extends FeatureTestCase
     {
         $container = $this->factoryContainer($commodity, $warehouseId, $area);
         $batch = $this->factoryBatch($count, $commodity, $container, $warehouseId, $area);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
         return [$container, $batch];
     }
 
@@ -322,6 +325,11 @@ class OutboundOrderTest extends FeatureTestCase
         ]);
         $warehouseId = 1;
         $order = $this->factoryOrder($commodity, $warehouseId);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
         $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_RACK, 10);
         $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
         $order->runEvent('accounting_inventory');
@@ -338,6 +346,11 @@ class OutboundOrderTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
         $warehouseId = 1;
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
         $order = $this->factoryOrder($commodity, $warehouseId);
         $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 10);
         $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
@@ -348,21 +361,23 @@ class OutboundOrderTest extends FeatureTestCase
 
     /**
      * 密集区+密集区 库存充足的情况下，订单库存为充足
+     * update: 最新的逻辑，需要发货区域的储位库存充足，才能锁定，所以 流通区+密集区 库存充足的情况下
+     * 需要先补货，不在此处验证
      */
-    public function testOutboundSufficiencyWhenHasStorageInRackAndStack()
-    {
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
-        $warehouseId = 1;
-        $order = $this->factoryOrder($commodity, $warehouseId);
-        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_RACK, 3);
-        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 7);
-        $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
-        $order->runEvent('accounting_inventory');
-        $order->refresh();
-        $this->assertEquals($order->stock_sufficiency, true);
-    }
+//    public function testOutboundSufficiencyWhenHasStorageInRackAndStack()
+//    {
+//        $commodity = factory(Commodity::class)->create([
+//            'user_id' => $this->user->id,
+//        ]);
+//        $warehouseId = 1;
+//        $order = $this->factoryOrder($commodity, $warehouseId);
+//        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_RACK, 3);
+//        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 7);
+//        $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
+//        $order->runEvent('accounting_inventory');
+//        $order->refresh();
+//        $this->assertEquals($order->stock_sufficiency, true);
+//    }
 
     /**
      * 在库存充足的情况下, 从流通区扣减储位

@@ -1436,6 +1436,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->shipTo->save();
                 }
                 $this->getLabel('change-channel');
+                $this->labelImageWatermarkByKafka('change-channel');
             }
 
             //如果订单是已扣费的状态 需要补扣订单费用
