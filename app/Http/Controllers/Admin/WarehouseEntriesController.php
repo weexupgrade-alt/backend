@@ -37,11 +37,10 @@ class WarehouseEntriesController extends BaseController
     {
         $id = $request->input('id');
         $res = null;
-        // 货柜规格，影响头程计费
-//        $containerStandard = $request->input('containerStandard');
-//        $commodities = $request->input('commodities');
-        // 是否有当场卸柜费
-//        $hasLiveUnloadingCharge = $request->input('hasLiveUnloadingCharge', false);
+
+        /**
+         * 货柜规格，和是否有当前卸柜费的判断和存储移到了清点环节进行
+         */
 
         // 验证上架数据
         Validator::make(

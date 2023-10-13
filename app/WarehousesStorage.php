@@ -169,11 +169,12 @@ class WarehousesStorage extends Model implements Auditable
         return $this->storageCommodity()->sum('mounted_count');
     }
 
-    public static function currentTotalCount($containerId, $warehouseId = null, $storageArea = null)
+    public static function currentTotalCount($commodityId, $warehouseId = null)
     {
         $query = WarehousesStorageCommodity::query()
-            ->where('container_id', $containerId)
-            ->where('storage_area', $storageArea);
+            ->where('commodity_id', $commodityId);
+//            ->where('container_id', $containerId)
+//            ->where('storage_area', $storageArea);
 
         if ($warehouseId) {
             $query = $query->where('warehouse_id', $warehouseId);

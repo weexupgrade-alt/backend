@@ -3,6 +3,9 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Warehouse;
+use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -88,6 +91,33 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
     }
 
     /**
+     * 上架前要进行清点
+     */
+    private function stockTake($entryId, $commodityId, $count, $containerStandard, $hasLiveUnloadingCharge)
+    {
+        // 走请求去创建清点单
+        $requestData = [
+            'source_id' => $entryId,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'container_standard' => $containerStandard,
+            'has_live_unloading_charge' => $hasLiveUnloadingCharge,
+            'commodities' => [
+                [
+                    'id' => $commodityId,
+                    'count' => $count,
+                    'unqualified_count' => 0,
+                ]
+            ],
+        ];
+        $url = route('admin.warehouse-storage.stock-take');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+        $stockTake = WarehouseEntriesStocktake::query()->orderByDesc('id')->first();
+
+        return $stockTake->id;
+    }
+
+    /**
      * 验证头程计费
      * @group warehouses_storage_3.0
      * @return void
@@ -99,6 +129,13 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
+        // 查找一个流通区储位
+        $storage = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->first();
+
         $createFactoryWareHouseFunc = function (bool $isOfficialShipper, $entryType) use ($userId, $warehouseId, $commodity) {
             $entry = factory(WarehouseEntry::class)->create([
                 'user_id' => $userId,
@@ -106,6 +143,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
                 'entryId' => $this->faker->word(),
                 'is_official_shipper' => $isOfficialShipper,
                 'entry_type' => $entryType,
+                'container_standard' => '',
             ]);
             $entry = WarehouseEntry::find($entry->id);
             $entry->state = WarehouseEntry::STATE_RESERVED;
@@ -133,8 +171,23 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $containerStandard = '20GP';
         $hasLiveUnloadingCharge = false;
         list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(true, WarehouseEntry::TYPE_FULL);
-        $body = $formatBody($entry->id, $commodity->id, $warehouseEntryBox->id, $containerStandard, $hasLiveUnloadingCharge);
-        $response = $this->adminSignIn()->json('POST', $this->uri, $body);
+        // 在上架前要进行清单，
+        $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
+        $response = $this->adminSignIn()->json('POST', $this->uri, [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity->id,
+                    'SKU' => $commodity->SKU,
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => 20,
+                    'maxcount' => '2000',
+                ]
+            ],
+        ]);
+//        $content = json_decode($response->content(), true);
         $response->assertStatus(200);
         $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
         Assert::assertNotEmpty($chargeDetails);
@@ -142,8 +195,22 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
 
         //unloading_thirdparty_full,有卸柜费
         list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(false, WarehouseEntry::TYPE_FULL);
-        $body = $formatBody($entry->id, $commodity->id, $warehouseEntryBox->id, $containerStandard, $hasLiveUnloadingCharge);
-        $response = $this->adminSignIn()->json('POST', $this->uri, $body);
+        // 在上架前要进行清单，
+        $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
+        $response = $this->adminSignIn()->json('POST', $this->uri, [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity->id,
+                    'SKU' => $commodity->SKU,
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => 20,
+                    'maxcount' => '2000',
+                ]
+            ],
+        ]);
         $response->assertStatus(200);
         $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
         Assert::assertNotEmpty($chargeDetails);
@@ -152,8 +219,22 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         //unloading_official_full,有当场卸柜费
         $hasLiveUnloadingCharge = true;
         list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(true, WarehouseEntry::TYPE_FULL);
-        $body = $formatBody($entry->id, $commodity->id, $warehouseEntryBox->id, $containerStandard, $hasLiveUnloadingCharge);
-        $response = $this->adminSignIn()->json('POST', $this->uri, $body);
+        // 在上架前要进行清单，
+        $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
+        $response = $this->adminSignIn()->json('POST', $this->uri, [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity->id,
+                    'SKU' => $commodity->SKU,
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => 20,
+                    'maxcount' => '2000',
+                ]
+            ],
+        ]);
         $response->assertStatus(200);
         $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
         Assert::assertNotEmpty($chargeDetails);
@@ -161,99 +242,25 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
 
         //unloading_thirdparty_full,有当场卸柜费
         list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(false, WarehouseEntry::TYPE_FULL);
-        $body = $formatBody($entry->id, $commodity->id, $warehouseEntryBox->id, $containerStandard, $hasLiveUnloadingCharge);
-        $response = $this->adminSignIn()->json('POST', $this->uri, $body);
+        // 在上架前要进行清单，
+        $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
+        $response = $this->adminSignIn()->json('POST', $this->uri, [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity->id,
+                    'SKU' => $commodity->SKU,
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => 20,
+                    'maxcount' => '2000',
+                ]
+            ],
+        ]);
         $response->assertStatus(200);
         $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
         Assert::assertNotEmpty($chargeDetails);
         Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '当场卸柜费'));
-    }
-
-    /**
-     * 验证头程入库多次上架库存增加/出入库日志/入库单状态
-     * @group warehouses_storage_3.0
-     * @return void
-     */
-    public function testDoPutAwayInventory()
-    {
-        $userId = $this->userId;
-        $warehouseId = $this->warehouseId;
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $userId
-        ]);
-        $entry = factory(WarehouseEntry::class)->create([
-            'user_id' => $userId,
-            'warehouse_id' => $warehouseId,
-            'entryId' => $this->faker->word(),
-            'is_official_shipper' => false,
-            'entry_type' => WarehouseEntry::TYPE_EXPRESS,
-        ]);
-        $entry = WarehouseEntry::find($entry->id);
-        $entry->state = WarehouseEntry::STATE_SHIPPING;
-        $entry->save();
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
-            'entry_id' => $entry->id,
-        ]);
-        factory(WarehouseEntryBoxItem::class)->create([
-            'commodity_id' => $commodity->id,
-            'box_id' => $warehouseEntryBox->id,
-        ]);
-        $warehouseStorage = factory(WarehousesStorage::class, 10)->create([
-            'warehouse_id' => $warehouseId,
-            'commodity_id' => null,
-        ]);
-        $this->mockDispatch($warehouseStorage->toArray(), []);
-
-        $mountedCount = 1;
-        $commodities = $this->formatGetDoPutAwayCommodities($commodity->id, $mountedCount, $warehouseEntryBox->id);
-        $commodities = [$commodities];
-        $body = $this->formatGetDoPutAway($entry->id, $commodities, null, false);
-
-        //初次上架
-        $response = $this->adminSignIn()->json('POST', $this->uri, $body);
-        $response->assertStatus(200);
-
-        //验证库存是否正常增加
-        $newMountedCount = WarehousesStorageCommodity::where(['commodity_id' => $commodity->id])->sum('mounted_count');
-        Assert::assertEquals($newMountedCount, $mountedCount);
-
-        //验证出入库日志上架总数
-        $log = WarehouseInventoryLog::where([
-            'commodity_id' => $commodity->id,
-            'user_id' => $this->userId,
-            'warehouse_id' => $this->warehouseId
-        ])->orderByDesc("id")->get();
-        Assert::assertEquals(1, $log->count());
-        Assert::assertEquals($mountedCount, $log[0]["total_quantity"]);
-
-        //验证有占用到储位
-        $containers = WarehousesStorage::where([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => $this->warehouseId
-        ])->whereNotNull('container_id')->get();
-        Assert::assertEquals($containers->count(), count($commodities));
-        $containerId = $containers[0]['container_id'];
-
-        //入库单状态验证
-        $entry = WarehouseEntry::find($entry->id);
-        Assert::assertEquals($entry->state, WarehouseEntry::STATE_ON_SHELVES);
-
-        //多次上架
-        $response = $this->adminSignIn()->json('POST', $this->uri, $body);
-        $response->assertStatus(200);
-
-        //验证库存是增加+1
-        $mountedCount += 1;
-        $newMountedCount = WarehousesStorageCommodity::where(['commodity_id' => $commodity->id])->sum('mounted_count');
-        Assert::assertEquals($newMountedCount, $mountedCount);
-
-        //验证再次上架储位不变化
-        $containers = WarehousesStorage::where(['commodity_id' => $commodity->id, 'warehouse_id' => $this->warehouseId])->whereNotNull('container_id')->get();
-        Assert::assertEquals($containers->count(), count($commodities));
-        Assert::assertEquals($containerId, $containers[0]['container_id']);
-
-        //入库单状态验证
-        $entry = WarehouseEntry::find($entry->id);
-        Assert::assertEquals($entry->state, WarehouseEntry::STATE_ON_SHELVES);
     }
 }

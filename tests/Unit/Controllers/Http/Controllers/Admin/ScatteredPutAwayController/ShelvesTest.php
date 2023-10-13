@@ -69,7 +69,7 @@ class ShelvesTest extends TestCase
                 'SKU' => $commodity1->SKU,
                 'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
-                'count' => 10,
+                'count' => 20,
                 'maxcount' => '20',
             ]
         ];
@@ -84,7 +84,7 @@ class ShelvesTest extends TestCase
         $storage->refresh();
         $this->assertEquals($commodity1->id, $storage->commodity_id);
         $this->assertEquals(20, $storage->maxcount);
-        $this->assertEquals(10, $storage->total_mounted_count);
+        $this->assertEquals(20, $storage->total_mounted_count);
         // 批次是否成功被创建
         $warehouseStorageCommodity = WarehousesStorageCommodity::query()
             ->where('container_id', $storage->container_id)
@@ -98,7 +98,7 @@ class ShelvesTest extends TestCase
         $this->assertEquals($warehouseStorageCommodity->put_on_at, $storage->take_batch_time);
         // 批次数据是否正确
         $this->assertEquals(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseStorageCommodity->source);
-        $this->assertEquals(10, $warehouseStorageCommodity->count);
+        $this->assertEquals(20, $warehouseStorageCommodity->count);
         $this->assertEquals($warehouseStorageCommodity->source_id, $commodity1->id);
         $this->assertEquals($warehouseStorageCommodity->storage_area, $storage->storage_area);
 
@@ -146,7 +146,8 @@ class ShelvesTest extends TestCase
         ];
         $requestData['shelves_data'] = $shelvesData;
 
-        $this->adminSignIn()->post($url, $requestData)->assertOk();
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
         // 首先查看储位是否被占用
         $storage->refresh();
         $this->assertEquals($commodity1->id, $storage->commodity_id);
