@@ -518,6 +518,11 @@ class OutboundOrderTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'state' => 'draft',
@@ -526,13 +531,6 @@ class OutboundOrderTest extends FeatureTestCase
             'label_image_url' => '',
             'is_package' => true,
             'stock_sufficiency' => true,
-        ]);
-        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $order['id'],
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 2,
         ]);
         $container = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -553,10 +551,13 @@ class OutboundOrderTest extends FeatureTestCase
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
-        factory(WarehouseCommoditiesArea::class)->create([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => $order->warehouse->id,
-            'storage_area' => Warehouse::AREA_RACK,
+
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
         ]);
 
         // 生成下架方案
@@ -581,11 +582,9 @@ class OutboundOrderTest extends FeatureTestCase
     {
         // 生成下架方案
         foreach ($order->items as $item) {
-            $storageArea = $item->commodity->getOutboundArea($order->warehouse_id);
             WarehousesStorageCommoditiesBacklog::generate(
                 $item->commodity->id,
                 $order->warehouse_id,
-                $storageArea,
                 $item->count,
                 $order->id,
                 WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
