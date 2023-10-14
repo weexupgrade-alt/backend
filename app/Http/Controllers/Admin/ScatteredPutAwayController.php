@@ -119,6 +119,7 @@ class ScatteredPutAwayController extends BaseController
         if ($changeMethod == 'add') {
             $commodity->addCount($quantity, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseId);
         } elseif ($changeMethod == 'deduce') {
+            // @deprecated 零星下架入口已经不走这里了， 走 app/Http/Controllers/Admin/WarehouseStorageTaskController.php ->createScatterdDeduce
             try {
                 $commodity->deduceCount($quantity, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseId);
             } catch (InventoryException $e) {

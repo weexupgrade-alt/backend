@@ -8,9 +8,11 @@ use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\Notify\NotifyServer;
 use App\SortableOrder;
+use App\Warehouse;
 use Illuminate\Database\QueryException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
@@ -85,10 +87,8 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
     }
 
 
-
     /**
      * Execute the job.
-     * @throws
      * @return void
      */
     public function handle()
@@ -152,6 +152,26 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                 $msg = 'try again with errorCount=' . $errorCount . ', availableCount=' . $availableCount;
                 Helper::WriteLog('inventory', __CLASS__ . ' AGAIN: ' . $msg);
                 throw new LogicException($msg);
+            }
+        }
+
+        // 储位3.0： 如果是小包订单，且为流通区发货，则尝试为该商品所在订单，按顺序依次锁定流通区库存 --废弃了
+        if ($this->type == OutboundOrder::class) {
+            /** @var Commodity $commodity */
+            $commodity = Commodity::findOrFail($this->commodityId);
+            Helper::writeLog('item_lock', "relock item in available increase job, commodity_id: {$commodity->id}, warehouse_id: {$this->warehouseId}");
+            $orders = OutboundOrder::where('user_id', $commodity->user_id)
+                ->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
+                ->where('stock_sufficiency', true) // 必须要订单所有 sku 都库存充足。如果是增加库存的操作，如上架/撤回订单，该脚本的前面的逻辑会将订单置为库存充足
+                ->whereHas('items', function ($query) use ($commodity) {
+                    $query->where('commodity_id', $commodity->id)
+                        ->where(function ($query) {
+                            $query->whereNull('lock_status')
+                                ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
+                        });
+                })->orderBy('confirm_at', 'asc')->get();
+            foreach ($orders as $order) {
+                $order->tryLockItems();
             }
         }
     }

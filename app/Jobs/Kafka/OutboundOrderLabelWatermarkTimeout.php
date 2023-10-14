@@ -61,10 +61,14 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     return -1;
                 }
 
-                if ($order->state == \App\OutboundOrder::STATE_CONFIRMING) {
+                // 如果 label_image_url 和最初的地址一样，则认为没有打水印成功
+                if (
+                    is_array($order->meta) && isset($order->meta['origin_label'])
+                    && $order->getAttributes()['label_image_url'] == $order->meta['origin_label']
+                ) {
                     \App\Services\Notify\Feishu::sendNotifyText("小包出库单打水印超时，回滚为草稿，订单号：{$order->orderId}");
                     \DB::transaction(function () use ($order) {
-                        $order->runEvent('cancel_confirming');
+                        $order->runEvent('cancel_confirm');
                     });
                     $log .= ", error : order confirm timeout , reset order state to draft";
                     \App\Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);

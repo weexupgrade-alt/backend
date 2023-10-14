@@ -187,6 +187,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrderWaitSort()
     {
+        $this->withoutExceptionHandling();
         list($commodity, $order) = $this->createOrder();
         $response = $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create');
         $response->assertOk();
@@ -375,8 +376,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testCreateOutboundBatch()
     {
-        $this->withoutExceptionHandling();
         list($commodity, $order) = $this->createOrder();
+        $this->withoutExceptionHandling();
         factory(WarehouseCommoditiesArea::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
@@ -388,19 +389,25 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $containerBatch = factory(WarehousesStorageCommodity::class)->create([
-            'count' => 100,
-            'mounted_count' => 100,
-            'user_id' => $order->user->id,
-            'commodity_id' => $commodity->id,
-            'container_id' => $container->container_id,
-            'warehouse_id' => $order->warehouse->id,
-            'released_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
-        ]);
-        $container->take_batch_id = $containerBatch->id;
-        $container->take_batch_time = $containerBatch->put_on_at;
+        $this->withoutEvents();
+        // 如果触发事件，会触发补货，然后会报异常没有可用储位，因为此时 $container 还没设置最老批次
+        $batch = WarehousesStorageCommodity::withoutEvents(function () use ($container, $commodity, $order) {
+            return factory(WarehousesStorageCommodity::class)->create([
+                'count' => 100,
+                'mounted_count' => 100,
+                'user_id' => $order->user->id,
+                'commodity_id' => $commodity->id,
+                'container_id' => $container->container_id,
+                'warehouse_id' => $order->warehouse->id,
+                'released_at' => null,
+                'storage_area' => Warehouse::AREA_RACK,
+            ]);
+        });
+
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
         $container->save();
+        $order->tryLockItems();
 
         $this->adminSignIn()->post('/admin/batch-outbound-orders', [
             'ids' => [$order->id]
@@ -410,7 +417,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $backlog = WarehousesStorageCommoditiesBacklog::first();
         $this->assertEquals($backlog->count, 2);
         $this->assertEquals($backlog->source_id, $order->id);
-        $this->assertEquals($backlog->batch_id, $containerBatch->id);
+        $this->assertEquals($backlog->batch_id, $batch->id);
         $this->assertEquals($backlog->warehouses_storages_id, $container->id);
 
         $orderBatch = BatchOutboundOrder::first();
@@ -419,14 +426,13 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @param $orderBatch
-     * @param $backlog
-     * @wuhuaji_notice 这里后续还想办法构造数据测试下，储位 记录的 批次和上架时间，回退的情况
      */
-    public function cancelOutboundBatch($orderBatch, $backlog)
+    public function cancelOutboundBatch($orderBatch)
     {
         $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $orderBatch->id . '/cancel')->assertOk();
-        $backlog->refresh();
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        // update: 取消批次不再解除下架方案锁定，所以下面的代码失效了
+        //  $backlog->refresh();
+        //  $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
     }
 
     /**
@@ -436,6 +442,11 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
+        ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,

@@ -429,25 +429,11 @@ class BatchOutboundOrdersController extends BaseController
             foreach ($orders as $order) {
                 // 校验是否库存充足
                 $order->getSortDetail();
-                foreach ($order->items as $item) { // 判断每个 sku 在其发货区域，是否库存充足
-                    if ($item['status'] == OrderItem::SKU_INSUFFINCIENCY) {
-                        $message = "订单:{$order->orderId} 中，SKU：{$item->commodity->SKU} 库存不足，无法创建批次";
-                        throw new LogicException($message);
+                foreach ($order->items as $item) {
+                    // 判断每个 sku 是否都库存充足，如果不充足，不能创建
+                    if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
+                        throw new LogicException('订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
                     }
-                    if ($item['status'] == OrderItem::SKU_WAIT_SUPPLY) {
-                        $message = "订单:{$order->orderId} 中，SKU：{$item->commodity->SKU} 需先补货";
-                        throw new LogicException($message);
-                    }
-
-                    $lock = Commodity::banByConcurrency($item->commodity->id, $order->warehouse_id);
-                    WarehousesStorageCommoditiesBacklog::generate(
-                        $item->commodity->id,
-                        $order->warehouse_id,
-                        $item->count,
-                        $order->id,
-                        WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
-                    );
-                    $lock->forceRelease();
                 }
                 // 删除掉多余属性
                 unset($order->items);

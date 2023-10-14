@@ -2626,7 +2626,7 @@ parameters:
 			path: app/Jobs/ChargeScheduleDoChargeJob.php
 
 		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 42$#"
+			message: "#^Relation 'items' is not found in App\\\\OutboundOrder model\\.$#"
 			count: 1
 			path: app/Jobs/Inventory/AvaiInventoryIncreaseJob.php
 

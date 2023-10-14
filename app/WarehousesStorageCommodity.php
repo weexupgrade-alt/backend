@@ -18,6 +18,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property WarehousesStorage $container
+ * @property string $put_on_at
  */
 class WarehousesStorageCommodity extends Model implements Auditable
 {

@@ -10,7 +10,9 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\InventoryLog;
+use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
+use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -25,6 +27,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property WarehouseStorageTaskLog $log
+ * @property Commodity $commodity
  */
 class WarehouseStorageTask extends Model implements Auditable
 {
@@ -201,6 +204,21 @@ class WarehouseStorageTask extends Model implements Auditable
                 foreach ($backlogs as $backlog) {
                     $backlog->runEvent('finish');
                 }
+
+                // 如果是订单补货，则补货完成后，检查是否有订单可以从 补货状态，变为有货状态
+                if (
+                    in_array($this->source_type, [
+                        WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                        WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
+                    ])
+                ) {
+                    BusinessEventsInventory::availableIncreaseEvent(
+                        $this->commodity->user_id,
+                        $this->warehouse_id,
+                        $this->commodity_id,
+                        OutboundOrder::class
+                    );
+                }
             });
         }
         $lock->forceRelease();
@@ -215,7 +233,7 @@ class WarehouseStorageTask extends Model implements Auditable
         $fromContainer = WarehousesStorage::find($this->log->meta['from_container_id']);
         \DB::transaction(function () use ($targetContainer, $fromContainer) {
             // 把原储位的所有批次，储位号都改为目标储位的储位号
-            $batches = $fromContainer->storageCommodity;
+            $batches = $fromContainer->storageCommodity()->where('mounted_count', '>', 0)->whereNull('released_at')->get();
             foreach ($batches as $batch) {
                 $batch->container_id = $targetContainer->container_id;
                 $batch->save();
@@ -459,13 +477,14 @@ class WarehouseStorageTask extends Model implements Auditable
                     'commodity_id' => $commodityId,
                     'warehouse_id' => $warehouseId,
                     'count' => $count,
-                    'user_id' => $user->id,
+                    'user_id' => $user ? $user->id : Commodity::find($commodityId)->user_id,
                 ]);
                 $task->save();
                 if ($start) {
                     $task->runEvent('start');
                 }
             } catch (\Exception $exception) {
+//                dd($exception->getTraceAsString());
                 throw new LogicException($exception->getMessage());
             }
         });
