@@ -95,18 +95,22 @@ class CommodityManager extends InventoryManager
     public function doInventorySuccess()
     {
         $commodity = $this->inventoryable;
-        /**
-         * @wuhuaji_notice 发站内信这里也需要修改，先把主流程走通再看
-         */
-//        MessageHelper::notifyCommodityToBulk(
-//            $commodity->user_id,
-//            $commodity->SKU,
-//            $commodity->barCode,
-//            $this->bulkCommodity->barCode,
-//            $this->inventoryChangeCount,
-//            $this->container->container_id,
-//            collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->implode(" "),
-//            $this->externalData['warehouse_id']
-//        );
+
+        $firstBacklog = WarehousesStorageCommoditiesBacklog::where([
+            'commodity_id' => $this->inventoryable->id,
+            'warehouse_id' => $this->externalData['warehouse_id'],
+            'source_id' => $this->externalData['source_id'],
+        ])->oldest('put_on_at')->first();
+
+        MessageHelper::notifyCommodityToBulk(
+            $commodity->user_id,
+            $commodity->SKU,
+            $commodity->barCode,
+            $this->bulkCommodity->barCode,
+            $this->inventoryChangeCount,
+            $firstBacklog->container_id,
+            collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->implode(" "),
+            $this->externalData['warehouse_id']
+        );
     }
 }

@@ -43,6 +43,11 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'state' => 'draft',
@@ -63,8 +68,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
+            'maxcount' => 100,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        $batchRack = factory(WarehousesStorageCommodity::class)->create([
             'count' => 3,
             'mounted_count' => 3,
             'user_id' => $order->user->id,
@@ -74,18 +80,23 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'released_at' => null
         ]);
+        $storageRack->take_batch_id = $batchRack->take_batch_id;
+        $storageRack->take_batch_time = $batchRack->take_batch_time;
+        $storageRack->save();
+
         factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
-            'sorting_count' => 0
+            'sorting_count' => 0,
         ]);
         $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'storage_area' => Warehouse::AREA_STACK,
             'release_at' => null,
+            'maxcount' => 100,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batchStack = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $order->user->id,
@@ -95,8 +106,8 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
             'released_at' => null
         ]);
-        $containerStack->take_batch_id = $batch->id;
-        $containerStack->take_batch_time = $batch->put_on_at;
+        $containerStack->take_batch_id = $batchStack->id;
+        $containerStack->take_batch_time = $batchStack->put_on_at;
         $containerStack->save();
         return array($order, $orderItem, $storageRack, $containerStack);
     }
@@ -123,18 +134,17 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         );
         $responseAgain->assertOk();
         $this->assertEquals($taskId, $responseAgain->json()['data']['id']);
-
         // 继续补货完成的验证
-        $this->finish($taskId, $storageRack, $containerStack, 10, 93);
+        // 因为需要补满储位，所以流通区将会是100，密集区为3
+        $this->finish($taskId, $storageRack, $containerStack, 100, 3);
     }
 
     public function finish($transferId, $containerRack, $containerStack, $rackCount, $stackCouont)
     {
-        $response = $this->adminSignIn()->post(
-            route("admin.storage-task.finish", [
-                'id' => $transferId
-            ])
-        );
+        $response = $this->adminSignIn()->post(route("admin.storage-task.finish"), [
+            'ids' => $transferId,
+        ]);
+
         $response->assertOk();
 
         // 断言储位的库存
@@ -248,13 +258,14 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->take_batch_time = $batch->put_on_at;
         $containerStack->save();
 
-        $response = $this->adminSignIn()->post(route("admin.storage-task.create-transfer", [
-            'id' => $containerRack->id,
-        ]));
+        $response = $this->adminSignIn()->post(route("admin.storage-task.create-transfer"), [
+            'ids' => $containerRack->id,
+        ]);
+
         $response->assertOk();
-        $backlogs = $response->json()['data']['backlogs'];
+        $backlogs = $response->json()['data'][0]['backlogs'];
         $this->assertEquals($backlogs[0]['count'], 100);
-        $taskId = $response->json()['data']['id'];
+        $taskId = $response->json()['data'][0]['id'];
         $this->finish($taskId, $containerRack, $containerStack, 100, 100);
     }
 

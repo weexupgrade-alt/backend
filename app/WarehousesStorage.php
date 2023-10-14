@@ -17,6 +17,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property bool $for_shipping
  * @property Commodity $commodity
  * @property Collection $storageCommodity
+ * @property int $take_batch_id
+ * @property string $take_batch_time
  */
 class WarehousesStorage extends Model implements Auditable
 {

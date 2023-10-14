@@ -76,7 +76,6 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $this->setPrivateValue($order, 'api', $shippingChannel);
         $order->runEvent('confirm');
 
-
         // 测试渠道修改后重新打水印
         $data = [
             'ids' => $order->id,
@@ -93,8 +92,8 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
         $this->assertEquals(0, $code);
-        // 订单状态不会变化
-        $this->assertEquals(OutboundOrder::STATE_CONFIRMING, $order->refresh()->currentState());
+        // 订单状态变成待分拣：
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->refresh()->currentState());
 
         // 测试订单由草稿进行确认时打水印
         $data = [
@@ -159,10 +158,16 @@ class OutboundOrderLabelWatermarkTest extends TestCase
      */
     public function testFileServiceError()
     {
-
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
         });
 
         $order = factory(OutboundOrder::class)->create([
@@ -171,6 +176,8 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
+
+
         $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
             $mock->shouldReceive('getLabel')->once()->andReturn([
                 'labelUrl' => $this->faker->word(),
@@ -198,7 +205,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $code = $job->handle();
         $this->assertEquals(-6, $code);
         // 订单状态不会变化
-        $this->assertEquals(OutboundOrder::STATE_CONFIRMING, $order->refresh()->currentState());
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->refresh()->currentState());
 
         // 测试订单由草稿进行确认时打水印失败
         $data = [

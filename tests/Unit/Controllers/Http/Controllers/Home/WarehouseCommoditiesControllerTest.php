@@ -49,37 +49,32 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
             ]),
         ];
 
-        // 这里的构造数据需要加上储位信息
-        // 构造储位信息
-        $storage1 = WarehousesStorage::query()
-            ->where('warehouse_id', 1)
-            ->where('storage_area', Warehouse::AREA_RACK)
-            ->whereNull('commodity_id')
-            ->first();
-        $storage1->commodity_id = $arrData['commodity1']->id;
-        $storage1->save();
-
-        $storage2 = WarehousesStorage::query()
-            ->where('warehouse_id', 1)
-            ->where('storage_area', Warehouse::AREA_RACK)
-            ->whereNull('commodity_id')
-            ->first();
-        $storage2->commodity_id = $arrData['commodity2']->id;
-        $storage2->save();
+        $container1 = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $arrData['commodity1']->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $container2 = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $arrData['commodity1']->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
 
         $arrWarehouseData = [
             'ware1' => factory(WarehousesStorageCommodity::class)->create([
                 'user_id' => 80000,
-                'commodity_id' => $arrData['commodity1']->id,
+                'commodity_id' => $arrData['commodity1'],
                 'warehouse_id' => 1,
-                'container_id' => $storage1->container_id,
+                'container_id' => $container1->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
             ]),
             'ware2' => factory(WarehousesStorageCommodity::class)->create([
                 'user_id' => 80000,
-                'commodity_id' => $arrData['commodity2']->id,
+                'commodity_id' => $arrData['commodity2'],
                 'warehouse_id' => 1,
-                'container_id' => $storage2->container_id,
+                'container_id' => $container2->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
             ]),
         ];

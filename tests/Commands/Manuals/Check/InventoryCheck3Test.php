@@ -20,6 +20,8 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\User;
 use App\Warehouse;
+use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -108,18 +110,43 @@ class InventoryCheck3Test extends FeatureTestCase
      */
     public function testBulkAndCommodityChange()
     {
-        // 正常情况
-        $this->commodity->toBulkCommodity(1, 1, $this->bulkCommodity);
-
-        // 构造错误数据
-        $this->bulkCommodity->toCommodity(1, 1, $this->commodity);
-        $logError = BulkWarehouseInventoryLog::latest('id')->first();
-        $logError->deduce_quantity = 2; //假设出入库记录的出库数量为2
-        $logError->save();
+        $requestId = str_random(10);
+        $logCorrect1 = factory(BulkWarehouseInventoryLog::class)->create([
+            'add_quantity' => 1,
+            'deduce_quantity' => 0,
+            'change_method' => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
+            'commodity_id' => $this->bulkCommodity->id,
+            'warehouse_id' => 1,
+            'request_id' => $requestId
+        ]);
+        $logCorrect2 = factory(WarehouseInventoryLog::class)->create([
+            'add_quantity' => 0,
+            'deduce_quantity' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
+            'commodity_id' => $this->commodity->id,
+            'warehouse_id' => 1,
+            'request_id' => $requestId
+        ]);
+        $logError = factory(WarehouseInventoryLog::class)->create([
+            'add_quantity' => 0,
+            'deduce_quantity' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
+            'commodity_id' => $this->commodity->id,
+            'warehouse_id' => 1,
+            'request_id' => str_random(10)
+        ]);
 
         $this->artisan("inventory:check-3")
             ->assertExitCode(0);
-        //断言在日志中，能看到不匹配的那一条
+        $this->assertStringNotContainsString(
+            $logCorrect1->id,
+            file_get_contents(storage_path('logs/inventory-check-3.log'))
+        );
+        $this->assertStringNotContainsString(
+            $logCorrect2->id,
+            file_get_contents(storage_path('logs/inventory-check-3.log'))
+        );
+        //  断言在日志中，能看到不匹配的那一条
         $this->assertStringContainsString(
             $logError->id,
             file_get_contents(storage_path('logs/inventory-check-3.log'))
@@ -209,7 +236,7 @@ class InventoryCheck3Test extends FeatureTestCase
         ]);
         factory(BulkOutboundOrderDeliveryItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
-            'count' =>  1,
+            'count' => 1,
             'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
                 'order_id' => $orders->first()->id
             ])
@@ -226,9 +253,9 @@ class InventoryCheck3Test extends FeatureTestCase
 
         factory(BulkOutboundOrderDeliveryItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
-            'count' =>  1,
+            'count' => 1,
             'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
-            'order_id' => $orders->last()->id
+                'order_id' => $orders->last()->id
             ])
         ]);
         $logError = factory(BulkWarehouseInventoryLog::class)->create([
@@ -251,7 +278,7 @@ class InventoryCheck3Test extends FeatureTestCase
         ]);
         factory(BulkWarehouseEntryBoxItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
-            'mounted_count' =>  1,
+            'mounted_count' => 1,
             'box_id' => factory(BulkWarehouseEntryBox::class)->create([
                 'entry_id' => $entries->first()->id
             ])
@@ -268,7 +295,7 @@ class InventoryCheck3Test extends FeatureTestCase
 
         factory(BulkWarehouseEntryBoxItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
-            'count' =>  1,
+            'count' => 1,
             'box_id' => factory(BulkWarehouseEntryBox::class)->create([
                 'entry_id' => $entries->last()->id
             ])
@@ -292,7 +319,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'commodity_id' => $this->bulkCommodity->id,
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'count' =>  1
+            'count' => 1
         ]);
         $logCorrect = factory(BulkWarehouseInventoryLog::class)->create([
             'add_quantity' => 0,
@@ -403,13 +430,31 @@ class InventoryCheck3Test extends FeatureTestCase
         $entries = factory(WarehouseEntry::class, 2)->create([
             'state' => WarehouseEntry::STATE_ON_SHELVES,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
-            'commodity_id' => $this->commodity->id,
-            'real_count' =>  1,
-            'box_id' => factory(WarehouseEntryBox::class)->create([
-                'entry_id' => $entries->first()->id
-            ])
+        $stockTake1 = factory(WarehouseEntriesStocktake::class)->create([
+            'status' => WarehouseEntriesStocktake::STATUS_FINISHED,
+            'source_id' => $entries->first()->id,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
         ]);
+        $stockTake1->changeState(WarehouseEntriesStocktake::STATUS_FINISHED);
+        $stockTake2 = factory(WarehouseEntriesStocktake::class)->create([
+            'status' => WarehouseEntriesStocktake::STATUS_FINISHED,
+            'source_id' => $entries->last()->id,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+        ]);
+        $stockTake2->changeState(WarehouseEntriesStocktake::STATUS_FINISHED);
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'commodity_id' => $this->commodity->id,
+            'count' => 1,
+            'stocktake_id' => $stockTake1->id,
+            'warehouse_id' => 1,
+        ]);
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'commodity_id' => $this->commodity->id,
+            'count' => 1,
+            'stocktake_id' => $stockTake2->id,
+            'warehouse_id' => 1,
+        ]);
+
         $logCorrect = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 1,
             'deduce_quantity' => 0,
@@ -421,7 +466,7 @@ class InventoryCheck3Test extends FeatureTestCase
 
         factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $this->commodity->id,
-            'count' =>  1,
+            'count' => 1,
             'box_id' => factory(WarehouseEntryBox::class)->create([
                 'entry_id' => $entries->last()->id
             ])
