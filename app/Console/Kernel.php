@@ -107,6 +107,10 @@ use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Warehouse3\AddAdminPermissions;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage;
+use App\Console\Commands\Ones\Warehouse3\Check\CheckCommodityArea;
+use App\Console\Commands\Ones\Warehouse3\Check\CheckRackStorageStatus;
+use App\Console\Commands\Ones\Warehouse3\Check\CheckStackStorageCreateExits;
+use App\Console\Commands\Ones\Warehouse3\Check\CheckStorageTakeData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\InitOrderBacklog;
@@ -343,9 +347,13 @@ class Kernel extends ConsoleKernel
         InitWarehouseStorageTakeBatch::class,
         AddStackStorage::class,
         InitOrderBacklog::class,
+        AddAdminPermissions::class, // 权限相关
         // 储位3.0 检测脚本
         CheckContainerBackLog::class,
-        AddAdminPermissions::class, // 权限相关
+        CheckRackStorageStatus::class,
+        CheckStackStorageCreateExits::class,
+        CheckCommodityArea::class,
+        CheckStorageTakeData::class,
     ];
 
     /**

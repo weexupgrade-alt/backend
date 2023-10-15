@@ -3,8 +3,10 @@
 namespace App\Console\Commands\Ones\Warehouse3;
 
 use App\AdminRole;
+use App\Exceptions\LogicException;
 use App\Helper;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class AddAdminPermissions extends Command
 {
@@ -27,14 +29,10 @@ class AddAdminPermissions extends Command
         $addScatteredOut = [
             'warehouse-storages' => [
                 'admin.storage-task.list', // 下架任务列表
-                'admin.storage-task.create-outbound-transfer', // 订单补货
                 'admin.storage-task.finish', // 下架任务完成
                 'admin.storage-task.show', // 下架任务详情
                 'admin.storage-task.cancel', // 下架任务取消
                 'admin.storage-task.start', // 下架任务开始
-                'admin.storage-task.reject', // 下架任务拒绝
-                'admin.storage-task.can-transfer-list', // 储位可补货列表
-                'admin.storage-task.create-transfer', // 创建手动补货任务
                 'admin.storage-task.create-scatterd-deduce', // 创建零星下架任务
                 'admin.warehouse-commodities.containers', // 获得商品占据储位
             ],
@@ -84,17 +82,15 @@ class AddAdminPermissions extends Command
         // 小包出库
         $addOutboundOrder = [
             'warehouse-storages' => [
-                'admin.storage-task.list', // 下架任务列表
                 'admin.storage-task.create-outbound-transfer', // 订单补货
                 'admin.storage-task.finish', // 下架任务完成
                 'admin.storage-task.show', // 下架任务详情
-                'admin.storage-task.cancel', // 下架任务取消
-                'admin.storage-task.start', // 下架任务开始
-                'admin.storage-task.reject', // 下架任务拒绝
-                'admin.storage-task.can-transfer-list', // 储位可补货列表
-                'admin.storage-task.create-transfer', // 创建手动补货任务
-                'admin.warehouse-commodities.containers', // 获得商品占据储位
             ],
+        ];
+        // 小包储位查询
+        $addStorageSearch = [
+            'admin.warehouse-commodities.containers', // 获得商品占据储位
+            'admin.warehouse-commodities.update-container', // 修改储位最大容量
         ];
         // 大转小
         $addBulkToCommodity = [
@@ -125,40 +121,63 @@ class AddAdminPermissions extends Command
                 'admin.warehouse-commodities.containers', // 获得商品占据储位
             ]
         ];
-        $roles = AdminRole::query()->all();
-
-        foreach ($roles as $role) {
-            $current_permission = $role->permissions;
-            Helper::writeLog("role_add_permission", "当前角色权限：" . json_encode($current_permission));
-
-            foreach ($current_permission as $warehouse => &$menu) {
-                // 开始循环每一个仓库的权限
-                // 查看头程上架权限是否存在
-                if (isset($menu['warehouse-entries'])) {
-                    if (in_array('admin.warehouse-entries.put-away,admin.warehouse-entries.do-put-away,admin.warehouse-entries.change-state,admin.warehouse-entries.search', $menu['warehouse-entries'])) {
-                        // 说明有头程上架权限，那么继续新增新的权限
-                        $menu = $this->addPermission($addDoPutAway, $menu);
+        $roles = AdminRole::all();
+        try {
+            DB::transaction(function () use ($roles, $addDoPutAway, $addScatteredPutAway, $addScatteredOut, $addReturn, $addOutboundOrder, $addStorageSearch) {
+                foreach ($roles as $role) {
+                    $current_permission = $role->permissions;
+                    Helper::writeLog("role_add_permission", "当前角色权限：" . json_encode($current_permission));
+                    foreach ($current_permission as $warehouse => &$menu) {
+                        // 开始循环每一个仓库的权限
+                        // 查看头程上架权限是否存在
+                        if (isset($menu['warehouse-entries'])) {
+                            if (in_array('admin.warehouse-entries.put-away,admin.warehouse-entries.do-put-away,admin.warehouse-entries.change-state,admin.warehouse-entries.search', $menu['warehouse-entries'])) {
+                                // 说明有头程上架权限，那么继续新增新的权限
+                                $menu = $this->addPermission($addDoPutAway, $menu);
+                            }
+                        }
+                        // 查看零星上架权限是否存在
+                        if (isset($menu['warehouse-storages'])) {
+                            if (in_array('admin.scattered-put-away.index,admin.scattered-put-away.update', $menu['warehouse-storages'])) {
+                                // 零星上架
+                                $menu = $this->addPermission($addScatteredPutAway, $menu);
+                                // 零星下架
+                                $menu = $this->addPermission($addScatteredOut, $menu);
+                            }
+                        }
+                        // 退件上架
+                        if (isset($menu['return-orders'])) {
+                            if (in_array('admin.order-items.put-away,admin.return-orders.put-away', $menu['return-orders'])) {
+                                $menu = $this->addPermission($addReturn, $menu);
+                            }
+                        }
+                        // 小包出库单
+                        if (isset($menu['outbound-orders-scan'])) {
+                            if (in_array('admin.batch-outbound-orders.create,admin.batch-outbound-orders.store', $menu['outbound-orders-scan'])) {
+                                $menu = $this->addPermission($addOutboundOrder, $menu);
+                            }
+                        }
+                        // 小包储位查询
+                        if (isset($menu['warehouse-storages'])) {
+                            if (in_array('admin.warehouse-commodities.index,admin.warehouse-commodities.index.export-excel', $menu['warehouse-storages'])) {
+                                $menu = $this->addPermission($addStorageSearch, $menu);
+                            }
+                        }
+                        // 大转小 or 大转小应该是要指定管理员了
                     }
+                    $role->permissions = $current_permission;
+                    $role->save();
+                    Helper::writeLog("role_add_permission", "更新权限为：" . json_encode($current_permission));
                 }
-                // 查看零星上架权限是否存在
-                if (isset($menu['warehouse-storages'])) {
-                    if (in_array('admin.scattered-put-away.index,admin.scattered-put-away.update', $menu['warehouse-storages'])) {
-                        $menu = $this->addPermission($addScatteredPutAway, $menu);
-                        $menu = $this->addPermission($addScatteredOut, $menu);
-                    }
-                }
-                // 退件上架
-                if (isset($menu['return-orders'])) {
-                    if (in_array('admin.order-items.put-away,admin.return-orders.put-away', $menu['return-orders'])) {
-                        $menu = $this->addPermission($addReturn, $menu);
-                    }
-                }
-                // 大转小 or 大转小应该是要指定管理员了
-            }
-            $role->permissions = $current_permission;
-            $role->save();
-            Helper::writeLog("role_add_permission", "更新权限为：" . json_encode($current_permission));
+            });
+        } catch (\Throwable $e) {
+            print_r($e->getMessage());
+            echo PHP_EOL;
+            print_r($e->getTraceAsString());
+            die;
         }
+
+        $this->info('处理完毕');
     }
 
     private function addPermission($perList, $menu)

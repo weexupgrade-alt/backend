@@ -35,6 +35,7 @@ class InitWarehouseStorageAreaRack extends Command
             }
         });
         $bar->finish();
+        echo PHP_EOL;
         $this->info('修改完成');
     }
 }
