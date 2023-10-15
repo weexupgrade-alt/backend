@@ -109,6 +109,7 @@ use App\Console\Commands\Ones\Warehouse3\AddStackStorage;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\InitOrderBacklog;
+use App\Console\Commands\Ones\Warehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\Warehouse3\InitStorageAreaField;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageAreaRack;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageTakeBatch;
@@ -344,6 +345,7 @@ class Kernel extends ConsoleKernel
         InitOrderBacklog::class,
         // 储位3.0 检测脚本
         CheckContainerBackLog::class,
+        InitOrderBacklogCheck::class,
     ];
 
     /**
