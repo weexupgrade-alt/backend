@@ -114,6 +114,10 @@ class WarehouseStorageTaskController extends BaseController
             'commodity_id' => $commodity->id,
         ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
+        if ($task && $task->count == 0) { //如果为0，则取消掉，使得能够重新计算最多能补满多少
+            $task->runEvent('cancel');
+            $task = null;
+        }
         if (!$task) {
             $container = WarehousesStorage::where([
                 'warehouse_id' => $order->warehouse_id,
