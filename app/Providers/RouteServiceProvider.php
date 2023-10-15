@@ -44,6 +44,8 @@ class RouteServiceProvider extends ServiceProvider
         $this->mapReturnPlanRoute();
 
         $this->mapTruckRoute();
+
+        $this->mapRobotRoute();
     }
 
     protected function mapBulkRoute()
@@ -93,5 +95,12 @@ class RouteServiceProvider extends ServiceProvider
         Route::middleware('web')
             ->namespace($this->namespace)
             ->group(base_path('routes/truck.php'));
+    }
+
+    protected function mapRobotRoute()
+    {
+        Route::middleware('web')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/robot.php'));
     }
 }
