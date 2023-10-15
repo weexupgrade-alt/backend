@@ -114,6 +114,7 @@ use App\Console\Commands\Ones\Warehouse3\Check\CheckStorageTakeData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\InitOrderBacklog;
+use App\Console\Commands\Ones\Warehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\Warehouse3\InitStorageAreaField;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageAreaRack;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageTakeBatch;
@@ -354,6 +355,8 @@ class Kernel extends ConsoleKernel
         CheckStackStorageCreateExits::class,
         CheckCommodityArea::class,
         CheckStorageTakeData::class,
+        AddAdminPermissions::class, // 权限相关
+        InitOrderBacklogCheck::class,
     ];
 
     /**
@@ -429,6 +432,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');
         $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
         $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
+
+        $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
     }
 
     /**
