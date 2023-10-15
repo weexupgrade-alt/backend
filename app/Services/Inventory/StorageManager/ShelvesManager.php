@@ -160,11 +160,11 @@ class ShelvesManager
             $stashCount = $container->getStashCount();
             if ($surplusCount >= $stashCount) { // 刚好够占完，或者还不够 都先占用
                 // 占据一部分
-                $returnData[] = $this->handleContainerData($container, $stashCount, true);
+                $returnData[] = $this->handleContainerData($container, $stashCount, $stashCount, true);
                 $surplusCount -= $stashCount;
             } else {
                 // 现有储位能占完了，占用后 直接跳出循环
-                $returnData[] = $this->handleContainerData($container, $surplusCount, true);
+                $returnData[] = $this->handleContainerData($container, $surplusCount, $stashCount, true);
                 $surplusCount = 0;
                 break;
             }
@@ -183,7 +183,12 @@ class ShelvesManager
             $containerCount = ceil($surplusCount / $storageMaxCount);
             for ($i = 0; $i < $containerCount; $i++) {
                 $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK);
-                $returnData[] = $this->handleContainerData($tempContainer, $storageMaxCount);
+                if ($surplusCount >= $storageMaxCount) {
+                    $returnData[] = $this->handleContainerData($tempContainer, $storageMaxCount, $storageMaxCount);
+                } else {
+                    $returnData[] = $this->handleContainerData($tempContainer, $surplusCount, $storageMaxCount);
+                }
+                $surplusCount -= $storageMaxCount;
             }
         }
         return $returnData;
@@ -209,7 +214,7 @@ class ShelvesManager
      * @param bool $force 是否需要强制存放
      * @return array
      */
-    public function handleContainerData($container, $stashCount = 0, $force = false): array
+    public function handleContainerData($container, $needCount = 0, $stashCount = 0, $force = false): array
     {
         // 格式化数据，并且进行一些标记，比如非首次上架查询出来的一些储位是让用户必须进行上架的。
         $returnData = $container->toArray();
@@ -217,6 +222,7 @@ class ShelvesManager
         $returnData['SKU'] = $this->commodity->SKU;
         $returnData['barCode'] = $this->commodity->barCode;
         $returnData['commodity_id'] = $this->commodity->id;
+        $returnData['need_count'] = $needCount;
         // 储位可存放数量,
         if ($this->isOnePutAway()) {
             $returnData['can_count'] = 0;
