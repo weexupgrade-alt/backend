@@ -43,6 +43,7 @@
         "rennokki/laravel-eloquent-query-cache": "^2.1",
         "rmccue/requests": "^1.7",
         "sentry/sentry-laravel": "^2.12",
+        "spatie/array-to-xml": "^3.2",
         "symfony/yaml": "^5.0",
         "tymon/jwt-auth": "1.0.x-dev",
         "vinkla/hashids": "9.*",

@@ -1,0 +1,116 @@
+<?php
+
+namespace Tests\Api\Robot;
+
+use Spatie\ArrayToXml\ArrayToXml;
+use Tests\FeatureTestCase;
+
+class RobotControllerTest extends FeatureTestCase
+{
+    public function setHeaders()
+    {
+        return [
+            'HTTP_Authorization' => 'Bearer ' . Config ('services.robot.api_for_robot_token'),
+            'CONTENT_TYPE' => 'application/xml'
+        ];
+    }
+
+    /**
+     * putawayJobRequest - 成功
+     * @test
+     * @group Api\Robot
+     */
+    public function testPutawayJobRequestSuccess()
+    {
+        $data = [
+            'LicensePlate' => 'T12345',
+            'RequestDate' => '2019-08-12T13:23:06-04:00',
+            'RequestRobot' => 'P3-2047',
+            'RequestUser' => 'LOCUSUSER001',
+        ];
+        $xmlData = ArrayToXml::convert($data, 'PutawayJobRequest');
+
+        $response = $this->call(
+            'POST',
+            route('api.robot.putawayJobRequest'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        );
+
+        $response->assertStatus(200);
+
+        $result = $response->getContent();
+        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'PutawayJobRequest'));
+    }
+
+    /**
+     * putawayJobResult - 成功
+     * @test
+     * @group Api\Robot
+     */
+    public function testPutawayJobResultSuccess()
+    {
+        $data = [
+            'EventType' => 'ACCEPT',
+            'LicensePlate' => 'T12345',
+            'RequestId' => '0000000001',
+            'JobId' => '0000000001',
+            'JobDate' => '2019-08-12T13:23:09-04:00',
+            'JobStatus' => 'COMPLETED',
+        ];
+        $xmlData = ArrayToXml::convert($data, 'PutawayJobResult');
+
+        $response = $this->call(
+            'POST',
+            route('api.robot.putawayJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        );
+
+        $response->assertStatus(200);
+
+        $result = $response->getContent();
+        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'PutawayJobResult'));
+    }
+
+    /**
+     * orderJobResult - 成功
+     * @test
+     * @group Api\Robot
+     */
+    public function testOrderJobResultSuccess()
+    {
+        $data = [
+            'EventType' => 'REJECT',
+            'EventInfo' => 'Job with this JobId already exists',
+            'JobId' => '090000043119715',
+            'JobStatus' => 'COMPLETED',
+            'JobDate' => '2018-05-21T00:00:00-04:00',
+            'RequestId' => '2018-05-21T00:00:00-04:00',
+            'LicensePlate' => 'T12345',
+            'RequestId' => '641217727D75257AE053419CD40A1C2C',
+        ];
+        $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+
+        $response = $this->call(
+            'POST',
+            route('api.robot.orderJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        );
+
+        $response->assertStatus(200);
+
+        $result = $response->getContent();
+        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+    }
+}
