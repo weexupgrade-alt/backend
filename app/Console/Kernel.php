@@ -105,6 +105,7 @@ use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
 use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
+use App\Console\Commands\Ones\Warehouse3\AddAdminPermissions;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
@@ -344,6 +345,7 @@ class Kernel extends ConsoleKernel
         InitOrderBacklog::class,
         // 储位3.0 检测脚本
         CheckContainerBackLog::class,
+        AddAdminPermissions::class, // 权限相关
     ];
 
     /**
