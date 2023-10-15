@@ -50,5 +50,7 @@ class InitCommodityArea extends Command
                 }
             });
         }
+        $bar->finish();
+        echo PHP_EOL;
     }
 }
