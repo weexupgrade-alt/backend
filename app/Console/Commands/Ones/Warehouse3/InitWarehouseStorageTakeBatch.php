@@ -17,6 +17,7 @@ class InitWarehouseStorageTakeBatch extends Command
 
     public function handle()
     {
+        $this->info('开始填充储位表takeBatch字段');
         Helper::writeLog('warehouse-3-init-warehouse-storage-take-batch', '开始填充储位表takeBatch字段');
         $count = WarehousesStorage::query()->count();
         $bar = $this->output->createProgressBar($count);
@@ -41,9 +42,13 @@ class InitWarehouseStorageTakeBatch extends Command
                     $row->take_batch_time = $warehouseStorageCommodity->put_on_at;
                     $row->save();
                 } else {
+                    $this->error('最早批次没有可用的商品库存了：' . $row->id . '；commodity_id：' . $row->commodity_id);
                     Helper::writeLog('warehouse-3-init-warehouse-storage-take-batch', '最早批次没有可用的商品库存了：' . $row->id . '；commodity_id：' . $row->commodity_id);
                 }
             }
         });
+
+        $bar->finish();
+        echo PHP_EOL;
     }
 }

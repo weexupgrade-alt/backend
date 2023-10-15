@@ -1620,11 +1620,6 @@ parameters:
 			path: app/Models/WarehouseStorageTask.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Models\\\\WarehouseStorageTask\\:\\:\\$mounted_count\\.$#"
-			count: 1
-			path: app/Models/WarehouseStorageTask.php
-
-		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\OutboundOrder\\>\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/ReturnOrdersController.php
