@@ -751,11 +751,11 @@ class ChargeManager
     public function getBusySeasonPrice($type)
     {
         $channel = $this->chargeable->getShippingChannel();
-        
+
         if (!$channel) {
             throw new ChargeException("getBusySeasonPrice {$type} 渠道不存在");
         }
-        
+
         $channelPrice = $channel->getBusySeasonPrice();
         if (!isset($channelPrice[$type])) {
             return 0;
