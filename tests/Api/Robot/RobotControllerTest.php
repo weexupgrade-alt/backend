@@ -10,7 +10,7 @@ class RobotControllerTest extends FeatureTestCase
     public function setHeaders()
     {
         return [
-            'HTTP_Authorization' => 'Bearer ' . Config ('services.robot.api_for_robot_token'),
+            'HTTP_Authorization' => 'Bearer ' . config('services.robot.api_for_robot_token'),
             'CONTENT_TYPE' => 'application/xml'
         ];
     }

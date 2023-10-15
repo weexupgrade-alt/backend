@@ -92,7 +92,7 @@ class EmptyCommodityStorage extends Command
 
                         foreach ($storages as $storage) {
                             if ($this->option('save') == 1) {
-                                $this->line(json_encode($storage));
+                                $this->line(json_encode($storage->getAttributes()));
                                 $storage->mounted_count = 0;
                                 $storage->save();
                                 $storage->tryRelease();

@@ -1,4 +1,5 @@
 <?php
+
 namespace Tests\Unit\Services\Robot;
 
 use App\Exceptions\LogicException;
@@ -68,7 +69,7 @@ class RobotServiceTest extends TestCase
      */
     public function testRequestWithBearerSuccess()
     {
-        Cache::put('robot_access_token', 'randomStr' , 480);
+        Cache::put('robot_access_token', 'randomStr', 480);
         $robotService = $this->mockRobotServerWithResponse([
             new Response(200, [], ArrayToXml::convert(['key' => 'value'])),
         ]);
@@ -135,7 +136,7 @@ class RobotServiceTest extends TestCase
             'Message' => 'JobID 0887660517_KP1016 Successfully sent to Locus',
         ];
 
-        Cache::put('robot_access_token', 'randomStr' , 480);
+        Cache::put('robot_access_token', 'randomStr', 480);
 
         $robotService = $this->mockRobotServerWithResponse([
             new Response(200, [], ArrayToXml::convert($mockData, 'LocResp')),
@@ -255,7 +256,7 @@ class RobotServiceTest extends TestCase
             'Message' => 'JobID 0887660517_KP1016 Successfully sent to Locus',
         ];
 
-        Cache::put('robot_access_token', 'randomStr' , 480);
+        Cache::put('robot_access_token', 'randomStr', 480);
 
         $robotService = $this->mockRobotServerWithResponse([
             new Response(200, [], ArrayToXml::convert($mockData, 'LocResp')),

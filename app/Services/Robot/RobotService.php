@@ -79,7 +79,6 @@ class RobotService
             Helper::WriteLog($this->apiRequestLogFileName, "Authentic-Error: {$exceptionMessage}, Request: {$requestBody}, Response: {$responseBody}");
 
             throw new LogicException($exceptionMessage, $exception->getCode(), $exception);
-
         } catch (ServerException $exception) {
             $message = $exception->getResponse()->getBody()->getContents();
             $requestBody = json_encode($exception->getRequest());
