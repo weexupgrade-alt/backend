@@ -423,6 +423,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');
         $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
         $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
+
+        $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
     }
 
     /**

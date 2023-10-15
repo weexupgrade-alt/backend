@@ -46,7 +46,7 @@ class CheckContainerBackLog extends Command
                 if ($container->take_batch_id != $batch->id) {
                     Helper::writeLog($log, '储位：' . $container->id . ' ' . $container->container_id . '；批次：' . $batch->id .
                     '；锁定数量：' . $lockSum . '；批次数量：' . $batch->mounted_count);
-                    $message = '储位：' . $container->id . ' ' . $container->container_id . '；最老批次应该为：' . $batch->id . '；但记录为：' . $container->take_batch_id;
+                    $message = "储位： $container->id  $container->container_id ；最老批次应该为： . {$batch->id} ( {$batch->put_on_at} ) ；但记录为 {$container->take_batch_id} ({$container->take_batch_time})";
                     Helper::writeLog($log, $message);
                     Feishu::sendNotifyText($message);
                     // note: 先不修改数据，前期人工核查
