@@ -10,6 +10,7 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
+use App\WarehousesStorage;
 use Illuminate\Console\Command;
 
 /**
@@ -40,6 +41,14 @@ class InitOrderBacklogCheck extends Command
 
         $errCount = 0;
         foreach ($orders as $order) {
+            if ($order->user_id == 80000){
+                // 测试账号，可能有脏数据，跳过
+                continue;
+            }
+            // 异常订单，跳过
+            if (!$this->valid($order)){
+                continue;
+            }
             $orderErr = false;
             Helper::writeLog($log, '开始校验订单：' . $order->id . '-' . $order->orderId);
             // 1. 如果 stock_订单为缺货，那么应当没有下架方案
@@ -61,7 +70,6 @@ class InitOrderBacklogCheck extends Command
                         $orderErr = true;
                         Helper::writeLog($log, $message);
                     }
-
                     $backlogCount = WarehousesStorageCommoditiesBacklog::where('source_id', $order->id)
                         ->where('commodity_id', $item->commodity->id)
                         ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_ORDER)
@@ -76,5 +84,41 @@ class InitOrderBacklogCheck extends Command
             $errCount += $orderErr ? 1 : 0;
         }
         $this->line("发现 $errCount 个订单不符合预期，请查看");
+    }
+
+
+    public function valid($order)
+    {
+        $logException = "warehouse-3-init-order-backlog-exception";
+        if ($order->stock_sufficiency === true) {
+            foreach ($order->items as $item) {
+                $container = WarehousesStorage::where([
+                    'warehouse_id' => $order->warehouse_id,
+                    'commodity_id' => $item->commodity->id,
+                ])->first();
+                if (empty($container)){
+                    $str = "订单：{$order->id},{$order->orderId}，标记为有货，但商品：{$item->commodity->id}, {$item->commodity->barCode}，并没有库存";
+                    Helper::writeLog($logException, $str);
+                    return false;
+                }
+
+                // 如果库存不足，如果有货，但库存不足，也是异常
+                if ($container->getTotalMountedCountAttribute() < $item->count) {
+                    $str = "订单：{$order->id},{$order->orderId}，标记为有货，但商品：{$item->commodity->id}, {$item->commodity->barCode}，库存不足，需要 {$item->count}，实际 {$container->getTotalMountedCountAttribute()}";
+                    Helper::writeLog($logException, $str);
+                    return false;
+                }
+
+                // 如果状态为 已分拣，但 sorting_count 小于 count，也属于异常情况
+                $sortingCount = $item->commodity->sortingCountByWarehouse($order->warehouse_id);
+                if ($order->state == OutboundOrder::STATE_SORTED && $sortingCount < $item->count)
+                {
+                    $str = "订单：{$order->id},{$order->orderId}，标记为已分拣，但商品：{$item->commodity->id}, {$item->commodity->barCode}，分拣数量(sorting_count)不对，需要 {$item->count}，实际sorting_count: {$sortingCount}";
+                    Helper::writeLog($logException, $str);
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }
