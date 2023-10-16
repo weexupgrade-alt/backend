@@ -15,8 +15,26 @@ use Illuminate\Support\Facades\Route;
 Route::group(['namespace' => 'App\Http\Controllers\Api\Robot'], function () {
     // 鉴权路由
     Route::group(['middleware' => 'robot.api.token'], function () {
-        Route::post('putawayJobRequest', ['as' => 'api.robot.putawayJobRequest', 'uses' => 'RobotController@putawayJobRequest']);
-        Route::post('putawayJobResult', ['as' => 'api.robot.putawayJobResult', 'uses' => 'RobotController@putawayJobResult']);
-        Route::post('orderJobResult', ['as' => 'api.robot.orderJobResult', 'uses' => 'RobotController@orderJobResult']);
+        Route::post(
+            'putawayJobRequest',
+            [
+                'as' => 'api.robot.putawayJobRequest',
+                'uses' => 'RobotController@putawayJobRequest'
+            ]
+        );
+        Route::post(
+            'putawayJobResult',
+            [
+                'as' => 'api.robot.putawayJobResult',
+                'uses' => 'RobotController@putawayJobResult'
+            ]
+        );
+        Route::post(
+            'orderJobResult',
+            [
+                'as' => 'api.robot.orderJobResult',
+                'uses' => 'RobotController@orderJobResult'
+            ]
+        );
     });
 });

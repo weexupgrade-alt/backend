@@ -8,15 +8,18 @@ use Spatie\ArrayToXml\ArrayToXml;
 
 class RobotController extends ApiController
 {
+    private $responseHeaders = [
+        'Content-Type' => 'text/xml'
+    ];
+
     /**
      * putawayJobRequest
      */
     public function putawayJobRequest(Request $request)
     {
-        $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
+        // $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
 
-        // 创建上架作业
-        // TODO
+        // 创建上架作业 TODO
         // rotobService 调用方式
         // $robot = new RobotService();
         // $robot->putawayJob($data);
@@ -27,7 +30,7 @@ class RobotController extends ApiController
             ],
             'PutawayJobRequest'
         );
-        return response($data, 200)->header('Content-Type', 'text/xml');
+        return response($data, 200)->withHeaders($this->responseHeaders);
     }
 
     /**
@@ -35,10 +38,9 @@ class RobotController extends ApiController
      */
     public function putawayJobResult(Request $request)
     {
-        $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
+        // $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
 
-        // 上架作业回调
-        // TODO
+        // 上架作业回调 TODO
 
         $data = ArrayToXml::convert(
             [
@@ -46,7 +48,7 @@ class RobotController extends ApiController
             ],
             'PutawayJobResult'
         );
-        return response($data, 200)->header('Content-Type', 'text/xml');
+        return response($data, 200)->withHeaders($this->responseHeaders);
     }
 
     /**
@@ -54,10 +56,9 @@ class RobotController extends ApiController
      */
     public function orderJobResult(Request $request)
     {
-        $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
+        // $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
 
-        // 拣货作业回调
-        // TODO
+        // 拣货作业回调 TODO
 
         $data = ArrayToXml::convert(
             [
@@ -65,6 +66,6 @@ class RobotController extends ApiController
             ],
             'OrderJobResult'
         );
-        return response($data, 200)->header('Content-Type', 'text/xml');
+        return response($data, 200)->withHeaders($this->responseHeaders);
     }
 }

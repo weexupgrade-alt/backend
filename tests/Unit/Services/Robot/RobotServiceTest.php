@@ -78,6 +78,17 @@ class RobotServiceTest extends TestCase
     }
 
     /**
+     * 走默认 client 设置 成功
+     * @test
+     * @group Unit/Services
+     */
+    public function testDefaultClientConfigSuccess()
+    {
+        $robotService = new RobotService();
+        $this->assertEquals('App\Services\Robot\RobotService', \get_class($robotService));
+    }
+
+    /**
      * 机器人服务抛出 LogicException
      * @group Unit/Services
      */

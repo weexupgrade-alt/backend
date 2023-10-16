@@ -41,8 +41,14 @@ class RobotService
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function request(string $name, string $method, string $url, array $data = [], $xmlRoot = 'root', $authType = 'Bearer'): mixed
-    {
+    public function request(
+        string $name,
+        string $method,
+        string $url,
+        array $data = [],
+        $xmlRoot = 'root',
+        $authType = 'Bearer'
+    ): mixed {
         $accessToken = null;
         if ('Bearer' == $authType) {
             $accessToken = Cache::get('robot_access_token');
@@ -57,7 +63,10 @@ class RobotService
         try {
             // 记录请求动作
             $this->recordRequestAction();
-            Helper::WriteLog($this->apiRequestLogFileName, "Request Authentic-{$name}: " . json_encode([$name, $method, $url, $data]));
+            Helper::WriteLog(
+                $this->apiRequestLogFileName,
+                "Request Authentic-{$name}: " . json_encode([$name, $method, $url, $data])
+            );
 
             $data = ArrayToXml::convert($data, $xmlRoot);
             $response = $this->client->request($method, $url, [
@@ -70,13 +79,15 @@ class RobotService
             $body = (string)$response->getBody();
             Helper::WriteLog($this->apiRequestLogFileName, "Response Authentic-{$name}: " . $body);
 
-            $responseBody = \json_decode(\json_encode(simplexml_load_string($body)), true);
-            return $responseBody;
+            return \json_decode(\json_encode(simplexml_load_string($body)), true);
         } catch (ClientException $exception) {
             $exceptionMessage = $exception->getResponse()->getBody()->getContents();
             $requestBody = json_encode($exception->getRequest());
             $responseBody = (string)$exception->getResponse()->getBody();
-            Helper::WriteLog($this->apiRequestLogFileName, "Authentic-Error: {$exceptionMessage}, Request: {$requestBody}, Response: {$responseBody}");
+            Helper::WriteLog(
+                $this->apiRequestLogFileName,
+                "Authentic-Error: {$exceptionMessage}, Request: {$requestBody}, Response: {$responseBody}"
+            );
 
             throw new LogicException($exceptionMessage, $exception->getCode(), $exception);
         } catch (ServerException $exception) {

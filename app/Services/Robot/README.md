@@ -53,7 +53,7 @@ $robot->orderJob($data);
 
 ### controller 路径
 
-App\Http\Robot\Controller\Api\Robot\RobotController
+App\Http\Controller\Api\Robot\RobotController
 
 ### controller 提供的方法
 
