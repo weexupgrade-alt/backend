@@ -43,10 +43,13 @@ class CheckContainerBackLog extends Command
             Helper::writeLog($log, "当前批次：$batch->id, 锁定数量：$lockSum, 库存数量：$batch->mounted_count");
             if ($lockSum < $batch->mounted_count) {
                 // 如果当前批次未有全部锁定，那么储位的最老批次应当是 当前批次
-                if ($container->take_batch_id != $batch->id) {
+                if (
+                    $container->take_batch_id != $batch->id &&
+                    $container->take_batch_time != $batch->put_on_at
+                ) { // 也许这个储位有多个批次上架时间是一样的，所以必须要判断下最老批次时间
                     Helper::writeLog($log, '储位：' . $container->id . ' ' . $container->container_id . '；批次：' . $batch->id .
                     '；锁定数量：' . $lockSum . '；批次数量：' . $batch->mounted_count);
-                    $message = "储位： $container->id  $container->container_id ；最老批次应该为： . {$batch->id} ( {$batch->put_on_at} ) ；但记录为 {$container->take_batch_id} ({$container->take_batch_time})";
+                    $message = "储位： $container->id  $container->container_id ；最老批次应该为：{$batch->id} ( {$batch->put_on_at} ) ；但记录为 {$container->take_batch_id} ({$container->take_batch_time})";
                     Helper::writeLog($log, $message);
                     Feishu::sendNotifyText($message);
                     // note: 先不修改数据，前期人工核查

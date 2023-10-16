@@ -41,12 +41,12 @@ class InitOrderBacklogCheck extends Command
 
         $errCount = 0;
         foreach ($orders as $order) {
-            if ($order->user_id == 80000){
+            if ($order->user_id == 80000) {
                 // 测试账号，可能有脏数据，跳过
                 continue;
             }
             // 异常订单，跳过
-            if (!$this->valid($order)){
+            if (!$this->valid($order)) {
                 continue;
             }
             $orderErr = false;
@@ -96,7 +96,7 @@ class InitOrderBacklogCheck extends Command
                     'warehouse_id' => $order->warehouse_id,
                     'commodity_id' => $item->commodity->id,
                 ])->first();
-                if (empty($container)){
+                if (empty($container)) {
                     $str = "订单：{$order->id},{$order->orderId}，标记为有货，但商品：{$item->commodity->id}, {$item->commodity->barCode}，并没有库存";
                     Helper::writeLog($logException, $str);
                     return false;
@@ -111,8 +111,7 @@ class InitOrderBacklogCheck extends Command
 
                 // 如果状态为 已分拣，但 sorting_count 小于 count，也属于异常情况
                 $sortingCount = $item->commodity->sortingCountByWarehouse($order->warehouse_id);
-                if ($order->state == OutboundOrder::STATE_SORTED && $sortingCount < $item->count)
-                {
+                if ($order->state == OutboundOrder::STATE_SORTED && $sortingCount < $item->count) {
                     $str = "订单：{$order->id},{$order->orderId}，标记为已分拣，但商品：{$item->commodity->id}, {$item->commodity->barCode}，分拣数量(sorting_count)不对，需要 {$item->count}，实际sorting_count: {$sortingCount}";
                     Helper::writeLog($logException, $str);
                     return false;

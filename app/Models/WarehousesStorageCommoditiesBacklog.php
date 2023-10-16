@@ -184,7 +184,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 ->get();
             Helper::writeLog('backlog', $batches);
             foreach ($batches as $batch) {
-                Helper::writeLog('backlog', "set container {$container->id}, {$container->container_id}, latest batch as: $batch->put_on_at, $batch->id");
                 Helper::writeLog('backlog', "current batch: ");
                 Helper::writeLog('backlog', $batch);
                 // 这个批次可能已有部分用于其他下架方案了，所以可用库存 需要减去该批次 在其他下架方案中已用的数量(草稿中的)
@@ -221,7 +220,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 if ($batchDeduceCount == $batchAvailable) {
                     $nextBatch = $container->storageCommodity()
                         ->where('mounted_count', '>', 0)
-                        ->where('put_on_at', '>', $batch->put_on_at)
+                        ->where('put_on_at', '>=', $batch->put_on_at)
+                        ->where('id', '!=', $batch->id)
                         ->orderBy('put_on_at', 'asc')
                         ->first();
                     if ($nextBatch) {
@@ -235,7 +235,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                         $container->take_batch_id = null;
                         $container->save();
                     }
-                    Helper::writeLog('backlog', "container take_batch_time set null: " . $container->id . " " . $container->container_id);
                 }
 
                 $count -= $backlog->count;
