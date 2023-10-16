@@ -257,17 +257,19 @@ class WarehouseStorageTask extends Model implements Auditable
                 $transferLog->save();
             }
 
-            $fromContainer->tryRelease();
+
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
             // 如果 target 为已有的密集区储位，其 maxcount 肯定能放下转移过来的库存
             if ($targetContainer->maxcount == 0) {
                 $targetContainer->maxcount = $fromContainer->maxcount;
             }
             $targetContainer->commodity_id = $this->commodity_id;
-
+            $targetContainer->take_batch_id = $fromContainer->take_batch_id;
+            $targetContainer->take_batch_time = $fromContainer->take_batch_time;
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;
             $this->save();
+            $fromContainer->tryRelease();
         });
     }
 
