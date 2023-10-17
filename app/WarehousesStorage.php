@@ -17,8 +17,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property bool $for_shipping
  * @property Commodity $commodity
  * @property Collection $storageCommodity
- * @property int $take_batch_id
- * @property string $take_batch_time
+ * @property int|null $take_batch_id
+ * @property string|null $take_batch_time
  */
 class WarehousesStorage extends Model implements Auditable
 {
@@ -390,6 +390,8 @@ class WarehousesStorage extends Model implements Auditable
 
         $this->commodity_id = null;
         $this->maxcount = 0;
+        $this->take_batch_id = null;
+        $this->take_batch_time = null;
         $this->save();
     }
 

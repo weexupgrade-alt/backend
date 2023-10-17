@@ -424,14 +424,11 @@ class OutboundOrderTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $warehouseId = 2;
+        $warehouseId = 1;
         factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'sorting_count' => 0
-        ]);
-        factory(Warehouse::class)->create([
-            'id' => $warehouseId
         ]);
         factory(WarehouseCommoditiesArea::class)->create([
             'commodity_id' => $commodity->id,
@@ -467,14 +464,11 @@ class OutboundOrderTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $warehouseId = 2;
+        $warehouseId = 1;
         factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'sorting_count' => 0
-        ]);
-        factory(Warehouse::class)->create([
-            'id' => $warehouseId
         ]);
         $order = $this->factoryOrder($commodity, $warehouseId);
         $order->changeState(OutboundOrder::STATE_SORTED);

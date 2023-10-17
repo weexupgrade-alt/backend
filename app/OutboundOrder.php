@@ -734,6 +734,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 如果第一次打印，保存 label 原始图片到 meta
             $data = ['origin_label' => $this->attributes['label_image_url']];
             $this->meta = $this->meta  ? array_merge($this->meta, $data) : $data;
+            $this->save();
         }
 
         // 如果是已经打过了水印，那么再次打，不能添加 QueryString
