@@ -57,10 +57,13 @@ class WarehouseStorageTaskController extends BaseController
             'warehouse_id' => $warehouseId,
         ])->whereNotNull('commodity_id')
            ->where('storage_area', Warehouse::AREA_RACK);
-        // 必须要密集区有货才能转移, 先得到密集区有货的商品：
+        // 必须要密集区有储位, 且密集区的储位的库存没有全部被锁定
+        // 这里先得到密集区有货的商品：
         $commodityIds = WarehousesStorage::where('warehouse_id', $warehouseId)
             ->whereNotNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereNotNull('take_batch_id')
+            ->whereNotNull('take_batch_time')
             ->pluck('commodity_id')->toArray();
         $query->whereIn('commodity_id', $commodityIds);
         if ($barCode) {
