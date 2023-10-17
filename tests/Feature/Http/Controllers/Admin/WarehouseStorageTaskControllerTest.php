@@ -204,13 +204,27 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerStack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        $containerStack->take_batch_id = $batch->id;
+        $containerStack->take_batch_time = $batch->put_on_at;
+        $containerStack->save();
+
         $response = $this->adminSignIn()->get(route("admin.storage-task.can-transfer-list", [
             'barCode' => $commodity->SKU,
             'container_id' => $container->contaier_id,
