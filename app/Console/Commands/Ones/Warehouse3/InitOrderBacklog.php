@@ -88,7 +88,7 @@ class InitOrderBacklog extends Command
                 }
 
                 // 如果状态为 已分拣，但 sorting_count 小于 count，也属于异常情况
-                $sortingCount = $item->commodity->sortingCountByWarehouse($order->id);
+                $sortingCount = $item->commodity->sortingCountByWarehouse($order->warehouse_id);
                 if ($order->state == OutboundOrder::STATE_SORTED && $sortingCount < $item->count) {
                     $str = "订单：{$order->id},{$order->orderId}，标记为已分拣，但商品：{$item->commodity->id}, {$item->commodity->barCode}，分拣数量(sorting_count)不足，需要 {$item->count}，实际sorting_count: {$sortingCount}";
                     Helper::writeLog($logException, $str);
