@@ -1853,13 +1853,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $allSufficiency = $this->items->every(function ($item) {
                 return $item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY;
             });
-            if ($allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
+            if (
+                $allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
                     static::STATE_WAITING_FOR_SORT,
                     static::STATE_SORTING,
                     static::STATE_CONFIRMING,
                     static::STATE_ACCOUNTING_INVENTORY
-                ])) {
-
+                ])
+            ) {
                 /**
                  * @wuhuaji_notice: 储位3.0上线时，需要大量打水印，而一些历史订单，很可能 label_image_url 字段有值，比如: O800001806110004
                  * 但是这个链接对应的文件在 oss 可能并不存在，所以这里需要判断一下，如果文件不存在，就不打水印了
@@ -1874,7 +1875,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 if ($response->status() == 200) {
                     $this->labelImageWatermarkByKafka();
                 }
-
             }
         } catch (LogicException $e) {
             Helper::writeLog('item_lock', $e->getMessage());
