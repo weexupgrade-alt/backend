@@ -25,6 +25,7 @@ use DNS1D;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
@@ -733,7 +734,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         } else {
             // 如果第一次打印，保存 label 原始图片到 meta
             $data = ['origin_label' => $this->attributes['label_image_url']];
-            $this->meta = $this->meta  ? array_merge($this->meta, $data) : $data;
+            $this->meta = $this->meta ? array_merge($this->meta, $data) : $data;
             $this->save();
         }
 
@@ -1847,20 +1848,38 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         });
 
-
         // 如果 所有 sku 都有货，则打水印
         try {
             $allSufficiency = $this->items->every(function ($item) {
                 return $item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY;
             });
-            if ($allSufficiency) {
-                $this->labelImageWatermarkByKafka();
+            if ($allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
+                    static::STATE_WAITING_FOR_SORT,
+                    static::STATE_SORTING,
+                    static::STATE_CONFIRMING,
+                    static::STATE_ACCOUNTING_INVENTORY
+                ])) {
+
+                /**
+                 * @wuhuaji_notice: 储位3.0上线时，需要大量打水印，而一些历史订单，很可能 label_image_url 字段有值，比如: O800001806110004
+                 * 但是这个链接对应的文件在 oss 可能并不存在，所以这里需要判断一下，如果文件不存在，就不打水印了
+                 * 储位3.0上线后，这个判断文件是否存在的逻辑，可以去掉
+                 */
+                $originUrl = \App\Helper::ossUrl($this->getAttributes()['label_image_url']);
+                if ($originUrl == '') {
+                    return;
+                }
+                // 判断能否请求到文件，能下载到才触发打水印
+                $response = Http::get($originUrl);
+                if ($response->status() == 200) {
+                    $this->labelImageWatermarkByKafka();
+                }
+
             }
         } catch (LogicException $e) {
             Helper::writeLog('item_lock', $e->getMessage());
         }
     }
-
 
     /**
      * 当订单撤回草稿/删除时，需要释放占用库存
