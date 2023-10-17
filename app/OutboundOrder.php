@@ -1861,20 +1861,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     static::STATE_ACCOUNTING_INVENTORY
                 ])
             ) {
-                /**
-                 * @wuhuaji_notice: 储位3.0上线时，需要大量打水印，而一些历史订单，很可能 label_image_url 字段有值，比如: O800001806110004
-                 * 但是这个链接对应的文件在 oss 可能并不存在，所以这里需要判断一下，如果文件不存在，就不打水印了
-                 * 储位3.0上线后，这个判断文件是否存在的逻辑，可以去掉
-                 */
-                $originUrl = \App\Helper::ossUrl($this->getAttributes()['label_image_url']);
-                if ($originUrl == '') {
-                    return;
-                }
-                // 判断能否请求到文件，能下载到才触发打水印
-                $response = Http::get($originUrl);
-                if ($response->status() == 200) {
-                    $this->labelImageWatermarkByKafka();
-                }
+                $this->labelImageWatermarkByKafka();
             }
         } catch (LogicException $e) {
             Helper::writeLog('item_lock', $e->getMessage());

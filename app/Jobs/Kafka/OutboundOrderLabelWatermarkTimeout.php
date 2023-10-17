@@ -33,11 +33,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
     public function __construct($data)
     {
         $this->data = $data;
-        /**
-         * @wuhuaji_notice 在储位3.0上线时，需要批量打水印的场景下，很可能订单堆积，在 5分钟内处理不完，所以会认为超时
-         * 这里先改为60分钟，储位3.0 上线后再改为 5分钟
-         */
-        $this->delay(Carbon::now()->addSeconds(60 * 60));
+        $this->delay(Carbon::now()->addSeconds(60 * 5));
     }
 
     /**
