@@ -4,6 +4,7 @@ namespace App\Console\Commands\Ones\Warehouse3;
 
 use App\Warehouse;
 use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 use Illuminate\Console\Command;
 
 class InitWarehouseStorageAreaRack extends Command
@@ -27,7 +28,11 @@ class InitWarehouseStorageAreaRack extends Command
                 // 如果储位有商品，那么设置最大存放数量和当前储位商品数量一致
                 // 并且将储位改为放满
                 if ($model->commodity_id) {
-                    $model->maxcount = $model->total_mounted_count;
+                    $mountedCount = WarehousesStorageCommodity::query()
+                        ->where('commodity_id', $model->commodity_id)
+                        ->where('container_id', $model->container_id)
+                        ->sum('mounted_count');
+                    $model->maxcount = $mountedCount;
                     $model->is_full = true;
                 }
                 $model->save();

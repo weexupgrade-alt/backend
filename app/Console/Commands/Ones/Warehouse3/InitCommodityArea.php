@@ -28,6 +28,7 @@ class InitCommodityArea extends Command
 
         foreach ($warehouse as $item) {
             // 开始挨着处理仓库数据
+            echo PHP_EOL;
             $this->line('开始处理仓库：' . $item->id);
             Commodity::query()->chunkById($this->chunkCount, function ($rows) use ($bar, $item) {
                 foreach ($rows as $row) {
