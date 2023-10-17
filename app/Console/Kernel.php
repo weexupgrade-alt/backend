@@ -106,7 +106,9 @@ use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Warehouse3\AddAdminPermissions;
-use App\Console\Commands\Ones\Warehouse3\AddStackStorage;
+use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
+use App\Console\Commands\Ones\Warehouse3\AddStackStorage2;
+use App\Console\Commands\Ones\Warehouse3\AddStackStorage3;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckRackStorageStatus;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckStackStorageCreateExits;
@@ -114,7 +116,6 @@ use App\Console\Commands\Ones\Warehouse3\Check\CheckStorageTakeData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\InitOrderBacklog;
-use App\Console\Commands\Ones\Warehouse3\InitStorageAreaField;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageAreaRack;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageTakeBatch;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
@@ -143,7 +144,6 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use App\Console\Commands\Ones\Currency\CheckWarehouseStoreCurrencyErrorCommand;
-use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorage;
 
 class Kernel extends ConsoleKernel
 {
@@ -338,14 +338,14 @@ class Kernel extends ConsoleKernel
 
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,
-        InitWarehouseStorage::class,
 
         // 储位3.0初始化脚本
         InitWarehouseStorageAreaRack::class,
         InitCommodityArea::class,
-        InitStorageAreaField::class,
         InitWarehouseStorageTakeBatch::class,
-        AddStackStorage::class,
+        AddStackStorage1::class,
+        AddStackStorage2::class,
+        AddStackStorage3::class,
         InitOrderBacklog::class,
         AddAdminPermissions::class, // 权限相关
         // 储位3.0 检测脚本
