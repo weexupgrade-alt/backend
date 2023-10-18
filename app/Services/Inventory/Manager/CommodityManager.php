@@ -52,6 +52,7 @@ class CommodityManager extends InventoryManager
             'commodity_id' => $this->inventoryable->id,
             'warehouse_id' => $this->externalData['warehouse_id'],
             'source_id' => $this->externalData['source_id'],
+            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
         ])->oldest('put_on_at')->first();
 
         // 或许需要找到更好的统一办法
@@ -100,6 +101,7 @@ class CommodityManager extends InventoryManager
             'commodity_id' => $this->inventoryable->id,
             'warehouse_id' => $this->externalData['warehouse_id'],
             'source_id' => $this->externalData['source_id'],
+            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM,
         ])->oldest('put_on_at')->first();
 
         MessageHelper::notifyCommodityToBulk(
