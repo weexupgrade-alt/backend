@@ -95,6 +95,7 @@ class WarehouseManager
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
             'source_id' => $sourceId,
+            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
         ])->get();
         Helper::writeLog('backlog', $backLogs);
 

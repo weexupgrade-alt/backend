@@ -62,6 +62,7 @@ class InitOrderBacklog extends Command
                             continue;
                         }
                         $order->tryLockItems();
+                        break;
                     }
                 });
             } catch (\Exception $e) {

@@ -140,6 +140,7 @@ class OrderItem extends Model implements Auditable
         return WarehousesStorageCommoditiesBacklog::where([
             'source_id' => $this->orderable_id,
             'commodity_id' => $this->commodity_id,
+            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
         ])->get();
     }
 
