@@ -1685,8 +1685,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $item->otherSortingCount = $item->otherSortingCount();
         }
         unset($item);
-        $this->makeHidden(['price_table', 'label_image_url', 'meta']);
-        $this->meta = null;
+        $this->makeHidden(['price_table', 'label_image_url']);
         return $this;
     }
 
