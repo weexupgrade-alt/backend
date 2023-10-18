@@ -10,6 +10,7 @@ use App\OutboundOrder;
 use App\Warehouse;
 use App\WarehousesStorage;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Http;
 
 /**
  * note: 此脚本一定要放在最后跑，需要初始化好 储位/批次/发货区域 数据后
@@ -27,7 +28,7 @@ class InitOrderBacklog extends Command
         $log = 'warehouse-3-init-order-backlog';
         Helper::writeLog($log, '开始初始化订单的下架方案');
 
-        // 已经创建了分拣批次，但还未出库的订单，需要为其创建出库方案
+        // 已经确认了的，但还未出库的订单，需要为其创建出库方案
         // 生产环境，大约 5k 的订单，可以一次读取
         $orders = OutboundOrder::whereIn('state', [
             OutboundOrder::STATE_SORTING,
@@ -37,10 +38,19 @@ class InitOrderBacklog extends Command
             OutboundOrder::STATE_WAITING_FOR_SORT
         ])->orderBy('confirm_at', 'asc')->get();
 
+        $this->line("总订单数量" . $orders->count());
+        $invalidCount = 0;
+
         foreach ($orders as $order) {
-            Helper::writeLog($log, '开始处理订单：' . $order->id . '-' . $order->orderId);
+            $message = '开始处理订单：' . $order->id . '-' . $order->orderId;
+            $this->line($message);
+            Helper::writeLog($log, $message);
             try {
-                \DB::transaction(function () use ($log, $order) {
+                \DB::transaction(function () use (&$invalidCount, $log, $order) {
+                    if (!$this->valid($order)) {
+                        $invalidCount++;
+                        return ;
+                    }
                     foreach ($order->items as $item) {
                         // 如果已有方案，跳过
                         $exists = WarehousesStorageCommoditiesBacklog::where('source_id', $order->id)
@@ -51,9 +61,6 @@ class InitOrderBacklog extends Command
                             Helper::writeLog($log, '订单：' . $order->id . '-' . $order->orderId . '-' . $item->commodity->id . '已经存在下架方案，跳过');
                             continue;
                         }
-                        if (!$this->valid($order)) {
-                            continue;
-                        }
                         $order->tryLockItems();
                     }
                 });
@@ -62,6 +69,8 @@ class InitOrderBacklog extends Command
                 Helper::writeLog('warehouse-3-init-order-backlog-fail', "{$order->id},{$order->orderId}");
             }
         }
+        $this->line("有问题的订单数量" . $invalidCount);
+        $this->line("应当进入锁定的订单数量" . ($orders->count() - $invalidCount));
     }
 
 
