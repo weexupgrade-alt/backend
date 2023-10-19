@@ -14,7 +14,7 @@ return new class extends Migration
     public function up()
     {
         Schema::table('warehouses_storage_commodities', function (Blueprint $table) {
-            $table->string('storage_area', 255)->nullable()->comment('区域类型（流通区，密集区）');
+            $table->string('storage_area', 255)->nullable()->default('rack')->comment('区域类型（流通区【rack】，密集区【stack】）');
         });
     }
 

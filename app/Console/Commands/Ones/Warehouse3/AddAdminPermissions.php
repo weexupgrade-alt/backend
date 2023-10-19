@@ -89,8 +89,10 @@ class AddAdminPermissions extends Command
         ];
         // 小包储位查询
         $addStorageSearch = [
-            'admin.warehouse-commodities.containers', // 获得商品占据储位
-            'admin.warehouse-commodities.update-container', // 修改储位最大容量
+            'warehouse-storages' => [
+                'admin.warehouse-commodities.containers', // 获得商品占据储位
+                'admin.warehouse-commodities.update-container', // 修改储位最大容量
+            ]
         ];
         // 大转小
         $addBulkToCommodity = [
@@ -184,7 +186,7 @@ class AddAdminPermissions extends Command
     {
         foreach ($perList as $name => $valueArr) {
             foreach ($valueArr as $value) {
-                if (in_array($value, $menu['name'])) {
+                if (in_array($value, $menu[$name])) {
                     // 说明已经有这个权限了，那么跳过
                     continue;
                 }

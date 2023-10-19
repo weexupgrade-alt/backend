@@ -10,6 +10,7 @@ return new class extends Migration
      * Run the migrations.
      *
      * @return void
+     * @deprecated 此表已废弃
      */
     public function up()
     {
