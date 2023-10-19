@@ -14,6 +14,7 @@ class InitCommodityArea extends Command
     protected $description = '储位3.0上线后，初始化所有商品的发货区域，全部都初始化为流通区';
 
     public $chunkCount = 1000;
+
     public function handle()
     {
         // 获取系统里面所有商品的数量
@@ -31,6 +32,7 @@ class InitCommodityArea extends Command
             echo PHP_EOL;
             $this->line('开始处理仓库：' . $item->id);
             Commodity::query()->chunkById($this->chunkCount, function ($rows) use ($bar, $item) {
+                $tempData = [];
                 foreach ($rows as $row) {
                     $bar->advance();
                     // 如果已经存在，则跳过创建
@@ -42,13 +44,13 @@ class InitCommodityArea extends Command
                         continue;
                     }
 
-                    // 开始创建数据
-                    $saveModel = new WarehouseCommoditiesArea();
-                    $saveModel->commodity_id = $row->id;
-                    $saveModel->warehouse_id = $item->id;
-                    $saveModel->storage_area = Warehouse::AREA_RACK;
-                    $saveModel->save();
+                    $tempData[] = [
+                        'commodity_id' => $row->id,
+                        'warehouse_id' => $item->id,
+                        'storage_area' => Warehouse::AREA_RACK,
+                    ];
                 }
+                WarehouseCommoditiesArea::insert($tempData);
             });
         }
         $bar->finish();
