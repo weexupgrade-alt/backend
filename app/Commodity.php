@@ -643,14 +643,33 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     private static function banByTransfer($commodityId, $warehouseId)
     {
-        $task = WarehouseStorageTask::where([
+        $exist = WarehouseStorageTask::where([
             'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
-            ->first();
+            ->exists();
+        if ($exist){
+            throw new LogicException('当前商品正在转移，请完成后操作');
+        }
+    }
 
-        return $task ? true : false;
+    /**
+     * @param $commodityId
+     * @param $warehouseId
+     * 用于商品转移前，判断当前商品是否有未完成的 下架任务
+     * @return void
+     */
+    public static function transferBanByBackLog($commodityId, $warehouseId){
+        $exist = WarehouseStorageTask::where([
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $warehouseId,
+        ])->where('source_type', '!=', WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER)
+            ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+            ->exists();
+        if ($exist){
+            throw new LogicException('当前商品有未完成的下架任务，请完成后再转移');
+        }
     }
 
 
