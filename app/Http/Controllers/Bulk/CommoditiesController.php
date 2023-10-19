@@ -17,6 +17,7 @@ use App\MessageHelper;
 use App\ModelLog;
 use App\Models\WarehouseStorageTask;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\User;
 use App\UserBill;
 use App\Warehouse;
@@ -24,6 +25,7 @@ use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class CommoditiesController extends BaseController
 {
@@ -42,6 +44,24 @@ class CommoditiesController extends BaseController
     // 大转小
     public function changeType($id, Request $request)
     {
+        Validator::make(
+            $request->all(),
+            [
+                'count' => [
+                    'required',
+                    'numeric',
+                    'min:1',
+                    'max:100000'
+                ],
+            ],
+            [
+                'count.required' => '转移数量必须填写',
+                'count.numeric' => '转移数量格式错误，请重新检查',
+                'count.min' => '最少转移一个商品',
+                'count.max' => '商品最多不能超过10万个',
+            ]
+        )->validate();
+
         $changeCount = $request->input('count');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $type = $request->input('type', null);
