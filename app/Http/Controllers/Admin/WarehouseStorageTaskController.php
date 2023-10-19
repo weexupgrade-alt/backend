@@ -128,7 +128,8 @@ class WarehouseStorageTaskController extends BaseController
                 'storage_area' => Warehouse::AREA_RACK,
             ])->first();
             // 最大转移数量，直接补满
-            $transferCount = $container->maxcount - $container->getTotalMountedCountAttribute();
+            $transferCount = $container->maxcount - $container->getTotalMountedCountAttribute() > 0 ?
+                $container->maxcount - $container->getTotalMountedCountAttribute() : 0;
             // 生成补货方案
             $task = WarehouseStorageTask::generate(
                 $commodity->id,
