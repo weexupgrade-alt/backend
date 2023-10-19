@@ -369,7 +369,6 @@ class WarehouseStorageTaskController extends BaseController
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
         $containerId = request('container_id'); //储位号
 
-        Commodity::transferBanByBackLog($commodityId, $warehouseId);
         $lock = Commodity::banByCommodityId($commodityId);
 
         $fromContainer = WarehousesStorage::where([
