@@ -261,15 +261,15 @@ class WarehouseStorageTaskController extends BaseController
         /** @var Commodity $commodity */
         $commodity = Commodity::find($commodityId);
 
-        $commodity->canDeduceCount($count, $warehouseId);
-
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
             'source_type' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
             'commodity_id' => $commodity->id,
         ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
+
         if (!$task) {
+            $commodity->canDeduceCount($count, $warehouseId);
             // 生成补货方案
             $task = WarehouseStorageTask::generate(
                 $commodityId,

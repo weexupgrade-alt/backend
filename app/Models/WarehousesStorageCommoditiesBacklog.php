@@ -83,7 +83,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             });
         }
         // 针对补货场景，更友好的信息提示：
-        if (empty($container) && in_array($source, [WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])){
+        if ($containers->isEmpty() && in_array($source, [ WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER ])){
             $commodity = Commodity::find($commodityId);
             $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
             $totalBacklog = WarehousesStorageCommoditiesBacklog::where([
@@ -361,7 +361,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         ])->first();
         if ($container->maxcount < $container->total_mounted_count + $this->count) {
             Helper::writeLog('backlog', "储位容量不足：{$container->id}，{$container->total_mounted_count}，{$this->count}, {$container->maxcount}");
-            throw new LogicException("储位容量不足：储位id：{$container->id}，储位序号：{$container->container_id}, 最大容量：{$container->maxcount},已有库存：{$container->total_mounted_count}，本次补货库存：{$this->count}");
+            $canPutCount = $container->maxcount - $container->total_mounted_count;
+            throw new LogicException("储位容量不足，可放入{$canPutCount}个，待放入{$this->count}个，请等待该储位的库存扣减后，再次进行提交");
         }
         $toBatch = new WarehousesStorageCommodity([
             'container_id' => $container->container_id,

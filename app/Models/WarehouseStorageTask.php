@@ -488,7 +488,6 @@ class WarehouseStorageTask extends Model implements Auditable
                     $task->runEvent('start');
                 }
             } catch (\Exception $exception) {
-//                dd($exception->getTraceAsString());
                 throw new LogicException($exception->getMessage());
             }
         });
