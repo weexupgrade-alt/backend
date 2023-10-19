@@ -107,9 +107,9 @@ class TestingSeeder extends Seeder
         for ($i = 1; $i <= 100; $i++) {
             WarehousesStorage::withoutEvents(function () use ($i) {
                 if ($i <= 50) {
-                    WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => 1, 'storage_area' => Warehouse::AREA_RACK]);
+                    WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => 1, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
                 } else {
-                    WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => 1, 'storage_area' => Warehouse::AREA_STACK]);
+                    WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => 1, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
                 }
             });
         }

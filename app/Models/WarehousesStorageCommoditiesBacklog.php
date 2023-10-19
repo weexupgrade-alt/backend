@@ -82,6 +82,19 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 return $container->storage_area == Warehouse::AREA_STACK;
             });
         }
+        // 针对补货场景，更友好的信息提示：
+        if ($containers->isEmpty() && in_array($source, [ WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER ])) {
+            $commodity = Commodity::find($commodityId);
+            $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
+            $totalBacklog = WarehousesStorageCommoditiesBacklog::where([
+                'commodity_id' => $commodityId,
+                'warehouse_id' => $warehouseId,
+                'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                'storage_area' => Warehouse::AREA_STACK
+            ])->sum('count');
+            throw new InventoryException("密集区没有库存可补货，密集区当前库存：$totalStack ，已被锁定库存：$totalBacklog");
+        }
+
         return $containers;
     }
 
@@ -256,7 +269,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
     public function finish()
     {
-        $beforeQuantity = $this->commodity->totalCountByWarehouse($this->warehouse_id);
+//        $beforeQuantity = $this->commodity->totalCountByWarehouse($this->warehouse_id);
 
         // 来源批次库存扣减
         $batch = $this->batch;
@@ -274,18 +287,19 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         }
 
         // 写零星下架出入库日志
-        if ($this->source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY) {
-            $log = WarehouseOutboundLogBuilder::getInstance();
-            $log->setWarehousesStorageCommodity($batch);
-            $log->setChangeMethod(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY);
-            $log->setBeforeQuantity($beforeQuantity);
-            $log->setDeduceQuantity($this->count);
-            $log->setBeforeMaxCount($batch->container->maxcount);
-            $log->setAfterMaxCount($batch->container->maxcount);
-            $log->setRemark(null);
-            $log->setStorageArea($batch->container->storage_area);
-            $log->saveLog();
-        }
+        // 更新：通过 WarehouseManager->outbound 来写日志
+//        if ($this->source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY) {
+//            $log = WarehouseOutboundLogBuilder::getInstance();
+//            $log->setWarehousesStorageCommodity($batch);
+//            $log->setChangeMethod(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY);
+//            $log->setBeforeQuantity($beforeQuantity);
+//            $log->setDeduceQuantity($this->count);
+//            $log->setBeforeMaxCount($batch->container->maxcount);
+//            $log->setAfterMaxCount($batch->container->maxcount);
+//            $log->setRemark(null);
+//            $log->setStorageArea($batch->container->storage_area);
+//            $log->saveLog();
+//        }
     }
 
     public function cancel()
@@ -348,7 +362,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         ])->first();
         if ($container->maxcount < $container->total_mounted_count + $this->count) {
             Helper::writeLog('backlog', "储位容量不足：{$container->id}，{$container->total_mounted_count}，{$this->count}, {$container->maxcount}");
-            throw new LogicException("储位容量不足：储位id：{$container->id}，储位序号：{$container->container_id}, 最大容量：{$container->maxcount},已有库存：{$container->total_mounted_count}，本次补货库存：{$this->count}");
+            $canPutCount = $container->maxcount - $container->total_mounted_count;
+            throw new LogicException("储位容量不足，可放入{$canPutCount}个，待放入{$this->count}个，请等待该储位的库存扣减后，再次进行提交");
         }
         $toBatch = new WarehousesStorageCommodity([
             'container_id' => $container->container_id,

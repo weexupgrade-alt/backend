@@ -90,7 +90,7 @@ class ShelvesStorageInfoTest extends TestCase
         $response->assertOk();
         $content = json_decode($response->content(), true);
         $data = $content['data']['data'][1];
-        $this->assertEquals(6, $data['maxcount']);
+        $this->assertEquals(1000, $data['maxcount']);
         $this->assertEquals(6, $data['can_count']);
     }
 

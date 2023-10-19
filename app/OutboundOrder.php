@@ -1716,8 +1716,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $transferTask = WarehouseStorageTask::where([
                 'source_id' => $this->id,
                 'commodity_id' => $item->commodity->id,
-            ])->first();
-            $item['transfer_status'] = $transferTask ? $transferTask->status : null;
+            ])->latest()->first();
+            $item['transfer_status'] = $transferTask && $transferTask->count > 0 ? $transferTask->status : null;
             return $item;
         });
 
@@ -1884,5 +1884,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $item->save();
             }
         });
+    }
+
+    /**
+     * 当要输出的数据有 meta 字段时
+     * ResonseJson 只会输出 meta 的内容
+     * 而 订单的 meta 当前只用于保存打水印前的label原始连接，无需展示给用户或者管理员
+     * 所以在此重写 toArray方法，将 meta 置为 null，使得能正常输出内容
+     */
+    public function toArray()
+    {
+        $this->meta = null;
+        return parent::toArray();
     }
 }

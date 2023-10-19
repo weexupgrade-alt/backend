@@ -56,16 +56,24 @@ class WarehouseStorageTaskController extends BaseController
             'is_full' => false,
             'warehouse_id' => $warehouseId,
         ])->whereNotNull('commodity_id')
-           ->where('storage_area', Warehouse::AREA_RACK);
+            ->where('storage_area', Warehouse::AREA_RACK);
         // 必须要密集区有储位, 且密集区的储位的库存没有全部被锁定
         // 这里先得到密集区有货的商品：
-        $commodityIds = WarehousesStorage::where('warehouse_id', $warehouseId)
+        $commodityIdsHasStack = WarehousesStorage::where('warehouse_id', $warehouseId)
             ->whereNotNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNotNull('take_batch_id')
             ->whereNotNull('take_batch_time')
             ->pluck('commodity_id')->toArray();
-        $query->whereIn('commodity_id', $commodityIds);
+
+        // 有进行中的补货的商品，也需要加载出来
+        $commodityIdsTransfering = WarehouseStorageTask::where([
+            'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+            'warehouse_id' => $warehouseId,
+        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+            ->pluck('commodity_id')->toArray();
+
+        $query->whereIn('commodity_id', array_merge($commodityIdsHasStack, $commodityIdsTransfering));
         if ($barCode) {
             $commodity = Commodity::where('SKU', 'like', "$barCode")
                 ->orWhere('barCode', 'like', "%$barCode%")
@@ -128,7 +136,8 @@ class WarehouseStorageTaskController extends BaseController
                 'storage_area' => Warehouse::AREA_RACK,
             ])->first();
             // 最大转移数量，直接补满
-            $transferCount = $container->maxcount - $container->getTotalMountedCountAttribute();
+            $transferCount = $container->maxcount - $container->getTotalMountedCountAttribute() > 0 ?
+                $container->maxcount - $container->getTotalMountedCountAttribute() : 0;
             // 生成补货方案
             $task = WarehouseStorageTask::generate(
                 $commodity->id,
@@ -154,29 +163,31 @@ class WarehouseStorageTaskController extends BaseController
         $ids = request('ids', '');
         $containers = WarehousesStorage::whereIn('id', explode(',', $ids))->get();
         $tasks = [];
-        foreach ($containers as $container) {
-            $commodity = $container->commodity;
-            // 先查看有无进行中任务：
-            $task = WarehouseStorageTask::where([
-                'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                'commodity_id' => $commodity->id,
-            ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
-                ->first();
-            if (!$task) {
-                // 需要转移的数量 = 需求数量 - 已有数量
-                $transferCount = $container->maxcount - $container->total_mounted_count;
-                $task = WarehouseStorageTask::generate(
-                    $container->commodity_id,
-                    $transferCount,
-                    $container->warehouse_id,
-                    $container->id,
-                    WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                );
+        \DB::transaction(function () use ($containers, &$tasks) {
+            foreach ($containers as $container) {
+                $commodity = $container->commodity;
+                // 先查看有无进行中任务：
+                $task = WarehouseStorageTask::where([
+                    'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                    'commodity_id' => $commodity->id,
+                ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+                    ->first();
+                if (!$task) {
+                    // 需要转移的数量 = 需求数量 - 已有数量
+                    $transferCount = $container->maxcount - $container->total_mounted_count;
+                    $task = WarehouseStorageTask::generate(
+                        $container->commodity_id,
+                        $transferCount,
+                        $container->warehouse_id,
+                        $container->id,
+                        WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                    );
+                }
+                $task['backlogs'] = $task->backLogsGroupByContainer();
+                $task['commodity'] = $task->commodity;
+                $tasks[] = $task;
             }
-            $task['backlogs'] = $task->backLogsGroupByContainer();
-            $task['commodity'] = $task->commodity;
-            $tasks[] = $task;
-        }
+        });
         return $this->response($tasks);
     }
 
@@ -261,16 +272,16 @@ class WarehouseStorageTaskController extends BaseController
         /** @var Commodity $commodity */
         $commodity = Commodity::find($commodityId);
 
-        $commodity->canDeduceCount($count, $warehouseId);
-
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
             'source_type' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
             'commodity_id' => $commodity->id,
         ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
+
         if (!$task) {
-            // 生成补货方案
+            $commodity->canDeduceCount($count, $warehouseId);
+            // 生成下架方案
             $task = WarehouseStorageTask::generate(
                 $commodityId,
                 $count,
@@ -343,6 +354,9 @@ class WarehouseStorageTaskController extends BaseController
         }
     }
 
+    /**
+     * 商品转移
+     */
     public function createCommodityTransfer()
     {
         $this->validate(request(), [

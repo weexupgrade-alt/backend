@@ -11,6 +11,7 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\CommodityLogBuilder;
 use App\Services\Inventory\WarehouseManager;
@@ -62,6 +63,7 @@ class CommodityManager extends InventoryManager
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
             $this->externalData['source_id'],
+            WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE
         );
 
         // 增加大宗产品库存(先构造箱子)
