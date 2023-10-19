@@ -82,6 +82,19 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 return $container->storage_area == Warehouse::AREA_STACK;
             });
         }
+        // 针对补货场景，更友好的信息提示：
+        if (empty($container) && in_array($source, [WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])){
+            $commodity = Commodity::find($commodityId);
+            $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
+            $totalBacklog = WarehousesStorageCommoditiesBacklog::where([
+                'commodity_id' => $commodityId,
+                'warehouse_id' => $warehouseId,
+                'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                'storage_area' => Warehouse::AREA_STACK
+            ])->sum('count');
+            throw new InventoryException("密集区没有库存可补货，密集区当前库存：$totalStack ，已被锁定库存：$totalBacklog");
+        }
+
         return $containers;
     }
 
