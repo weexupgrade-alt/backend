@@ -1716,8 +1716,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $transferTask = WarehouseStorageTask::where([
                 'source_id' => $this->id,
                 'commodity_id' => $item->commodity->id,
-            ])->first();
-            $item['transfer_status'] = $transferTask ? $transferTask->status : null;
+            ])->latest()->first();
+            $item['transfer_status'] = $transferTask && $transferTask->count > 0 ? $transferTask->status : null;
             return $item;
         });
 
