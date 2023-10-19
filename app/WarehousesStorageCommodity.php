@@ -255,7 +255,6 @@ class WarehousesStorageCommodity extends Model implements Auditable
                 $container->is_full = false;
             }
             $container->save();
-
         });
     }
 }

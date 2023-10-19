@@ -7,72 +7,6 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-
-// warehouses_storages
-//- storage_area + commodity_id + warehouse_id + container_id
-//- container_id + storage_area
-//- commodity_id + warehouse_id
-//
-//warehouses_storage_commodities
-//- storage_area + commodity_id + warehouse_id + container_id
-//- container_id + storage_area
-//- commodity_id+ warehouse_id
-
-
-//warehouse_commodities_transfer
-//- warehouse_id
-//- user_id
-//- source_id + source
-//- commodity_id + warehouse_id
-//recommend_warehouses_storage
-//- source_id  + source_type
-//- commodity_id + warehouse_id
-//- storage_area + commodity_id + warehouse_id + container_id
-//- container_id + storage_area
-//- user_id
-//- warehouses_storages_id
-//
-//warehouses_commodities_areas
-//- storage_area + commodity_id  + warehouse_id
-//- commodity_id + warehouse_id
-//
-//warehouses_storage_commodities_backlogs
-//- source_id + source
-//- storage_area + commodity_id + warehosue_id + container_id + status
-//- commodity_id + warehosue_id
-//- batch_id
-//- warehouses_storages_id
-//
-//warehouse_storage_tasks
-//- commodity_id + warehosue_id + status
-//- source_id  + source_type
-//- user_id
-//
-//warehouse_storage_task_logs
-//- task_id
-//
-//warehouse_entries_stocktake
-//- status
-//- source_id + source + status
-//- user_id
-//
-//warehouse_entries_stocktake_item
-//- stocktake_id
-//- commodity_id + warehouse_id
-//- warehouse_id
-//- user_id
-//
-//warehouse_storage_transfer_logs
-//- from_warehouses_storages_id
-//- to_warehouses_storages_id
-//- from_container_id + from_storage_area
-//- to_container_id + from_storage_area
-//- commodity_id + warehouse_id
-//- batch_id
-//- source_id + source
-//
-//order_items
-//- lock_status
         Schema::table('warehouses_storages', function (Blueprint $table) {
             $table->index(['storage_area', 'commodity_id', 'warehouse_id', 'container_id'], 'warehouses_storages_storage_area_commodity_id_warehouse_id_container_id_index');
             $table->index(['container_id', 'storage_area'], 'warehouses_storages_container_id_storage_area_index');
@@ -99,7 +33,8 @@ return new class extends Migration {
         });
         Schema::table('warehouses_commodities_areas', function (Blueprint $table) {
             $table->index(['storage_area', 'commodity_id', 'warehouse_id'], 'warehouses_commodities_areas_storage_area_commodity_id_warehouse_id_index');
-            $table->index(['commodity_id', 'warehouse_id'], 'warehouses_commodities_areas_commodity_id_warehouse_id_index');
+            // 前一个迁移文件已添加
+            // $table->index(['commodity_id', 'warehouse_id'], 'warehouses_commodities_areas_commodity_id_warehouse_id_index');
         });
         Schema::table('warehouses_storage_commodities_backlogs', function (Blueprint $table) {
             $table->index(['source_id', 'source'], 'warehouses_storage_commodities_backlogs_source_id_source_index');
@@ -163,7 +98,7 @@ return new class extends Migration {
         });
         Schema::table('warehouses_commodities_areas', function (Blueprint $table) {
             $table->dropIndex('warehouses_commodities_areas_storage_area_commodity_id_warehouse_id_index');
-            $table->dropIndex('warehouses_commodities_areas_commodity_id_warehouse_id_index');
+//            $table->dropIndex('warehouses_commodities_areas_commodity_id_warehouse_id_index');
         });
         Schema::table('warehouses_storage_commodities_backlogs', function (Blueprint $table) {
             $table->dropIndex('warehouses_storage_commodities_backlogs_source_id_source_index');

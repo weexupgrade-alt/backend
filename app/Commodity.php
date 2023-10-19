@@ -287,7 +287,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             throw new InventoryException('库存不足');
         }
         $manager = new WarehouseManager();
-        return $manager->outbound($this->id, $warehouseId, $count, $changeMethod, $remark);
+        return $manager->outbound($this->id, $warehouseId, $count, $changeMethod, $this->id, $remark);
     }
 
     /**
@@ -650,7 +650,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             'warehouse_id' => $warehouseId,
         ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->exists();
-        if ($exist){
+        if ($exist) {
             throw new LogicException('当前商品正在转移，请完成后操作');
         }
     }

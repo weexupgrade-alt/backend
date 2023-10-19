@@ -203,7 +203,7 @@ class WarehouseStorageTask extends Model implements Auditable
         // 小转大
         if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
             $this->finishCommodityChangeType();
-        } else if ($this->source_type == self::SOURCE_SCATTERED_PUT_AWAY){
+        } elseif ($this->source_type == self::SOURCE_SCATTERED_PUT_AWAY) {
             // 零星下架
             $manager = new WarehouseManager();
             $manager->outbound(

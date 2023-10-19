@@ -83,7 +83,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             });
         }
         // 针对补货场景，更友好的信息提示：
-        if ($containers->isEmpty() && in_array($source, [ WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER ])){
+        if ($containers->isEmpty() && in_array($source, [ WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER ])) {
             $commodity = Commodity::find($commodityId);
             $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
             $totalBacklog = WarehousesStorageCommoditiesBacklog::where([

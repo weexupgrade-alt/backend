@@ -1897,5 +1897,4 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->meta = null;
         return parent::toArray();
     }
-
 }
