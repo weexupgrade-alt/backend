@@ -77,7 +77,7 @@ class WarehouseManager
     }
 
     // 库存扣减
-    public function outbound($commodityId, $warehouseId, $needCount, $changeMethod, $sourceId, $remark = null)
+    public function outbound($commodityId, $warehouseId, $needCount, $changeMethod, $sourceId, $sourceType, $remark = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
@@ -95,13 +95,14 @@ class WarehouseManager
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
             'source_id' => $sourceId,
+            'source' => $sourceType,
             'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
         ])->get();
         Helper::writeLog('backlog', $backLogs);
 
-        // 流通区或者密集区总库存
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
-        $beforeQuantity = $commodity->totalCountByWarehouse($warehouseId); //流通区+密集区总库存，记录日志用
+        //流通区+密集区总库存，记录日志用
+        $beforeQuantity = $commodity->totalCountByWarehouse($warehouseId);
         $availableCount = $beforeQuantity - $sortingCount;
 
         // 剩余库存数 = 当前储位可扣库存数 - 待扣减库存数

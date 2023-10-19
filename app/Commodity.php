@@ -277,8 +277,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
     }
 
     /**
-     * @wuhuaji_notice 调用这个函数的2个地方需要改，因为 outbound 传参有变化
-     * 分别是：零星下架、和 PutAwayWarehouseEntry 脚本， 到时再看
+     * @deprecated
+     * 调用这个函数的2个地方需要改，分别是：零星下架、和 PutAwayWarehouseEntry 脚本
+     * 但已经都不用了，
      */
     public function deduceCount($count, $changeMethod, $warehouseId, $remark = null)
     {

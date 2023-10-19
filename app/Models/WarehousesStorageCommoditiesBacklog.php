@@ -269,7 +269,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
     public function finish()
     {
-        $beforeQuantity = $this->commodity->totalCountByWarehouse($this->warehouse_id);
+//        $beforeQuantity = $this->commodity->totalCountByWarehouse($this->warehouse_id);
 
         // 来源批次库存扣减
         $batch = $this->batch;
@@ -287,18 +287,19 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         }
 
         // 写零星下架出入库日志
-        if ($this->source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY) {
-            $log = WarehouseOutboundLogBuilder::getInstance();
-            $log->setWarehousesStorageCommodity($batch);
-            $log->setChangeMethod(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY);
-            $log->setBeforeQuantity($beforeQuantity);
-            $log->setDeduceQuantity($this->count);
-            $log->setBeforeMaxCount($batch->container->maxcount);
-            $log->setAfterMaxCount($batch->container->maxcount);
-            $log->setRemark(null);
-            $log->setStorageArea($batch->container->storage_area);
-            $log->saveLog();
-        }
+        // 更新：通过 WarehouseManager->outbound 来写日志
+//        if ($this->source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY) {
+//            $log = WarehouseOutboundLogBuilder::getInstance();
+//            $log->setWarehousesStorageCommodity($batch);
+//            $log->setChangeMethod(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY);
+//            $log->setBeforeQuantity($beforeQuantity);
+//            $log->setDeduceQuantity($this->count);
+//            $log->setBeforeMaxCount($batch->container->maxcount);
+//            $log->setAfterMaxCount($batch->container->maxcount);
+//            $log->setRemark(null);
+//            $log->setStorageArea($batch->container->storage_area);
+//            $log->saveLog();
+//        }
     }
 
     public function cancel()

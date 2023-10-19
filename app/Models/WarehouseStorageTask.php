@@ -16,6 +16,7 @@ use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Inventory\WarehouseManager;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
@@ -198,6 +199,17 @@ class WarehouseStorageTask extends Model implements Auditable
         // 小转大
         if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
             $this->finishCommodityChangeType();
+        } else if ($this->source_type == self::SOURCE_SCATTERED_PUT_AWAY){
+            // 零星下架
+            $manager = new WarehouseManager();
+            $manager->outbound(
+                $this->commodity_id,
+                $this->warehouse_id,
+                $this->count,
+                InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+                $this->id,
+                self::SOURCE_SCATTERED_PUT_AWAY,
+            );
         } else {
             \DB::transaction(function () {
                 $backlogs = $this->backLogs();

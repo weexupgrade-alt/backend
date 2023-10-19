@@ -281,7 +281,7 @@ class WarehouseStorageTaskController extends BaseController
 
         if (!$task) {
             $commodity->canDeduceCount($count, $warehouseId);
-            // 生成补货方案
+            // 生成下架方案
             $task = WarehouseStorageTask::generate(
                 $commodityId,
                 $count,
