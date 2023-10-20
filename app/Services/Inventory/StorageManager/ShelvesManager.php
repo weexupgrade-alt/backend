@@ -158,7 +158,7 @@ class ShelvesManager
             }
             // 当前储位可以继续存放商品数量，
             $stashCount = $container->getStashCount();
-            if ($surplusCount >= $stashCount) { // 刚好够占完，或者还不够 都先占用
+            if ($surplusCount > $stashCount) { // 刚好够占完，或者还不够 都先占用
                 // 占据一部分
                 $returnData[] = $this->handleContainerData($container, $stashCount, $stashCount, true);
                 $surplusCount -= $stashCount;
@@ -182,6 +182,10 @@ class ShelvesManager
             // 看下用户还需要几个储位来存放, 需要几个向上取整给操作人员返回回去
             $containerCount = ceil($surplusCount / $storageMaxCount);
             for ($i = 0; $i < $containerCount; $i++) {
+                // 最多推荐100个储位，感觉推荐的有点多，后续应该要改
+                if (count($returnData) >= 100) {
+                    break;
+                }
                 $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK);
                 if ($surplusCount >= $storageMaxCount) {
                     $returnData[] = $this->handleContainerData($tempContainer, $storageMaxCount, $storageMaxCount);

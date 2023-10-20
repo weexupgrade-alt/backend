@@ -107,8 +107,6 @@ use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Warehouse3\AddAdminPermissions;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
-use App\Console\Commands\Ones\Warehouse3\AddStackStorage2;
-use App\Console\Commands\Ones\Warehouse3\AddStackStorage3;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckRackStorageStatus;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckStackStorageCreateExits;
@@ -119,6 +117,7 @@ use App\Console\Commands\Ones\Warehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\Warehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageAreaRack;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageTakeBatch;
+use App\Console\Commands\Ones\Warehouse3\RollBack\RollBackStackStorage;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
@@ -145,6 +144,9 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use App\Console\Commands\Ones\Currency\CheckWarehouseStoreCurrencyErrorCommand;
+use App\Console\Commands\Sys\Warehouse3\CheckStorageCommodityBatchInfo;
+use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
+use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageRack;
 
 class Kernel extends ConsoleKernel
 {
@@ -345,10 +347,10 @@ class Kernel extends ConsoleKernel
         InitCommodityArea::class,
         InitWarehouseStorageTakeBatch::class,
         AddStackStorage1::class,
-        AddStackStorage2::class,
-        AddStackStorage3::class,
         InitOrderBacklog::class,
         AddAdminPermissions::class, // 权限相关
+        // 储位3.0 回滚脚本
+        RollBackStackStorage::class,
         // 储位3.0 检测脚本
         CheckContainerBackLog::class,
         CheckRackStorageStatus::class,
@@ -357,6 +359,9 @@ class Kernel extends ConsoleKernel
         CheckStorageTakeData::class,
         AddAdminPermissions::class, // 权限相关
         InitOrderBacklogCheck::class,
+        CheckStorageCommodityBatchInfo::class,
+        CheckWarehouseStorageOccupyRelease::class,
+        CheckWarehouseStorageRack::class,
     ];
 
     /**
@@ -434,6 +439,11 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
 
         $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
+
+        // 储位3.0 的几个检查项
+        $schedule->command('manuals:warehouse3:check-storage-commodity-batch-info --sendType=feiShu')->everyTwoHours();
+        $schedule->command('manuals:warehouse3:check-warehouses-storage-occupy-release --sendType=feiShu')->everyTwoHours();
+        $schedule->command('sys:check-warehouse-storage-rack')->everyTwoHours();
     }
 
     /**

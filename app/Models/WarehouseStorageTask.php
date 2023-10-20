@@ -600,7 +600,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 // 够扣，记录一下, 继续去扣
                 $bulkStorageArr[] = [
                     'container_number' => $container->container_id,
-                    'count' => $remainCount,
+                    'count' => $item->mounted_count,
                 ];
             } else {
                 // 扣完了
@@ -611,7 +611,17 @@ class WarehouseStorageTask extends Model implements Auditable
                 break;
             }
         }
-        $data['bulkStorage'] = $bulkStorageArr;
+        // 整理下数据
+        $returnBulkStorage = collect($bulkStorageArr)
+            ->groupBy('container_number')
+            ->map(function ($items, $key) {
+                return [
+                    'container_number' => $key,
+                    'count' => $items->sum('count')
+                ];
+            })->values()->all();
+
+        $data['bulkStorage'] = $returnBulkStorage;
         $this->setShelvesData($data);
     }
 

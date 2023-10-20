@@ -3663,3 +3663,23 @@ parameters:
 			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$commodity\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/WarehouseStorageTaskController.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$container_id\\.$#"
+			count: 1
+			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$warehouse_id\\.$#"
+			count: 1
+			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$id\\.$#"
+			count: 3
+			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehousesStorage\\:\\:\\$count\\.$#"
+			count: 1
+			path: app/Console/Commands/Sys/Warehouse3/CheckWarehouseStorageRack.php
