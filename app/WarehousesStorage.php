@@ -5,6 +5,8 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -459,6 +461,16 @@ class WarehousesStorage extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+
+        self::updating(function (WarehousesStorage $container) {
+            if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
+                $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,
+                库存:{$container->getTotalMountedCountAttribute()}, 最大容量: {$container->maxcount}";
+                Helper::writeLog('container', $message);
+                Feishu::sendNotifyText($message);
+                throw new InventoryException("当前储位库存大于最大容量");
+            }
+        });
     }
 
 

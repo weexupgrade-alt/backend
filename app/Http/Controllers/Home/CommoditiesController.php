@@ -23,7 +23,7 @@ class CommoditiesController extends BaseController
 
         $commodity = $this->findResourceById($id);
 
-        if (!$changeCount || !$newBarCode) {
+        if (!$changeCount || $changeCount <= 0 || !$newBarCode) {
             return $this->response([], '转换失败, 转换数量必须大于0. 大宗条码必填. ', 400);
         }
 

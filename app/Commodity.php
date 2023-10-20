@@ -277,8 +277,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
     }
 
     /**
-     * @wuhuaji_notice 调用这个函数的2个地方需要改，因为 outbound 传参有变化
-     * 分别是：零星下架、和 PutAwayWarehouseEntry 脚本， 到时再看
+     * @deprecated
+     * 调用这个函数的2个地方需要改，分别是：零星下架、和 PutAwayWarehouseEntry 脚本
+     * 但已经都不用了，
      */
     public function deduceCount($count, $changeMethod, $warehouseId, $remark = null)
     {
@@ -286,7 +287,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             throw new InventoryException('库存不足');
         }
         $manager = new WarehouseManager();
-        return $manager->outbound($this->id, $warehouseId, $count, $changeMethod, $remark);
+        return $manager->outbound($this->id, $warehouseId, $count, $changeMethod, $this->id, $remark);
     }
 
     /**
@@ -643,14 +644,15 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     private static function banByTransfer($commodityId, $warehouseId)
     {
-        $task = WarehouseStorageTask::where([
+        $exist = WarehouseStorageTask::where([
             'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
-            ->first();
-
-        return $task ? true : false;
+            ->exists();
+        if ($exist) {
+            throw new LogicException('当前商品正在转移，请完成后操作');
+        }
     }
 
 
@@ -666,12 +668,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
         // 如果需要下架掉的数量，大于总库存减去 sorting_count 锁定库存，返回 false
         $sortingCount = $this->sortingCountByWarehouse($warehouseId);
-        if ($count > $total - $sortingCount) {
+        $availableCount = $total - $sortingCount;
+        if ($count > $availableCount) {
             $message = "当前商品：{$this->id}, {$this->SKU}, {$this->barCode} 总库存为：$total,
             sorting_count 锁定库存为 $sortingCount, 需要下架: $count, 无法下架";
             Helper::writeLog('backlog', $message);
             if ($throw) {
-                throw new LogicException($message);
+                throw new LogicException("库存不足，可用库存数量：{$availableCount}个，请修改数量");
             }
             return false;
         }
@@ -686,12 +689,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
                     WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])
                 ->sum('count');
         }
-        if ($count > $total - $backlogCount) {
+        $availableCount = $total - $backlogCount;
+        if ($count > $availableCount) {
             $message = "当前商品：{$this->id}, {$this->SKU}, {$this->barCode} 总库存为：$total,
             下架锁定库存为 $backlogCount, 需要下架: $count, 无法下架";
             Helper::writeLog('backlog', $message);
             if ($throw) {
-                throw new LogicException($message);
+                throw new LogicException("库存不足，可用库存数量：{$availableCount}个，请修改数量");
             }
             return false;
         }

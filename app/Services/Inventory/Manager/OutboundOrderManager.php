@@ -2,6 +2,7 @@
 
 namespace App\Services\Inventory\Manager;
 
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
@@ -30,6 +31,7 @@ class OutboundOrderManager extends InventoryManager
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             $order->id,
+            WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
             $this->getMeta(),
         );
     }

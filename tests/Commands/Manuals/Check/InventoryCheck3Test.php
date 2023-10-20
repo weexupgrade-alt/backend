@@ -68,6 +68,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
+            'maxcount' => 10000,
         ]);
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 300,
@@ -135,6 +136,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'warehouse_id' => 1,
             'request_id' => str_random(10)
         ]);
+
 
         $this->artisan("inventory:check-3")
             ->assertExitCode(0);
