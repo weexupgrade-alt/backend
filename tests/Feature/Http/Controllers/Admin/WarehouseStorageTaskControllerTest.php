@@ -33,6 +33,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $user = User::query()->first();
         $this->user = $user;
         $this->withoutExceptionHandling();
+        $this->mockMessageServer();
     }
 
     /**
@@ -204,13 +205,27 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerStack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        $containerStack->take_batch_id = $batch->id;
+        $containerStack->take_batch_time = $batch->put_on_at;
+        $containerStack->save();
+
         $response = $this->adminSignIn()->get(route("admin.storage-task.can-transfer-list", [
             'barCode' => $commodity->SKU,
             'container_id' => $container->contaier_id,
@@ -334,11 +349,13 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->list($taskId);
         // 断言 $backlog 有2条，一条是从密集区扣除的，一条是从流通区扣除的
         $this->assertEquals(count($backlogs), 2);
-        $this->assertEquals($backlogs[0]['count'], 200); // 密集区扣200
-        $this->assertEquals($backlogs[0]['storage_area'], Warehouse::AREA_STACK); // 密集区扣200
-        $this->assertEquals($backlogs[1]['count'], 50); // 流通区扣 50
-        $this->assertEquals($backlogs[1]['storage_area'], Warehouse::AREA_RACK); // 流通区扣50
-
+        foreach ($backlogs as $backlog) {
+            if ($backlog['storage_area'] == Warehouse::AREA_RACK) {
+                $this->assertEquals($backlog['count'], 50); // 流通区扣 50
+            } else {
+                $this->assertEquals($backlog['count'], 200); // 密集区扣200
+            }
+        }
         $this->finish($taskId, $containerRack, $containerStack, 50, 0);
     }
 

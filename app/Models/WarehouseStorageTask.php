@@ -16,6 +16,8 @@ use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Inventory\WarehouseManager;
+use App\Services\Lock\SimpleRoughLock;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
@@ -92,8 +94,8 @@ class WarehouseStorageTask extends Model implements Auditable
                 ],
                 'to' => static::STATUS_STARTING,
                 'before' => function () {
+                    SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
                     $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
-
                     // 生成下架方案，
                     $this->startGenerateBackLog();
                     // 生成推荐储位方案
@@ -108,6 +110,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 'from' => [static::STATUS_DRAFT, static::STATUS_STARTING],
                 'to' => static::STATUS_FINISHED,
                 'before' => function () {
+                    SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
                     $this->finish();
                 },
                 'after' => function () {
@@ -118,6 +121,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 'from' => [static::STATUS_STARTING, static::STATUS_DRAFT],
                 'to' => static::STATUS_CANCELED,
                 'before' => function () {
+                    SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
                     $this->cancel();
                 },
                 'after' => function () {
@@ -128,6 +132,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 'from' => static::STATUS_DRAFT,
                 'to' => static::STATUS_REJECTED,
                 'before' => function () {
+                    SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
                     $this->reject();
                 },
                 'after' => function () {
@@ -198,6 +203,17 @@ class WarehouseStorageTask extends Model implements Auditable
         // 小转大
         if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
             $this->finishCommodityChangeType();
+        } elseif ($this->source_type == self::SOURCE_SCATTERED_PUT_AWAY) {
+            // 零星下架
+            $manager = new WarehouseManager();
+            $manager->outbound(
+                $this->commodity_id,
+                $this->warehouse_id,
+                $this->count,
+                InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+                $this->id,
+                self::SOURCE_SCATTERED_PUT_AWAY,
+            );
         } else {
             \DB::transaction(function () {
                 $backlogs = $this->backLogs();
@@ -470,6 +486,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public static function generate($commodityId, $count, $warehouseId, $sourceId, $source, $start = true)
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
         $task = null;
         DB::transaction(function () use ($start, $source, $sourceId, $commodityId, $count, $warehouseId, &$task) {
             try {
@@ -488,7 +505,6 @@ class WarehouseStorageTask extends Model implements Auditable
                     $task->runEvent('start');
                 }
             } catch (\Exception $exception) {
-//                dd($exception->getTraceAsString());
                 throw new LogicException($exception->getMessage());
             }
         });
