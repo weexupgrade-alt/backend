@@ -66,7 +66,7 @@ return new class extends Migration {
             $table->index(['from_warehouses_storages_id'], 'warehouse_storage_transfer_logs_from_warehouses_storages_id_index');
             $table->index(['to_warehouses_storages_id'], 'warehouse_storage_transfer_logs_to_warehouses_storages_id_index');
             $table->index(['from_container_id', 'from_storage_area'], 'warehouse_storage_transfer_logs_from_container_id_from_storage_area_index');
-            $table->index(['to_container_id', 'from_storage_area'], 'warehouse_storage_transfer_logs_to_container_id_from_storage_area_index');
+            $table->index(['to_container_id', 'to_storage_area'], 'warehouse_storage_transfer_logs_to_container_id_to_storage_area_index');
         });
     }
 
@@ -130,7 +130,7 @@ return new class extends Migration {
             $table->dropIndex('warehouse_storage_transfer_logs_from_warehouses_storages_id_index');
             $table->dropIndex('warehouse_storage_transfer_logs_to_warehouses_storages_id_index');
             $table->dropIndex('warehouse_storage_transfer_logs_from_container_id_from_storage_area_index');
-            $table->dropIndex('warehouse_storage_transfer_logs_to_container_id_from_storage_area_index');
+            $table->dropIndex('warehouse_storage_transfer_logs_to_container_id_to_storage_area_index');
         });
     }
 };
