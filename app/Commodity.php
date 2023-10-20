@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Interfaces\PrintAble;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
@@ -658,42 +659,32 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     /**
      * 判断一个商品能否下架对应库存数
-     * 即考虑原先的 sorting_count
-     * 也考虑下架方案的锁定
+     * 总锁定数量 = 订单的 sorting_count + 非订单、非补货的锁定数量
      * @return bool
      */
     public function canDeduceCount($count, $warehouseId, $throw = true)
     {
         $total = $this->totalCountByWarehouse($warehouseId);
 
-        // 如果需要下架掉的数量，大于总库存减去 sorting_count 锁定库存，返回 false
-        $sortingCount = $this->sortingCountByWarehouse($warehouseId);
-        $availableCount = $total - $sortingCount;
-        if ($count > $availableCount) {
-            $message = "当前商品：{$this->id}, {$this->SKU}, {$this->barCode} 总库存为：$total,
-            sorting_count 锁定库存为 $sortingCount, 需要下架: $count, 无法下架";
-            Helper::writeLog('backlog', $message);
-            if ($throw) {
-                throw new LogicException("库存不足，可用库存数量：{$availableCount}个，请修改数量");
-            }
-            return false;
-        }
+        $lockCount = 0;
+        $lockCount += $this->sortingCountByWarehouse($warehouseId);
 
-        // 如果需要下架掉的数量，大于总库存减去 下架方案 锁定库存，返回 false
-        $backlogCount = 0;
+        // 订单锁定数量 + 统计非订单、非补货的锁定数量
         $containers = $this->warehouseStorage()->where('warehouse_id', $warehouseId)->get();
         foreach ($containers as $container) {
-            $backlogCount += $container->backlogs()
+            $lockCount += $container->backlogs()
                 ->where('commodity_id', $this->id)
                 ->whereNotIn('source', [ // 需要排除掉 补货 的方案，因为补货最终补货不会扣减库存
                     WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                    WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])
+                    WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                    WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+                ])
                 ->sum('count');
         }
-        $availableCount = $total - $backlogCount;
+
+        $availableCount = $total - $lockCount;
         if ($count > $availableCount) {
-            $message = "当前商品：{$this->id}, {$this->SKU}, {$this->barCode} 总库存为：$total,
-            下架锁定库存为 $backlogCount, 需要下架: $count, 无法下架";
+            $message = "商品 {$this->barCode} 总库存为：$total, 锁定库存为 $lockCount, 需要下架: $count, 无法下架";
             Helper::writeLog('backlog', $message);
             if ($throw) {
                 throw new LogicException("库存不足，可用库存数量：{$availableCount}个，请修改数量");
