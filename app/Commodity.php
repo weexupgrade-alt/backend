@@ -642,7 +642,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     /**
      * 如果商品正在转移中，不能发起触发库存变更的操作
      */
-    private static function banByTransfer($commodityId, $warehouseId)
+    public static function banByTransfer($commodityId, $warehouseId)
     {
         $exist = WarehouseStorageTask::where([
             'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
@@ -684,6 +684,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $containers = $this->warehouseStorage()->where('warehouse_id', $warehouseId)->get();
         foreach ($containers as $container) {
             $backlogCount += $container->backlogs()
+                ->where('commodity_id', $this->id)
                 ->whereNotIn('source', [ // 需要排除掉 补货 的方案，因为补货最终补货不会扣减库存
                     WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])
