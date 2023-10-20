@@ -242,7 +242,8 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         }
     }
 
-    public function checkOrderBackLog(){
+    public function checkOrderBackLog()
+    {
         Helper::writeLog($this->logFile, "开始检测订单的锁定状态");
         $orders = OutboundOrder::whereIn('state', [
             OutboundOrder::STATE_SORTING,
@@ -264,7 +265,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 } elseif ($item->lock_status == OrderItem::SKU_CONTAINER_INSUFFINCIENCY) {
                     // 如果sku为超过储位上限，一定是流通区发货，且发货数量一定要大于储位最大容量
                     $area = $item->commodity->getOutboundArea($order->warehouse_id);
-                    if ($area !== Warehouse::AREA_RACK){
+                    if ($area !== Warehouse::AREA_RACK) {
                         $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：超过储位上限，但发货区域不是流通区";
                         Helper::writeLog($this->logFile, $message);
                         Feishu::sendNotifyText($message);
@@ -274,7 +275,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         'commodity_id' => $item->commodity->id,
                         'storage_area' => Warehouse::AREA_RACK,
                     ])->first();
-                    if (empty($container)){
+                    if (empty($container)) {
                         $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：超过储位上限，但没有流通区占据储位";
                         Helper::writeLog($this->logFile, $message);
                         Feishu::sendNotifyText($message);
@@ -290,7 +291,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         'commodity_id' => $item->commodity->id,
                         'storage_area' => Warehouse::AREA_RACK,
                     ])->first();
-                    if (empty($container)){
+                    if (empty($container)) {
                         $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：等待补货，但没有占据流通区储位";
                         Helper::writeLog($this->logFile, $message);
                         Feishu::sendNotifyText($message);
@@ -298,7 +299,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                     $countRackFree = $container->countFree(); // 流通区未锁定数量
                     $countStack = $item->commodity->totalCountByWarehouse($order->warehouse_id, Warehouse::AREA_STACK);
 
-                    if ($item->count < $countRackFree || $item->count > $countRackFree + $countStack){
+                    if ($item->count < $countRackFree || $item->count > $countRackFree + $countStack) {
                         $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：
                         等待补货，但发货数量为：{$item->count}，流通区未锁定数量为：{$countRackFree}，密集区数量为：{$countStack}";
                         Helper::writeLog($this->logFile, $message);
@@ -308,7 +309,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
                 // 校验一下 backlog 表锁定数量是否正确
                 $backlogCount = $item->backlogs()->sum('count');
-                if (in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY]) && $backlogCount > 0){
+                if (in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY]) && $backlogCount > 0) {
                     $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：
                         {$item->lock_status}，但 backlog 中已有下架方案，数量为：{$backlogCount}";
                         Helper::writeLog($this->logFile, $message);

@@ -662,7 +662,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function beforeConfirm()
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
-        foreach ($this->items as $item){
+        foreach ($this->items as $item) {
             Commodity::banByTransfer($item->commodity_id, $this->warehouse_id);
         }
 
@@ -1804,7 +1804,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         'storage_area' => Warehouse::AREA_RACK,
                     ])->first();
                     Helper::writeLog('item_lock', $container);
-                    if (empty($container)){
+                    if (empty($container)) {
                         $message = "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 为流通区发货，未找到流通区储位";
                         Helper::writeLog('item_lock', $message);
                         throw new LogicException($message);
