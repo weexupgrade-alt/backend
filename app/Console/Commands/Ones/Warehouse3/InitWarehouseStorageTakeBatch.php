@@ -37,7 +37,6 @@ class InitWarehouseStorageTakeBatch extends Command
                     ->orderBy("put_on_at", "asc")
                     ->first();
                 if ($warehouseStorageCommodity) {
-                    Helper::writeLog('warehouse-3-init-warehouse-storage-take-batch', '查找到信息，开始修改数据：' . $row->id . '；take_batch_id：' . $warehouseStorageCommodity->id . 'take_batch_time：' . $warehouseStorageCommodity->put_on_at);
                     $row->take_batch_id = $warehouseStorageCommodity->id;
                     $row->take_batch_time = $warehouseStorageCommodity->put_on_at;
                     $row->save();

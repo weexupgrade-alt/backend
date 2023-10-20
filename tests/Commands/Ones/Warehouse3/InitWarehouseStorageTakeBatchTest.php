@@ -86,6 +86,8 @@ class InitWarehouseStorageTakeBatchTest extends TestCase
         $storage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
+            'maxcount' => 1000,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         $storageCommodity = factory(WarehousesStorageCommodity::class)->create([
             'commodity_id' => $commodity->id,
@@ -93,6 +95,7 @@ class InitWarehouseStorageTakeBatchTest extends TestCase
             'put_on_at' => now(),
             'mounted_count' => 100,
             'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         $this->artisan('ones:warehouse3:init-warehouse-storage-take-batch');
         $storage->refresh();

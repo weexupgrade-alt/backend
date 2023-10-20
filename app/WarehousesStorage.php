@@ -11,6 +11,7 @@ use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -38,6 +39,18 @@ class WarehousesStorage extends Model implements Auditable
     public const CAPACITY_STATUS_NOT_FULL = 'not_full'; // 没有装满
     public const CAPACITY_STATUS_EMPTY = 'empty'; // 储位为空
     public const CAPACITY_STATUS_OVERSHOOT = 'overshoot'; // 储位超放
+
+    public const REDIS_LOCK_OCCUPY_RELEASE_NAME = 'redis_lock_occupy_release_storage_id_%s';
+
+    public static function lockStorageOccupyRelease($id)
+    {
+        $key = vsprintf(self::REDIS_LOCK_OCCUPY_RELEASE_NAME, [$id]);
+        $lock = Cache::get($key);
+        if ($lock) {
+            throw new LogicException('此储位正在被占据，请5秒钟后在进行操作');
+        }
+        Cache::put($lock, 1, 5);
+    }
 
     protected $fillable = [
         'container_id',
@@ -367,6 +380,11 @@ class WarehousesStorage extends Model implements Auditable
             ->orderBy('id', 'desc')
             ->first();
 
+        if (empty($container->commodity_id)) {
+            // 占据储位， 检查锁
+            self::lockStorageOccupyRelease($container->id);
+        }
+
         $container->commodity_id = $commodityId;
         $container->save();
 
@@ -389,6 +407,9 @@ class WarehousesStorage extends Model implements Auditable
                 return;
             }
         }
+
+        // 是否可以释放，检查锁
+        self::lockStorageOccupyRelease($this->id);
 
         $this->commodity_id = null;
         $this->maxcount = 0;

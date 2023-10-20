@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Console\Commands\Sys\Warehouse3;
+
+use App\Services\Notify\Feishu;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Illuminate\Console\Command;
+
+class CheckWarehouseStorageOccupyRelease extends Command
+{
+    protected $signature = 'manuals:warehouse3:check-warehouses-storage-occupy-release {--sendType=print}';
+
+    protected $description = '储位3.0相关检测脚本，从两个方面来检测数据准确性，1. 从批次去反查储位，查看数据是否准确，2. 从储位去反查批次数据是否准确';
+
+    public $chunkNum = 1000;
+    public $log = [];
+
+    public function handle()
+    {
+        $this->info('开始进行检测. . .');
+        // 从批次来查
+        $this->checkWarehouseStorageCommodity();
+        // 从储位来查
+        $this->checkWarehouseStorage();
+
+        $sendType = $this->option('sendType');
+        if ($sendType == 'feiShu') {
+            // 推送数据到飞书
+            if (count($this->log) > 0) {
+                $msg = implode("\n", $this->log);
+                $title = "检测储位、批次数据时发现以下问题，请及时处理：" . "\n";
+                $title .= "---------------------------" . "\n";
+                $msg = $title . $msg;
+                Feishu::sendNotifyText($msg);
+            }
+        }
+        $this->info('检测完毕');
+    }
+
+    /**
+     * 从拥有数量的批次去查询储位表的数据是否正常，这种检测主要是为了检测，储位释放了， 但是批次数据中依然有商品
+     * @return void
+     */
+    public function checkWarehouseStorageCommodity()
+    {
+        WarehousesStorageCommodity::query()
+            ->where('mounted_count', '>', 0)
+            ->groupBy(['commodity_id', 'warehouse_id', 'id'])
+            ->chunkById($this->chunkNum, function ($rows) {
+                // 去查询对应的储位是否绑定的有此商品
+                foreach ($rows as $row) {
+                    $exist = WarehousesStorage::query()
+                        ->where('warehouse_id', $row->warehouse_id)
+                        ->where('commodity_id', $row->commodity_id)
+                        ->where('container_id', $row->container_id)
+                        ->exists();
+                    if (!$exist) {
+                        // 如果不存在则报错
+                        $msg = "商品ID：" . $row->commodity_id . '；在批次表中有库存数据，批次id：' . $row->id . '；但是没有占据储位！请检查';
+                        $this->log[] = $msg;
+                        $this->error($msg);
+                    }
+                }
+            });
+    }
+
+    // 检查储位表中如果有数据，去查看批次表是否正常， 这种检测主要为了检测，商品已经下架空了， 但是储位还被占据的情况
+    public function checkWarehouseStorage()
+    {
+        WarehousesStorage::query()
+            ->whereNotNull('commodity_id')
+            ->chunkById($this->chunkNum, function ($rows) {
+                foreach ($rows as $row) {
+                    // 去反查批次
+                    $exist = WarehousesStorageCommodity::query()
+                        ->where('mounted_count', '>', 0)
+                        ->where('warehouse_id', $row->warehouse_id)
+                        ->where('container_id', $row->container_id)
+                        ->exists();
+
+                    if (!$exist) {
+                        $msg = "商品ID：" . $row->commodity_id . '；在储位：' . $row->id . '；中占据了储位，但是没有查询的还有库存的批次数据！请检查';
+                        $this->log[] = $msg;
+                        $this->error($msg);
+                    }
+                }
+            });
+    }
+}
