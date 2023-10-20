@@ -144,6 +144,9 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use App\Console\Commands\Ones\Currency\CheckWarehouseStoreCurrencyErrorCommand;
+use App\Console\Commands\Sys\Warehouse3\CheckStorageCommodityBatchInfo;
+use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
+use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageRack;
 
 class Kernel extends ConsoleKernel
 {
@@ -356,6 +359,9 @@ class Kernel extends ConsoleKernel
         CheckStorageTakeData::class,
         AddAdminPermissions::class, // 权限相关
         InitOrderBacklogCheck::class,
+        CheckStorageCommodityBatchInfo::class,
+        CheckWarehouseStorageOccupyRelease::class,
+        CheckWarehouseStorageRack::class,
     ];
 
     /**
@@ -433,6 +439,11 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
 
         $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
+
+        // 储位3.0 的几个检查项
+        $schedule->command('manuals:warehouse3:check-storage-commodity-batch-info --sendType=feiShu')->everyTwoHours();
+        $schedule->command('manuals:warehouse3:check-warehouses-storage-occupy-release --sendType=feiShu')->everyTwoHours();
+        $schedule->command('sys:check-warehouse-storage-rack')->everyTwoHours();
     }
 
     /**
