@@ -148,7 +148,7 @@ class CheckWarehouseStorageRack extends Command
                     ->first();
                 if ($storageInfo) {
                     $areasMessage .= ($k + 1) . '. 产品ID: ' . $storageInfo->commodity_id . ' 仓库ID: ' . $storageInfo->warehouse_id . ' 区域：' . $storageInfo->storage_area;
-                    $areasMessage .= ' 占用数量：' . $storageInfo->count . PHP_EOL;;
+                    $areasMessage .= ' 占用数量：' . $storageInfo->count . PHP_EOL;
                 }
             }
         }
