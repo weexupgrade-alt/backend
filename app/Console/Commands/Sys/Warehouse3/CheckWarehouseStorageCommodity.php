@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Console\Commands\Sys\Warehouse3;
 
 use App\Helper;
