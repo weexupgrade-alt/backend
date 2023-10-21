@@ -391,12 +391,14 @@ class InventoryCheck3Test extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
         ]);
-        factory(OrderItem::class)->create([
+        $item = factory(OrderItem::class)->create([
             'orderable_id' => $order1,
             'orderable_type' => ReturnOrder::class,
             'commodity_id' => $this->commodity->id,
             'count' => 1,
         ]);
+        $item->meta = ['mount_count' => 1];
+        $item->save();
         $logCorrect = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 0,
             'deduce_quantity' => 1,

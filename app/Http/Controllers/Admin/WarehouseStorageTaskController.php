@@ -36,7 +36,7 @@ class WarehouseStorageTaskController extends BaseController
         } else {
             $query->with('commodity');
         }
-        $pagination = $query->orderByDesc('id')->paginate();
+        $pagination = $query->orderByDesc('id')->paginate(request('perPage', 20));
         /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();
         foreach ($tasks as $task) {
@@ -135,6 +135,11 @@ class WarehouseStorageTaskController extends BaseController
                 'commodity_id' => $commodity->id,
                 'storage_area' => Warehouse::AREA_RACK,
             ])->first();
+            // 如果该储位有其他未完成的下架任务，不能发起补货
+            if ($container->backlogs()->sum('count') > 0) {
+                throw new LogicException('该储位有其他未完成的下架任务，不能发起补货');
+            }
+
             // 最大转移数量，直接补满
             $transferCount = $container->maxcount - $container->getTotalMountedCountAttribute() > 0 ?
                 $container->maxcount - $container->getTotalMountedCountAttribute() : 0;
@@ -173,6 +178,11 @@ class WarehouseStorageTaskController extends BaseController
                 ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
                     ->first();
                 if (!$task) {
+                    // 如果该储位有其他未完成的下架任务，不能发起补货
+                    if ($container->backlogs()->sum('count') > 0) {
+                        throw new LogicException("储位 {$container->container_id} 有其他未完成的下架任务，不能发起补货");
+                    }
+
                     // 需要转移的数量 = 需求数量 - 已有数量
                     $transferCount = $container->maxcount - $container->total_mounted_count;
                     $task = WarehouseStorageTask::generate(

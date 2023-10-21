@@ -171,7 +171,12 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                         });
                 })->orderBy('confirm_at', 'asc')->get();
             foreach ($orders as $order) {
-                $order->tryLockItems();
+                try {
+                    $order->tryLockItems();
+                } catch (\Exception $e) {
+                    Helper::writeLog('item_lock', "relock item in available increase job, order_id: {$order->id}, error: {$e->getMessage()}");
+                    $order->runEvent('cancel_confirm');
+                }
             }
         }
     }

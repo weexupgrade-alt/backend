@@ -217,7 +217,7 @@ class InventoryCheck3 extends Command
         }
         $orderCount = $order->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
-        })->sum('count');
+        })->sum('meta.mount_count');
 
         return $orderCount == $deduceQuantity;
     }

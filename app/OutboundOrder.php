@@ -211,21 +211,23 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => static::STATE_ACCOUNTING_INVENTORY,
                 'to' => static::STATE_WAITING_FOR_SORT,
                 'before' => function () {
+                    $this->tryLockStockSufficiency();
+                },
+                'after' => function () {
                     try {
                         \DB::transaction(function () {
-                            $this->tryLockStockSufficiency();
                             $this->tryLockItems();
                         });
                     } catch (\Exception $e) {
                         Helper::writeLog('item_lock', $e->getMessage());
+                        Helper::writeLog('item_lock', $e->getTraceAsString());
+                        $this->runEvent('cancel_confirm');
                     }
-                },
-                'after' => function () {
                 },
             ],
             [
                 'name' => 'cancel_confirm',
-                'from' => static::STATE_WAITING_FOR_SORT,
+                'from' => [static::STATE_WAITING_FOR_SORT, static::STATE_ACCOUNTING_INVENTORY],
                 'to' => static::STATE_DRAFT,
                 'before' => function () {
                     $this->cancelConfirm();
@@ -660,6 +662,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function beforeConfirm()
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
+        foreach ($this->items as $item) {
+            Commodity::banByTransfer($item->commodity_id, $this->warehouse_id);
+        }
 
         $this->validateOrderItems();
         $this->validateShippingChannel();
@@ -1705,12 +1710,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             if ($this->stock_sufficiency === false) {
                 // 如果订单本身缺货，那 sku 也缺货。（因为缺货未有生成下架方案，所以其 status 为 null, 这里赋值为 OrderItem::SKU_INSUFFINCIENCY）
                 $item['status'] = OrderItem::SKU_INSUFFINCIENCY;
-            } elseif ($item['area'] == Warehouse::AREA_RACK) {
-                // 流通区发货，就用 lock_status 作为状态
-                $item['status'] = $item['lock_status'];
             } else {
-                // 密集区发货，看密集区库存是否满足。
-                $item['status'] = $item['storage_stack'] >= $item['count'] ? OrderItem::SKU_SUFFINCIENCY : OrderItem::SKU_INSUFFINCIENCY;
+                $item['status'] = $item['lock_status'] ? $item['lock_status'] : OrderItem::SKU_INSUFFINCIENCY;
             }
             $skuStatus[$item['status']] = $item['status'];
             $transferTask = WarehouseStorageTask::where([
@@ -1803,6 +1804,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         'storage_area' => Warehouse::AREA_RACK,
                     ])->first();
                     Helper::writeLog('item_lock', $container);
+                    if (empty($container)) {
+                        $message = "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 为流通区发货，未找到流通区储位";
+                        Helper::writeLog('item_lock', $message);
+                        throw new LogicException($message);
+                    }
 
                     $countRackFree = $container->countFree(); // 流通区未锁定数量
                     Helper::writeLog('item_lock', $countRackFree);
@@ -1810,7 +1816,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     Helper::writeLog('item_lock', $countStack);
 
                     // 3. 如果该 sku 发货数量，大于流通区储位容量，则状态置为：超过储位上限
-                    if ($container && $container->maxcount < $item['count']) {
+                    if ($container->maxcount < $item['count']) {
                         $item->lock_status = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
                         $item->save();
                         Helper::writeLog('item_lock', $item->lock_status);
@@ -1824,6 +1830,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
                         Helper::writeLog('item_lock', $item->lock_status);
                         $item->save();
+                        Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id);
                         WarehousesStorageCommoditiesBacklog::generate(
                             $item->commodity->id,
                             $this->warehouse_id,
@@ -1837,6 +1844,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
                     Helper::writeLog('item_lock', $item->lock_status);
                     $item->save();
+
                     WarehousesStorageCommoditiesBacklog::generate(
                         $item->commodity->id,
                         $this->warehouse_id,
