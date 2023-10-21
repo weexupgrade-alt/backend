@@ -441,7 +441,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
 
         // 储位3.0 的几个检查项
-        $schedule->command('manuals:warehouse3:check-storage-commodity-batch-info --sendType=feiShu')->everyTwoHours();
+//        $schedule->command('manuals:warehouse3:check-storage-commodity-batch-info --sendType=feiShu')->everyTwoHours();
         $schedule->command('manuals:warehouse3:check-warehouses-storage-occupy-release --sendType=feiShu')->everyTwoHours();
         $schedule->command('sys:check-warehouse-storage-rack')->everyTwoHours();
     }
