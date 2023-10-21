@@ -243,6 +243,9 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function finishCommodityTransfer($targetContainer, $storageArea)
     {
+        if (!in_array($this->status, [ self::STATUS_DRAFT, self::STATUS_STARTING])){
+            throw new LogicException("转移状态为:{$this->status}，不能执行转移");
+        }
         if ($targetContainer->commodity_id != null && $targetContainer->commodity_id != $this->commodity_id) {
             throw new LogicException("目标储位 {$targetContainer->container_id} 已经被占用");
         }

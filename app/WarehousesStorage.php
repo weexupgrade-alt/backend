@@ -441,6 +441,7 @@ class WarehousesStorage extends Model implements Auditable
     public function backlogs()
     {
         return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'warehouses_storages_id')
+            ->where('commodity_id', $this->commodity_id)
             ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
     }
 
