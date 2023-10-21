@@ -98,9 +98,11 @@ class WarehouseStorageTask extends Model implements Auditable
                     $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
                     // 生成下架方案，
                     $this->startGenerateBackLog();
+                    $lock->forceRelease();
+
                     // 生成推荐储位方案
                     $this->startGenerateShelvesData();
-                    $lock->forceRelease();
+
                 },
                 'after' => function () {
                 },

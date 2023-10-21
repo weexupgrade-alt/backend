@@ -1830,7 +1830,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
                         Helper::writeLog('item_lock', $item->lock_status);
                         $item->save();
-                        Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id);
+                        $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id);
                         WarehousesStorageCommoditiesBacklog::generate(
                             $item->commodity->id,
                             $this->warehouse_id,
@@ -1838,13 +1838,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                             $this->id,
                             WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
                         );
+                        $lock->forceRelease();
                     }
                 } else {
                     // 走到这里是密集区发货，且订单整体来说是有货的情况，那么密集区是够发的，可以直接生成下架方案
                     $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
                     Helper::writeLog('item_lock', $item->lock_status);
                     $item->save();
-
+                    $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id);
                     WarehousesStorageCommoditiesBacklog::generate(
                         $item->commodity->id,
                         $this->warehouse_id,
@@ -1852,6 +1853,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $this->id,
                         WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
                     );
+                    $lock->forceRelease();
                 }
             }
         });
