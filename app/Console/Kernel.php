@@ -138,6 +138,7 @@ use App\Console\Commands\Sys\SystemReconcile;
 use App\Console\Commands\Sys\TimingTask;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
 use App\Jobs\Charge\UnpaidOrderJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -362,6 +363,7 @@ class Kernel extends ConsoleKernel
         CheckStorageCommodityBatchInfo::class,
         CheckWarehouseStorageOccupyRelease::class,
         CheckWarehouseStorageRack::class,
+        CheckWarehouseStorageCommodity::class,
     ];
 
     /**
@@ -441,9 +443,10 @@ class Kernel extends ConsoleKernel
         $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
 
         // 储位3.0 的几个检查项
-        $schedule->command('manuals:warehouse3:check-storage-commodity-batch-info --sendType=feiShu')->everyTwoHours();
+//        $schedule->command('manuals:warehouse3:check-storage-commodity-batch-info --sendType=feiShu')->everyTwoHours();
         $schedule->command('manuals:warehouse3:check-warehouses-storage-occupy-release --sendType=feiShu')->everyTwoHours();
         $schedule->command('sys:check-warehouse-storage-rack')->everyTwoHours();
+        $schedule->command('sys:check-warehouse3-storage-commodity')->everyThirtyMinutes();
     }
 
     /**

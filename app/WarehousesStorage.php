@@ -277,6 +277,46 @@ class WarehousesStorage extends Model implements Auditable
                             throw new InventoryException('商品：' . $sku . '；流通区未放满，不可以上架密集区');
                         }
                     }
+                } else {
+                    // 查找一下商品是否有流通区储位, 如果有流通区储位，那么不算是首次上架
+                    $warehouseStorageTemp = WarehousesStorage::query()
+                        ->where([
+                            'commodity_id' => $commodityId,
+                            'warehouse_id' => $warehouseId,
+                            'storage_area' => Warehouse::AREA_RACK,
+                        ])->exists();
+                    if (!$warehouseStorageTemp) {
+                        // 如果此商品没有流通区，那么走下面的逻辑，验证下发货区域
+                        // 如果是首次上架往密集区放，那么判断，这个商品是否之前占据过储位，看下发货区域是否有此商品记录
+                        $warehouseCommodityArea = WarehouseCommoditiesArea::query()
+                            ->where('commodity_id', $commodityId)
+                            ->where('warehouse_id', $warehouseId)
+                            ->first();
+                        if ($warehouseCommodityArea) {
+                            // 如果存在, 查看下发货区域是否是流通区， 如果之前的发货区域是流通区，那么查看本次上架 流通区是否放满，如果不满，或者没有放流通区则报错
+                            if ($warehouseCommodityArea->storage_area == Warehouse::AREA_RACK) {
+                                $exits = collect($shelvesData)->filter(function ($row) use ($commodityId) {
+                                    return ($row['commodity_id'] == $commodityId && $row['storage_area'] == Warehouse::AREA_RACK);
+                                })->isNotEmpty();
+                                // 本次上架没有上到流通区
+                                if (!$exits) {
+                                    throw new LogicException('商品：' . $sku . '；此商品之前的发货区域是流通区，流通区未放满之前不能进入密集区');
+                                }
+                                // 如果有往流通区上，那么判断流通区放满了没有
+                                $shelvesCount = collect($shelvesData)->filter(function ($row) use ($commodityId) {
+                                    return ($row['commodity_id'] == $commodityId && $row['storage_area'] == Warehouse::AREA_RACK);
+                                })->sum('count');
+                                // 拿到设置的储位最大容量
+                                $shelvesMaxCount = collect($shelvesData)->filter(function ($row) use ($commodityId) {
+                                    return ($row['commodity_id'] == $commodityId && $row['storage_area'] == Warehouse::AREA_RACK);
+                                })->first();
+                                $shelvesMaxCount = $shelvesMaxCount['maxcount'];
+                                if ($shelvesCount < $shelvesMaxCount) {
+                                    throw new LogicException('商品：' . $sku . '；此商品之前的发货区域是流通区，本次上架流通区上架了：' . $shelvesCount . '个，流通区最大容量：' . $shelvesMaxCount . '个，流通区没有满之前不能上架密集区');
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

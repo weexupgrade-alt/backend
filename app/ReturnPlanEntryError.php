@@ -32,6 +32,30 @@ class ReturnPlanEntryError extends Model implements Auditable
         'images' => 'array',
     ];
 
+    protected $appends = ['currency'];
+
+    public function getCurrencyAttribute()
+    {
+        // 如果头程存在
+        $entry = $this->entry;
+        if (isset($entry)) {
+            // 通过头程仓库获取币种参数
+            $warehouseId = $entry->warehouse_id;
+            return Warehouse::getCurrencyForWarehouseId($warehouseId);
+        }
+        $entryBox = $this->entryBox;
+        if (isset($entryBox)) {
+            // 如果头程箱子存在，
+            $entry = $entryBox->entry;
+            if (isset($entry)) {
+                // 通过头程仓库获取币种参数
+                $warehouseId = $entry->warehouse_id;
+                return Warehouse::getCurrencyForWarehouseId($warehouseId);
+            }
+        }
+        throw new \LogicException('未查找到关联头程');
+    }
+
     public function scopeWaitingForProcess($query)
     {
         $query->whereIn('state', [

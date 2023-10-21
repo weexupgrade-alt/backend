@@ -11,14 +11,6 @@ class SyncOrderLogisicsStatusV2Test extends TestCase
 {
     use DatabaseTransactions;
 
-    private $companies = [
-        'us_dhl',
-        'us_fedex',
-        'us_osm',
-        'us_ups',
-        'us_asendia',
-    ];
-
     /**
      * @group test-sync-get-channel-keys
      * @return void
@@ -26,21 +18,20 @@ class SyncOrderLogisicsStatusV2Test extends TestCase
      */
     public function testGetChannelKeys()
     {
+        $targetChannel = [
+            "DHL_EC_EXP" => "dhl",
+            "DHL_EC_EXP_PLUS" => "dhl",
+            "DHL_EC_MAX" => "dhl",
+            "FedEx_GRD" => "fedex",
+            "FedEx_GRD_LARGE" => "fedex-large",
+            "UPS_GRD" => "ups",
+            "UPS_2_DAY_AIR" => "ups",
+            "E-PAQ-SELECT" => "asendia",
+            "E-PAQ-STANDARD" => "asendia",
+            "E-PAQ-PLUS" => "asendia",
+        ];
         $syncModel = new SyncOrdersLogisticsStatusV2();
-
-        $privateMethod = new ReflectionMethod(SyncOrdersLogisticsStatusV2::class, 'getChannelKeys');
-        $privateMethod->setAccessible(true);
-
-        $result = $privateMethod->invoke($syncModel);
-
-        $channel_keys = [];
-        foreach ($this->companies as $company) {
-            $config_file = "channel_" . $company;
-            $shipping_config = config("shipping." . $config_file);
-            foreach ($shipping_config as $channel => $tmp) {
-                $channel_keys[$channel] = $company;
-            }
-        }
-        $this->assertEquals(json_encode($result), json_encode($channel_keys));
+        $channels = $this->invokePrivateMethod($syncModel, 'getChannelKeys');
+        $this->assertEquals($targetChannel, $channels);
     }
 }
