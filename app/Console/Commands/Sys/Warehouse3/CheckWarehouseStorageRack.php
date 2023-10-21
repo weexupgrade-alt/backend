@@ -59,8 +59,10 @@ class CheckWarehouseStorageRack extends Command
         if ($data->isNotEmpty()) {
             $isCommodityError = true;
             $message = '脚本检测到存在商品占用多个流通区储位（异常）: ' . PHP_EOL;
-            foreach ($data as $k => $val) {
-                $message .= ($k + 1) . '. 占用流通区储位数量: ' . $val->count . ' 产品ID: ' . $val->commodity_id . ' 仓库ID: ' . $val->warehouse_id . PHP_EOL;
+            $num = 1;
+            foreach ($data as $val) {
+                $message .= $num . '. 占用流通区储位数量: ' . $val->count . ' 产品ID: ' . $val->commodity_id . ' 仓库ID: ' . $val->warehouse_id . PHP_EOL;
+                $num++;
             }
         }
 
@@ -76,9 +78,11 @@ class CheckWarehouseStorageRack extends Command
         if ($data->isNotEmpty()) {
             $isContainerError = true;
             $containerMessage = '脚本检测到存在储位被多个商品占用（异常）: ' . PHP_EOL;
-            foreach ($data as $k => $val) {
-                $containerMessage .= ($k + 1) . '. 占用数量: ' . $val->count . ' 储位序号: ' . $val->container_id;
+            $num = 1;
+            foreach ($data as $val) {
+                $containerMessage .= $num . '. 占用数量: ' . $val->count . ' 储位序号: ' . $val->container_id;
                 $containerMessage .= ' 仓库ID: ' . $val->warehouse_id . ' 区域：' . $val->storage_area . PHP_EOL;
+                $num++;
             }
         }
 
@@ -137,18 +141,17 @@ class CheckWarehouseStorageRack extends Command
 
         if ($list->isNotEmpty()) {
             $areasMessage = "检测到商品发货区域和占据储位不一致情况（异常）：{$errTitle}" . PHP_EOL;
-            foreach ($list as $k => $item) {
-                /**
-                 * @var WarehousesStorage $storageInfo
-                 */
+            foreach ($list as $item) {
                 $storageInfo = WarehousesStorage::query()->selectRaw('count(*) as count,commodity_id,storage_area,warehouse_id')
                     ->where("commodity_id", $item->commodity_id)
                     ->where("warehouse_id", $item->warehouse_id)
                     ->groupBy('commodity_id', 'storage_area', 'warehouse_id')
                     ->first();
+                $num = 1;
                 if ($storageInfo) {
-                    $areasMessage .= ($k + 1) . '. 产品ID: ' . $storageInfo->commodity_id . ' 仓库ID: ' . $storageInfo->warehouse_id . ' 区域：' . $storageInfo->storage_area;
+                    $areasMessage .= $num . '. 产品ID: ' . $storageInfo->commodity_id . ' 仓库ID: ' . $storageInfo->warehouse_id . ' 区域：' . $storageInfo->storage_area;
                     $areasMessage .= ' 占用数量：' . $storageInfo->count . PHP_EOL;
+                    $num++;
                 }
             }
         }

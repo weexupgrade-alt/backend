@@ -61,7 +61,8 @@ class CheckWarehouseStorageCommodity extends Command
         if ($data->isNotEmpty()) {
             $message = '脚本检测到储位和批次商品数据不一致（异常）: ' . PHP_EOL;
             $isCommodityError = true;
-            foreach ($data as $k => $val) {
+            $num = 1;
+            foreach ($data as $val) {
                 $checkCommodity = WarehousesStorageCommodity::query()
                     ->select('commodity_id')
                     ->where("container_id", $val->container_id)
@@ -71,12 +72,13 @@ class CheckWarehouseStorageCommodity extends Command
                     ->whereNull("released_at")
                     ->whereNull("deleted_at")
                     ->get();
-                $message .= ($k + 1) . '. 储位序号: ' . $val->container_id . ' 区域: ' . $val->storage_area . ' 仓库ID: ' . $val->warehouse_id;
+                $message .= $num . '. 储位序号: ' . $val->container_id . ' 区域: ' . $val->storage_area . ' 仓库ID: ' . $val->warehouse_id;
                 $message .= ' 储位表有商品ID: ' . $val->commodity_id;
-                if ($checkCommodity) {
+                if ($checkCommodity->isNotEmpty()) {
                     $message .= ' 批次表有商品ID: ' . $checkCommodity->pluck('commodity_id')->join(",");
                 }
                 $message .= PHP_EOL;
+                $num++;
             }
         }
         //有异常才发送飞书告警
