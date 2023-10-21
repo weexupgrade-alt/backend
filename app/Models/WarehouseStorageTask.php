@@ -450,11 +450,11 @@ class WarehouseStorageTask extends Model implements Auditable
                 'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
             ])->get();
             if ($existTask->isNotEmpty() || $existBackLog->isNotEmpty()) {
-                throw new LogicException('当前商品有未完成的出库或下架任务');
+                throw new LogicException('当前商品有未完成的出库或下架任务，请完成后再转移');
             }
 
             $commodity = Commodity::find($commodityId);
-            $totalCount = $commodity->totalCountByWarehouse($warehouseId, $recommendContainers[0]->first()->storage_area);
+            $totalCount = $commodity->totalCountByWarehouse($warehouseId, $recommendContainers[0]->storage_area);
             $task = new WarehouseStorageTask([
                 'source_type' => self::SOURCE_COMMODITY_TRANSFER,
                 'source_id' => $commodityId,
