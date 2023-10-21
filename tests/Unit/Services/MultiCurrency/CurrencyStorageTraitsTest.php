@@ -140,13 +140,15 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
     }
 
     /**
-     * @group currency-create-test-ok
+     * @group currency-create-test-ok-zpc
      * @return void
      */
     public function testWarehousesStorageCommodityCreate()
     {
         $storage = factory(WarehousesStorage::class)->create([
             'warehouse_id' => $this->warehouse->id,
+            'maxcount' => 1000,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         $commodity = factory(Commodity::class)->create();
         $warehouseStorageCommodity = new WarehousesStorageCommodity();
@@ -156,6 +158,8 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
         $warehouseStorageCommodity->count = 23;
         $warehouseStorageCommodity->put_on_at = now();
         $warehouseStorageCommodity->warehouse_id = $this->warehouse->id;
+        $warehouseStorageCommodity->mounted_count = 100;
+        $warehouseStorageCommodity->storage_area = Warehouse::AREA_RACK;
         $warehouseStorageCommodity->save();
 
         $this->assertEquals(Warehouse::CURRENCY_CAD, $warehouseStorageCommodity->currency);

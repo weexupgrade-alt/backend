@@ -2,6 +2,7 @@
 
 namespace App\Services\Inventory\Manager;
 
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
@@ -24,14 +25,14 @@ class OutboundOrderManager extends InventoryManager
 
         // 扣减一般产品库存
         $this->warehouseManager = new WarehouseManager();
-        $res = $this->warehouseManager->outbound(
+        $this->warehouseManager->outbound(
             $commodity->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
-            $this->getMeta()
+            $order->id,
+            WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            $this->getMeta(),
         );
-
-        return $res;
     }
 }

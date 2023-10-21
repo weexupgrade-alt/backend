@@ -7,6 +7,8 @@ on:
     branches:
       - "develop"
       - "master"
+      - "subject/**"
+      
 jobs:
   #############
   # Run tests
