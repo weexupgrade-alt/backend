@@ -1816,7 +1816,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     Helper::writeLog('item_lock', $countStack);
 
                     // 3. 如果该 sku 发货数量，大于流通区储位容量，则状态置为：超过储位上限
-                    if ($container && $container->maxcount < $item['count']) {
+                    if ($container->maxcount < $item['count']) {
                         $item->lock_status = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
                         $item->save();
                         Helper::writeLog('item_lock', $item->lock_status);
