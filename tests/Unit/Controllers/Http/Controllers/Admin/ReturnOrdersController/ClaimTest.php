@@ -166,7 +166,8 @@ class ClaimTest extends TestCase
         ];
         $requestData['shelves_data'] = $shelvesData;
 
-        $this->adminSignIn()->post($url, $requestData)->assertOk();
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
         // 首先查看储位是否被占用
         $storage->refresh();
         $this->assertEquals($commodity1->id, $storage->commodity_id);
@@ -223,7 +224,8 @@ class ClaimTest extends TestCase
         $warehouseStorageCommodity = WarehousesStorageCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $commodity1->id)
-            ->orderBy('put_on_at', 'desc')
+            ->where('storage_area', $storage->storage_area)
+            ->orderBy('id', 'desc')
             ->first();
 
         if (empty($warehouseStorageCommodity)) {

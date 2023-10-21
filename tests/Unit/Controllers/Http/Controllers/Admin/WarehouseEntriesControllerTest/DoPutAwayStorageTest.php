@@ -250,7 +250,7 @@ class DoPutAwayStorageTest extends TestCase
         $warehouseStorageCommodity = WarehousesStorageCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $this->commodity1->id)
-            ->orderBy('put_on_at', 'desc')
+            ->orderBy('id', 'desc')
             ->first();
 
         if (empty($warehouseStorageCommodity)) {
