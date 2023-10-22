@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageTask;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
@@ -431,7 +432,7 @@ class WarehousesStorage extends Model implements Auditable
         return $container;
     }
 
-    public function tryRelease()
+    public function tryRelease($from = null)
     {
         if ($this->storageCommodity()->sum('mounted_count') > 0) {
             return;
@@ -439,7 +440,8 @@ class WarehousesStorage extends Model implements Auditable
 
         $commodityId = $this->commodity_id;
         // 如果是流通区，且存在未释放的密集区储位，不释放
-        if ($this->storage_area == Warehouse::AREA_RACK) {
+        // 但是在转移的情况下，即使存在密集区储位，也应当释放
+        if ($this->storage_area == Warehouse::AREA_RACK && $from !== WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER) {
             $exists = WarehousesStorage::where('warehouse_id', $this->warehouse_id)
                 ->where('storage_area', Warehouse::AREA_STACK)
                 ->where('commodity_id', $this->commodity_id)

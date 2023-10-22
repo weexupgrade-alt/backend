@@ -290,7 +290,7 @@ class WarehouseStorageTask extends Model implements Auditable
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;
             $this->save();
-            $fromContainer->tryRelease();
+            $fromContainer->tryRelease(self::SOURCE_COMMODITY_TRANSFER);
         });
     }
 
