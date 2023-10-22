@@ -1787,13 +1787,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         Helper::writeLog('item_lock', 'into try lock item');
         // 1, 如果订单有某个 sku 总库存不足，也就是订单为缺货，则不生成下架方案
-        if ($this->stock_sufficiency !== true) {
+        if ($this->refresh()->stock_sufficiency !== true) {
             Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 为缺货，不生成下架方案");
             return;
         }
 
         \DB::transaction(function () {
             foreach ($this->items as $item) {
+                if ($item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY){
+                    Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 库存已经标记充足，跳过");
+                    continue;
+                }
                 Helper::writeLog('item_lock', $item);
                 // sku 为流通区发货的情况
                 if ($item->commodity->getOutboundArea($this->warehouse_id) == Warehouse::AREA_RACK) {
