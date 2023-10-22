@@ -437,6 +437,7 @@ class WarehousesStorage extends Model implements Auditable
             return;
         }
 
+        $commodityId = $this->commodity_id;
         // 如果是流通区，且存在未释放的密集区储位，不释放
         if ($this->storage_area == Warehouse::AREA_RACK) {
             $exists = WarehousesStorage::where('warehouse_id', $this->warehouse_id)
@@ -456,6 +457,18 @@ class WarehousesStorage extends Model implements Auditable
         $this->take_batch_id = null;
         $this->take_batch_time = null;
         $this->save();
+
+        // 反过来，如果当前为释放密集区，释放完成后，要看一下，对应的流通区空了，那么释放掉
+        if ($this->storage_area == Warehouse::AREA_STACK) {
+            $containerRack = WarehousesStorage::where('warehouse_id', $this->warehouse_id)
+                ->where('storage_area', Warehouse::AREA_RACK)
+                ->where('commodity_id', $commodityId)
+                ->first();
+            Helper::writeLog('debug', $containerRack);
+            if ($containerRack->getTotalMountedCountAttribute() == 0) {
+                $containerRack->tryRelease();
+            }
+        }
     }
 
     public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $putOnAt = null)
@@ -530,7 +543,7 @@ class WarehousesStorage extends Model implements Auditable
             Helper::writeLog('transfer', "count is 0");
             throw new InventoryException('商品库存为0，无需转移');
         }
-        $containers = [];
+        $recommendContainers = [];
         // 流通区推荐一个，可以放下当前库存的储位
         if ($storageArea == Warehouse::AREA_RACK) {
             $container = self::where('warehouse_id', $warehouseId)
@@ -543,22 +556,24 @@ class WarehousesStorage extends Model implements Auditable
             if (!$container) {
                 throw new LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
             }
-            $containers[] = $container;
+            $recommendContainers[] = $container;
         } elseif ($storageArea == Warehouse::AREA_STACK) {
             // 先找这个商品当前占据的密集区储位，把能够放下的储位都找出来
-            $containers = self::where('warehouse_id', $warehouseId)
+            $stackContainers = self::where('warehouse_id', $warehouseId)
                 ->where('storage_area', Warehouse::AREA_STACK)
                 ->where('commodity_id', $commodityId)
                 ->where('id', '!=', $fromContainer->id) //排除自身
                 ->orderBy('maxcount', 'desc') // 按照容量排序
                 ->get();
-            // 把放不下的储位排除掉
-            $containers = $containers->filter(function ($item) use ($count) {
-                return $item->maxcount >= $item->total_mounted_count + $count;
-            });
+            // 只需要能放下库存的储位
+            foreach ($stackContainers as $container) {
+                if ($container->maxcount >= $container->total_mounted_count + $count) {
+                    $recommendContainers[] = $container;
+                }
+            }
             Helper::writeLog('transfer', "get containers");
-            Helper::writeLog('transfer', $containers);
-            if ($containers->isEmpty()) { // 如果已有储位放不下，则推荐一个空储位
+            Helper::writeLog('transfer', $recommendContainers);
+            if (count($recommendContainers) == 0) { // 如果已有储位放不下，则推荐一个空储位
                 $container = self::where('warehouse_id', $warehouseId)
                     ->where('storage_area', Warehouse::AREA_STACK)
                     ->where('commodity_id', null)
@@ -567,10 +582,10 @@ class WarehousesStorage extends Model implements Auditable
                 if (!$container) {
                     throw new LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
                 }
-                $containers[] = $container;
+                $recommendContainers[] = $container;
             }
         }
-        return $containers;
+        return $recommendContainers;
     }
 
     /**
