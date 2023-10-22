@@ -237,6 +237,13 @@ class InventoryCheck3 extends Command
             ->where("{$stockTakeTable}.status", WarehouseEntriesStocktake::STATUS_FINISHED)
             ->where("{$stockTakeItemTable}.commodity_id", $commodityId)
             ->sum("{$stockTakeItemTable}.count");
+        if ($orderCount == 0){
+            // 如果清点表查不到，去头程表里查一下
+            /** @phpstan-ignore-next-line */
+            $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
+                return $item->commodity_id == $commodityId;
+            })->sum("real_count");
+        }
         $inventoryCount = WarehouseInventoryLog::where('commodity_id', $commodityId)
             ->where('remark', $entryId)
             ->get()->reduce(function ($count, $item) {
