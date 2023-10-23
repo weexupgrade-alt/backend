@@ -111,7 +111,7 @@ class WarehouseCommoditiesController extends BaseController
         $userId      = $request->input('user_id');
         $search      = $request->input('search');
         $storageArea = $request->input('storage_area');
-        $containerId = isset($search['container_id']) ? $search['container_id'] : null;
+        $containerId = $request->input('container_id', null);
         $orderBy   = $request->input('orderBy');
         $orderDir   = $request->input('orderDir');
 
