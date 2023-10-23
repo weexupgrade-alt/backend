@@ -37,6 +37,7 @@ class CheckContainerBackLog extends Command
     public function checkStorage($container, $log)
     {
         // 校验储位的最老批次对不对
+        $container->refresh();
         $batches = $container->storageCommodity;
         foreach ($batches as $batch) {
             $lockSum = $batch->backlogsDraft()->sum('count');
