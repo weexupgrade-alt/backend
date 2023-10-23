@@ -22,6 +22,6 @@ class RobotTotes extends Model implements Auditable
 
     public function bins()
     {
-        return $this->hasMany(RobotToteBins::class, 'robot_tote_id');
+        return $this->hasMany(RobotToteBins::class, 'tote_id');
     }
 }

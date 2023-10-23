@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\RobotToteBins;
 use Tests\FeatureTestCase;
 use App\Models\RobotTotes;
 use App\Models\RobotToteTypes;
@@ -25,60 +26,14 @@ class RobotTotesControllerTest extends FeatureTestCase
      */
     public function testRobotTotesListSuccess()
     {
-        $this->adminSignIn()->getJson(
-            route("admin.robot.robot-totes.index"),
-        )->assertStatus(200);
-    }
-    /**
-     * 创建机器人料箱 - 成功
-     * @group Robots
-     */
-    public function testRobotTotesCreateSuccess()
-    {
-        $type = factory(RobotToteTypes::class)->create();
-        $postData = [
-            'tote_sn' => $this->faker->word(),
-            'type_id' => $type->id,
-            'warehouse_id' => 1,
-            'active' => $this->faker->boolean(),
-            'description' => $this->faker->sentence(),
-        ];
-        $this->adminSignIn()->postJson(
-            route("admin.robot.robot-totes.store"),
-            $postData
-        )->assertStatus(200);
-        $this->assertEquals(1, RobotTotes::count());
-    }
-    /**
-     * 更新机器人料箱 - 成功
-     * @group Robots
-     */
-    public function testRobotTotesUpdateSuccess()
-    {
-        $tote = factory(RobotTotes::class)->create();
-        $updateData = [
-            'tote_sn' => $this->faker->word(),
-            'warehouse_id' => 1,
-            'active' => $this->faker->boolean(),
-            'description' => $this->faker->sentence(),
-        ];
-        $this->adminSignIn()->patchJson(
-            route("admin.robot.robot-totes.update", ['robot_tote' => $tote->id]),
-            $updateData
-        )->assertStatus(200);
-        $toteData = $tote->refresh()->toArray();
-        $this->assertContains($updateData['tote_sn'], $toteData);
-    }
-    /**
-     * 更新机器人料箱 - 成功
-     * @group Robots
-     */
-    public function testRobotTotesDeleteSuccess()
-    {
-        $tote = factory(RobotTotes::class)->create();
-        $this->adminSignIn()->deleteJson(
-            route("admin.robot.robot-totes.destroy", ['robot_tote' => $tote->id])
-        )->assertStatus(200);
-        $this->assertEmpty(RobotTotes::count());
+        $bin = factory(RobotToteBins::class)->create();
+        $tote = $bin->tote;
+        $query_list = ['warehouse_id','tote_sn','type_id'];
+        foreach ($query_list as $key) {
+            $this->adminSignIn()->get(
+                route("admin.robot.robot-totes.index", [$key => (string)$tote->{$key}]),
+            )->assertStatus(200)
+            ->assertSee($bin->id);
+        }
     }
 }

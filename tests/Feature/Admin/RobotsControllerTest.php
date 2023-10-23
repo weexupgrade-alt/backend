@@ -24,58 +24,13 @@ class RobotsControllerTest extends FeatureTestCase
      */
     public function testRobotsListSuccess()
     {
-        $this->adminSignIn()->getJson(
-            route("admin.robot.robots.index"),
-        )->assertStatus(200);
-    }
-    /**
-     * 创建机器人 - 成功
-     * @group Robots
-     */
-    public function testRobotsCreateSuccess()
-    {
-        $postData = [
-            'robot_sn' => $this->faker->word(),
-            'warehouse_id' => 1,
-            'description' => $this->faker->sentence(),
-            'active' => $this->faker->boolean(),
-        ];
-        $this->adminSignIn()->postJson(
-            route("admin.robot.robots.store"),
-            $postData
-        )->assertStatus(200);
-        $this->assertEquals(1, Robots::count());
-    }
-    /**
-     * 更新机器人 - 成功
-     * @group Robots
-     */
-    public function testRobotsUpdateSuccess()
-    {
         $robot = factory(Robots::class)->create();
-        $updateData = [
-            'robot_sn' => $this->faker->word(),
-            'warehouse_id' => 1,
-            'description' => $this->faker->sentence(),
-            'active' => $this->faker->boolean(),
-        ];
-        $this->adminSignIn()->patchJson(
-            route("admin.robot.robots.update", ['robot' => $robot->id]),
-            $updateData
-        )->assertStatus(200);
-        $robotData = $robot->refresh()->toArray();
-        $this->assertContains($updateData['robot_sn'], $robotData);
-    }
-    /**
-     * 更新机器人 - 成功
-     * @group Robots
-     */
-    public function testRobotsDeleteSuccess()
-    {
-        $robot = factory(Robots::class)->create();
-        $this->adminSignIn()->deleteJson(
-            route("admin.robot.robots.destroy", ['robot' => $robot->id])
-        )->assertStatus(200);
-        $this->assertEmpty(Robots::count());
+        $query_list = ['warehouse_id'];
+        foreach ($query_list as $key) {
+            $this->adminSignIn()->get(
+                route("admin.robot.robots.index", [$key => (string)$robot->{$key}]),
+            )->assertStatus(200)
+            ->assertSee($robot->id);
+        }
     }
 }

@@ -1,0 +1,72 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use Carbon\Carbon;
+use Tests\FeatureTestCase;
+use App\Models\RobotOrderJobs;
+use App\Models\RobotOrderJobTasks;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+
+class RobotOrderJobsControllerTest extends FeatureTestCase
+{
+    use WithFaker;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+    }
+
+    /**
+     * 获取机器人拣货任务列表 - 成功
+     * @group Robots
+     */
+    public function testRobotOrderJobsListSuccess()
+    {
+        $job = factory(RobotOrderJobs::class)->create();
+        $task = factory(RobotOrderJobTasks::class)->create([
+            'job_id' => $job->id,
+        ]);
+        $query_list = ['state','job_method','warehouse_id','admin_id','robot_id','tote_id'];
+        foreach ($query_list as $key) {
+            $this->adminSignIn()->get(
+                route("admin.robot.robot-order-jobs.index", [$key => (string)$job->{$key}]),
+            )->assertStatus(200)
+            ->assertSee($job->id)
+            ->assertSee($task->id);
+        }
+        // 测试时间查询
+        $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
+        $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-order-jobs.index", ['job_date' => $dateStart . ' - ' . $dateEnd]),
+        )->assertStatus(200)
+        ->assertSee($job->id)
+        ->assertSee($task->id);
+    }
+    /**
+     * 获取机器人拣货子任务列表 - 成功
+     * @group Robots
+     */
+    public function testRobotOrderJobTasksListSuccess()
+    {
+        $task = factory(RobotOrderJobTasks::class)->create();
+        $query_list = ['state','task_type','job_id','container_id','storage_area','item_no','item_upc'];
+        foreach ($query_list as $key) {
+            $this->adminSignIn()->get(
+                route("admin.robot.robot-order-jobs.task", [$key => (string)$task->{$key}]),
+            )->assertStatus(200)
+            ->assertSee($task->id);
+        }
+        // 测试时间查询
+        $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
+        $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-order-jobs.task", ['created_at' => $dateStart . ' - ' . $dateEnd]),
+        )->assertStatus(200)
+        ->assertSee($task->id);
+    }
+}

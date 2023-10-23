@@ -14,12 +14,34 @@ trait ChainQuerySearch
         'like' => 'handleLikeQuery',
         // search-equals-name=zpc  == where('name', 'zpc');
         'equals' => 'handleEqualsQuery',
+        'between' => 'handleBetweenQuery',
         // 以下逻辑直接查看源码更合适
         'relates' => 'handleRelatesQuery',
         'relatesMultiEquals' => 'handleRelatesMultiEqualsQuery',
         'relatesMultiFieldsEquals' => 'handleRelatesMultiFieldsEqualsQuery',
         'multiEquals' => 'handleMultiEqualsQuery',
     ];
+    /**
+     * 通用构建查询方法
+     * @param $query
+     * @param $request
+     * @param $searchList 以 操作符 => ['key'] 的形式构建查询
+     */
+    public function chainQueryWithRequest($query, $request, $searchList)
+    {
+        foreach ($searchList as $op => $list) {
+            foreach ($list as $key) {
+                if ($request->has($key)) {
+                    // 在做这里找到对应查询方式的映射函数开始进行处理
+                    if (isset($this->operationHandlers[$op])) {
+                        $handler = $this->operationHandlers[$op];
+                        $this->$handler($query, $key, $request->get($key));
+                    }
+                }
+            }
+        }
+        return $query;
+    }
 
     public function chainQueryFromSearch($query, $search, $opLimitList = [])
     {
@@ -71,6 +93,16 @@ trait ChainQuerySearch
             } else {
                 $query->where($k, $v);
             }
+        }
+    }
+
+    /**
+     * 处理 between 操作
+     */
+    private function handleBetweenQuery($query, $k, $v): void
+    {
+        if (str_contains($v, " - ")) {
+            $query->whereBetween($k, explode(' - ', $v));
         }
     }
 

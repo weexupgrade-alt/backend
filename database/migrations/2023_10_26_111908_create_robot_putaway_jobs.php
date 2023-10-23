@@ -1,0 +1,43 @@
+<?php
+// phpcs:ignoreFile
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+class CreateRobotPutawayJobs extends Migration
+{
+    /**
+     * Run the migrations.
+     *
+     * @return void
+     */
+    public function up()
+    {
+        Schema::create('robot_putaway_jobs', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('warehouse_id')->index()->comment('所属仓库编号');
+            $table->unsignedBigInteger('admin_id')->index()->comment('操作人ID');
+            $table->unsignedBigInteger('robot_id')->index()->comment('执行机器人ID');
+            $table->unsignedBigInteger('tote_id')->nullable()->comment('料箱ID');
+            $table->enum('state', ['CREATED','PROCESSING','COMPLETED','FAILED','CANCELED'])->comment('任务状态');
+            $table->string('event_info')->nullable()->comment('关于事件的额外信息');
+            $table->string('license_plate')->comment('许可证板');
+            $table->dateTime('job_date')->comment('请求时间');
+            $table->tinyInteger('job_priority')->default(0)->comment('优先级');
+            $table->string('job_station')->nullable()->comment('交付位置的站点');
+            $table->string('job_robot')->nullable()->comment('机器人标识符');
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     *
+     * @return void
+     */
+    public function down()
+    {
+        Schema::dropIfExists('robot_putaway_jobs');
+    }
+}

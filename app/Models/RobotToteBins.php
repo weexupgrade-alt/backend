@@ -22,4 +22,8 @@ class RobotToteBins extends Model implements Auditable
         'inner_height',
         'label_sn',
     ];
+    public function tote()
+    {
+        return $this->belongsTo(RobotTotes::class, 'tote_id');
+    }
 }

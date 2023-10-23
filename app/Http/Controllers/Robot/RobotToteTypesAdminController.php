@@ -5,44 +5,21 @@ namespace App\Http\Controllers\Robot;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\ChainQuerySearch;
+use App\Http\Requests\Admin\Robots\RobotsRequest;
 use App\Models\RobotToteTypes;
 
 class RobotToteTypesAdminController extends Controller
 {
-    public function index(Request $request)
+    use ChainQuerySearch;
+
+    public function index(RobotsRequest $request)
     {
-        $query = RobotToteTypes::query();
-        if ($request->has('warehouse_id')) {
-            $query->where('warehouse_id', $request->get('warehouse_id'));
-        }
-        if ($request->has('tote_types')) {
-            $query->where('name', 'like', '%' . $request->get('warehouse_id') . '%');
-        }
+        $searchList = [
+            'like' => ['name']
+        ];
+        $query = $this->chainQueryWithRequest(RobotToteTypes::query(), $request, $searchList);
         $res = $query->paginate(request('perPage', 20));
         return $this->response($res);
-    }
-
-    public function store(Request $request)
-    {
-        $data = $request->all();
-        $toteType = RobotToteTypes::create($data);
-        return $this->response($toteType);
-    }
-
-    public function update(Request $request, $id)
-    {
-        $toteType = RobotToteTypes::find($id);
-        $toteType->update($request->all());
-        return $this->response();
-    }
-
-    public function destroy($id)
-    {
-        $toteType = RobotToteTypes::find($id);
-        if (!$toteType) {
-            throw new LogicException('ToteType not found');
-        }
-        $toteType->delete();
-        return $this->response();
     }
 }
