@@ -152,6 +152,7 @@ class WarehouseEntriesController extends BaseController
         $data = [];
 
         if ($items->isNotEmpty()) {
+            // note: 这里其实有个问题，只有商品清点过后，$items 才不为空，才能展示详情
             foreach ($items as $item) {
                 $commodity = $item->commodity;
                 $barCode = $commodity->barCode;
@@ -178,6 +179,37 @@ class WarehouseEntriesController extends BaseController
                         $row['put_on_at'] = $info->put_on_at;
                     }
                     $data[$barCode] = $row;
+                }
+            }
+        } else if ($res->create_at <= "2023-10-22" || $items->isEmpty()){
+            // 如果订单在储位 3.0 上线之前就存在，那么应用老数据老展示详情
+            // 或者是清点单为空，那么也展示老数据 --这一条主要避免清点单为空时，展示不出数据
+            $items = $res->items;
+            foreach ($items as $item) {
+                if (isset($data[$item->barCode])) {
+                    $data[$item->barCode]['count'] = $data[$item->barCode]['count'] + $item->count;
+                    $data[$item->barCode]['mounted_count'] = $data[$item->barCode]['mounted_count'] + $item->mounted_count;
+                    $data[$item->barCode]['real_count'] = $data[$item->barCode]['real_count'] + $item->real_count;
+                    $data[$item->barCode]['unqualified_count'] = $data[$item->barCode]['unqualified_count'] + $item->unqualified_count;
+                } else {
+                    $row['barCode'] = $item->barCode;
+                    $row['SKU'] = $item->SKU;
+                    $row['declareChineseName'] = $item->declareChineseName;
+                    $row['declareEnglishName'] = $item->declareEnglishName;
+                    $row['count'] = $item->count;
+                    $row['mounted_count'] = $item->mounted_count;
+                    $row['real_count'] = $item->real_count;
+                    $row['unqualified_count'] = $item->unqualified_count;
+                    $row['put_on_at'] = '';
+
+                    // 获取上架情况
+                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user->id)
+                        ->where("commodity_id", $item->commodity_id)->first();
+
+                    if ($info) {
+                        $row['put_on_at'] = $info->put_on_at;
+                    }
+                    $data[$item->barCode] = $row;
                 }
             }
         }
