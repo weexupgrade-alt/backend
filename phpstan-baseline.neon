@@ -252,22 +252,12 @@ parameters:
 			path: app/BulkWarehouseStorage.php
 
 		-
-			message: "#^Result of method App\\\\Services\\\\DispatchService\\:\\:getBulkStorage\\(\\) \\(void\\) is used\\.$#"
-			count: 1
-			path: app/BulkWarehouseStorage.php
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 1
-			path: app/BulkWarehouseStorage.php
-
-		-
-			message: "#^Variable \\$bulkStorage in empty\\(\\) always exists and is always falsy\\.$#"
-			count: 1
-			path: app/BulkWarehouseStorage.php
-
-		-
 			message: "#^Variable \\$container might not be defined\\.$#"
+			count: 2
+			path: app/BulkWarehouseStorage.php
+
+		-
+			message: "#^Relation 'storageBoxes' is not found in App\\\\BulkWarehouseStorage model\\.$#"
 			count: 2
 			path: app/BulkWarehouseStorage.php
 
@@ -480,11 +470,6 @@ parameters:
 			message: "#^Ternary operator condition is always false\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Empty/EmptyBulkCommodityStorage.php
-
-		-
-			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$container\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Empty/EmptyCommodityStorage.php
 
 		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
@@ -843,9 +828,24 @@ parameters:
 			path: app/Console/Commands/Manuals/Match/MatchOutboundOrderWarehouseID.php
 
 		-
+			message: "#^Comparison operation \"\\>\" between int\\<1, max\\> and 0 is always true\\.$#"
+			count: 1
+			path: app/Services/Inventory/StockTakeManager/StockTakeManager.php
+
+		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Match/MatchOutboundOrderWarehouseID.php
+
+		-
+			message: "#^Access to protected property Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntriesStocktake\\>\\:\\:\\$items\\.$#"
+			count: 1
+			path: app/Services/Inventory/StorageManager/StorageManager.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable.$#"
+			count: 1
+			path: app/Services/Inventory/StockTakeManager/ReturnOrderStockTakeManager.php
 
 		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
@@ -1433,12 +1433,6 @@ parameters:
 			count: 1
 			path: app/Http/Controllers/Admin/BaseResourcesController.php
 
-
-		-
-			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$commodity\\.$#"
-			count: 3
-			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
-
 		-
 			message: "#^Relation 'items' is not found in App\\\\OutboundOrder model\\.$#"
 			count: 1
@@ -1447,11 +1441,6 @@ parameters:
 		-
 			message: "#^Relation 'items' is not found in App\\\\BulkOutboundOrder model\\.$#"
 			count: 1
-			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable\\.$#"
-			count: 2
 			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
 
 		-
@@ -1616,6 +1605,21 @@ parameters:
 			path: app/Http/Controllers/Admin/OrderItemsController.php
 
 		-
+			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/OrderItemsController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$commodity\\.$#"
+			count: 2
+			path: app/Http/Controllers/Admin/OrderItemsController.php
+
+		-
+			message: "#^Variable \\$request in empty\\(\\) always exists and is not falsy\\.$#"
+			count: 1
+			path: app/Models/WarehouseStorageTask.php
+
+		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\OutboundOrder\\>\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/ReturnOrdersController.php
@@ -1746,17 +1750,17 @@ parameters:
 			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
-
-		-
-			message: "#^Access to protected property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
-
-		-
 			message: "#^Negated boolean expression is always false\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehouseEntriesStocktakeItem\\:\\:\\$commodity\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
 
@@ -2617,7 +2621,7 @@ parameters:
 			path: app/Jobs/ChargeScheduleDoChargeJob.php
 
 		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 42$#"
+			message: "#^Relation 'items' is not found in App\\\\OutboundOrder model\\.$#"
 			count: 1
 			path: app/Jobs/Inventory/AvaiInventoryIncreaseJob.php
 
@@ -3052,11 +3056,6 @@ parameters:
 			path: app/Services/DispatchService.php
 
 		-
-			message: "#^Method App\\\\Services\\\\DispatchService\\:\\:getBulkStorage\\(\\) with return type void returns mixed but should not return anything\\.$#"
-			count: 1
-			path: app/Services/DispatchService.php
-
-		-
 			message: "#^PHPDoc tag @param has invalid value \\(\\[type\\] \\$commodityId\\)\\: Unexpected token \"\\[\", expected type at offset 85$#"
 			count: 2
 			path: app/Services/DispatchService.php
@@ -3261,11 +3260,6 @@ parameters:
 			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/ReturnPlanErrorManager.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 1
-			path: app/Services/Inventory/WarehouseManager.php
 
 		-
 			message: "#^Negated boolean expression is always true\\.$#"
@@ -3618,11 +3612,6 @@ parameters:
 			path: app/Warehouse.php
 
 		-
-			message: "#^PHPDoc tag @return has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 18$#"
-			count: 1
-			path: app/Warehouse.php
-
-		-
 			message: "#^Unary operation \"\\-\" on string results in an error\\.$#"
 			count: 1
 			path: app/Warehouse.php
@@ -3656,23 +3645,18 @@ parameters:
 			path: app/WarehouseHandleItem.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehousesStorage\\:\\:\\$commodity\\.$#"
+			message: "#^Property App\\\\WarehousesStorage\\:\\:\\$commodity_id \\(int\\) does not accept null\\.$#"
 			count: 1
 			path: app/WarehousesStorage.php
 
 		-
-			message: "#^Property App\\\\WarehousesStorage\\:\\:\\$commodity_id \\(int\\) does not accept null\\.$#"
+			message: "#^Comparison operation \"\\<\" between \\(array\\|float\\|int\\) and int results in an error\\.$#"
 			count: 1
 			path: app/WarehousesStorage.php
 
 		-
 			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$commodity\\.$#"
 			count: 1
-			path: app/WarehousesStorageCommodity.php
-
-		-
-			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$container\\.$#"
-			count: 2
 			path: app/WarehousesStorageCommodity.php
 
 		-
@@ -3694,3 +3678,28 @@ parameters:
 			message: "#^Access to an undefined property object\\:\\:\\$result\\.$#"
 			count: 1
 			path: app/Jobs/Kafka/AdminBatchOutboundOrderBulkPrintLabels.php
+
+		-
+			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$commodity\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/WarehouseStorageTaskController.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$container_id\\.$#"
+			count: 1
+			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$warehouse_id\\.$#"
+			count: 1
+			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
+
+		-
+			message: "#^Access to an undefined property object\\:\\:\\$id\\.$#"
+			count: 3
+			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehousesStorage\\:\\:\\$count\\.$#"
+			count: 1
+			path: app/Console/Commands/Sys/Warehouse3/CheckWarehouseStorageRack.php

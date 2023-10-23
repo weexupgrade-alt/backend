@@ -271,7 +271,7 @@ trait AdminWarehouseEntriesController
         }
 
         if (is_null($entry)) {
-            throw new LogicException('not found');
+            throw new LogicException('没有查找到对应记录');
         }
 
         if (!$entry->canPutAway()) {

@@ -2,8 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Commodity;
-use App\User;
+use App\Warehouse;
 use App\WarehousesStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
@@ -71,6 +70,7 @@ class TestingSeeder extends Seeder
             'can_use_return_plan' => true,
             'can_use_check_repair' => true,
             'can_use_truck_service' => true,
+            'can_claim' => true,
             'password' => Hash::make('test_user'),
             'remember_token' => str_random(10),
             "mobile_country_code" => 86,
@@ -106,7 +106,11 @@ class TestingSeeder extends Seeder
         // 5, 创建几个小包储位
         for ($i = 1; $i <= 100; $i++) {
             WarehousesStorage::withoutEvents(function () use ($i) {
-                WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => 1]);
+                if ($i <= 50) {
+                    WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => 1, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
+                } else {
+                    WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => 1, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
+                }
             });
         }
     }

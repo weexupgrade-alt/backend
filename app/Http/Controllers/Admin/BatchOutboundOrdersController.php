@@ -9,11 +9,13 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -298,13 +300,9 @@ class BatchOutboundOrdersController extends BaseController
                 'label_image_url'
             ]
         );
-        // 设置 sufficiency 字段，前端用到
         $orders = $pagination->getCollection();
         foreach ($orders as $order) {
-            $order->sufficiency = false;
-            if (true === $order->stock_sufficiency) {
-                $order->sufficiency = true;
-            }
+            $order->getSortDetail();
         }
         $pagination->setCollection($orders);
         return $this->response($pagination);
@@ -399,7 +397,6 @@ class BatchOutboundOrdersController extends BaseController
             $batchOrder->orders->each(function ($order) {
                 $order->runEvent('cancel_sort');
             });
-
             $batchOrder->delete();
         });
 
@@ -430,6 +427,18 @@ class BatchOutboundOrdersController extends BaseController
 
             $warehouseId = null;
             foreach ($orders as $order) {
+                // 校验是否库存充足
+                $order->getSortDetail();
+                foreach ($order->items as $item) {
+                    // 判断每个 sku 是否都库存充足，如果不充足，不能创建
+                    if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
+                        throw new LogicException('订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
+                    }
+                }
+                // 删除掉多余属性
+                unset($order->items);
+                unset($order->sufficiency);
+
                 if (is_null($warehouseId)) {
                     $warehouseId = $order->warehouse_id;
                 }
@@ -682,16 +691,19 @@ class BatchOutboundOrdersController extends BaseController
             ->orderBy('commodity_id', 'desc')
             ->get();
 
-
         $pickLists = [];
         foreach ($orderItems as $orderItem) {
-            if (isset($pickLists[$orderItem->commodity_id]['count'])) {
-                $pickLists[$orderItem->commodity_id]['count'] += $orderItem->count;
-            } else {
-                $pickLists[$orderItem->commodity_id]['barCode'] = $orderItem->commodity->barCode;
-                $pickLists[$orderItem->commodity_id]['count'] = $orderItem->count;
-                $pickLists[$orderItem->commodity_id]['storageContainerId'] = $orderItem->commodity->storageByWarehouse($orderItem->orderable->warehouse_id)->container_id ?? null;
-                $pickLists[$orderItem->commodity_id]['totalCount'] = $orderItem->commodity->totalCountByWarehouse($orderItem->orderable->warehouse_id);
+            // 读出下架方案，并按照储位合并
+            $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+                'source_id' => $orderItem->orderable_id,
+                'commodity_id' => $orderItem->commodity_id,
+            ])->get();
+            foreach ($backLogs as $backLog) {
+                if (!isset($pickLists[$backLog->warehouses_storages_id])) {
+                    $pickLists[$backLog->warehouses_storages_id] = $backLog;
+                } else {
+                    $pickLists[$backLog->warehouses_storages_id]->count += $backLog->count;
+                }
             }
         }
 
