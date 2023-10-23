@@ -169,7 +169,7 @@ class InventoryCheck3 extends Command
     {
         /** @var BulkWarehouseEntry $entry */
         $entry = BulkWarehouseEntry::find($entryId);
-        /** @phpstan-ignore-next-line */
+
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
         })->sum('mounted_count');
@@ -237,9 +237,8 @@ class InventoryCheck3 extends Command
             ->where("{$stockTakeTable}.status", WarehouseEntriesStocktake::STATUS_FINISHED)
             ->where("{$stockTakeItemTable}.commodity_id", $commodityId)
             ->sum("{$stockTakeItemTable}.count");
-        if ($orderCount == 0){
+        if ($orderCount == 0) {
             // 如果清点表查不到，去头程表里查一下
-            /** @phpstan-ignore-next-line */
             $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
                 return $item->commodity_id == $commodityId;
             })->sum("real_count");
@@ -257,7 +256,6 @@ class InventoryCheck3 extends Command
     {
         /** @var ReturnPlanEntry $entry */
         $entry = ReturnPlanEntry::find($id);
-        /** @phpstan-ignore-next-line */
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
         })->sum('count');

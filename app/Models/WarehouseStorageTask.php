@@ -102,7 +102,6 @@ class WarehouseStorageTask extends Model implements Auditable
 
                     // 生成推荐储位方案
                     $this->startGenerateShelvesData();
-
                 },
                 'after' => function () {
                 },
@@ -246,7 +245,7 @@ class WarehouseStorageTask extends Model implements Auditable
     public function finishCommodityTransfer($targetContainer, $storageArea)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
-        if (!in_array($this->status, [ self::STATUS_DRAFT, self::STATUS_STARTING])){
+        if (!in_array($this->status, [ self::STATUS_DRAFT, self::STATUS_STARTING])) {
             throw new LogicException("转移状态为:{$this->status}，不能执行转移");
         }
         if ($targetContainer->commodity_id != null && $targetContainer->commodity_id != $this->commodity_id) {

@@ -403,6 +403,16 @@ class WarehousesStorage extends Model implements Auditable
         }
     }
 
+    /**
+     * @param $commodityId
+     * @param $warehouseId
+     * @param $count
+     * @param $containerId
+     * @param $storageArea
+     * @return WarehousesStorage
+     * @throws InventoryException
+     * @throws LogicException
+     */
     public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null)
     {
         if ($count == 0) {
@@ -467,7 +477,7 @@ class WarehousesStorage extends Model implements Auditable
                 ->where('commodity_id', $commodityId)
                 ->first();
             Helper::writeLog('debug', $containerRack);
-            if ($containerRack->getTotalMountedCountAttribute() == 0) {
+            if ($containerRack && $containerRack->getTotalMountedCountAttribute() == 0) {
                 $containerRack->tryRelease();
             }
         }
@@ -569,7 +579,7 @@ class WarehousesStorage extends Model implements Auditable
                 ->get();
             // 只需要能放下库存的储位
             foreach ($stackContainers as $container) {
-                if ($container->maxcount >= $container->total_mounted_count + $count) {
+                if ($container->maxcount >= (int)$container->total_mounted_count + (int)$count) {
                     $recommendContainers[] = $container;
                 }
             }

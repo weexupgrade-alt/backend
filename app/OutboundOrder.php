@@ -1794,7 +1794,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         \DB::transaction(function () {
             foreach ($this->items as $item) {
-                if ($item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY){
+                if ($item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY) {
                     Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 库存已经标记充足，跳过");
                     continue;
                 }

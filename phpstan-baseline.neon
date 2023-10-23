@@ -793,11 +793,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Match/MatchBulkWarehouseStorage.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkWarehouseEntry\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchBulkWarehouseStorage.php
-
-		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Match/MatchBulkWarehouseStorage.php
@@ -1043,11 +1038,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Wechat/UpdateWechatOfficalMenu.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkWarehouseEntry\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/CreateWarehouseEntry.php
-
-		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
 			count: 2
 			path: app/Console/Commands/Ones/CreateWarehouseEntry.php
@@ -1257,11 +1247,6 @@ parameters:
 			message: "#^Right side of && is always true\\.$#"
 			count: 1
 			path: app/Console/Commands/Ones/Handle82793BulkWarehouse.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkWarehouseEntry\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Handle82793BulkWarehousePutAway.php
 
 		-
 			message: "#^Negated boolean expression is always false\\.$#"
@@ -1755,16 +1740,6 @@ parameters:
 			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehouseEntriesStocktakeItem\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\Models\\\\ExternalShortLink\\:\\:\\$linkable\\.$#"
 			count: 1
 			path: app/Http/Controllers/External/TruckDeliveryOrderController.php
@@ -2176,17 +2151,7 @@ parameters:
 			path: app/Http/Controllers/Bulk/WarehouseCommoditiesController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
-
-		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$bulkCommodities\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
-
-		-
-			message: "#^Access to protected property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$items\\.$#"
 			count: 1
 			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
 
@@ -2219,16 +2184,6 @@ parameters:
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_direct_order\\.$#"
 			count: 2
 			path: app/Http/Controllers/Home/DirectOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/DirectWarehouseEntriesController.php
-
-		-
-			message: "#^Access to protected property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/DirectWarehouseEntriesController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\UserEmployee\\:\\:\\$user\\.$#"
@@ -2389,16 +2344,6 @@ parameters:
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseEntriesController.php
-
-		-
-			message: "#^Access to protected property App\\\\WarehouseEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\WarehouseEntry\\>\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseEntriesController.php
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$confirmed_clause\\.$#"
@@ -2773,11 +2718,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$boxes\\.$#"
 			count: 5
-			path: app/ReturnPlanEntry.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$items\\.$#"
-			count: 3
 			path: app/ReturnPlanEntry.php
 
 		-
@@ -3617,11 +3557,6 @@ parameters:
 			path: app/Warehouse.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$items\\.$#"
-			count: 4
-			path: app/WarehouseEntry.php
-
-		-
 			message: """
 				#^PHPDoc tag @return has invalid value \\(\\$entries
 				批量获取首次上架时间\\)\\: Unexpected token "\\$entries", expected type at offset 42$#
@@ -3701,5 +3636,5 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\WarehousesStorage\\:\\:\\$count\\.$#"
-			count: 1
+			count: 3
 			path: app/Console/Commands/Sys/Warehouse3/CheckWarehouseStorageRack.php

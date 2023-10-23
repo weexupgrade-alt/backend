@@ -181,7 +181,7 @@ class WarehouseEntriesController extends BaseController
                     $data[$barCode] = $row;
                 }
             }
-        } else if ($res->create_at <= "2023-10-22" || $items->isEmpty()){
+        } elseif ($res->created_at <= "2023-10-22" || $items->isEmpty()) {
             // 如果订单在储位 3.0 上线之前就存在，那么应用老数据老展示详情
             // 或者是清点单为空，那么也展示老数据 --这一条主要避免清点单为空时，展示不出数据
             $items = $res->items;

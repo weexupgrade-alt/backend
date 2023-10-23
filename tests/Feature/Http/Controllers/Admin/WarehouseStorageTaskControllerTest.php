@@ -464,13 +464,16 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'container_id' => $targetContainer->container_id
         ]))->assertOk();
+        $commodityId = $fromContainer->commodity_id;
         $fromContainer->refresh();
         $targetContainer->refresh();
         // 断言： 1. 原储位库存为0
         $this->assertEquals($fromContainer->total_mounted_count, 0);
         // 断言： 2. 目标储位库存为 100，且被当前商品占据
         $this->assertEquals($targetContainer->total_mounted_count, 100);
-        $this->assertEquals($targetContainer->commodity_id, $fromContainer->commodity_id);
+        $this->assertEquals($targetContainer->commodity_id, $commodityId);
+        $this->assertEquals($fromContainer->commodity_id, null);
+
         // 断言： 3. 任务状态为已完成
         $task = WarehouseStorageTask::find($taskId);
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_FINISHED);

@@ -65,11 +65,11 @@ class InventoryCheck2 extends Command
         $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
         $beforeLog = $query->where('created_at', '<', now()->subDay()->startOfDay())
             ->latest('id')->first();
-        if ($beforeLog && $beforeLog->total_quantity){
+        if ($beforeLog && $beforeLog->total_quantity) {
             return $beforeLog->total_quantity;
-        } else if ($beforeLog && $beforeLog->after_quantity) {
+        } elseif ($beforeLog && $beforeLog->after_quantity) {
             return $beforeLog->after_quantity;
-        }else {
+        } else {
             return 0;
         }
     }
