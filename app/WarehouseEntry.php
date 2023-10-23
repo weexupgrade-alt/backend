@@ -242,11 +242,15 @@ class WarehouseEntry extends AppModel implements Auditable
     {
         $stockTakeTable = (new WarehouseEntriesStocktake())->getTable();
         $stockTakeItemTable = (new WarehouseEntriesStocktakeItem())->getTable();
-        return DB::table($stockTakeTable)
+        $sum = DB::table($stockTakeTable)
             ->join($stockTakeItemTable, "{$stockTakeTable}.id", '=', "{$stockTakeItemTable}.stocktake_id")
             ->where("{$stockTakeTable}.source", WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES)
             ->where("{$stockTakeTable}.source_id", $this->id)
             ->sum("{$stockTakeItemTable}.count");
+        if ($sum == 0 && $this->state == static::STATE_ON_SHELVES && $this->created_at <= '2023-10-22 00:00:00'){
+            $sum = $this->getTotalItemsRealCountAttribute();
+        }
+        return $sum;
     }
 
     /**
