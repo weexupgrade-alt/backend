@@ -89,7 +89,8 @@ class CommoditiesController extends BaseController
 
         // 到这里就行，创建一个任务就结束
         $task = WarehouseStorageTask::generate($id, $changeCount, $warehouseId, $id, $type, false);
-        return $this->response($task);
+        MessageHelper::notifyCreateCommodityChangeType('大转小', $bulkCommodity->user_id, $warehouseId);
+        return $this->response($task, "任务创建成功，请耐心等待仓库进行处理.");
         // 2. 找一个地方，任务开始执行，给个推荐储位，去查找商品，如果能找到商品，那么走后续上架的推荐， 如果是新商品，那么走新商品首次上架的推荐，在这一步创建商品
         // 2. 在这里要再次判断库存是否充足。
         // 开始上架， 拿到任务id，可以获取商品数量，根据接口获取参数，还是上架的那套参数，走上架逻辑，

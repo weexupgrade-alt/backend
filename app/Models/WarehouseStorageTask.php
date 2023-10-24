@@ -10,6 +10,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\InventoryLog;
+use App\MessageHelper;
 use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
 use App\Services\BusinessEvents\BusinessEventsInventory;
@@ -338,6 +339,16 @@ class WarehouseStorageTask extends Model implements Auditable
             $chargeManager = $commodity->getChargeManager();
             $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
             $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
+
+            // 站内信
+            MessageHelper::sendMessage('client_commodity_change_type', $commodity->user_id, [
+                'type' => '小转大',
+                'status' => '已完成',
+                'warehouse' => Warehouse::find($this->warehouse_id)->code,
+                'sku' => $commodity->SKU,
+                'barCode' => $commodity->barCode,
+                'count' => $this->count,
+            ]);
         });
     }
 
@@ -402,6 +413,16 @@ class WarehouseStorageTask extends Model implements Auditable
             }
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+
+            // 站内信
+            MessageHelper::sendMessage('client_commodity_change_type', $bulkCommodity->user_id, [
+                'type' => '大转小',
+                'status' => '已完成',
+                'warehouse' => Warehouse::find($warehouseId)->code,
+                'sku' => $bulkCommodity->SKU,
+                'barCode' => $bulkCommodity->barCode,
+                'count' => $count,
+            ]);
         } catch (\Throwable $e) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
@@ -524,6 +545,22 @@ class WarehouseStorageTask extends Model implements Auditable
                 $backlog->runEvent('cancel');
             }
         });
+
+        // 如果是取消大转小，小转大，发送一个站内信
+        // 大转小
+        if (in_array($this->source_type, [self::SOURCE_BULK_COMMODITY_CHANGE_TYPE, self::SOURCE_COMMODITIES_CHANGE_TYPE])) {
+
+            $commodity = $this->source_type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE ? BulkCommodity::find($this->commodity_id) : Commodity::find($this->commodity_id);
+            // 站内信
+            MessageHelper::sendMessage('client_commodity_change_type', $commodity->user_id, [
+                'type' => $this->source_type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE ? "大转小" : "小转大",
+                'status' => '已取消',
+                'warehouse' => Warehouse::find($this->warehouse_id)->code,
+                'sku' => $commodity->SKU,
+                'barCode' => $commodity->barCode,
+                'count' => $this->count,
+            ]);
+        }
     }
 
     public function reject()

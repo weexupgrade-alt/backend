@@ -359,6 +359,18 @@ class MessageHelper
         );
     }
 
+    public static function notifyCreateCommodityChangeType($type, $userId, $warehouseId){
+        static::sendMessageToAdmin(
+            'host_commodity_change_type',
+            [
+                'type' => $type,
+                'user_id' => $userId,
+            ],
+            $warehouseId
+        );
+    }
+
+
     public static function notifySKUTransfer($barCode, $count, $position, $warehouseId)
     {
         static::sendMessageToAdmin(
