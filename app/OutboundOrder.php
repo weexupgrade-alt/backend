@@ -733,8 +733,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        if (isset($this->meta['origin_label'])) {
-            // 如果已经打印过，使用 meta 中的 origin_label，即使用原始label
+        // 如果已经打印过，使用 meta 中的 origin_label，即使用原始label
+        // 怎么样是否打印过，未打印是这样： /label-of-images/2023/10/label-image-of-3197-O800002310100005，会包含 orderId
+        if (!str_contains($originUrl, $this->orderId) && isset($this->meta['origin_label'])) {
             $originUrl = Helper::ossUrl($this->meta['origin_label']);
         } else {
             // 如果第一次打印，保存 label 原始图片到 meta
