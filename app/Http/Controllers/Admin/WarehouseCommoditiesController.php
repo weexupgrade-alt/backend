@@ -331,7 +331,7 @@ class WarehouseCommoditiesController extends BaseController
         if (empty($commodityId)) {
             return $this->response([], '商品ID必传', 400);
         }
-        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = request('warehouseId', Commodity::currentWarehouse());
         // 获取储位信息
         $containers = WarehousesStorage::query()
             ->where('commodity_id', $commodityId)->where('warehouse_id', $warehouseId)
