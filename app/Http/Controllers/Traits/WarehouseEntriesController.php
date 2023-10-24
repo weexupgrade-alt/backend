@@ -600,7 +600,7 @@ trait WarehouseEntriesController
         $res = WarehouseEntry::query()->find($id);
         // 拿取清点单
         $warehouseEntriesStockTakeIds = WarehouseEntriesStocktake::query()
-            ->where('status', WarehouseEntriesStocktake::STATUS_FINISHED)
+//            ->where('status', WarehouseEntriesStocktake::STATUS_FINISHED)
             ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES)
             ->where('source_id', $res->id)
             ->pluck('id')
@@ -610,6 +610,8 @@ trait WarehouseEntriesController
         $items = WarehouseEntriesStocktakeItem::query()
             ->whereIn('stocktake_id', $warehouseEntriesStockTakeIds)
             ->get();
+
+        Helper::writeLog('debug', $items);
 
         $data = [];
 
