@@ -37,8 +37,6 @@ class CheckWarehouseStorageRack extends Command
 
     /**
      * Execute the console command.
-     *
-     * @return int
      */
     public function handle()
     {
