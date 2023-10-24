@@ -28,7 +28,7 @@ class WarehousesStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
+//    use \Rennokki\QueryCache\Traits\QueryCacheable;
 
     public $cacheFor = 3600 * 6;
     protected static $flushCacheOnUpdate = true;
