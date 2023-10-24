@@ -28,7 +28,7 @@ class CheckContainerBackLog extends Command
         WarehousesStorage::whereNotNull('commodity_id')
             ->chunkById(1000, function ($containers) use ($log) {
                 foreach ($containers as $container) {
-                    Helper::writeLog($log, "开始检测储位 $container->id , $container->container_id , $container->warehouse_id" );
+                    Helper::writeLog($log, "开始检测储位 $container->id , $container->container_id , $container->warehouse_id");
                     $this->checkStorage($container, $log);
                 }
             });

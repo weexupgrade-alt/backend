@@ -1799,7 +1799,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 库存已经标记充足，跳过");
                     continue;
                 }
-                if ($item->backlogs()->isNotEmpty()){
+                if ($item->backlogs()->isNotEmpty()) {
                     Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 已经存在下架方案，跳过");
                     continue;
                 }

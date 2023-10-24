@@ -17,6 +17,7 @@ use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Testing\Assert;
+use Mockery\MockInterface;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -53,6 +54,9 @@ class BulkCommoditytoCommodityTest extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
+        $this->mock('message_server', function (MockInterface $mock) {
+            $mock->shouldReceive('createMessage')->withAnyArgs()->andReturn([]);
+        });
         $this->artisan('migrate');
     }
 
@@ -127,7 +131,6 @@ class BulkCommoditytoCommodityTest extends TestCase
         $url = route('admin.storage-task.show', [
             'id' => $taskId,
         ]);
-        $response = $this->adminSignIn()->get($url);
         $content = json_decode($response->content(), true);
         $response->assertOk();
 

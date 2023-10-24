@@ -676,13 +676,14 @@ class WarehouseStorageTask extends Model implements Auditable
         return $this->belongsTo(BulkCommodity::class, 'commodity_id');
     }
 
-    public static  function getChangeTypeName($type){
+    public static function getChangeTypeName($type)
+    {
         $name = '';
-        if ($type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE){
+        if ($type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
             $name = '(大宗货物) 大转小';
-        } else if ($type == self::SOURCE_COMMODITIES_CHANGE_TYPE){
+        } elseif ($type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
             $name = '小转大';
-        } else if ($type == self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE){
+        } elseif ($type == self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE) {
             $name = '(退仓货物) 大转小';
         }
         return $name;

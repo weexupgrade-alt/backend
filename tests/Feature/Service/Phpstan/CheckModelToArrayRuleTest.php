@@ -1,4 +1,5 @@
 <?php
+
 namespace Tests\Feature\Service\Phpstan;
 
 use PHPStan\Testing\RuleTestCase;
@@ -20,7 +21,7 @@ class CheckModelToArrayRuleTest extends RuleTestCase
         // first argument: path to the example file that contains some errors that should be reported by MyRule
         // second argument: an array of expected errors,
         // each error consists of the asserted error message, and the asserted error file line
-        $this->analyse([ __DIR__.'/Rule/ModelToArrayRule.php'], [
+        $this->analyse([ __DIR__ . '/Rule/ModelToArrayRule.php'], [
             [
                 'json_encode can not call the toArray method of the model class',
                 15

@@ -359,7 +359,8 @@ class MessageHelper
         );
     }
 
-    public static function notifyCreateCommodityChangeType($type, $userId, $warehouseId){
+    public static function notifyCreateCommodityChangeType($type, $userId, $warehouseId)
+    {
         static::sendMessageToAdmin(
             'host_commodity_change_type',
             [
