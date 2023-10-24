@@ -342,7 +342,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
             // 站内信
             MessageHelper::sendMessage('client_commodity_change_type', $commodity->user_id, [
-                'type' => '小转大',
+                'type' => self::getChangeTypeName($this->source_type),
                 'status' => '已完成',
                 'warehouse' => Warehouse::find($this->warehouse_id)->code,
                 'sku' => $commodity->SKU,
@@ -416,7 +416,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
             // 站内信
             MessageHelper::sendMessage('client_commodity_change_type', $bulkCommodity->user_id, [
-                'type' => '大转小',
+                'type' => self::getChangeTypeName($this->source_type),
                 'status' => '已完成',
                 'warehouse' => Warehouse::find($warehouseId)->code,
                 'sku' => $bulkCommodity->SKU,
@@ -548,12 +548,11 @@ class WarehouseStorageTask extends Model implements Auditable
 
         // 如果是取消大转小，小转大，发送一个站内信
         // 大转小
-        if (in_array($this->source_type, [self::SOURCE_BULK_COMMODITY_CHANGE_TYPE, self::SOURCE_COMMODITIES_CHANGE_TYPE])) {
-
+        if (in_array($this->source_type, [self::SOURCE_BULK_COMMODITY_CHANGE_TYPE, self::SOURCE_COMMODITIES_CHANGE_TYPE, self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE])) {
             $commodity = $this->source_type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE ? BulkCommodity::find($this->commodity_id) : Commodity::find($this->commodity_id);
             // 站内信
             MessageHelper::sendMessage('client_commodity_change_type', $commodity->user_id, [
-                'type' => $this->source_type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE ? "大转小" : "小转大",
+                'type' => self::getChangeTypeName($this->source_type),
                 'status' => '已取消',
                 'warehouse' => Warehouse::find($this->warehouse_id)->code,
                 'sku' => $commodity->SKU,
@@ -675,5 +674,17 @@ class WarehouseStorageTask extends Model implements Auditable
     public function bulkCommodity()
     {
         return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+    }
+
+    public static  function getChangeTypeName($type){
+        $name = '';
+        if ($type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE){
+            $name = '(大宗货物) 大转小';
+        } else if ($type == self::SOURCE_COMMODITIES_CHANGE_TYPE){
+            $name = '小转大';
+        } else if ($type == self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE){
+            $name = '(退仓货物) 大转小';
+        }
+        return $name;
     }
 }
