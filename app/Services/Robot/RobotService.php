@@ -41,14 +41,8 @@ class RobotService
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function request(
-        string $name,
-        string $method,
-        string $url,
-        array $data = [],
-        $xmlRoot = 'root',
-        $authType = 'Bearer'
-    ): mixed {
+    public function request(string $name, string $method, string $url, array $data = [], $xmlRoot = 'root', $authType = 'Bearer'): mixed
+    {
         $accessToken = null;
         if ('Bearer' == $authType) {
             $accessToken = Cache::get('robot_access_token');
