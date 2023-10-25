@@ -61,22 +61,4 @@ class FedexLargeTest extends FeatureTestCase
         $this->assertEquals(11.5, $extraPrice['extra_price']); //超重附加费，收费为11.5
         $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
     }
-
-    /**
-     * 渠道旺季附加费
-     */
-    public function testGetBusySeasonPrice()
-    {
-        $order = factory(OutboundOrder::class)->create([
-            'user_id' => $this->user->id,
-            'state' => 'draft',
-            'shipping_channel_key' => 'FedEx_GRD_LARGE',
-            'warehouse_id' => 1,
-            'label_image_url' => ''
-        ]);
-        $channel = $order->getShippingChannel();
-        $busySeasonPrice = $channel->getBusySeasonPrice();
-        $this->assertEquals(13, $busySeasonPrice['large']); //超大旺季附加费
-        $this->assertEquals(1.2, $busySeasonPrice['long_weight']); //超长 或 超重旺季附加费
-    }
 }

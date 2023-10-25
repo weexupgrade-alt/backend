@@ -14,7 +14,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
 
     protected $description = '更新物流状态';
 
-    private $companies = [
+    private $config_files = [
         'us_dhl',
         'us_fedex',
         'us_osm',
@@ -25,11 +25,15 @@ class SyncOrdersLogisticsStatusV2 extends Command
     private function getChannelKeys()
     {
         $channel_keys = [];
-        foreach ($this->companies as $company) {
-            $config_file = "channel_" . $company;
+        foreach ($this->config_files as $config) {
+            $config_file = "channel_" . $config;
             $shipping_config = config("shipping." . $config_file);
-            foreach ($shipping_config as $channel => $tmp) {
-                $channel_keys[$channel] = $company;
+            foreach ($shipping_config as $channel_key => $channel) {
+                if (isset($channel['disabled']) && $channel['disabled']) {
+                    continue; // 被禁用的渠道不查询
+                }
+                $apiClass = config('shipping.api.' . $channel['api'])['class'];
+                $channel_keys[$channel_key] = $apiClass::CHANNEL_NAME;
             }
         }
         return $channel_keys;
