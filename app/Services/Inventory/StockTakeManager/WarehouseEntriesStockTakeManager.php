@@ -86,7 +86,16 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
             $modelItem->entry_max_count = $entry->total_items_count;
             $modelItem->user_id = $user->id;
             $modelItem->save();
+            // 保存不合格数量，
+            foreach ($entry->items as $item){
+                if ($item->commodity_id == $commodity['id']) {
+                    $item->unqualified_count += $commodity['unqualified_count'];
+                    $item->save();
+                    break;
+                }
+            }
         }
+
         return $this->stockTake;
     }
 }

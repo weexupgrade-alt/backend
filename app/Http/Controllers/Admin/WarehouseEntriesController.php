@@ -134,57 +134,12 @@ class WarehouseEntriesController extends BaseController
 
     public function entryDetail($id)
     {
-        /** @var WarehouseEntry $res */
-        $res = WarehouseEntry::query()->find($id);
-        // 拿取清点单
-        $warehouseEntriesStockTakeIds = WarehouseEntriesStocktake::query()
-//            ->where('status', WarehouseEntriesStocktake::STATUS_FINISHED)
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES)
-            ->where('source_id', $res->id)
-            ->pluck('id')
-            ->toArray();
-
-        // 拿取清点单详情
-        $items = WarehouseEntriesStocktakeItem::query()
-            ->whereIn('stocktake_id', $warehouseEntriesStockTakeIds)
-            ->get();
-
+        $res = WarehouseEntry::find($id);
         $data = [];
 
-        if ($items->isNotEmpty()) {
-            // note: 这里其实有个问题，只有商品清点过后，$items 才不为空，才能展示详情
-            foreach ($items as $item) {
-                $commodity = $item->commodity;
-                $barCode = $commodity->barCode;
-                if (isset($data[$barCode])) {
-                    $data[$barCode]['mounted_count'] = $data[$barCode]['mounted_count'] + $item->count;
-                    $data[$barCode]['real_count'] = $data[$barCode]['count'] + $item->count;
-                    $data[$barCode]['unqualified_count'] = $data[$barCode]['unqualified_count'] + $item->unqualified_count;
-                } else {
-                    $row['barCode'] = $barCode;
-                    $row['SKU'] = $commodity->SKU;
-                    $row['declareChineseName'] = $commodity->declareChineseName;
-                    $row['declareEnglishName'] = $commodity->declareEnglishName;
-                    $row['count'] = $res->total_items_count;
-                    $row['mounted_count'] = $item->count;
-                    $row['real_count'] = $item->count;
-                    $row['unqualified_count'] = $item->unqualified_count;
-                    $row['put_on_at'] = '';
-
-                    // 获取上架情况
-                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user->id)
-                        ->where("commodity_id", $item->commodity_id)->first();
-
-                    if ($info) {
-                        $row['put_on_at'] = $info->put_on_at;
-                    }
-                    $data[$barCode] = $row;
-                }
-            }
-        } elseif ($res->created_at <= "2023-10-22" || $items->isEmpty()) {
-            // 如果订单在储位 3.0 上线之前就存在，那么应用老数据老展示详情
-            // 或者是清点单为空，那么也展示老数据 --这一条主要避免清点单为空时，展示不出数据
+        if (isset($res->items)) {
             $items = $res->items;
+
             foreach ($items as $item) {
                 if (isset($data[$item->barCode])) {
                     $data[$item->barCode]['count'] = $data[$item->barCode]['count'] + $item->count;
@@ -209,12 +164,17 @@ class WarehouseEntriesController extends BaseController
                     if ($info) {
                         $row['put_on_at'] = $info->put_on_at;
                     }
+
+
                     $data[$item->barCode] = $row;
                 }
             }
         }
+
+
         return $this->response($data);
     }
+
 
     /**
      * 获取此头程单可上架储位信息

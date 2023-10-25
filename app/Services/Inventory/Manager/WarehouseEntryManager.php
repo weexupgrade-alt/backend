@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
+use App\WarehouseEntry;
 use App\WarehouseEntryBoxItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
@@ -41,13 +42,6 @@ class WarehouseEntryManager extends InventoryManager
 
     public function doInventorySuccess()
     {
-//        $boxItem = WarehouseEntryBoxItem::query()
-//        ->where([
-//            'commodity_id' => $this->externalData['commodityId'],
-//            'box_id' => $this->externalData['boxid']
-//        ])->first();
-//
-//        $boxItem->check($this->externalData['count'], $this->externalData['unqualified_count']);
         // 修改清点单状态，
         $stockTakeId = $this->externalData['stocktake_id'];
         /** @var WarehouseEntriesStocktake $stockTake */
@@ -59,11 +53,23 @@ class WarehouseEntryManager extends InventoryManager
         $stockTakeItems = WarehouseEntriesStocktakeItem::query()
             ->where('stocktake_id', $stockTakeId)
             ->get();
+
+        $entry = WarehouseEntry::find($this->externalData['warehouse_entry_id']);
+
         foreach ($stockTakeItems as $takeItem) {
             if ($takeItem->commodity_id == $this->inventoryable->id) {
                 // 可能存在一个商品同时上架了两个储位，所以这里累加
                 $takeItem->put_item_count += $this->inventoryChangeCount;
                 $takeItem->save();
+
+                // 把上架数量回写到 头程items 表里面
+                foreach ($entry->items as $item) {
+                    if ($item->commodity_id == $this->inventoryable->id) {
+                        $item->real_count += $this->inventoryChangeCount;
+                        $item->save();
+                        break;
+                    }
+                }
             }
         }
         $stockTake->runEvent('finished');
