@@ -3,6 +3,8 @@
 namespace App\Console\Commands\Sys\Warehouse3;
 
 use App\Services\Notify\Feishu;
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Console\Command;
@@ -80,6 +82,23 @@ class CheckWarehouseStorageOccupyRelease extends Command
                         ->exists();
 
                     if (!$exist) {
+                        //检查是否还有密集区，有就跳过这种情况。因为：流通区发货商品，如果还有密集区库存，即使流通区空了，也不能释放流通区储位。
+                        if ($row->storage_area == Warehouse::AREA_RACK) {
+                            $stackExists = WarehousesStorage::query()
+                                ->where('warehouse_id', $row->warehouse_id)
+                                ->where('storage_area', Warehouse::AREA_STACK)
+                                ->where('commodity_id', $row->commodity_id)
+                                ->exists();
+                            $areaCheck = WarehouseCommoditiesArea::query()
+                                ->where('warehouse_id', $row->warehouse_id)
+                                ->where('commodity_id', $row->commodity_id)
+                                ->where('storage_area', Warehouse::AREA_RACK)
+                                ->exists();
+                            if ($stackExists && $areaCheck) {
+                                continue;
+                            }
+                        }
+
                         $msg = "商品ID：" . $row->commodity_id . '；在储位：' . $row->id . '；中占据了储位，但是没有查询的还有库存的批次数据！请检查';
                         $this->log[] = $msg;
                         $this->error($msg);

@@ -369,13 +369,13 @@ class WarehouseStorageTask extends Model implements Auditable
         $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
         $shelvesCount = collect($shelvesData)->pluck('count')->sum();
         if ($shelvesCount != intval($count)) {
-            throw new \LogicException('上架数量和大转小的商品数量不一致');
+            throw new LogicException('上架数量和大转小的商品数量不一致');
         }
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
         list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
         if ($status) {
-            throw new \LogicException($msg);
+            throw new LogicException($msg);
         }
         try {
             // 整理数据
@@ -512,7 +512,10 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public static function generate($commodityId, $count, $warehouseId, $sourceId, $source, $start = true)
     {
-        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+        // 如果创建任务的时候直接进行start操作那么查看当前是否是在扣费时段，如果是直接进行报错
+        if ($start) {
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+        }
         $task = null;
         DB::transaction(function () use ($start, $source, $sourceId, $commodityId, $count, $warehouseId, &$task) {
             try {

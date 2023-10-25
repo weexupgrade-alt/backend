@@ -165,6 +165,9 @@ class OrderItemsController extends Controller
         $shelvesData = $request->input('shelves_data');
         $stockTakeId = $request->input('stocktake_id');
 
+        // 验证上架数据和清点数据是否一致
+        StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData);
+
         $res = null;
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
@@ -178,10 +181,10 @@ class OrderItemsController extends Controller
         \DB::transaction(function () use ($item, $order, $shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res) {
             // 没有其他人执行，那么就开始锁定
             $storageManager->batchStorageLock($storageNumberList, $order->warehouse_id);
-            // 进行尝试占用的判断，查看这批上架是否符合规范
-            WarehousesStorage::tryHoldJudge($shelvesData, $order->warehouse_id);
 
             try {
+                // 进行尝试占用的判断，查看这批上架是否符合规范
+                WarehousesStorage::tryHoldJudge($shelvesData, $order->warehouse_id);
                 foreach ($shelvesData as $shelves) {
                     $count = $shelves['count'];
                     $commodityId = $shelves['commodity_id'];
@@ -211,6 +214,7 @@ class OrderItemsController extends Controller
                     $manager->doInventory();
                     $res = $manager->result;
                 }
+                $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id);
             } catch (\Throwable $e) {
                 // 解除储位锁定
                 $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id);

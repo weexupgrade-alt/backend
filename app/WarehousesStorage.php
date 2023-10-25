@@ -21,6 +21,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property bool $for_shipping
  * @property Commodity $commodity
  * @property Collection $storageCommodity
+ * @property int|null $count
  * @property int|null $take_batch_id
  * @property string|null $take_batch_time
  */

@@ -3633,8 +3633,3 @@ parameters:
 			message: "#^Access to an undefined property object\\:\\:\\$id\\.$#"
 			count: 3
 			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
-
-		-
-			message: "#^Access to an undefined property App\\\\WarehousesStorage\\:\\:\\$count\\.$#"
-			count: 3
-			path: app/Console/Commands/Sys/Warehouse3/CheckWarehouseStorageRack.php
