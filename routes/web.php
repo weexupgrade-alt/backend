@@ -329,7 +329,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('return-orders', 'ReturnOrdersController', ['as' => 'admin']);
 
     // 仓库管理
-    Route::patch('order-items/{id}/put-away', 'OrderItemsController@putAway')->name('admin.order-items.put-away');
+    //Route::patch('order-items/{id}/put-away', 'OrderItemsController@putAway')->name('admin.order-items.put-away');
     Route::patch('order-items/{id}/put-away-shelves', 'OrderItemsController@putAwayShelves')->name('admin.order-items.put-away-shelves');
     Route::resource('order-items', 'OrderItemsController', ['as' => 'admin']);
 
@@ -396,7 +396,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 零星上下架
     Route::get('scattered-put-away', 'ScatteredPutAwayController@index')->name('admin.scattered-put-away.index');
-    Route::patch('scattered-put-away/{id}', 'ScatteredPutAwayController@update')->name('admin.scattered-put-away.update');
+//    零星上下架接口禁用
+//    Route::patch('scattered-put-away/{id}', 'ScatteredPutAwayController@update')->name('admin.scattered-put-away.update');
 
     // 大宗零星上下架
     Route::get('bulk-scattered-query', 'BulkScatteredPutAwayController@query')->name('admin.bulk-scattered.query');

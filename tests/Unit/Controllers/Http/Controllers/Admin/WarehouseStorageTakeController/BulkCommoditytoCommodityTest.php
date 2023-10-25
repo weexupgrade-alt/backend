@@ -9,6 +9,7 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
+use App\Services\Lock\SimpleRoughLock;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -16,6 +17,7 @@ use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Testing\Assert;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
@@ -63,6 +65,18 @@ class BulkCommoditytoCommodityTest extends TestCase
      */
     public function testBulkCommodityToCommodity()
     {
+        // 测试加上一个锁，看下是否会正常报错
+        $lock = 'LOCKS:SimpleRoughLock:' . SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING;
+        $res = Redis::set($lock, date('Y-m-d H:i:s'));
+        Redis::expire($lock, 10);//设置超时时间
+
+        try {
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+        } catch (\Throwable $e) {
+            // 说明扣费期间触发一个校验会报错，ok， 继续去实验创建一个大转小是否会报错
+            $this->assertEquals('系统正在对该功能进行锁定中，请稍后再试。', $e->getMessage());
+        }
+
         // 开始整理数据， 好多数据需要整理，
         // 整理出来一个大宗的商品
         $bulkCommodity = factory(BulkCommodity::class)->create([
@@ -118,6 +132,9 @@ class BulkCommoditytoCommodityTest extends TestCase
         $task = WarehouseStorageTask::query()->find($taskId);
         $this->assertEquals($bulkCommodity->id, $task->commodity_id);
         $this->assertEquals(10, $task->count);
+
+        // 去除锁，只要证明在创建任务的时候可以创建成功即可
+        SimpleRoughLock::delete(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
         // 退出登陆
         auth()->logout();
