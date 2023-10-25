@@ -473,7 +473,11 @@ class WarehousesStorage extends Model implements Auditable
         $this->save();
 
         // 反过来，如果当前为释放密集区，释放完成后，要看一下，对应的流通区空了，那么释放掉
-        if ($this->storage_area == Warehouse::AREA_STACK) {
+        // 但是需要例外： 补货的情况下，也许流通区是空的了，然后补货可能会把密集区库存释放掉，从而释放密集区储位。
+        // 如果这时候再释放流通区储位，则库存无法安放，抛出异常。 所以下面需要排除补货的情况
+        if ($this->storage_area == Warehouse::AREA_STACK && !in_array($from, [
+            WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER])) {
             $containerRack = WarehousesStorage::where('warehouse_id', $this->warehouse_id)
                 ->where('storage_area', Warehouse::AREA_RACK)
                 ->where('commodity_id', $commodityId)
