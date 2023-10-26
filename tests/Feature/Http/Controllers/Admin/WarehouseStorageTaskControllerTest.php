@@ -9,6 +9,7 @@ use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTransferLogs;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\Lock\SimpleRoughLock;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -32,7 +33,6 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
         $user = User::query()->first();
         $this->user = $user;
-        $this->withoutExceptionHandling();
         $this->mockMessageServer();
     }
 
@@ -429,7 +429,20 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('container_stack', $data);
 
         list($taskId, $targetContainer) = $this->transferRack($commodity, $containerRack);
+
+        // 保存在 log->meta 中的 from_container_id ，应当是流通区储位
+        $this->assertEquals(WarehouseStorageTask::find($taskId)->log->meta['from_container_id'], $containerRack->id);
+        // 假设这时候，发起一个密集区转移，
+        $taskIdStack = $this->transferStack($commodity, $containerStack);
+        // 首先，断言拿到的是同一个任务
+        $this->assertEquals($taskId, $taskIdStack);
+        // 但是此时在 log->meta 中的 from_container_id ，应当是密集区储位了
+        $this->assertEquals(WarehouseStorageTask::find($taskId)->log->meta['from_container_id'], $containerStack->id);
+
+        // 再次流通区转移
+        list($taskId, $targetContainer) = $this->transferRack($commodity, $containerRack);
         $this->finishTransferRack($taskId, $containerRack, $targetContainer);
+
 
         $taskId = $this->transferStack($commodity, $containerStack);
         $this->finishTransferStack($taskId, $containerStack, $commodity);
@@ -510,13 +523,27 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'maxcount' => 500,
             'release_at' => null,
         ]);
+
+        SimpleRoughLock::forceLock(
+            SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING,
+            10
+        );
+        // 如果系统当前为扣费时段，那么应当无法完成转移
+        $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-finish", [
+            'id' => $taskId,
+            'storage_area' => Warehouse::AREA_STACK,
+            'warehouse_id' => 1,
+            'container_id' => $targetContainer->container_id
+        ]));
+        $this->assertEquals(500, $response->status());
+        SimpleRoughLock::delete(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+
         $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-finish", [
             'id' => $taskId,
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => 1,
             'container_id' => $targetContainer->container_id
         ]))->assertOk();
-
         $fromContainer->refresh();
         $targetContainer->refresh();
         // 断言： 1. 原储位库存为0
