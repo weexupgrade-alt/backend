@@ -105,13 +105,13 @@ class WarehouseCommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $chineseName = $request->input('chineseName');
         $englishName = $request->input('englishName');
-        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $perPage     = $request->input('perPage', 20);
         $page        = $request->input('page', 1);
         $userId      = $request->input('user_id');
         $search      = $request->input('search');
         $storageArea = $request->input('storage_area');
-        $containerId = isset($search['container_id']) ? $search['container_id'] : null;
+        $containerId = $request->input('container_id', null);
         $orderBy   = $request->input('orderBy');
         $orderDir   = $request->input('orderDir');
 
@@ -331,7 +331,7 @@ class WarehouseCommoditiesController extends BaseController
         if (empty($commodityId)) {
             return $this->response([], '商品ID必传', 400);
         }
-        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = request('warehouseId', Commodity::currentWarehouse());
         // 获取储位信息
         $containers = WarehousesStorage::query()
             ->where('commodity_id', $commodityId)->where('warehouse_id', $warehouseId)

@@ -62,7 +62,7 @@ class InventoryCheck3 extends Command
         $query->where('created_at', '>', now()->subDay()->startOfDay())
             ->get()->each(function ($log) use (&$data) {
                 $key = $log->commodity_id . '-' . $log->warehouse_id . '-' . $log->change_method . '-' . $log->request_id
-                    . $log->entry_id . $log->order_id . $log->remark;  /** @phpstan-ignore-line */
+                    . $log->entry_id . $log->order_id . $log->remark; /** @phpstan-ignore-line */
                 if (!isset($data[$key])) {
                     $data[$key] = [
                         'count' => $log->add_quantity - $log->deduce_quantity,
@@ -169,7 +169,7 @@ class InventoryCheck3 extends Command
     {
         /** @var BulkWarehouseEntry $entry */
         $entry = BulkWarehouseEntry::find($entryId);
-        /** @phpstan-ignore-next-line */
+
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
         })->sum('mounted_count');
@@ -177,9 +177,9 @@ class InventoryCheck3 extends Command
         $inventoryCount = BulkWarehouseInventoryLog::where('commodity_id', $commodityId)
             ->where('entry_id', $entryId)
             ->whereIn('event', [
-                    InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                    InventoryLog::EVENT_BULK_SCATTERED_CHANGE
-                ])
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE
+            ])
             ->get()->reduce(function ($count, $item) {
                 return $count + $item->add_quantity - $item->deduce_quantity;
             }, 0);
@@ -228,15 +228,9 @@ class InventoryCheck3 extends Command
         if (!$entry) {
             return false;
         }
-        $stockTakeTable = (new WarehouseEntriesStocktake())->getTable();
-        $stockTakeItemTable = (new WarehouseEntriesStocktakeItem())->getTable();
-        $orderCount = DB::table($stockTakeTable)
-            ->join($stockTakeItemTable, "{$stockTakeTable}.id", '=', "{$stockTakeItemTable}.stocktake_id")
-            ->where("{$stockTakeTable}.source", WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES)
-            ->where("{$stockTakeTable}.source_id", $entry->id)
-            ->where("{$stockTakeTable}.status", WarehouseEntriesStocktake::STATUS_FINISHED)
-            ->where("{$stockTakeItemTable}.commodity_id", $commodityId)
-            ->sum("{$stockTakeItemTable}.count");
+        $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
+            return $item->commodity_id == $commodityId;
+        })->sum("real_count");
         $inventoryCount = WarehouseInventoryLog::where('commodity_id', $commodityId)
             ->where('remark', $entryId)
             ->get()->reduce(function ($count, $item) {
@@ -250,7 +244,6 @@ class InventoryCheck3 extends Command
     {
         /** @var ReturnPlanEntry $entry */
         $entry = ReturnPlanEntry::find($id);
-        /** @phpstan-ignore-next-line */
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
         })->sum('count');

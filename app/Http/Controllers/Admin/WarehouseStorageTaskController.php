@@ -20,7 +20,7 @@ class WarehouseStorageTaskController extends BaseController
     {
         $sourceType = request('source_type', null);
         $status = request('status', null);
-        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = request('warehouseId', Commodity::currentWarehouse());
         $query = WarehouseStorageTask::query();
         if ($sourceType) {
             $query->where('source_type', $sourceType);
@@ -401,6 +401,12 @@ class WarehouseStorageTaskController extends BaseController
         } else {
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
             $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer);
+            // 也许是转另一个储位，这里要更新
+            $task->log()->update([
+                'meta' => [
+                    'from_container_id' => $fromContainer->id,
+                ],
+            ]);
             $task->updateRecommendContainer($recommendContainers);
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;

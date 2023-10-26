@@ -11,12 +11,18 @@ use App\Traits\CurrencyStorage;
 use App\Traits\StateMachine;
 use Cache;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property string $created_at
+ * @property User $user
+ * @property Collection|null $items
+ */
 class WarehouseEntry extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -240,13 +246,7 @@ class WarehouseEntry extends AppModel implements Auditable
      */
     public function getTotalItemsPutCountAttribute()
     {
-        $stockTakeTable = (new WarehouseEntriesStocktake())->getTable();
-        $stockTakeItemTable = (new WarehouseEntriesStocktakeItem())->getTable();
-        return DB::table($stockTakeTable)
-            ->join($stockTakeItemTable, "{$stockTakeTable}.id", '=', "{$stockTakeItemTable}.stocktake_id")
-            ->where("{$stockTakeTable}.source", WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES)
-            ->where("{$stockTakeTable}.source_id", $this->id)
-            ->sum("{$stockTakeItemTable}.count");
+        return $this->getTotalItemsRealCountAttribute();
     }
 
     /**

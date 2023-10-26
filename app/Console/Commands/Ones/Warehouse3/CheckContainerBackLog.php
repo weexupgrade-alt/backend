@@ -28,15 +28,18 @@ class CheckContainerBackLog extends Command
         WarehousesStorage::whereNotNull('commodity_id')
             ->chunkById(1000, function ($containers) use ($log) {
                 foreach ($containers as $container) {
+                    Helper::writeLog($log, "开始检测储位 $container->id , $container->container_id , $container->warehouse_id");
                     $this->checkStorage($container, $log);
                 }
             });
+        Helper::writeLog($log, '检测储位锁定和储位最老批次时间字段结束');
     }
 
 
     public function checkStorage($container, $log)
     {
         // 校验储位的最老批次对不对
+        $container->refresh();
         $batches = $container->storageCommodity;
         foreach ($batches as $batch) {
             $lockSum = $batch->backlogsDraft()->sum('count');
