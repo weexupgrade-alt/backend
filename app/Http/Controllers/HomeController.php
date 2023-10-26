@@ -39,7 +39,7 @@ class HomeController extends BaseController
                 顺祝商祺，<br><br>
                 
                 至美通供应链<br>
-                2023年10月26',
+                2023年10月26日',
             ],
             [
                 'title' => '至美通加拿大仓WMS系统正式上线加币计费通知',
