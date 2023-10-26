@@ -7,8 +7,12 @@ use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property Collection $items
+ */
 class WarehouseEntriesStocktake extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

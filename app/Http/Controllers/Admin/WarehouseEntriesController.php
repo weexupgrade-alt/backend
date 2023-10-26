@@ -134,6 +134,7 @@ class WarehouseEntriesController extends BaseController
 
     public function entryDetail($id)
     {
+        /** @var WarehouseEntry $res */
         $res = WarehouseEntry::find($id);
         $data = [];
 

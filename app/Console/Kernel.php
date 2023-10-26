@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\FillPutOnCountBackToEntryItemsTableCommand;
 use App\Console\Commands\LockBulkWaitShipOrderCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
@@ -364,6 +365,7 @@ class Kernel extends ConsoleKernel
         CheckWarehouseStorageOccupyRelease::class,
         CheckWarehouseStorageRack::class,
         CheckWarehouseStorageCommodity::class,
+        FillPutOnCountBackToEntryItemsTableCommand::class,
     ];
 
     /**

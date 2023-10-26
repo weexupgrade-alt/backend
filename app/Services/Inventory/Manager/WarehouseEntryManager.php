@@ -54,6 +54,7 @@ class WarehouseEntryManager extends InventoryManager
             ->where('stocktake_id', $stockTakeId)
             ->get();
 
+        /** @var WarehouseEntry $entry */
         $entry = WarehouseEntry::find($this->externalData['warehouse_entry_id']);
 
         foreach ($stockTakeItems as $takeItem) {

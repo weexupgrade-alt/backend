@@ -596,6 +596,7 @@ trait WarehouseEntriesController
 
     public function entryDetail($id)
     {
+        /** @var WarehouseEntry $res */
         $res   = WarehouseEntry::with('items')->find($id);
         $data = [];
 
