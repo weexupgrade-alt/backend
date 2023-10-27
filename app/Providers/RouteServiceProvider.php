@@ -108,6 +108,6 @@ class RouteServiceProvider extends ServiceProvider
     {
         Route::prefix('api/robot')
             ->middleware('robot.api.token')
-            ->group(base_path('routes/robot.php'));
+            ->group(base_path('routes/apiForRobot.php'));
     }
 }

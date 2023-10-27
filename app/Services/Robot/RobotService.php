@@ -4,12 +4,19 @@ namespace App\Services\Robot;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Services\Notify\Feishu;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\ServerException;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Facades\Cache;
+use Psr\Log\InvalidArgumentException;
+use Psr\Container\NotFoundExceptionInterface;
+use Psr\Container\ContainerExceptionInterface;
 use Spatie\ArrayToXml\ArrayToXml;
+use Throwable;
 
 class RobotService
 {
@@ -37,11 +44,11 @@ class RobotService
      * @param string $url
      * @param array $data
      * @param string $xmlRoot xml 根节点名称
-     * @return mixed
+     * @return array
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function request(string $name, string $method, string $url, array $data = [], $xmlRoot = 'root', $authType = 'Bearer'): mixed
+    public function request(string $name, string $method, string $url, array $data = [], $xmlRoot = 'root', $authType = 'Bearer'): array
     {
         $accessToken = null;
         if ('Bearer' == $authType) {
@@ -59,48 +66,53 @@ class RobotService
             $this->recordRequestAction();
             Helper::WriteLog(
                 $this->apiRequestLogFileName,
-                "Request Authentic-{$name}: " . json_encode([$name, $method, $url, $data])
+                [
+                    'request_name' => $name,
+                    'method' => $method,
+                    'url' => $url,
+                    'data' => $data,
+                ]
             );
 
-            $data = ArrayToXml::convert($data, $xmlRoot);
+            $dataXml = ArrayToXml::convert($data, $xmlRoot);
             $response = $this->client->request($method, $url, [
-                'body' => $data,
+                'body' => $dataXml,
                 'headers' => [
                     'Authorization' => $authorzation,
                 ],
             ]);
 
             $body = (string)$response->getBody();
-            Helper::WriteLog($this->apiRequestLogFileName, "Response Authentic-{$name}: " . $body);
-
-            return \json_decode(\json_encode(simplexml_load_string($body)), true);
-        } catch (ClientException $exception) {
-            $exceptionMessage = $exception->getResponse()->getBody()->getContents();
-            $requestBody = json_encode($exception->getRequest());
-            $responseBody = (string)$exception->getResponse()->getBody();
+            $responseData = \json_decode(\json_encode(simplexml_load_string($body)), true);
             Helper::WriteLog(
                 $this->apiRequestLogFileName,
-                "Authentic-Error: {$exceptionMessage}, Request: {$requestBody}, Response: {$responseBody}"
+                [
+                    'request_name' => $name,
+                    'response_raw' => $body,
+                    'response_json' => $responseData,
+                ]
             );
 
-            throw new LogicException($exceptionMessage, $exception->getCode(), $exception);
+            return $responseData;
+        } catch (ClientException $exception) {
+            $this->handleException($exception, $name, $method, $url, $data);
         } catch (ServerException $exception) {
-            $message = $exception->getResponse()->getBody()->getContents();
-            $requestBody = json_encode($exception->getRequest());
-            Helper::WriteLog($this->apiRequestLogFileName, "Authentic-Error: {$message}, Request: {$requestBody}");
-            // 返回错误
-            throw new LogicException($message, 500, $exception);
+            $this->handleException($exception, $name, $method, $url, $data);
+        } catch (ConnectException $exception) {
+            $this->handleException($exception, $name, $method, $url, $data);
         }
+
+        return [];
     }
 
     /**
      * 拣货/打包作业
      * @param array $data 作业数据
-     * @return mixed
+     * @return array
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function orderJob(array $data): mixed
+    public function orderJob(array $data): array
     {
         return $this->request('orderJob', 'POST', 'tolocus', $data, 'OrderJob');
     }
@@ -108,22 +120,22 @@ class RobotService
     /**
      * 上架/补货作业
      * @param array $data 作业数据
-     * @return mixed
+     * @return array
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function putawayJob(array $data): mixed
+    public function putawayJob(array $data): array
     {
         return $this->request('putawayJob', 'POST', 'tolocus', $data, 'PutawayJob');
     }
 
     /**
      * 获取 access_token
-     * @return mixed
+     * @return String
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function getAccessToken(): mixed
+    public function getAccessToken(): String
     {
         $res = $this->request('getAccessToken', 'POST', 'login', [], 'root', 'Basic');
         Cache::put('robot_access_token', $res['Token'], $res['Expiry'] - 1);
@@ -138,27 +150,74 @@ class RobotService
     {
         $trace = debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 4);
 
-        $message = '';
+        $logMsg = [];
 
         // 记录三级的请求链路
         if (!empty($trace[1])) {
             $class0 = $trace[1]['class'];
             $method0 = $trace[1]['function'];
-            $message .= '当前请求类：' . $class0 . '：' . $method0 . '()；';
+            $logMsg = [
+                '当前请求类' => $class0 . '：' . $method0 . '()',
+            ];
 
             if (!empty($trace[2])) {
                 $class1 = $trace[2]['class'];
                 $method1 = $trace[2]['function'];
-                $message .= '上一级请求类：' . $class1 . '：' . $method1 . '()；';
+                $logMsg['上一级请求类：'] = $class1 . '：' . $method1 . '()';
             }
 
             if (!empty($trace[3])) {
                 $class2 = $trace[3]['class'];
                 $method2 = $trace[3]['function'];
-                $message .= '上一级请求类：' . $class2 . '：' . $method2 . '()；';
+                $logMsg['上上一级请求类：'] = $class2 . '：' . $method2 . '()';
             }
 
-            Helper::writeLog($this->serviceRequestLogFileName, $message);
+            Helper::writeLog($this->serviceRequestLogFileName, $logMsg);
         }
+    }
+
+    /**
+     * 异常处理
+     * @param mixed $exception
+     * @param string $name
+     * @param string $method
+     * @param string $url
+     * @param array $data
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws InvalidArgumentException
+     * @throws Throwable
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function handleException($exception, String $name, String $method, String $url, array $data): mixed
+    {
+        $exceptionMessage = $exception->getMessage();
+        if ($exception instanceof ConnectException) {
+            $responseBody = '';
+        } else {
+            $responseBody = (string)$exception->getResponse()->getBody();
+        }
+
+        $logMsg =  [
+            'request_name' => $name,
+            'method' => $method,
+            'url' => $url,
+            'data' => $data,
+            'response_raw' => $responseBody,
+            'exception_message' => $exceptionMessage,
+            'http_code' => $exception->getCode(),
+        ];
+        Helper::WriteLog(
+            $this->apiRequestLogFileName,
+            $logMsg,
+            'error'
+        );
+
+        Feishu::sendNotifyText("机器人服务异常： " . \PHP_EOL . str_limit(\json_encode($logMsg, \JSON_PRETTY_PRINT), 3000));
+
+        throw new LogicException($exceptionMessage, 400);
     }
 }
