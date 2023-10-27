@@ -29,6 +29,21 @@ class HomeController extends BaseController
 
         $notifications = [
             [
+                'title' => '暂停提交CEVA订单及发货通知',
+                'content' => '尊敬的至美通客户：<br><br>
+
+                因CEVA物流系统出现技术故障，为确保我司客户的货物安全，请您从即日起暂停提交该渠道（渠道代码：ZIPTO_HD_LTL）订单，该渠道恢复时间另行通知。<br><br>
+                
+                若贵司有CEVA发货需求，请联系您的至美通销售经理进行渠道切换。<br><br>
+                
+                如给您带来不便，敬请谅解。衷心感谢您的理解与支持。<br><br>
+                
+                顺颂商祺<br><br>
+                
+                至美通供应链<br>
+                2023年10月27日',
+            ],
+            [
                 'title' => '纯电池产品不可使用至美通退件Label公告',
                 'content' => '尊敬的至美通海外仓用户：<br><br>
 
