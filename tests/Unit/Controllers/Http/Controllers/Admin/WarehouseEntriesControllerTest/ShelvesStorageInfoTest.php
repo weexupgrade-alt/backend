@@ -95,6 +95,43 @@ class ShelvesStorageInfoTest extends TestCase
     }
 
     /**
+     * 测试多次推荐储位，储位返回的是否是不一致的
+     * @test
+     * @group warehouse_entries-shelves-storage-stock-multiple-test
+     */
+    public function testShelvesStorageStockMultiple()
+    {
+        // 首先找个储位，营造一个 已上架的情况
+        $commodity1 = factory(Commodity::class)->create();
+        // 推荐一下储位看看
+        $url = route('admin.warehouse-entries.recommend');
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity1->barCode,
+            'count' => 6,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        // 首次上架，返回一个流通区储位，和一个密集区储位
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $content = json_decode($response->content(), true);
+        $data1 = $content['data']['data'];
+        $dataIds1 = collect($data1)->pluck('id')->toArray();
+        // 同一储位继续相同推荐
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $content = json_decode($response->content(), true);
+        $data2 = $content['data']['data'];
+        $dataIds2 = collect($data2)->pluck('id')->toArray();
+        foreach ($dataIds1 as $id) {
+            if (in_array($id, $dataIds2)) {
+                $this->assertTrue(false);
+            }
+        }
+        $response->assertOk();
+    }
+
+    /**
      * 通过清点单来获取推荐储位
      * @test
      * @group warehouse-entries-shelves-storage-stock-info-test
