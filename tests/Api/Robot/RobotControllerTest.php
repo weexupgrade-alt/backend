@@ -22,6 +22,13 @@ class RobotControllerTest extends FeatureTestCase
      */
     public function testPutawayJobRequestSuccess()
     {
+        $this->mock("robotService", function ($mock) {
+            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([
+                'Code' => 200,
+                'Message' => 'JobID 0887660517_KP1016 Successfully sent to Locus',
+            ]);
+        });
+
         $data = [
             'LicensePlate' => 'T12345',
             'RequestDate' => '2019-08-12T13:23:06-04:00',

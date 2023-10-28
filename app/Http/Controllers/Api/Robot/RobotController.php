@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\Robot;
 
-use App\Services\Robot\RobotService;
+use App\Services\Robot\RobotPutawayService;
 use Illuminate\Http\Request;
 use Spatie\ArrayToXml\ArrayToXml;
 
@@ -17,12 +17,14 @@ class RobotController extends ApiController
      */
     public function putawayJobRequest(Request $request)
     {
-        // $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
+        $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
 
         // 创建上架作业 TODO
-        // rotobService 调用方式
-        // $robot = new RobotService();
-        // $robot->putawayJob($data);
+        $robotPutawayService = new RobotPutawayService();
+        $putawayData = [
+            // 根据 reqeustData 构造 putawayData
+        ];
+        $robotPutawayService->new($putawayData);
 
         $data = ArrayToXml::convert(
             [

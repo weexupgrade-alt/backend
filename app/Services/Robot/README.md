@@ -29,6 +29,10 @@ App\Services\Robot\RobotService
 
 ### service 调用方法
 
+#### 直接调用
+
+为了方便编写集成测试时进行 mock，将 RobotService 注册为单例模式
+
 在代码中任何地方：
 
 ```php
@@ -40,13 +44,37 @@ $data = [
     // 根据业务构造请求参数, service 类回自动转换成 xml,并返回 array 格式的数据
 ];
 
-// new RobotService 类
-$robot = new RobotService();
 // 发起「补货/上架」作业相关请求
-$robot->putawayJob($data);
+$robotService = app('robotService');
+$robotService->putawayJob($data);
 
 // 发起「拣货/打包」作业相关请求
-$robot->orderJob($data);
+$robotService->orderJob($data);
+```
+
+#### 间接调用
+
+为了方便系统调用（对实际业务隐藏实现细节），针对具体的两大类业务分别封装了不同的 service
+
+1. app/Services/Robot/RobotOrderJobService.php
+2. app/Services/Robot/RobotPutawayService.php
+
+调用示例：
+
+```php
+use App\Services\Robot\RobotOrderJobService;
+
+...
+
+// 创建 RobotPutawayService 实例
+$robotPutawayService = new RobotPutawayService();
+
+$putawayData = [
+    // 根据 reqeustData 构造 putawayData
+];
+
+// 新建 putawayJob
+$robotPutawayService->new($putawayData);
 ```
 
 ## 3. 对 robot server 开放的接口

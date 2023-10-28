@@ -131,11 +131,11 @@ class RobotService
 
     /**
      * 获取 access_token
-     * @return String
+     * @return string
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function getAccessToken(): String
+    public function getAccessToken(): string
     {
         $res = $this->request('getAccessToken', 'POST', 'login', [], 'root', 'Basic');
         Cache::put('robot_access_token', $res['Token'], $res['Expiry'] - 1);
@@ -192,7 +192,7 @@ class RobotService
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function handleException($exception, String $name, String $method, String $url, array $data): mixed
+    public function handleException($exception, string $name, string $method, string $url, array $data): mixed
     {
         $exceptionMessage = $exception->getMessage();
         if ($exception instanceof ConnectException) {
