@@ -185,7 +185,7 @@ class WarehouseEntriesController extends BaseController
     }
 
     /**
-     * 获取此头程单可上架储位信息
+     * 获取上架单储位推荐信息
      * @param ShelvesStorageInfoRequest $request
      * @return JsonResponse
      * @throws LogicException
@@ -245,6 +245,11 @@ class WarehouseEntriesController extends BaseController
             }
         });
         $data['total'] = count($data['data']);
+        // 在返回之前，查看本次推荐的储位当中是否有新储位，如果有新储位的话，就要返回倒计时标识了
+        $isNewStorage = collect($data['data'])->filter(function ($row) {
+            return ($row['isNewStorage'] == true);
+        })->count();
+        $data['isSortTime'] = $isNewStorage > 0;
         return $this->response(compact('data'));
     }
 }
