@@ -7,6 +7,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\RecommendWarehouseStorage;
 use App\ReturnOrder;
+use App\Services\SortedSetTimeService;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
@@ -16,7 +17,6 @@ use App\WarehousesStorage;
  * @property int $commodityId 商品id
  * @property int $warehouseId 仓库id
  * @property int $count 存储数量
- * @property string $warehouseArea 发货/存储区域 只有首次上架才考虑此函数
  * @property int $sourceType 来源类型
  * @property int $sourceId  来源ID
  */
@@ -25,7 +25,6 @@ class ShelvesManager
     public int $commodityId;
     public $commodity;
     public int $warehouseId;
-    public $warehouseArea;
     public int $count;
     public $sourceType;
     public $sourceId;
@@ -34,7 +33,7 @@ class ShelvesManager
     private $commodityStorageInfo;
 
     /**
-     * 已经推荐过的储位
+     * 在同一个推荐储位的操作中，已经推荐过的储位。
      * @var array
      */
     public static array $exitesStorageIds = [];
@@ -45,6 +44,12 @@ class ShelvesManager
     public const SOURCE_TYPE_WAREHOUSE_RETURN = 'return';
     public const SOURCE_TYPE_WAREHOUSE_COMMODITY = 'commodity';
     public const SOURCE_TYPE_BULK_COMMODITY = 'bulk-commodity';
+
+    // 记录一个仓库下的推荐过的储位
+    // 有序集合KEY
+    public const RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID = 'recent_shelves_storage_for_area_%s_and_warehouse_id_%s';
+    // 集合内容过期时间
+    public const RECENT_SHELVES_STORAGE_EXPIRE = 300;
 
     public function __construct(int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId)
     {
@@ -248,6 +253,14 @@ class ShelvesManager
         } else {
             $returnData['initialized'] = true;
         }
+        // 每成功推荐一次储位，
+        //那么在 给定时间内(self::RECENT_SHELVES_STORAGE_EXPIRE)，
+        // 不能重复推荐，这里记录下来成功推荐的储位
+        $sortSetTimeService = new SortedSetTimeService(vsprintf(self::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
+            $returnData['storage_area'],
+            $this->warehouseId,
+        ]), self::RECENT_SHELVES_STORAGE_EXPIRE);
+        $sortSetTimeService->addAndDelExpire([$returnData['id']]);
         return $returnData;
     }
 

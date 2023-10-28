@@ -4,8 +4,11 @@ namespace App\Services\Inventory\StorageManager;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Services\SortedSetTimeService;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorage;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 
 class StorageManager
@@ -183,10 +186,21 @@ class StorageManager
      * @param int $warehouseId
      * @param string $warehouseArea
      * @param array $excludeIds 此数组中的id 去除不用
-     * @return mixed
+     * @return Builder|Model|object
+     * @throws LogicException
      */
-    public function getNewStorage(int $warehouseId, string $warehouseArea, array $excludeIds = [])
+    public function getNewStorage(int $warehouseId, string $warehouseArea, array $excludeIds)
     {
+        // 近期推荐过的储位不在进行重复推荐，
+        $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
+            $warehouseArea,
+            $warehouseId,
+        ]), ShelvesManager::RECENT_SHELVES_STORAGE_EXPIRE);
+        $notIds = $sortSetTimeService->getAndDelExpire();
+
+        // 合并本次已经推荐过的储位，和近期推荐过的储位
+        $excludeIds = array_merge($excludeIds, $notIds);
+
         // 按正序排列，查找出来一个未占用的储位
         $container = WarehousesStorage::query()
             ->whereNull('commodity_id')
