@@ -11,6 +11,7 @@ use App\Services\SortedSetTimeService;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * 商品储位推荐管理
@@ -50,6 +51,10 @@ class ShelvesManager
     public const RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID = 'recent_shelves_storage_for_area_%s_and_warehouse_id_%s';
     // 集合内容过期时间
     public const RECENT_SHELVES_STORAGE_EXPIRE = 300;
+    // 新的储位推荐记录到缓存里面，
+    // 同一储位 在5分钟之内，应该返回同一种商品。
+    //暂时设置过期时间还是300秒 5分钟。
+    public const RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID = 'recent_shelves_redis_key_for_commodity_id_%s_and_warehouse_id_%s';
 
     public function __construct(int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId)
     {
@@ -98,8 +103,60 @@ class ShelvesManager
      */
     public function shelvesStorageInfo(): array
     {
-        // 合并上架建议，进行返回
-        return $this->onePutAway() + $this->followPutAway();
+        $newShelvesStorageList = $this->onePutAway() + $this->followPutAway();
+        $isNewStorage = false;
+        foreach ($newShelvesStorageList as $sVal) {
+            //检查有没推荐新的储位
+            if (isset($sVal['isNewStorage']) && $sVal['isNewStorage']) {
+                $isNewStorage = true;
+                break;
+            }
+        }
+        $cacheKey = vsprintf(self::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID, [
+            $this->commodityId,
+            $this->warehouseId,
+        ]);
+        $returnData = $newShelvesStorageList;
+        if ($isNewStorage) {
+            // 查看本商品，在此仓库内是否有缓存的推荐储位信息
+            $redisCacheData = Cache::get($cacheKey);
+            //推荐储位总数和缓存是相等的，则直接返回缓存数据
+            if ($redisCacheData) {
+                $newNeedCount = collect($returnData)->sum("need_count");
+                $cacheNeedCount = collect($redisCacheData)->sum("need_count");
+                if ($newNeedCount == $cacheNeedCount) {
+                    $returnData = $redisCacheData;
+                }
+            }
+        }
+        // 查询数据，查看里面，首次上架的储位是否存在已经被占用的情况，如果有，那么还是要重新组织数据
+        $storageIds = collect($returnData)->pluck('id')->toArray();
+        $storageList = WarehousesStorage::query()->whereIn('id', $storageIds)->get();
+        $isRefresh = false;
+        foreach ($storageList as $item) {
+            // 如果储位被占据，并且占据的不是当前商品，那么重新拿取数据
+            if ($item->commodity && $item->commodity_id != $this->commodityId) {
+                // 重新拿取数据
+                $isRefresh = true;
+            }
+        }
+        if ($isRefresh) {
+            $returnData = $this->onePutAway() + $this->followPutAway();
+        }
+
+        // 重置缓存和有序集合的到期时间
+        Cache::forget($cacheKey);
+        Cache::put($cacheKey, $returnData, self::RECENT_SHELVES_STORAGE_EXPIRE);
+        foreach ($storageList as $data) {
+            // 初始化有序集合工具
+            $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
+                $data->storage_area,
+                $data->warehouse_id,
+            ]), ShelvesManager::RECENT_SHELVES_STORAGE_EXPIRE);
+            // 重置时间
+            $sortSetTimeService->addAndDelExpire([$data->id]);
+        }
+        return $returnData;
     }
 
     /**
@@ -227,6 +284,8 @@ class ShelvesManager
     {
         // 格式化数据，并且进行一些标记，比如非首次上架查询出来的一些储位是让用户必须进行上架的。
         $returnData = $container->toArray();
+        // 记录是否是新储位
+        $returnData['isNewStorage'] = empty($returnData['commodity_id']);
         $returnData['force'] = $force;
         $returnData['SKU'] = $this->commodity->SKU;
         $returnData['barCode'] = $this->commodity->barCode;
@@ -253,14 +312,6 @@ class ShelvesManager
         } else {
             $returnData['initialized'] = true;
         }
-        // 每成功推荐一次储位，
-        //那么在 给定时间内(self::RECENT_SHELVES_STORAGE_EXPIRE)，
-        // 不能重复推荐，这里记录下来成功推荐的储位
-        $sortSetTimeService = new SortedSetTimeService(vsprintf(self::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
-            $returnData['storage_area'],
-            $this->warehouseId,
-        ]), self::RECENT_SHELVES_STORAGE_EXPIRE);
-        $sortSetTimeService->addAndDelExpire([$returnData['id']]);
         return $returnData;
     }
 

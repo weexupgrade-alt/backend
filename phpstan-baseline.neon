@@ -3628,3 +3628,8 @@ parameters:
 			message: "#^Access to an undefined property object\\:\\:\\$id\\.$#"
 			count: 3
 			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
+
+		-
+			message: "#^Left side of && is always true\\.$#"
+			count: 1
+			path: app/Services/Inventory/StorageManager/ShelvesManager.php

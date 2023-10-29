@@ -13,6 +13,7 @@ use App\Services\Inventory\Logger\Logger;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\Inventory\Manager\InventoryManager;
+use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -52,6 +53,15 @@ class WarehouseManager
                 $container->take_batch_time = $storageCommodity->put_on_at;
                 $container->save();
             }
+
+            // 去除储位推荐缓存，商品每上架一次，推荐策略都有可能不同
+            // 所以商品执行上架操作之后，要清除这个推荐缓存，再次拿取商品的推荐储位的时候，应该根据最新的情况来决定推荐哪些储位
+            // 有序集合里面数据清空不清空都影响不大，这里选择让有序集合数据自然过期。
+            $cacheKey = vsprintf(ShelvesManager::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID, [
+                $commodityId,
+                $warehouseId,
+            ]);
+            Cache::forget($cacheKey);
 
             // 记录出入库日志
             $log = WarehousePutAwayLogBuilder::getInstance();
