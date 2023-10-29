@@ -585,4 +585,99 @@ class OutboundOrderTest extends FeatureTestCase
             );
         }
     }
+
+    /**
+     * 断言订单整体库存不足的情况下
+     * 应当无法生成下架方案
+     */
+    public function testTryLockItemsWithNotSuffiency()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'is_package' => true,
+            'stock_sufficiency' => false,
+        ]);
+        $order->tryLockItems();
+        $exist = WarehousesStorageCommoditiesBacklog::where([
+            'source_id' => $order->id,
+        ])->exists();
+        $this->assertEquals($exist, false);
+    }
+
+    public function testTryLockItemsWhenSuffiencyOrExistBackLog()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'is_package' => true,
+            'stock_sufficiency' => true,
+        ]);
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+        $order->tryLockItems();
+        // 当 orderItem 为充足，也不会生成下架方案：
+        $exist = WarehousesStorageCommoditiesBacklog::where([
+            'source_id' => $order->id,
+        ])->exists();
+        $this->assertEquals($exist, false);
+
+        $item->lock_status = null;
+        $item->save();
+        // 测试当已经存在对应的backlog了，也不会重新生成
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $existBacklog = new WarehousesStorageCommoditiesBacklog([
+            'source_id' => $order->id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse_id,
+            'count' => 1,
+            'container_id' => $container->container_id,
+            'batch_id' => 1,
+            'warehouses_storages_id' => $container->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $existBacklog->save();
+        $order->tryLockItems();
+
+        $exist = WarehousesStorageCommoditiesBacklog::where([
+            'source_id' => $order->id,
+        ])->where('id', '!=', $existBacklog->id)
+            ->exists();
+        $this->assertEquals($exist, false);
+    }
 }

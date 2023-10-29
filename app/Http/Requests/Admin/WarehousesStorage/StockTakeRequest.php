@@ -28,6 +28,10 @@ class StockTakeRequest extends FormRequest
                 'required',
                 'numeric',
             ],
+            'commodities.*.unqualified_count' => [
+                'numeric',
+                'min:0',
+            ],
             'commodities.*.count' => [
                 'required',
                 'numeric',
@@ -50,6 +54,8 @@ class StockTakeRequest extends FormRequest
             'commodities.*.id.numeric' => '商品ID字段格式错误',
             'commodities.*.count.required' => '商品数量不能为空',
             'commodities.*.count.numeric' => '商品数量格式错误，请填写数字',
+            'commodities.*.unqualified_count.numeric' => '废弃数量格式错误，请填写数字',
+            'commodities.*.unqualified_count.min' => '废弃数量必须大等于0',
             'commodities.*.count.min' => '商品数量必须大于1',
             'commodities.*.count.max' => '上架商品数量不能超过10万',
             'commodities.required' => '请填写清点数据',

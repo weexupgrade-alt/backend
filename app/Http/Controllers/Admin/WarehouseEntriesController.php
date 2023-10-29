@@ -135,38 +135,26 @@ class WarehouseEntriesController extends BaseController
     public function entryDetail($id)
     {
         /** @var WarehouseEntry $res */
-        $res = WarehouseEntry::query()->find($id);
-        // 拿取清点单
-        $warehouseEntriesStockTakeIds = WarehouseEntriesStocktake::query()
-            ->where('status', WarehouseEntriesStocktake::STATUS_FINISHED)
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES)
-            ->where('source_id', $res->id)
-            ->pluck('id')
-            ->toArray();
-
-        // 拿取清点单详情
-        $items = WarehouseEntriesStocktakeItem::query()
-            ->whereIn('stocktake_id', $warehouseEntriesStockTakeIds)
-            ->get();
-
+        $res = WarehouseEntry::find($id);
         $data = [];
 
-        if ($items->isNotEmpty()) {
+        if (isset($res->items)) {
+            $items = $res->items;
+
             foreach ($items as $item) {
-                $commodity = $item->commodity;
-                $barCode = $commodity->barCode;
-                if (isset($data[$barCode])) {
-                    $data[$barCode]['mounted_count'] = $data[$barCode]['mounted_count'] + $item->count;
-                    $data[$barCode]['real_count'] = $data[$barCode]['count'] + $item->count;
-                    $data[$barCode]['unqualified_count'] = $data[$barCode]['unqualified_count'] + $item->unqualified_count;
+                if (isset($data[$item->barCode])) {
+                    $data[$item->barCode]['count'] = $data[$item->barCode]['count'] + $item->count;
+                    $data[$item->barCode]['mounted_count'] = $data[$item->barCode]['mounted_count'] + $item->mounted_count;
+                    $data[$item->barCode]['real_count'] = $data[$item->barCode]['real_count'] + $item->real_count;
+                    $data[$item->barCode]['unqualified_count'] = $data[$item->barCode]['unqualified_count'] + $item->unqualified_count;
                 } else {
-                    $row['barCode'] = $barCode;
-                    $row['SKU'] = $commodity->SKU;
-                    $row['declareChineseName'] = $commodity->declareChineseName;
-                    $row['declareEnglishName'] = $commodity->declareEnglishName;
-                    $row['count'] = $res->total_items_count;
-                    $row['mounted_count'] = $item->count;
-                    $row['real_count'] = $item->count;
+                    $row['barCode'] = $item->barCode;
+                    $row['SKU'] = $item->SKU;
+                    $row['declareChineseName'] = $item->declareChineseName;
+                    $row['declareEnglishName'] = $item->declareEnglishName;
+                    $row['count'] = $item->count;
+                    $row['mounted_count'] = $item->mounted_count;
+                    $row['real_count'] = $item->real_count;
                     $row['unqualified_count'] = $item->unqualified_count;
                     $row['put_on_at'] = '';
 
@@ -177,15 +165,20 @@ class WarehouseEntriesController extends BaseController
                     if ($info) {
                         $row['put_on_at'] = $info->put_on_at;
                     }
-                    $data[$barCode] = $row;
+
+
+                    $data[$item->barCode] = $row;
                 }
             }
         }
+
+
         return $this->response($data);
     }
 
+
     /**
-     * 获取此头程单可上架储位信息
+     * 获取上架单储位推荐信息
      * @param ShelvesStorageInfoRequest $request
      * @return JsonResponse
      * @throws LogicException
@@ -245,6 +238,11 @@ class WarehouseEntriesController extends BaseController
             }
         });
         $data['total'] = count($data['data']);
+        // 在返回之前，查看本次推荐的储位当中是否有新储位，如果有新储位的话，就要返回倒计时标识了
+        $isNewStorage = collect($data['data'])->filter(function ($row) {
+            return ($row['isNewStorage'] == true);
+        })->count();
+        $data['isSortTime'] = $isNewStorage > 0;
         return $this->response(compact('data'));
     }
 }

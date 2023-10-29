@@ -95,6 +95,109 @@ class ShelvesStorageInfoTest extends TestCase
     }
 
     /**
+     * 测试多次推荐储位，根据储位返回的结果来判断储位返回的结果是否正常
+     * 1. 同一个商品首次上架，5分钟内多次进行推荐，那么返回的结果应该是相同的
+     * 2. 不同商品首次上架， 推荐的储位应该是不同的。
+     * @test
+     * @group warehouse-entries-shelves-storage-stock-multiple-test
+     */
+    public function testShelvesStorageStockMultiple()
+    {
+        // 初始化出来一个商品
+        $commodity1 = factory(Commodity::class)->create();
+        // 首次上架， 推荐一个储位来试下
+        $url = route('admin.warehouse-entries.recommend');
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity1->barCode,
+            'count' => 6,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        // 首次上架，返回一个流通区储位，和一个密集区储位
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        $data1 = $content['data']['data'];
+        $dataIds1 = collect($data1)->pluck('id')->toArray();
+        // 同一储位继续相同推荐
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        $data2 = $content['data']['data'];
+        $dataIds2 = collect($data2)->pluck('id')->toArray();
+        foreach ($dataIds1 as $id) {
+            if (!in_array($id, $dataIds2)) {
+                $this->assertTrue(false);
+            }
+        }
+        // 这时候，推荐另外一个商品上架，试试效果
+        $commodity2 = factory(Commodity::class)->create();
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity2->barCode,
+            'count' => 6,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        $data3 = $content['data']['data'];
+        $dataIds3 = collect($data3)->pluck('id')->toArray();
+        foreach ($dataIds3 as $id) {
+            if (in_array($id, $dataIds2)) {
+                $this->assertTrue(false);
+            }
+        }
+        $response->assertOk();
+    }
+
+    /**
+     * 测试一下，如果推荐的储位拿取的有新储位的话，那么要返回倒计时的标记
+     * @test
+     * @group warehouse-entries-shelves-storage-new-storage-time
+     */
+    public function testShelvesStorageNewStorageTime()
+    {
+        $url = route('admin.warehouse-entries.recommend');
+
+        $commodity1 = factory(Commodity::class)->create();
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity1->barCode,
+            'count' => 6,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        // 这是新推荐的储位，应该有倒计时标识
+        $this->assertTrue($content['data']['isSortTime']);
+
+        // 在创建一个商品，已经有储位了，但是后续推荐，那么这种情况，应该不会有倒计时标识
+        $commodity2 = factory(Commodity::class)->create();
+        $storage = WarehousesStorage::query()
+            ->whereNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->orderBy('id')
+            ->first();
+        $storage->commodity_id = $commodity2->id;
+        $storage->maxcount = 100;
+        $storage->save();
+
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity2->barCode,
+            'count' => 6,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+
+        // 再次推荐
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        $this->assertFalse($content['data']['isSortTime']);
+    }
+
+    /**
      * 通过清点单来获取推荐储位
      * @test
      * @group warehouse-entries-shelves-storage-stock-info-test
@@ -159,14 +262,23 @@ class ShelvesStorageInfoTest extends TestCase
         $recommendCount = RecommendWarehouseStorage::query()->get();
         $this->assertCount(2, $recommendCount);
 
+        $commodity2 = factory(Commodity::class)->create();
         // 非首次上架
         $warehouseStorage = WarehousesStorage::query()
             ->whereNull('commodity_id')
             ->first();
-        $warehouseStorage->commodity_id = $commodity1->id;
+        $warehouseStorage->commodity_id = $commodity2->id;
         $warehouseStorage->maxcount = 10;
         $warehouseStorage->save();
 
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity2->barCode,
+            'count' => 2,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
         $content = json_decode($response->content(), true);
         $this->assertCount(1, $content['data']['data']);

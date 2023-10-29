@@ -20,7 +20,8 @@ class WarehouseStorageTaskController extends BaseController
     {
         $sourceType = request('source_type', null);
         $status = request('status', null);
-        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = request('warehouseId', Commodity::currentWarehouse());
+        $barCode = request('barCode', null);
         $query = WarehouseStorageTask::query();
         if ($sourceType) {
             $query->where('source_type', $sourceType);
@@ -35,6 +36,12 @@ class WarehouseStorageTaskController extends BaseController
             $query->with('bulkCommodity');
         } else {
             $query->with('commodity');
+        }
+        if ($barCode) {
+            $commodityType = in_array($sourceType, WarehouseStorageTask::putAwaySource()) ? 'bulkCommodity' : 'commodity';
+            $query->whereHas($commodityType, function ($query) use ($barCode) {
+                $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
+            });
         }
         $pagination = $query->orderByDesc('id')->paginate(request('perPage', 20));
         /** @psalm-suppress UndefinedInterfaceMethod */
@@ -401,6 +408,12 @@ class WarehouseStorageTaskController extends BaseController
         } else {
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
             $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer);
+            // 也许是转另一个储位，这里要更新
+            $task->log()->update([
+                'meta' => [
+                    'from_container_id' => $fromContainer->id,
+                ],
+            ]);
             $task->updateRecommendContainer($recommendContainers);
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;

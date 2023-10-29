@@ -34,7 +34,7 @@ class CheckModelToArrayRule implements \PHPStan\Rules\Rule
         if ($methodName != 'json_encode') {
             return [];
         }
-        $nodeDumper = new NodeDumper;
+        $nodeDumper = new NodeDumper();
         if (empty($node->args)) {
             return [];
         }
