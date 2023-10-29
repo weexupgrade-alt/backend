@@ -9,6 +9,7 @@ use App\Message;
 use App\Services\AliLog;
 use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\DispatchService;
+use App\Services\Robot\RobotService;
 use App\Services\SingletonPool\SingletonPoolService;
 use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
@@ -126,6 +127,10 @@ class AppServiceProvider extends ServiceProvider
         });
         $this->app->singleton('dispatch_service', function () {
             return new DispatchService();
+        });
+
+        $this->app->singleton('robotService', function () {
+            return new RobotService();
         });
 
         $this->app->singleton(SnowflakeService::class, function () {
