@@ -4,6 +4,7 @@ namespace App\Jobs\Kafka;
 
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\KafkaJob;
+use App\OutboundOrder;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Queue\SerializesModels;
@@ -53,8 +54,8 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
             $lock = Cache::lock('OutboundOrderLabelWatermarkLock' . $dataId, 20);
 
             if ($lock->get()) {
-                /** @var \App\OutboundOrder $outboundOrder  */
-                $outboundOrder = \App\OutboundOrder::find($dataId);
+                /** @var OutboundOrder $outboundOrder  */
+                $outboundOrder = OutboundOrder::find($dataId);
                 if ($outboundOrder == null) {
                     $logText .= "error : order not found , id {$dataId} ";
                     \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
@@ -80,7 +81,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                 }
 
                 // 当订单状态异常时，停止继续处理
-                if ($outboundOrder->state != \App\OutboundOrder::STATE_CONFIRMING) {
+                if (!in_array($outboundOrder->state, [OutboundOrder::STATE_CONFIRMING, OutboundOrder::STATE_WAITING_FOR_SORT])) {
                     $logText .= "error : order state not confirming , cancel processing, id {$dataId} ";
                     \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
                     $lock->release();
@@ -92,7 +93,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     $logText .= 'file service error :' . json_encode($this->data->error);
                     //重置订单为草稿状态
                     \DB::transaction(function () use ($outboundOrder) {
-                        $outboundOrder->runEvent('cancel_confirming');
+                        $outboundOrder->runEvent('cancel_confirm');
                     });
                     $logText .= " , reset order state to draft";
                     \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);
@@ -102,7 +103,8 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                 \DB::transaction(function () use ($outboundOrder) {
                     $outboundOrder->label_image_url = $this->data->result->files[0]->oss;
                     $outboundOrder->save();
-                    $outboundOrder->runEvent('confirming');
+                    // 打好了水印就可以了，无需再触发 confirming 事件
+                    // $outboundOrder->runEvent('confirming');
                 });
                 $logText .= '，handled';
                 \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);

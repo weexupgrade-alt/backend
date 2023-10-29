@@ -98,7 +98,6 @@ class DispatchService
      * 大宗储位查询
      * @param [type] $warehouseId
      * @param [type] $type
-     * @return void
      */
     public function getBulkStorage($warehouseId, $type)
     {

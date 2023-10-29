@@ -136,5 +136,11 @@ return [
             'client_id' => '6EXq2CyWhbJ0h1tPh58s-Q',
             'client_secret' => 'NzI_V0KkJMWKiFFkL9bDhoBo1lMi6Ar3ABwLUv4kQ5qo0ja7Dm9JfyozKjVTTPdrZA_-4_9wGSqOMW3hpXfJEg',
         ]
-    ]
+    ],
+
+    'robot' => [
+        'server_uri' => env('ROBOT_URI', 'https://###.locusrobotics.com:50001/'),
+        'basic_token' => env('ROBOT_BASIC_TOKEN', 'TWNrQ999dG46cHBqM3lmKnE3Slg2YTM4UQ=='),
+        'api_for_robot_token' => env('API_FOR_ROBOT_TOKEN=', 'TWNrQ999dG46cHBqM3lmKnE3Slg2YTM4UQ=='),
+    ],
 ];

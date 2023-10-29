@@ -17,6 +17,7 @@ use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
+use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
@@ -196,6 +197,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $storage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
         factory(WarehousesStorageCommodity::class)->create([
@@ -205,7 +207,8 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'container_id' => $storage->container_id,
             'warehouse_id' => 1,
-            'released_at' => null
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,

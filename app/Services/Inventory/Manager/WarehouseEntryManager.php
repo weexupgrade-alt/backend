@@ -3,6 +3,9 @@
 namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
+use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntryBoxItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
@@ -27,7 +30,10 @@ class WarehouseEntryManager extends InventoryManager
             InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             $this->getMeta(),
             null,
-            $sourceId
+            $sourceId,
+            $this->getContainerId(),
+            $this->getStorageArea(),
+            $this->getMaxcount(),
         );
 
         return $this->result;
@@ -35,11 +41,31 @@ class WarehouseEntryManager extends InventoryManager
 
     public function doInventorySuccess()
     {
-        $boxItem = WarehouseEntryBoxItem::where([
-            'commodity_id' => $this->externalData['id'],
-            'box_id' => $this->externalData['boxid']
-        ])->first();
-
-        $boxItem->check($this->externalData['count'], $this->externalData['unqualified_count']);
+//        $boxItem = WarehouseEntryBoxItem::query()
+//        ->where([
+//            'commodity_id' => $this->externalData['commodityId'],
+//            'box_id' => $this->externalData['boxid']
+//        ])->first();
+//
+//        $boxItem->check($this->externalData['count'], $this->externalData['unqualified_count']);
+        // 修改清点单状态，
+        $stockTakeId = $this->externalData['stocktake_id'];
+        /** @var WarehouseEntriesStocktake $stockTake */
+        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        if ($stockTake == null) {
+            throw new LogicException('没有查找到对应清点单');
+        }
+        // 修改清点单详情的商品上架数量
+        $stockTakeItems = WarehouseEntriesStocktakeItem::query()
+            ->where('stocktake_id', $stockTakeId)
+            ->get();
+        foreach ($stockTakeItems as $takeItem) {
+            if ($takeItem->commodity_id == $this->inventoryable->id) {
+                // 可能存在一个商品同时上架了两个储位，所以这里累加
+                $takeItem->put_item_count += $this->inventoryChangeCount;
+                $takeItem->save();
+            }
+        }
+        $stockTake->runEvent('finished');
     }
 }

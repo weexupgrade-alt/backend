@@ -1,0 +1,215 @@
+<?php
+
+namespace Http\Controllers\Admin\WarehouseStorageTakeController;
+
+use App\AdminUser;
+use App\BulkCommodity;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\BulkWarehouseStorage;
+use App\Commodity;
+use App\Models\WarehouseStorageTask;
+use App\User;
+use App\Warehouse;
+use App\WarehouseInventoryLog;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Testing\Assert;
+use Tests\TestCase;
+use Tests\Traits\SignIn;
+
+class BulkCommoditytoCommodityTest extends TestCase
+{
+    // 重置数据
+    use DatabaseTransactions;
+
+    // 方便登陆
+    use SignIn;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('pay')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CHANGE_BARCODE',
+                    'chinese_name' => 'CHARGE_NAME_CHANGE_BARCODE',
+                    'name' => 'CHARGE_NAME_CHANGE_BARCODE',
+                ],
+            ]);
+        });
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
+        $this->artisan('migrate');
+    }
+
+    /**
+     * @test
+     * @group test-bulk-commodity-to-commodity-ok
+     * @return void
+     */
+    public function testBulkCommodityToCommodity()
+    {
+        // 开始整理数据， 好多数据需要整理，
+        // 整理出来一个大宗的商品
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000
+        ]);
+        // 首先拿取一个大宗储位
+        $bulkStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+            'source' => 'bulk_warehouse_entry',
+            'type' => 'box'
+        ]);
+
+        // 整理出来一个储位的箱子
+        $box = factory(BulkStorageBox::class)->create([
+            'container_id' => $bulkStorage->id,
+            'tracking_no' => 'zxczxczxc',
+        ]);
+        // 整理大宗储位箱子里面的item
+        factory(BulkStorageBoxItem::class)->create([
+            'commodity_type' => BulkCommodity::class,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 100,
+            'box_id' => $box->id,
+            'mounted_count' => 100,
+        ]);
+        // 查找一个流通区储位
+        $storage = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->first();
+
+        // 记录大宗的产品变动前数量
+        $bulkStorageBoxItems = BulkStorageBoxItem::where(['commodity_id' => $bulkCommodity->id])->get();
+        $beforeBulkCount = $bulkStorageBoxItems->sum('mounted_count');
+        // 创建大转小任务单
+        $url = route('bulk.commodities.change-type', [
+            'id' => $bulkCommodity->id,
+        ]);
+
+        $user = User::query()->find(80000);
+        $response = $this->signIn($user)->patch($url, [
+            'count' => 10,
+            'type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+        ]);
+        $response->assertOk();
+
+        // 查看任务单
+        $content = json_decode($response->content(), true);
+        $taskId = $content['data']['id'];
+
+        $task = WarehouseStorageTask::query()->find($taskId);
+        $this->assertEquals($bulkCommodity->id, $task->commodity_id);
+        $this->assertEquals(10, $task->count);
+
+        // 退出登陆
+        auth()->logout();
+        // 登陆管理员
+        $this->adminSignIn();
+        // 查看一下任务详情
+        $url = route('admin.storage-task.show', [
+            'id' => $taskId,
+        ]);
+        $response = $this->adminSignIn()->get($url);
+        $content = json_decode($response->content(), true);
+        $response->assertOk();
+
+        // 开始执行任务，拿取推荐储位数据
+        $url = route('admin.storage-task.start', [
+            'id' => $taskId
+        ]);
+
+        $response = $this->adminSignIn()->post($url);
+        $response->assertOk();
+
+        // 看下任务状态
+        $task->refresh();
+        $this->assertEquals(WarehouseStorageTask::STATUS_STARTING, $task->status);
+
+        // 继续走上架流程
+        $url = route('admin.storage-task.finish-bulk-commodity', [
+            'id' => $taskId,
+        ]);
+        $response = $this->adminSignIn()->post($url, [
+            'shelves_data' => [
+                [
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => 10,
+                    'maxcount' => '30',
+                ]
+            ]
+        ]);
+//        $content = json_decode($response->content(), true);
+        $response->assertOk();
+
+        // 查看任务状态
+        $task->refresh();
+        $this->assertEquals(WarehouseStorageTask::STATUS_FINISHED, $task->status);
+
+        // 新增验证， 大宗产品库存是否 -1
+        // 看下现在大宗的商品库存
+        $bulkStorageBoxItems = BulkStorageBoxItem::where(['commodity_id' => $bulkCommodity->id])->get();
+        $afterBulkCount = $bulkStorageBoxItems->sum('mounted_count');
+        $this->assertEquals($afterBulkCount, $beforeBulkCount - 10);
+        // 查看小包商品是否成功创建
+        $commodity = Commodity::query()
+            ->where('SKU', $bulkCommodity->SKU)
+            ->where('user_id', 80000)
+            ->first();
+        $this->assertNotEmpty($commodity);
+
+        //验证小包产品库存是否正常+1
+        $warehousesStorageCommoditys = WarehousesStorageCommodity::query()->where(['commodity_id' => $commodity->id])->get();
+        $count = $warehousesStorageCommoditys->sum('mounted_count');
+        $this->assertEquals(10, $count);
+
+        //验证小包产品出入库日志上架总数
+        $log = WarehouseInventoryLog::query()->
+        where([
+            'commodity_id' => $commodity->id,
+            'user_id' => 80000,
+            'warehouse_id' => 1
+        ])->orderByDesc("id")->get();
+        Assert::assertEquals(1, $log->count());
+        Assert::assertEquals(10, $log[0]["total_quantity"]);
+
+        //验证小包产品还是有占用到储位
+        $containers = WarehousesStorage::query()
+        ->where([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1
+        ])->whereNotNull('container_id')->get();
+        Assert::assertEquals($containers->count(), 1);
+
+        //验证上架时间转移
+        Assert::assertEquals($warehousesStorageCommoditys[0]->put_on_at, $bulkStorageBoxItems[0]->put_on_at);
+
+        // 验证是否正常扣费了
+        $chargeDetails = $bulkCommodity->chargeDetails()->getResults()->toArray();
+        Assert::assertNotEmpty($chargeDetails);
+        $exits = collect($chargeDetails)->filter(function ($chargeVal) {
+            if (isset($chargeVal['name']) && $chargeVal['name'] == 'CHARGE_NAME_CHANGE_BARCODE') {
+                return true;
+            }
+        });
+        $this->assertEquals(1, $exits->count());
+    }
+}

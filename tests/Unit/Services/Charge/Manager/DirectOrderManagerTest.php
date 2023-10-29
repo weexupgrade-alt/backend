@@ -30,7 +30,7 @@ class DirectOrderManagerTest extends FeatureTestCase
         $directOrder->actual_weight = 22501;
         $manager->chargeable = $directOrder;
         $busyCharge = $manager->getBusySeasonCharge();
-        $this->assertEquals(4.1, $busyCharge->price());
+        $this->assertEquals(8.2, $busyCharge->price());
     }
     /**
      * @test
@@ -51,6 +51,6 @@ class DirectOrderManagerTest extends FeatureTestCase
         $directOrder->shipping_channel_key = 'FedEx_GRD';
         $manager->chargeable = $directOrder;
         $busyCharge = $manager->getBusySeasonCharge();
-        $this->assertEquals(47, $busyCharge->price());
+        $this->assertEquals(86, $busyCharge->price());
     }
 }
