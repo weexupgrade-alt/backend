@@ -121,10 +121,12 @@ class ShelvesManager
             // 查看本商品，在此仓库内是否有缓存的推荐储位信息
             $redisCacheData = Cache::get($cacheKey);
             //推荐储位总数和缓存是相等的，则直接返回缓存数据
-            $newNeedCount = collect($returnData)->sum("need_count");
-            $cacheNeedCount = collect($redisCacheData)->sum("need_count");
-            if ($newNeedCount == $cacheNeedCount) {
-                $returnData = $redisCacheData;
+            if ($redisCacheData) {
+                $newNeedCount = collect($returnData)->sum("need_count");
+                $cacheNeedCount = collect($redisCacheData)->sum("need_count");
+                if ($newNeedCount == $cacheNeedCount) {
+                    $returnData = $redisCacheData;
+                }
             }
         }
         // 查询数据，查看里面，首次上架的储位是否存在已经被占用的情况，如果有，那么还是要重新组织数据
