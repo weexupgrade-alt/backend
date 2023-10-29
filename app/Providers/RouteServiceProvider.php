@@ -45,6 +45,8 @@ class RouteServiceProvider extends ServiceProvider
 
         $this->mapTruckRoute();
 
+        $this->mapRobotRoute();
+
         $this->mapApiForRobotRoutes();
     }
 
@@ -97,6 +99,12 @@ class RouteServiceProvider extends ServiceProvider
             ->group(base_path('routes/truck.php'));
     }
 
+    protected function mapRobotRoute()
+    {
+        Route::middleware('web')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/robot.php'));
+    }
     /**
      * Define the "api/robot" routes for the application.
      *
