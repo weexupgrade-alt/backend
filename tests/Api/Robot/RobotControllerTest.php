@@ -2,6 +2,9 @@
 
 namespace Tests\Api\Robot;
 
+use App\Models\RobotEventLog;
+use App\Models\RobotOrderJobs;
+use App\Models\RobotPutawayJobs;
 use Spatie\ArrayToXml\ArrayToXml;
 use Tests\FeatureTestCase;
 
@@ -22,13 +25,6 @@ class RobotControllerTest extends FeatureTestCase
      */
     public function testPutawayJobRequestSuccess()
     {
-        $this->mock("robotService", function ($mock) {
-            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([
-                'Code' => 200,
-                'Message' => 'JobID 0887660517_KP1016 Successfully sent to Locus',
-            ]);
-        });
-
         $data = [
             'LicensePlate' => 'T12345',
             'RequestDate' => '2019-08-12T13:23:06-04:00',
@@ -84,6 +80,12 @@ class RobotControllerTest extends FeatureTestCase
 
         $result = $response->getContent();
         $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'PutawayJobResult'));
+
+        // 断言日志是否插入成功
+        $log = RobotEventLog::query()->where('jobable_id', $data['JobId'])->first();
+        $this->assertEquals(RobotPutawayJobs::class, $log->jobable_type);
+        $this->assertEquals($data['EventType'], $log->event_name);
+        $this->assertEquals('LOCUS', $log->originator);
     }
 
     /**
@@ -119,6 +121,12 @@ class RobotControllerTest extends FeatureTestCase
 
         $result = $response->getContent();
         $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+
+        // 断言日志是否插入成功
+        $log = RobotEventLog::query()->where('jobable_id', $data['JobId'])->first();
+        $this->assertEquals(RobotOrderJobs::class, $log->jobable_type);
+        $this->assertEquals($data['EventType'], $log->event_name);
+        $this->assertEquals('LOCUS', $log->originator);
     }
 
     /**
