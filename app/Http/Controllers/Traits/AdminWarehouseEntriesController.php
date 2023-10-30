@@ -7,6 +7,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\WarehouseEntry;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -204,15 +205,26 @@ trait AdminWarehouseEntriesController
             ->first();
 
         if ($warehouseEntry) {
-            $warehouseEntry->boxes->each(function ($box) {
-                $box->items->each->setAppends([
-                    'declareEnglishName',
-                    'declareChineseName',
-                    'SKU',
-                    'declareValue',
-                    'weight',
-                    'barCode',
-                ]);
+            $warehouseEntry->boxes->each(function ($box) use ($warehouseEntry) {
+                foreach ($box->items as $item) {
+                    $item->setAppends([
+                        'declareEnglishName',
+                        'declareChineseName',
+                        'SKU',
+                        'declareValue',
+                        'weight',
+                        'barCode',
+                    ]);
+                    // 获取商品储位信息
+                    $shelveManager = new ShelvesManager(
+                        $item->commodity_id,
+                        $warehouseEntry->warehouse_id,
+                        $warehouseEntry->total_items_count,
+                        ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+                        $warehouseEntry->id
+                    );
+                    $item['availableWarehouseStorage'] = $shelveManager->getAvailableWarehouseStorage();
+                }
             });
         }
 
