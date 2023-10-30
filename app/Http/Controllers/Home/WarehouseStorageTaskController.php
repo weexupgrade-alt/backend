@@ -12,7 +12,7 @@ class WarehouseStorageTaskController extends BaseController
     {
         $sourceType = request('source_type', null);
         $status = request('status', null);
-        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = request('warehouseId', Commodity::currentWarehouse());
         $query = WarehouseStorageTask::query()
             ->where('user_id', \auth()->id()); // 只读取这个用户创建的任务
         if ($sourceType) {

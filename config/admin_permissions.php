@@ -591,6 +591,13 @@ return [
                 ],
             ],
             [
+                'name' => '退件订单上架3.0',
+                'values' => [
+                    'admin.order-items.put-away-shelves',
+                    'admin.return-orders.put-away',
+                ],
+            ],
+            [
                 'name' => '退件订单认领',
                 'values' => [
                     'admin.return-orders.claim',

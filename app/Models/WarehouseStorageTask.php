@@ -10,6 +10,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\InventoryLog;
+use App\MessageHelper;
 use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
 use App\Services\BusinessEvents\BusinessEventsInventory;
@@ -98,9 +99,10 @@ class WarehouseStorageTask extends Model implements Auditable
                     $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
                     // 生成下架方案，
                     $this->startGenerateBackLog();
+                    $lock->forceRelease();
+
                     // 生成推荐储位方案
                     $this->startGenerateShelvesData();
-                    $lock->forceRelease();
                 },
                 'after' => function () {
                 },
@@ -243,6 +245,10 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function finishCommodityTransfer($targetContainer, $storageArea)
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+        if (!in_array($this->status, [ self::STATUS_DRAFT, self::STATUS_STARTING])) {
+            throw new LogicException("转移状态为:{$this->status}，不能执行转移");
+        }
         if ($targetContainer->commodity_id != null && $targetContainer->commodity_id != $this->commodity_id) {
             throw new LogicException("目标储位 {$targetContainer->container_id} 已经被占用");
         }
@@ -285,7 +291,7 @@ class WarehouseStorageTask extends Model implements Auditable
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;
             $this->save();
-            $fromContainer->tryRelease();
+            $fromContainer->tryRelease(self::SOURCE_COMMODITY_TRANSFER);
         });
     }
 
@@ -333,6 +339,16 @@ class WarehouseStorageTask extends Model implements Auditable
             $chargeManager = $commodity->getChargeManager();
             $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
             $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
+
+            // 站内信
+            MessageHelper::sendMessage('client_commodity_change_type', $commodity->user_id, [
+                'type' => self::getChangeTypeName($this->source_type),
+                'status' => '已完成',
+                'warehouse' => Warehouse::find($this->warehouse_id)->code,
+                'sku' => $commodity->SKU,
+                'barCode' => $commodity->barCode,
+                'count' => $this->count,
+            ]);
         });
     }
 
@@ -353,13 +369,13 @@ class WarehouseStorageTask extends Model implements Auditable
         $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
         $shelvesCount = collect($shelvesData)->pluck('count')->sum();
         if ($shelvesCount != intval($count)) {
-            throw new \LogicException('上架数量和大转小的商品数量不一致');
+            throw new LogicException('上架数量和大转小的商品数量不一致');
         }
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
         list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
         if ($status) {
-            throw new \LogicException($msg);
+            throw new LogicException($msg);
         }
         try {
             // 整理数据
@@ -397,6 +413,16 @@ class WarehouseStorageTask extends Model implements Auditable
             }
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+
+            // 站内信
+            MessageHelper::sendMessage('client_commodity_change_type', $bulkCommodity->user_id, [
+                'type' => self::getChangeTypeName($this->source_type),
+                'status' => '已完成',
+                'warehouse' => Warehouse::find($warehouseId)->code,
+                'sku' => $bulkCommodity->SKU,
+                'barCode' => $bulkCommodity->barCode,
+                'count' => $count,
+            ]);
         } catch (\Throwable $e) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
@@ -445,11 +471,11 @@ class WarehouseStorageTask extends Model implements Auditable
                 'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
             ])->get();
             if ($existTask->isNotEmpty() || $existBackLog->isNotEmpty()) {
-                throw new LogicException('当前商品有未完成的出库或下架任务');
+                throw new LogicException('当前商品有未完成的出库或下架任务，请完成后再转移');
             }
 
             $commodity = Commodity::find($commodityId);
-            $totalCount = $commodity->totalCountByWarehouse($warehouseId, $recommendContainers[0]->first()->storage_area);
+            $totalCount = $commodity->totalCountByWarehouse($warehouseId, $recommendContainers[0]->storage_area);
             $task = new WarehouseStorageTask([
                 'source_type' => self::SOURCE_COMMODITY_TRANSFER,
                 'source_id' => $commodityId,
@@ -486,7 +512,10 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public static function generate($commodityId, $count, $warehouseId, $sourceId, $source, $start = true)
     {
-        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+        // 如果创建任务的时候直接进行start操作那么查看当前是否是在扣费时段，如果是直接进行报错
+        if ($start) {
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+        }
         $task = null;
         DB::transaction(function () use ($start, $source, $sourceId, $commodityId, $count, $warehouseId, &$task) {
             try {
@@ -519,6 +548,21 @@ class WarehouseStorageTask extends Model implements Auditable
                 $backlog->runEvent('cancel');
             }
         });
+
+        // 如果是取消大转小，小转大，发送一个站内信
+        // 大转小
+        if (in_array($this->source_type, [self::SOURCE_BULK_COMMODITY_CHANGE_TYPE, self::SOURCE_COMMODITIES_CHANGE_TYPE, self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE])) {
+            $commodity = $this->source_type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE ? BulkCommodity::find($this->commodity_id) : Commodity::find($this->commodity_id);
+            // 站内信
+            MessageHelper::sendMessage('client_commodity_change_type', $commodity->user_id, [
+                'type' => self::getChangeTypeName($this->source_type),
+                'status' => '已取消',
+                'warehouse' => Warehouse::find($this->warehouse_id)->code,
+                'sku' => $commodity->SKU,
+                'barCode' => $commodity->barCode,
+                'count' => $this->count,
+            ]);
+        }
     }
 
     public function reject()
@@ -633,5 +677,18 @@ class WarehouseStorageTask extends Model implements Auditable
     public function bulkCommodity()
     {
         return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+    }
+
+    public static function getChangeTypeName($type)
+    {
+        $name = '';
+        if ($type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE) {
+            $name = '(大宗货物) 大转小';
+        } elseif ($type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
+            $name = '小转大';
+        } elseif ($type == self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE) {
+            $name = '(退仓货物) 大转小';
+        }
+        return $name;
     }
 }

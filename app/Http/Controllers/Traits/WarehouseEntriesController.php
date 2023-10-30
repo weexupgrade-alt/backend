@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Traits;
 
 use App\Helper;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use App\Commodity;
@@ -594,6 +596,7 @@ trait WarehouseEntriesController
 
     public function entryDetail($id)
     {
+        /** @var WarehouseEntry $res */
         $res   = WarehouseEntry::with('items')->find($id);
         $data = [];
 
@@ -630,8 +633,6 @@ trait WarehouseEntriesController
                 }
             }
         }
-
-
         return $this->response($data);
     }
 
