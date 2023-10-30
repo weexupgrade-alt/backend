@@ -10,6 +10,7 @@ use App\Helper;
 use App\InventoryLog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
+use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
@@ -427,7 +428,12 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 'warehouse_id' => $this->warehouse_id,
                 'storage_area' => Warehouse::AREA_RACK,
             ])->first();
-            $result = $containerRack->container_id;
+
+            // 如果 backlog 还是草稿状态，但流通区储位找不到了，那么不符合预期，推送通知
+            if (!$containerRack && $this->status == self::STATUS_DRAFT) {
+                Feishu::sendNotifyText("补货草稿状态，但流通区储位找不到了，backlog id: {$this->id}");
+            }
+            $result = $containerRack ? $containerRack->container_id : null;
         }
         return $result;
     }
