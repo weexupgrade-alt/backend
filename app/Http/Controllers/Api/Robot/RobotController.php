@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\Robot;
 
-use App\Services\Robot\RobotPutawayService;
+use App\Services\Robot\RobotService;
 use Illuminate\Http\Request;
 use Spatie\ArrayToXml\ArrayToXml;
 
@@ -19,12 +19,10 @@ class RobotController extends ApiController
     {
         $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
 
-        // 创建上架作业 TODO
-        $robotPutawayService = new RobotPutawayService();
-        $putawayData = [
-            // 根据 reqeustData 构造 putawayData
-        ];
-        $robotPutawayService->new($putawayData);
+        // 写入回调日志
+        RobotService::callBackLog($requestData, 'putawayJobRequest');
+
+        // 根据车牌号查询 putawayJob
 
         $data = ArrayToXml::convert(
             [
@@ -40,7 +38,10 @@ class RobotController extends ApiController
      */
     public function putawayJobResult(Request $request)
     {
-        // $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
+        $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
+
+        // 写入回调日志
+        RobotService::callBackLog($requestData, 'putawayJob');
 
         // 上架作业回调 TODO
 
@@ -58,7 +59,10 @@ class RobotController extends ApiController
      */
     public function orderJobResult(Request $request)
     {
-        // $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
+        $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
+
+        // 写入回调日志
+        RobotService::callBackLog($requestData, 'orderJob');
 
         // 拣货作业回调 TODO
 

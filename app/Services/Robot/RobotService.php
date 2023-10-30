@@ -4,7 +4,11 @@ namespace App\Services\Robot;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Models\RobotEventLog;
+use App\Models\RobotOrderJobs;
+use App\Models\RobotPutawayJobs;
 use App\Services\Notify\Feishu;
+use ErrorException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\ConnectException;
@@ -17,6 +21,8 @@ use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
 use Spatie\ArrayToXml\ArrayToXml;
 use Throwable;
+use Godruoyi\Snowflake\LaravelSequenceResolver;
+use Godruoyi\Snowflake\Snowflake;
 
 class RobotService
 {
@@ -64,15 +70,38 @@ class RobotService
         try {
             // 记录请求动作
             $this->recordRequestAction();
+
+            // 构造请求ID
+            $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
+            $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
+            $requestId = $snowflake->id();
+            $data['RequestId'] = $requestId;
+
+            // 往日志文件写入请求日志
             Helper::WriteLog(
                 $this->apiRequestLogFileName,
                 [
                     'request_name' => $name,
                     'method' => $method,
                     'url' => $url,
+                    'request_id' => $requestId,
+                    'event_name' => $data['EventType'] ?? '',
                     'data' => $data,
                 ]
             );
+
+            // 往数据库写入请求日志，因为请求 access_token 跟实际业务不相关（不存在 jobable_id 等信息），所以插入日志表
+            if (\in_array($name, ['orderJob', 'putawayJob'])) {
+                RobotEventLog::create([
+                    'jobable_id'    => $data['JobId'],
+                    'jobable_type'  => 'orderJob' == $name ? RobotOrderJobs::class : RobotPutawayJobs::class,
+                    'event_name'    => $data['EventType'],
+                    'event_info'    => '',
+                    'request_id'    => $requestId,
+                    'originator'    => 'ZIPTO',
+                    'meta'          => $data,
+                ]);
+            }
 
             $dataXml = ArrayToXml::convert($data, $xmlRoot);
             $response = $this->client->request($method, $url, [
@@ -99,6 +128,8 @@ class RobotService
         } catch (ServerException $exception) {
             $this->handleException($exception, $name, $method, $url, $data);
         } catch (ConnectException $exception) {
+            $this->handleException($exception, $name, $method, $url, $data);
+        } catch (ErrorException $exception) {
             $this->handleException($exception, $name, $method, $url, $data);
         }
 
@@ -143,7 +174,7 @@ class RobotService
     }
 
     /**
-     * 请求日志
+     * 请求链路日志
      * @return void
      */
     public function recordRequestAction(): void
@@ -195,7 +226,7 @@ class RobotService
     public function handleException($exception, string $name, string $method, string $url, array $data): mixed
     {
         $exceptionMessage = $exception->getMessage();
-        if ($exception instanceof ConnectException) {
+        if ($exception instanceof ConnectException || $exception instanceof ErrorException) {
             $responseBody = '';
         } else {
             $responseBody = (string)$exception->getResponse()->getBody();
@@ -219,5 +250,39 @@ class RobotService
         Feishu::sendNotifyText("机器人服务异常： " . \PHP_EOL . str_limit(\json_encode($logMsg, \JSON_PRETTY_PRINT), 3000));
 
         throw new LogicException($exceptionMessage, 400);
+    }
+
+    /**
+     * 写入机器人回调日志
+     * @param array $callbackData
+     * @param string $jobType
+     * @return void
+     * @throws BindingResolutionException
+     * @throws InvalidArgumentException
+     * @throws Throwable
+     */
+    public static function callBackLog(array $callbackData, string $jobType): void
+    {
+        // 往日志文件写入请求日志
+        Helper::WriteLog(
+            'robot-server-callback',
+            [
+                'request_name' => $jobType,
+                'data' => $callbackData,
+            ]
+        );
+
+        // 往数据库写入请求日志，因为请求 access_token 跟实际业务不相关（不存在 jobable_id 等信息），所以插入日志表
+        if (\in_array($jobType, ['orderJob', 'putawayJob'])) {
+            RobotEventLog::create([
+                'jobable_id'    => $callbackData['JobId'],
+                'jobable_type'  => 'orderJob' == $jobType ? RobotOrderJobs::class : RobotPutawayJobs::class,
+                'event_name'    => $callbackData['EventType'] ?? '',
+                'event_info'    => $callbackData['EventInfo'] ?? '',
+                'request_id'    => $callbackData['RequestId'] ?? '',
+                'originator'    => 'LOCUS',
+                'meta'          => $callbackData,
+            ]);
+        }
     }
 }

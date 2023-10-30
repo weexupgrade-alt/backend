@@ -3,6 +3,8 @@
 namespace Tests\Unit\Services\Robot;
 
 use App\Exceptions\LogicException;
+use App\Models\RobotEventLog;
+use App\Models\RobotPutawayJobs;
 use App\Services\Robot\RobotService;
 use Database\Seeders\TestingSeeder;
 use GuzzleHttp\Client;
@@ -111,6 +113,19 @@ class RobotServiceTest extends TestCase
         $robotService = $this->mockRobotServerWithResponse([
             new Response(401, [], ArrayToXml::convert(['message' => '401 Unauthorized'])),
         ]);
+        $this->expectException(LogicException::class);
+        $result = $robotService->request("name", "GET", "test", []);
+        $this->assertEquals(['message' => '401 Unauthorized'], $result);
+    }
+
+    /**
+     * 机器人服务抛出 ConnectException
+     * 捕获 ConnectException 最终抛出 LogicException，方便统一处理
+     * @group Unit/Services
+     */
+    public function testRequestFailAndThrowConnectException()
+    {
+        $robotService = new RobotService();
         $this->expectException(LogicException::class);
         $result = $robotService->request("name", "GET", "test", []);
         $this->assertEquals(['message' => '401 Unauthorized'], $result);
@@ -327,5 +342,11 @@ class RobotServiceTest extends TestCase
         $data = \json_decode(\json_encode(simplexml_load_string($xml)), true);
         $result = $robotService->putawayJob($data);
         $this->assertEquals($mockData, $result);
+
+        // 断言日志是否插入成功
+        $log = RobotEventLog::query()->where('jobable_id', $data['JobId'])->first();
+        $this->assertEquals(RobotPutawayJobs::class, $log->jobable_type);
+        $this->assertEquals($data['EventType'], $log->event_name);
+        $this->assertEquals('ZIPTO', $log->originator);
     }
 }
