@@ -21,7 +21,7 @@ Homestead.yaml
 /public/css/app.*.css
 /public/css/home.*.css
 /public/css/print.*.css
-/storage/barcode*
+/storage/barcode-/*
 /storage/labels/*
 /storage/clockwork/*
 /storage/*.json
