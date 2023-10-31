@@ -99,6 +99,26 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         return $containers;
     }
 
+    /**
+     * @param mixed $container
+     * @param mixed $current
+     */
+    public static function getNextBatch($container, $current)
+    {
+        $nextBatches = $container->storageCommodity()
+            ->where('mounted_count', '>', 0)
+            ->where('put_on_at', '>=', $current->put_on_at)
+            ->where('id', '!=', $current->id)
+            ->orderBy('put_on_at', 'asc')
+            ->get();
+        foreach ($nextBatches as $batch){
+            if ($batch->mounted_count - $batch->backlogsDraft()->sum('count') > 0) {
+                return $batch;
+            }
+        }
+        return null;
+    }
+
     public function stateColumn()
     {
         return 'status';
@@ -195,7 +215,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 ->where('mounted_count', '>', 0)
                 ->where('put_on_at', '>=', $container->take_batch_time)
                 ->orderBy('put_on_at', 'asc')
-                ->orderBy('id', 'asc') //相同的上架时间，按 批次id 从小到大依次生成方案
                 ->get();
             Helper::writeLog('backlog', $batches);
             foreach ($batches as $batch) {
@@ -233,13 +252,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 // 该批次拿空了，看储位有无下一个批次，如果有，则设置为下一个批次
                 // 如果无，则设置为 null;
                 if ($batchDeduceCount == $batchAvailable) {
-                    $nextBatch = $container->storageCommodity()
-                        ->where('mounted_count', '>', 0)
-                        ->where('put_on_at', '>=', $batch->put_on_at)
-                        ->where('id', '>', $batch->id)
-                        ->orderBy('put_on_at', 'asc')
-                        ->orderBy('id', 'asc') // id > $batch_id 以及 按 id 从小到大的顺序，可以避免拿到相同的上架时间但已经走完的批次
-                        ->first();
+                    $nextBatch = self::getNextBatch($container, $batch);
                     if ($nextBatch) {
                         Helper::writeLog('backlog', "set container {$container->id}, {$container->container_id}, latest batch as: $nextBatch->put_on_at, $nextBatch->id");
                         $container->take_batch_time = $nextBatch->put_on_at;
@@ -439,4 +452,5 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         }
         return $result;
     }
+
 }
