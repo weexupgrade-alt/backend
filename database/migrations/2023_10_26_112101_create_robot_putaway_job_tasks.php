@@ -21,6 +21,7 @@ class CreateRobotPutawayJobTasks extends Migration
             $table->unsignedBigInteger('container_id')->index()->comment('储位ID');
             $table->string('storage_area')->index()->comment('区域类型');
             $table->unsignedInteger('user_id')->index()->comment('用户ID');
+            $table->unsignedBigInteger('bin_id')->index()->comment('料箱ID');
             $table->unsignedBigInteger('commodity_id')->index()->comment('商品ID');
             $table->enum('state', ['CREATED','PROCESSING','COMPLETED','FAILED','CANCELED'])->comment('任务状态');
             $table->string('inner_license_plate')->nullable()->comment('任务的内部许可证板');
@@ -51,6 +52,7 @@ class CreateRobotPutawayJobTasks extends Migration
             $table->decimal('item_length',10,2)->nullable()->comment('物品长');
             $table->decimal('item_width',10,2)->nullable()->comment('物品宽');
             $table->decimal('item_height',10,2)->nullable()->comment('物品高');
+            $table->decimal('item_weight',10,2)->nullable()->comment('物品重');
             $table->string('item_image_url')->nullable()->comment('物品的图像URL');
             $table->string('lot_no')->nullable()->comment('物品的批号');
             $table->string('serial_no')->nullable()->comment('物品的序列号');

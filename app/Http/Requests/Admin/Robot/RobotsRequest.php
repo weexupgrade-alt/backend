@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Admin\Robots;
+namespace App\Http\Requests\Admin\Robot;
 
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -16,7 +16,7 @@ class RobotsRequest extends FormRequest
         return [
             'warehouse_id' => 'numeric|gte:0',
             'tote_id' => 'numeric|gte:0',
-            'name' => 'alpha_num',
+            'name' => 'alpha_dash',
         ];
     }
 }

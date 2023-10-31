@@ -17,7 +17,8 @@ $factory->define(
                 return factory(RobotToteTypes::class)->create()->id;
             },
             'warehouse_id' => 1,
-            'active' => $faker->boolean(),
+            'active' => true,
+            'occupied' => false,
             'description' => $faker->sentence(),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),

@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Robot;
 
 use App\Models\RobotPutawayJobs;
-use App\Exceptions\LogicException;
 use App\Models\RobotPutawayJobTasks;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
-use App\Http\Requests\Admin\Robots\RobotPutawayJobsRequest;
-use App\Http\Requests\Admin\Robots\RobotPutawayJobTasksRequest;
+use App\Http\Requests\Admin\Robot\RobotPutawayJobsRequest;
+use App\Http\Requests\Admin\Robot\RobotPutawayJobTasksRequest;
+use App\Http\Requests\Admin\Robot\RobotWarehouseEntryStocktakeRequest;
+use App\Services\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
 
 class RobotPutawayJobsAdminController extends Controller
 {
@@ -35,5 +36,20 @@ class RobotPutawayJobsAdminController extends Controller
         $query = $this->chainQueryWithRequest(RobotPutawayJobTasks::query(), $request, $searchList);
         $res = $query->paginate(request('perPage', 20));
         return $this->response($res);
+    }
+
+    public function warehouseEntryStocktake(RobotWarehouseEntryStocktakeRequest $request)
+    {
+        $commodities = $request->input('commodities');
+        $sourceId = $request->input('source_id');
+        $sourceType = $request->input('source_type');
+        $containerStandard = $request->input('container_standard');
+        $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge');
+
+        // 机器人部分参数
+        $toteId = $request->input('tote_id');
+        $manager = new RobotWarehouseEntriesStockTakeManager($commodities, $sourceType, $sourceId, $toteId, $containerStandard, $hasLiveUnloadingCharge);
+        $manager->stockTake();
+        return $this->response();
     }
 }

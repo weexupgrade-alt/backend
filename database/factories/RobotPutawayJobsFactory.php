@@ -6,6 +6,7 @@ use App\AdminUser;
 use Carbon\Carbon;
 use App\Models\Robots;
 use App\Models\RobotPutawayJobs;
+use App\WarehouseEntriesStocktake;
 use App\Models\RobotTotes;
 use Faker\Generator as Faker;
 
@@ -23,6 +24,9 @@ $factory->define(
             },
             'tote_id' => function () {
                 return factory(RobotTotes::class)->create()->id;
+            },
+            'stocktake_id' => function () {
+                return factory(WarehouseEntriesStocktake::class)->create()->id;
             },
             'state' => $faker->randomElement(RobotPutawayJobs::getStateLists()),
             'license_plate' => $faker->word(),

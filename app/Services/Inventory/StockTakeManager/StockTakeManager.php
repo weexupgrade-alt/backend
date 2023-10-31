@@ -15,16 +15,18 @@ class StockTakeManager
     public $sourceId;
     public $containerStandard;
     public $hasLiveUnloadingCharge;
+    public $isRobotJob;
 
     public $stockTake;
 
-    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false)
+    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false)
     {
         $this->commodities = $commodities;
         $this->sourceType = $sourceType;
         $this->sourceId = $sourceId;
         $this->containerStandard = $containerStandard;
         $this->hasLiveUnloadingCharge = $hasLiveUnloadingCharge;
+        $this->isRobotJob = $isRobotJob;
     }
 
     /**
@@ -58,6 +60,7 @@ class StockTakeManager
         $model->source = $this->sourceType;
         $model->container_standard = $this->containerStandard;
         $model->has_live_unloading_charge = $this->hasLiveUnloadingCharge;
+        $model->is_robot_job = $this->isRobotJob;
         $model->user_id = $user->id;
         $model->save();
 

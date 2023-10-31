@@ -6,6 +6,7 @@ use App\Commodity;
 use Carbon\Carbon;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
+use App\Models\RobotToteBins;
 use App\Models\RobotPutawayJobs;
 use App\Models\RobotPutawayJobTasks;
 use Faker\Generator as Faker;
@@ -20,6 +21,9 @@ $factory->define(
         return [
             'job_id' => function () {
                 return factory(RobotPutawayJobs::class)->create()->id;
+            },
+            'bin_id' => function () {
+                return factory(RobotToteBins::class)->create()->id;
             },
             'warehouse_id' => 1,
             'container_id' => $container->id,

@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Http\Requests\Admin\Robots;
+namespace App\Http\Requests\Admin\Robot;
 
 use Illuminate\Foundation\Http\FormRequest;
-use App\Models\RobotPutawayJobs;
+use App\Models\RobotOrderJobs;
 use Illuminate\Validation\Rule;
 
-class RobotPutawayJobsRequest extends FormRequest
+class RobotOrderJobsRequest extends FormRequest
 {
     /**
      * Get the validation rules that apply to the request.
@@ -17,7 +17,10 @@ class RobotPutawayJobsRequest extends FormRequest
     {
         return [
             'state' => [
-                Rule::in(RobotPutawayJobs::getStateLists())
+                Rule::in(RobotOrderJobs::getStateLists())
+            ],
+            'job_method' => [
+                Rule::in(RobotOrderJobs::getJobMethods())
             ],
             'warehouse_id' => 'numeric|gt:0',
             'admin_id' => 'numeric|gt:0',

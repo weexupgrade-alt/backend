@@ -6,8 +6,8 @@ use App\Models\RobotOrderJobs;
 use App\Models\RobotOrderJobTasks;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
-use App\Http\Requests\Admin\Robots\RobotOrderJobsRequest;
-use App\Http\Requests\Admin\Robots\RobotOrderJobTasksRequest;
+use App\Http\Requests\Admin\Robot\RobotOrderJobsRequest;
+use App\Http\Requests\Admin\Robot\RobotOrderJobTasksRequest;
 
 class RobotOrderJobsAdminController extends Controller
 {
