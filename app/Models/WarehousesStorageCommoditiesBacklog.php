@@ -195,6 +195,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 ->where('mounted_count', '>', 0)
                 ->where('put_on_at', '>=', $container->take_batch_time)
                 ->orderBy('put_on_at', 'asc')
+                ->orderBy('id', 'asc') //相同的上架时间，按 批次id 从小到大依次生成方案
                 ->get();
             Helper::writeLog('backlog', $batches);
             foreach ($batches as $batch) {
@@ -235,8 +236,9 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                     $nextBatch = $container->storageCommodity()
                         ->where('mounted_count', '>', 0)
                         ->where('put_on_at', '>=', $batch->put_on_at)
-                        ->where('id', '!=', $batch->id)
+                        ->where('id', '>', $batch->id)
                         ->orderBy('put_on_at', 'asc')
+                        ->orderBy('id', 'asc') // id > $batch_id 以及 按 id 从小到大的顺序，可以避免拿到相同的上架时间但已经走完的批次
                         ->first();
                     if ($nextBatch) {
                         Helper::writeLog('backlog', "set container {$container->id}, {$container->container_id}, latest batch as: $nextBatch->put_on_at, $nextBatch->id");
