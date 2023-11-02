@@ -334,9 +334,11 @@ class OutboundOrderManager extends ChargeManager
         }
 
         if ($shippingChannel->isUPS()) {
-            $charge = 2;
+            $charge = 2.2;
         } elseif ($shippingChannel->isFEDEX()) {
-            $charge = 2.4;
+            $charge = 2.2;
+        } elseif ($shippingChannel->isFEDEXLARGE()) {
+            $charge = 0.6;
         } elseif ($shippingChannel->isUPSCAD()) {
             $charge = 0;
         } elseif ($shippingChannel->isPOSTCAD()) {
@@ -391,10 +393,9 @@ class OutboundOrderManager extends ChargeManager
         return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LARGE'), $data['over_large_price']);
     }
 
-
     /**
      * 旺季附加费
-     * 收费规则：订单有超长或超重附加费时 旺季附加费收 $4.1 ； 订单有超大附加费时 旺季附加费 $47
+     * 收费规则：订单有超长或超重附加费时，收超长超重旺季附加费；订单有超大附加费时，收超大旺季附加费
      */
     public function getBusySeasonCharge()
     {

@@ -27,8 +27,6 @@ class CheckWarehouseStorageRack extends Command
 
     /**
      * Create a new command instance.
-     *
-     * @return void
      */
     public function __construct()
     {
@@ -148,6 +146,9 @@ class CheckWarehouseStorageRack extends Command
                 $num = 1;
                 if ($storageInfo) {
                     $areasMessage .= $num . '. 产品ID: ' . $storageInfo->commodity_id . ' 仓库ID: ' . $storageInfo->warehouse_id . ' 区域：' . $storageInfo->storage_area;
+                    /**
+                     * @psalm-suppress UndefinedMagicPropertyFetch
+                     */
                     $areasMessage .= ' 占用数量：' . $storageInfo->count . PHP_EOL;
                     $num++;
                 }

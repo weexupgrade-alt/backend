@@ -82,7 +82,7 @@ class PollAndUpdateTasks extends Command
             ->where('created_at', '<', $deleteTimePoint)
             ->get();
         foreach ($forceDeleteTasks as $_dTask) {
-            Helper::writeLog(BackendTaskService::$logFile, 'force delete |' . json_encode($_dTask->toArray()));
+            Helper::writeLog(BackendTaskService::$logFile, 'force delete |' . json_encode($_dTask->getAttributes()));
             $_dTask->forceDelete();
         }
     }

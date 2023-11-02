@@ -205,7 +205,7 @@ abstract class ScheduleServer
 
             $this->creatScheduleAttributes($schedule);
 
-            Helper::WriteLog('charge_schedule', 'makeNewSchedule SAVING.|' . json_encode($schedule->toArray()));
+            Helper::WriteLog('charge_schedule', 'makeNewSchedule SAVING.|' . json_encode($schedule->getAttributes()));
             $schedule->save();
             $this->schedule = $schedule;
         });
@@ -311,7 +311,7 @@ abstract class ScheduleServer
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = $this->_findChargeManager();
+            $this->chargeManager = $this->findChargeManager();
             $this->chargeManager->setChargeTerm(static::$chargeMangerTerm);
             $this->chargeManager->setMeta(['warehouse_id' => $this->warehouseId,]);
             $this->chargeManager->setScheduleService($this);
@@ -322,7 +322,7 @@ abstract class ScheduleServer
     /**
      * @return ChargeManager
      */
-    protected function _findChargeManager()
+    protected function findChargeManager()
     {
         return new static::$chargeManagerClass($this->chargeable);
     }

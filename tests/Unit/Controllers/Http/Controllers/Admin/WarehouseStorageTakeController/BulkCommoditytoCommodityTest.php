@@ -19,6 +19,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Testing\Assert;
+use Mockery\MockInterface;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -55,6 +56,9 @@ class BulkCommoditytoCommodityTest extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
+        $this->mock('message_server', function (MockInterface $mock) {
+            $mock->shouldReceive('createMessage')->withAnyArgs()->andReturn([]);
+        });
         $this->artisan('migrate');
     }
 
@@ -102,6 +106,7 @@ class BulkCommoditytoCommodityTest extends TestCase
             'count' => 100,
             'box_id' => $box->id,
             'mounted_count' => 100,
+            'put_on_at' => '2008-08-08 08:08:08',
         ]);
         // 查找一个流通区储位
         $storage = WarehousesStorage::query()
@@ -109,6 +114,10 @@ class BulkCommoditytoCommodityTest extends TestCase
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
             ->first();
+        // 假设储位有了最老批次，主要为了后面验证，大转小过来，会更新到储位的最老批次
+        $storage->take_batch_id = 1;
+        $storage->take_batch_time = now();
+        $storage->save();
 
         // 记录大宗的产品变动前数量
         $bulkStorageBoxItems = BulkStorageBoxItem::where(['commodity_id' => $bulkCommodity->id])->get();
@@ -144,7 +153,6 @@ class BulkCommoditytoCommodityTest extends TestCase
         $url = route('admin.storage-task.show', [
             'id' => $taskId,
         ]);
-        $response = $this->adminSignIn()->get($url);
         $content = json_decode($response->content(), true);
         $response->assertOk();
 
@@ -228,5 +236,10 @@ class BulkCommoditytoCommodityTest extends TestCase
             }
         });
         $this->assertEquals(1, $exits->count());
+
+        // 因为大宗的批次上架时间为 2008-08-08 08:08:08，而储位的最老批次时间为：now()
+        // 所以这里断言，储位的最老批次时间应该更新为   2008-08-08 08:08:08
+        $storage->refresh();
+        $this->assertEquals('2008-08-08 08:08:08', $storage->take_batch_time);
     }
 }

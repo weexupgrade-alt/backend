@@ -47,6 +47,11 @@ class WarehouseManager
                 $container->take_batch_id = $storageCommodity->id;
                 $container->take_batch_time = $storageCommodity->put_on_at;
                 $container->save();
+            } elseif (!empty($container->take_batch_time) && $container->take_batch_time > $storageCommodity->put_on_at) {
+                // 大转小等场景下，转过来的批次，上架时间可能早于当前储位最老批次，也需要更新
+                $container->take_batch_id = $storageCommodity->id;
+                $container->take_batch_time = $storageCommodity->put_on_at;
+                $container->save();
             }
 
             // 去除储位推荐缓存，商品每上架一次，推荐策略都有可能不同

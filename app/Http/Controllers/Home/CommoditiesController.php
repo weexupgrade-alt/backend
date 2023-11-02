@@ -7,6 +7,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
+use App\MessageHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -48,6 +49,7 @@ class CommoditiesController extends BaseController
             }
         });
 
-        return $this->response("提交小转发请求成功, 请等待管理员操作.");
+        MessageHelper::notifyCreateCommodityChangeType('小转大', $commodity->user_id, $warehouseId);
+        return $this->response("任务创建成功，请耐心等待仓库进行处理.");
     }
 }

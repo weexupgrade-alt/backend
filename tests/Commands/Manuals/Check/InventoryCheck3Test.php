@@ -434,31 +434,13 @@ class InventoryCheck3Test extends FeatureTestCase
         $entries = factory(WarehouseEntry::class, 2)->create([
             'state' => WarehouseEntry::STATE_ON_SHELVES,
         ]);
-        $stockTake1 = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_FINISHED,
-            'source_id' => $entries->first()->id,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
-        ]);
-        $stockTake1->changeState(WarehouseEntriesStocktake::STATUS_FINISHED);
-        $stockTake2 = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_FINISHED,
-            'source_id' => $entries->last()->id,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
-        ]);
-        $stockTake2->changeState(WarehouseEntriesStocktake::STATUS_FINISHED);
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $this->commodity->id,
-            'count' => 1,
-            'stocktake_id' => $stockTake1->id,
-            'warehouse_id' => 1,
+            'real_count' => 1,
+            'box_id' => factory(WarehouseEntryBox::class)->create([
+                'entry_id' => $entries->first()->id
+            ])
         ]);
-        factory(WarehouseEntriesStocktakeItem::class)->create([
-            'commodity_id' => $this->commodity->id,
-            'count' => 1,
-            'stocktake_id' => $stockTake2->id,
-            'warehouse_id' => 1,
-        ]);
-
         $logCorrect = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 1,
             'deduce_quantity' => 0,

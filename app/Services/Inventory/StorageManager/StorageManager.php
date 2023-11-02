@@ -66,6 +66,7 @@ class StorageManager
      */
     public static function validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData)
     {
+        /** @var WarehouseEntriesStocktake $stockTake */
         $stockTake = WarehouseEntriesStocktake::query()->with('items')->find($stockTakeId);
         if ($stockTake == null) {
             throw new LogicException('清点数据不存在！');
