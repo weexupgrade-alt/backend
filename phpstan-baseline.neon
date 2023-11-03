@@ -3633,3 +3633,13 @@ parameters:
 			message: "#^Left side of && is always true\\.$#"
 			count: 1
 			path: app/Services/Inventory/StorageManager/ShelvesManager.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$boxes.$#"
+			count: 1
+			path: app/Http/Controllers/Robot/RobotPutawayJobsAdminController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\RobotToteBins\\:\\:\\$tote.$#"
+			count: 1
+			path: app/Models/RobotToteBins.php

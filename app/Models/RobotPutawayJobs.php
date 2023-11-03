@@ -25,7 +25,6 @@ class RobotPutawayJobs extends Model implements Auditable
     protected $fillable = [
         'warehouse_id',
         'admin_id',
-        'robot_id',
         'tote_id',
         'stocktake_id',
         'license_plate',
@@ -88,18 +87,5 @@ class RobotPutawayJobs extends Model implements Auditable
     public function tasks()
     {
         return $this->hasMany(RobotPutawayJobTasks::class, 'job_id');
-    }
-    public function tote()
-    {
-        return $this->hasOne(RobotTotes::class, 'tote_id');
-    }
-    public function robot()
-    {
-        return $this->hasOne(Robots::class, 'robot_id');
-    }
-
-    public function adminUser()
-    {
-        return $this->belongsTo(AdminUser::class, 'admin_id');
     }
 }

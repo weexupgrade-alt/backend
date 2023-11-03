@@ -31,7 +31,7 @@ class WareHouseEntriesControllerTest extends TestCase
 
     /**
      * @test
-     * @group WarehouseEntry
+     * @group zpc-home-warehouse-entries
      * @return void
      */
     public function testIndexBatchQuery(): void
@@ -82,9 +82,8 @@ class WareHouseEntriesControllerTest extends TestCase
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
     }
-    /**
-     * @group WarehouseEntry
-     */
+
+
     public function testEntryDetail()
     {
         $commodity = factory(Commodity::class)->create([
@@ -119,30 +118,5 @@ class WareHouseEntriesControllerTest extends TestCase
         $data = $response->json()['data'];
         $this->assertEquals($data[$commodity->barCode]['real_count'], 200);
         $this->assertEquals($data[$commodity->barCode]['unqualified_count'], 400);
-    }
-    /**
-     * 搜索头程单时获取可用的储位数量
-     * @group WarehouseEntry
-     */
-    public function testSearchWithAvailiableWahouseStorage()
-    {
-        $userId = 80000;
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $userId
-        ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
-        $warehouseEntry->save();
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
-            'entry_id' => $warehouseEntry->id,
-        ]);
-        factory(WarehouseEntryBoxItem::class)->create([
-            'commodity_id' => $commodity->id,
-            'box_id' => $warehouseEntryBox->id,
-        ]);
-        $this->adminSignIn()->json('GET', 'admin/warehouse-entries/search', [
-            'id' => $warehouseEntry->entryId,
-        ])->assertStatus(200)
-        ->assertSee('availableWarehouseStorage');
     }
 }

@@ -81,6 +81,80 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         ->assertSee($task->id);
     }
     /**
+     * 搜索机器人头程单时获取是否可以使用机器人
+     * @group Robots
+     */
+    public function testRobotWarehouseEntrySearchSuccess()
+    {
+        $userId = 80000;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(WarehouseEntry::class)->create();
+        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry->save();
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $entryBox->id,
+        ]);
+        // 构建储位信息
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 10,
+            'mounted_count' => 10,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'warehouse_id' => $storage->warehouse_id,
+            'storage_area' => $storage->storage_area,
+            'released_at' => null,
+        ]);
+        $this->adminSignIn()->getJson(
+            route(
+                "admin.robot.robot-warehouse-entry-search",
+                ['id' => $entry->entryId]
+            )
+        )->assertStatus(200)
+        ->assertJsonFragment(['canUseRobot' => true]);
+    }
+    /**
+     * 搜索机器人头程单失败
+     * @group Robots
+     */
+    public function testRobotWarehouseEntrySearchNullEntryFail()
+    {
+        $this->adminSignIn()->getJson(
+            route(
+                "admin.robot.robot-warehouse-entry-search",
+                ['id' => $this->faker->word()]
+            )
+        )->assertStatus(422)
+        ->assertSee('\u6ca1\u6709\u67e5\u627e\u5230\u5bf9\u5e94\u8bb0\u5f55'); //没有查找到对应记录
+    }
+    /**
+     * 搜索机器人头程单时头程单不可上架
+     * @group Robots
+     */
+    public function testRobotWarehouseEntrySearchCantPutAwayFail()
+    {
+        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $this->adminSignIn()->getJson(
+            route(
+                "admin.robot.robot-warehouse-entry-search",
+                ['id' => $warehouseEntry->entryId]
+            )
+        )->assertStatus(422)
+        ->assertSee('\u65e0\u6cd5\u4e0a\u67b6'); //无法上架
+    }
+    /**
      * 创建机器人上架清点任务 - 成功
      * @group Robots
      */
@@ -192,8 +266,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                 'tote_id' => $tote->id,
                 'robot_id' => $robot->id,
             ]
-        )->assertStatus(400)
-        ->assertSee('选中的商品没有可用储位');
+        )->assertStatus(422)
+        ->assertSee('\u9009\u4e2d\u7684\u5546\u54c1\u6ca1\u6709\u53ef\u7528\u50a8\u4f4d'); // 选中的商品没有可用储位
         // 没有创建对应数据
         $this->assertEquals(0, RobotPutawayJobs::count());
         $this->assertEquals(0, RobotPutawayJobTasks::count());
@@ -260,8 +334,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                 'tote_id' => $tote->id,
                 'robot_id' => $robot->id,
             ]
-        )->assertStatus(400)
-        ->assertSee('未找到料箱格');
+        )->assertStatus(422)
+        ->assertSee('\u672a\u627e\u5230\u6599\u7bb1\u683c'); // 未找到料箱格
         // 没有创建对应数据
         $this->assertEquals(0, RobotPutawayJobs::count());
         $this->assertEquals(0, RobotPutawayJobTasks::count());

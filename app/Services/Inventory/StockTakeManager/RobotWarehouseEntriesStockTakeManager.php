@@ -43,18 +43,13 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
             'stocktake_id' => $this->stockTake->id,
             'job_date' => Carbon::now(),
         ]);
-        // 料箱格数量和商品数量验证
-        $bin_counts = count(array_column($this->commodities, 'bin_id'));
-        if ($bin_counts != count($this->commodities)) {
-            throw new LogicException('料箱格数量和商品数量不符');
-        }
         foreach ($this->commodities as $item) {
             $shelveManager = new ShelvesManager($item['id'], $entry->warehouse_id, $entry->total_items_count, ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES, $entry->id);
             $warehouseStorage = $shelveManager->getAvailableWarehouseStorage();
             if (!$warehouseStorage || $warehouseStorage['can_count'] < 1) {
                 throw new LogicException('选中的商品没有可用储位');
             }
-            // 检查料箱格是否已被占用
+            // 检查料箱格是否已被占用、不同商品占用同一个料箱时，此处会报错
             $bin = RobotToteBins::occupy($item['bin_id']);
             // 使用区域 - 储位编号作为任务位置
             $task_location = $warehouseStorage['storage_area'] . '-' . $warehouseStorage['container_id'];
