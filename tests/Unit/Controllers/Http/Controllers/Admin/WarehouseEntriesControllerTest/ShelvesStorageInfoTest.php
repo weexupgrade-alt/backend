@@ -123,6 +123,8 @@ class ShelvesStorageInfoTest extends TestCase
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
         $data2 = $content['data']['data'];
+        // 查看新储位推荐的缓存时间是否是300
+        $this->assertEquals(300, $content['data']['cacheStorageTime']);
         $dataIds2 = collect($data2)->pluck('id')->toArray();
         foreach ($dataIds1 as $id) {
             if (!in_array($id, $dataIds2)) {

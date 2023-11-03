@@ -267,6 +267,10 @@ class ShelvesManager
         $returnData = $container->toArray();
         // 记录是否是新储位
         $returnData['isNewStorage'] = empty($returnData['commodity_id']);
+        // 新储位锁定时间，现阶段是 每次都会重置为300秒，那么详细记录到每个储位里面，防止后面对于单独储位进行变动，到时候围绕这里来进行变动
+        // 如果后续有变动则根据 self::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID key作为缓存区查询现有的缓存数据
+        // 到时候根据最新需求来计算缓存时间
+        $returnData['cacheStorageTime'] = empty($returnData['commodity_id']) ? self::RECENT_SHELVES_STORAGE_EXPIRE : 0;
         $returnData['force'] = $force;
         $returnData['SKU'] = $this->commodity->SKU;
         $returnData['barCode'] = $this->commodity->barCode;

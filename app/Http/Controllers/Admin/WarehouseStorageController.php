@@ -83,7 +83,7 @@ class WarehouseStorageController extends BaseController
         /** @var WarehouseEntriesStocktake $stockTake */
         $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
         if ($stockTake == null) {
-            throw new \LogicException('未查找到清点数据');
+            throw new LogicException('未查找到清点数据');
         }
 
         $stockTake->runEvent('print');
