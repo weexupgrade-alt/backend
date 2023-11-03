@@ -12,6 +12,7 @@ use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Redis;
 
 /**
  * 商品储位推荐管理
@@ -119,7 +120,7 @@ class ShelvesManager
         $returnData = $newShelvesStorageList;
         if ($isNewStorage) {
             // 查看本商品，在此仓库内是否有缓存的推荐储位信息
-            $redisCacheData = Cache::get($cacheKey);
+            $redisCacheData = json_decode(Redis::get($cacheKey), true);
             //推荐储位总数和缓存是相等的，则直接返回缓存数据
             if ($redisCacheData) {
                 $newNeedCount = collect($returnData)->sum("need_count");
@@ -145,8 +146,8 @@ class ShelvesManager
         }
 
         // 重置缓存和有序集合的到期时间
-        Cache::forget($cacheKey);
-        Cache::put($cacheKey, $returnData, self::RECENT_SHELVES_STORAGE_EXPIRE);
+        Redis::del($cacheKey);
+        Redis::setex($cacheKey, self::RECENT_SHELVES_STORAGE_EXPIRE, json_encode($returnData));
         foreach ($storageList as $data) {
             // 初始化有序集合工具
             $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
@@ -155,6 +156,19 @@ class ShelvesManager
             ]), ShelvesManager::RECENT_SHELVES_STORAGE_EXPIRE);
             // 重置时间
             $sortSetTimeService->addAndDelExpire([$data->id]);
+        }
+
+        $ttl = Redis::ttl($cacheKey);
+        // 记录每个储位缓存的剩余时间
+        foreach ($returnData as $key => $returnDatum) {
+            // 只有新的储位才会有缓存机制
+            if (isset($returnDatum['isNewStorage']) && $returnDatum['isNewStorage']) {
+                // 缓存结束时间 减去 当前时间 就是剩余的时间
+                $returnData[$key]['cacheStorageTime'] = $ttl;
+            } else {
+                // 已存在储位缓存时间是0
+                $returnData[$key]['cacheStorageTime'] = 0;
+            }
         }
         return $returnData;
     }
@@ -286,10 +300,6 @@ class ShelvesManager
         $returnData = $container->toArray();
         // 记录是否是新储位
         $returnData['isNewStorage'] = empty($returnData['commodity_id']);
-        // 新储位锁定时间，现阶段是 每次都会重置为300秒，那么详细记录到每个储位里面，防止后面对于单独储位进行变动，到时候围绕这里来进行变动
-        // 如果后续有变动则根据 self::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID key作为缓存区查询现有的缓存数据
-        // 到时候根据最新需求来计算缓存时间
-        $returnData['cacheStorageTime'] = empty($returnData['commodity_id']) ? self::RECENT_SHELVES_STORAGE_EXPIRE : 0;
         $returnData['force'] = $force;
         $returnData['SKU'] = $this->commodity->SKU;
         $returnData['barCode'] = $this->commodity->barCode;

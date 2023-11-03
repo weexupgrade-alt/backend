@@ -239,10 +239,7 @@ class WarehouseEntriesController extends BaseController
         });
         $data['total'] = count($data['data']);
         // 在返回之前，查看本次推荐的储位当中是否有缓存的储位，现阶段是一个总览的显示，不用每个储位的缓存时间都拉出来，
-        //那么这里拉一个所有储位最短的缓存时间吧，虽然现在每次都会重置都是300秒，但是拉一个最长的时间出来后续有新修改的时候这里能够影响到，就会记得修改这里
-        $cacheStorageTime = collect($data['data'])->filter(function ($row) {
-            return ($row['isNewStorage'] == true);
-        })->max('cacheStorageTime');
+        $cacheStorageTime = collect($data['data'])->max('cacheStorageTime');
         $data['cacheStorageTime'] = $cacheStorageTime;
         return $this->response(compact('data'));
     }

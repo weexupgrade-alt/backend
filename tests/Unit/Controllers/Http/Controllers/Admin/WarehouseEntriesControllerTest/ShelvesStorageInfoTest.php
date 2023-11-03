@@ -123,8 +123,6 @@ class ShelvesStorageInfoTest extends TestCase
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
         $data2 = $content['data']['data'];
-        // 查看新储位推荐的缓存时间是否是300
-        $this->assertEquals(300, $content['data']['cacheStorageTime']);
         $dataIds2 = collect($data2)->pluck('id')->toArray();
         foreach ($dataIds1 as $id) {
             if (!in_array($id, $dataIds2)) {
@@ -172,7 +170,8 @@ class ShelvesStorageInfoTest extends TestCase
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
         // 这是新推荐的储位，应该有倒计时标识
-        $this->assertTrue($content['data']['isSortTime']);
+        // 查看新储位推荐的缓存时间是否是300
+        $this->assertEquals(300, $content['data']['cacheStorageTime']);
 
         // 在创建一个商品，已经有储位了，但是后续推荐，那么这种情况，应该不会有倒计时标识
         $commodity2 = factory(Commodity::class)->create();
@@ -196,7 +195,8 @@ class ShelvesStorageInfoTest extends TestCase
         // 再次推荐
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
-        $this->assertFalse($content['data']['isSortTime']);
+        // 查看再次推荐的缓存时间是否是0
+        $this->assertEquals(0, $content['data']['cacheStorageTime']);
     }
 
     /**
