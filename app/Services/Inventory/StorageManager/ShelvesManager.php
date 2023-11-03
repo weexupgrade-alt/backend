@@ -103,13 +103,32 @@ class ShelvesManager
      */
     public function shelvesStorageInfo(): array
     {
-        // 查看本商品，在此仓库内是否有缓存的推荐储位信息
+        $newShelvesStorageList = $this->onePutAway() + $this->followPutAway();
+        $isNewStorage = false;
+        foreach ($newShelvesStorageList as $sVal) {
+            //检查有没推荐新的储位
+            if (isset($sVal['isNewStorage']) && $sVal['isNewStorage']) {
+                $isNewStorage = true;
+                break;
+            }
+        }
         $cacheKey = vsprintf(self::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID, [
             $this->commodityId,
             $this->warehouseId,
         ]);
-        $redisCacheData = Cache::get($cacheKey);
-        $returnData = $redisCacheData ? : $this->onePutAway() + $this->followPutAway();
+        $returnData = $newShelvesStorageList;
+        if ($isNewStorage) {
+            // 查看本商品，在此仓库内是否有缓存的推荐储位信息
+            $redisCacheData = Cache::get($cacheKey);
+            //推荐储位总数和缓存是相等的，则直接返回缓存数据
+            if ($redisCacheData) {
+                $newNeedCount = collect($returnData)->sum("need_count");
+                $cacheNeedCount = collect($redisCacheData)->sum("need_count");
+                if ($newNeedCount == $cacheNeedCount) {
+                    $returnData = $redisCacheData;
+                }
+            }
+        }
         // 查询数据，查看里面，首次上架的储位是否存在已经被占用的情况，如果有，那么还是要重新组织数据
         $storageIds = collect($returnData)->pluck('id')->toArray();
         $storageList = WarehousesStorage::query()->whereIn('id', $storageIds)->get();
