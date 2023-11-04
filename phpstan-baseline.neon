@@ -1605,6 +1605,11 @@ parameters:
 			path: app/Http/Controllers/Admin/ReturnOrdersController.php
 
 		-
+			message: "#^Relation 'stockTake' is not found in App\\\\ReturnOrder model\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/ReturnOrdersController.php
+
+		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
@@ -2706,6 +2711,11 @@ parameters:
 			path: app/ReturnOrder.php
 
 		-
+			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$stockTake\\.$#"
+			count: 1
+			path: app/ReturnOrder.php
+
+		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$container\\.$#"
 			count: 1
 			path: app/ReturnPlanEntry.php
@@ -3556,6 +3566,11 @@ parameters:
 				#^PHPDoc tag @return has invalid value \\(\\$entries
 				批量获取首次上架时间\\)\\: Unexpected token "\\$entries", expected type at offset 42$#
 			"""
+			count: 1
+			path: app/WarehouseEntry.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$stockTake\\.$#"
 			count: 1
 			path: app/WarehouseEntry.php
 
