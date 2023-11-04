@@ -603,6 +603,21 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $area->storage_area;
     }
 
+    public static function updateOutboundAreaStatic($commodityId, $warehouseId, $newValue){
+        if (!in_array($newValue, [Warehouse::AREA_RACK, Warehouse::AREA_STACK])){
+            return ;
+        }
+        $area = WarehouseCommoditiesArea::where([
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $warehouseId,
+        ])->first();
+        if (!$area) {
+            throw new LogicException("找不到商品{$commodityId}在仓库{$warehouseId}的发货区域");
+        }
+        $area->storage_area = $newValue;
+        $area->save();
+    }
+
     /**
      * 根据仓库id，获得某个产品的发货区域
      */
@@ -646,10 +661,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public static function banByTransfer($commodityId, $warehouseId)
     {
         $exist = WarehouseStorageTask::where([
-            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
-        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+        ])->whereIn('source_type', [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])
+            ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->exists();
         if ($exist) {
             throw new LogicException('当前商品正在转移，请完成后操作');
