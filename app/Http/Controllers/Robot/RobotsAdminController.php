@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
-use App\Http\Requests\Admin\Robots\RobotsRequest;
+use App\Http\Requests\Admin\Robot\RobotsRequest;
 use App\Models\Robots;
 
 class RobotsAdminController extends Controller

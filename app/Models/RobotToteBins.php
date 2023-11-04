@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -22,6 +23,33 @@ class RobotToteBins extends Model implements Auditable
         'inner_height',
         'label_sn',
     ];
+
+    /**
+     * 查询指定料箱格是否可用，若可用则占用
+     */
+    public static function occupy($bin_id)
+    {
+        $bin = self::find($bin_id);
+        if (!$bin) {
+            throw new LogicException('未找到料箱格');
+        }
+        $bin->checkAvailable();
+        $bin->occupied = true;
+        $bin->save();
+        return $bin;
+    }
+
+    public function checkAvailable()
+    {
+        if (!$this->tote->active) {
+            throw new LogicException('料箱已被禁用');
+        }
+        if ($this->occupied) {
+            throw new LogicException('料箱格已被占用');
+        }
+        return $this;
+    }
+
     public function tote()
     {
         return $this->belongsTo(RobotTotes::class, 'tote_id');

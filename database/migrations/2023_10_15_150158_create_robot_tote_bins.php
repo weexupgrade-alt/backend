@@ -24,6 +24,7 @@ class CreateRobotToteBins extends Migration
             $table->decimal('inner_height',10,2)->comment('容器内部高');
             $table->string('color')->nullable()->comment('容器颜色');
             $table->string('label_sn')->nullable()->comment('容器标签(LicensePLate)');
+            $table->boolean('occupied')->default(false)->comment('是否被占用');
             $table->timestamps();
         });
     }

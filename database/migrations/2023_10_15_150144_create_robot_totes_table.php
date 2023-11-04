@@ -20,6 +20,7 @@ class CreateRobotTotesTable extends Migration
             $table->unsignedBigInteger('type_id')->index()->comment('料箱类型ID');
             $table->unsignedBigInteger('warehouse_id')->index()->comment('所属仓库编号');
             $table->boolean('active')->comment('是否启用');
+            $table->boolean('occupied')->default(false)->comment('是否被占用');
             $table->string('description')->nullable()->comment('料箱描述');
             $table->timestamps();
         });

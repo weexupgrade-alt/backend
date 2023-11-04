@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Admin\Robots;
+namespace App\Http\Requests\Admin\Robot;
 
 use Illuminate\Foundation\Http\FormRequest;
 use App\Models\RobotPutawayJobTasks;

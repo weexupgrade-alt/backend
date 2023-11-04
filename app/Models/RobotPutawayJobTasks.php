@@ -10,6 +10,7 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 
 class RobotPutawayJobTasks extends Model implements Auditable
 {
+    use StateMachine;
     use AuditableTrait;
     use HasSnowflakePrimary;
 
@@ -32,17 +33,26 @@ class RobotPutawayJobTasks extends Model implements Auditable
         'job_id',
         'warehouse_id',
         'container_id',
-        'sotrage_area',
+        'storage_area',
         'user_id',
+        'bin_id',
         'commodity_id',
+        'inner_license_plate',
         'orderable_id',
+        'order_sn',
         'orderable_type',
-        'event_action',
         'cust_owner',
+        'site_id',
+        'task_qty',
         'task_type',
         'task_location',
         'item_no',
         'item_upc',
+        'item_length',
+        'item_width',
+        'item_height',
+        'item_weight',
+        'item_image_url',
     ];
 
     public static function getStateLists()
@@ -62,5 +72,34 @@ class RobotPutawayJobTasks extends Model implements Auditable
             self::TASK_TYPE_PUT,
             self::TASK_TYPE_PUTDROP,
         ];
+    }
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+        $states = self::getStateLists();
+        $events = [
+        [
+            'name' => 'submit' ,
+            'from' => self::STATE_CREATED,
+            'to' => self::STATE_PROCESSING,
+        ],
+        [
+            'name' => 'complete',
+            'from' => self::STATE_PROCESSING,
+            'to' => self::STATE_COMPLETED,
+        ],
+        [
+            'name' => 'fail',
+            'from' => [self::STATE_PROCESSING,self::STATE_CREATED],
+            'to' => self::STATE_FAILED,
+        ],
+        [
+            'name' => 'cancel' ,
+            'from' => [self::STATE_PROCESSING,self::STATE_CREATED],
+            'to' => self::STATE_CANCELED,
+        ],
+        ];
+        $this->createMachine($states, self::STATE_CREATED, $events);
     }
 }

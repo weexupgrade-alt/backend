@@ -21,6 +21,7 @@ $factory->define(
             'inner_width' => $faker->numberBetween(1, 32),
             'inner_height' => $faker->numberBetween(1, 32),
             'label_sn' => $faker->numerify('T######'),
+            'occupied' => false,
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
         ];

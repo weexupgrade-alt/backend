@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\Robot;
 
-use Illuminate\Http\Request;
+use App\Models\RobotTotes;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
-use App\Http\Requests\Admin\Robots\RobotTotesRequest;
-use App\Models\RobotTotes;
+use App\Http\Requests\Admin\Robot\RobotTotesRequest;
 
 class RobotTotesAdminController extends Controller
 {
@@ -22,5 +21,14 @@ class RobotTotesAdminController extends Controller
         $query = $this->chainQueryWithRequest(RobotTotes::query(), $request, $searchList);
         $res = $query->with('bins')->paginate(request('perPage', 20));
         return $this->response($res);
+    }
+    public function detail(RobotTotesRequest $request)
+    {
+        $tote = RobotTotes::where('tote_sn', $request->input('tote_sn'))->with('bins')->first();
+        if (!$tote) {
+            throw new LogicException('未找到料箱');
+        }
+        $tote->checkAvailable();
+        return $this->response($tote);
     }
 }
