@@ -1210,7 +1210,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         try {
             $image = imagecreatefromjpeg($imageUrl);
-            $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C39E', 2, 200);
+            $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C128B', 2, 200);
             $barCodeImage = imagecreatefrompng($barCodePath);
             imagecopy($image, $barCodeImage, 50, 250, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
             $text_color = imagecolorallocate($image, 0, 0, 0);
@@ -1233,7 +1233,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         imagecolorallocate($image, 255, 255, 255);
         $text_color = imagecolorallocate($image, 0, 0, 0);
 
-        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C39E', 2, 200);
+        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C128B', 2, 200);
         $barCodeImage = imagecreatefrompng($barCodePath);
         imagecopy($image, $barCodeImage, 10, 10, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
 
@@ -1264,7 +1264,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         imagecolorallocate($image, 255, 255, 255);
         $text_color = imagecolorallocate($image, 0, 0, 0);
 
-        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C39E', 2, 200);
+        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C128B', 2, 200);
         $barCodeImage = imagecreatefrompng($barCodePath);
         imagecopy($image, $barCodeImage, 10, 10, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
 
