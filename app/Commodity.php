@@ -600,7 +600,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ])->first();
-        return $area->storage_area;
+        return $area ? $area->storage_area : null;
     }
 
     public static function updateOutboundAreaStatic($commodityId, $warehouseId, $newValue){

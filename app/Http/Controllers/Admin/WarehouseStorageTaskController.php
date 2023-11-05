@@ -32,15 +32,14 @@ class WarehouseStorageTaskController extends BaseController
         if ($warehouseId) {
             $query->where('warehouse_id', $warehouseId);
         }
-        if (in_array($sourceType, WarehouseStorageTask::putAwaySource())) {
-            $query->with('bulkCommodity');
-        } else {
-            $query->with('commodity');
-        }
+        $query->with(['commodity', 'bulkCommodity']);
         if ($barCode) {
-            $commodityType = in_array($sourceType, WarehouseStorageTask::putAwaySource()) ? 'bulkCommodity' : 'commodity';
-            $query->whereHas($commodityType, function ($query) use ($barCode) {
-                $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
+            $query->where(function ($query) use ($barCode) {
+                $query->whereHas('commodity', function ($query) use ($barCode) {
+                    $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
+                })->orWhereHas('bulkCommodity', function ($query) use ($barCode) {
+                        $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
+                });
             });
         }
         $pagination = $query->orderByDesc('id')->paginate(request('perPage', 20));
