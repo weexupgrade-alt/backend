@@ -111,7 +111,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     {
         $nextBatches = $container->storageCommodity()
             ->where('mounted_count', '>', 0)
-            ->where('put_on_at', '>=', $current->put_on_at)
+            ->where('put_on_at', '>=', $container->take_batch_time)
             ->where('id', '!=', $current->id)
             ->orderBy('put_on_at', 'asc')
             ->get();
