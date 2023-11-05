@@ -107,6 +107,7 @@ use App\Console\Commands\Ones\Handle82793BulkWarehousePutAway;
 use App\Console\Commands\Ones\InitCurrencyCommand;
 use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
+use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
 use App\Console\Commands\Ones\Warehouse3\AddAdminPermissions;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckCommodityArea;
@@ -301,6 +302,7 @@ class Kernel extends ConsoleKernel
         Handle82793BulkOrderOut::class,
         Handle81924BulkOutboundOrderChangeTrackingAndCharge::class,
         DealLockOutboundOrderErrorCommand::class,
+        ExportOutboundOrderHandleData::class,
 
         // 单次执行数据修复
         AddWIdToBatchOutboundOrders::class,

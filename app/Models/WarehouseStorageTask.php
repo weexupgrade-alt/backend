@@ -604,7 +604,7 @@ class WarehouseStorageTask extends Model implements Auditable
         $bulkCommodity = BulkCommodity::query()->where('id', $this->commodity_id)->first();
         $commodityTotalCount = $bulkCommodity->availableCount($this->warehouse_id);
         if ($this->count > $commodityTotalCount) {
-            throw new \LogicException('转换失败 数量不足(只能从非转运储位,且未锁定部分扣减库存)，库存数量为' . $commodityTotalCount);
+            throw new LogicException('转换失败 数量不足(只能从非转运储位,且未锁定部分扣减库存)，库存数量为' . $commodityTotalCount);
         }
 
         // 如果同样的 SKU有商品，那么看下现有小包商品的归属是否正确
