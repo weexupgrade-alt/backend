@@ -53,7 +53,7 @@ class ReturnPlanEntryError extends Model implements Auditable
                 return Warehouse::getCurrencyForWarehouseId($warehouseId);
             }
         }
-        throw new \LogicException('未查找到关联头程');
+        throw new LogicException('未查找到关联头程');
     }
 
     public function scopeWaitingForProcess($query)
