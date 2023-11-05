@@ -111,7 +111,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ->where('id', '!=', $current->id)
             ->orderBy('put_on_at', 'asc')
             ->get();
-        foreach ($nextBatches as $batch){
+        foreach ($nextBatches as $batch) {
             if ($batch->mounted_count - $batch->backlogsDraft()->sum('count') > 0) {
                 return $batch;
             }
@@ -452,5 +452,4 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         }
         return $result;
     }
-
 }
