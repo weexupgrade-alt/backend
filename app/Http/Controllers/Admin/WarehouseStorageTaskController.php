@@ -462,11 +462,4 @@ class WarehouseStorageTaskController extends BaseController
         $task->finishCommodityTransfer($targetContainer, $orderArea);
         return $this->response([], '操作成功');
     }
-
-    /**
-     * 完成跨区域转移商品
-     */
-    public function finishCrossAreaTransfer()
-    {
-    }
 }
