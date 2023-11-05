@@ -10,6 +10,7 @@ use App\Helper;
 use App\InventoryLog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
+use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
@@ -96,6 +97,26 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         }
 
         return $containers;
+    }
+
+    /**
+     * @param mixed $container
+     * @param mixed $current
+     */
+    public static function getNextBatch($container, $current)
+    {
+        $nextBatches = $container->storageCommodity()
+            ->where('mounted_count', '>', 0)
+            ->where('put_on_at', '>=', $current->put_on_at)
+            ->where('id', '!=', $current->id)
+            ->orderBy('put_on_at', 'asc')
+            ->get();
+        foreach ($nextBatches as $batch) {
+            if ($batch->mounted_count - $batch->backlogsDraft()->sum('count') > 0) {
+                return $batch;
+            }
+        }
+        return null;
     }
 
     public function stateColumn()
@@ -231,12 +252,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 // 该批次拿空了，看储位有无下一个批次，如果有，则设置为下一个批次
                 // 如果无，则设置为 null;
                 if ($batchDeduceCount == $batchAvailable) {
-                    $nextBatch = $container->storageCommodity()
-                        ->where('mounted_count', '>', 0)
-                        ->where('put_on_at', '>=', $batch->put_on_at)
-                        ->where('id', '!=', $batch->id)
-                        ->orderBy('put_on_at', 'asc')
-                        ->first();
+                    $nextBatch = self::getNextBatch($container, $batch);
                     if ($nextBatch) {
                         Helper::writeLog('backlog', "set container {$container->id}, {$container->container_id}, latest batch as: $nextBatch->put_on_at, $nextBatch->id");
                         $container->take_batch_time = $nextBatch->put_on_at;
@@ -427,7 +443,12 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 'warehouse_id' => $this->warehouse_id,
                 'storage_area' => Warehouse::AREA_RACK,
             ])->first();
-            $result = $containerRack->container_id;
+
+            // 如果 backlog 还是草稿状态，但流通区储位找不到了，那么不符合预期，推送通知
+            if (!$containerRack && $this->status == self::STATUS_DRAFT) {
+                Feishu::sendNotifyText("补货草稿状态，但流通区储位找不到了，backlog id: {$this->id}");
+            }
+            $result = $containerRack ? $containerRack->container_id : null;
         }
         return $result;
     }
