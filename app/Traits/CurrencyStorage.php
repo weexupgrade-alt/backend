@@ -66,5 +66,11 @@ trait CurrencyStorage
             // 获取币种参数
             $model->currency = self::getCurrencyForCondition($model);
         });
+        self::updating(function ($model) {
+            if ($model->getOriginal('warehouse_id') != $model->warehouse_id) {
+                // 获取币种参数
+                 $model->currency = self::getCurrencyForCondition($model);
+            }
+        });
     }
 }

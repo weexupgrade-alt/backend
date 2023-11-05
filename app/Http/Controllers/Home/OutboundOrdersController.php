@@ -622,7 +622,9 @@ class OutboundOrdersController extends BaseController
 
                 //订单明细
                 foreach ($originOrder->items as $origin_item) {
-                    $item = $origin_item->replicate();
+                    $item = $origin_item->replicate([
+                        'lock_status'
+                    ]);
                     $item->orderable_id = $order->id;
                     $item->save();
                 }

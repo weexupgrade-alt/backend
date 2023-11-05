@@ -7,7 +7,9 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
+use App\Models\WarehouseStorageTask;
 use App\User;
+use App\Warehouse;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -61,6 +63,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         ]);
         $warehouseStorage = factory(WarehousesStorage::class)->create([
             'warehouse_id' => $warehouseId,
+            'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => null,
         ]);
         $this->mock('dispatch_service', function (MockInterface $mock) use ($warehouseStorage) {
@@ -74,6 +77,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'count' => '1',
+                    'type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
                 ),
         );
         foreach ($bodyList as $body) {

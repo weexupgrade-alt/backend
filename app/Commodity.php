@@ -5,12 +5,16 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Interfaces\PrintAble;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
+use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\WarehouseManager;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -165,6 +169,12 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
     }
 
+    /**
+     * @param $warehouseId
+     * @wuhuaji_notice 储位 3.0 之后，这里只拿到特定的一个储位
+     * 这里的返回值会用在:
+     * - 大转小发站内消息： MessageHelper::notifyBulkCommodityToCommon
+     */
     public function storageByWarehouse($warehouseId)
     {
         return $this->warehouseStorage()->where('warehouse_id', $warehouseId)->first();
@@ -238,17 +248,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->first();
     }
 
-    public function inventoryToDescription($warehouseId)
-    {
-        $desc = '';
-
-        $storage = $this->storageByWarehouse($warehouseId);
-        if ($storage) {
-            $desc .= $storage->container_id;
-        }
-        return $desc;
-    }
-
     /**
      * @param $unit
      * @param $prec
@@ -278,20 +277,33 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $manager->putAway($this->id, $warehouseId, $count, $changeMethod, $remark);
     }
 
+    /**
+     * @deprecated
+     * 调用这个函数的2个地方需要改，分别是：零星下架、和 PutAwayWarehouseEntry 脚本
+     * 但已经都不用了，
+     */
     public function deduceCount($count, $changeMethod, $warehouseId, $remark = null)
     {
         if ($count > $this->totalCountByWarehouse($warehouseId)) {
             throw new InventoryException('库存不足');
         }
-
         $manager = new WarehouseManager();
-        return $manager->outbound($this->id, $warehouseId, $count, $changeMethod, $remark);
+        return $manager->outbound($this->id, $warehouseId, $count, $changeMethod, $this->id, $remark);
     }
 
-    public function totalCountByWarehouse($warehouseId)
+    /**
+     * @param $warehouseId
+     * @param $area
+     * @return int
+     * 如果不传 $area，则是获取总库存；否则是获取特定区域的库存
+     */
+    public function totalCountByWarehouse($warehouseId, $area = "")
     {
         $sum = 0;
         $query = $this->warehouseStorage()->where('warehouse_id', $warehouseId);
+        if (!empty($area)) {
+            $query->where('storage_area', $area);
+        }
 
         $res = $query->get();
         foreach ($res as $val) {
@@ -439,24 +451,42 @@ class Commodity extends AppModel implements PrintAble, Auditable
     }
 
     // 小转大
-    public function toBulkCommodity($changeCount, $warehouseId, $bulkCommodity)
+    public function toBulkCommodity($changeCount, $warehouseId, $newBarcode)
     {
-        \DB::transaction(function () use ($changeCount, $warehouseId, $bulkCommodity) {
-            $this->transferCount = $changeCount;
-
-            // 转移库存，扣减一般库存，增加大宗库存
-            $inventoryManager = $this->getInventoryManager(
-                InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY
+        \DB::transaction(function () use ($changeCount, $warehouseId, $newBarcode) {
+            // 1, 先生成一下下架任务，但不生成下架方案，管理员开始操作时，再生成方案
+            $task = WarehouseStorageTask::generate(
+                $this->id,
+                $changeCount,
+                $warehouseId,
+                $this->id,
+                WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+                false
             );
-            $inventoryManager->setBulkCommodity($bulkCommodity);
-            $inventoryManager->setExternalData(['warehouse_id' => $warehouseId,]);
-            $inventoryManager->doInventory();
 
-            // 保存价目明细
-            $this->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
-            $chargeManager = $this->getChargeManager();
-            $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
-            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
+            $task->log()->create([
+                'meta' => [
+                    'warehouse_id' => $warehouseId,
+                    'new_barCode' => $newBarcode,
+                    'commodity_id' => $this->id,
+                ],
+            ]);
+
+//            $this->transferCount = $changeCount;
+//
+//            // 转移库存，扣减一般库存，增加大宗库存
+//            $inventoryManager = $this->getInventoryManager(
+//                InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY
+//            );
+//            $inventoryManager->setBulkCommodity($bulkCommodity);
+//            $inventoryManager->setExternalData(['warehouse_id' => $warehouseId,]);
+//            $inventoryManager->doInventory();
+//
+//            // 保存价目明细
+//            $this->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
+//            $chargeManager = $this->getChargeManager();
+//            $chargeManager->setMeta(['warehouse_id' => $warehouseId,]);
+//            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
         });
     }
 
@@ -475,6 +505,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\WarehouseEntryManager($this),
             InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Inventory\Manager\ReturnOrderManager($this),
             InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Inventory\Manager\ReturnOrderClaimManager($this),
+            InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY => new ScatteredShelvesManager($this),
         ];
     }
 
@@ -560,5 +591,107 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
         $typeIndex = max($lengthIndex, $widthIndex, $heightIndex, $weightIndex);
         return $types[$typeIndex]['short_name'];
+    }
+
+
+    public static function getOutboundAreaStatic($commodityId, $warehouseId)
+    {
+        $area = WarehouseCommoditiesArea::where([
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $warehouseId,
+        ])->first();
+        return $area ? $area->storage_area : null;
+    }
+
+    /**
+     * 根据仓库id，获得某个产品的发货区域
+     */
+    public function getOutboundArea($warehouseId)
+    {
+        return self::getOutboundAreaStatic($this->id, $warehouseId);
+    }
+
+    /**
+     * @param $commodityId
+     * @throws LogicException
+     * 用于确保： 上架/出库/补货/商品转移，不会同时触发
+     */
+    public static function banByConcurrency($commodityId, $warehouseId)
+    {
+        $lock = self::banByCommodityId($commodityId);
+        self::banByTransfer($commodityId, $warehouseId);
+        return $lock;
+    }
+
+    /**
+     * @param $commodityId
+     * @throws LogicException
+     * 确保当前没有其他操作库存的任务
+     * 暂时设置一个 20s 的锁
+     * 如果当前有其他任务在操作库存，则抛出异常
+     */
+    public static function banByCommodityId($commodityId)
+    {
+        $key = $commodityId . '-TRANSFER';
+        $lock = Cache::lock($key, 20);
+        if (!$lock->get()) {
+            throw new LogicException('当前正在操作商品库存，请稍后再试');
+        }
+        return $lock;
+    }
+
+    /**
+     * 如果商品正在转移中，不能发起触发库存变更的操作
+     */
+    public static function banByTransfer($commodityId, $warehouseId)
+    {
+        $exist = WarehouseStorageTask::where([
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $warehouseId,
+        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+            ->exists();
+        if ($exist) {
+            throw new LogicException('当前商品正在转移，请完成后操作');
+        }
+    }
+
+
+    /**
+     * 判断一个商品能否下架对应库存数
+     * 总锁定数量 = 订单的 sorting_count + 非订单、非补货的锁定数量
+     * @return bool
+     */
+    public function canDeduceCount($count, $warehouseId, $throw = true)
+    {
+        $total = $this->totalCountByWarehouse($warehouseId);
+
+        $lockCount = 0;
+        $lockCount += $this->sortingCountByWarehouse($warehouseId);
+
+        // 订单锁定数量 + 统计非订单、非补货的锁定数量
+        $containers = $this->warehouseStorage()->where('warehouse_id', $warehouseId)->get();
+        foreach ($containers as $container) {
+            $lockCount += $container->backlogs()
+                ->where('commodity_id', $this->id)
+                ->whereNotIn('source', [ // 需要排除掉 补货 的方案，因为补货最终补货不会扣减库存
+                    WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                    WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                    WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+                ])
+                ->sum('count');
+        }
+
+        $availableCount = $total - $lockCount;
+        if ($count > $availableCount) {
+            $message = "商品 {$this->barCode} 总库存为：$total, 锁定库存为 $lockCount, 需要下架: $count, 无法下架";
+            Helper::writeLog('backlog', $message);
+            if ($throw) {
+                throw new LogicException("库存不足，可用库存数量：{$availableCount}个，请修改数量");
+            }
+            return false;
+        }
+
+        return true;
     }
 }

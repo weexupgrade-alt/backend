@@ -44,6 +44,7 @@ class InventoryLog extends AppModel
     public const CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED = 'error-commodity-matched';
 
     public const CHANGE_METHOD_AUTO_TRANSFER = 'auto-transfer';
+    //零星上架
     public const CHANGE_METHOD_SCATTERED_PUT_AWAY = 'scattered-put-away';
     public const CHANGE_METHOD_INVENTORY_CHECK = 'inventory-check';
 

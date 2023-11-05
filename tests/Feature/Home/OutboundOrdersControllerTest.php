@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Home;
 
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use Mockery;
 use App\User;
 use App\Commodity;
@@ -29,7 +31,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
+        $user = User::query()->first();
+        $this->user = $user;
     }
+
     /**
      * 小包出库查看订单 - 成功
      * @group OutboundOrders
@@ -212,7 +217,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
         $order->runEvent('confirm');
-        $this->assertEquals(OutboundOrder::STATE_CONFIRMING, $order->currentState());
+        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
     }
     /**
      * 小包出库确认后核算库存 - 成功
@@ -235,23 +240,33 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order->refresh();
         $commodity->refresh();
         // 构造需要核算的仓储货物
-        $storage = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => $order->warehouse->id,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
             'user_id' => $order->user->id,
             'commodity_id' => $commodity->id,
-            'container_id' => $storage->container_id,
+            'container_id' => $container->container_id,
             'warehouse_id' => $order->warehouse->id,
-            'released_at' => null
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
         factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'sorting_count' => 0
+        ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
         $order->runEvent('accounting_inventory');

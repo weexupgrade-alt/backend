@@ -48,6 +48,13 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
         });
 
         $order = factory(OutboundOrder::class)->create([
@@ -63,9 +70,11 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
             ]);
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
-        $order->runEvent('confirm');
-        $this->assertEquals(OutboundOrder::STATE_CONFIRMING, $order->currentState());
 
+
+        $order->runEvent('confirm');
+
+        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
 
 
         $data = [
@@ -78,6 +87,11 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
                 ],
             ]
         ];
+
+        $order->meta = [
+            'origin_label' => $order->getAttributes()['label_image_url']
+        ];
+        $order->save();
 
         $job = new OutboundOrderLabelWatermarkTimeout($data);
         $code = $job->handle();
