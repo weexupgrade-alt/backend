@@ -115,7 +115,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ->where('id', '!=', $current->id)
             ->orderBy('put_on_at', 'asc')
             ->get();
-        foreach ($nextBatches as $batch){
+        foreach ($nextBatches as $batch) {
             if ($batch->mounted_count - $batch->backlogsDraft()->sum('count') > 0) {
                 return $batch;
             }
@@ -218,10 +218,10 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             $batches = $container->storageCommodity()
                 ->where('mounted_count', '>', 0)
                 ->where('put_on_at', '>=', $container->take_batch_time)
-                ->orderBy('put_on_at',  'asc')
+                ->orderBy('put_on_at', 'asc')
                 ->get();
             // 跨区域转移时，需要后进先出，这里按照上架时间倒序排列
-            if ($source == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER){
+            if ($source == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
                 $batches = $batches->sortByDesc('put_on_at');
             }
             Helper::writeLog('backlog', $batches);
@@ -460,5 +460,4 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         }
         return $result;
     }
-
 }

@@ -314,8 +314,10 @@ class WarehouseStorageTask extends Model implements Auditable
                 if ($targetContainer->storage_area == Warehouse::AREA_RACK && !$orderArea) {
                     throw new LogicException("密集区转移到流通区，必须修改发货区域为流通区");
                 }
-                if ($targetContainer->storage_area == Warehouse::AREA_STACK && $orderArea &&
-                    $fromContainer->getTotalMountedCountAttribute() > 0) {
+                if (
+                    $targetContainer->storage_area == Warehouse::AREA_STACK && $orderArea &&
+                    $fromContainer->getTotalMountedCountAttribute() > 0
+                ) {
                     throw new LogicException("流通区转移到密集区，需要流通区库存为0后，才能修改发货区域为密集区");
                 }
                 Commodity::updateOutboundAreaStatic($this->commodity_id, $this->warehouse_id, $orderArea);
@@ -441,7 +443,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
             try {
                 $bulkCommodity->toCommodity($count, $warehouseId, $commonCommodity, $shelvesData);
-            } catch (UserStatementException|\Exception $exception) {
+            } catch (UserStatementException | \Exception $exception) {
                 throw new LogicException($exception->getMessage());
             }
             // 解除储位锁定

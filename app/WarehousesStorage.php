@@ -551,7 +551,6 @@ class WarehousesStorage extends Model implements Auditable
     /**
      * 获得商品转移推荐储位
      * 返回数组
-     * @param bool $crossArea 是否跨区域转移，默认为 false
      */
     public static function getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer)
     {

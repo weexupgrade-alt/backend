@@ -469,7 +469,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'source_type' => $sourceType,
             'count' => $count,
         ]));
-        if ($response->status() != 200){
+        if ($response->status() != 200) {
             dd($response->content());
         }
         $response->assertOk();
@@ -657,10 +657,10 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $task = WarehouseStorageTask::find($taskId);
         $backlogs = $task->backLogs();
         // 断言应该是后进先出，也就是 10-10 的批次先出100, 09-09 的批次出 50
-        foreach ($backlogs as $backlog){
-            if ($backlog->batch_id == $batchRack1->id){
+        foreach ($backlogs as $backlog) {
+            if ($backlog->batch_id == $batchRack1->id) {
                 $this->assertEquals($backlog->count, 50);
-            }else{
+            } else {
                 $this->assertEquals($backlog->count, 100);
             }
         }
@@ -686,7 +686,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK
-        ])->first(), 0, 50,Warehouse::AREA_STACK);
+        ])->first(), 0, 50, Warehouse::AREA_STACK);
         // 断言发货区域已经变成了密集区
         $this->assertEquals(Commodity::getOutboundAreaStatic($commodity->id, 1), Warehouse::AREA_STACK);
 
@@ -729,7 +729,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $transferLogs = WarehouseStorageTransferLogs::where([
             'source_id' => $taskId,
         ])->get();
-        foreach ($transferLogs as $transferLog){
+        foreach ($transferLogs as $transferLog) {
             $this->assertEquals($transferLog->from_warehouses_storages_id, $fromContainer->id);
             $this->assertEquals($transferLog->to_warehouses_storages_id, $targetContainer->id);
         }

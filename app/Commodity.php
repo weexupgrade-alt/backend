@@ -603,8 +603,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $area ? $area->storage_area : null;
     }
 
-    public static function updateOutboundAreaStatic($commodityId, $warehouseId, $newValue){
-        if (!in_array($newValue, [Warehouse::AREA_RACK, Warehouse::AREA_STACK])){
+    public static function updateOutboundAreaStatic($commodityId, $warehouseId, $newValue)
+    {
+        if (!in_array($newValue, [Warehouse::AREA_RACK, Warehouse::AREA_STACK])) {
             return ;
         }
         $area = WarehouseCommoditiesArea::where([

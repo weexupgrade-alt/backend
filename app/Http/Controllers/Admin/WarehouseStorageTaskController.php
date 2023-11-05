@@ -409,8 +409,11 @@ class WarehouseStorageTaskController extends BaseController
             ->first();
 
         // 跨区域转移，需要先完成前一个转移任务
-        if ($task && $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
-            $task->log->meta['from_container_id'] != $fromContainer->id) {
+        if (
+            $task && $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
+            $task->log->meta['from_container_id'] != $fromContainer->id
+        ) {
+            /** @var WarehousesStorage $prevContainer */
             $prevContainer = WarehousesStorage::find($task->log->meta['from_container_id']);
             $lock->forceRelease();
             throw new LogicException("请先完成{$prevContainer->storage_area} {$prevContainer->container_id}的跨区域转移任务");
@@ -465,6 +468,5 @@ class WarehouseStorageTaskController extends BaseController
      */
     public function finishCrossAreaTransfer()
     {
-
     }
 }
