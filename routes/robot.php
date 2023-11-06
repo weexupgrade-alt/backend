@@ -12,4 +12,5 @@ Route::group(['namespace' => 'Robot', 'prefix' => 'admin/robot', 'as' => 'admin.
     Route::get('robot-putaway-job-tasks', 'RobotPutawayJobsAdminController@task')->name('robot-putaway-jobs.task');
     Route::get('robot-warehouse-entry-search', 'RobotPutawayJobsAdminController@warehouseEntrySearch')->name('robot-warehouse-entry-search');
     Route::post('robot-warehouse-entry-stocktake', 'RobotPutawayJobsAdminController@warehouseEntryStocktake')->name('robot-warehouse-entry-stocktake');
+    Route::get('robot-warehouse-entry-get-stocktake', 'RobotPutawayJobsAdminController@warehouseEntryGetStockTake')->name('robot-warehouse-entry-get-stock-take');
 });

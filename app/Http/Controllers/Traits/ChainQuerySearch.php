@@ -25,17 +25,22 @@ trait ChainQuerySearch
      * 通用构建查询方法
      * @param $query
      * @param $request
-     * @param $searchList 以 操作符 => ['key'] 的形式构建查询
+     * @param $searchList 以 操作符 => ['传入字段|查询字段'] 的形式构建查询
      */
     public function chainQueryWithRequest($query, $request, $searchList)
     {
         foreach ($searchList as $op => $list) {
             foreach ($list as $key) {
-                if ($request->has($key)) {
+                $key_search = $key;
+                $key_input = $key;
+                if (str_contains($key, '|')) {
+                    list($key_input,$key_search) = explode('|', $key);
+                }
+                if ($request->has($key_input)) {
                     // 在做这里找到对应查询方式的映射函数开始进行处理
                     if (isset($this->operationHandlers[$op])) {
                         $handler = $this->operationHandlers[$op];
-                        $this->$handler($query, $key, $request->get($key));
+                        $this->$handler($query, $key_search, $request->get($key_input));
                     }
                 }
             }
