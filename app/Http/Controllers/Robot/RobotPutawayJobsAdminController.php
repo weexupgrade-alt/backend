@@ -6,15 +6,17 @@ use App\WarehouseEntry;
 use App\Scopes\DataAccessScope;
 use App\Models\RobotPutawayJobs;
 use App\Exceptions\LogicException;
+use App\WarehouseEntriesStocktake;
 use App\Models\RobotPutawayJobTasks;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
+use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Http\Requests\Admin\Robot\RobotPutawayJobsRequest;
 use App\Http\Requests\Admin\Robot\RobotPutawayJobTasksRequest;
+use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
 use App\Http\Requests\Admin\Robot\RobotWarehouseEntrySearchRequest;
 use App\Http\Requests\Admin\Robot\RobotWarehouseEntryStocktakeRequest;
 use App\Services\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
-use App\Services\Inventory\StorageManager\ShelvesManager;
 
 class RobotPutawayJobsAdminController extends Controller
 {
@@ -42,6 +44,21 @@ class RobotPutawayJobsAdminController extends Controller
         $res = $query->paginate(request('perPage', 20));
         return $this->response($res);
     }
+    public function warehouseEntryGetStockTake(GetStockTakeRequest $request)
+    {
+        $searchList = [
+            'equals' => ['source_type|source', 'source_id'],
+        ];
+
+        $query = $this->chainQueryWithRequest(WarehouseEntriesStocktake::query(), $request, $searchList);
+        $res = $query->where('is_robot_job', true)
+            ->orderBy('status', 'desc')
+            ->with([
+                'items.commodity'
+            ])->get();
+
+        return $this->response($res);
+    }
 
     public function warehouseEntrySearch(RobotWarehouseEntrySearchRequest $request)
     {
@@ -61,7 +78,10 @@ class RobotPutawayJobsAdminController extends Controller
         if (!$entry->canPutAway()) {
             throw new LogicException("当前头程状态 " . $entry->state . " 无法上架");
         }
-        $entry->boxes->each(function ($box) use ($entry) {
+        $boxes = [] ;
+        $entry->boxes->each(function ($box) use ($entry, &$boxes) {
+            $boxArray = $box->toArray();
+            $boxArray['items'] = [];
             foreach ($box->items as $item) {
                 $item->setAppends([
                     'declareEnglishName',
@@ -80,14 +100,26 @@ class RobotPutawayJobsAdminController extends Controller
                     $entry->id
                 );
                 // 根据储位信息判断是否可以使用机器人
-                $item['canUseRobot'] = false;
                 $warehouseStorage = $shelveManager->getAvailableWarehouseStorage();
+                $item['canUseRobot'] = false;
                 if ($warehouseStorage && $warehouseStorage['can_count'] > 0) {
                     $item['canUseRobot'] = true;
+                    $item['warehouseStorage'] = $warehouseStorage;
+                    $boxArray['items'][] = $item;
                 }
             }
+            if (!empty($boxArray['items'])) {
+                $boxes[] = $boxArray;
+            }
         });
-        return $this->response($entry);
+        if (empty($boxes)) {
+            throw new LogicException('该头程不可使用机器人');
+        }
+        // 修改返回的头程 boxes 属性，只返回可用机器人的数据
+        $res = $entry->toArray();
+        $res['boxes'] = $boxes;
+
+        return $this->response($res);
     }
 
     public function warehouseEntryStocktake(RobotWarehouseEntryStocktakeRequest $request)
