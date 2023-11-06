@@ -53,6 +53,9 @@ class WarehouseStorageTaskController extends BaseController
         return $this->response($pagination);
     }
 
+    /**
+     * 可补货商品列表
+     */
     public function canTransferList()
     {
         $barCode = request('barCode', null);
@@ -343,9 +346,9 @@ class WarehouseStorageTaskController extends BaseController
         }
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::with('commodity')->where([
-            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
             'commodity_id' => $commodity->id,
-        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+        ])->whereIn('source_type', [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])
+            ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
         if ($task) {
             $fromContainer = WarehousesStorage::find($task->log->meta['from_container_id']);
@@ -379,11 +382,14 @@ class WarehouseStorageTaskController extends BaseController
             'commodity_id' => 'required',
             'storage_area' => 'required',
             'container_id' => 'required', // 储位号
+            'source_type' => 'required',
         ]);
         $commodityId = request('commodity_id');
         $storageArea = request('storage_area');
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
-        $containerId = request('container_id'); //储位号
+        $containerId = request('container_id'); // 储位号
+        $sourceType = request('source_type');
+        $count = request('count'); // 跨区域转移，需要数量
 
         $lock = Commodity::banByCommodityId($commodityId);
 
@@ -393,20 +399,33 @@ class WarehouseStorageTaskController extends BaseController
             'container_id' => $containerId,
         ])->first();
 
+        //推荐的储位，如果是跨区域转移，需要推荐另一个区域的
+        $recommendArea = $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER ? $storageArea : ($storageArea == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK);
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
-            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
             'commodity_id' => $commodityId,
-        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+        ])->whereIn('source_type', [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])
+            ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
 
+        // 跨区域转移，需要先完成前一个转移任务
+        if (
+            $task && $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
+            $task->log->meta['from_container_id'] != $fromContainer->id
+        ) {
+            /** @var WarehousesStorage $prevContainer */
+            $prevContainer = WarehousesStorage::find($task->log->meta['from_container_id']);
+            $lock->forceRelease();
+            throw new LogicException("请先完成{$prevContainer->storage_area} {$prevContainer->container_id}的跨区域转移任务");
+        }
+
         if (!$task) {
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer);
-            $task = WarehouseStorageTask::commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers, $fromContainer);
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer);
+            $task = WarehouseStorageTask::commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers, $fromContainer, $sourceType, $count);
             $task['exist'] = false;
         } else {
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer);
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer);
             // 也许是转另一个储位，这里要更新
             $task->log()->update([
                 'meta' => [
@@ -426,22 +445,21 @@ class WarehouseStorageTaskController extends BaseController
         $this->validate(request(), [
             'id' => 'required',
             'container_id' => 'required', //转入的储位号
-            'storage_area' => 'required'
+            'storage_area' => 'required',
         ]);
         $id = request('id');
         $containerId = request('container_id');
         $storageArea = request('storage_area');
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $orderArea = request('order_area', null);
+
         $targetContainer = WarehousesStorage::where([
             'container_id' => $containerId,
             'storage_area' => $storageArea,
             'warehouse_id' => $warehouseId
         ])->first(); //目标储位
         $task = WarehouseStorageTask::find($id);
-        if ($targetContainer['storage_area'] != $storageArea) {
-            return $this->response([], '储位类型不匹配', 422);
-        }
-        $task->finishCommodityTransfer($targetContainer, $storageArea);
+        $task->finishCommodityTransfer($targetContainer, $orderArea);
         return $this->response([], '操作成功');
     }
 }
