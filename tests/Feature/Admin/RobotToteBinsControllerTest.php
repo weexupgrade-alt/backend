@@ -3,8 +3,8 @@
 namespace Tests\Feature\Admin;
 
 use Tests\FeatureTestCase;
-use App\Models\RobotTotes;
-use App\Models\RobotToteBins;
+use App\Models\RobotTote;
+use App\Models\RobotToteBin;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 
@@ -23,9 +23,9 @@ class RobotToteBinsControllerTest extends FeatureTestCase
      * 获取机器人料箱格列表 - 成功
      * @group Robots
      */
-    public function testRobotToteBinsListSuccess()
+    public function testRobotToteBinListSuccess()
     {
-        $bin = factory(RobotToteBins::class)->create();
+        $bin = factory(RobotToteBin::class)->create();
         $query_list = ['tote_id'];
         foreach ($query_list as $key) {
             $this->adminSignIn()->get(

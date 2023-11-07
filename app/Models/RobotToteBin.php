@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
-class RobotToteBins extends Model implements Auditable
+class RobotToteBin extends Model implements Auditable
 {
     use AuditableTrait;
     use HasSnowflakePrimary;
@@ -52,6 +52,6 @@ class RobotToteBins extends Model implements Auditable
 
     public function tote()
     {
-        return $this->belongsTo(RobotTotes::class, 'tote_id');
+        return $this->belongsTo(RobotTote::class, 'tote_id');
     }
 }

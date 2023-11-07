@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Models;
 
-use App\Models\RobotTotes;
+use App\Models\RobotTote;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 
-class RobotTotesTest extends FeatureTestCase
+class RobotToteTest extends FeatureTestCase
 {
     public function setUp(): void
     {
@@ -21,6 +21,6 @@ class RobotTotesTest extends FeatureTestCase
     public function testOccupyWithNullTote()
     {
         $this->expectExceptionMessage('未找到料箱');
-        RobotTotes::occupy(1);
+        RobotTote::occupy(1);
     }
 }

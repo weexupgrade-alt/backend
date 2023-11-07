@@ -4,7 +4,7 @@ namespace App\Http\Requests\Admin\Robot;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class RobotTotesRequest extends FormRequest
+class RobotRequest extends FormRequest
 {
     /**
      * Get the validation rules that apply to the request.
@@ -14,10 +14,9 @@ class RobotTotesRequest extends FormRequest
     public function rules()
     {
         return [
-            'warehouse_id' => 'numeric|gt:0',
-            'type_id' => 'numeric|gt:0',
-            'tote_sn' => 'alpha_num',
-            'active' => 'boolean',
+            'warehouse_id' => 'numeric|gte:0',
+            'tote_id' => 'numeric|gte:0',
+            'name' => 'alpha_dash',
         ];
     }
 }

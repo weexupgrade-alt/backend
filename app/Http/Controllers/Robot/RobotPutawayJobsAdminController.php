@@ -4,15 +4,15 @@ namespace App\Http\Controllers\Robot;
 
 use App\WarehouseEntry;
 use App\Scopes\DataAccessScope;
-use App\Models\RobotPutawayJobs;
+use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
 use App\WarehouseEntriesStocktake;
-use App\Models\RobotPutawayJobTasks;
+use App\Models\RobotPutawayJobTask;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Services\Inventory\StorageManager\ShelvesManager;
-use App\Http\Requests\Admin\Robot\RobotPutawayJobsRequest;
-use App\Http\Requests\Admin\Robot\RobotPutawayJobTasksRequest;
+use App\Http\Requests\Admin\Robot\RobotPutawayJobRequest;
+use App\Http\Requests\Admin\Robot\RobotPutawayJobTaskRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
 use App\Http\Requests\Admin\Robot\RobotWarehouseEntrySearchRequest;
 use App\Http\Requests\Admin\Robot\RobotWarehouseEntryStocktakeRequest;
@@ -22,25 +22,25 @@ class RobotPutawayJobsAdminController extends Controller
 {
     use ChainQuerySearch;
 
-    public function index(RobotPutawayJobsRequest $request)
+    public function index(RobotPutawayJobRequest $request)
     {
         $searchList = [
             'equals' => ['state','warehouse_id','admin_id','robot_id','tote_id'],
             'between' => ['job_date'],
         ];
-        $query = $this->chainQueryWithRequest(RobotPutawayJobs::query(), $request, $searchList);
+        $query = $this->chainQueryWithRequest(RobotPutawayJob::query(), $request, $searchList);
 
         $res = $query->with('tasks')->paginate(request('perPage', 20));
         return $this->response($res);
     }
-    public function task(RobotPutawayJobTasksRequest $request)
+    public function task(RobotPutawayJobTaskRequest $request)
     {
         $searchList = [
             'equals' => ['state','task_type','job_id','container_id','storage_area'],
             'like' => ['item_no','item_upc'],
             'between' => ['created_at'],
         ];
-        $query = $this->chainQueryWithRequest(RobotPutawayJobTasks::query(), $request, $searchList);
+        $query = $this->chainQueryWithRequest(RobotPutawayJobTask::query(), $request, $searchList);
         $res = $query->paginate(request('perPage', 20));
         return $this->response($res);
     }

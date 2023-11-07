@@ -40,7 +40,7 @@ trait ChainQuerySearch
                     // 在做这里找到对应查询方式的映射函数开始进行处理
                     if (isset($this->operationHandlers[$op])) {
                         $handler = $this->operationHandlers[$op];
-                        $this->$handler($query, $key_search, $request->get($key_input));
+                        $this->$handler($query, $key_search, $request->input($key_input));
                     }
                 }
             }

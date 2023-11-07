@@ -4,15 +4,15 @@ namespace Database\Factories;
 
 use App\AdminUser;
 use Carbon\Carbon;
-use App\Models\Robots;
-use App\Models\RobotPutawayJobs;
+use App\Models\Robot;
+use App\Models\RobotPutawayJob;
 use App\WarehouseEntriesStocktake;
-use App\Models\RobotTotes;
+use App\Models\RobotTote;
 use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(
-    RobotPutawayJobs::class,
+    RobotPutawayJob::class,
     function (Faker $faker) {
         return [
             'warehouse_id' => 1,
@@ -20,15 +20,15 @@ $factory->define(
                 return factory(AdminUser::class)->create()->id;
             },
             'robot_id' => function () {
-                return factory(Robots::class)->create()->id;
+                return factory(Robot::class)->create()->id;
             },
             'tote_id' => function () {
-                return factory(RobotTotes::class)->create()->id;
+                return factory(RobotTote::class)->create()->id;
             },
             'stocktake_id' => function () {
                 return factory(WarehouseEntriesStocktake::class)->create()->id;
             },
-            'state' => $faker->randomElement(RobotPutawayJobs::getStateLists()),
+            'state' => $faker->randomElement(RobotPutawayJob::getStateLists()),
             'license_plate' => $faker->word(),
             'job_date' => Carbon::now(),
             'created_at' => Carbon::now(),

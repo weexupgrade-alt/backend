@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\Robots;
+use App\Models\Robot;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -22,9 +22,9 @@ class RobotsControllerTest extends FeatureTestCase
      * 获取机器人列表 - 成功
      * @group Robots
      */
-    public function testRobotsListSuccess()
+    public function testRobotListSuccess()
     {
-        $robot = factory(Robots::class)->create();
+        $robot = factory(Robot::class)->create();
         $query_list = ['warehouse_id'];
         foreach ($query_list as $key) {
             $this->adminSignIn()->get(

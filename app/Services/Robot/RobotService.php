@@ -6,7 +6,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJobs;
-use App\Models\RobotPutawayJobs;
+use App\Models\RobotPutawayJob;
 use App\Services\Notify\Feishu;
 use ErrorException;
 use GuzzleHttp\Client;
@@ -94,7 +94,7 @@ class RobotService
             if (\in_array($name, ['orderJob', 'putawayJob'])) {
                 RobotEventLog::create([
                     'jobable_id'    => $data['JobId'],
-                    'jobable_type'  => 'orderJob' == $name ? RobotOrderJobs::class : RobotPutawayJobs::class,
+                    'jobable_type'  => 'orderJob' == $name ? RobotOrderJobs::class : RobotPutawayJob::class,
                     'event_name'    => $data['EventType'],
                     'event_info'    => '',
                     'request_id'    => $requestId,
@@ -276,7 +276,7 @@ class RobotService
         if (\in_array($jobType, ['orderJob', 'putawayJob'])) {
             RobotEventLog::create([
                 'jobable_id'    => $callbackData['JobId'],
-                'jobable_type'  => 'orderJob' == $jobType ? RobotOrderJobs::class : RobotPutawayJobs::class,
+                'jobable_type'  => 'orderJob' == $jobType ? RobotOrderJobs::class : RobotPutawayJob::class,
                 'event_name'    => $callbackData['EventType'] ?? '',
                 'event_info'    => $callbackData['EventInfo'] ?? '',
                 'request_id'    => $callbackData['RequestId'] ?? '',

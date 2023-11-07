@@ -2,15 +2,13 @@
 
 namespace App\Models;
 
-use App\AdminUser;
 use App\Traits\StateMachine;
-use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
-class RobotPutawayJobs extends Model implements Auditable
+class RobotPutawayJobTask extends Model implements Auditable
 {
     use StateMachine;
     use AuditableTrait;
@@ -22,28 +20,40 @@ class RobotPutawayJobs extends Model implements Auditable
     public const STATE_FAILED = 'FAILED';
     public const STATE_CANCELED = 'CANCELED';
 
+    public const TASK_STATUS_COMPLETED = 'COMPLETED';
+    public const TASK_STATUS_CANCELLED = 'CANCELLED';
+
+    public const TASK_TYPE_PUT = 'PUT';
+    public const TASK_TYPE_PUTDROP = 'PUTDROP';
+
+    public const EXCEPTION_CODE_SHORT = 'SHORT';
+    public const EXCEPTION_CODE_PROBLEM = 'PROBLEM';
+
     protected $fillable = [
+        'job_id',
         'warehouse_id',
-        'admin_id',
-        'tote_id',
-        'stocktake_id',
-        'license_plate',
-        'job_date'
+        'container_id',
+        'storage_area',
+        'user_id',
+        'bin_id',
+        'commodity_id',
+        'inner_license_plate',
+        'orderable_id',
+        'order_sn',
+        'orderable_type',
+        'cust_owner',
+        'site_id',
+        'task_qty',
+        'task_type',
+        'task_location',
+        'item_no',
+        'item_upc',
+        'item_length',
+        'item_width',
+        'item_height',
+        'item_weight',
+        'item_image_url',
     ];
-    protected static function booted()
-    {
-        static::creating(
-            function ($model) {
-                if (empty($model->license_plate)) {
-                    $tote = RobotTotes::find($model->tote_id);
-                    if (!$tote) {
-                        throw new LogicException("没有找到料箱");
-                    }
-                    $model->license_plate = $tote->tote_sn;
-                }
-            }
-        );
-    }
 
     public static function getStateLists()
     {
@@ -55,6 +65,15 @@ class RobotPutawayJobs extends Model implements Auditable
             self::STATE_CANCELED
         ];
     }
+
+    public static function getTaskTypes()
+    {
+        return [
+            self::TASK_TYPE_PUT,
+            self::TASK_TYPE_PUTDROP,
+        ];
+    }
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -82,10 +101,5 @@ class RobotPutawayJobs extends Model implements Auditable
         ],
         ];
         $this->createMachine($states, self::STATE_CREATED, $events);
-    }
-
-    public function tasks()
-    {
-        return $this->hasMany(RobotPutawayJobTasks::class, 'job_id');
     }
 }

@@ -4,7 +4,7 @@ namespace Tests\Api\Robot;
 
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJobs;
-use App\Models\RobotPutawayJobs;
+use App\Models\RobotPutawayJob;
 use Spatie\ArrayToXml\ArrayToXml;
 use Tests\FeatureTestCase;
 
@@ -83,7 +83,7 @@ class RobotControllerTest extends FeatureTestCase
 
         // 断言日志是否插入成功
         $log = RobotEventLog::query()->where('jobable_id', $data['JobId'])->first();
-        $this->assertEquals(RobotPutawayJobs::class, $log->jobable_type);
+        $this->assertEquals(RobotPutawayJob::class, $log->jobable_type);
         $this->assertEquals($data['EventType'], $log->event_name);
         $this->assertEquals('LOCUS', $log->originator);
     }
