@@ -47,6 +47,11 @@ class WarehouseStorageTaskController extends BaseController
         $tasks = $pagination->getCollection();
         foreach ($tasks as $task) {
             $task['backlogs'] = $task->backLogsGroupByContainer();
+            // 订单补货，返回 item_id 给前端，方便继续处理
+            if ($task->source_type == WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER) {
+                $orderItem = OrderItem::where(['orderable_id' => $task->source_id, 'commodity_id' => $task->commodity_id])->first();
+                $task['item_id'] = $orderItem ? $orderItem->id : null;
+            }
         }
         /** @psalm-suppress UndefinedInterfaceMethod */
         $pagination->setCollection($tasks);
