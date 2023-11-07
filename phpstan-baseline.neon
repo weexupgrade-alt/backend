@@ -3630,11 +3630,6 @@ parameters:
 			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
 
 		-
-			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/Services/Inventory/StorageManager/ShelvesManager.php
-
-		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$shipTo\\.$#"
 			count: 1
 			path: app/Console/Commands/Ones/Temp/Export/ExportOutboundOrderHandleData.php

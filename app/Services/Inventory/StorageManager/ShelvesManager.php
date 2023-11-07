@@ -11,7 +11,6 @@ use App\Services\SortedSetTimeService;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
 
 /**
@@ -30,6 +29,17 @@ class ShelvesManager
     public int $count;
     public $sourceType;
     public $sourceId;
+    public $userId;
+
+    /**
+     * 获取直接储位推荐数据
+     */
+    private $shelvesStorageData = null;
+
+    /**
+     * redis 缓存key
+     */
+    private $redisCacheKey = '';
 
     private StorageManager $storageManage;
     private $commodityStorageInfo;
@@ -75,8 +85,20 @@ class ShelvesManager
         $this->count = $count;
         $this->sourceType = $sourceType;
         $this->sourceId = $sourceId;
+        /** @var AdminUser $adminUser */
+        $adminUser = auth('admin')->user();
+        $this->userId = $adminUser->id;
+        if (empty($this->userId)) {
+            throw new LogicException('没有查找到当前登陆的账户！');
+        }
         // 实例化仓储管理类
         $this->storageManage = new StorageManager();
+
+        // 创建redis缓存key
+        $this->redisCacheKey = vsprintf(self::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID, [
+            $this->commodityId,
+            $this->warehouseId,
+        ]);
 
         // 获取商品储位信息
         $this->commodityStorageInfo = $this->storageManage->getCommodityStorageInfo($this->commodityId, $this->warehouseId);
@@ -98,13 +120,26 @@ class ShelvesManager
     }
 
     /**
-     * 拿取推荐上架信息
-     * @return array
-     * @throws LogicException
+     * 直接获取储位推荐数据
      */
-    public function shelvesStorageInfo(): array
+    private function getShelvesStorageData()
     {
-        $newShelvesStorageList = $this->onePutAway() + $this->followPutAway();
+        if (empty($this->shelvesStorageData)) {
+            $this->shelvesStorageData = $this->onePutAway() + $this->followPutAway();
+        }
+        return $this->shelvesStorageData;
+    }
+
+    /**
+     * 是否需要获取新的数据
+     * 判断逻辑：
+     * 1. 如果存在新的储位。则判断本次直接推荐的储位和缓存内的储位需求产品数是否相同，如果不同，这使用直接推荐的储位
+     * 2. 如果缓存内的数据发生了已经被占用的情况，那么也要重新推荐储位
+     * @return bool
+     */
+    private function isGetNewData()
+    {
+        $newShelvesStorageList = $this->getShelvesStorageData();
         $isNewStorage = false;
         foreach ($newShelvesStorageList as $sVal) {
             //检查有没推荐新的储位
@@ -113,52 +148,109 @@ class ShelvesManager
                 break;
             }
         }
-        $cacheKey = vsprintf(self::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID, [
-            $this->commodityId,
-            $this->warehouseId,
-        ]);
-        $returnData = $newShelvesStorageList;
         if ($isNewStorage) {
-            // 查看本商品，在此仓库内是否有缓存的推荐储位信息
-            $redisCacheData = json_decode(Redis::get($cacheKey), true);
-            //推荐储位总数和缓存是相等的，则直接返回缓存数据
-            if ($redisCacheData) {
-                $newNeedCount = collect($returnData)->sum("need_count");
-                $cacheNeedCount = collect($redisCacheData)->sum("need_count");
-                if ($newNeedCount == $cacheNeedCount) {
-                    $returnData = $redisCacheData;
+            // 拿取缓存，能走到这一步必然是有缓存数据的
+            list($redisCacheData,) = json_decode(Redis::get($this->redisCacheKey), true);
+
+            // 查询数据，查看里面，首次上架的储位是否存在已经被占用的情况，如果有，那么还是要重新组织数据
+            $storageIds = collect($redisCacheData)->pluck('id')->toArray();
+            $storageList = WarehousesStorage::query()->whereIn('id', $storageIds)->get();
+            foreach ($storageList as $item) {
+                // 如果储位被占据，并且占据的不是当前商品，那么重新拿取数据
+                if ($item->commodity_id && $item->commodity_id != $this->commodityId) {
+                    // 重新整理数据
+                    return true;
                 }
             }
-        }
-        // 查询数据，查看里面，首次上架的储位是否存在已经被占用的情况，如果有，那么还是要重新组织数据
-        $storageIds = collect($returnData)->pluck('id')->toArray();
-        $storageList = WarehousesStorage::query()->whereIn('id', $storageIds)->get();
-        $isRefresh = false;
-        foreach ($storageList as $item) {
-            // 如果储位被占据，并且占据的不是当前商品，那么重新拿取数据
-            if ($item->commodity && $item->commodity_id != $this->commodityId) {
-                // 重新拿取数据
-                $isRefresh = true;
+
+            //推荐储位总数和缓存是不同的，那么也要重新整理数据
+            $newNeedCount = collect($newShelvesStorageList)->sum("need_count");
+            $cacheNeedCount = collect($redisCacheData)->sum("need_count");
+            if ($newNeedCount == $cacheNeedCount) {
+                // 使用缓存数据
+                return false;
             }
         }
-        if ($isRefresh) {
-            $returnData = $this->onePutAway() + $this->followPutAway();
+        return true;
+    }
+
+    /**
+     * 加工处理redis缓存数据，重置更新或直接返回缓存数据
+     */
+    public function handleRedisCacheData()
+    {
+        // 标记是否是新缓存，或者重置了缓存，应该这两种情况要刷新序列化里面的过期时间
+        $isNewOrRefreshCache = false;
+        // 直接推荐的储位
+        $newShelvesStorageList = $this->getShelvesStorageData();
+        // 缓存内的推荐储位数据的剩余时间
+        $ttl = Redis::ttl($this->redisCacheKey);
+        // 根据缓存是否存在，决定两条线路的数据处理
+        // 如果缓存不存在，那么就是第一次进来， 记录缓存，记录请求管理员id， 记录序列化过期时间
+        // 如果是后续进来，已经存在缓存，那么还是要查看下，是否满足重置时间的需求
+        if ($ttl > 0) {
+            list($redisCacheStorageList, $cacheUserList) = json_decode(Redis::get($this->redisCacheKey), true);
+            $isGetNewData = $this->isGetNewData();
+            $returnData = $isGetNewData ? $newShelvesStorageList : $redisCacheStorageList;
+            // 如果缓存存在，那么查看是否需要重置缓存，
+            // 1. 如果本次请求是新的管理员请求，那么需要重置时间
+            // 2. 如果是之前数据已经不正确了，需要重新拿取数据，那么也需要重置一下缓存
+            if (!in_array($this->userId, $cacheUserList) || $isGetNewData) {
+                // 这种情况需要重置缓存时间，其他情况不用
+                $isNewOrRefreshCache = true;
+                Redis::del($this->redisCacheKey);
+                Redis::setex(
+                    $this->redisCacheKey,
+                    self::RECENT_SHELVES_STORAGE_EXPIRE,
+                    json_encode([
+                        $returnData,
+                        collect($cacheUserList)->push($this->userId)->unique()->toArray()
+                    ])
+                );
+            }
+        } else {
+            // 如果缓存不存在，则直接使用新推荐的数据
+            $returnData = $newShelvesStorageList;
+            // 如果缓存不存在，记录缓存
+            Redis::setex(
+                $this->redisCacheKey,
+                self::RECENT_SHELVES_STORAGE_EXPIRE,
+                json_encode([
+                    $returnData, [$this->userId]
+                ])
+            );
+            $isNewOrRefreshCache = true;
         }
 
-        // 重置缓存和有序集合的到期时间
-        Redis::del($cacheKey);
-        Redis::setex($cacheKey, self::RECENT_SHELVES_STORAGE_EXPIRE, json_encode($returnData));
-        foreach ($storageList as $data) {
-            // 初始化有序集合工具
-            $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
-                $data->storage_area,
-                $data->warehouse_id,
-            ]), ShelvesManager::RECENT_SHELVES_STORAGE_EXPIRE);
-            // 重置时间
-            $sortSetTimeService->addAndDelExpire([$data->id]);
+        // 处理序列化时间相关事宜
+        if ($isNewOrRefreshCache) {
+            $storageIds = collect($returnData)->pluck('id')->toArray();
+            $storageList = WarehousesStorage::query()->whereIn('id', $storageIds)->get();
+            foreach ($storageList as $data) {
+                // 初始化有序集合工具
+                $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
+                    $data->storage_area,
+                    $data->warehouse_id,
+                ]), ShelvesManager::RECENT_SHELVES_STORAGE_EXPIRE);
+                // 重置或写入插入时间
+                $sortSetTimeService->addAndDelExpire([$data->id]);
+            }
         }
 
-        $ttl = Redis::ttl($cacheKey);
+        // 缓存可能刚创建，或者重置了，或者可能没有重置缓存，此处重新获取缓存过期时间进行返回
+        $ttl = Redis::ttl($this->redisCacheKey);
+        return [$returnData, $ttl];
+    }
+
+    /**
+     * 拿取推荐上架信息
+     * @return array
+     * @throws LogicException
+     */
+    public function shelvesStorageInfo(): array
+    {
+        list($returnData, $ttl) = $this->handleRedisCacheData();
+
         // 记录每个储位缓存的剩余时间
         foreach ($returnData as $key => $returnDatum) {
             // 只有新的储位才会有缓存机制

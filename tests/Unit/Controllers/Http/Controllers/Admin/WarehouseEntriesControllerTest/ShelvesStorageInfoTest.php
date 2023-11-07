@@ -14,6 +14,7 @@ use App\WarehouseEntry;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Redis;
 use LogicException;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
@@ -160,6 +161,9 @@ class ShelvesStorageInfoTest extends TestCase
         $url = route('admin.warehouse-entries.recommend');
 
         $commodity1 = factory(Commodity::class)->create();
+        $redisKey = vsprintf(ShelvesManager::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID, [
+            $commodity1->id, 1
+        ]);
         $requestData = [
             'warehouse_id' => 1,
             'barCode' => $commodity1->barCode,
@@ -172,6 +176,67 @@ class ShelvesStorageInfoTest extends TestCase
         // 这是新推荐的储位，应该有倒计时标识
         // 查看新储位推荐的缓存时间是否是300
         $this->assertEquals(300, $content['data']['cacheStorageTime']);
+
+        // 看下缓存的管理员是否是当前的
+        $redisData = json_decode(Redis::get($redisKey), true);
+        $userList = $redisData[1];
+        $this->assertTrue(in_array(1, $userList));
+
+        // 这个时候 其中一个推荐的储位被占领了，查看是否会推荐新的储位出来
+        $containerId = $content['data']['data'][0];
+        $storage = WarehousesStorage::query()->where('id', $containerId)->first();
+        $storage->commodity_id = 123123123;
+        $storage->save();
+
+        // 在此请求，看是否会刷新缓存
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        $this->assertTrue(($content['data']['data'][0]['id'] != $containerId));
+
+        // 在此进行请求，看看过期时间是多少
+        sleep(2);
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        // 时间的轮盘开始转动起来了
+        $this->assertTrue(($content['data']['cacheStorageTime']) < 300);
+
+        // 在换一个管理员同样的商品请求，看看会不会重置倒计时时间
+        $admin2 = factory(AdminUser::class)->create();
+        $token = auth()->login($admin2);
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token
+        ]);
+        $response = $this->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        // 正常来说 是重置了时间成为了 300秒
+        $this->assertEquals(300, $content['data']['cacheStorageTime']);
+
+        // 看下缓存，这个商品有几个用户同时请求了
+        $redisData = json_decode(Redis::get($redisKey), true);
+        $this->assertCount(2, $redisData[1]);
+
+        // 过个两秒看看 过期情况
+        sleep(2);
+        $response = $this->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        // 过期时间应该是要小于300的
+        $this->assertTrue($content['data']['cacheStorageTime'] < 300);
+
+        // 看下缓存，里面记录的管理员id
+        $redisData = json_decode(Redis::get($redisKey), true);
+        // 应该是记录的两个管理员id
+        $this->assertCount(2, $redisData[1]);
+
+        // 切换账户， 切换到账户id，在此请求看看过期时间
+        $admin1 = AdminUser::query()->where('id', 1)->first();
+        $token = auth()->login($admin1);
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token
+        ]);
+        $response = $this->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        // 没问题，两个管理员共享过期时间
+        $this->assertTrue($content['data']['cacheStorageTime'] < 300);
 
         // 在创建一个商品，已经有储位了，但是后续推荐，那么这种情况，应该不会有倒计时标识
         $commodity2 = factory(Commodity::class)->create();
