@@ -63,6 +63,10 @@ class WarehouseStorageTask extends Model implements Auditable
     // 大转小传参
     public FinishBulkCommodityRequest $bulkCommodityShelvesRequest;
 
+    protected $appends = [
+        'order_area', // 带出商品的发货区域,有些场景下需要
+    ];
+
     /**
      * 需要走小包上架的来源
      */
@@ -773,5 +777,13 @@ class WarehouseStorageTask extends Model implements Auditable
             'source_id' => $this->id,
         ]);
         $transferLog->save();
+    }
+
+    public function getOrderAreaAttribute()
+    {
+        if (!in_array($this->source_type, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])){
+            return null;
+        }
+        return Commodity::getOutboundAreaStatic($this->commodity_id, $this->warehouse_id);
     }
 }
