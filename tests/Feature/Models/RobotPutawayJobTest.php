@@ -4,10 +4,10 @@ namespace Tests\Feature\Models;
 
 use Carbon\Carbon;
 use Tests\FeatureTestCase;
-use App\Models\RobotPutawayJobs;
+use App\Models\RobotPutawayJob;
 use Database\Seeders\TestingSeeder;
 
-class RobotPutawayJobsTest extends FeatureTestCase
+class RobotPutawayJobTest extends FeatureTestCase
 {
     public function setUp(): void
     {
@@ -22,7 +22,7 @@ class RobotPutawayJobsTest extends FeatureTestCase
     public function testCreatingWithNullTote()
     {
         $this->expectExceptionMessage('没有找到料箱');
-        RobotPutawayJobs::create([
+        RobotPutawayJob::create([
             'warehouse_id' => 1,
             'admin_id' => 1,
             'tote_id' => 1,

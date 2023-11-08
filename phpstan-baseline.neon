@@ -3640,6 +3640,6 @@ parameters:
 			path: app/Http/Controllers/Robot/RobotPutawayJobsAdminController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Models\\\\RobotToteBins\\:\\:\\$tote.$#"
+			message: "#^Access to an undefined property App\\\\Models\\\\RobotToteBin\\:\\:\\$tote.$#"
 			count: 1
-			path: app/Models/RobotToteBins.php
+			path: app/Models/RobotToteBin.php

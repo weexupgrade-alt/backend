@@ -3,7 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use Tests\FeatureTestCase;
-use App\Models\RobotToteTypes;
+use App\Models\RobotToteType;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 
@@ -22,9 +22,9 @@ class RobotToteTypesControllerTest extends FeatureTestCase
      * 获取机器人料箱类型列表 - 成功
      * @group Robots
      */
-    public function testRobotToteTypesListSuccess()
+    public function testRobotToteTypeListSuccess()
     {
-        $type = factory(RobotToteTypes::class)->create();
+        $type = factory(RobotToteType::class)->create();
         $query_list = ['name'];
         foreach ($query_list as $key) {
             $this->adminSignIn()->get(

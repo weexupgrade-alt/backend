@@ -4,17 +4,17 @@ namespace Database\Factories;
 
 use Carbon\Carbon;
 use Faker\Generator as Faker;
-use App\Models\RobotTotes;
-use App\Models\RobotToteTypes;
+use App\Models\RobotTote;
+use App\Models\RobotToteType;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(
-    RobotTotes::class,
+    RobotTote::class,
     function (Faker $faker) {
         return [
             'tote_sn' => $faker->word(),
             'type_id' => function () {
-                return factory(RobotToteTypes::class)->create()->id;
+                return factory(RobotToteType::class)->create()->id;
             },
             'warehouse_id' => 1,
             'active' => true,

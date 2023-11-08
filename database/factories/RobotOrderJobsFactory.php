@@ -4,9 +4,9 @@ namespace Database\Factories;
 
 use App\AdminUser;
 use Carbon\Carbon;
-use App\Models\Robots;
+use App\Models\Robot;
 use App\Models\RobotOrderJobs;
-use App\Models\RobotTotes;
+use App\Models\RobotTote;
 use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
@@ -19,10 +19,10 @@ $factory->define(
                 return factory(AdminUser::class)->create()->id;
             },
             'robot_id' => function () {
-                return factory(Robots::class)->create()->id;
+                return factory(Robot::class)->create()->id;
             },
             'tote_id' => function () {
-                return factory(RobotTotes::class)->create()->id;
+                return factory(RobotTote::class)->create()->id;
             },
             'state' => $faker->randomElement(RobotOrderJobs::getStateLists()),
             'job_date' => Carbon::now(),

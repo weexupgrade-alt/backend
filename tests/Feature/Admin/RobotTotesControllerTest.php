@@ -3,7 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use Tests\FeatureTestCase;
-use App\Models\RobotToteBins;
+use App\Models\RobotToteBin;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 
@@ -22,9 +22,9 @@ class RobotTotesControllerTest extends FeatureTestCase
      * 获取机器人料箱列表 - 成功
      * @group Robots
      */
-    public function testRobotTotesListSuccess()
+    public function testRobotToteListSuccess()
     {
-        $bin = factory(RobotToteBins::class)->create();
+        $bin = factory(RobotToteBin::class)->create();
         $tote = $bin->tote;
         $query_list = ['warehouse_id','tote_sn','type_id','active'];
         foreach ($query_list as $key) {
@@ -39,9 +39,9 @@ class RobotTotesControllerTest extends FeatureTestCase
      * 查询机器人料箱 - 成功
      * @group Robots
      */
-    public function testRobotTotesDetailSuccess()
+    public function testRobotToteDetailSuccess()
     {
-        $bin = factory(RobotToteBins::class)->create();
+        $bin = factory(RobotToteBin::class)->create();
         $tote = $bin->tote;
         $this->adminSignIn()->get(
             route("admin.robot.robot-totes.detail", ['tote_sn' => $tote->tote_sn]),
@@ -53,7 +53,7 @@ class RobotTotesControllerTest extends FeatureTestCase
      * 查询机器人料箱 - 料箱不存在
      * @group Robots
      */
-    public function testRobotTotesDetailNotExistFail()
+    public function testRobotToteDetailNotExistFail()
     {
         $this->adminSignIn()->get(
             route("admin.robot.robot-totes.detail", ['tote_sn' => 'noneExist']),
@@ -64,9 +64,9 @@ class RobotTotesControllerTest extends FeatureTestCase
      * 查询机器人料箱 - 料箱被禁用
      * @group Robots
      */
-    public function testRobotTotesDetailNotActiveFail()
+    public function testRobotToteDetailNotActiveFail()
     {
-        $bin = factory(RobotToteBins::class)->create();
+        $bin = factory(RobotToteBin::class)->create();
         $tote = $bin->tote;
         $tote->active = false;
         $tote->save();
@@ -80,9 +80,9 @@ class RobotTotesControllerTest extends FeatureTestCase
      * 查询机器人料箱 - 料箱被占用
      * @group Robots
      */
-    public function testRobotTotesDetailOccupiedFail()
+    public function testRobotToteDetailOccupiedFail()
     {
-        $bin = factory(RobotToteBins::class)->create();
+        $bin = factory(RobotToteBin::class)->create();
         $tote = $bin->tote;
         $tote->occupied = true;
         $tote->save();

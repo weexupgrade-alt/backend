@@ -5,19 +5,19 @@ namespace Tests\Feature\Admin;
 use Carbon\Carbon;
 use App\Commodity;
 use App\Warehouse;
-use App\Models\Robots;
+use App\Models\Robot;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
-use App\Models\RobotTotes;
+use App\Models\RobotTote;
 use Tests\FeatureTestCase;
 use App\WarehouseEntryBox;
-use App\Models\RobotToteBins;
+use App\Models\RobotToteBin;
 use App\WarehouseEntryBoxItem;
-use App\Models\RobotPutawayJobs;
+use App\Models\RobotPutawayJob;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
-use App\Models\RobotPutawayJobTasks;
+use App\Models\RobotPutawayJobTask;
 use Illuminate\Foundation\Testing\WithFaker;
 
 class RobotPutawayJobsControllerTest extends FeatureTestCase
@@ -35,10 +35,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 获取机器人上架任务列表 - 成功
      * @group Robots
      */
-    public function testRobotPutawayJobsListSuccess()
+    public function testRobotPutawayJobListSuccess()
     {
-        $job = factory(RobotPutawayJobs::class)->create();
-        $task = factory(RobotPutawayJobTasks::class)->create([
+        $job = factory(RobotPutawayJob::class)->create();
+        $task = factory(RobotPutawayJobTask::class)->create([
             'job_id' => $job->id,
         ]);
         $query_list = ['event_type','warehouse_id','admin_id','robot_id','tote_id'];
@@ -62,9 +62,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 获取机器人上架子任务列表 - 成功
      * @group Robots
      */
-    public function testRobotPutawayJobTasksListSuccess()
+    public function testRobotPutawayJobTaskListSuccess()
     {
-        $task = factory(RobotPutawayJobTasks::class)->create();
+        $task = factory(RobotPutawayJobTask::class)->create();
         $query_list = ['event_action','task_type','job_id','container_id','storage_area','item_no','item_upc'];
         foreach ($query_list as $key) {
             $this->adminSignIn()->get(
@@ -217,8 +217,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'box_id' => $entryBox->id,
             'count' => 100,
         ]);
-        $bin = factory(RobotToteBins::class)->create();
-        $tote = factory(RobotTotes::class)->create();
+        $bin = factory(RobotToteBin::class)->create();
+        $tote = factory(RobotTote::class)->create();
 
         // 构建储位信息
         $storage = factory(WarehousesStorage::class)->create([
@@ -256,8 +256,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                 'tote_id' => $tote->id,
             ]
         )->assertStatus(200);
-        $this->assertEquals(1, RobotPutawayJobs::count());
-        $this->assertEquals(1, RobotPutawayJobTasks::count());
+        $this->assertEquals(1, RobotPutawayJob::count());
+        $this->assertEquals(1, RobotPutawayJobTask::count());
         $this->assertEquals(1, WarehouseEntriesStocktake::count());
     }
     /**
@@ -283,9 +283,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'box_id' => $entryBox->id,
             'count' => 100,
         ]);
-        $bin = factory(RobotToteBins::class)->create();
-        $robot = factory(Robots::class)->create();
-        $tote = factory(RobotTotes::class)->create();
+        $bin = factory(RobotToteBin::class)->create();
+        $robot = factory(Robot::class)->create();
+        $tote = factory(RobotTote::class)->create();
         $this->adminSignIn()->postJson(
             route("admin.robot.robot-warehouse-entry-stocktake"),
             [
@@ -307,8 +307,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         )->assertStatus(422)
         ->assertSee('\u9009\u4e2d\u7684\u5546\u54c1\u6ca1\u6709\u53ef\u7528\u50a8\u4f4d'); // 选中的商品没有可用储位
         // 没有创建对应数据
-        $this->assertEquals(0, RobotPutawayJobs::count());
-        $this->assertEquals(0, RobotPutawayJobTasks::count());
+        $this->assertEquals(0, RobotPutawayJob::count());
+        $this->assertEquals(0, RobotPutawayJobTask::count());
         $this->assertEquals(0, WarehouseEntriesStocktake::count());
     }
     /**
@@ -334,8 +334,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'box_id' => $entryBox->id,
             'count' => 100,
         ]);
-        $robot = factory(Robots::class)->create();
-        $tote = factory(RobotTotes::class)->create();
+        $robot = factory(Robot::class)->create();
+        $tote = factory(RobotTote::class)->create();
 
         // 构建储位信息
         $storage = factory(WarehousesStorage::class)->create([
@@ -375,8 +375,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         )->assertStatus(422)
         ->assertSee('\u672a\u627e\u5230\u6599\u7bb1\u683c'); // 未找到料箱格
         // 没有创建对应数据
-        $this->assertEquals(0, RobotPutawayJobs::count());
-        $this->assertEquals(0, RobotPutawayJobTasks::count());
+        $this->assertEquals(0, RobotPutawayJob::count());
+        $this->assertEquals(0, RobotPutawayJobTask::count());
         $this->assertEquals(0, WarehouseEntriesStocktake::count());
     }
     /**

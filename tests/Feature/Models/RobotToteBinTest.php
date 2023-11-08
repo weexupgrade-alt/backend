@@ -3,10 +3,10 @@
 namespace Tests\Feature\Models;
 
 use Tests\FeatureTestCase;
-use App\Models\RobotToteBins;
+use App\Models\RobotToteBin;
 use Database\Seeders\TestingSeeder;
 
-class RobotToteBinsTest extends FeatureTestCase
+class RobotToteBinTest extends FeatureTestCase
 {
     public function setUp(): void
     {
@@ -20,11 +20,11 @@ class RobotToteBinsTest extends FeatureTestCase
      */
     public function testOccupyWithDisabledTote()
     {
-        $bin = factory(RobotToteBins::class)->create();
+        $bin = factory(RobotToteBin::class)->create();
         $bin->tote->active = false;
         $bin->tote->save();
         $this->expectExceptionMessage('料箱已被禁用');
-        RobotToteBins::occupy($bin->id);
+        RobotToteBin::occupy($bin->id);
     }
     /**
      * 测试占用料箱格时，料箱被禁用
@@ -32,10 +32,10 @@ class RobotToteBinsTest extends FeatureTestCase
      */
     public function testOccupyWithOccupiedToteBin()
     {
-        $bin = factory(RobotToteBins::class)->create();
+        $bin = factory(RobotToteBin::class)->create();
         $bin->occupied = true;
         $bin->save();
         $this->expectExceptionMessage('料箱格已被占用');
-        RobotToteBins::occupy($bin->id);
+        RobotToteBin::occupy($bin->id);
     }
 }

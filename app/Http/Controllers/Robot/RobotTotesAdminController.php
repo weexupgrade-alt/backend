@@ -2,29 +2,29 @@
 
 namespace App\Http\Controllers\Robot;
 
-use App\Models\RobotTotes;
+use App\Models\RobotTote;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
-use App\Http\Requests\Admin\Robot\RobotTotesRequest;
+use App\Http\Requests\Admin\Robot\RobotToteRequest;
 
 class RobotTotesAdminController extends Controller
 {
     use ChainQuerySearch;
 
-    public function index(RobotTotesRequest $request)
+    public function index(RobotToteRequest $request)
     {
         $searchList = [
             'equals' => ['warehouse_id','type_id','active'],
             'like' => ['tote_sn'],
         ];
-        $query = $this->chainQueryWithRequest(RobotTotes::query(), $request, $searchList);
+        $query = $this->chainQueryWithRequest(RobotTote::query(), $request, $searchList);
         $res = $query->with('bins')->paginate(request('perPage', 20));
         return $this->response($res);
     }
-    public function detail(RobotTotesRequest $request)
+    public function detail(RobotToteRequest $request)
     {
-        $tote = RobotTotes::where('tote_sn', $request->input('tote_sn'))->with('bins')->first();
+        $tote = RobotTote::where('tote_sn', $request->input('tote_sn'))->with('bins')->first();
         if (!$tote) {
             throw new LogicException('未找到料箱');
         }

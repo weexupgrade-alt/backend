@@ -6,19 +6,19 @@ use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
-use App\Http\Requests\Admin\Robot\RobotsRequest;
-use App\Models\RobotToteTypes;
+use App\Http\Requests\Admin\Robot\RobotRequest;
+use App\Models\RobotToteType;
 
 class RobotToteTypesAdminController extends Controller
 {
     use ChainQuerySearch;
 
-    public function index(RobotsRequest $request)
+    public function index(RobotRequest $request)
     {
         $searchList = [
             'like' => ['name']
         ];
-        $query = $this->chainQueryWithRequest(RobotToteTypes::query(), $request, $searchList);
+        $query = $this->chainQueryWithRequest(RobotToteType::query(), $request, $searchList);
         $res = $query->paginate(request('perPage', 20));
         return $this->response($res);
     }

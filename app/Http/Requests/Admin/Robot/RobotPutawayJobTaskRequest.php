@@ -3,10 +3,10 @@
 namespace App\Http\Requests\Admin\Robot;
 
 use Illuminate\Foundation\Http\FormRequest;
-use App\Models\RobotPutawayJobTasks;
+use App\Models\RobotPutawayJobTask;
 use Illuminate\Validation\Rule;
 
-class RobotPutawayJobTasksRequest extends FormRequest
+class RobotPutawayJobTaskRequest extends FormRequest
 {
     /**
      * Get the validation rules that apply to the request.
@@ -17,10 +17,10 @@ class RobotPutawayJobTasksRequest extends FormRequest
     {
         return [
             'state' => [
-                Rule::in(RobotPutawayJobTasks::getStateLists())
+                Rule::in(RobotPutawayJobTask::getStateLists())
             ],
             'task_type' => [
-                Rule::in(RobotPutawayJobTasks::getTaskTypes())
+                Rule::in(RobotPutawayJobTask::getTaskTypes())
             ],
             'job_id' => 'numeric|gt:0',
             'tote_id' => 'numeric|gt:0',
