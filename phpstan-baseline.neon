@@ -3635,11 +3635,6 @@ parameters:
 			path: app/Services/Inventory/StorageManager/ShelvesManager.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$boxes.$#"
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$shipTo\\.$#"
 			count: 1
-			path: app/Http/Controllers/Robot/RobotPutawayJobsAdminController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\RobotToteBin\\:\\:\\$tote.$#"
-			count: 1
-			path: app/Models/RobotToteBin.php
+			path: app/Console/Commands/Ones/Temp/Export/ExportOutboundOrderHandleData.php
