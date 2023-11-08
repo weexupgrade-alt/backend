@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use Carbon\Carbon;
 use App\Commodity;
 use App\Warehouse;
+use App\BackendTask;
 use App\Models\Robot;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
@@ -18,6 +19,8 @@ use App\WarehouseEntriesStocktake;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use App\Models\RobotPutawayJobTask;
+use App\Jobs\BackendTaskProcessJob;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Foundation\Testing\WithFaker;
 
 class RobotPutawayJobsControllerTest extends FeatureTestCase
@@ -41,7 +44,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $task = factory(RobotPutawayJobTask::class)->create([
             'job_id' => $job->id,
         ]);
-        $query_list = ['event_type','warehouse_id','admin_id','robot_id','tote_id'];
+        $query_list = ['event_type','warehouse_id','admin_id','robot_id','tote_id','stocktake_id'];
         foreach ($query_list as $key) {
             $this->adminSignIn()->get(
                 route("admin.robot.robot-putaway-jobs.index", [$key => (string)$job->{$key}]),
@@ -57,6 +60,37 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         )->assertStatus(200)
         ->assertSee($job->id)
         ->assertSee($task->id);
+        // 测试查询robot_sn
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-putaway-jobs.index", ['robot_sn' => $job->robot->robot_sn]),
+        )->assertStatus(200)
+        ->assertSee($job->id)
+        ->assertSee($task->id);
+        // 测试查询tote_sn
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-putaway-jobs.index", ['tote_sn' => $job->tote->tote_sn]),
+        )->assertStatus(200)
+        ->assertSee($job->id)
+        ->assertSee($task->id);
+    }
+    /**
+     * 获取单个机器人上架任务详情 - 成功
+     * @group Robots
+     */
+    public function testRobotPutawayJobDetailSuccess()
+    {
+        $job = factory(RobotPutawayJob::class)->create();
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id,
+        ]);
+        $query_list = ['id','stocktake_id'];
+        foreach ($query_list as $key) {
+            $this->adminSignIn()->get(
+                route("admin.robot.robot-putaway-job.detail", [$key => (string)$job->{$key}]),
+            )->assertStatus(200)
+            ->assertSee($job->id)
+            ->assertSee($task->id);
+        }
     }
     /**
      * 获取机器人上架子任务列表 - 成功
@@ -68,7 +102,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $query_list = ['event_action','task_type','job_id','container_id','storage_area','item_no','item_upc'];
         foreach ($query_list as $key) {
             $this->adminSignIn()->get(
-                route("admin.robot.robot-putaway-jobs.task", [$key => (string)$task->{$key}]),
+                route("admin.robot.robot-putaway-job.task", [$key => (string)$task->{$key}]),
             )->assertStatus(200)
             ->assertSee($task->id);
         }
@@ -76,7 +110,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
         $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
         $this->adminSignIn()->get(
-            route("admin.robot.robot-putaway-jobs.task", ['created_at' => $dateStart . ' - ' . $dateEnd]),
+            route("admin.robot.robot-putaway-job.task", ['created_at' => $dateStart . ' - ' . $dateEnd]),
         )->assertStatus(200)
         ->assertSee($task->id);
     }
@@ -163,7 +197,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                 ['id' => $entry->entryId]
             )
         )->assertStatus(422)
-        ->assertSee('\u8be5\u5934\u7a0b\u4e0d\u53ef\u4f7f\u7528\u673a\u5668\u4eba'); // 该头程不可使用机器人
+        // 该头程的所有商品无可用储位，请使用人工上架
+        ->assertSee('\u8be5\u5934\u7a0b\u7684\u6240\u6709\u5546\u54c1\u65e0\u53ef\u7528\u50a8\u4f4d\uff0c\u8bf7\u4f7f\u7528\u4eba\u5de5\u4e0a\u67b6');
     }
     /**
      * 搜索机器人头程单失败
@@ -408,7 +443,6 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         )->assertStatus(200)
         ->assertSee($stock->id);
     }
-
     /**
      * 查询机器人上架已清点任务 - 空数据
      * @group Robots
@@ -436,5 +470,83 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             )
         )->assertStatus(200)
         ->assertJsonFragment(['data' => []]);
+    }
+    /**
+     * 请求机器人已清点任务失败 - 未找到
+     * @group Robots
+     */
+    public function testGetRobotPutawayJobDoPutawayFail()
+    {
+        $this->adminSignIn()->putJson(
+            route("admin.robot.robot-warehouse-entry-do-put-away-job"),
+            ['stocktake_id' => 100]
+        )->assertStatus(422)
+        ->assertSeeText('\u6ca1\u6709\u627e\u5230\u5bf9\u5e94\u8bb0\u5f55'); // 没有找到对应记录
+    }
+    /**
+     * 请求机器人已清点任务上架 - 成功
+     * @group Robots
+     */
+    public function testGetRobotPutawayJobDoPutawaySuccess()
+    {
+        Queue::fake();
+        $userId = 80000;
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'container_standard' => '20GP'
+        ]);
+        $stock = factory(WarehouseEntriesStocktake::class)->create([
+            'source_id' => $entry->id,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'is_robot_job' => true
+        ]);
+        $job = factory(RobotPutawayJob::class)->create([
+            'stocktake_id' => $stock->id,
+        ]);
+        factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id,
+        ]);
+
+        $this->adminSignIn()->putJson(
+            route("admin.robot.robot-warehouse-entry-do-put-away-job"),
+            ['stocktake_id' => $stock->id]
+        )->assertStatus(200);
+        Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
+        $btask = BackendTask::first();
+        $this->assertEquals('robot_putaway_job_confirm', $btask->type);
+    }
+    /**
+     * 请求机器人已清点任务取消上架 - 成功
+     * @group Robots
+     */
+    public function testGetRobotPutawayJobCancelPutawaySuccess()
+    {
+        Queue::fake();
+        $userId = 80000;
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'container_standard' => '20GP'
+        ]);
+        $stock = factory(WarehouseEntriesStocktake::class)->create([
+            'source_id' => $entry->id,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'is_robot_job' => true
+        ]);
+        $job = factory(RobotPutawayJob::class)->create([
+            'stocktake_id' => $stock->id,
+        ]);
+        factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id,
+        ]);
+
+        $this->adminSignIn()->putJson(
+            route("admin.robot.robot-warehouse-entry-cancel-put-away-job"),
+            ['stocktake_id' => $stock->id]
+        )->assertStatus(200);
+        Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
+        $btask = BackendTask::first();
+        $this->assertEquals('robot_putaway_job_cancel', $btask->type);
     }
 }

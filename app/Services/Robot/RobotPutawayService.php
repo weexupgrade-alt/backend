@@ -2,8 +2,10 @@
 
 namespace App\Services\Robot;
 
-use GuzzleHttp\Exception\GuzzleException;
+use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
+use App\Models\RobotPutawayJobTask;
+use GuzzleHttp\Exception\GuzzleException;
 
 class RobotPutawayService
 {
@@ -14,205 +16,89 @@ class RobotPutawayService
         $this->robotService = app('robotService');
     }
 
-    public function new(array $data): array
+    protected function formRequestTaskData(RobotPutawayJobTask $task, string $eventType): array
     {
-        $putawayData = [
-            'EventType' => 'NEW',
-            'LicensePlate' => '',
-            'RequestId' => '',
-            'JobId' => '',
-            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-            'JobPriority' => 5,
-            'JobTasks' => [
-                'PutawayJobTask' => [
-                    // 多个 PutawayJobTask 根据传入的数据结构进行转换
-                ]
-            ],
-
+        return [
+            'JobTaskId' => $task->id,
+            'EventAction' => $eventType,
+            'InnerLicensePlate' => $task->inner_license_plate,
+            'OrderId' => $task->order_sn,
+            'OrderLineId' => $task->order_line_id,
+            'OrderTaskId' => $task->order_task_id,
+            'OrderType' => $task->orderable_type,
+            'CustOwner' => $task->cust_owner,
+            'SiteId' => $task->site_id,
+            'TaskType' => $task->task_type,
+            'TaskLocation' => $task->task_location,
+            'TaskZone' => $task->task_zone,
+            'TaskWorkArea' => $task->task_work_area,
+            'TaskQty' => $task->task_qty,
+            'ItemNo' => $task->item_no,
+            'ItemUpc' => $task->item_upc,
+            'ItemDesc' => $task->item_desc,
+            'ItemStyle' => $task->item_style,
+            'ItemColor' => $task->item_color,
+            'ItemSize' => $task->item_size,
+            'ItemLength' => $task->item_length,
+            'ItemWidth' => $task->item_width,
+            'ItemHeight' => $task->item_height,
+            'ItemWeight' => $task->item_weight,
+            'ItemImageUrl' => $task->item_image_url,
+            'LotNo' => $task->lot_no,
+            'SerialNo' => $task->serial_no,
         ];
+    }
+    protected function formReqeustJobData(RobotPutawayJob $job, string $eventType): array
+    {
+        return [
+            'EventType' => $eventType,
+            'LicensePlate' => $job->license_plate,
+            'JobId' => $job->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+        ];
+    }
 
-        // 系统字段命名转为 Locus 需要的字段
-        // TODO
-
-        // 循环接收到的 tasks 进行组装
-        // TODO
-
-        // <PutawayJob>
-        // <EventType>NEW</EventType>
-        // <LicensePlate>T12345</LicensePlate>
-        // <RequestId>0000000001</RequestId>
-        // <JobId>123456789</JobId>
-        // <JobDate>2019-08-12T13:23:06-04:00</JobDate>
-        // <JobPriority>5</JobPriority>
-        // <JobTasks>
-        // <PutawayJobTask>
-        // <JobTaskId>1</JobTaskId>
-        // <EventAction>NEW</EventAction>
-        // <InnerLicensePlate />
-        // <OrderId>PO-123456</OrderId>
-        // <OrderLineId>5</OrderLineId>
-        // <OrderTaskId>100001</OrderTaskId>
-        // <OrderType>PO</OrderType>
-        // <CustOwner>ABC</CustOwner>
-        // <SiteId>WH001</SiteId>
-        // <TaskType>PUT</TaskType>
-        // <TaskLocation>M011051A</TaskLocation>
-        // <TaskZone>M</TaskZone>
-        // <TaskWorkArea>M01</TaskWorkArea>
-        // <TaskQty>24</TaskQty>
-        // <ItemNo>30879</ItemNo>
-        // <ItemUPC>123456789012</ItemUPC>
-        // <ItemUPC>789012345678</ItemUPC>
-        // <ItemDesc>Large T-Shirt</ItemDesc>
-        // <ItemStyle>000189</ItemStyle>
-        // <ItemColor>RED</ItemColor>
-        // <ItemSize>L</ItemSize>
-        // <ItemLength>8.55</ItemLength>
-        // <ItemWidth>15.85</ItemWidth>
-        // <ItemHeight>1.00</ItemHeight>
-        // <ItemWeight>0.50</ItemWeight>
-        // <ItemImageUrl>https://images.abc.com/30879.jpg</ItemImageUrl>
-        // <LotNo />
-        // <SerialNo />
-        // <Custom1>A</Custom1>
-        // <Custom2>B</Custom2>
-        // </PutawayJobTask>
-        // <PutawayJobTask>
-        // <JobTaskId>0</JobTaskId>
-        // <EventAction>NEW</EventAction>
-        // <CustOwner>ABC</CustOwner>
-        // <SiteId>WH001</SiteId>
-        // <TaskType>PUTDROP</TaskType>
-        // <TaskLocation>PUT001</TaskLocation>
-        // </PutawayJobTask>
-        // </JobTasks>
-        // </PutawayJob>
-
+    public function new(RobotPutawayJob $job): array
+    {
+        $putawayData = $this->formReqeustJobData($job, 'NEW');
+        $putawayData['JobPriority'] = $job->job_priority;
+        $tasks = $job->tasks();
+        if ($tasks->count() < 1) {
+            throw new LogicException('没有找到关联的子任务');
+        }
+        $tasks->each(function ($task) use (&$putawayData) {
+            $putawayData['JobTasks'][] = ['PutawayJobTask' => $this->formRequestTaskData($task, 'NEW')];
+        });
         return $this->robotService->putawayJob($putawayData);
     }
 
-    public function update(array $data): array
+    public function update(RobotPutawayJobTask $task): array
     {
-        $putawayData = [
-            'EventType' => 'UPDATE',
-            'LicensePlate' => '',
-            'RequestId' => '',
-            'JobId' => '',
-            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-            'JobPriority' => 5,
-            'JobTasks' => [
-                'PutawayJobTask' => [
-                    // 多个 JobTask 根据传入的数据结构进行转换
-                ]
-            ],
-
+        $putawayData = $this->formReqeustJobData($task->job, 'UPDATE');
+        $putawayData['JobPriority'] = $task->job->job_priority;
+        $putawayData['JobTasks'] = [
+            'PutawayJobTask' => [$this->formRequestTaskData($task, 'UPDATE')],
         ];
-
-        // 系统字段命名转为 Locus 需要的字段
-        // TODO
-
-        // 循环接收到的 tasks 进行组装
-        // TODO
-
-        // <PutawayJob>
-        // <EventType>UPDATE</EventType>
-        // <LicensePlate>T12345</LicensePlate>
-        // <RequestId>0000000002</RequestId>
-        // <JobId>123456789</JobId>
-        // <JobDate>2019-08-12T13:23:06-04:00</JobDate>
-        // <JobTasks>
-        // <PutawayJobTask>
-        // <JobTaskId>1</JobTaskId>
-        // <EventAction>UPDATE</EventAction>
-        // <InnerLicensePlate />
-        // <OrderId>PO-123456</OrderId>
-        // <OrderLineId>5</OrderLineId>
-        // <OrderTaskId>100001</OrderTaskId>
-        // <OrderType>PO</OrderType>
-        // <CustOwner>ABC</CustOwner>
-        // <SiteId>WH001</SiteId>
-        // <TaskType>PUT</TaskType>
-        // <TaskLocation>M031132B</TaskLocation>
-        // <TaskZone>M</TaskZone>
-        // <TaskWorkArea>M01</TaskWorkArea>
-        // <TaskQty>24</TaskQty>
-        // <ItemNo>30879</ItemNo>
-        // <ItemUPC>123456789012</ItemUPC>
-        // <ItemUPC>789012345678</ItemUPC>
-        // <ItemDesc>Large T-Shirt</ItemDesc>
-        // <ItemStyle>000189</ItemStyle>
-        // <ItemColor>RED</ItemColor>
-        // <ItemSize>L</ItemSize>
-        // <ItemLength>8.55</ItemLength>
-        // <ItemWidth>15.85</ItemWidth>
-        // <ItemHeight>1.00</ItemHeight>
-        // <ItemWeight>0.50</ItemWeight>
-        // <ItemImageUrl>https://images.abc.com/30879.jpg</ItemImageUrl>
-        // <LotNo />
-        // <SerialNo />
-        // <Custom1>A</Custom1>
-        // <Custom2>B</Custom2>
-        // </PutawayJobTask>
-        // </JobTasks>
-        // </PutawayJob>
-
         return $this->robotService->putawayJob($putawayData);
     }
 
-    public function cancel(array $data): array
+    public function cancel(RobotPutawayJob $job): array
     {
-        $putawayData = [
-            'EventType' => 'CANCEL',
-            'LicensePlate' => '',
-            'RequestId' => '',
-            'JobId' => '',
-            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-        ];
-
-        // 系统字段命名转为 Locus 需要的字段
-        // TODO
-
-        // <PutawayJob>
-        // <EventType>CANCEL</EventType>
-        // <LicensePlate>T12345</LicensePlate>
-        // <RequestId>0000000003</RequestId>
-        // <JobId>123456789</JobId>
-        // <JobDate>2019-08-12T13:23:06-04:00</JobDate>
-        // </PutawayJob>
-
+        $putawayData = $this->formReqeustJobData($job, 'CANCEL');
         return $this->robotService->putawayJob($putawayData);
     }
 
     /**
      *  拒绝
-     * @param array $data
+     * @param RobotPutawayJob $job
      * @return array
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function reject(array $data): array
+    public function reject(RobotPutawayJob $job, string $reason): array
     {
-        $putawayData = [
-            'EventType' => 'REJECT',
-            'EventInfo' => '',
-            'LicensePlate' => '',
-            'RequestId' => '',
-            'JobId' => '',
-            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-        ];
-
-        // 系统字段命名转为 Locus 需要的字段
-        // TODO
-
-        // <PutawayJob>
-        // <EventType>REJECT</EventType>
-        // <EventInfo>License Plate is empty</EventInfo>
-        // <LicensePlate>T12345</LicensePlate>
-        // <RequestId>0000000004</RequestId>
-        // <JobId></JobId>
-        // <JobDate>2019-08-12T13:23:06-04:00</JobDate>
-        // </PutawayJob>
-
+        $putawayData = $this->formReqeustJobData($job, 'REJECT');
+        $putawayData['EventInfo'] = $reason;
         return $this->robotService->putawayJob($putawayData);
     }
 }

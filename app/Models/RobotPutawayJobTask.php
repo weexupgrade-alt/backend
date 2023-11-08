@@ -6,6 +6,7 @@ use App\Traits\StateMachine;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
+use App\Services\Robot\RobotPutawayService;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
 class RobotPutawayJobTask extends Model implements Auditable
@@ -80,7 +81,7 @@ class RobotPutawayJobTask extends Model implements Auditable
         $states = self::getStateLists();
         $events = [
         [
-            'name' => 'submit' ,
+            'name' => 'confirm' ,
             'from' => self::STATE_CREATED,
             'to' => self::STATE_PROCESSING,
         ],
@@ -101,5 +102,16 @@ class RobotPutawayJobTask extends Model implements Auditable
         ],
         ];
         $this->createMachine($states, self::STATE_CREATED, $events);
+    }
+
+    public function updateTask()
+    {
+        $service = new RobotPutawayService();
+        $service->update($this);
+    }
+
+    public function job()
+    {
+        return $this->belongsTo(RobotPutawayJob::class, 'job_id');
     }
 }

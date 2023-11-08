@@ -19,10 +19,14 @@ class RobotPutawayJobRequest extends FormRequest
             'state' => [
                 Rule::in(RobotPutawayJob::getStateLists())
             ],
+            'id' => 'numeric|gt:0',
             'warehouse_id' => 'numeric|gt:0',
             'admin_id' => 'numeric|gt:0',
             'robot_id' => 'numeric|gt:0',
             'tote_id' => 'numeric|gt:0',
+            'stocktake_id' => 'numeric|gt:0',
+            'robot_sn' => 'alpha_num',
+            'tote_sn' => 'alpha_num',
             'job_date' => 'regex:/\d{4}-\d{2}-\d{2} \- \d{4}-\d{2}-\d{2}/',
         ];
     }
