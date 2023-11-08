@@ -5,6 +5,7 @@ namespace App\Services\Inventory\StorageManager;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\SortedSetTimeService;
+use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorage;
 use Illuminate\Database\Eloquent\Builder;
@@ -189,7 +190,7 @@ class StorageManager
      * @return Builder|Model|object
      * @throws LogicException
      */
-    public function getNewStorage(int $warehouseId, string $warehouseArea, array $excludeIds)
+    public function getNewStorage(int $warehouseId, string $warehouseArea, array $excludeIds, $userId)
     {
         // 近期推荐过的储位不在进行重复推荐，
         $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
@@ -202,11 +203,15 @@ class StorageManager
         $excludeIds = array_merge($excludeIds, $notIds);
 
         // 按正序排列，查找出来一个未占用的储位
-        $container = WarehousesStorage::query()
+        $query = WarehousesStorage::query()
             ->whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)
             ->where('storage_area', $warehouseArea)
-            ->whereNotIn('id', $excludeIds)
+            ->whereNotIn('id', $excludeIds);
+        if ($warehouseArea == Warehouse::AREA_STACK){
+            $query = $this->setStackContainerArea($userId, $warehouseId, $query);
+        }
+        $container = $query
             ->orderBy('container_id', 'asc')
             ->first();
         if (is_null($container)) {
@@ -214,4 +219,30 @@ class StorageManager
         }
         return $container;
     }
+
+    /**
+     * @param Builder $query
+     * 如果是要分配密集区储位，那么需要根据 config/stock_storage.php 里的配置
+     * 如果用户有配置了密集区储位，那么从这个区域读取
+     * 如果用户没有配置密集区储位，那么则从未被指定给特定用户的储位中读取
+     */
+    private function setStackContainerArea(int $userId, int $warehouseId, Builder $query)
+    {
+        $allUserConfig = config('stack_storage');
+        // 存在配置
+        if (isset($allUserConfig[$userId]) && isset($allUserConfig[$userId][$warehouseId])){
+            $userConfig = $allUserConfig[$userId][$warehouseId];
+            $query->where('container_id', '>=', $userConfig['start'])
+                ->where('container_id', '<=', $userConfig['end']);
+        }else{
+            // 该用户没有配置，那么则需要排除掉已经被配置的储位
+            foreach ($allUserConfig as $config){
+                if (isset($config[$warehouseId])){
+                    $query->WhereNotBetween('container_id', [$config[$warehouseId]['start'], $config[$warehouseId]['end']]);
+                }
+            }
+        }
+        return $query;
+    }
+
 }

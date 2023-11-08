@@ -352,6 +352,11 @@ class WarehousesStorage extends Model implements Auditable
                         }
                     }
                 }
+
+                // 如果是上架到密集区，要根据 config/stack_storage.php 来校验，该用户是否能上到这个区域
+                $commodity = Commodity::find($commodityId);
+                $container->canPutAwayToStackContainer($commodity->user_id);
+
             }
 
             // 如果上架的是流通区，那么要判断当前商品是否占用的有密集区，如果占用的有密集区那么则报错
@@ -633,5 +638,39 @@ class WarehousesStorage extends Model implements Auditable
     public function countFree()
     {
         return $this->getTotalMountedCountAttribute() - $this->countLocked();
+    }
+
+
+    /**
+     * @param $userId
+     * 判断一个用户，是否能上架到一个密集区储位
+     * 如果不能上到某个区域，那么抛出异常，并告知原因
+     */
+    public function canPutAwayToStackContainer($userId)
+    {
+        // 如果是流通区，那么不需要判断
+        if ($this->storage_area == Warehouse::AREA_RACK) {
+            return true;
+        }
+
+        $allUserConfig = config('stack_storage');
+        // 如果存在配置，则判断是否在配置范围内
+        if (isset($allUserConfig[$userId]) && isset($allUserConfig[$userId][$this->warehouse_id])){
+            if ($this->container_id <= $allUserConfig[$userId][$this->warehouse_id]['start']
+                || $this->container_id >= $allUserConfig[$userId][$this->warehouse_id]['end']){
+                throw new LogicException("用户{$userId}上架密集区，只能上到 {$allUserConfig[$userId][$this->warehouse_id]['start']}-{$allUserConfig[$userId][$this->warehouse_id]['end']} 区间内的储位");
+            }
+        }else{
+            // 该用户没有配置，但却准备上架任意一个配置了的区间
+            foreach ($allUserConfig as $configedUserId => $config){
+                if (isset($config[$this->warehouse_id])){
+                    if ($this->container_id >= $config[$this->warehouse_id]['start']
+                        && $this->container_id <= $config[$this->warehouse_id]['end']){
+                        throw new LogicException("不能上架到密集区{$this->container_id},密集区{$config[$this->warehouse_id]['start']}-{$config[$this->warehouse_id]['end']}为用户{$configedUserId}专用");
+                    }
+                }
+            }
+        }
+        return true;
     }
 }

@@ -265,7 +265,8 @@ class ShelvesManager
      */
     public function getNewStorage($warehouseId, $warehouseArea)
     {
-        $newStorage = $this->storageManage->getNewStorage($warehouseId, $warehouseArea, ShelvesManager::$exitesStorageIds);
+        $commodity = Commodity::find($this->commodityId);
+        $newStorage = $this->storageManage->getNewStorage($warehouseId, $warehouseArea, ShelvesManager::$exitesStorageIds, $commodity->user_id);
         // 推荐过的储位，不重复推荐
         $exitesStorageIds = ShelvesManager::$exitesStorageIds;
         $exitesStorageIds[] = $newStorage->id;
