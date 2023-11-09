@@ -5,6 +5,7 @@ namespace App\Services\Inventory\StorageManager;
 use App\AdminUser;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Models\WarehouseStorageTask;
 use App\RecommendWarehouseStorage;
 use App\ReturnOrder;
 use App\Services\SortedSetTimeService;
@@ -266,7 +267,13 @@ class ShelvesManager
     public function getNewStorage($warehouseId, $warehouseArea)
     {
         $commodity = Commodity::find($this->commodityId);
-        $newStorage = $this->storageManage->getNewStorage($warehouseId, $warehouseArea, ShelvesManager::$exitesStorageIds, $commodity->user_id);
+        if (empty($commodity)){ //大转小，这里还拿不到 $commodity , 所以从任务中取用户
+            $task = WarehouseStorageTask::query()->find($this->sourceId);
+            $userId = $task->user_id;
+        }else {
+            $userId = $commodity->user_id;
+        }
+        $newStorage = $this->storageManage->getNewStorage($warehouseId, $warehouseArea, ShelvesManager::$exitesStorageIds, $userId);
         // 推荐过的储位，不重复推荐
         $exitesStorageIds = ShelvesManager::$exitesStorageIds;
         $exitesStorageIds[] = $newStorage->id;
