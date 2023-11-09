@@ -312,7 +312,7 @@ class WarehouseStorageTask extends Model implements Auditable
                     $this->createTransferLog($fromContainer, $targetContainer, $batch, $backLog->count);
                     if ($targetContainer->take_batch_id == null || $targetContainer->take_batch_time > $targetBatch->put_on_at) {
                         $targetContainer->take_batch_id = $targetBatch->id;
-                        $targetContainer->take_batch_time = $targetBatch->created_at;
+                        $targetContainer->take_batch_time = $targetBatch->put_on_at;
                     }
                 }
 
