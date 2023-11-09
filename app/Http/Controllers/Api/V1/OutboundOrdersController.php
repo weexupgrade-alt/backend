@@ -434,7 +434,7 @@ class OutboundOrdersController extends ApiController
 
         $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'];
         $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX'];
-        $omsChannelKeys = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
+        $osmChannelKeys = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
         if (in_array($shippingChannelkey, $uspsChannelkeys)) {
             $trackId = $order->tracking_no;
             $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';
@@ -466,12 +466,12 @@ class OutboundOrdersController extends ApiController
             return response()->json($data, 200);
         }
 
-        if (in_array($shippingChannelkey, array_merge($dhlChannelKeys, $omsChannelKeys))) {
+        if (in_array($shippingChannelkey, array_merge($dhlChannelKeys, $osmChannelKeys))) {
             $company = "dhl";
             if (in_array($shippingChannelkey, $dhlChannelKeys)) {
                 $company = 'dhl';
-            } elseif (in_array($shippingChannelkey, $omsChannelKeys)) {
-                $company = "oms";
+            } elseif (in_array($shippingChannelkey, $osmChannelKeys)) {
+                $company = "osm";
             }
             $result = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
             $data = [];
