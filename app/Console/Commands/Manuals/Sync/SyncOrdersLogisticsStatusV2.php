@@ -33,6 +33,10 @@ class SyncOrdersLogisticsStatusV2 extends Command
                 if (isset($channel['disabled']) && $channel['disabled']) {
                     continue; // 被禁用的渠道不查询
                 }
+                //如果配置为void则跳出
+                if ($channel['api'] == 'void') {
+                    continue;
+                }
                 $apiClass = config('shipping.api.' . $channel['api'])['class'];
                 $channel_keys[$channel_key] = $apiClass::CHANNEL_NAME;
             }
@@ -104,7 +108,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
     // 如果之前没获取过，并且是超过9个月了，那么更新为已送达状态
     private function updateFinished9Month($order, $company)
     {
-        if (strtotime($order->created_at) < strtotime('-9 months') && $order->delivery_info ==  null) {
+        if (strtotime($order->created_at) < strtotime('-9 months') && $order->delivery_info == null) {
             //送达时间设置为订单创建时间的五天后
             $date = date('Y-m-d', strtotime($order->created_at) + 5 * 24 * 60 * 60);
             DB::table('outbound_orders')->where('id', $order->id)->update([
