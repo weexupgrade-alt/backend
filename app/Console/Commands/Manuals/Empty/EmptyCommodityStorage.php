@@ -102,6 +102,9 @@ class EmptyCommodityStorage extends Command
                                 $container->tryRelease();
                             }
                         }
+
+                        $commodity->state = 'disabled';
+                        $commodity->save();
                     }
                 }
 
