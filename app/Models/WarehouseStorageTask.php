@@ -332,7 +332,14 @@ class WarehouseStorageTask extends Model implements Auditable
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;
             $this->save();
-            $fromContainer->tryRelease(self::SOURCE_COMMODITY_TRANSFER);
+            $releaseFrom = self::SOURCE_COMMODITY_TRANSFER; //正常来说，就按照转移的规则释放，也就是释放掉储位
+            if ($this->source_type == self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
+                $targetContainer->storage_area == Warehouse::AREA_STACK && $orderArea == Warehouse::AREA_RACK) {
+                // 但是如果是跨区域转移，且为流转密，但是发货区域还为流通区，那么就正常释放
+                // 也就是在有密集区的情况下，流通区需要保留
+                $releaseFrom = null;
+            }
+            $fromContainer->tryRelease($releaseFrom);
         });
     }
 
