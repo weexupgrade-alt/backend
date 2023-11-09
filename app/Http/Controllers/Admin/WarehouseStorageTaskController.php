@@ -356,6 +356,7 @@ class WarehouseStorageTaskController extends BaseController
             ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
         if ($task) {
+            /** @var WarehousesStorage $fromContainer */
             $fromContainer = WarehousesStorage::find($task->log->meta['from_container_id']);
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
             $recommendArea = $task->source_type === WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER ? $fromContainer->storage_area : ($fromContainer->storage_area == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK);
@@ -395,7 +396,7 @@ class WarehouseStorageTaskController extends BaseController
         $containerId = request('container_id'); // 储位号
         $sourceType = request('source_type');
         $count = request('count'); // 跨区域转移，需要数量
-        if ($sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER && !$count){
+        if ($sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER && !$count) {
             return $this->response([], '跨区域转移需要填写数量', 422);
         }
 

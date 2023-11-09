@@ -333,8 +333,10 @@ class WarehouseStorageTask extends Model implements Auditable
             $this->status = self::STATUS_FINISHED;
             $this->save();
             $releaseFrom = self::SOURCE_COMMODITY_TRANSFER; //正常来说，就按照转移的规则释放，也就是释放掉储位
-            if ($this->source_type == self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
-                $targetContainer->storage_area == Warehouse::AREA_STACK && $orderArea == Warehouse::AREA_RACK) {
+            if (
+                $this->source_type == self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
+                $targetContainer->storage_area == Warehouse::AREA_STACK && $orderArea == Warehouse::AREA_RACK
+            ) {
                 // 但是如果是跨区域转移，且为流转密，但是发货区域还为流通区，那么就正常释放
                 // 也就是在有密集区的情况下，流通区需要保留
                 $releaseFrom = null;
@@ -790,7 +792,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function getOrderAreaAttribute()
     {
-        if (!in_array($this->source_type, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])){
+        if (!in_array($this->source_type, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])) {
             return null;
         }
         return Commodity::getOutboundAreaStatic($this->commodity_id, $this->warehouse_id);
@@ -798,7 +800,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function getFromContainerAttribute()
     {
-        if (!in_array($this->source_type, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])){
+        if (!in_array($this->source_type, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])) {
             return null;
         }
         return WarehousesStorage::find($this->log->meta['from_container_id']);
@@ -806,12 +808,12 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function getAreaMustRackAttribute()
     {
-        if ($this->source_type !== WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER){
+        if ($this->source_type !== WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
             return false;
         }
         $from = WarehousesStorage::find($this->log->meta['from_container_id']);
         //密集区往流通区转，发货区域必须改为流通区
-        if ($from->storage_area == Warehouse::AREA_STACK){
+        if ($from->storage_area == Warehouse::AREA_STACK) {
             return true;
         }
         return false;
@@ -819,12 +821,12 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function getAreaCanStackAttribute()
     {
-        if ($this->source_type !== WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER){
+        if ($this->source_type !== WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
             return false;
         }
         $from = WarehousesStorage::find($this->log->meta['from_container_id']);
         // 流通区往密集区转，在全部转移的情况下，可以修改发货区域为密集区
-        if ($from->storage_area == Warehouse::AREA_RACK || $from->getTotalMountedCountAttribute() == $this->count){
+        if ($from->storage_area == Warehouse::AREA_RACK || $from->getTotalMountedCountAttribute() == $this->count) {
             return true;
         }
         return false;

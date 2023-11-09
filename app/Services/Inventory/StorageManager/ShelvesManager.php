@@ -267,10 +267,10 @@ class ShelvesManager
     public function getNewStorage($warehouseId, $warehouseArea)
     {
         $commodity = Commodity::find($this->commodityId);
-        if (empty($commodity)){ //大转小，这里还拿不到 $commodity , 所以从任务中取用户
+        if (empty($commodity)) { //大转小，这里还拿不到 $commodity , 所以从任务中取用户
             $task = WarehouseStorageTask::query()->find($this->sourceId);
             $userId = $task->user_id;
-        }else {
+        } else {
             $userId = $commodity->user_id;
         }
         $newStorage = $this->storageManage->getNewStorage($warehouseId, $warehouseArea, ShelvesManager::$exitesStorageIds, $userId);

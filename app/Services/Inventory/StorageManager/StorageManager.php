@@ -208,7 +208,7 @@ class StorageManager
             ->where('warehouse_id', $warehouseId)
             ->where('storage_area', $warehouseArea)
             ->whereNotIn('id', $excludeIds);
-        if ($warehouseArea == Warehouse::AREA_STACK){
+        if ($warehouseArea == Warehouse::AREA_STACK) {
             $query = $this->setStackContainerArea($userId, $warehouseId, $query);
         }
         $container = $query
@@ -230,19 +230,18 @@ class StorageManager
     {
         $allUserConfig = config('stack_storage');
         // 存在配置
-        if (isset($allUserConfig[$userId]) && isset($allUserConfig[$userId][$warehouseId])){
+        if (isset($allUserConfig[$userId]) && isset($allUserConfig[$userId][$warehouseId])) {
             $userConfig = $allUserConfig[$userId][$warehouseId];
             $query->where('container_id', '>=', $userConfig['start'])
                 ->where('container_id', '<=', $userConfig['end']);
-        }else{
+        } else {
             // 该用户没有配置，那么则需要排除掉已经被配置的储位
-            foreach ($allUserConfig as $config){
-                if (isset($config[$warehouseId])){
+            foreach ($allUserConfig as $config) {
+                if (isset($config[$warehouseId])) {
                     $query->WhereNotBetween('container_id', [$config[$warehouseId]['start'], $config[$warehouseId]['end']]);
                 }
             }
         }
         return $query;
     }
-
 }
