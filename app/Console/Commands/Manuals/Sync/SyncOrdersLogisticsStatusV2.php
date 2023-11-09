@@ -19,6 +19,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
         'us_fedex',
         'us_osm',
         'us_ups',
+        'us_exp',
         'us_asendia',
     ];
 
