@@ -67,6 +67,7 @@ class WarehouseStorageTask extends Model implements Auditable
         'order_area', // 带出商品的发货区域,有些场景下需要
         'area_must_rack', //发货区域是否必须改为流通区
         'area_can_stack', //发货区域能否改为密集区
+        'can_cancel' // 是否能取消
     ];
 
     /**
@@ -307,6 +308,7 @@ class WarehouseStorageTask extends Model implements Auditable
                     $targetBatch->mounted_count = $backLog->count;
                     $targetBatch->container_id = $targetContainer->container_id;
                     $targetBatch->storage_area = $targetContainer->storage_area;
+                    $targetBatch->released_at = null;
                     $targetBatch->save();
 
                     $this->createTransferLog($fromContainer, $targetContainer, $batch, $backLog->count);
@@ -830,5 +832,26 @@ class WarehouseStorageTask extends Model implements Auditable
             return true;
         }
         return false;
+    }
+
+    /**
+     * @return bool
+     * 只有大转小，小转大，退仓转小，才能取消
+     * 只有在草稿、进行中，才能取消
+     * */
+    public function getCanCancelAttribute()
+    {
+        if (
+            !in_array($this->source_type, [
+            WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+            WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE
+            ])
+        ) {
+            return false;
+        }
+        if (!in_array($this->status, [WarehouseStorageTask::STATUS_DRAFT, WarehouseStorageTask::STATUS_STARTING])) {
+            return false;
+        }
+        return true;
     }
 }
