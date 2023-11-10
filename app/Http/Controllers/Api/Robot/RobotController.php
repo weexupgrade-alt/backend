@@ -186,20 +186,14 @@ class RobotController extends ApiController
             case 'CANCELREJECT':
                 // 取消被拒绝，从 CANCELING_FROM_HOLD 变为 HOLD
                 // 或者从 CANCELING_FROM_PROCESSING 变为 PROCESSING
-                switch ($orderJob->state) {
-                    case RobotOrderJob::STATE_CANCELING_FROM_HOLD:
-                        DB::transaction(function () use ($orderJob) {
-                            $orderJob->state = RobotOrderJob::STATE_HOLD;
-                            $orderJob->save();
-                        });
-                        break;
-                    case RobotOrderJob::STATE_CANCELING_FROM_PROCESSING:
-                        DB::transaction(function () use ($orderJob) {
-                            $orderJob->state = RobotOrderJob::STATE_PROCESSING;
-                            $orderJob->save();
-                        });
-                        break;
+                if (RobotOrderJob::STATE_CANCELING_FROM_HOLD == $orderJob->state) {
+                    $orderJob->state = RobotOrderJob::STATE_HOLD;
+                } elseif (RobotOrderJob::STATE_CANCELING_FROM_PROCESSING == $orderJob->state) {
+                    $orderJob->state = RobotOrderJob::STATE_PROCESSING;
                 }
+                DB::transaction(function () use ($orderJob) {
+                    $orderJob->save();
+                });
                 break;
             case 'UPDATECOMPLETE':
                 // 更新完成，从 UPDATING 变为 PROCESSING
@@ -230,8 +224,8 @@ class RobotController extends ApiController
                     ->where('robot_sn', $requestData['JobRobot'])
                     ->first();
 
-                // 被占用且当前作业不是 single_unit 类型 则通知 locus 料箱重复
-                if ($tote->occupied && !$orderJob->single_unit) {
+                // 被占用且当前作业是 single_unit 类型 则通知 locus 料箱重复
+                if ($tote->occupied && $orderJob->single_unit) {
                     $orderJob->dupTote();
                 // 未占用，占用料箱
                 } else {

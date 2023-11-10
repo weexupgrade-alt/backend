@@ -111,7 +111,7 @@ class OrderJobResulstTest extends RobotTestCase
 
         $batchOutboundOrder->refresh();
         /** @var RobotOrderJob $orderJob */
-        foreach ($batchOutboundOrder->robotOrderJobs as $key => $orderJob) {
+        foreach ($batchOutboundOrder->robotOrderJobs as $orderJob) {
             $tote = \factory(RobotTote::class)->create();
             $tote->occupied = true;
             $tote->save();

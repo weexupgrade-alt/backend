@@ -135,7 +135,7 @@ class RobotOrderJob extends Model implements Auditable
     {
         $robotOrderJobService = new RobotOrderJobService();
 
-        $res = $robotOrderJobService->newHold($this);
+        $res = $robotOrderJobService->hold($this);
         if (isset($res['Code']) && 200 == $res['Code']) {
             $this->state = RobotOrderJob::STATE_HOLDING;
             $this->save();
@@ -175,16 +175,12 @@ class RobotOrderJob extends Model implements Auditable
 
         $res = $robotOrderJobService->cancel($this);
         if (isset($res['Code']) && 200 == $res['Code']) {
-            switch ($this->state) {
-                case RobotOrderJob::STATE_HOLD:
-                    $this->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
-                    $this->save();
-                    break;
-                case RobotOrderJob::STATE_PROCESSING:
-                    $this->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
-                    $this->save();
-                    break;
+            if (RobotOrderJob::STATE_HOLD == $this->state) {
+                $this->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
+            } elseif (RobotOrderJob::STATE_PROCESSING == $this->state) {
+                $this->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
             }
+            $this->save();
         }
     }
 

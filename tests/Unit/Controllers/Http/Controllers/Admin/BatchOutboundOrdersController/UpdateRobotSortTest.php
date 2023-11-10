@@ -109,6 +109,9 @@ class UpdateRobotSortTest extends RobotTestCase
             ->get(['id', 'job_priority', 'job_priority_group', 'single_unit'])
             ->toArray();
 
+        // mock standard
+        $robotJobs[0]['single_unit'] = false;
+
         $response = $this->adminSignIn()->patchJson(
             route('admin.batch-outbound-orders.update-robot-sort', [
                 'id' => $batchOutboundOrder->id
@@ -246,6 +249,38 @@ class UpdateRobotSortTest extends RobotTestCase
 
         $response->assertExactJson([
             'message' => '机器人作业列表-参数不完整',
+            'code' => 400,
+        ]);
+    }
+
+    /**
+     * updateRobotSort - robotJobs 作业不存在
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testUpdateRobotSortRobotJobNotFound()
+    {
+        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
+        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTING;
+        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder->save();
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.batch-outbound-orders.update-robot-sort', [
+                'id' => $batchOutboundOrder->id
+            ]),
+            [
+                'robotJobs' => [
+                    [
+                        'id' => 10086,
+                        'single_unit' => true,
+                    ]
+                ]
+            ]
+        );
+
+        $response->assertExactJson([
+            'message' => '机器人作业-10086-不存在',
             'code' => 400,
         ]);
     }
