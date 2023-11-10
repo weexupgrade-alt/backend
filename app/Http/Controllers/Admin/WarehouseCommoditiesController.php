@@ -136,10 +136,10 @@ class WarehouseCommoditiesController extends BaseController
         if ($containerId || $storageArea) {
             $where = "";
             if ($containerId) {
-                $where = " and commodity_id in (select commodity_id from warehouses_storage_commodities where warehouse_id = $warehouseId and container_id = $containerId)";
+                $where = " and commodity_id in (select commodity_id from warehouses_storage_commodities where warehouse_id = $warehouseId and container_id = $containerId and released_at is null)";
             }
             if ($storageArea) {
-                $where .= " and commodity_id in (select commodity_id from warehouses_storage_commodities where warehouse_id = $warehouseId and storage_area = '$storageArea')";
+                $where .= " and commodity_id in (select commodity_id from warehouses_storage_commodities where warehouse_id = $warehouseId and storage_area = '$storageArea' and released_at is null)";
             }
             $viewSql =
             "(
