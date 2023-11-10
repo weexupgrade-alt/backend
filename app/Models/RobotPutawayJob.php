@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
-use App\AdminUser;
 use App\Traits\StateMachine;
+use Illuminate\Support\Facades\DB;
 use App\Exceptions\LogicException;
-use App\Services\Robot\RobotPutawayService;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
+use App\Services\Robot\RobotPutawayService;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
 class RobotPutawayJob extends Model implements Auditable
@@ -62,7 +62,7 @@ class RobotPutawayJob extends Model implements Auditable
         $states = self::getStateLists();
         $events = [
         [
-            'name' => 'submit' ,
+            'name' => 'confirm' ,
             'from' => self::STATE_CREATED,
             'to' => self::STATE_PROCESSING,
         ],
@@ -85,8 +85,40 @@ class RobotPutawayJob extends Model implements Auditable
         $this->createMachine($states, self::STATE_CREATED, $events);
     }
 
+    public function confirmJob()
+    {
+        $service = new RobotPutawayService();
+        $service->new($this);
+        DB::transaction(function () {
+            $this->tasks->each(function ($task) {
+                $task->runEvent('confirm');
+            });
+            $this->runEvent('confirm');
+        });
+    }
+
+    public function cancelJob()
+    {
+        $service = new RobotPutawayService();
+        $service->cancel($this);
+    }
+
+    public function rejectJob(string $reason)
+    {
+        $service = new RobotPutawayService();
+        $service->reject($this, $reason);
+    }
+
     public function tasks()
     {
         return $this->hasMany(RobotPutawayJobTask::class, 'job_id');
+    }
+    public function robot()
+    {
+        return $this->hasOne(Robot::class, 'id', 'robot_id');
+    }
+    public function tote()
+    {
+        return $this->hasOne(RobotTote::class, 'id', 'tote_id');
     }
 }

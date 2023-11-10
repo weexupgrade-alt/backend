@@ -225,6 +225,15 @@ return [
                 'backoff' => 10,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
+            'supervisor-10' => [
+                'connection' => 'redis',
+                'queue' => ['robot'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
         ],
 
         'develop' => [
@@ -313,6 +322,15 @@ return [
                 'backoff' => 10,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
+            'supervisor-10' => [
+                'connection' => 'redis',
+                'queue' => ['robot'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
         ],
 
         'local' => [
@@ -395,6 +413,15 @@ return [
             'supervisor-9' => [
                 'connection' => 'redis',
                 'queue' => ['inventory_2'],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => 60,
+            ],
+            'supervisor-10' => [
+                'connection' => 'redis',
+                'queue' => ['robot'],
                 'balance' => 'false',
                 'processes' => 1,
                 'tries' => 1,

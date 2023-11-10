@@ -44,7 +44,7 @@ class RobotTotesControllerTest extends FeatureTestCase
         $bin = factory(RobotToteBin::class)->create();
         $tote = $bin->tote;
         $this->adminSignIn()->get(
-            route("admin.robot.robot-totes.detail", ['tote_sn' => $tote->tote_sn]),
+            route("admin.robot.robot-tote.detail", ['tote_sn' => $tote->tote_sn]),
         )->assertStatus(200)
         ->assertSee($bin->id);
     }
@@ -56,7 +56,7 @@ class RobotTotesControllerTest extends FeatureTestCase
     public function testRobotToteDetailNotExistFail()
     {
         $this->adminSignIn()->get(
-            route("admin.robot.robot-totes.detail", ['tote_sn' => 'noneExist']),
+            route("admin.robot.robot-tote.detail", ['tote_sn' => 'noneExist']),
         )->assertStatus(422)
         ->assertSeeText('\u672a\u627e\u5230\u6599\u7bb1'); // 未找到料箱
     }
@@ -71,7 +71,7 @@ class RobotTotesControllerTest extends FeatureTestCase
         $tote->active = false;
         $tote->save();
         $this->adminSignIn()->get(
-            route("admin.robot.robot-totes.detail", ['tote_sn' => $tote->tote_sn]),
+            route("admin.robot.robot-tote.detail", ['tote_sn' => $tote->tote_sn]),
         )->assertStatus(422)
         ->assertSee('\u6599\u7bb1\u5df2\u88ab\u7981\u7528'); // 料箱已被禁用
     }
@@ -87,7 +87,7 @@ class RobotTotesControllerTest extends FeatureTestCase
         $tote->occupied = true;
         $tote->save();
         $this->adminSignIn()->get(
-            route("admin.robot.robot-totes.detail", ['tote_sn' => $tote->tote_sn]),
+            route("admin.robot.robot-tote.detail", ['tote_sn' => $tote->tote_sn]),
         )->assertStatus(422)
         ->assertSee('\u6599\u7bb1\u5df2\u88ab\u5360\u7528'); // 料箱已被占用
     }

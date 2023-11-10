@@ -21,6 +21,9 @@ use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
+// 机器人服务
+use App\Services\BackendTask\BTaskRobotPutawayJobCancel;
+use App\Services\BackendTask\BTaskRobotPutawayJobConfirm;
 
 return [
     'types' => [
@@ -109,7 +112,15 @@ return [
         BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE => [
             'class' => BTaskAdminBulkBatchOutboundOrderPrintLabels::class,
             'name'  => '大宗拣货出库多批次批量打印',
-        ]
+        ],
+        BTaskRobotPutawayJobConfirm::TYPE => [
+            'class' => BTaskRobotPutawayJobConfirm::class,
+            'name'  => '机器人上架作业确认',
+        ],
+        BTaskRobotPutawayJobCancel::TYPE => [
+            'class' => BTaskRobotPutawayJobCancel::class,
+            'name'  => '机器人上架作业取消',
+        ],
     ],
 
     //类型间的排他配置

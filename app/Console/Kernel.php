@@ -106,6 +106,7 @@ use App\Console\Commands\Ones\Handle82793BulkWarehouse;
 use App\Console\Commands\Ones\Handle82793BulkWarehousePutAway;
 use App\Console\Commands\Ones\InitCurrencyCommand;
 use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
+use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
 use App\Console\Commands\Ones\Warehouse3\AddAdminPermissions;
@@ -195,6 +196,7 @@ class Kernel extends ConsoleKernel
         InitNextPaidAtCharging::class,
         InitWarehouse::class,
         InitForStrongPw::class,
+        InitRobotToteAndBin::class,
 
         // 同步
         SyncWarehouseHandleItems::class,

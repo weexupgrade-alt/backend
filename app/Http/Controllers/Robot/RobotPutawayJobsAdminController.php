@@ -10,6 +10,9 @@ use App\WarehouseEntriesStocktake;
 use App\Models\RobotPutawayJobTask;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
+use App\Http\Requests\Admin\Robot\RobotDoPutAwayRequest;
+use App\Services\BackendTask\BTaskRobotPutawayJobCancel;
+use App\Services\BackendTask\BTaskRobotPutawayJobConfirm;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Http\Requests\Admin\Robot\RobotPutawayJobRequest;
 use App\Http\Requests\Admin\Robot\RobotPutawayJobTaskRequest;
@@ -22,17 +25,47 @@ class RobotPutawayJobsAdminController extends Controller
 {
     use ChainQuerySearch;
 
+    protected function getJob($id, $type = 'id')
+    {
+        $job = RobotPutawayJob::where($type, $id)->first();
+        if (!$job) {
+            throw new LogicException('没有找到对应记录');
+        }
+        return $job;
+    }
+
     public function index(RobotPutawayJobRequest $request)
     {
         $searchList = [
-            'equals' => ['state','warehouse_id','admin_id','robot_id','tote_id'],
+            'equals' => ['state','warehouse_id','admin_id','robot_id','tote_id','stocktack_id'],
             'between' => ['job_date'],
         ];
         $query = $this->chainQueryWithRequest(RobotPutawayJob::query(), $request, $searchList);
-
+        if ($request->has('robot_sn')) {
+            $query->whereHas('robot', function ($sub) use ($request) {
+                $sub->where('robot_sn', 'like', '%' . $request->input('robot_sn') . '%');
+            });
+        }
+        if ($request->has('tote_sn')) {
+            $query->whereHas('tote', function ($sub) use ($request) {
+                $sub->where('tote_sn', 'like', '%' . $request->input('tote_sn') . '%');
+            });
+        }
         $res = $query->with('tasks')->paginate(request('perPage', 20));
         return $this->response($res);
     }
+
+    public function detail(RobotPutawayJobRequest $request)
+    {
+        $searchList = [
+            'equals' => ['id','stocktack_id'],
+        ];
+        $query = $this->chainQueryWithRequest(RobotPutawayJob::query(), $request, $searchList);
+        $job = $query->with('tasks')->get();
+
+        return $this->response($job);
+    }
+
     public function task(RobotPutawayJobTaskRequest $request)
     {
         $searchList = [
@@ -44,6 +77,7 @@ class RobotPutawayJobsAdminController extends Controller
         $res = $query->paginate(request('perPage', 20));
         return $this->response($res);
     }
+
     public function warehouseEntryGetStockTake(GetStockTakeRequest $request)
     {
         $searchList = [
@@ -113,7 +147,7 @@ class RobotPutawayJobsAdminController extends Controller
             }
         });
         if (empty($boxes)) {
-            throw new LogicException('该头程不可使用机器人');
+            throw new LogicException('该头程的所有商品无可用储位，请使用人工上架');
         }
         // 修改返回的头程 boxes 属性，只返回可用机器人的数据
         $res = $entry->toArray();
@@ -135,6 +169,24 @@ class RobotPutawayJobsAdminController extends Controller
         $manager = new RobotWarehouseEntriesStockTakeManager($commodities, $sourceType, $sourceId, $toteId, $containerStandard, $hasLiveUnloadingCharge);
         // 存储数据
         $manager->stockTake();
+        return $this->response();
+    }
+
+    public function doPutAwayJob(RobotDoPutAwayRequest $request)
+    {
+        $stocktakeId = $request->input('stocktake_id');
+        $job = $this->getJob($stocktakeId, 'stocktake_id');
+        $btask = BTaskRobotPutawayJobConfirm::makeNew([$job->id], auth('admin')->user());
+        $btask->dispatch('robot');
+        return $this->response();
+    }
+
+    public function cancelPutAwayJob(RobotDoPutAwayRequest $request)
+    {
+        $stocktakeId = $request->input('stocktake_id');
+        $job = $this->getJob($stocktakeId, 'stocktake_id');
+        $btask = BTaskRobotPutawayJobCancel::makeNew([$job->id], auth('admin')->user());
+        $btask->dispatch('robot');
         return $this->response();
     }
 }
