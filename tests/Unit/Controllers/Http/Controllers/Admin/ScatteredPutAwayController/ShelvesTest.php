@@ -28,7 +28,6 @@ class ShelvesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-//        $this->withoutExceptionHandling();
         $this->artisan('migrate');
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
@@ -228,6 +227,7 @@ class ShelvesTest extends TestCase
 
         /** 测试这个用户有配置了密集区储位，然后上到了一个不在配置中的储位，应当无法上架成功 */
         Config::set('stack_storage', [
+            'open' => true,
             $commodity1->user_id => [
                 1 => [
                     'start' => 80,
@@ -268,6 +268,7 @@ class ShelvesTest extends TestCase
 
         /** 测试这个用户没有配置过储位，但是上架到了归属别人的储位，应当无法上架成功 */
         Config::set('stack_storage', [
+            'open' => true,
             80000 => [
                 1 => [
                     'start' => 51,
@@ -298,6 +299,31 @@ class ShelvesTest extends TestCase
                 'SKU' => $commodity1->SKU,
                 'storage_area' => Warehouse::AREA_STACK, //因为是顺序取的，这里应当是密集区50号储位
                 'container_id' => 91,
+                'count' => 5,
+                'maxcount' => '40',
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(200);
+
+        /** 如果没有启用，那么应当随意上架，不受限制 */
+        Config::set('stack_storage', [
+            'open' => false,
+            80000 => [
+                1 => [
+                    'start' => 51,
+                    'end' => 90,
+                ]
+            ],
+        ]);
+        $requestData = [];
+        $shelvesData = [
+            [
+                'commodity_id' => $commodity1->id,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => Warehouse::AREA_STACK, //因为是顺序取的，这里应当是密集区50号储位
+                'container_id' => 51,
                 'count' => 5,
                 'maxcount' => '40',
             ]

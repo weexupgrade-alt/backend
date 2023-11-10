@@ -229,6 +229,9 @@ class StorageManager
     private function setStackContainerArea(int $userId, int $warehouseId, Builder $query)
     {
         $allUserConfig = config('stack_storage');
+        if (!$allUserConfig['open']) { //如果未启用，直接返回
+            return $query;
+        }
         // 存在配置
         if (isset($allUserConfig[$userId]) && isset($allUserConfig[$userId][$warehouseId])) {
             $userConfig = $allUserConfig[$userId][$warehouseId];

@@ -292,6 +292,7 @@ class ShelvesStorageInfoTest extends TestCase
     public function testRecommendStackContainer()
     {
         Config::set('stack_storage', [
+            'open' => true,
             '80000' => [
                 1 => [
                     'start' => 13000,
@@ -319,6 +320,7 @@ class ShelvesStorageInfoTest extends TestCase
         $response->assertStatus(422);
 
         Config::set('stack_storage', [
+            'open' => true,
             '80000' => [
                 1 => [
                     'start' => 80,
@@ -338,6 +340,7 @@ class ShelvesStorageInfoTest extends TestCase
 
         // 假设 51-90 都被分给了 80000，那么另一个用户，只能取到 90后面 的密集区储位
         Config::set('stack_storage', [
+            'open' => true,
             '80000' => [
                 1 => [
                     'start' => 51,
@@ -359,7 +362,35 @@ class ShelvesStorageInfoTest extends TestCase
         $containers = $response->json('data.data');
         foreach ($containers as $container) {
             if ($container['storage_area'] == Warehouse::AREA_STACK) {
-                $this->assertTrue($container['container_id'] >  0);
+                $this->assertTrue($container['container_id'] >  90);
+            }
+        }
+
+        // 测试虽然有配置，但未有启用，那么还是按照顺序推荐
+        Config::set('stack_storage', [
+            'open' => false,
+            '80000' => [
+                1 => [
+                    'start' => 51,
+                    'end' => 90,
+                ]
+            ]
+        ]);
+        $commodity2 = factory(Commodity::class)->create();
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity2->barCode,
+            'count' => 2,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        foreach ($containers as $container) {
+            if ($container['storage_area'] == Warehouse::AREA_STACK) {
+                $this->assertEquals($container['container_id'], 51);
             }
         }
     }

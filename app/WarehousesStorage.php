@@ -653,6 +653,9 @@ class WarehousesStorage extends Model implements Auditable
         }
 
         $allUserConfig = config('stack_storage');
+        if (!$allUserConfig['open']) { //是否启用了配置
+            return true;
+        }
         // 如果存在配置，则判断是否在配置范围内
         if (isset($allUserConfig[$userId]) && isset($allUserConfig[$userId][$this->warehouse_id])) {
             if (
