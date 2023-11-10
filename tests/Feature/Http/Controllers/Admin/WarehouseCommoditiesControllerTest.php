@@ -130,12 +130,27 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'sorting_count' => 0
         ]);
-        $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_RACK);
+        $containerRack = $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_RACK);
+        $containerStack = $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_STACK);
         $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities', [
             'barCode' => $commodity->barCode,
         ]);
         $response->assertOk();
         $response->assertSee($commodity->id);
+
+        // 测试筛选 区域 + 储位， 拿到的在库总数，依然是所有的库存
+        $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities', [
+            'barCode' => $commodity->barCode,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $containerRack->container_id,
+        ]);
+        $response->assertOk();
+        $data = $response->json('data.data.0');
+        $this->assertEquals($data['in_stock_count'], 200);
+
+        // 断言有流通区储位,和数量
+        $this->assertEquals($data['container_rack']['id'], $containerRack->id);
+        $this->assertEquals($data['container_rack']['total_mounted_count'], 100);
     }
 
     public function testContainers()

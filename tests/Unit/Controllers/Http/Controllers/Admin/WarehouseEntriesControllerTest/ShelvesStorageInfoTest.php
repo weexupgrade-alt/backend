@@ -14,6 +14,7 @@ use App\WarehouseEntry;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Config;
 use LogicException;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
@@ -27,6 +28,7 @@ class ShelvesStorageInfoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->artisan('migrate');
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
@@ -35,7 +37,6 @@ class ShelvesStorageInfoTest extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
-        $this->artisan('migrate');
     }
 
     /**
@@ -282,5 +283,115 @@ class ShelvesStorageInfoTest extends TestCase
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
         $content = json_decode($response->content(), true);
         $this->assertCount(1, $content['data']['data']);
+    }
+
+    /**
+     * 测试当需要密集区储位时
+     * 是否按照 config/stack_storage.php 中的配置来推荐储位
+     */
+    public function testRecommendStackContainer()
+    {
+        Config::set('stack_storage', [
+            'open' => true,
+            '80000' => [
+                1 => [
+                    'start' => 13000,
+                    'end' => 14000,
+                ]
+            ]
+        ]);
+
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000
+        ]);
+        $url = route('admin.warehouse-entries.recommend');
+
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity1->barCode,
+            'count' => 2,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+
+        // 因为要限定取 13000-14000 的储位，但此时是没有这些储位的，所以会抛出异常
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertStatus(422);
+
+        Config::set('stack_storage', [
+            'open' => true,
+            '80000' => [
+                1 => [
+                    'start' => 80,
+                    'end' => 90,
+                ]
+            ]
+        ]);
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        // 因为要限定取 80-90 的储位，所以此时密集区储位应该在 80-90 之间
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        foreach ($containers as $container) {
+            if ($container['storage_area'] == Warehouse::AREA_STACK) {
+                $this->assertTrue($container['container_id'] >= 80 && $container['container_id'] <= 90);
+            }
+        }
+
+        // 假设 51-90 都被分给了 80000，那么另一个用户，只能取到 90后面 的密集区储位
+        Config::set('stack_storage', [
+            'open' => true,
+            '80000' => [
+                1 => [
+                    'start' => 51,
+                    'end' => 90,
+                ]
+            ]
+        ]);
+        $commodity2 = factory(Commodity::class)->create();
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity2->barCode,
+            'count' => 2,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        foreach ($containers as $container) {
+            if ($container['storage_area'] == Warehouse::AREA_STACK) {
+                $this->assertTrue($container['container_id'] >  90);
+            }
+        }
+
+        // 测试虽然有配置，但未有启用，那么还是按照顺序推荐
+        Config::set('stack_storage', [
+            'open' => false,
+            '80000' => [
+                1 => [
+                    'start' => 51,
+                    'end' => 90,
+                ]
+            ]
+        ]);
+        $commodity2 = factory(Commodity::class)->create();
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity2->barCode,
+            'count' => 2,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        foreach ($containers as $container) {
+            if ($container['storage_area'] == Warehouse::AREA_STACK) {
+                $this->assertEquals($container['container_id'], 51);
+            }
+        }
     }
 }

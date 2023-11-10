@@ -13,6 +13,7 @@ use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Config;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -20,12 +21,14 @@ class ShelvesTest extends TestCase
 {
     // 重置数据
     use DatabaseTransactions;
+
     // 方便登陆
     use SignIn;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->artisan('migrate');
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
@@ -42,7 +45,6 @@ class ShelvesTest extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
-        $this->artisan('migrate');
     }
 
     /**
@@ -126,11 +128,13 @@ class ShelvesTest extends TestCase
             'box_id' => $warehouseEntryBox->id,
             'commodity_id' => $commodity1->id,
         ]);
+
         // 查找一个密集区储位
         $storage = WarehousesStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
+            ->orderBy('id')
             ->first();
         // 整理需要上架的商品数据
         $requestData = [];
@@ -220,5 +224,112 @@ class ShelvesTest extends TestCase
             ->where('warehouse_id', 1)
             ->first();
         $this->assertEquals(Warehouse::AREA_RACK, $warehouseCommodityArea->storage_area);
+
+        /** 测试这个用户有配置了密集区储位，然后上到了一个不在配置中的储位，应当无法上架成功 */
+        Config::set('stack_storage', [
+            'open' => true,
+            $commodity1->user_id => [
+                1 => [
+                    'start' => 80,
+                    'end' => 90,
+                ]
+            ],
+        ]);
+        $requestData = [];
+        $shelvesData = [
+            [
+                'commodity_id' => $commodity1->id,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => $storage->storage_area, //因为是顺序取的，这里应当是密集区51号储位
+                'container_id' => $storage->container_id,
+                'count' => 5,
+                'maxcount' => '40',
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(422);
+
+        // 但是上架到归属其的配置，应当成功
+        $requestData = [];
+        $shelvesData = [
+            [
+                'commodity_id' => $commodity1->id,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => Warehouse::AREA_STACK,
+                'container_id' => 80,
+                'count' => 5,
+                'maxcount' => '1000',
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(200);
+
+        /** 测试这个用户没有配置过储位，但是上架到了归属别人的储位，应当无法上架成功 */
+        Config::set('stack_storage', [
+            'open' => true,
+            80000 => [
+                1 => [
+                    'start' => 51,
+                    'end' => 90,
+                ]
+            ],
+        ]);
+        $requestData = [];
+        $shelvesData = [
+            [
+                'commodity_id' => $commodity1->id,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => Warehouse::AREA_STACK, //因为是顺序取的，这里应当是密集区50号储位
+                'container_id' => 51,
+                'count' => 5,
+                'maxcount' => '40',
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(422);
+
+        // 但是上架到一个未分配给别人的储位，应当能成功
+        $requestData = [];
+        $shelvesData = [
+            [
+                'commodity_id' => $commodity1->id,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => Warehouse::AREA_STACK, //因为是顺序取的，这里应当是密集区50号储位
+                'container_id' => 91,
+                'count' => 5,
+                'maxcount' => '40',
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(200);
+
+        /** 如果没有启用，那么应当随意上架，不受限制 */
+        Config::set('stack_storage', [
+            'open' => false,
+            80000 => [
+                1 => [
+                    'start' => 51,
+                    'end' => 90,
+                ]
+            ],
+        ]);
+        $requestData = [];
+        $shelvesData = [
+            [
+                'commodity_id' => $commodity1->id,
+                'SKU' => $commodity1->SKU,
+                'storage_area' => Warehouse::AREA_STACK, //因为是顺序取的，这里应当是密集区50号储位
+                'container_id' => 51,
+                'count' => 5,
+                'maxcount' => '40',
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(200);
     }
 }

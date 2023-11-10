@@ -63,6 +63,13 @@ class WarehouseStorageTask extends Model implements Auditable
     // 大转小传参
     public FinishBulkCommodityRequest $bulkCommodityShelvesRequest;
 
+    protected $appends = [
+        'order_area', // 带出商品的发货区域,有些场景下需要
+        'area_must_rack', //发货区域是否必须改为流通区
+        'area_can_stack', //发货区域能否改为密集区
+        'can_cancel' // 是否能取消
+    ];
+
     /**
      * 需要走小包上架的来源
      */
@@ -301,12 +308,13 @@ class WarehouseStorageTask extends Model implements Auditable
                     $targetBatch->mounted_count = $backLog->count;
                     $targetBatch->container_id = $targetContainer->container_id;
                     $targetBatch->storage_area = $targetContainer->storage_area;
+                    $targetBatch->released_at = null;
                     $targetBatch->save();
 
                     $this->createTransferLog($fromContainer, $targetContainer, $batch, $backLog->count);
                     if ($targetContainer->take_batch_id == null || $targetContainer->take_batch_time > $targetBatch->put_on_at) {
                         $targetContainer->take_batch_id = $targetBatch->id;
-                        $targetContainer->take_batch_time = $targetBatch->created_at;
+                        $targetContainer->take_batch_time = $targetBatch->put_on_at;
                     }
                 }
 
@@ -326,7 +334,16 @@ class WarehouseStorageTask extends Model implements Auditable
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;
             $this->save();
-            $fromContainer->tryRelease(self::SOURCE_COMMODITY_TRANSFER);
+            $releaseFrom = self::SOURCE_COMMODITY_TRANSFER; //正常来说，就按照转移的规则释放，也就是释放掉储位
+            if (
+                $this->source_type == self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
+                $targetContainer->storage_area == Warehouse::AREA_STACK && $orderArea == Warehouse::AREA_RACK
+            ) {
+                // 但是如果是跨区域转移，且为流转密，但是发货区域还为流通区，那么就正常释放
+                // 也就是在有密集区的情况下，流通区需要保留
+                $releaseFrom = null;
+            }
+            $fromContainer->tryRelease($releaseFrom);
         });
     }
 
@@ -773,5 +790,68 @@ class WarehouseStorageTask extends Model implements Auditable
             'source_id' => $this->id,
         ]);
         $transferLog->save();
+    }
+
+    public function getOrderAreaAttribute()
+    {
+        if (!in_array($this->source_type, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])) {
+            return null;
+        }
+        return Commodity::getOutboundAreaStatic($this->commodity_id, $this->warehouse_id);
+    }
+
+    public function getFromContainerAttribute()
+    {
+        if (!in_array($this->source_type, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])) {
+            return null;
+        }
+        return WarehousesStorage::find($this->log->meta['from_container_id']);
+    }
+
+    public function getAreaMustRackAttribute()
+    {
+        if ($this->source_type !== WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
+            return false;
+        }
+        $from = WarehousesStorage::find($this->log->meta['from_container_id']);
+        //密集区往流通区转，发货区域必须改为流通区
+        if ($from->storage_area == Warehouse::AREA_STACK) {
+            return true;
+        }
+        return false;
+    }
+
+    public function getAreaCanStackAttribute()
+    {
+        if ($this->source_type !== WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
+            return false;
+        }
+        $from = WarehousesStorage::find($this->log->meta['from_container_id']);
+        // 流通区往密集区转，在全部转移的情况下，可以修改发货区域为密集区
+        if ($from->storage_area == Warehouse::AREA_RACK || $from->getTotalMountedCountAttribute() == $this->count) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * @return bool
+     * 只有大转小，小转大，退仓转小，才能取消
+     * 只有在草稿、进行中，才能取消
+     * */
+    public function getCanCancelAttribute()
+    {
+        if (
+            !in_array($this->source_type, [
+            WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+            WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE
+            ])
+        ) {
+            return false;
+        }
+        if (!in_array($this->status, [WarehouseStorageTask::STATUS_DRAFT, WarehouseStorageTask::STATUS_STARTING])) {
+            return false;
+        }
+        return true;
     }
 }
