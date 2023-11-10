@@ -1,0 +1,343 @@
+<?php
+
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
+
+use App\BatchOutboundOrder;
+use App\Commodity;
+use App\CommodityWarehouse;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\User;
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Tests\FeatureTestCase;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Exception;
+use Godruoyi\Snowflake\LaravelSequenceResolver;
+use Godruoyi\Snowflake\Snowflake;
+use InvalidArgumentException;
+use Illuminate\Database\Eloquent\InvalidCastException;
+use LogicException;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use SebastianBergmann\RecursionContext\InvalidArgumentException as RecursionContextInvalidArgumentException;
+use PHPUnit\Framework\ExpectationFailedException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Cache;
+use PHPUnit\Util\Xml\Exception as XmlException;
+use Psr\Container\NotFoundExceptionInterface;
+use Psr\Container\ContainerExceptionInterface;
+use Spatie\ArrayToXml\ArrayToXml;
+
+class RobotTestCase extends FeatureTestCase
+{
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+
+        $this->mock("robotService", function ($mock) {
+            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([
+                'Code' => 200,
+                'Message' => 'JobID 0887660517_KP1016 Successfully sent to Locus',
+            ]);
+            $mock->shouldReceive('getAccessToken')->withAnyArgs()->andReturn([
+                'Token' => 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1bmlxdWVfbmFtZSI6IlVMSU5DTlhUSU9OIiwibmJmIjoxNTc4NTE0MjIwLCJleHAiOjE1Nzg1NDMwMjAsImlhdCI6MTU3ODUxNDIyMH0.BXJ9UKPybHoyKovsw-WcTiXKC_El9c2Kew8kFh2sMU0',
+                'Expiry' => 480,
+            ]);
+        });
+    }
+
+    /**
+     * 设置请求 headers
+     * @return string[]
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     */
+    public function setHeaders()
+    {
+        return [
+            'HTTP_Authorization' => 'Bearer ' . config('services.robot.api_for_robot_token'),
+            'CONTENT_TYPE' => 'application/xml'
+        ];
+    }
+
+    /**
+     * 构造请求id
+     * @return string
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     */
+    public function getRequestId(): string
+    {
+        // 构造请求ID
+        $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
+        $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
+        return $snowflake->id();
+    }
+
+    /**
+     * 模拟出库单
+     * @param mixed $batchId
+     * @param mixed $warehouseId
+     * @param mixed $storageArea
+     * @return \App\OutboundOrder
+     * @throws BindingResolutionException
+     * @throws Exception
+     */
+    public function factoryOrder($batchId, $warehouseId, $storageArea)
+    {
+        $user = \factory(User::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $user->id,
+            'batch_id' => $batchId,
+            'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
+            'warehouse_id' => $warehouseId,
+        ]);
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+        ]);
+
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => \random_int(1, 100),
+        ]);
+        $orderItem->lock_status = OrderItem::SKU_SUFFINCIENCY;
+        $orderItem->save();
+
+        if (Warehouse::AREA_RACK == $storageArea) {
+            $this->factoryWarehouseStorage($commodity, $order, $storageArea);
+        } elseif (Warehouse::AREA_STACK == $storageArea) {
+            for ($i = 0; $i < 3; $i++) {
+                $this->factoryWarehouseStorage($commodity, $order, $storageArea);
+            }
+        }
+
+        return $order;
+    }
+
+    /**
+     * 模拟库存
+     * @param mixed $commodity
+     * @param mixed $order
+     * @param mixed $storageArea
+     * @return void
+     * @throws BindingResolutionException
+     * @throws InvalidArgumentException
+     * @throws InvalidCastException
+     */
+    public function factoryWarehouseStorage($commodity, $order, $storageArea)
+    {
+        // 构造仓储货物
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'storage_area' => $storageArea,
+            'warehouse_id' => $order->warehouse->id,
+        ]);
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 1,
+            'mounted_count' => 1,
+            'user_id' => $order->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $order->warehouse->id,
+            'released_at' => null,
+            'storage_area' => $storageArea,
+        ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'sorting_count' => 0
+        ]);
+
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'storage_area' => $storageArea,
+        ]);
+
+        $backlog = new WarehousesStorageCommoditiesBacklog([
+            'source_id' => $order->id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse_id,
+            'count' => 1,
+            'container_id' => $container->container_id,
+            'batch_id' => 1,
+            'warehouses_storages_id' => $container->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $backlog->save();
+    }
+
+    /**
+     * 机器人拣货
+     * @param bool $isHold
+     * @return BatchOutboundOrder
+     * @throws BindingResolutionException
+     * @throws Exception
+     * @throws LogicException
+     * @throws BadRequestException
+     * @throws RecursionContextInvalidArgumentException
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws ModelNotFoundException
+     */
+    public function sortWithRobot(bool $isHold = false, string $sortArea = 'rack')
+    {
+        $warehouseId = 1;
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+            'warehouse_id' => $warehouseId,
+            'state' => BatchOutboundOrder::STATE_SORTING,
+            'batchable_type' => OutboundOrder::class,
+        ]);
+
+        switch ($sortArea) {
+            case BatchOutboundOrder::SORT_AREA_MIX:
+                $batchOutboundOrder->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
+                for ($i = 0; $i < 10; $i++) {
+                    // 流通区
+                    if ($i % 2 == 0) {
+                        $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK);
+                    // 密集区
+                    } else {
+                        $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_STACK);
+                    }
+                }
+                break;
+            case BatchOutboundOrder::SORT_AREA_RACK:
+                $batchOutboundOrder->sort_area = BatchOutboundOrder::SORT_AREA_RACK;
+                for ($i = 0; $i < 10; $i++) {
+                    $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK);
+                }
+                break;
+            case BatchOutboundOrder::SORT_AREA_STACK:
+                $batchOutboundOrder->sort_area = BatchOutboundOrder::SORT_AREA_STACK;
+                for ($i = 0; $i < 10; $i++) {
+                    $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_STACK);
+                }
+                break;
+            default:
+                break;
+        }
+        $batchOutboundOrder->save();
+
+        $response = $this->adminSignIn()->post(
+            route('admin.batch-outbound-orders.sort-with-robot', [
+                'id' => $batchOutboundOrder->id
+            ]),
+            [
+                'isHold' => $isHold,
+            ]
+        );
+        $response->assertOk();
+        $batchOutboundOrder->refresh();
+        $this->assertEquals(BatchOutboundOrder::SORT_WITH_ROBOT, $batchOutboundOrder->sort_with);
+
+        foreach ($batchOutboundOrder->orders as $order) {
+            $this->assertGreaterThan(
+                0,
+                RobotOrderJobTask::query()->where('orderable_id', $order->id)->count()
+            );
+        }
+
+        $this->assertEquals(
+            10,
+            RobotOrderJob::query()
+                ->where('batch_id', $batchOutboundOrder->id)
+                ->where('state', $isHold ? RobotOrderJob::STATE_HOLDING : RobotOrderJob::STATE_SENDING)
+                ->count()
+        );
+
+        return $batchOutboundOrder;
+    }
+
+    /**
+     * 新建机器人作业回调
+     * @param BatchOutboundOrder $batchOutboundOrder
+     * @param bool $isHold 是暂停状态
+     * @param bool $allAccept 是否全部 Accept，默认否
+     * @return void
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     * @throws LogicException
+     * @throws BadRequestException
+     * @throws RecursionContextInvalidArgumentException
+     * @throws ExpectationFailedException
+     * @throws XmlException
+     * @throws InvalidArgumentException
+     * @throws ModelNotFoundException
+     */
+    public function newRobotCallback(BatchOutboundOrder $batchOutboundOrder, bool $isHold = false, bool $allAccept = false)
+    {
+        // 模拟回调
+        /** @var RobotOrderJob $orderJob */
+        foreach ($batchOutboundOrder->robotOrderJobs as $key => $orderJob) {
+            $data = [
+                'EventType' => '',
+                'JobId' => $orderJob->id,
+                'JobStatus' => 'COMPLETED',
+                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+                'RequestId' => $this->getRequestId(),
+            ];
+            $eventType = 'ACCEPT';
+            $expectedState = $isHold ? RobotOrderJob::STATE_HOLD : RobotOrderJob::STATE_PROCESSING;
+
+            if (!$allAccept && 0 == $key % 2) {
+                $eventType = 'REJECT';
+                $data['EventInfo'] = 'Job with this JobId already exists';
+                $expectedState = RobotOrderJob::STATE_REJECT;
+            }
+
+            $data['EventType'] = $eventType;
+            $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+
+            $response = $this->call(
+                'POST',
+                route('api.robot.orderJobResult'),
+                [],
+                [],
+                [],
+                $this->setHeaders(),
+                $xmlData
+            );
+
+            $response->assertStatus(200);
+            $result = $response->getContent();
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+
+            // 断言 orderJob 状态
+            $orderJob->refresh();
+            $this->assertEquals($expectedState, $orderJob->state);
+
+            // 断言 orderJObTask 状态
+            if ('ACCEPT' == $eventType) {
+                $this->assertEquals(
+                    $orderJob->tasks()->count(),
+                    $orderJob->tasks()
+                        ->where('state', $isHold ? RobotOrderJobTask::STATE_HOLD : RobotOrderJobTask::STATE_PROCESSING)
+                        ->count()
+                );
+            }
+        }
+    }
+}

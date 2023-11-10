@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
+/**
+ * @property \App\Models\RobotTote $tote
+ * @package App\Models
+ */
 class RobotToteBin extends Model implements Auditable
 {
     use AuditableTrait;

@@ -10,6 +10,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property string $lock_status
+ * @property \App\Commodity|\App\BulkCommodity $commodity
  */
 class OrderItem extends Model implements Auditable
 {

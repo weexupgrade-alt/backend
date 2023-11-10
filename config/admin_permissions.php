@@ -508,6 +508,34 @@ return [
                     'admin.scan-order.update'
                 ],
             ],
+            [
+                'name' => '批量提交机器人分拣',
+                'values' => ['batch-sort-with-robot'],
+            ],
+            [
+                'name' => '提交机器人分拣',
+                'values' => ['admin.batch-outbound-orders.sort-with-robot'],
+            ],
+            [
+                'name' => '取消机器人分拣（终止拣货）',
+                'values' => ['admin.batch-outbound-orders.cancel-robot-sort'],
+            ],
+            [
+                'name' => '暂停机器人分拣',
+                'values' => ['admin.batch-outbound-orders.hold-robot-sort'],
+            ],
+            [
+                'name' => '释放已暂停机器人分拣',
+                'values' => ['admin.batch-outbound-orders.held-robot-sort-release'],
+            ],
+            [
+                'name' => '更新机器人分拣',
+                'values' => ['admin.batch-outbound-orders.update-robot-sort'],
+            ],
+            [
+                'name' => '查询机器人分拣状态',
+                'values' => ['admin.batch-outbound-orders.get-robot-sort-status'],
+            ],
         ]
     ],
     [

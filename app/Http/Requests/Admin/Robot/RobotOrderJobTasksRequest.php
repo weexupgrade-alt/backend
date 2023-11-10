@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Admin\Robot;
 
 use Illuminate\Foundation\Http\FormRequest;
-use App\Models\RobotOrderJobTasks;
+use App\Models\RobotOrderJobTask;
 use Illuminate\Validation\Rule;
 
 class RobotOrderJobTasksRequest extends FormRequest
@@ -17,10 +17,10 @@ class RobotOrderJobTasksRequest extends FormRequest
     {
         return [
             'state' => [
-                Rule::in(RobotOrderJobTasks::getStateLists())
+                Rule::in(RobotOrderJobTask::getStateLists())
             ],
             'task_type' => [
-                Rule::in(RobotOrderJobTasks::getTaskTypes())
+                Rule::in(RobotOrderJobTask::getTaskTypes())
             ],
             'job_id' => 'numeric|gt:0',
             'tote_id' => 'numeric|gt:0',

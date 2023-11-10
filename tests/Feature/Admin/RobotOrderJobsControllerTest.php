@@ -4,8 +4,8 @@ namespace Tests\Feature\Admin;
 
 use Carbon\Carbon;
 use Tests\FeatureTestCase;
-use App\Models\RobotOrderJobs;
-use App\Models\RobotOrderJobTasks;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 
@@ -26,11 +26,11 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      */
     public function testRobotOrderJobsListSuccess()
     {
-        $job = factory(RobotOrderJobs::class)->create();
-        $task = factory(RobotOrderJobTasks::class)->create([
+        $job = factory(RobotOrderJob::class)->create();
+        $task = factory(RobotOrderJobTask::class)->create([
             'job_id' => $job->id,
         ]);
-        $query_list = ['state','job_method','warehouse_id','admin_id','robot_id','tote_id'];
+        $query_list = ['state','job_method','warehouse_id','admin_id','robot_id','tote_id', 'batch_id'];
         foreach ($query_list as $key) {
             $this->adminSignIn()->get(
                 route("admin.robot.robot-order-jobs.index", [$key => (string)$job->{$key}]),
@@ -53,7 +53,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      */
     public function testRobotOrderJobTasksListSuccess()
     {
-        $task = factory(RobotOrderJobTasks::class)->create();
+        $task = factory(RobotOrderJobTask::class)->create();
         $query_list = ['state','task_type','job_id','container_id','storage_area','item_no','item_upc'];
         foreach ($query_list as $key) {
             $this->adminSignIn()->get(

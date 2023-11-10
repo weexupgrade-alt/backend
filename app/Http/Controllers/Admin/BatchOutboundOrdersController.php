@@ -20,8 +20,14 @@ use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\BatchOutboundOrders\BatchSortWithRobotRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\GetRobotSortStatusRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\HeldRobotSortReleaseRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\HoldRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\SortWithRobotRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
 use App\Services\ZFilesService;
-use DB;
 use App\Traits\ImagesToPdf;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,6 +37,14 @@ use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
+use App\Models\RobotOrderJob;
+use App\Warehouse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use GuzzleHttp\Exception\GuzzleException;
+use Illuminate\Database\Eloquent\InvalidCastException;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 class BatchOutboundOrdersController extends BaseController
 {
@@ -426,6 +440,9 @@ class BatchOutboundOrdersController extends BaseController
             $batch->orders()->saveMany($orders);
 
             $warehouseId = null;
+
+            $areaRack = 0; // 流通区发货 SKU 数
+            $areaStack = 0; // 密集区发货 SKU 数
             foreach ($orders as $order) {
                 // 校验是否库存充足
                 $order->getSortDetail();
@@ -433,6 +450,14 @@ class BatchOutboundOrdersController extends BaseController
                     // 判断每个 sku 是否都库存充足，如果不充足，不能创建
                     if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
                         throw new LogicException('订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
+                    }
+
+                    // 统计发货区域
+                    $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id);
+                    if (Warehouse::AREA_RACK == $storageArea) {
+                        $areaRack++;
+                    } elseif (Warehouse::AREA_STACK == $storageArea) {
+                        $areaStack++;
                     }
                 }
                 // 删除掉多余属性
@@ -447,6 +472,18 @@ class BatchOutboundOrdersController extends BaseController
                 }
                 $order->runEvent('sort');
             }
+
+            // 流通区拣货
+            if (0 != $areaRack && 0 == $areaStack) {
+                $batch->sort_area = BatchOutboundOrder::SORT_AREA_RACK;
+            // 密集区拣货
+            } elseif (0 == $areaRack && 0 != $areaStack) {
+                $batch->sort_area = BatchOutboundOrder::SORT_AREA_STACK;
+            // 混合拣货
+            } elseif (0 != $areaRack && 0 != $areaStack) {
+                $batch->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
+            }
+
             $batch->warehouse_id = $warehouseId;
             $batch->save();
 
@@ -842,5 +879,168 @@ class BatchOutboundOrdersController extends BaseController
         $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => null, 'error' => $error]);
 
         return response($html);
+    }
+
+    /**
+     * 批量为拣货批次新建机器人作业
+     * @param BatchSortWithRobotRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function batchSortWithRobot(BatchSortWithRobotRequest $request)
+    {
+        $data = $request->all();
+        $batchOutboundOrders = $data['batchOutboundOrders'];
+        $isHold = $data['isHold'] ?? false;
+        $adminId = \auth('admin')->id();
+
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        foreach ($batchOutboundOrders as $batchOutboundOrder) {
+            $batchOutboundOrder->createRobotOrderJob($adminId, $isHold);
+        }
+
+        return $this->response();
+    }
+
+    /**
+     * 新建机器人作业
+     * @param SortWithRobotRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function sortWithRobot(SortWithRobotRequest $request)
+    {
+        $data = $request->all();
+
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = $data['batchOutboundOrder'];
+        $isHold = $data['isHold'] ?? false;
+        $adminId = \auth('admin')->id();
+
+        $batchOutboundOrder->createRobotOrderJob($adminId, $isHold);
+        return $this->response();
+    }
+
+    /**
+     * 暂停机器人作业
+     * @param HoldRobotSortRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     * @throws LogicException
+     * @throws InvalidArgumentException
+     * @throws InvalidCastException
+     * @throws BindingResolutionException
+     */
+    public function holdRobotSort(HoldRobotSortRequest $request)
+    {
+        $data = $request->all();
+        $robotOrderJobs = $data['robotOrderJobs'];
+
+        DB::transaction(function () use ($robotOrderJobs) {
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                $robotOrderJob->hold();
+            }
+        });
+
+        return $this->response();
+    }
+
+    /**
+     * 释放暂停机器人作业
+     * @param HeldRobotSortReleaseRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     * @throws LogicException
+     * @throws InvalidArgumentException
+     * @throws InvalidCastException
+     * @throws BindingResolutionException
+     */
+    public function heldRobotSortRelease(HeldRobotSortReleaseRequest $request)
+    {
+        $data = $request->all();
+        $robotOrderJobs = $data['robotOrderJobs'];
+
+        DB::transaction(function () use ($robotOrderJobs) {
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                $robotOrderJob->holdRelease();
+            }
+        });
+
+        return $this->response();
+    }
+
+    /**
+     * 取消机器人作业
+     * @param CancelRobotSortRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     */
+    public function cancelRobotSort(CancelRobotSortRequest $request)
+    {
+        $data = $request->all();
+        $robotOrderJobs = $data['robotOrderJobs'];
+
+        DB::transaction(function () use ($robotOrderJobs) {
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                $robotOrderJob->cancel();
+            }
+        });
+
+        return $this->response();
+    }
+
+    /**
+     * 更新机器人作业
+     * @param UpdateRobotSortRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     */
+    public function updateRobotSort(UpdateRobotSortRequest $request)
+    {
+        $data = $request->all();
+        $robotJobs = $data['robotJobs'];
+
+        DB::transaction(function () use ($robotJobs) {
+            foreach ($robotJobs as $robotJob) {
+                /** @var RobotOrderJob $robotOrderJob */
+                $robotOrderJob = $robotJob['robotOrderJob'];
+                $robotOrderJob->job_priority = 0;
+                // $robotOrderJob->job_priority_group = null; // 暂不启用
+                $robotOrderJob->single_unit = (bool)$robotJob['single_unit'];
+                $robotOrderJob->job_method = $robotOrderJob->single_unit
+                    ? RobotOrderJob::JOB_METHOD_SINGLE
+                    : RobotOrderJob::JOB_METHOD_STANDARD;
+                $robotOrderJob->save();
+
+                $robotOrderJob->updateRobotJob();
+            }
+        });
+
+        return $this->response();
+    }
+
+    /**
+     * 查询批次机器人作业状态
+     * @param GetRobotSortStatusRequest $request
+     * @return JsonResponse
+     * @throws InvalidArgumentException
+     * @throws BindingResolutionException
+     */
+    public function getRobotSortStatus(GetRobotSortStatusRequest $request)
+    {
+        $data = $request->all();
+        $perPage = $request->input('perPage', 20);
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = $data['batchOutboundOrder'];
+
+        $robotOrderJobs = $batchOutboundOrder->robotOrderJobs()->with('tasks')->paginate($perPage);
+        return $this->response($robotOrderJobs);
     }
 }

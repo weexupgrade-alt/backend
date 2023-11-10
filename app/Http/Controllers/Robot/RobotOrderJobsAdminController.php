@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Robot;
 
-use App\Models\RobotOrderJobs;
-use App\Models\RobotOrderJobTasks;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Http\Requests\Admin\Robot\RobotOrderJobsRequest;
@@ -16,10 +16,10 @@ class RobotOrderJobsAdminController extends Controller
     public function index(RobotOrderJobsRequest $request)
     {
         $searchList = [
-            'equals' => ['state','job_method', 'warehouse_id','admin_id', 'robot_id', 'tote_id'],
+            'equals' => ['state','job_method', 'warehouse_id','admin_id', 'robot_id', 'tote_id', 'batch_id'],
             'between' => ['job_date'],
         ];
-        $query = $this->chainQueryWithRequest(RobotOrderJobs::query(), $request, $searchList);
+        $query = $this->chainQueryWithRequest(RobotOrderJob::query(), $request, $searchList);
         $res = $query->with('tasks')->paginate(request('perPage', 20));
         return $this->response($res);
     }
@@ -30,7 +30,7 @@ class RobotOrderJobsAdminController extends Controller
             'like' => ['item_no','item_upc'],
             'between' => ['created_at'],
         ];
-        $query = $this->chainQueryWithRequest(RobotOrderJobTasks::query(), $request, $searchList);
+        $query = $this->chainQueryWithRequest(RobotOrderJobTask::query(), $request, $searchList);
         $res = $query->paginate(request('perPage', 20));
         return $this->response($res);
     }
