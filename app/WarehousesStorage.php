@@ -572,14 +572,14 @@ class WarehousesStorage extends Model implements Auditable
         if ($storageArea == Warehouse::AREA_RACK) {
             $container = null;
             // 如果是跨区域转移到流通区，那么先看该商品有无占据流通区储位
-            if ($type == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER){
+            if ($type == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
                 $container = self::where('warehouse_id', $warehouseId)
                     ->where('storage_area', Warehouse::AREA_RACK)
                     ->where('commodity_id', $commodityId)
                     ->orderBy('container_id', 'asc')
                     ->first();
             }
-            if (!$container){
+            if (!$container) {
                 $container = self::where('warehouse_id', $warehouseId)
                     ->where('storage_area', Warehouse::AREA_RACK)
                     ->where('commodity_id', null)

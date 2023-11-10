@@ -320,7 +320,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
 
                 // 变更发货区域
-                if ($targetContainer->storage_area == Warehouse::AREA_RACK && $orderArea == Warehouse::AREA_RACK) {
+                if ($targetContainer->storage_area == Warehouse::AREA_RACK && $orderArea != Warehouse::AREA_RACK) {
                     throw new LogicException("密集区转移到流通区，必须修改发货区域为流通区");
                 }
                 if (
