@@ -61,10 +61,25 @@ class WarehouseStorageController extends BaseController
         $sourceType = $request->input('source_type', null);
         $sourceId = $request->input('source_id', null);
 
-        return $this->response(WarehouseEntriesStocktake::query()
+        $query = WarehouseEntriesStocktake::query()
             ->where('source', $sourceType)
-            ->where('source_id', $sourceId)
-            ->orderBy('status', 'desc')
+            ->where('source_id', $sourceId);
+
+        $orderId = $request->input('order_id', null);
+        // 如果现在是头程清点，并且orderId 不为空，那么进行一个查询
+        if ($sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES && !empty($orderId)) {
+            // 分割一下orderId
+            $exps = explode('.', $orderId);
+            if (count($exps) == 2) {
+                $boxId = $exps[1];
+                // 做一个 has的属性筛选
+                $query->whereHas('items', function ($query) use ($boxId) {
+                    $query->where('box_id', $boxId);
+                });
+            }
+        }
+
+        return $this->response($query->orderBy('status', 'desc')
             ->with([
                 'items.commodity'
             ])->get());
