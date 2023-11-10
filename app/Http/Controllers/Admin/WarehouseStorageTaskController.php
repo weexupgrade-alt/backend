@@ -360,7 +360,7 @@ class WarehouseStorageTaskController extends BaseController
             $fromContainer = WarehousesStorage::find($task->log->meta['from_container_id']);
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
             $recommendArea = $task->source_type === WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER ? $fromContainer->storage_area : ($fromContainer->storage_area == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK);
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodity->id, $warehouseId, $recommendArea, $fromContainer);
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodity->id, $warehouseId, $recommendArea, $fromContainer, $task->source_type);
             $task->updateRecommendContainer($recommendContainers);
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;
@@ -429,12 +429,12 @@ class WarehouseStorageTaskController extends BaseController
         }
 
         if (!$task) {
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer);
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
             $task = WarehouseStorageTask::commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers, $fromContainer, $sourceType, $count);
             $task['exist'] = false;
         } else {
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer);
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
             // 也许是转另一个储位，这里要更新
             $task->log()->update([
                 'meta' => [

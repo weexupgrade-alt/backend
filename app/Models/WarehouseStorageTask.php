@@ -305,6 +305,7 @@ class WarehouseStorageTask extends Model implements Auditable
                     $batch->container->tryRelease();
 
                     $targetBatch = $batch->replicate();
+                    $targetBatch->count = $backLog->count;
                     $targetBatch->mounted_count = $backLog->count;
                     $targetBatch->container_id = $targetContainer->container_id;
                     $targetBatch->storage_area = $targetContainer->storage_area;
@@ -319,11 +320,11 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
 
                 // 变更发货区域
-                if ($targetContainer->storage_area == Warehouse::AREA_RACK && !$orderArea) {
+                if ($targetContainer->storage_area == Warehouse::AREA_RACK && $orderArea == Warehouse::AREA_RACK) {
                     throw new LogicException("密集区转移到流通区，必须修改发货区域为流通区");
                 }
                 if (
-                    $targetContainer->storage_area == Warehouse::AREA_STACK && $orderArea &&
+                    $targetContainer->storage_area == Warehouse::AREA_STACK && $orderArea == Warehouse::AREA_STACK &&
                     $fromContainer->getTotalMountedCountAttribute() > 0
                 ) {
                     throw new LogicException("流通区转移到密集区，需要流通区库存为0后，才能修改发货区域为密集区");
