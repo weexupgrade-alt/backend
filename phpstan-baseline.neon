@@ -3583,3 +3583,23 @@ parameters:
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$shipTo\\.$#"
 			count: 1
 			path: app/Console/Commands/Ones/Temp/Export/ExportOutboundOrderHandleData.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$boxes.$#"
+			count: 1
+			path: app/Http/Controllers/Robot/RobotPutawayJobsAdminController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\RobotToteBin\\:\\:\\$tote.$#"
+			count: 1
+			path: app/Models/RobotToteBin.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$tasks.$#"
+			count: 1
+			path: app/Models/RobotPutawayJob.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJobTask\\:\\:\\$job.$#"
+			count: 2
+			path: app/Services/Robot/RobotPutawayService.php
