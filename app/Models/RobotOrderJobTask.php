@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Models;
+
+use App\Traits\StateMachine;
+use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Contracts\Auditable;
+use OwenIt\Auditing\Auditable as AuditableTrait;
+
+class RobotOrderJobTask extends Model implements Auditable
+{
+    use AuditableTrait;
+    use HasSnowflakePrimary;
+
+    public const STATE_CREATED = 'CREATED';
+    public const STATE_PROCESSING = 'PROCESSING';
+    public const STATE_HOLD = 'HOLD';
+    public const STATE_COMPLETED = 'COMPLETED';
+    public const STATE_DELETED = 'DELETED';
+    public const STATE_FAILED = 'FAILED';
+    public const STATE_CANCELED = 'CANCELED';
+
+    public const TASK_TYPE_PICK = 'PICK';
+    public const TASK_TYPE_PACK = 'PACK';
+
+    public const TASK_STATUS_COMPLETED = 'COMPLETED';
+    public const TASK_STATUS_CANCELED = 'CANCELED';
+
+    public const EXCEPTION_CODE_SHORT = 'SHORT';
+    public const EXCEPTION_CODE_TOTEFULL = 'TOTEFULL';
+
+    protected $fillable = [
+        'job_id',
+        'warehouse_id',
+        'container_id',
+        'storage_area',
+        'user_id',
+        'commodity_id',
+        'orderable_id',
+        'orderable_type',
+        'order_sn',
+        'order_line_id',
+        'order_task_id',
+        'state',
+        'cust_owner',
+        'site_id',
+        'task_status',
+        'task_type',
+        'task_sequence',
+        'task_sub_sequence',
+        'task_travel_priority',
+        'task_location',
+        'task_zone',
+        'task_work_area',
+        'task_qty',
+        'exec_qty',
+        'exec_user',
+        'exec_date',
+        'exec_robot',
+        'execption_code',
+        'execption_reason',
+        'item_no',
+        'item_upc',
+        'item_desc',
+        'item_style',
+        'item_color',
+        'item_size',
+        'item_length' ,
+        'item_width',
+        'item_height',
+        'item_weight',
+        'item_image_url',
+        'lot_no',
+        'capture_lot_no',
+        'serial_no',
+        'capture_serial_no',
+        'capture_serial_no_qty',
+        'exec_barcode',
+    ];
+
+    public static function boot()
+    {
+        parent::boot();
+
+        self::creating(function ($model) {
+            $model->order_task_id = $model->id;
+        });
+    }
+
+    public static function getStateLists()
+    {
+        return [
+            self::STATE_CREATED,
+            self::STATE_HOLD,
+            self::STATE_PROCESSING,
+            self::STATE_COMPLETED,
+            self::STATE_DELETED,
+            self::STATE_FAILED,
+            self::STATE_CANCELED
+        ];
+    }
+
+    public static function getTaskTypes()
+    {
+        return [
+            self::TASK_TYPE_PICK,
+            self::TASK_TYPE_PACK,
+        ];
+    }
+}

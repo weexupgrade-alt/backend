@@ -27,7 +27,7 @@ class CreateRobotOrderJobTasks extends Migration
             $table->string('order_sn')->comment('关联订单SN');
             $table->string('order_line_id')->nullable()->comment('任务相关的订单行号');
             $table->string('order_task_id')->nullable()->comment('与任务相关的订单任务标识符');
-            $table->enum('state', ['CREATED','PROCESSING','COMPLETED','FAILED','CANCELED'])->comment('任务状态');
+            $table->enum('state', ['CREATED','HOLD','PROCESSING','COMPLETED','DELETED','FAILED','CANCELED'])->comment('任务状态');
             $table->string('cust_owner')->comment('客户或客户标识符');
             $table->string('site_id')->nullable()->comment('上架作业的站点标识');
             $table->enum('task_status', ['COMPLETED','CANCELLED'])->nullable()->comment('任务状态');
@@ -54,6 +54,7 @@ class CreateRobotOrderJobTasks extends Migration
             $table->decimal('item_length', 10, 2)->nullable()->comment('物品长');
             $table->decimal('item_width', 10, 2)->nullable()->comment('物品宽');
             $table->decimal('item_height', 10, 2)->nullable()->comment('物品高');
+            $table->decimal('item_weight', 10, 2)->nullable()->comment('物品重量');
             $table->string('item_image_url')->nullable()->comment('物品的图像URL');
             $table->string('lot_no')->nullable()->comment('物品的批号');
             $table->boolean('capture_lot_no')->nullable()->comment('是否在拣选过程中捕获批号');

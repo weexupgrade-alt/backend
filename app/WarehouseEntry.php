@@ -22,6 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $created_at
  * @property User $user
  * @property Collection|null $items
+ * @property \Illuminate\Database\Eloquent\Collection|\App\WarehouseEntryBox[] $boxes
  */
 class WarehouseEntry extends AppModel implements Auditable
 {

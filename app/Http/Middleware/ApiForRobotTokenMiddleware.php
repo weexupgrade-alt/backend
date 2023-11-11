@@ -2,13 +2,16 @@
 
 namespace App\Http\Middleware;
 
-use App\Exceptions\LogicException;
 use App\Helper;
 use Closure;
+use Spatie\ArrayToXml\ArrayToXml;
 
 class ApiForRobotTokenMiddleware
 {
     protected $keepAliveUser = [];
+    private $responseHeaders = [
+        'Content-Type' => 'text/xml'
+    ];
 
     public function handle($request, Closure $next)
     {
@@ -21,12 +24,26 @@ class ApiForRobotTokenMiddleware
                 $token = $tokens[1];
             }
             if ($token && $tokens[0] != 'Bearer') {
-                throw new LogicException('Supports Bearer token authentication only, please check.');
+                $data = ArrayToXml::convert(
+                    [
+                        'message' => 'fail',
+                        'errorInfo' => 'Supports Bearer token authentication only, please check.',
+                    ],
+                    'OrderJobResult'
+                );
+                return response($data, 422)->withHeaders($this->responseHeaders);
             }
         }
 
         if (config('services.robot.api_for_robot_token') != $token) {
-            throw new LogicException('Token must be filled in.');
+            $data = ArrayToXml::convert(
+                [
+                    'message' => 'fail',
+                    'errorInfo' => 'Token must be filled in.',
+                ],
+                'OrderJobResult'
+            );
+            return response($data, 422)->withHeaders($this->responseHeaders);
         }
 
         $ip = Helper::getIp();

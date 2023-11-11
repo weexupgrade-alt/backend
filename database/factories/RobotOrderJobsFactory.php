@@ -3,15 +3,16 @@
 namespace Database\Factories;
 
 use App\AdminUser;
+use App\BatchOutboundOrder;
 use Carbon\Carbon;
 use App\Models\Robot;
-use App\Models\RobotOrderJobs;
+use App\Models\RobotOrderJob;
 use App\Models\RobotTote;
 use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(
-    RobotOrderJobs::class,
+    RobotOrderJob::class,
     function (Faker $faker) {
         return [
             'warehouse_id' => 1,
@@ -24,7 +25,10 @@ $factory->define(
             'tote_id' => function () {
                 return factory(RobotTote::class)->create()->id;
             },
-            'state' => $faker->randomElement(RobotOrderJobs::getStateLists()),
+            'batch_id' => function () {
+                return factory(BatchOutboundOrder::class)->create()->id;
+            },
+            'state' => $faker->randomElement(RobotOrderJob::getStateLists()),
             'job_date' => Carbon::now(),
             'job_method' => $faker->randomElement(['STANDARD','SINGLE']),
             'created_at' => Carbon::now(),

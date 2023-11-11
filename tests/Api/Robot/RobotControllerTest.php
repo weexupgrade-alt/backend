@@ -3,8 +3,8 @@
 namespace Tests\Api\Robot;
 
 use App\Models\RobotEventLog;
-use App\Models\RobotOrderJobs;
 use App\Models\RobotPutawayJob;
+use App\Models\RobotOrderJob;
 use Spatie\ArrayToXml\ArrayToXml;
 use Tests\FeatureTestCase;
 
@@ -96,13 +96,11 @@ class RobotControllerTest extends FeatureTestCase
     public function testOrderJobResultSuccess()
     {
         $data = [
-            'EventType' => 'REJECT',
+            'EventType' => 'TESTEVENT',
             'EventInfo' => 'Job with this JobId already exists',
             'JobId' => '090000043119715',
             'JobStatus' => 'COMPLETED',
             'JobDate' => '2018-05-21T00:00:00-04:00',
-            'RequestId' => '2018-05-21T00:00:00-04:00',
-            'LicensePlate' => 'T12345',
             'RequestId' => '641217727D75257AE053419CD40A1C2C',
         ];
         $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
@@ -124,9 +122,41 @@ class RobotControllerTest extends FeatureTestCase
 
         // 断言日志是否插入成功
         $log = RobotEventLog::query()->where('jobable_id', $data['JobId'])->first();
-        $this->assertEquals(RobotOrderJobs::class, $log->jobable_type);
+        $this->assertEquals(RobotOrderJob::class, $log->jobable_type);
         $this->assertEquals($data['EventType'], $log->event_name);
         $this->assertEquals('LOCUS', $log->originator);
+    }
+
+    /**
+     * orderJobResult - 失败
+     * @test
+     * @group Api\Robot
+     */
+    public function testOrderJobResultFail()
+    {
+        $data = [
+            'EventType' => 'REJECT',
+            'EventInfo' => 'Job with this JobId already exists',
+            'JobId' => '090000043119715',
+            'JobStatus' => 'COMPLETED',
+            'JobDate' => '2018-05-21T00:00:00-04:00',
+            'RequestId' => '641217727D75257AE053419CD40A1C2C',
+        ];
+        $xmlData = ArrayToXml::convert($data, 'OrderJobResultxxx');
+
+        $response = $this->call(
+            'POST',
+            route('api.robot.orderJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        );
+
+        $response->assertStatus(422);
+        $result = $response->getContent();
+        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'fail', 'errorInfo' => 'RootElement not OrderJobResult'], 'OrderJobResult'));
     }
 
     /**
