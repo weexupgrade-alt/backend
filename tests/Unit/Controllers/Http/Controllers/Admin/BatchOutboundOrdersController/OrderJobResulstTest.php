@@ -112,6 +112,12 @@ class OrderJobResulstTest extends RobotTestCase
         $batchOutboundOrder->refresh();
         /** @var RobotOrderJob $orderJob */
         foreach ($batchOutboundOrder->robotOrderJobs as $orderJob) {
+
+            // mock 不是 single_unit 的情况
+            $orderJob->job_method = RobotOrderJob::JOB_METHOD_STANDARD;
+            $orderJob->single_unit = false;
+            $orderJob->save();
+
             $tote = \factory(RobotTote::class)->create();
             $tote->occupied = true;
             $tote->save();

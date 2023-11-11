@@ -224,8 +224,8 @@ class RobotController extends ApiController
                     ->where('robot_sn', $requestData['JobRobot'])
                     ->first();
 
-                // 被占用且当前作业是 single_unit 类型 则通知 locus 料箱重复
-                if ($tote->occupied && $orderJob->single_unit) {
+                // 被占用且当前作业不是 single_unit 类型 则通知 locus 料箱重复
+                if ($tote->occupied && !$orderJob->single_unit) {
                     $orderJob->dupTote();
                 // 未占用，占用料箱
                 } else {
