@@ -9,6 +9,7 @@ use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Helper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\PackingMaterial;
@@ -143,6 +144,7 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $commodity->id,
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
