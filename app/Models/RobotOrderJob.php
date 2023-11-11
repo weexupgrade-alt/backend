@@ -91,7 +91,7 @@ class RobotOrderJob extends Model implements Auditable
 
     public function tote()
     {
-        return $this->belongsTo(RobotTote::class, 'robot_id');
+        return $this->belongsTo(RobotTote::class, 'tote_id');
     }
 
     public function robot()

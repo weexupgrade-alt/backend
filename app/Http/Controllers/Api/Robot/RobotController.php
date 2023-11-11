@@ -286,6 +286,7 @@ class RobotController extends ApiController
                 }
                 DB::transaction(function () use ($tasks, $orderJob) {
                     $exceptionCount = 0;
+                    $hasToteFullException = false;
                     foreach ($tasks as $task) {
                         $robotOrderJobTask = RobotOrderJobTask::query()
                             ->where('id', $task['JobTaskId'])
@@ -306,6 +307,12 @@ class RobotController extends ApiController
                             !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionCode'];
                             $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
                             $exceptionCount++;
+
+                            // 标记 toteFull
+                            if (!empty($task['ExceptionCode']) && 'TOTEFULL' == $task['ExceptionCode']) {
+                                $hasToteFullException = true;
+                            }
+
                         // 无异常
                         } else {
                             $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
@@ -317,9 +324,16 @@ class RobotController extends ApiController
                         $orderJob->state = RobotOrderJob::STATE_COMPLETED;
                     // 有未完成 task
                     } else {
-                        $orderJob->state = RobotOrderJob::STATE_FAILED;
+                        // 没有 toteFull 异常时，标记作业失败
+                        !$hasToteFullException && $orderJob->state = RobotOrderJob::STATE_FAILED;
                     }
                     $orderJob->save();
+
+                    // 作业结束释放 single 类型作业对应的料篮
+                    if ($orderJob->single_unit) {
+                        $orderJob->tote->occupied = false;
+                        $orderJob->tote->save();
+                    }
                 });
                 break;
             case 'TOTEMOVE':
