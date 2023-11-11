@@ -12,8 +12,6 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
-use function AlibabaCloud\Client\json;
-
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/WarehouseCommoditiesController.php
  */
@@ -177,10 +175,14 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
 
     public function testUpdateContainer()
     {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
         $container = factory(WarehousesStorage::class)->create([
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
         ]);
         $response = $this->adminSignIn()->post(route('admin.warehouse-commodities.update-container', [
             'id' => $container->id

@@ -256,12 +256,12 @@ class WarehouseStorageTaskController extends BaseController
         return $this->response([], "取消成功");
     }
 
-    public function reject($id)
-    {
-        $task = WarehouseStorageTask::find($id);
-        $task->runEvent('reject');
-        return $this->response([], "操作成功");
-    }
+//    public function reject($id)
+//    {
+//        $task = WarehouseStorageTask::find($id);
+//        $task->runEvent('reject');
+//        return $this->response([], "操作成功");
+//    }
 
 
     /**

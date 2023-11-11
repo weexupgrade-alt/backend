@@ -127,7 +127,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $response->assertOk();
         $taskId = $response->json()['data']['id'];
 
-        $listResponse = $this->list($taskId);
+        $listResponse = $this->listAndShow($taskId);
         $task = $listResponse->json('data.data.0');
         // 断言响应里面有 item_id 字段
         $this->assertEquals($orderItem->id, $task['item_id']);
@@ -172,6 +172,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
     public function testCancel()
     {
+        $this->mockMessageServer();
         list($order, $orderItem, $storageRack, $containerStack) = $this->prepare();
         $response = $this->adminSignIn()->post(
             route("admin.storage-task.create-outbound-transfer"),
@@ -194,9 +195,17 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $backlog = $task->backLogs()->first();
         $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
 
-        /**
-         * @wuhuaji_notice 这里应当想办法验证下，储位的 take_batch_id / take_batch_time 是否被正确重置
-         */
+        // 测试一个小转大的取消
+        $task = factory(WarehouseStorageTask::class)->create([
+            'status' => WarehouseStorageTask::STATUS_STARTING,
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+            'source_id' => 1,
+            'commodity_id' => $orderItem->commodity,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'user_id' => 80000,
+        ]);
+        $task->runEvent('cancel');
     }
 
     public function testCanTransferList()
@@ -352,7 +361,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
         $taskId = $response->json()['data']['id'];
         // 测试任务列表页
-        $this->list($taskId);
+        $this->listAndShow($taskId, $commodity);
         // 断言 $backlog 有2条，一条是从密集区扣除的，一条是从流通区扣除的
         $this->assertEquals(count($backlogs), 2);
         foreach ($backlogs as $backlog) {
@@ -365,16 +374,27 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->finish($taskId, $containerRack, $containerStack, 50, 0);
     }
 
-    public function list($taskId)
+    /**
+     * @param $taskId
+     * @param $commodity
+     * 测试任务列表页和详情页
+     */
+    public function listAndShow($taskId, $commodity = null)
     {
-        $response = $this->adminSignIn()->get(route("admin.storage-task.list"));
+        $response = $this->adminSignIn()->get(route("admin.storage-task.list", [
+            'barCode' => $commodity ? $commodity->barCode : null
+        ]));
         $response->assertOk()->assertSee($taskId);
         $task = $response->json('data.data.0');
         // 判断存在 commodity
         $this->assertArrayHasKey('commodity', $task);
+
+        $this->adminSignIn()->get(route("admin.storage-task.show", [
+            'id' => $taskId,
+        ]))->assertOk()->assertSee($taskId);
+
         return $response; //把响应返回，可以继续断言
     }
-
 
     public function testCommodityTransfer()
     {
@@ -426,6 +446,10 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->take_batch_time = $batchStack->put_on_at;
         $containerStack->save();
 
+        $this->adminSignIn()->get(route("admin.storage-task.commodity-transfer-search", [
+            'barCode' => '123456789', // 随机搜索，应该返回找不到商品
+        ]))->assertStatus(422);
+
         $response = $this->adminSignIn()->get(route("admin.storage-task.commodity-transfer-search", [
             'barCode' => $commodity->barCode,
         ]));
@@ -439,6 +463,11 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         // 断言应该算出 getFromContainerAttribute
         $task = WarehouseStorageTask::find($taskId);
         $this->assertEquals($task->from_container->id, $containerRack->id);
+
+        // 如果已经存在任务，再次搜索，应该直接读到这个任务
+        $this->adminSignIn()->get(route("admin.storage-task.commodity-transfer-search", [
+            'barCode' => $commodity->barCode,
+        ]))->assertOk()->assertSee($taskId);
 
         // 保存在 log->meta 中的 from_container_id ，应当是流通区储位
         $this->assertEquals(WarehouseStorageTask::find($taskId)->log->meta['from_container_id'], $containerRack->id);
@@ -467,7 +496,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
-            'maxcount' => 500,
+            'maxcount' => 0,
             'release_at' => null,
         ]);
         if ($sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
