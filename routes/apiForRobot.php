@@ -37,4 +37,15 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\Robot'], function () {
             ]
         );
     });
+
+    // 不鉴权路由
+    Route::group([], function () {
+        Route::post(
+            'login',
+            [
+                'as' => 'api.robot.login',
+                'uses' => 'LoginController@login'
+            ]
+        );
+    });
 });
