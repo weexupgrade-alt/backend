@@ -175,7 +175,7 @@ class RobotOrderJobService
                 'OrderId' => $orderJobTask->order_sn,
                 'OrderLineId' => $orderJobTask->order_line_id,
                 'OrderTaskId' => $orderJobTask->order_task_id,
-                'CustOwner' => 'zipto', // 固定值
+                'CustOwner' => $orderJobTask->cust_owner, // 固定值 zipto
                 'SiteId' => $orderJobTask->site_id,
                 'TaskType' => $orderJobTask->task_type,
                 // 'TaskSequence' => '',
