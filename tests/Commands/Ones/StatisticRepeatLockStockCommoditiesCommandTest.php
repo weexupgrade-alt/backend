@@ -436,6 +436,13 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'lock_status' => OrderItem::SKU_SUFFINCIENCY,
         ]);
 
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
         factory(WarehousesStorageCommoditiesBacklog::class)->create([
             'source_id' => $order->id,
             'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
@@ -444,7 +451,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'count' => 888,
             'container_id' => 1,
             'batch_id' => 1,
-            'warehouses_storages_id' => 1,
+            'warehouses_storages_id' => $container->id,
             'is_location_last_storage' => false,
             'put_on_at' => now(),
             'serial_number' => 1,
