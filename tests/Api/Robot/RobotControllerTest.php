@@ -46,7 +46,7 @@ class RobotControllerTest extends FeatureTestCase
         $response->assertStatus(200);
 
         $result = $response->getContent();
-        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'PutawayJobRequest'));
+        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'PutawayJobRequest'));
     }
 
     /**
@@ -79,7 +79,7 @@ class RobotControllerTest extends FeatureTestCase
         $response->assertStatus(200);
 
         $result = $response->getContent();
-        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'PutawayJobResult'));
+        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'PutawayJobResult'));
 
         // 断言日志是否插入成功
         $log = RobotEventLog::query()->where('jobable_id', $data['JobId'])->first();
@@ -118,7 +118,7 @@ class RobotControllerTest extends FeatureTestCase
         $response->assertStatus(200);
 
         $result = $response->getContent();
-        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
         // 断言日志是否插入成功
         $log = RobotEventLog::query()->where('jobable_id', $data['JobId'])->first();
@@ -181,7 +181,35 @@ class RobotControllerTest extends FeatureTestCase
             $xmlData
         );
         $response->assertStatus(422);
-        $response->assertSee('Token must be filled in.');
+        $response->assertSee('Authorization is empty.');
+    }
+
+    /**
+     * orderJobResult token 不匹配 - 鉴权失败
+     * @test
+     * @group Api\Robot
+     */
+    public function testOrderJobResultTokenNotMatchFail()
+    {
+        $data = [
+            'key' => 'value'
+        ];
+        $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+
+        $response = $this->call(
+            'POST',
+            route('api.robot.orderJobResult'),
+            [],
+            [],
+            [],
+            [
+                'HTTP_Authorization' => 'Bearer dsfsdf234k2jlkjlk',
+                'CONTENT_TYPE' => 'application/xml'
+            ],
+            $xmlData
+        );
+        $response->assertStatus(422);
+        $response->assertSee('The token is not matched.');
     }
 
     /**

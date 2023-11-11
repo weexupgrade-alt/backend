@@ -31,7 +31,7 @@ class RobotController extends ApiController
 
         $data = ArrayToXml::convert(
             [
-                'message' => 'success',
+                'message' => 'Success',
             ],
             'PutawayJobRequest'
         );
@@ -52,7 +52,7 @@ class RobotController extends ApiController
 
         $data = ArrayToXml::convert(
             [
-                'message' => 'success',
+                'message' => 'Success',
             ],
             'PutawayJobResult'
         );
@@ -354,7 +354,7 @@ class RobotController extends ApiController
 
         $data = ArrayToXml::convert(
             [
-                'message' => 'success',
+                'message' => 'Success',
             ],
             'OrderJobResult'
         );

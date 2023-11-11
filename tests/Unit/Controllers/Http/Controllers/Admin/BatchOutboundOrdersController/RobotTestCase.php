@@ -323,7 +323,7 @@ class RobotTestCase extends FeatureTestCase
 
             $response->assertStatus(200);
             $result = $response->getContent();
-            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
             // 断言 orderJob 状态
             $orderJob->refresh();

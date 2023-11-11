@@ -115,7 +115,6 @@ class RouteServiceProvider extends ServiceProvider
     protected function mapApiForRobotRoutes()
     {
         Route::prefix('api/robot')
-            ->middleware('robot.api.token')
             ->group(base_path('routes/apiForRobot.php'));
     }
 }

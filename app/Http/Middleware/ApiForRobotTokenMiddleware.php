@@ -8,7 +8,6 @@ use Spatie\ArrayToXml\ArrayToXml;
 
 class ApiForRobotTokenMiddleware
 {
-    protected $keepAliveUser = [];
     private $responseHeaders = [
         'Content-Type' => 'text/xml'
     ];
@@ -18,30 +17,39 @@ class ApiForRobotTokenMiddleware
         $authHeader = $request->header('authorization');
         $token = null;
 
-        if ($authHeader) {
-            $tokens = explode(' ', $authHeader);
-            if (isset($tokens[1])) {
-                $token = $tokens[1];
-            }
-            if ($token && $tokens[0] != 'Bearer') {
-                $data = ArrayToXml::convert(
-                    [
-                        'message' => 'fail',
-                        'errorInfo' => 'Supports Bearer token authentication only, please check.',
-                    ],
-                    'OrderJobResult'
-                );
-                return response($data, 422)->withHeaders($this->responseHeaders);
-            }
+        if (!$authHeader) {
+            $data = ArrayToXml::convert(
+                [
+                    'message' => 'Logic Exception',
+                    'errorInfo' => 'Authorization is empty.',
+                ],
+                'ZiptoResp'
+            );
+            return response($data, 422)->withHeaders($this->responseHeaders);
+        }
+
+        $tokens = explode(' ', $authHeader);
+        if (isset($tokens[1])) {
+            $token = $tokens[1];
+        }
+        if ($token && $tokens[0] != 'Bearer') {
+            $data = ArrayToXml::convert(
+                [
+                    'message' => 'Logic Exception',
+                    'errorInfo' => 'Supports Bearer token authentication only, please check.',
+                ],
+                'ZiptoResp'
+            );
+            return response($data, 422)->withHeaders($this->responseHeaders);
         }
 
         if (config('services.robot.api_for_robot_token') != $token) {
             $data = ArrayToXml::convert(
                 [
-                    'message' => 'fail',
-                    'errorInfo' => 'Token must be filled in.',
+                    'message' => 'Logic Exception',
+                    'errorInfo' => 'The token is not matched.',
                 ],
-                'OrderJobResult'
+                'ZiptoResp'
             );
             return response($data, 422)->withHeaders($this->responseHeaders);
         }
