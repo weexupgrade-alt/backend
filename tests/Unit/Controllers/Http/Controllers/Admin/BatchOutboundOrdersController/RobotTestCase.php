@@ -7,6 +7,7 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\Models\RobotUser;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -33,6 +34,7 @@ use PHPUnit\Util\Xml\Exception as XmlException;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
 use Spatie\ArrayToXml\ArrayToXml;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class RobotTestCase extends FeatureTestCase
 {
@@ -63,8 +65,12 @@ class RobotTestCase extends FeatureTestCase
      */
     public function setHeaders()
     {
+        $robotUserId = 'locusServer-1';
+        $token = JWTAuth::fromUser(new RobotUser($robotUserId));
+        Cache::put("robot_access_token:$robotUserId", $token, \now()->addHours(8));
+
         return [
-            'HTTP_Authorization' => 'Bearer ' . config('services.robot.api_for_robot_token'),
+            'HTTP_Authorization' => 'Bearer ' . $token,
             'CONTENT_TYPE' => 'application/xml'
         ];
     }

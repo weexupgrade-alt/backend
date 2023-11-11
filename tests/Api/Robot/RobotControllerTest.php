@@ -5,15 +5,22 @@ namespace Tests\Api\Robot;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
 use App\Models\RobotOrderJob;
+use App\Models\RobotUser;
+use Illuminate\Support\Facades\Cache;
 use Spatie\ArrayToXml\ArrayToXml;
 use Tests\FeatureTestCase;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class RobotControllerTest extends FeatureTestCase
 {
     public function setHeaders()
     {
+        $robotUserId = 'locusServer-1';
+        $token = JWTAuth::fromUser(new RobotUser($robotUserId));
+        Cache::put("robot_access_token:$robotUserId", $token, \now()->addHours(8));
+
         return [
-            'HTTP_Authorization' => 'Bearer ' . config('services.robot.api_for_robot_token'),
+            'HTTP_Authorization' => 'Bearer ' . $token,
             'CONTENT_TYPE' => 'application/xml'
         ];
     }
@@ -185,11 +192,11 @@ class RobotControllerTest extends FeatureTestCase
     }
 
     /**
-     * orderJobResult token 不匹配 - 鉴权失败
+     * orderJobResult token 已过期 - 鉴权失败
      * @test
      * @group Api\Robot
      */
-    public function testOrderJobResultTokenNotMatchFail()
+    public function testOrderJobResultTokenExpiredFail()
     {
         $data = [
             'key' => 'value'
@@ -206,6 +213,33 @@ class RobotControllerTest extends FeatureTestCase
                 'HTTP_Authorization' => 'Bearer dsfsdf234k2jlkjlk',
                 'CONTENT_TYPE' => 'application/xml'
             ],
+            $xmlData
+        );
+        $response->assertStatus(422);
+        $response->assertSee('The token is expired.');
+    }
+
+    /**
+     * orderJobResult token 不匹配 - 鉴权失败
+     * @test
+     * @group Api\Robot
+     */
+    public function testOrderJobResultTokenNotMatchedFail()
+    {
+        $data = [
+            'key' => 'value'
+        ];
+        $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+        $headers = $this->setHeaders();
+        $headers['HTTP_Authorization'] = 'Bearer dsfsdf234k2jlkjlk';
+
+        $response = $this->call(
+            'POST',
+            route('api.robot.orderJobResult'),
+            [],
+            [],
+            [],
+            $headers,
             $xmlData
         );
         $response->assertStatus(422);
