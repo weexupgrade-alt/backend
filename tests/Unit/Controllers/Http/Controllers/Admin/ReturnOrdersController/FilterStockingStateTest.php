@@ -2,8 +2,10 @@
 
 namespace Http\Controllers\Admin\ReturnOrdersController;
 
+use App\Commodity;
 use App\ReturnOrder;
 use App\WarehouseEntriesStocktake;
+use App\OrderItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -79,27 +81,52 @@ class FilterStockingStateTest extends TestCase
         $content = json_decode($response->content(), true);
         // 这个时候查询 出来0个数据是正常的
         $this->assertEquals(0, $content['data']['total']);
-        // 接下来构建一个有清点状态的订单，看看能否查询的到。
-        $returnOrder2 = factory(ReturnOrder::class)->create([
-            'state' => ReturnOrder::STATE_CONFIRMED,
-            'warehouse_id' => 1,
-        ]);
 
-        $stockTake2 = factory(WarehouseEntriesStocktake::class)->create([
-           'source' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER,
-           'source_id' => $returnOrder2->id,
-           'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        // 接下来构建一个有清点状态的订单，看看能否查询的到。
+        $commodity1 = factory(Commodity::class)->create();
+        /** @var ReturnOrder $returnOrder */
+        $returnOrder2 = factory(ReturnOrder::class)->create([
+            'warehouse_id' => 1,
+            'orderId' => '123456789',
+            'shipping_channel_key' => 'UPS_GRD',
         ]);
-        // 手动修改一些属性
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $returnOrder2->id,
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity1->id,
+            'count' => 10,
+        ]);
+        $returnOrder2->items()->save($orderItem);
+        // 确认订单
         $returnOrder2->state = ReturnOrder::STATE_CONFIRMED;
         $returnOrder2->save();
-        $stockTake2->status = WarehouseEntriesStocktake::STATUS_PRINTED;
-        $stockTake2->save();
+
+        // 走清点流程
+        $requestData = [
+            'source_id' => $orderItem->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER,
+            'container_standard' => '规格数据',
+            'has_live_unloading_charge' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => 10,
+                    'unqualified_count' => 2,
+                    'length' => 1,
+                    'width' => 2,
+                    'height' => 3,
+                    'weight' => 10,
+                ]
+            ],
+        ];
+        $stockTakeUrl = route('admin.warehouse-storage.stock-take');
+        $response = $this->adminSignIn()->post($stockTakeUrl, $requestData);
+        $response->assertOk();
 
         // 进行一次 普通查询看看是否能查出来两单
         $response = $this->adminSignIn()->get($url);
-        $response->assertOk();
         $content = json_decode($response->content(), true);
+        $response->assertOk();
         $this->assertEquals(2, $content['data']['total']);
 
         // 这个时候加上状态筛选,看能否查询到以清点的订单

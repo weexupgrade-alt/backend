@@ -1605,7 +1605,7 @@ parameters:
 			path: app/Http/Controllers/Admin/ReturnOrdersController.php
 
 		-
-			message: "#^Relation 'stockTake' is not found in App\\\\ReturnOrder model\\.$#"
+			message: "#^Relation 'items' is not found in App\\\\ReturnOrder model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/ReturnOrdersController.php
 
@@ -2707,11 +2707,6 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/ReturnOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ReturnOrder\\:\\:\\$stockTake\\.$#"
 			count: 1
 			path: app/ReturnOrder.php
 

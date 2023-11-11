@@ -108,13 +108,6 @@ class ReturnOrder extends ShippingOrder implements Auditable
         ]);
     }
 
-    // 关联清点表
-    public function stockTake()
-    {
-        return $this->hasMany(WarehouseEntriesStocktake::class, 'source_id', 'id')
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER);
-    }
-
     public function items()
     {
         return $this->morphMany(OrderItem::class, 'orderable');
@@ -136,13 +129,16 @@ class ReturnOrder extends ShippingOrder implements Auditable
         // 查看是否是清点中状态, 只判断已确定的订单，
         // 如果订单已完成，理论上存在废弃的清点单，所以这里订单状态限制为如果是已确认的订单，那么再去查看是否符合清点中的状态
         if ($this->state == self::STATE_CONFIRMED) {
-            // 关联的清点单中是否有正在处理的清点单
-            $count  = collect($this->stockTake)->filter(function ($row) {
-                return in_array($row->status, WarehouseEntriesStocktake::getStockingStatus());
-            })->count();
-            // 如果有订单状态设置为清点中
-            if ($count > 0) {
-                return self::SHOW_STATE_STOCKING;
+            // 获取退件订单商品详情，由于退件订单的清点是和订单商品详情挂钩的，
+            //所以此处要去订单商品详情里面去拿取清点状态
+            $items = $this->items;
+            foreach ($items as $item) {
+                if (empty($item->stockTake)) {
+                    continue;
+                }
+                if (in_array($item->stockTake->status, WarehouseEntriesStocktake::getStockingStatus())) {
+                    return self::SHOW_STATE_STOCKING;
+                }
             }
         }
 

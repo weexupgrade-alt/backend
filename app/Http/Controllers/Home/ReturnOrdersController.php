@@ -88,10 +88,12 @@ class ReturnOrdersController extends BaseController
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
         $stockingCountQuery = clone $countQuery;
-        $stockingCount = $stockingCountQuery->where('state', ReturnOrder::STATE_DRAFT)
-            ->whereHas('stockTake', function ($query) {
-                $query->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
-            })->count();
+        $stockingCount = $stockingCountQuery->where('state', ReturnOrder::STATE_CONFIRMED)
+            ->whereHas('items', function ($query) {
+                $query->whereHas('stockTake', function ($query2) {
+                    $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                });
+            });
 
         if ($currentState) {
             switch ($currentState) {
@@ -100,8 +102,10 @@ class ReturnOrdersController extends BaseController
                     break;
                 case 'stocking': // 清点中
                     $ordersQuery->where('state', ReturnOrder::STATE_CONFIRMED)
-                        ->whereHas('stockTake', function ($query) {
-                            $query->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                        ->whereHas('items', function ($query) {
+                            $query->whereHas('stockTake', function ($query2) {
+                                $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                            });
                         });
                     break;
                 default: // 正常查询

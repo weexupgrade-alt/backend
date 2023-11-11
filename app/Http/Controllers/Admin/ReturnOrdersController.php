@@ -98,8 +98,10 @@ class ReturnOrdersController extends BaseController
                     break;
                 case 'stocking': // 清点中
                     $orders_query->where('state', ReturnOrder::STATE_CONFIRMED)
-                        ->whereHas('stockTake', function ($query) {
-                            $query->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                        ->whereHas('items', function ($query) {
+                            $query->whereHas('stockTake', function ($query2) {
+                                $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                            });
                         });
                     break;
                 default: // 正常查询

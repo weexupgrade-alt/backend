@@ -2,7 +2,10 @@
 
 namespace Http\Controllers\Home\ReturnOrdersController;
 
+use App\AdminUser;
+use App\Commodity;
 use App\ReturnOrder;
+use App\OrderItem;
 use App\User;
 use App\WarehouseEntriesStocktake;
 use Database\Seeders\TestingSeeder;
@@ -54,6 +57,9 @@ class FilterStockingStateTest extends TestCase
      */
     public function testFilterReturnOrderStocking()
     {
+        $user = User::query()->where('id', 80000)->first();
+
+
         $returnOrder1 = factory(ReturnOrder::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
@@ -64,7 +70,6 @@ class FilterStockingStateTest extends TestCase
         // 普通查询看下效果
         $url = '/home/return-orders';
 
-        $user = User::query()->where('id', 80000)->first();
         $response = $this->signIn($user)->get($url);
         $content = json_decode($response->content(), true);
         $response->assertOk();
@@ -83,23 +88,33 @@ class FilterStockingStateTest extends TestCase
 
         // 这个时候查询 出来0个数据是正常的
         $this->assertEquals(0, $content['data']['total']);
-        // 接下来构建一个有清点状态的订单，看看能否查询的到。
-        $returnOrder2 = factory(ReturnOrder::class)->create([
-            'state' => ReturnOrder::STATE_CONFIRMED,
-            'user_id' => 80000,
-            'warehouse_id' => 1,
-        ]);
 
-        $stockTake2 = factory(WarehouseEntriesStocktake::class)->create([
-           'source' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER,
-           'source_id' => $returnOrder2->id,
-           'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+
+        // 接下来构建一个有清点状态的订单，看看能否查询的到。
+        $commodity1 = factory(Commodity::class)->create();
+        /** @var ReturnOrder $returnOrder */
+        $returnOrder2 = factory(ReturnOrder::class)->create([
+            'warehouse_id' => 1,
+            'orderId' => '123456789',
+            'shipping_channel_key' => 'UPS_GRD',
+            'user_id' => 80000,
         ]);
-        // 手动修改一些属性
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $returnOrder2->id,
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity1->id,
+            'count' => 10,
+        ]);
+        $returnOrder2->items()->save($orderItem);
+        // 确认订单
         $returnOrder2->state = ReturnOrder::STATE_CONFIRMED;
         $returnOrder2->save();
-        $stockTake2->status = WarehouseEntriesStocktake::STATUS_PRINTED;
-        $stockTake2->save();
+
+        // 处理清点数据
+        factory(WarehouseEntriesStocktake::class)->create([
+            'source_id' => $orderItem->id,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER,
+        ]);
 
         // 这个时候加上状态筛选,看能否查询到以清点的订单
         $response = $this->signIn($user)->get($url . '?' . http_build_query($query));
