@@ -302,7 +302,6 @@ class WarehouseStorageTask extends Model implements Auditable
                     $batch->mounted_count -= $backLog->count;
                     $batch->save();
                     $batch->tryRelease();
-                    $batch->container->tryRelease();
 
                     $targetBatch = $batch->replicate();
                     $targetBatch->count = $backLog->count;
