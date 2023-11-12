@@ -4,7 +4,6 @@ namespace Tests\Commands\Manuals\Sync;
 
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV2;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use ReflectionMethod;
 use Tests\TestCase;
 
 class SyncOrderLogisicsStatusV2Test extends TestCase
@@ -29,6 +28,8 @@ class SyncOrderLogisicsStatusV2Test extends TestCase
             "E-PAQ-SELECT" => "asendia",
             "E-PAQ-STANDARD" => "asendia",
             "E-PAQ-PLUS" => "asendia",
+            'ZIPTO_EXP' => 'osm',
+            'ZIPTO_EXP_PLUS' => 'osm',
         ];
         $syncModel = new SyncOrdersLogisticsStatusV2();
         $channels = $this->invokePrivateMethod($syncModel, 'getChannelKeys');
