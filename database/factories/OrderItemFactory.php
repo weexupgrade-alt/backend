@@ -19,5 +19,6 @@ $factory->define(OrderItem::class, function (Faker $faker) {
         'commodity_id' => function () {
             return factory(Commodity::class)->create()->id;
         },
+        'lock_status' => null,
     ];
 });

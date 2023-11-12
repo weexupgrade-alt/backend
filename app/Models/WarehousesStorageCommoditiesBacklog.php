@@ -283,7 +283,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         // 如果把所有批次都拿完了，都无法足够下架，则抛出异常
         // 但补货例外，应当有多少补多少
         if (
-            $totalDeduceCount < $count && !in_array($source, [
+            $totalDeduceCount < $totalNeedCount && !in_array($source, [
             WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                 WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])
         ) {
