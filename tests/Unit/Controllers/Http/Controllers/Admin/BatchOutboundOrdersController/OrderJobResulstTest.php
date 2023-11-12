@@ -72,7 +72,7 @@ class OrderJobResulstTest extends RobotTestCase
 
             $response->assertStatus(200);
             $result = $response->getContent();
-            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
             // 料箱是否占用成功
             $tote->refresh();
@@ -145,7 +145,7 @@ class OrderJobResulstTest extends RobotTestCase
 
             $response->assertStatus(200);
             $result = $response->getContent();
-            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
         }
     }
 
@@ -218,7 +218,7 @@ class OrderJobResulstTest extends RobotTestCase
 
             $response->assertStatus(200);
             $result = $response->getContent();
-            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
             $orderJob->refresh();
 
@@ -300,7 +300,7 @@ class OrderJobResulstTest extends RobotTestCase
 
             $response->assertStatus(200);
             $result = $response->getContent();
-            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
             $orderJob->refresh();
 
@@ -380,7 +380,7 @@ class OrderJobResulstTest extends RobotTestCase
 
             $response->assertStatus(200);
             $result = $response->getContent();
-            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
             $orderJob->refresh();
 
@@ -461,7 +461,7 @@ class OrderJobResulstTest extends RobotTestCase
 
             $response->assertStatus(200);
             $result = $response->getContent();
-            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
             $orderJob->refresh();
 
@@ -543,7 +543,7 @@ class OrderJobResulstTest extends RobotTestCase
 
             $response->assertStatus(200);
             $result = $response->getContent();
-            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
             $orderJob->refresh();
 
@@ -597,7 +597,7 @@ class OrderJobResulstTest extends RobotTestCase
 
             $response->assertStatus(200);
             $result = $response->getContent();
-            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'success'], 'OrderJobResult'));
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
             // 作业「机器人id」是否更新成功
             $orderJob->refresh();
