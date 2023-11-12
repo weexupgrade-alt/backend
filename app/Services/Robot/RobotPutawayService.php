@@ -26,7 +26,7 @@ class RobotPutawayService
             'OrderLineId' => $task->order_line_id,
             'OrderTaskId' => $task->order_task_id,
             'OrderType' => $task->orderable_type,
-            'CustOwner' => 'zipto',
+            'CustOwner' => $task->cust_owner,
             'SiteId' => $task->site_id,
             'TaskType' => $task->task_type,
             'TaskLocation' => $task->task_location,

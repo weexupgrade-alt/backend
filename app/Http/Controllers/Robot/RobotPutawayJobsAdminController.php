@@ -51,7 +51,7 @@ class RobotPutawayJobsAdminController extends Controller
                 $sub->where('tote_sn', 'like', '%' . $request->input('tote_sn') . '%');
             });
         }
-        $res = $query->with('tasks')->paginate(request('perPage', 20));
+        $res = $query->with(['tasks','tote'])->paginate(request('perPage', 20));
         return $this->response($res);
     }
 
@@ -61,8 +61,7 @@ class RobotPutawayJobsAdminController extends Controller
             'equals' => ['id','stocktack_id'],
         ];
         $query = $this->chainQueryWithRequest(RobotPutawayJob::query(), $request, $searchList);
-        $job = $query->with('tasks')->get();
-
+        $job = $query->with(['tasks','tote'])->get();
         return $this->response($job);
     }
 

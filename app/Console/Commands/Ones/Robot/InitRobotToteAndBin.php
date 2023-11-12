@@ -97,7 +97,7 @@ class InitRobotToteAndBin extends Command
             $type = RobotToteType::where('bin_count', $bin_count)->first();
             for ($i = 1; $i <= $tote_count; $i++) {
                 $tote_serial = str_pad((string)$i, 3, '0', STR_PAD_LEFT);
-                $tote_sn = 'X' . $bin_count . 'PU' . $tote_serial ;
+                $tote_sn = 'X' . $bin_count . $tote_serial ;
                 $tote = RobotTote::create([
                     'tote_sn' => $tote_sn,
                     'type_id' => $type->id,
@@ -106,7 +106,7 @@ class InitRobotToteAndBin extends Command
                     'occupied' => false,
                 ]);
                 for ($j = 1; $j <= $bin_count; $j++) {
-                    $label_sn = 'P' . $bin_count . 'PU' . $tote_serial . $j;
+                    $label_sn = 'P' . $bin_count . $tote_serial . $j;
                     RobotToteBin::create([
                         'tote_id' => $tote->id,
                         'type_id' => $type->id,

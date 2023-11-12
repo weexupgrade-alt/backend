@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\WarehousesStorage;
 use App\Traits\StateMachine;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,8 @@ class RobotPutawayJobTask extends Model implements Auditable
     use HasSnowflakePrimary;
 
     public const STATE_CREATED = 'CREATED';
+    public const STATE_CONFIRMED = 'CONFIRMED';
+    public const STATE_REJECTED = 'REJECTED';
     public const STATE_PROCESSING = 'PROCESSING';
     public const STATE_COMPLETED = 'COMPLETED';
     public const STATE_FAILED = 'FAILED';
@@ -60,8 +63,10 @@ class RobotPutawayJobTask extends Model implements Auditable
     {
         return [
             self::STATE_CREATED,
+            self::STATE_CONFIRMED,
             self::STATE_PROCESSING,
             self::STATE_COMPLETED,
+            self::STATE_REJECTED,
             self::STATE_FAILED,
             self::STATE_CANCELED
         ];
@@ -75,31 +80,57 @@ class RobotPutawayJobTask extends Model implements Auditable
         ];
     }
 
+    /**
+     * Locus 完成执行上架
+     */
+    public static function taskPutted($taskData)
+    {
+        $task = self::find($taskData['JobTaskId']);
+        if ($task) {
+            $task->task_type = $taskData['TaskType'];
+            $task->exec_qty = $taskData['ExecQty'];
+            $task->exec_user = $taskData['ExecUser'];
+            $task->exec_date = $taskData['ExecDate'];
+            $task->exec_robot = $taskData['ExecRobot'];
+            $task->runEvent('complete');
+        }
+    }
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
         $states = self::getStateLists();
         $events = [
-        [
-            'name' => 'confirm' ,
-            'from' => self::STATE_CREATED,
-            'to' => self::STATE_PROCESSING,
-        ],
-        [
-            'name' => 'complete',
-            'from' => self::STATE_PROCESSING,
-            'to' => self::STATE_COMPLETED,
-        ],
-        [
-            'name' => 'fail',
-            'from' => [self::STATE_PROCESSING,self::STATE_CREATED],
-            'to' => self::STATE_FAILED,
-        ],
-        [
-            'name' => 'cancel' ,
-            'from' => [self::STATE_PROCESSING,self::STATE_CREATED],
-            'to' => self::STATE_CANCELED,
-        ],
+            [
+                'name' => 'confirm' ,
+                'from' => self::STATE_CREATED,
+                'to' => self::STATE_CONFIRMED,
+            ],
+            [
+                'name' => 'process',
+                'from' => self::STATE_CONFIRMED,
+                'to' => self::STATE_PROCESSING,
+            ],
+            [
+                'name' => 'complete',
+                'from' => self::STATE_PROCESSING,
+                'to' => self::STATE_COMPLETED,
+            ],
+            [
+                'name' => 'reject',
+                'from' => self::STATE_CREATED,
+                'to' => self::STATE_REJECTED,
+            ],
+            [
+                'name' => 'fail',
+                'from' => [self::STATE_PROCESSING,self::STATE_CONFIRMED,self::STATE_CREATED],
+                'to' => self::STATE_FAILED,
+            ],
+            [
+                'name' => 'cancel' ,
+                'from' => [self::STATE_PROCESSING,self::STATE_CONFIRMED,self::STATE_CREATED],
+                'to' => self::STATE_CANCELED,
+            ],
         ];
         $this->createMachine($states, self::STATE_CREATED, $events);
     }
@@ -113,5 +144,14 @@ class RobotPutawayJobTask extends Model implements Auditable
     public function job()
     {
         return $this->belongsTo(RobotPutawayJob::class, 'job_id');
+    }
+    public function order()
+    {
+        return $this->morphTo('orderable');
+    }
+    public function warehouseStorage()
+    {
+        return WarehousesStorage::where('container_id', $this->container_id)
+        ->where('storage_area', $this->storage_area)->first();
     }
 }

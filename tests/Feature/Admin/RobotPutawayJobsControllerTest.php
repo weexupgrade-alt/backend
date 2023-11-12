@@ -22,6 +22,8 @@ use App\Models\RobotPutawayJobTask;
 use App\Jobs\BackendTaskProcessJob;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Foundation\Testing\WithFaker;
+use App\Services\BackendTask\BTaskRobotPutawayJobCancel;
+use App\Services\BackendTask\BTaskRobotPutawayJobConfirm;
 
 class RobotPutawayJobsControllerTest extends FeatureTestCase
 {
@@ -514,7 +516,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         )->assertStatus(200);
         Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
         $btask = BackendTask::first();
-        $this->assertEquals('robot_putaway_job_confirm', $btask->type);
+        $this->assertEquals(BTaskRobotPutawayJobConfirm::TYPE, $btask->type);
     }
     /**
      * 请求机器人已清点任务取消上架 - 成功
@@ -547,6 +549,6 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         )->assertStatus(200);
         Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
         $btask = BackendTask::first();
-        $this->assertEquals('robot_putaway_job_cancel', $btask->type);
+        $this->assertEquals(BTaskRobotPutawayJobCancel::TYPE, $btask->type);
     }
 }

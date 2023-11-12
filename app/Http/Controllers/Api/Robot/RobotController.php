@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers\Api\Robot;
 
-use App\Jobs\Robot\OrderJob\RobotOrderJobCallbackJob;
-use App\Models\RobotOrderJob;
-use App\Services\Robot\RobotService;
+use App\BackendTask;
 use Illuminate\Http\Request;
+use App\Models\RobotOrderJob;
+use App\Models\RobotPutawayJob;
 use Spatie\ArrayToXml\ArrayToXml;
+use App\Models\RobotPutawayJobTask;
+use App\Services\Robot\RobotService;
+use App\Jobs\Robot\OrderJob\RobotOrderJobCallbackJob;
+use App\Services\BackendTask\BTaskRobotPutawayJobConfirm;
+use App\Services\BackendTask\BTaskRobotPutawayJobComplete;
 
 class RobotController extends ApiController
 {
@@ -44,8 +49,41 @@ class RobotController extends ApiController
 
         // 写入回调日志
         RobotService::callBackLog($requestData, 'putawayJob');
-
-        // 上架作业回调 TODO
+        $jobId = $requestData['JobId'];
+        switch ($requestData['EventType']) {
+            case 'ACCEPT':
+            case 'UPDATECOMPLETE':
+                RobotPutawayJob::jobUpdated($jobId, 'confirm');
+                break;
+            case 'CANCELCOMPLETE':
+                RobotPutawayJob::jobUpdated($jobId, 'cancel');
+                break;
+            case 'PUTINDUCT':
+                RobotPutawayJob::jobUpdated($jobId, 'process');
+                break;
+            case 'UPDATEREJECT':
+            case 'CANCELREJECT':
+                $triggerEvent = false;
+                RobotPutawayJob::jobRejected($jobId, $requestData['EventInfo'], $triggerEvent);
+                break;
+            case 'REJECT':
+                $triggerEvent = true;
+                RobotPutawayJob::jobRejected($jobId, $requestData['EventInfo'], $triggerEvent);
+                break;
+            case 'PUTMOVE':
+                RobotPutawayJob::jobMoved($jobId, $requestData['JobRobot']);
+                break;
+            case 'PUT':
+                foreach ($requestData['JobTasks'] as $task) {
+                    RobotPutawayJobTask::taskPutted($task);
+                }
+                break;
+            case 'PUTCOMPLETE':
+                $job = RobotPutawayJob::find($jobId);
+                $btask = BTaskRobotPutawayJobComplete::makeNew([$job->id], $job->adminUser);
+                $btask->dispatch('robot');
+                break;
+        }
 
         $data = ArrayToXml::convert(
             [
