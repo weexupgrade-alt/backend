@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\Services\ExcelWriter\ReturnOrderWriter;
+use App\WarehouseEntriesStocktake;
 use Excel;
 use Carbon\Carbon;
 use App\Commodity;
@@ -37,7 +38,7 @@ class ReturnOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $currentState = $request->input('currentState', ReturnOrder::STATE_DRAFT);
+        $currentState = $request->input('state', ReturnOrder::STATE_DRAFT);
         $queryOrderId = $request->input('queryOrderId');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
@@ -67,7 +68,7 @@ class ReturnOrdersController extends BaseController
         if ($queryDateRange) {
             [$startDate, $endDate] = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
-            $to   = Carbon::parse($endDate)->endOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
             $ordersQuery->whereBetween('created_at', [$from, $to]);
             $removeTime = true;
         }
@@ -86,12 +87,31 @@ class ReturnOrdersController extends BaseController
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
 
-        if ($currentState == 'confirmed') {
-            $ordersQuery->confirmed();
-        } elseif ($currentState == 'deleted') {
-            $ordersQuery->withTrashed()->whereNotNull('deleted_at');
-        } else {
-            $ordersQuery->where('state', $currentState);
+        $stockingCountQuery = clone $countQuery;
+        $stockingCount = $stockingCountQuery->where('state', ReturnOrder::STATE_CONFIRMED)
+            ->whereHas('items', function ($query) {
+                $query->whereHas('stockTake', function ($query2) {
+                    $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                });
+            });
+
+        if ($currentState) {
+            switch ($currentState) {
+                case 'deleted': // 已删除
+                    $ordersQuery->withTrashed()->whereNotNull('deleted_at');
+                    break;
+                case 'stocking': // 清点中
+                    $ordersQuery->where('state', ReturnOrder::STATE_CONFIRMED)
+                        ->whereHas('items', function ($query) {
+                            $query->whereHas('stockTake', function ($query2) {
+                                $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                            });
+                        });
+                    break;
+                default: // 正常查询
+                    $ordersQuery->where('state', $currentState);
+                    break;
+            }
         }
 
         $ordersQuery->orderBy('id', 'desc');
@@ -118,6 +138,7 @@ class ReturnOrdersController extends BaseController
                 'draftCount',
                 'confirmedCount',
                 'deletedCount',
+                'stockingCount',
             )
         ]);
     }
@@ -136,7 +157,7 @@ class ReturnOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = $this->baseQuery->withTrashed()->with(['items.commodity','shipFrom'])->find($id);
+        $order = $this->baseQuery->withTrashed()->with(['items.commodity', 'shipFrom'])->find($id);
         return $this->response($order->toArray());
     }
 

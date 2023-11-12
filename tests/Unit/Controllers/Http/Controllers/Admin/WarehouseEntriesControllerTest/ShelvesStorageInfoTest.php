@@ -14,6 +14,8 @@ use App\WarehouseEntry;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Redis;
 use LogicException;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
@@ -27,6 +29,7 @@ class ShelvesStorageInfoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->artisan('migrate');
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
@@ -35,7 +38,6 @@ class ShelvesStorageInfoTest extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
-        $this->artisan('migrate');
     }
 
     /**
@@ -160,6 +162,9 @@ class ShelvesStorageInfoTest extends TestCase
         $url = route('admin.warehouse-entries.recommend');
 
         $commodity1 = factory(Commodity::class)->create();
+        $redisKey = vsprintf(ShelvesManager::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID, [
+            $commodity1->id, 1
+        ]);
         $requestData = [
             'warehouse_id' => 1,
             'barCode' => $commodity1->barCode,
@@ -170,7 +175,69 @@ class ShelvesStorageInfoTest extends TestCase
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
         // 这是新推荐的储位，应该有倒计时标识
-        $this->assertTrue($content['data']['isSortTime']);
+        // 查看新储位推荐的缓存时间是否是300
+        $this->assertEquals(300, $content['data']['cacheStorageTime']);
+
+        // 看下缓存的管理员是否是当前的
+        $redisData = json_decode(Redis::get($redisKey), true);
+        $userList = $redisData[1];
+        $this->assertTrue(in_array(1, $userList));
+
+        // 这个时候 其中一个推荐的储位被占领了，查看是否会推荐新的储位出来
+        $containerId = $content['data']['data'][0];
+        $storage = WarehousesStorage::query()->where('id', $containerId)->first();
+        $storage->commodity_id = 123123123;
+        $storage->save();
+
+        // 在此请求，看是否会刷新缓存
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        $this->assertTrue(($content['data']['data'][0]['id'] != $containerId));
+
+        // 在此进行请求，看看过期时间是多少
+        sleep(2);
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        // 时间的轮盘开始转动起来了
+        $this->assertTrue(($content['data']['cacheStorageTime']) < 300);
+
+        // 在换一个管理员同样的商品请求，看看会不会重置倒计时时间
+        $admin2 = factory(AdminUser::class)->create();
+        $token = auth()->login($admin2);
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token
+        ]);
+        $response = $this->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        // 正常来说 是重置了时间成为了 300秒
+        $this->assertEquals(300, $content['data']['cacheStorageTime']);
+
+        // 看下缓存，这个商品有几个用户同时请求了
+        $redisData = json_decode(Redis::get($redisKey), true);
+        $this->assertCount(2, $redisData[1]);
+
+        // 过个两秒看看 过期情况
+        sleep(2);
+        $response = $this->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        // 过期时间应该是要小于300的
+        $this->assertTrue($content['data']['cacheStorageTime'] < 300);
+
+        // 看下缓存，里面记录的管理员id
+        $redisData = json_decode(Redis::get($redisKey), true);
+        // 应该是记录的两个管理员id
+        $this->assertCount(2, $redisData[1]);
+
+        // 切换账户， 切换到账户id，在此请求看看过期时间
+        $admin1 = AdminUser::query()->where('id', 1)->first();
+        $token = auth()->login($admin1);
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token
+        ]);
+        $response = $this->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        // 没问题，两个管理员共享过期时间
+        $this->assertTrue($content['data']['cacheStorageTime'] < 300);
 
         // 在创建一个商品，已经有储位了，但是后续推荐，那么这种情况，应该不会有倒计时标识
         $commodity2 = factory(Commodity::class)->create();
@@ -194,7 +261,8 @@ class ShelvesStorageInfoTest extends TestCase
         // 再次推荐
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
-        $this->assertFalse($content['data']['isSortTime']);
+        // 查看再次推荐的缓存时间是否是0
+        $this->assertEquals(0, $content['data']['cacheStorageTime']);
     }
 
     /**
@@ -282,5 +350,115 @@ class ShelvesStorageInfoTest extends TestCase
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
         $content = json_decode($response->content(), true);
         $this->assertCount(1, $content['data']['data']);
+    }
+
+    /**
+     * 测试当需要密集区储位时
+     * 是否按照 config/stack_storage.php 中的配置来推荐储位
+     */
+    public function testRecommendStackContainer()
+    {
+        Config::set('stack_storage', [
+            'open' => true,
+            '80000' => [
+                1 => [
+                    'start' => 13000,
+                    'end' => 14000,
+                ]
+            ]
+        ]);
+
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000
+        ]);
+        $url = route('admin.warehouse-entries.recommend');
+
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity1->barCode,
+            'count' => 2,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+
+        // 因为要限定取 13000-14000 的储位，但此时是没有这些储位的，所以会抛出异常
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertStatus(422);
+
+        Config::set('stack_storage', [
+            'open' => true,
+            '80000' => [
+                1 => [
+                    'start' => 80,
+                    'end' => 90,
+                ]
+            ]
+        ]);
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        // 因为要限定取 80-90 的储位，所以此时密集区储位应该在 80-90 之间
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        foreach ($containers as $container) {
+            if ($container['storage_area'] == Warehouse::AREA_STACK) {
+                $this->assertTrue($container['container_id'] >= 80 && $container['container_id'] <= 90);
+            }
+        }
+
+        // 假设 51-90 都被分给了 80000，那么另一个用户，只能取到 90后面 的密集区储位
+        Config::set('stack_storage', [
+            'open' => true,
+            '80000' => [
+                1 => [
+                    'start' => 51,
+                    'end' => 90,
+                ]
+            ]
+        ]);
+        $commodity2 = factory(Commodity::class)->create();
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity2->barCode,
+            'count' => 2,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        foreach ($containers as $container) {
+            if ($container['storage_area'] == Warehouse::AREA_STACK) {
+                $this->assertTrue($container['container_id'] >  90);
+            }
+        }
+
+        // 测试虽然有配置，但未有启用，那么还是按照顺序推荐
+        Config::set('stack_storage', [
+            'open' => false,
+            '80000' => [
+                1 => [
+                    'start' => 51,
+                    'end' => 90,
+                ]
+            ]
+        ]);
+        $commodity2 = factory(Commodity::class)->create();
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity2->barCode,
+            'count' => 2,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        foreach ($containers as $container) {
+            if ($container['storage_area'] == Warehouse::AREA_STACK) {
+                $this->assertEquals($container['container_id'], 51);
+            }
+        }
     }
 }

@@ -27,6 +27,8 @@ class ReturnOrder extends ShippingOrder implements Auditable
     public const STATE_DRAFT = 'draft';
     public const STATE_CONFIRMED = 'confirmed';
     public const STATE_FINISHED = 'finished';
+    public const SHOW_STATE_STOCKING = 'stocking'; // 清点中
+    public const SHOW_STATE_DELETED = 'deleted'; // 已删除
 
     public const SOURCE_ALI = 'ali';
 
@@ -40,7 +42,8 @@ class ReturnOrder extends ShippingOrder implements Auditable
     ];
 
     protected $appends = [
-        'actions'
+        'actions',
+        'show_state',
     ];
 
     public $actualWeight;
@@ -113,6 +116,33 @@ class ReturnOrder extends ShippingOrder implements Auditable
     public function shipFrom()
     {
         return $this->morphOne(OrderAddress::class, 'orderable');
+    }
+
+    public function getShowStateAttribute()
+    {
+        $showState = $this->state;
+        if (!empty($this->deleted_at)) {
+            // 已删除
+            return self::SHOW_STATE_DELETED;
+        }
+
+        // 查看是否是清点中状态, 只判断已确定的订单，
+        // 如果订单已完成，理论上存在废弃的清点单，所以这里订单状态限制为如果是已确认的订单，那么再去查看是否符合清点中的状态
+        if ($this->state == self::STATE_CONFIRMED) {
+            // 获取退件订单商品详情，由于退件订单的清点是和订单商品详情挂钩的，
+            //所以此处要去订单商品详情里面去拿取清点状态
+            $items = $this->items;
+            foreach ($items as $item) {
+                if (empty($item->stockTake)) {
+                    continue;
+                }
+                if (in_array($item->stockTake->status, WarehouseEntriesStocktake::getStockingStatus())) {
+                    return self::SHOW_STATE_STOCKING;
+                }
+            }
+        }
+
+        return $showState;
     }
 
     public function getActionsAttribute()

@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Home;
 
 use App\Commodity;
 use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -202,11 +203,21 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testDuplicate()
     {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
         $address = factory(OrderAddress::class)->make();
         $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'state' => 'draft',
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $outboundOrder['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
         ]);
         $outboundOrder->shipTo()->save($address);
         $bodyList = array(
@@ -221,6 +232,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/duplicate', $body);
             $response->assertStatus(200);
+            // 一键重发后，order_item 的 lock_status 字段应该被重置，也就是null
+            $this->assertEquals(OrderItem::latest('id')->first()->lock_status, null);
         }
     }
 

@@ -39,6 +39,55 @@ class WarehousesStorageTest extends FeatureTestCase
         $this->user = $user;
     }
 
+    /**
+     * @test
+     * @group warehouses-storage-base-data-test
+     * @return void
+     */
+    public function testBaseDataTest()
+    {
+        $model = new WarehousesStorage();
+        $getAvailableStatusName = $model->getAvailableStatusName();
+        $getAvailableStatusName = array_keys($getAvailableStatusName);
+        $this->assertTrue(in_array(WarehousesStorage::AVAILABLE_STATUS_OCCUPY, $getAvailableStatusName));
+        $this->assertTrue(in_array(WarehousesStorage::AVAILABLE_STATUS_NOT_OCCUPY, $getAvailableStatusName));
+
+        // --------------
+        $getCapacityStatusName = $model->getCapacityStatusName();
+        $getCapacityStatusName = array_keys($getCapacityStatusName);
+        $this->assertTrue(in_array(WarehousesStorage::CAPACITY_STATUS_FULL, $getCapacityStatusName));
+        $this->assertTrue(in_array(WarehousesStorage::CAPACITY_STATUS_NOT_FULL, $getCapacityStatusName));
+        $this->assertTrue(in_array(WarehousesStorage::CAPACITY_STATUS_EMPTY, $getCapacityStatusName));
+        $this->assertTrue(in_array(WarehousesStorage::CAPACITY_STATUS_OVERSHOOT, $getCapacityStatusName));
+    }
+
+    /**
+     * @test
+     * @group test-warehouse-storage-get-capacity-status-test
+     * @return void
+     */
+    public function testGetCapacityStatus()
+    {
+        $commodity1 = factory(Commodity::class)->create();
+        // 查找一个储位
+        $containerRack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity1->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 0,
+        ]);
+
+        $status = $containerRack->getCapacityStatus();
+        $this->assertEquals(WarehousesStorage::CAPACITY_STATUS_EMPTY, $status);
+
+        // 修改数据，拿出来一个 未满的数据
+        $containerRack->maxcount = 10;
+        $containerRack->save();
+
+        $status = $containerRack->getCapacityStatus();
+        $this->assertEquals(WarehousesStorage::CAPACITY_STATUS_NOT_FULL, $status);
+    }
 
     /**
      * 流通区为空，但是密集区现在要释放

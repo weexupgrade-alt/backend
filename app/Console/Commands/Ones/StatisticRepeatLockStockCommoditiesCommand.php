@@ -218,6 +218,12 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                     $isSufficiency = false;
                     break;
                 }
+                if ($type == OutboundOrder::class) {
+                    if (!$item->commodity->canDeduceCount($item->count, $order->warehouse_id, false)) {
+                        $isSufficiency = false;
+                        break;
+                    }
+                }
             }
 
             if ($isSufficiency) {
