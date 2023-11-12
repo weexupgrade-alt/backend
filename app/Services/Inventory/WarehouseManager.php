@@ -19,6 +19,7 @@ use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Redis;
 
 class WarehouseManager
 {
@@ -61,7 +62,7 @@ class WarehouseManager
                 $commodityId,
                 $warehouseId,
             ]);
-            Cache::forget($cacheKey);
+            Redis::del($cacheKey);
 
             // 记录出入库日志
             $log = WarehousePutAwayLogBuilder::getInstance();

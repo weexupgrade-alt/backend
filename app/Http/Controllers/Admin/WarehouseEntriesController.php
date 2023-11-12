@@ -238,11 +238,9 @@ class WarehouseEntriesController extends BaseController
             }
         });
         $data['total'] = count($data['data']);
-        // 在返回之前，查看本次推荐的储位当中是否有新储位，如果有新储位的话，就要返回倒计时标识了
-        $isNewStorage = collect($data['data'])->filter(function ($row) {
-            return ($row['isNewStorage'] == true);
-        })->count();
-        $data['isSortTime'] = $isNewStorage > 0;
+        // 在返回之前，查看本次推荐的储位当中是否有缓存的储位，现阶段是一个总览的显示，不用每个储位的缓存时间都拉出来，
+        $cacheStorageTime = collect($data['data'])->max('cacheStorageTime');
+        $data['cacheStorageTime'] = $cacheStorageTime;
         return $this->response(compact('data'));
     }
 }

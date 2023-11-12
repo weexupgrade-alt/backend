@@ -22,6 +22,7 @@ class DoPutAwayStorageTest extends TestCase
 {
     // 重置数据
     use DatabaseTransactions;
+
     // 方便登陆
     use SignIn;
 
@@ -85,6 +86,87 @@ class DoPutAwayStorageTest extends TestCase
         $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
         ]);
+
+        // 上架一个不存在的储位
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => 10000000,
+                    'count' => 20,
+                    'maxcount' => '20',
+                ]
+            ],
+        ];
+        $url = route('admin.warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals('提交的储位：10000000，不存在于系统内', $content['message']);
+
+        // 如果要上架的储位已经有其他商品了， 那么查看会怎么报错
+        // 查找一个流通区储位
+        $storage = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->first();
+        $storage->commodity_id = factory(Commodity::class)->create()->id;
+        $storage->save();
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $storage->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                ]
+            ],
+        ];
+        $url = route('admin.warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals('储位编号：' . $storage->container_id . '，此储位已经有其他商品了', $content['message']);
+
+        // 首次上架，上架数量超过储位最大容量，查看怎么报错
+        // 查找一个流通区储位
+        $storage = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->first();
+        $storage->maxcount = 1;
+        $storage->save();
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $storage->container_id,
+                    'count' => 20,
+                    'maxcount' => '1',
+                ]
+            ],
+        ];
+        $url = route('admin.warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals('储位编号：' . $storage->container_id . '，上架数量不能大于最大存放数量', $content['message']);
+
+        // 正式上架
         // 查找一个流通区储位
         $storage = WarehousesStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
