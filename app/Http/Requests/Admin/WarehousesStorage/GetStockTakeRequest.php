@@ -20,6 +20,9 @@ class GetStockTakeRequest extends FormRequest
                 'required',
                 'numeric'
             ],
+            'order_id' => [
+                'string',
+            ],
         ];
     }
 }

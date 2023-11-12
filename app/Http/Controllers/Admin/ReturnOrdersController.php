@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
+use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\WarehouseEntriesStocktake;
 use App\WarehousesStorage;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
@@ -50,11 +52,12 @@ class ReturnOrdersController extends BaseController
         ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
-        $queryState = $request->input('queryState');
+        $queryState = $request->input('state');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
         $ids = $request->input('ids', null);
+        $reference = $request->input('reference');
         // 精准查询移除时间限制
         $removeTime = false;
 
@@ -89,10 +92,21 @@ class ReturnOrdersController extends BaseController
         }
 
         if ($queryState) {
-            if ($queryState == 'delete') {
-                $orders_query->whereNotNull('deleted_at');
-            } else {
-                $orders_query->where('state', $queryState);
+            switch ($queryState) {
+                case 'deleted': // 已删除
+                    $orders_query->whereNotNull('deleted_at');
+                    break;
+                case 'stocking': // 清点中
+                    $orders_query->where('state', ReturnOrder::STATE_CONFIRMED)
+                        ->whereHas('items', function ($query) {
+                            $query->whereHas('stockTake', function ($query2) {
+                                $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                            });
+                        });
+                    break;
+                default: // 正常查询
+                    $orders_query->where('state', $queryState);
+                    break;
             }
         }
 
@@ -102,6 +116,10 @@ class ReturnOrdersController extends BaseController
             $to = Carbon::parse($endDate)->endOfDay();
             $orders_query->whereBetween('created_at', [$from, $to]);
             $removeTime = true;
+        }
+
+        if ($reference) {
+            $orders_query->where('ref_no', $reference);
         }
 
         if ($exportExcel) {
