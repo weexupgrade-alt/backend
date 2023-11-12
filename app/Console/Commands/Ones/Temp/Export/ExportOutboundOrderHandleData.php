@@ -85,7 +85,7 @@ class ExportOutboundOrderHandleData extends Command
                             '运费' => 'yunfei',
                             '签收费' => 'qianshou',
                             '处理费' => 'chuli',
-                            '超长附加费' => 'chaochang',
+                             '超长附加费' => 'chaochang',
                             '旺季附加费' => 'wangji',
                             '超大件附加费' => 'chaoda',
                             '偏远地址附加费' => 'pianyuan',

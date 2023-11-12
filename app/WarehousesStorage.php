@@ -250,9 +250,6 @@ class WarehousesStorage extends Model implements Auditable
             if (empty($container)) {
                 throw new InventoryException('提交的储位：' . $containerId . '，不存在于系统内');
             }
-            if ($container->storage_area != $storageArea) {
-                throw new InventoryException('储位编号：' . $containerId . '；提交的储位区域信息和对应储位不匹配');
-            }
             // 储位有商品记录了，查看和现在准备上的商品是否一致。
             if (!empty($container->commodity_id)) {
                 if ($container->commodity_id != $commodityId) {
