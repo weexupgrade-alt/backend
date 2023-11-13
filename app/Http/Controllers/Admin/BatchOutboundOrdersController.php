@@ -49,6 +49,7 @@ use Illuminate\Contracts\Container\BindingResolutionException;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 class BatchOutboundOrdersController extends BaseController
@@ -213,10 +214,29 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function index(Request $request)
     {
+        $this->validate($request, [
+            'sortWith' => [
+                Rule::in([
+                    BatchOutboundOrder::SORT_WITH_MANUAL,
+                    BatchOutboundOrder::SORT_WITH_ROBOT,
+                ]),
+            ],
+            'sortArea' => [
+                Rule::in([
+                    BatchOutboundOrder::SORT_AREA_MIX,
+                    BatchOutboundOrder::SORT_AREA_RACK,
+                    BatchOutboundOrder::SORT_AREA_STACK,
+                ]),
+            ],
+        ]);
+
         $warehouseId = Commodity::currentWarehouse();
         $queryState = $request->input('queryState', BatchOutboundOrder::STATE_SORTING);
         $type = $request->input('type', 'outbound_order');
         $isDeleted = $request->input('isDeleted', false); //是否查看异常订单
+        $sortWith = $request->input('sortWith'); // 拣货方式
+        $sortArea = $request->input('sortArea'); // 拣货区域
+
         // 如果 isDeleted 为 true, 则查询已删除的 BULK_PRINT_ERR 批次； 否则查询未删除的 BULK_PRINT_SUCCESS / null  批次
         $batchQuery = $isDeleted ? BatchOutboundOrder::onlyTrashed()->where([
             'bulk_print_state' => BatchOutboundOrder::BULK_PRINT_ERR,
@@ -225,6 +245,14 @@ class BatchOutboundOrdersController extends BaseController
         })->orderBy('id', 'desc');
 
         $batchQuery = $batchQuery->where('warehouse_id', $warehouseId)->orderBy('id', 'desc');
+
+        if ($sortWith) {
+            $batchQuery = $batchQuery->where('sort_with', $sortWith);
+        }
+
+        if ($sortArea) {
+            $batchQuery = $batchQuery->where('sort_area', $sortArea);
+        }
 
         if ($queryState) {
             $batchQuery = $batchQuery->where('state', $queryState);
