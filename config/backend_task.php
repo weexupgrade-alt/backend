@@ -26,6 +26,7 @@ use App\Services\BackendTask\BTaskRobotOrderJobCreate;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\BackendTask\BTaskRobotOrderJobSend;
+use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
 // 机器人服务
 use App\Services\BackendTask\BTaskRobotPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotPutawayJobConfirm;
@@ -145,6 +146,10 @@ return [
         BTaskRobotOrderJobCancel::TYPE => [
             'class' => BTaskRobotOrderJobCancel::class,
             'name'  => '取消机器人拣货作业',
+        ],
+        BTaskRobotOrderJobUpdate::TYPE => [
+            'class' => BTaskRobotOrderJobUpdate::class,
+            'name'  => '更新机器人拣货作业',
         ],
     ],
 

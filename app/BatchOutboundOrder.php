@@ -397,4 +397,31 @@ class BatchOutboundOrder extends Model implements Auditable
             }
         });
     }
+
+    /**
+     * 更新机器人作业
+     * @param array $robotOrderJobIds
+     * @return void
+     */
+    public function updateRobotOrderJob(array $robotJobs)
+    {
+        DB::transaction(function () use ($robotJobs) {
+            foreach ($robotJobs as $robotJob) {
+                /** @var RobotOrderJob $robotOrderJob */
+                $robotOrderJob = $this->robotOrderJobs()
+                    ->where('id', $robotJob['id'])
+                    ->first();
+
+                $robotOrderJob->job_priority = 0;
+                // $robotOrderJob->job_priority_group = null; // 暂不启用
+                $robotOrderJob->single_unit = (bool)$robotJob['single_unit'];
+                $robotOrderJob->job_method = $robotOrderJob->single_unit
+                    ? RobotOrderJob::JOB_METHOD_SINGLE
+                    : RobotOrderJob::JOB_METHOD_STANDARD;
+                $robotOrderJob->save();
+
+                $robotOrderJob->updateRobotJob();
+            }
+        });
+    }
 }

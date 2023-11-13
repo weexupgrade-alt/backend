@@ -42,6 +42,7 @@ use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobCreate;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\BackendTask\BTaskRobotOrderJobHold;
+use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
 use App\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -1031,23 +1032,17 @@ class BatchOutboundOrdersController extends BaseController
     public function updateRobotSort(UpdateRobotSortRequest $request)
     {
         $data = $request->all();
-        $robotJobs = $data['robotJobs'];
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = $data['batchOutboundOrder'];
 
-        DB::transaction(function () use ($robotJobs) {
-            foreach ($robotJobs as $robotJob) {
-                /** @var RobotOrderJob $robotOrderJob */
-                $robotOrderJob = $robotJob['robotOrderJob'];
-                $robotOrderJob->job_priority = 0;
-                // $robotOrderJob->job_priority_group = null; // 暂不启用
-                $robotOrderJob->single_unit = (bool)$robotJob['single_unit'];
-                $robotOrderJob->job_method = $robotOrderJob->single_unit
-                    ? RobotOrderJob::JOB_METHOD_SINGLE
-                    : RobotOrderJob::JOB_METHOD_STANDARD;
-                $robotOrderJob->save();
-
-                $robotOrderJob->updateRobotJob();
-            }
-        });
+        $btask = BTaskRobotOrderJobUpdate::makeNew(
+            [$batchOutboundOrder->id],
+            \auth('admin')->user(),
+            [
+                'robotJobs' => $data['robotJobs']
+            ]
+        );
+        $btask->dispatch('robot');
 
         return $this->response();
     }
