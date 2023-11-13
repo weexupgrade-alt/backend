@@ -68,7 +68,7 @@ class HeldRobotSortReleaseRequest extends Request
                             return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「暂停」状态不支持释放');
                         }
                     }
-                    $this->offsetSet('robotOrderJobs', $robotOrderJobs);
+                    $this->offsetSet('robotOrderJobIds', $robotOrderJobs->pluck('id')->toArray());
                 }
             ]
         ];

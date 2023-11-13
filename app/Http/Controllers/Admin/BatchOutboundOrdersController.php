@@ -39,6 +39,8 @@ use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
 use App\Models\RobotOrderJob;
 use App\Services\BackendTask\BTaskRobotOrderJobCreate;
+use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
+use App\Services\BackendTask\BTaskRobotOrderJobHold;
 use App\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -952,14 +954,17 @@ class BatchOutboundOrdersController extends BaseController
     public function holdRobotSort(HoldRobotSortRequest $request)
     {
         $data = $request->all();
-        $robotOrderJobs = $data['robotOrderJobs'];
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = $data['batchOutboundOrder'];
 
-        DB::transaction(function () use ($robotOrderJobs) {
-            /** @var RobotOrderJob $robotOrderJob */
-            foreach ($robotOrderJobs as $robotOrderJob) {
-                $robotOrderJob->hold();
-            }
-        });
+        $btask = BTaskRobotOrderJobHold::makeNew(
+            [$batchOutboundOrder->id],
+            \auth('admin')->user(),
+            [
+                'robotOrderJobIds' => $data['robotOrderJobIds']
+            ]
+        );
+        $btask->dispatch('robot');
 
         return $this->response();
     }
@@ -977,14 +982,17 @@ class BatchOutboundOrdersController extends BaseController
     public function heldRobotSortRelease(HeldRobotSortReleaseRequest $request)
     {
         $data = $request->all();
-        $robotOrderJobs = $data['robotOrderJobs'];
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = $data['batchOutboundOrder'];
 
-        DB::transaction(function () use ($robotOrderJobs) {
-            /** @var RobotOrderJob $robotOrderJob */
-            foreach ($robotOrderJobs as $robotOrderJob) {
-                $robotOrderJob->holdRelease();
-            }
-        });
+        $btask = BTaskRobotOrderJobHeldRelease::makeNew(
+            [$batchOutboundOrder->id],
+            \auth('admin')->user(),
+            [
+                'robotOrderJobIds' => $data['robotOrderJobIds']
+            ]
+        );
+        $btask->dispatch('robot');
 
         return $this->response();
     }
