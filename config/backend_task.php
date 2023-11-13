@@ -21,6 +21,8 @@ use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
+use App\Services\BackendTask\BTaskRobotOrderJobCreate;
+use App\Services\BackendTask\BTaskRobotOrderJobSend;
 // 机器人服务
 use App\Services\BackendTask\BTaskRobotPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotPutawayJobConfirm;
@@ -120,6 +122,14 @@ return [
         BTaskRobotPutawayJobCancel::TYPE => [
             'class' => BTaskRobotPutawayJobCancel::class,
             'name'  => '机器人上架作业取消',
+        ],
+        BTaskRobotOrderJobCreate::TYPE => [
+            'class' => BTaskRobotOrderJobCreate::class,
+            'name'  => '机器人拣货创建作业',
+        ],
+        BTaskRobotOrderJobSend::TYPE => [
+            'class' => BTaskRobotOrderJobSend::class,
+            'name'  => '机器人拣货推送作业',
         ],
     ],
 

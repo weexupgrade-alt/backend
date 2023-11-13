@@ -38,6 +38,7 @@ use App\Jobs\Kafka\AdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
 use App\Models\RobotOrderJob;
+use App\Services\BackendTask\BTaskRobotOrderJobCreate;
 use App\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -894,11 +895,17 @@ class BatchOutboundOrdersController extends BaseController
         $data = $request->all();
         $batchOutboundOrders = $data['batchOutboundOrders'];
         $isHold = $data['isHold'] ?? false;
-        $adminId = \auth('admin')->id();
 
         /** @var BatchOutboundOrder $batchOutboundOrder */
         foreach ($batchOutboundOrders as $batchOutboundOrder) {
-            $batchOutboundOrder->createRobotOrderJob($adminId, $isHold);
+            $btask = BTaskRobotOrderJobCreate::makeNew(
+                [$batchOutboundOrder->id],
+                \auth('admin')->user(),
+                [
+                    'isHold' => $isHold
+                ]
+            );
+            $btask->dispatch('robot');
         }
 
         return $this->response();
@@ -919,9 +926,16 @@ class BatchOutboundOrdersController extends BaseController
         /** @var BatchOutboundOrder $batchOutboundOrder */
         $batchOutboundOrder = $data['batchOutboundOrder'];
         $isHold = $data['isHold'] ?? false;
-        $adminId = \auth('admin')->id();
 
-        $batchOutboundOrder->createRobotOrderJob($adminId, $isHold);
+        $btask = BTaskRobotOrderJobCreate::makeNew(
+            [$batchOutboundOrder->id],
+            \auth('admin')->user(),
+            [
+                'isHold' => $isHold
+            ]
+        );
+        $btask->dispatch('robot');
+
         return $this->response();
     }
 
