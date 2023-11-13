@@ -38,6 +38,7 @@ use App\Jobs\Kafka\AdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
 use App\Models\RobotOrderJob;
+use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobCreate;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\BackendTask\BTaskRobotOrderJobHold;
@@ -1006,14 +1007,17 @@ class BatchOutboundOrdersController extends BaseController
     public function cancelRobotSort(CancelRobotSortRequest $request)
     {
         $data = $request->all();
-        $robotOrderJobs = $data['robotOrderJobs'];
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = $data['batchOutboundOrder'];
 
-        DB::transaction(function () use ($robotOrderJobs) {
-            /** @var RobotOrderJob $robotOrderJob */
-            foreach ($robotOrderJobs as $robotOrderJob) {
-                $robotOrderJob->cancel();
-            }
-        });
+        $btask = BTaskRobotOrderJobCancel::makeNew(
+            [$batchOutboundOrder->id],
+            \auth('admin')->user(),
+            [
+                'robotOrderJobIds' => $data['robotOrderJobIds']
+            ]
+        );
+        $btask->dispatch('robot');
 
         return $this->response();
     }

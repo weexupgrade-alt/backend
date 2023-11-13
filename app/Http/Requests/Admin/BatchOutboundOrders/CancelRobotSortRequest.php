@@ -70,7 +70,7 @@ class CancelRobotSortRequest extends Request
                             return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「暂停」或「处理中」状态不支持取消');
                         }
                     }
-                    $this->offsetSet('robotOrderJobs', $robotOrderJobs);
+                    $this->offsetSet('robotOrderJobIds', $robotOrderJobs->pluck('id')->toArray());
                 }
             ]
         ];

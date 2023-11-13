@@ -378,4 +378,23 @@ class BatchOutboundOrder extends Model implements Auditable
             }
         });
     }
+
+    /**
+     * 取消机器人作业
+     * @param array $robotOrderJobIds
+     * @return void
+     */
+    public function canelRobotOrderJob(array $robotOrderJobIds)
+    {
+        DB::transaction(function () use ($robotOrderJobIds) {
+            $robotOrderJobs = $this->robotOrderJobs()
+                ->whereIn('id', $robotOrderJobIds)
+                ->get();
+
+            /** @var RobotOrderJob $orderJob */
+            foreach ($robotOrderJobs as $orderJob) {
+                $orderJob->cancel();
+            }
+        });
+    }
 }
