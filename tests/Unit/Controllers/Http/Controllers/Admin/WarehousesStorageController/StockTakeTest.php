@@ -43,6 +43,97 @@ class StockTakeTest extends TestCase
     }
 
     /**
+     * 测试下清点的时候传入的各种箱号是否记录正常
+     * @test
+     * @group test-stock-take-box-id-test
+     */
+    public function testStockTakeBoxIdTest()
+    {
+        $url = route('admin.warehouse-storage.stock-take');
+        $commodity1 = factory(Commodity::class)->create();
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $entryBox1 = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'boxId' => 1,
+        ]);
+        $entryBoxItem1 = factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'box_id' => $entryBox1->id,
+        ]);
+        $entryBox2 = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'boxId' => 2,
+        ]);
+        $entryBoxItem2 = factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'box_id' => $entryBox2->id,
+        ]);
+        $count = 10;
+        $unqualifiedCount = 2;
+        $requestData = [
+            'source_id' => $entry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'container_standard' => '规格数据',
+            'has_live_unloading_charge' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => $count,
+                    'unqualified_count' => $unqualifiedCount,
+                    'box_id' => $entryBox1->boxId . ',' . $entryBox2->boxId,
+                ],
+            ],
+        ];
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+
+        // 查询下清点单数据
+        $url = route('admin.warehouse-storage.get-stock-take');
+        $requestData = [
+            'source_id' => $entry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+        ];
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        $response->assertOk();
+
+        $data = $content['data'][0];
+        $this->assertEquals($entryBox1->boxId . ',' . $entryBox2->boxId, $data['items'][0]['box_id']);
+
+        // 在清点一个数据
+        $requestData = [
+            'source_id' => $entry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'container_standard' => '规格数据',
+            'has_live_unloading_charge' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => $count,
+                    'unqualified_count' => $unqualifiedCount,
+                    'box_id' => $entryBox1->boxId,
+                ],
+            ],
+        ];
+        $url = route('admin.warehouse-storage.stock-take');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertOk();
+
+        // 查询下清点单数据
+        $url = route('admin.warehouse-storage.get-stock-take');
+        $requestData = [
+            'source_id' => $entry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'order_id' => 'asd.' . $entryBox1->boxId,
+        ];
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $response->assertOk();
+    }
+
+    /**
      * @test
      * @group test-stock-take-manager-ok
      */
@@ -57,6 +148,7 @@ class StockTakeTest extends TestCase
         ]);
         $entryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
+            'boxId' => 1,
         ]);
         $entryBoxItem1 = factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
@@ -78,16 +170,17 @@ class StockTakeTest extends TestCase
                     'id' => $commodity1->id,
                     'count' => $count,
                     'unqualified_count' => $unqualifiedCount,
+                    'box_id' => $entryBox->boxId,
                 ],
                 [
                     'id' => $commodity2->id,
                     'count' => $count,
                     'unqualified_count' => $unqualifiedCount,
+                    'box_id' => $entryBox->boxId,
                 ]
             ],
         ];
         $response = $this->adminSignIn()->post($url, $requestData);
-//        $content = json_decode($response->content(), true);
         $response->assertOk();
 
         // 查看数据是否进行了保存
@@ -102,6 +195,9 @@ class StockTakeTest extends TestCase
         if (empty($stockTake)) {
             throw new Exception('清点单没有进行保存');
         }
+
+        // 验证箱号是否正常保存
+        $this->assertEquals($entryBox->boxId, $stockTake->items[0]->box_id);
         // 验证状态是否正常
         $this->assertEquals(WarehouseEntriesStocktake::STATUS_WAIT_PUT, $stockTake->status);
         // 验证清点详情
@@ -111,7 +207,14 @@ class StockTakeTest extends TestCase
         $stockTakeItem = $stockTake->items[0];
         $this->assertEquals($count, $stockTakeItem->count);
         $this->assertEquals($unqualifiedCount, $stockTakeItem->unqualified_count);
-        $this->assertEquals($commodity1->id, $stockTakeItem->commodity_id);
+
+        $commodityIds = collect($stockTake->items)->pluck('commodity_id')->toArray();
+        $this->assertTrue(in_array($commodity1->id, $commodityIds));
+        $this->assertTrue(in_array($commodity2->id, $commodityIds));
+
+        // 查看箱号是否返回，以及是否返回正确
+        $boxIds = collect($stockTake->items)->pluck('box_id')->unique()->toArray();
+        $this->assertTrue(in_array($entryBox->boxId, $boxIds));
 
         // 继续测试获取接口
         $url = route('admin.warehouse-storage.get-stock-take');

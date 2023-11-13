@@ -250,9 +250,6 @@ class WarehousesStorage extends Model implements Auditable
             if (empty($container)) {
                 throw new InventoryException('提交的储位：' . $containerId . '，不存在于系统内');
             }
-            if ($container->storage_area != $storageArea) {
-                throw new InventoryException('储位编号：' . $containerId . '；提交的储位区域信息和对应储位不匹配');
-            }
             // 储位有商品记录了，查看和现在准备上的商品是否一致。
             if (!empty($container->commodity_id)) {
                 if ($container->commodity_id != $commodityId) {
@@ -352,6 +349,10 @@ class WarehousesStorage extends Model implements Auditable
                         }
                     }
                 }
+
+                // 如果是上架到密集区，要根据 config/stack_storage.php 来校验，该用户是否能上到这个区域
+                $commodity = Commodity::find($commodityId);
+                $container->canPutAwayToStackContainer($commodity->user_id);
             }
 
             // 如果上架的是流通区，那么要判断当前商品是否占用的有密集区，如果占用的有密集区那么则报错
@@ -475,10 +476,13 @@ class WarehousesStorage extends Model implements Auditable
         // 反过来，如果当前为释放密集区，释放完成后，要看一下，对应的流通区空了，那么释放掉
         // 但是需要例外： 补货的情况下，也许流通区是空的了，然后补货可能会把密集区库存释放掉，从而释放密集区储位。
         // 如果这时候再释放流通区储位，则库存无法安放，抛出异常。 所以下面需要排除补货的情况
+        // 从密集区跨区域转移到流通区，也不能释放，否则库存无法安放
         if (
             $this->storage_area == Warehouse::AREA_STACK && !in_array($from, [
-            WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER])
+                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
+            ])
         ) {
             $containerRack = WarehousesStorage::where('warehouse_id', $this->warehouse_id)
                 ->where('storage_area', Warehouse::AREA_RACK)
@@ -552,7 +556,7 @@ class WarehousesStorage extends Model implements Auditable
      * 获得商品转移推荐储位
      * 返回数组
      */
-    public static function getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer)
+    public static function getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer, $type)
     {
         Helper::writeLog('transfer', "start:");
         Helper::writeLog('transfer', "commodity: $commodityId,
@@ -566,11 +570,22 @@ class WarehousesStorage extends Model implements Auditable
         $recommendContainers = [];
         // 流通区推荐一个，可以放下当前库存的储位
         if ($storageArea == Warehouse::AREA_RACK) {
-            $container = self::where('warehouse_id', $warehouseId)
-                ->where('storage_area', Warehouse::AREA_RACK)
-                ->where('commodity_id', null)
-                ->orderBy('container_id', 'asc')
-                ->first();
+            $container = null;
+            // 如果是跨区域转移到流通区，那么先看该商品有无占据流通区储位
+            if ($type == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
+                $container = self::where('warehouse_id', $warehouseId)
+                    ->where('storage_area', Warehouse::AREA_RACK)
+                    ->where('commodity_id', $commodityId)
+                    ->orderBy('container_id', 'asc')
+                    ->first();
+            }
+            if (!$container) {
+                $container = self::where('warehouse_id', $warehouseId)
+                    ->where('storage_area', Warehouse::AREA_RACK)
+                    ->where('commodity_id', null)
+                    ->orderBy('container_id', 'asc')
+                    ->first();
+            }
             Helper::writeLog('transfer', "get container");
             Helper::writeLog('transfer', $container);
             if (!$container) {
@@ -633,5 +648,46 @@ class WarehousesStorage extends Model implements Auditable
     public function countFree()
     {
         return $this->getTotalMountedCountAttribute() - $this->countLocked();
+    }
+
+
+    /**
+     * @param $userId
+     * 判断一个用户，是否能上架到一个密集区储位
+     * 如果不能上到某个区域，那么抛出异常，并告知原因
+     */
+    public function canPutAwayToStackContainer($userId)
+    {
+        // 如果是流通区，那么不需要判断
+        if ($this->storage_area == Warehouse::AREA_RACK) {
+            return true;
+        }
+
+        $allUserConfig = config('stack_storage');
+        if (!$allUserConfig['open']) { //是否启用了配置
+            return true;
+        }
+        // 如果存在配置，则判断是否在配置范围内
+        if (isset($allUserConfig[$userId]) && isset($allUserConfig[$userId][$this->warehouse_id])) {
+            if (
+                $this->container_id < $allUserConfig[$userId][$this->warehouse_id]['start']
+                || $this->container_id > $allUserConfig[$userId][$this->warehouse_id]['end']
+            ) {
+                throw new LogicException("用户{$userId}上架密集区，只能上到 {$allUserConfig[$userId][$this->warehouse_id]['start']}-{$allUserConfig[$userId][$this->warehouse_id]['end']} 区间内的储位");
+            }
+        } else {
+            // 该用户没有配置，但却准备上架任意一个配置了的区间
+            foreach ($allUserConfig as $configedUserId => $config) {
+                if (isset($config[$this->warehouse_id])) {
+                    if (
+                        $this->container_id >= $config[$this->warehouse_id]['start']
+                        && $this->container_id <= $config[$this->warehouse_id]['end']
+                    ) {
+                        throw new LogicException("不能上架到密集区{$this->container_id},密集区{$config[$this->warehouse_id]['start']}-{$config[$this->warehouse_id]['end']}为用户{$configedUserId}专用");
+                    }
+                }
+            }
+        }
+        return true;
     }
 }

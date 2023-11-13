@@ -1580,6 +1580,11 @@ parameters:
 			path: app/Http/Controllers/Admin/ReturnOrdersController.php
 
 		-
+			message: "#^Relation 'items' is not found in App\\\\ReturnOrder model\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/ReturnOrdersController.php
+
+		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
@@ -3510,6 +3515,11 @@ parameters:
 			path: app/WarehouseEntry.php
 
 		-
+			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$stockTake\\.$#"
+			count: 1
+			path: app/WarehouseEntry.php
+
+		-
 			message: "#^Access to an undefined property App\\\\WarehouseEntryBoxItem\\:\\:\\$commodity\\.$#"
 			count: 6
 			path: app/WarehouseEntryBoxItem.php
@@ -3575,7 +3585,7 @@ parameters:
 			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
 
 		-
-			message: "#^Left side of && is always true\\.$#"
+			message: "#^Relation 'items' is not found in App\\\\WarehouseEntriesStocktake model\\.$#"
 			count: 1
 			path: app/Services/Inventory/StorageManager/ShelvesManager.php
 

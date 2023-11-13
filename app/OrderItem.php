@@ -55,6 +55,13 @@ class OrderItem extends Model implements Auditable
         return $this->morphTo();
     }
 
+    // 关联清点表
+    public function stockTake()
+    {
+        return $this->hasOne(WarehouseEntriesStocktake::class, 'source_id', 'id')
+            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER);
+    }
+
     public function commodity()
     {
         return $this->belongsTo(Commodity::class);

@@ -103,6 +103,9 @@ class EmptyBulkCommodityStorage extends Command
 
                             $w->total_mounted_count = 0;
                             $w->save();
+
+                            $commodity->state = 'disabled';
+                            $commodity->save();
                         }
                     }
                 }

@@ -136,10 +136,10 @@ class WarehouseCommoditiesController extends BaseController
         if ($containerId || $storageArea) {
             $where = "";
             if ($containerId) {
-                $where .= " and container_id={$containerId}";
+                $where = " and commodity_id in (select commodity_id from warehouses_storage_commodities where warehouse_id = $warehouseId and container_id = $containerId and released_at is null)";
             }
             if ($storageArea) {
-                $where .= " and storage_area='{$storageArea}'";
+                $where .= " and commodity_id in (select commodity_id from warehouses_storage_commodities where warehouse_id = $warehouseId and storage_area = '$storageArea' and released_at is null)";
             }
             $viewSql =
             "(
@@ -271,11 +271,13 @@ class WarehouseCommoditiesController extends BaseController
             $item->shipping_count = key_exists($item->id, $shipping_counts) ? $shipping_counts[$item->id] : 0;
             $item->commodity_id = $item->id;
 
-            $item->has_container_rack = (bool)WarehousesStorage::where([
+            $rackContainer = WarehousesStorage::where([
                 'commodity_id' => $item->id,
                 'warehouse_id' => $warehouseId,
                 'storage_area' => Warehouse::AREA_RACK,
             ])->first();
+            $item->has_container_rack = (bool)$rackContainer;
+            $item->container_rack = $rackContainer;
             $item->has_container_stack = (bool)WarehousesStorage::where([
                 'commodity_id' => $item->id,
                 'warehouse_id' => $warehouseId,

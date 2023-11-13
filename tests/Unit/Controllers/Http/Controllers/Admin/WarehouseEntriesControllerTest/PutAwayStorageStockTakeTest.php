@@ -108,8 +108,8 @@ class PutAwayStorageStockTakeTest extends TestCase
             'stocktake_id' => $stockTake->id,
             'shelves_data' => [
                 [
-                    'commodity_id' => $commodity1->id,
-                    'SKU' => $commodity1->SKU,
+                    'commodity_id' => $commodity2->id,
+                    'SKU' => $commodity2->SKU,
                     'storage_area' => $storage->storage_area,
                     'container_id' => $storage->container_id,
                     'count' => 10,
@@ -156,7 +156,7 @@ class PutAwayStorageStockTakeTest extends TestCase
         $url = route('admin.warehouse-entries.do-put-away');
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
-        $this->assertEquals($content['message'], '商品：' . $commodity3->barCode . '；清点数量：3；上架数量：1；不一致');
+        $this->assertEquals($content['message'], '商品：' . $commodity1->barCode . '；清点数量：1；上架数量：3；不一致');
 
         // 进行一次成功的上架，查看上架后的清点单数据是否正常
         $requestData['shelves_data'] = [

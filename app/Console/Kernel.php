@@ -17,6 +17,7 @@ use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
 use App\Console\Commands\Manuals\ConfirmBulkOutboundOrder;
 use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
 use App\Console\Commands\Manuals\Data\DimensionsCorrect;
+use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\ClearBulkOutboundOrderBoxData;
 use App\Console\Commands\Manuals\Empty\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
@@ -150,6 +151,7 @@ use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use Tests\Console\Commands\MoveUserCommodityToStackCommandTest;
 
 class Kernel extends ConsoleKernel
 {
@@ -293,7 +295,7 @@ class Kernel extends ConsoleKernel
         // 尺寸校正
         DimensionsCorrect::class,
         BulkOutboundOrderDeliveryBoxWeightIdentify::class, // 大宗出库单箱子重量单位识别
-
+        MoveUserCommodityToStackCommand::class,
         // --- manual 手动命令 结束 ---
         PutAwayWarehouseEntry::class,
 
@@ -370,6 +372,7 @@ class Kernel extends ConsoleKernel
         CheckWarehouseStorageCommodity::class,
         FillPutOnCountBackToEntryItemsTableCommand::class,
         DeleteWarehouseEntryBefore202306Command::class,
+
     ];
 
     /**

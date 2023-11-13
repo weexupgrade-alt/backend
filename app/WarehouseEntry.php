@@ -6,7 +6,6 @@ use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
-use App\Services\Inventory\StorageManager\PutAwayManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\StateMachine;
 use Cache;
@@ -42,6 +41,8 @@ class WarehouseEntry extends AppModel implements Auditable
     public const STATE_SHIPPING = 'shipping';
     public const STATE_RESERVED = 'reserved';
     public const STATE_ON_SHELVES = 'on_shelves';
+    public const SHOW_STATE_STOCKING = 'stocking'; // 清点中
+    public const SHOW_STATE_DELETED = 'deleted'; // 已删除
 
     public const TYPE_EXPRESS = 'express'; // 快递
     public const TYPE_PARTLY = 'partly'; // 散卡
@@ -160,6 +161,13 @@ class WarehouseEntry extends AppModel implements Auditable
         ];
 
         $this->createMachine($states, $defaultState, $events);
+    }
+
+    // 关联清点表
+    public function stockTake()
+    {
+        return $this->hasMany(WarehouseEntriesStocktake::class, 'source_id', 'id')
+            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES);
     }
 
     public function user()
@@ -314,7 +322,38 @@ class WarehouseEntry extends AppModel implements Auditable
                     break;
             }
         }
+        // 已删除
+        if (!empty($this->deleted_at)) {
+            return self::SHOW_STATE_DELETED;
+        }
+        // 清点中的状态
+        // 查看是否是清点中状态, 只判断已确定,在途，已预约的订单，
+        // 如果订单已完成，理论上存在废弃的清点单，所以这里订单状态限制为如果是已确认的订单，那么再去查看是否符合清点中的状态
+        if (in_array($this->state, self::ofStockTakeState())) {
+            // 关联的清点单中是否有正在处理的清点单
+            $count = collect($this->stockTake)->filter(function ($row) {
+                return in_array($row->status, WarehouseEntriesStocktake::getStockingStatus());
+            })->count();
+            // 如果有订单状态设置为清点中
+            if ($count > 0) {
+                return self::SHOW_STATE_STOCKING;
+            }
+        }
+
         return $showState;
+    }
+
+    /**
+     * 以下状态可能存在清点中的状态，对于前端显示来说优先显示清点中的状态
+     * @return string[]
+     */
+    public static function ofStockTakeState()
+    {
+        return [
+            WarehouseEntry::STATE_CONFIRMED,
+            WarehouseEntry::STATE_SHIPPING,
+            WarehouseEntry::STATE_RESERVED,
+        ];
     }
 
     // 用户看到的 在途状态

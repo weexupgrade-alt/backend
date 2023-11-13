@@ -60,11 +60,15 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      * @param $commodityId
      * @param $warehouseId
      * @param $storageArea
+     * @param array $inContainerIds 传入的储位id，如果传入，则只从这些储位中选择
      */
-    public static function getContainers($commodityId, $warehouseId, $source)
+    public static function getContainers($commodityId, $warehouseId, $source, $inContainerIds = [])
     {
         $query = WarehousesStorage::where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId);
+        if (!empty($inContainerIds)) {
+            $query->whereIn('id', $inContainerIds);
+        }
         if ($source == self::SOURCE_ORDER) {
             // 出库单，根据商品的出库区域来选择下架储位
             $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
@@ -107,7 +111,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     {
         $nextBatches = $container->storageCommodity()
             ->where('mounted_count', '>', 0)
-            ->where('put_on_at', '>=', $current->put_on_at)
+            ->where('put_on_at', '>=', $container->take_batch_time)
             ->where('id', '!=', $current->id)
             ->orderBy('put_on_at', 'asc')
             ->get();
@@ -191,9 +195,9 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      * 生成下架方案
      * note: 请确保在事务中调用此函数
      */
-    public static function generate($commodityId, $warehouseId, $count, $sourceId, $source)
+    public static function generate($commodityId, $warehouseId, $count, $sourceId, $source, $inContainerIds = [])
     {
-        $containers = self::getContainers($commodityId, $warehouseId, $source);
+        $containers = self::getContainers($commodityId, $warehouseId, $source, $inContainerIds);
 
         Helper::writeLog('backlog', "generateBacklog: commodityId: " . $commodityId
             . " warehouseId: " . $warehouseId
@@ -216,6 +220,10 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 ->where('put_on_at', '>=', $container->take_batch_time)
                 ->orderBy('put_on_at', 'asc')
                 ->get();
+            // 跨区域转移时，需要后进先出，这里按照上架时间倒序排列
+            if ($source == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
+                $batches = $batches->sortByDesc('put_on_at');
+            }
             Helper::writeLog('backlog', $batches);
             foreach ($batches as $batch) {
                 Helper::writeLog('backlog', "current batch: ");
@@ -275,7 +283,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         // 如果把所有批次都拿完了，都无法足够下架，则抛出异常
         // 但补货例外，应当有多少补多少
         if (
-            $totalDeduceCount < $count && !in_array($source, [
+            $totalDeduceCount < $totalNeedCount && !in_array($source, [
             WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                 WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])
         ) {

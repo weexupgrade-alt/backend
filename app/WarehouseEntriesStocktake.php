@@ -76,6 +76,19 @@ class WarehouseEntriesStocktake extends Model implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    /**
+     * 获取清点中的状态
+     * @return array
+     */
+    public static function getStockingStatus()
+    {
+        return [
+            self::STATUS_WAIT_PUT,
+            self::STATUS_WAIT_PRINT,
+            self::STATUS_PRINTED,
+        ];
+    }
+
     public static function getSourceList()
     {
         return [

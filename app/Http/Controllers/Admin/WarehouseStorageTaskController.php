@@ -47,12 +47,20 @@ class WarehouseStorageTaskController extends BaseController
         $tasks = $pagination->getCollection();
         foreach ($tasks as $task) {
             $task['backlogs'] = $task->backLogsGroupByContainer();
+            // 订单补货，返回 item_id 给前端，方便继续处理
+            if ($task->source_type == WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER) {
+                $orderItem = OrderItem::where(['orderable_id' => $task->source_id, 'commodity_id' => $task->commodity_id])->first();
+                $task['item_id'] = $orderItem ? $orderItem->id : null;
+            }
         }
         /** @psalm-suppress UndefinedInterfaceMethod */
         $pagination->setCollection($tasks);
         return $this->response($pagination);
     }
 
+    /**
+     * 可补货商品列表
+     */
     public function canTransferList()
     {
         $barCode = request('barCode', null);
@@ -248,12 +256,12 @@ class WarehouseStorageTaskController extends BaseController
         return $this->response([], "取消成功");
     }
 
-    public function reject($id)
-    {
-        $task = WarehouseStorageTask::find($id);
-        $task->runEvent('reject');
-        return $this->response([], "操作成功");
-    }
+//    public function reject($id)
+//    {
+//        $task = WarehouseStorageTask::find($id);
+//        $task->runEvent('reject');
+//        return $this->response([], "操作成功");
+//    }
 
 
     /**
@@ -343,15 +351,16 @@ class WarehouseStorageTaskController extends BaseController
         }
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::with('commodity')->where([
-            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
             'commodity_id' => $commodity->id,
-        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+        ])->whereIn('source_type', [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])
+            ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
         if ($task) {
+            /** @var WarehousesStorage $fromContainer */
             $fromContainer = WarehousesStorage::find($task->log->meta['from_container_id']);
-            $oneRecommendContaier = RecommendWarehouseStorage::where('source_id', $task->id)->first();
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodity->id, $warehouseId, $oneRecommendContaier->storage_area, $fromContainer);
+            $recommendArea = $task->source_type === WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER ? $fromContainer->storage_area : ($fromContainer->storage_area == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK);
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodity->id, $warehouseId, $recommendArea, $fromContainer, $task->source_type);
             $task->updateRecommendContainer($recommendContainers);
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;
@@ -361,10 +370,15 @@ class WarehouseStorageTaskController extends BaseController
                 ->where('commodity_id', $commodity->id)
                 ->where('warehouse_id', $warehouseId)
                 ->get()->groupBy('storage_area');
+            // 同时有流通区和密集区储位，且流通区储位为空，且发货区域为流通区储位 的情况下，可以改为密集区发货
+            $canAreaStack = isset($containers[Warehouse::AREA_RACK]) && isset($containers[Warehouse::AREA_STACK]) &&
+                $containers[Warehouse::AREA_RACK]->first()->getTotalMountedCountAttribute() == 0
+                && Commodity::getOutboundAreaStatic($commodity->id, $warehouseId) == Warehouse::AREA_RACK;
             $data = [
                 'container_rack' => isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null,
                 'container_stack' => isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null,
                 'exist' => false,
+                'can_area_stack' => $canAreaStack//是否能改为密集区发货
             ];
             return $this->response($data);
         }
@@ -379,11 +393,17 @@ class WarehouseStorageTaskController extends BaseController
             'commodity_id' => 'required',
             'storage_area' => 'required',
             'container_id' => 'required', // 储位号
+            'source_type' => 'required',
         ]);
         $commodityId = request('commodity_id');
         $storageArea = request('storage_area');
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
-        $containerId = request('container_id'); //储位号
+        $containerId = request('container_id'); // 储位号
+        $sourceType = request('source_type');
+        $count = request('count'); // 跨区域转移，需要数量
+        if ($sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER && !$count) {
+            return $this->response([], '跨区域转移需要填写数量', 422);
+        }
 
         $lock = Commodity::banByCommodityId($commodityId);
 
@@ -393,20 +413,33 @@ class WarehouseStorageTaskController extends BaseController
             'container_id' => $containerId,
         ])->first();
 
+        //推荐的储位，如果是跨区域转移，需要推荐另一个区域的
+        $recommendArea = $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER ? $storageArea : ($storageArea == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK);
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
-            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
             'commodity_id' => $commodityId,
-        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+        ])->whereIn('source_type', [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])
+            ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
 
+        // 跨区域转移，需要先完成前一个转移任务
+        if (
+            $task && $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
+            $task->log->meta['from_container_id'] != $fromContainer->id
+        ) {
+            /** @var WarehousesStorage $prevContainer */
+            $prevContainer = WarehousesStorage::find($task->log->meta['from_container_id']);
+            $lock->forceRelease();
+            throw new LogicException("请先完成{$prevContainer->storage_area} {$prevContainer->container_id}的跨区域转移任务");
+        }
+
         if (!$task) {
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer);
-            $task = WarehouseStorageTask::commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers, $fromContainer);
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
+            $task = WarehouseStorageTask::commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers, $fromContainer, $sourceType, $count);
             $task['exist'] = false;
         } else {
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer);
+            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
             // 也许是转另一个储位，这里要更新
             $task->log()->update([
                 'meta' => [
@@ -426,22 +459,74 @@ class WarehouseStorageTaskController extends BaseController
         $this->validate(request(), [
             'id' => 'required',
             'container_id' => 'required', //转入的储位号
-            'storage_area' => 'required'
+            'storage_area' => 'required',
         ]);
         $id = request('id');
         $containerId = request('container_id');
         $storageArea = request('storage_area');
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $orderArea = request('order_area', null);
+
         $targetContainer = WarehousesStorage::where([
             'container_id' => $containerId,
             'storage_area' => $storageArea,
             'warehouse_id' => $warehouseId
         ])->first(); //目标储位
         $task = WarehouseStorageTask::find($id);
-        if ($targetContainer['storage_area'] != $storageArea) {
-            return $this->response([], '储位类型不匹配', 422);
-        }
-        $task->finishCommodityTransfer($targetContainer, $storageArea);
+        $task->finishCommodityTransfer($targetContainer, $orderArea);
         return $this->response([], '操作成功');
     }
+
+    /**
+     * @param $commodityId
+     * @param $warehouseId
+     * @param $area
+     * @return \Illuminate\Http\JsonResponse
+     * @throws LogicException
+     * 修改发货区域
+     * 先注释掉，后面再调试、测试
+     * 当前提供流通区 改 密集区
+     * 需要：
+     * - 进行严格的校验，看是否能修改为 密集区发货
+     * - 确保修改发货区域时，没有进行中的转移、下架任务
+     * - **修改过后，需要考虑未锁库存订单，是否能锁定库存了**
+     * - 修改过后，流通区储位要释放
+     * - 要考虑上线时为这个新增接口增加权限
+     */
+//    public function updateOutboundArea()
+//    {
+//        $this->validate(request(), [
+//            'commodity_id' => 'required',
+//            'storage_area' => 'required',
+//            'order_area' => 'required',
+//        ]);
+//        $commodityId = request('commodity_id');
+//        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+//        $area = request('order_area');
+//
+//        $lock = Commodity::banByCommodityId($commodityId);
+//        $currentArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
+//        if ($currentArea == $area) {
+//            return $this->response([], '当前发货区域已经是' . $area);
+//        }
+//        $containers = WarehousesStorage::with('commodity')
+//                ->where('commodity_id', $commodityId)
+//                ->where('warehouse_id', $warehouseId)
+//                ->get()->groupBy('storage_area');
+//        // 改为密集区
+//        if ($area == Warehouse::AREA_STACK) {
+//            if (!isset($containers[Warehouse::AREA_STACK])) {
+//                return $this->response([], '该商品并没有占据密集区储位，不能改为密集区发货', 422);
+//            }
+//            if (!isset($containers[Warehouse::AREA_RACK])) {
+//                return $this->response([], '该商品并没有占据流通区储位，不能改为密集区发货', 422);
+//            }
+//            if ($containers[Warehouse::AREA_RACK]->first()->getTotalMountedCountAttribute() > 0) {
+//                return $this->response([], '该商品在流通区储位有库存，不能改为密集区发货', 422);
+//            }
+//            Commodity::updateOutboundAreaStatic($commodityId, $warehouseId, $area);
+//        }
+//        $lock->forceRelease();
+//        return $this->response([], '操作成功');
+//    }
 }
