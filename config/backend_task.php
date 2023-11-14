@@ -21,6 +21,7 @@ use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
+use App\Services\BackendTask\BTaskRobotOrderJobCallback;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobCreate;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
@@ -150,6 +151,10 @@ return [
         BTaskRobotOrderJobUpdate::TYPE => [
             'class' => BTaskRobotOrderJobUpdate::class,
             'name'  => '更新机器人拣货作业',
+        ],
+        BTaskRobotOrderJobCallback::TYPE => [
+            'class' => BTaskRobotOrderJobCallback::class,
+            'name'  => '机器人拣货作业回调',
         ],
     ],
 
