@@ -536,6 +536,10 @@ return [
                 'name' => '查询机器人分拣状态',
                 'values' => ['admin.batch-outbound-orders.get-robot-sort-status'],
             ],
+            [
+                'name' => '查询机器人作业日志',
+                'values' => ['admin.robot.event-logs.index'],
+            ],
         ]
     ],
     [

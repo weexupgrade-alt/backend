@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
+
 Route::group(['namespace' => 'Robot', 'prefix' => 'admin/robot', 'as' => 'admin.robot.', 'middleware' => ['auth.guard:admin', 'auth', 'admin']], function () {
     Route::resource('robots', 'RobotsAdminController');
     Route::resource('robot-tote-types', 'RobotToteTypesAdminController');
@@ -16,4 +18,7 @@ Route::group(['namespace' => 'Robot', 'prefix' => 'admin/robot', 'as' => 'admin.
     Route::get('robot-warehouse-entry-get-stocktake', 'RobotPutawayJobsAdminController@warehouseEntryGetStockTake')->name('robot-warehouse-entry-get-stock-take');
     Route::put('robot-warehouse-entry-do-put-away-job', 'RobotPutawayJobsAdminController@doPutawayJob')->name('robot-warehouse-entry-do-put-away-job');
     Route::put('robot-warehouse-entry-cancel-put-away-job', 'RobotPutawayJobsAdminController@cancelPutAwayJob')->name('robot-warehouse-entry-cancel-put-away-job');
+
+    // eventLogs
+    Route::get('event-logs', 'RobotEventLogsController@index')->name('event-logs.index');
 });
