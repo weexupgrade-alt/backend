@@ -228,6 +228,7 @@ class HoldRobotSortTest extends RobotTestCase
 
         $orderJobIds = $batchOutboundOrder->robotOrderJobs()
                     ->where('state', RobotOrderJob::STATE_REJECT)
+                    ->orderBy('id')
                     ->pluck('id');
 
         $response = $this->adminSignIn()->patchJson(

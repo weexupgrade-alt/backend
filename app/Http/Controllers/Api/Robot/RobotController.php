@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\Robot;
 
+use App\Jobs\Robot\OrderJob\RobotOrderJobCallbackJob;
 use App\Models\RobotOrderJob;
-use App\Services\BackendTask\BTaskRobotOrderJobCallback;
 use App\Services\Robot\RobotService;
 use Illuminate\Http\Request;
 use Spatie\ArrayToXml\ArrayToXml;
@@ -82,16 +82,11 @@ class RobotController extends ApiController
 
         /** @var RobotOrderJob $orderJob */
         $orderJob = RobotOrderJob::query()->find($requestData['JobId']);
-
         if ($orderJob) {/** @phpstan-ignore-line */
-            $btask = BTaskRobotOrderJobCallback::makeNew(
-                [$orderJob->batch_id],
-                \auth('admin')->user(),
-                [
-                    'requestData' => $requestData
-                ]
-            );
-            $btask->dispatch('robot');
+            RobotOrderJobCallbackJob::dispatch([
+                'robot_order_job_id' => $orderJob->id,
+                'requestData' => $requestData,
+            ]);
         }
 
         $data = ArrayToXml::convert(

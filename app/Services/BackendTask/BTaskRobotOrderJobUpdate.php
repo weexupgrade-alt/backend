@@ -3,9 +3,10 @@
 namespace App\Services\BackendTask;
 
 use App\AdminUser;
-use App\BatchOutboundOrder;
-use App\Exceptions\LogicException;
+use App\Models\RobotOrderJob;
+use Exception;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class BTaskRobotOrderJobUpdate extends BackendTaskService
 {
@@ -13,7 +14,7 @@ class BTaskRobotOrderJobUpdate extends BackendTaskService
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = BatchOutboundOrder::class;
+    protected static $targetType = RobotOrderJob::class;
 
     protected static $userType = AdminUser::class;
 
@@ -32,11 +33,13 @@ class BTaskRobotOrderJobUpdate extends BackendTaskService
     protected function doJob($targetId, &$target): int
     {
         try {
-            /** @var BatchOutboundOrder $job */
-            $job = BatchOutboundOrder::query()->where('id', $targetId)->firstOrFail();
-            $job->updateRobotOrderJob($this->model->params['robotJobs']);
+            /** @var RobotOrderJob $robotOrderJob */
+            $robotOrderJob = RobotOrderJob::query()->where('id', $targetId)->firstOrFail();
+            $res = new Collection($this->model->params['robotJobs']);
+            $res = $res->where('id', $targetId)->first();
+            $robotOrderJob->updateRobotJob($res);
         } catch (\Throwable $th) {
-            throw new LogicException($th->getMessage());
+            throw new Exception($th->getMessage());
         }
 
         return 1;

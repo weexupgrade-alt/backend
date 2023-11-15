@@ -54,13 +54,14 @@ class HoldRobotSortRequest extends Request
                 'array',
                 'bail',
                 function ($attribute, $value, $fail) {
-                    $robotOrderJobs = RobotOrderJob::query()->whereIn('id', $value)->get();
+                    $robotOrderJobs = RobotOrderJob::query()->whereIn('id', $value)->orderBy('id')->get();
                     // 不指定则暂停所有处理中作业
                     if (0 == $robotOrderJobs->count()) {
                         /** @var BatchOutboundOrder $batchOutboundOrder */
                         $batchOutboundOrder = $this->input('batchOutboundOrder');
                         $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
                             ->where('state', RobotOrderJob::STATE_PROCESSING)
+                            ->orderBy('id')
                             ->get();
                     }
                     foreach ($robotOrderJobs as $orderJob) {

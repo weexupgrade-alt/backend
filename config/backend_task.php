@@ -21,12 +21,10 @@ use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
-use App\Services\BackendTask\BTaskRobotOrderJobCallback;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
-use App\Services\BackendTask\BTaskRobotOrderJobCreate;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\BackendTask\BTaskRobotOrderJobHold;
-use App\Services\BackendTask\BTaskRobotOrderJobSend;
+use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
 // 机器人服务
 use App\Services\BackendTask\BTaskRobotPutawayJobCancel;
@@ -128,13 +126,9 @@ return [
             'class' => BTaskRobotPutawayJobCancel::class,
             'name'  => '机器人上架作业取消',
         ],
-        BTaskRobotOrderJobCreate::TYPE => [
-            'class' => BTaskRobotOrderJobCreate::class,
+        BTaskRobotOrderJobNew::TYPE => [
+            'class' => BTaskRobotOrderJobNew::class,
             'name'  => '机器人拣货创建作业',
-        ],
-        BTaskRobotOrderJobSend::TYPE => [
-            'class' => BTaskRobotOrderJobSend::class,
-            'name'  => '机器人拣货推送作业',
         ],
         BTaskRobotOrderJobHold::TYPE => [
             'class' => BTaskRobotOrderJobHold::class,
@@ -151,10 +145,6 @@ return [
         BTaskRobotOrderJobUpdate::TYPE => [
             'class' => BTaskRobotOrderJobUpdate::class,
             'name'  => '更新机器人拣货作业',
-        ],
-        BTaskRobotOrderJobCallback::TYPE => [
-            'class' => BTaskRobotOrderJobCallback::class,
-            'name'  => '机器人拣货作业回调',
         ],
     ],
 

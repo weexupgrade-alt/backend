@@ -3,21 +3,21 @@
 namespace App\Services\BackendTask;
 
 use App\AdminUser;
-use App\BatchOutboundOrder;
-use App\Exceptions\LogicException;
+use App\Models\RobotOrderJob;
+use Exception;
 use Illuminate\Database\Eloquent\Builder;
 
-class BTaskRobotOrderJobCallback extends BackendTaskService
+class BTaskRobotOrderJobNew extends BackendTaskService
 {
-    public const TYPE = 'robot_order_job_callback';
+    public const TYPE = 'robot_order_job_new';
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = BatchOutboundOrder::class;
+    protected static $targetType = RobotOrderJob::class;
 
     protected static $userType = AdminUser::class;
 
-    protected static $action = 'robotOrderJobCallback';
+    protected static $action = 'newRobotOrderJob';
 
     public static function validTargetsQuery(Builder $query)
     {
@@ -32,11 +32,11 @@ class BTaskRobotOrderJobCallback extends BackendTaskService
     protected function doJob($targetId, &$target): int
     {
         try {
-            /** @var BatchOutboundOrder $job */
-            $job = BatchOutboundOrder::query()->where('id', $targetId)->firstOrFail();
-            $job->robotOrderJobCallback($this->model->params['requestData']);
+            /** @var RobotOrderJob $job */
+            $job = RobotOrderJob::query()->where('id', $targetId)->firstOrFail();
+            $job->new($this->model->params['isHold']);
         } catch (\Throwable $th) {
-            throw new LogicException($th->getMessage());
+            throw new Exception($th->getMessage());
         }
 
         return 1;

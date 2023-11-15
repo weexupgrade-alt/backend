@@ -156,8 +156,8 @@ class CancelRobotSortTest extends RobotTestCase
      */
     public function testCancelRobotSortFromAcceptSuccess()
     {
-        $batchOutboundOrder = $this->sortWithRobot(true);
-        $this->newRobotCallback($batchOutboundOrder, true, true);
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->newRobotCallback($batchOutboundOrder, false, true);
         $batchOutboundOrder->refresh();
 
         $response = $this->adminSignIn()->patchJson(

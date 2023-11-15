@@ -37,6 +37,7 @@ use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
+use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\Models\RobotOrderJob;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobCreate;
@@ -930,14 +931,11 @@ class BatchOutboundOrdersController extends BaseController
 
         /** @var BatchOutboundOrder $batchOutboundOrder */
         foreach ($batchOutboundOrders as $batchOutboundOrder) {
-            $btask = BTaskRobotOrderJobCreate::makeNew(
-                [$batchOutboundOrder->id],
-                \auth('admin')->user(),
-                [
-                    'isHold' => $isHold
-                ]
-            );
-            $btask->dispatch('robot');
+            BatchOutboundOrderCreateRobotOrderJob::dispatch([
+                'admin_id'                  => \auth('admin')->id(),
+                'isHold'                    => $isHold,
+                'batch_outbound_order_id'   => $batchOutboundOrder->id,
+            ]);
         }
 
         return $this->response();
@@ -959,14 +957,11 @@ class BatchOutboundOrdersController extends BaseController
         $batchOutboundOrder = $data['batchOutboundOrder'];
         $isHold = $data['isHold'] ?? false;
 
-        $btask = BTaskRobotOrderJobCreate::makeNew(
-            [$batchOutboundOrder->id],
-            \auth('admin')->user(),
-            [
-                'isHold' => $isHold
-            ]
-        );
-        $btask->dispatch('robot');
+        BatchOutboundOrderCreateRobotOrderJob::dispatch([
+            'admin_id'                  => \auth('admin')->id(),
+            'isHold'                    => $isHold,
+            'batch_outbound_order_id'   => $batchOutboundOrder->id,
+        ]);
 
         return $this->response();
     }
@@ -984,15 +979,10 @@ class BatchOutboundOrdersController extends BaseController
     public function holdRobotSort(HoldRobotSortRequest $request)
     {
         $data = $request->all();
-        /** @var BatchOutboundOrder $batchOutboundOrder */
-        $batchOutboundOrder = $data['batchOutboundOrder'];
 
         $btask = BTaskRobotOrderJobHold::makeNew(
-            [$batchOutboundOrder->id],
-            \auth('admin')->user(),
-            [
-                'robotOrderJobIds' => $data['robotOrderJobIds']
-            ]
+            $data['robotOrderJobIds'],
+            \auth('admin')->user()
         );
         $btask->dispatch('robot');
 
@@ -1012,15 +1002,10 @@ class BatchOutboundOrdersController extends BaseController
     public function heldRobotSortRelease(HeldRobotSortReleaseRequest $request)
     {
         $data = $request->all();
-        /** @var BatchOutboundOrder $batchOutboundOrder */
-        $batchOutboundOrder = $data['batchOutboundOrder'];
 
         $btask = BTaskRobotOrderJobHeldRelease::makeNew(
-            [$batchOutboundOrder->id],
+            $data['robotOrderJobIds'],
             \auth('admin')->user(),
-            [
-                'robotOrderJobIds' => $data['robotOrderJobIds']
-            ]
         );
         $btask->dispatch('robot');
 
@@ -1036,11 +1021,9 @@ class BatchOutboundOrdersController extends BaseController
     public function cancelRobotSort(CancelRobotSortRequest $request)
     {
         $data = $request->all();
-        /** @var BatchOutboundOrder $batchOutboundOrder */
-        $batchOutboundOrder = $data['batchOutboundOrder'];
 
         $btask = BTaskRobotOrderJobCancel::makeNew(
-            [$batchOutboundOrder->id],
+            $data['robotOrderJobIds'],
             \auth('admin')->user(),
             [
                 'robotOrderJobIds' => $data['robotOrderJobIds']
@@ -1060,11 +1043,9 @@ class BatchOutboundOrdersController extends BaseController
     public function updateRobotSort(UpdateRobotSortRequest $request)
     {
         $data = $request->all();
-        /** @var BatchOutboundOrder $batchOutboundOrder */
-        $batchOutboundOrder = $data['batchOutboundOrder'];
 
         $btask = BTaskRobotOrderJobUpdate::makeNew(
-            [$batchOutboundOrder->id],
+            \array_column($data['robotJobs'], 'id'),
             \auth('admin')->user(),
             [
                 'robotJobs' => $data['robotJobs']
