@@ -183,6 +183,8 @@ class RobotOrderJob extends Model implements Auditable
                 $this->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
             } elseif (RobotOrderJob::STATE_PROCESSING == $this->state) {
                 $this->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
+            } elseif (RobotOrderJob::STATE_ACCEPT == $this->state) {
+                $this->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
             }
             $this->save();
         }

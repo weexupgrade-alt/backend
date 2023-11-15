@@ -103,6 +103,7 @@ class CancelRobotSortTest extends RobotTestCase
     {
         $batchOutboundOrder = $this->sortWithRobot();
         $this->newRobotCallback($batchOutboundOrder, false, true);
+        $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
 
@@ -149,6 +150,32 @@ class CancelRobotSortTest extends RobotTestCase
     }
 
     /**
+     * cancelRobotSort - 指定作业 - 从 ACCEPT 取消 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testCancelRobotSortFromAcceptSuccess()
+    {
+        $batchOutboundOrder = $this->sortWithRobot(true);
+        $this->newRobotCallback($batchOutboundOrder, true, true);
+        $batchOutboundOrder->refresh();
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.batch-outbound-orders.cancel-robot-sort', [
+                'id' => $batchOutboundOrder->id
+            ]),
+            [
+                'robotJobIds' => $batchOutboundOrder->robotOrderJobs()->pluck('id')
+            ]
+        );
+
+        $response->assertOk();
+
+        // 模拟回调
+        $this->cancelRobotSortCallBack($batchOutboundOrder);
+    }
+
+    /**
      * cancelRobotSort - 不指定作业 - 从 PROCESSING - 成功
      * @test
      * @group Unit/Controllers
@@ -157,6 +184,7 @@ class CancelRobotSortTest extends RobotTestCase
     {
         $batchOutboundOrder = $this->sortWithRobot();
         $this->newRobotCallback($batchOutboundOrder, false, true);
+        $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
 

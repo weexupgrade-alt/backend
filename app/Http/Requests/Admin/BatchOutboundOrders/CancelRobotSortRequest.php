@@ -65,7 +65,10 @@ class CancelRobotSortRequest extends Request
                     }
                     foreach ($robotOrderJobs as $orderJob) {
                         if (
-                            !\in_array($orderJob->state, [RobotOrderJob::STATE_HOLD, RobotOrderJob::STATE_PROCESSING])
+                            !\in_array(
+                                $orderJob->state,
+                                [RobotOrderJob::STATE_HOLD, RobotOrderJob::STATE_PROCESSING, RobotOrderJob::STATE_ACCEPT]
+                            )
                         ) {
                             return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「暂停」或「处理中」状态不支持取消');
                         }

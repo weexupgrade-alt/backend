@@ -445,17 +445,17 @@ class BatchOutboundOrder extends Model implements Auditable
                 // 作业被接受
                 if (\in_array($orderJob->state, [RobotOrderJob::STATE_HOLDING, RobotOrderJob::STATE_SENDING])) {
                     DB::transaction(function () use ($orderJob) {
-                        // 如果是 newHold 状态从 holding 改为 hold，否则从 sending 改为 processing
+                        // 如果是 newHold 状态从 holding 改为 hold，否则从 sending 改为 accept
                         $orderJob->state = RobotOrderJob::STATE_HOLDING == $orderJob->state
                             ? RobotOrderJob::STATE_HOLD
-                            : RobotOrderJob::STATE_PROCESSING;
+                            : RobotOrderJob::STATE_ACCEPT;
                         $orderJob->save();
 
                         /** @var RobotOrderJobTask $task */
                         foreach ($orderJob->tasks as $task) {
                             $task->state = RobotOrderJob::STATE_HOLD == $orderJob->state
                                 ? RobotOrderJobTask::STATE_HOLD
-                                : RobotOrderJobTask::STATE_PROCESSING;
+                                : RobotOrderJobTask::STATE_CREATED;
                             $task->save();
                         }
                     });
@@ -520,10 +520,15 @@ class BatchOutboundOrder extends Model implements Auditable
             case 'CANCELCOMPLETE':
                 // 取消完成，从 CANCELING_FROM_HOLD 变为 CANCELED
                 // 或者从 CANCELING_FROM_PROCESSING 变为 CANCELED
+                // 或者从 CANCELING_FROM_ACCEPT 变为 CANCELED
                 if (
                     \in_array(
                         $orderJob->state,
-                        [RobotOrderJob::STATE_CANCELING_FROM_HOLD, RobotOrderJob::STATE_CANCELING_FROM_PROCESSING]
+                        [
+                            RobotOrderJob::STATE_CANCELING_FROM_HOLD,
+                            RobotOrderJob::STATE_CANCELING_FROM_PROCESSING,
+                            RobotOrderJob::STATE_CANCELING_FROM_ACCEPT
+                        ]
                     )
                 ) {
                     DB::transaction(function () use ($orderJob) {
@@ -544,6 +549,8 @@ class BatchOutboundOrder extends Model implements Auditable
                     $orderJob->state = RobotOrderJob::STATE_HOLD;
                 } elseif (RobotOrderJob::STATE_CANCELING_FROM_PROCESSING == $orderJob->state) {
                     $orderJob->state = RobotOrderJob::STATE_PROCESSING;
+                } elseif (RobotOrderJob::STATE_CANCELING_FROM_ACCEPT == $orderJob->state) {
+                    $orderJob->state = RobotOrderJob::STATE_ACCEPT;
                 }
                 DB::transaction(function () use ($orderJob) {
                     $orderJob->save();
@@ -592,7 +599,15 @@ class BatchOutboundOrder extends Model implements Auditable
                         $orderJob->robot_id = $robot->id;
                         $orderJob->tote_id = $tote->id;
                         $orderJob->tote_sn = $tote->tote_sn;
+                        $orderJob->state = RobotOrderJob::STATE_PROCESSING;
                         $orderJob->save();
+
+                        // 更新任务状态
+                        /** @var RobotOrderJobTask $task */
+                        foreach ($orderJob->tasks as $task) {
+                            $task->state = RobotOrderJobTask::STATE_PROCESSING;
+                            $task->save();
+                        }
                     });
                 }
                 break;
