@@ -21,7 +21,7 @@ class CreateRobotOrderJobs extends Migration
             $table->unsignedBigInteger('robot_id')->nullable()->index()->comment('执行机器人ID');
             $table->bigInteger('batch_id')->unsigned()->nullable()->index()->default(null)->comment('拣货批次ID');
             $table->unsignedBigInteger('tote_id')->nullable()->comment('料箱ID');
-            $table->enum('state', ['CREATED','SENDING','REJECT','PROCESSING','HOLDING','HOLD','HELD_RELEASING','COMPLETED','FAILED','CANCELING_FROM_HOLD','CANCELING_FROM_PROCESSING','CANCELED','UPDATING'])->comment('任务状态');
+            $table->string('state')->default('CREATED')->comment('任务状态');
             $table->enum('job_method', ['STANDARD','SINGLE'])->comment('拣选方法');
             $table->date('job_date')->comment('请求时间');
             $table->tinyInteger('job_priority')->default(0)->comment('优先级');

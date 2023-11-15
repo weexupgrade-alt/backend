@@ -58,7 +58,11 @@ class CancelRobotSortTest extends RobotTestCase
             if (0 == $key % 2) {
                 $eventType = 'CANCELREJECT';
                 $data['EventInfo'] = 'Job has already been completed';
-                $expectedState = [RobotOrderJob::STATE_HOLD, RobotOrderJob::STATE_PROCESSING];
+                $expectedState = [
+                    RobotOrderJob::STATE_HOLD,
+                    RobotOrderJob::STATE_PROCESSING,
+                    RobotOrderJob::STATE_ACCEPT
+                ];
             }
 
             $data['EventType'] = $eventType;
