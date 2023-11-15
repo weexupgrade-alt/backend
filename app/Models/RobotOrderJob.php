@@ -28,16 +28,18 @@ class RobotOrderJob extends Model implements Auditable
     public const STATE_CREATED = 'CREATED'; // 已创建
     public const STATE_SENDING = 'SENDING'; // 推送中
     public const STATE_REJECT = 'REJECT'; // 已拒绝
-    public const STATE_PROCESSING = 'PROCESSING'; // 处理中（ACCEPT）
+    public const STATE_ACCEPT = 'ACCEPT'; // 已接受
+    public const STATE_PROCESSING = 'PROCESSING'; // 处理中
     public const STATE_HOLDING = 'HOLDING'; // 申请暂停中
     public const STATE_HOLD = 'HOLD'; // 已暂停
     public const STATE_HELD_RELEASING = 'HELD_RELEASING'; // 释放暂停中（恢复到 PROCESSING）
+    public const STATE_CANCELING_FROM_ACCEPT = 'CANCELING_FROM_ACCEPT'; // 从 ACCEPT 状态取消中
     public const STATE_CANCELING_FROM_HOLD = 'CANCELING_FROM_HOLD'; // 从 HOLD 状态取消中
     public const STATE_CANCELING_FROM_PROCESSING = 'CANCELING_FROM_PROCESSING'; // 从 PROCESSING 取消中
     public const STATE_CANCELED = 'CANCELED'; // 已取消
     public const STATE_UPDATING = 'UPDATING'; // 更新中
-    public const STATE_COMPLETED = 'COMPLETED';
-    public const STATE_FAILED = 'FAILED';
+    public const STATE_COMPLETED = 'COMPLETED'; // 已完成
+    public const STATE_FAILED = 'FAILED'; // 失败
 
     public const JOB_METHOD_STANDARD = 'STANDARD';
     public const JOB_METHOD_SINGLE = 'SINGLE';
@@ -64,12 +66,14 @@ class RobotOrderJob extends Model implements Auditable
             self::STATE_CREATED,
             self::STATE_SENDING,
             self::STATE_REJECT,
+            self::STATE_ACCEPT,
             self::STATE_PROCESSING,
             self::STATE_HOLDING,
             self::STATE_HOLD,
             self::STATE_HELD_RELEASING,
             self::STATE_COMPLETED,
             self::STATE_FAILED,
+            self::STATE_CANCELING_FROM_ACCEPT,
             self::STATE_CANCELING_FROM_HOLD,
             self::STATE_CANCELING_FROM_PROCESSING,
             self::STATE_CANCELED,
