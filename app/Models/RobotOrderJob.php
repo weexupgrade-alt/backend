@@ -8,6 +8,7 @@ use App\Traits\HasSnowflakePrimary;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
@@ -28,16 +29,18 @@ class RobotOrderJob extends Model implements Auditable
     public const STATE_CREATED = 'CREATED'; // 已创建
     public const STATE_SENDING = 'SENDING'; // 推送中
     public const STATE_REJECT = 'REJECT'; // 已拒绝
-    public const STATE_PROCESSING = 'PROCESSING'; // 处理中（ACCEPT）
+    public const STATE_ACCEPT = 'ACCEPT'; // 已接受
+    public const STATE_PROCESSING = 'PROCESSING'; // 处理中
     public const STATE_HOLDING = 'HOLDING'; // 申请暂停中
     public const STATE_HOLD = 'HOLD'; // 已暂停
     public const STATE_HELD_RELEASING = 'HELD_RELEASING'; // 释放暂停中（恢复到 PROCESSING）
+    public const STATE_CANCELING_FROM_ACCEPT = 'CANCELING_FROM_ACCEPT'; // 从 ACCEPT 状态取消中
     public const STATE_CANCELING_FROM_HOLD = 'CANCELING_FROM_HOLD'; // 从 HOLD 状态取消中
     public const STATE_CANCELING_FROM_PROCESSING = 'CANCELING_FROM_PROCESSING'; // 从 PROCESSING 取消中
     public const STATE_CANCELED = 'CANCELED'; // 已取消
     public const STATE_UPDATING = 'UPDATING'; // 更新中
-    public const STATE_COMPLETED = 'COMPLETED';
-    public const STATE_FAILED = 'FAILED';
+    public const STATE_COMPLETED = 'COMPLETED'; // 已完成
+    public const STATE_FAILED = 'FAILED'; // 失败
 
     public const JOB_METHOD_STANDARD = 'STANDARD';
     public const JOB_METHOD_SINGLE = 'SINGLE';
@@ -64,12 +67,14 @@ class RobotOrderJob extends Model implements Auditable
             self::STATE_CREATED,
             self::STATE_SENDING,
             self::STATE_REJECT,
+            self::STATE_ACCEPT,
             self::STATE_PROCESSING,
             self::STATE_HOLDING,
             self::STATE_HOLD,
             self::STATE_HELD_RELEASING,
             self::STATE_COMPLETED,
             self::STATE_FAILED,
+            self::STATE_CANCELING_FROM_ACCEPT,
             self::STATE_CANCELING_FROM_HOLD,
             self::STATE_CANCELING_FROM_PROCESSING,
             self::STATE_CANCELED,
@@ -179,6 +184,8 @@ class RobotOrderJob extends Model implements Auditable
                 $this->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
             } elseif (RobotOrderJob::STATE_PROCESSING == $this->state) {
                 $this->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
+            } elseif (RobotOrderJob::STATE_ACCEPT == $this->state) {
+                $this->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
             }
             $this->save();
         }
@@ -192,15 +199,25 @@ class RobotOrderJob extends Model implements Auditable
      * @throws InvalidArgumentException
      * @throws InvalidCastException
      */
-    public function updateRobotJob()
+    public function updateRobotJob(array $updateParams)
     {
-        $robotOrderJobService = new RobotOrderJobService();
-
-        $res = $robotOrderJobService->update($this);
-        if (isset($res['Code']) && 200 == $res['Code']) {
-            $this->state = RobotOrderJob::STATE_UPDATING;
+        DB::transaction(function () use ($updateParams) {
+            $this->job_priority = 0;
+            // $robotOrderJob->job_priority_group = null; // 暂不启用
+            $this->single_unit = (bool)$updateParams['single_unit'];
+            $this->job_method = $this->single_unit
+                ? RobotOrderJob::JOB_METHOD_SINGLE
+                : RobotOrderJob::JOB_METHOD_STANDARD;
             $this->save();
-        }
+
+            $robotOrderJobService = new RobotOrderJobService();
+
+            $res = $robotOrderJobService->update($this);
+            if (isset($res['Code']) && 200 == $res['Code']) {
+                $this->state = RobotOrderJob::STATE_UPDATING;
+                $this->save();
+            }
+        });
     }
 
     /**
@@ -213,5 +230,297 @@ class RobotOrderJob extends Model implements Auditable
     {
         $robotOrderJobService = new RobotOrderJobService();
         $robotOrderJobService->dupTote($this);
+    }
+
+    /**
+     * 机器人作业回调
+     * @param array $requestData
+     * @return void
+     */
+    public function robotCallback(array $requestData)
+    {
+        // 拣货作业回调
+        $orderJob = $this;
+
+        switch ($requestData['EventType']) {
+            case 'ACCEPT':
+                // 作业被接受
+                if (\in_array($orderJob->state, [RobotOrderJob::STATE_HOLDING, RobotOrderJob::STATE_SENDING])) {
+                    DB::transaction(function () use ($orderJob) {
+                        // 如果是 newHold 状态从 holding 改为 hold，否则从 sending 改为 accept
+                        $orderJob->state = RobotOrderJob::STATE_HOLDING == $orderJob->state
+                            ? RobotOrderJob::STATE_HOLD
+                            : RobotOrderJob::STATE_ACCEPT;
+                        $orderJob->save();
+
+                        /** @var RobotOrderJobTask $task */
+                        foreach ($orderJob->tasks as $task) {
+                            $task->state = RobotOrderJob::STATE_HOLD == $orderJob->state
+                                ? RobotOrderJobTask::STATE_HOLD
+                                : RobotOrderJobTask::STATE_CREATED;
+                            $task->save();
+                        }
+                    });
+                }
+                break;
+            case 'REJECT':
+                // 作业被拒绝
+                if (\in_array($orderJob->state, [RobotOrderJob::STATE_HOLDING, RobotOrderJob::STATE_SENDING])) {
+                    DB::transaction(function () use ($orderJob) {
+                        $orderJob->state = RobotOrderJob::STATE_REJECT;
+                        $orderJob->save();
+                    });
+                }
+                break;
+            case 'HOLDCOMPLETE':
+                // 暂停完成
+                if (RobotOrderJob::STATE_HOLDING == $orderJob->state) {
+                    DB::transaction(function () use ($orderJob) {
+                        $orderJob->state = RobotOrderJob::STATE_HOLD;
+                        $orderJob->save();
+
+                        /** @var RobotOrderJobTask $task */
+                        foreach ($orderJob->tasks as $task) {
+                            $task->state = RobotOrderJobTask::STATE_HOLD;
+                            $task->save();
+                        }
+                    });
+                }
+                break;
+            case 'HOLDREJECT':
+                // 暂停被拒绝，从 HOLDING 退回 PROCESSING
+                if (RobotOrderJob::STATE_HOLDING == $orderJob->state) {
+                    DB::transaction(function () use ($orderJob) {
+                        $orderJob->state = RobotOrderJob::STATE_PROCESSING;
+                        $orderJob->save();
+                    });
+                }
+                break;
+            case 'HOLDRELEASECOMPLETE':
+                // 释放暂停完成，从 HELD_RELEASING 变为 PROCESSING
+                if (RobotOrderJob::STATE_HELD_RELEASING == $orderJob->state) {
+                    DB::transaction(function () use ($orderJob) {
+                        $orderJob->state = RobotOrderJob::STATE_PROCESSING;
+                        $orderJob->save();
+                        /** @var RobotOrderJobTask $task */
+                        foreach ($orderJob->tasks as $task) {
+                            $task->state = RobotOrderJobTask::STATE_PROCESSING;
+                            $task->save();
+                        }
+                    });
+                }
+                break;
+            case 'HOLDRELEASEREJECT':
+                // 释放暂停被拒绝，从 HELD_RELEASING 变为 HOLD
+                if (RobotOrderJob::STATE_HELD_RELEASING == $orderJob->state) {
+                    DB::transaction(function () use ($orderJob) {
+                        $orderJob->state = RobotOrderJob::STATE_HOLD;
+                        $orderJob->save();
+                    });
+                }
+                break;
+            case 'CANCELCOMPLETE':
+                // 取消完成，从 CANCELING_FROM_HOLD 变为 CANCELED
+                // 或者从 CANCELING_FROM_PROCESSING 变为 CANCELED
+                // 或者从 CANCELING_FROM_ACCEPT 变为 CANCELED
+                if (
+                    \in_array(
+                        $orderJob->state,
+                        [
+                            RobotOrderJob::STATE_CANCELING_FROM_HOLD,
+                            RobotOrderJob::STATE_CANCELING_FROM_PROCESSING,
+                            RobotOrderJob::STATE_CANCELING_FROM_ACCEPT
+                        ]
+                    )
+                ) {
+                    DB::transaction(function () use ($orderJob) {
+                        $orderJob->state = RobotOrderJob::STATE_CANCELED;
+                        $orderJob->save();
+                        /** @var RobotOrderJobTask $task */
+                        foreach ($orderJob->tasks as $task) {
+                            $task->state = RobotOrderJobTask::STATE_CANCELED;
+                            $task->save();
+                        }
+                    });
+                }
+                break;
+            case 'CANCELREJECT':
+                // 取消被拒绝，从 CANCELING_FROM_HOLD 变为 HOLD
+                // 或者从 CANCELING_FROM_PROCESSING 变为 PROCESSING
+                if (RobotOrderJob::STATE_CANCELING_FROM_HOLD == $orderJob->state) {
+                    $orderJob->state = RobotOrderJob::STATE_HOLD;
+                } elseif (RobotOrderJob::STATE_CANCELING_FROM_PROCESSING == $orderJob->state) {
+                    $orderJob->state = RobotOrderJob::STATE_PROCESSING;
+                } elseif (RobotOrderJob::STATE_CANCELING_FROM_ACCEPT == $orderJob->state) {
+                    $orderJob->state = RobotOrderJob::STATE_ACCEPT;
+                }
+                DB::transaction(function () use ($orderJob) {
+                    $orderJob->save();
+                });
+                break;
+            case 'UPDATECOMPLETE':
+                // 更新完成，从 UPDATING 变为 PROCESSING
+                if (RobotOrderJob::STATE_UPDATING == $orderJob->state) {
+                    DB::transaction(function () use ($orderJob) {
+                        $orderJob->state = RobotOrderJob::STATE_PROCESSING;
+                        $orderJob->save();
+                    });
+                }
+                break;
+            case 'UPDATEREJECT':
+                // 更新完成，从 UPDATING 变为 PROCESSING
+                if (RobotOrderJob::STATE_UPDATING == $orderJob->state) {
+                    DB::transaction(function () use ($orderJob) {
+                        $orderJob->state = RobotOrderJob::STATE_PROCESSING;
+                        $orderJob->save();
+                    });
+                }
+                break;
+            case 'TOTEINDUCT':
+                // 料箱放置，判断料箱是否重复，是则通知 locus
+                // 查询料箱是否正在使用
+                $tote = RobotTote::query()
+                    ->where('tote_sn', $requestData['ToteId'])
+                    ->first();
+
+                $robot = Robot::query()
+                    ->where('robot_sn', $requestData['JobRobot'])
+                    ->first();
+
+                // 被占用且当前作业不是 single_unit 类型 则通知 locus 料箱重复
+                if ($tote->occupied && !$orderJob->single_unit) {
+                    $orderJob->dupTote();
+                // 未占用，占用料箱
+                } else {
+                    DB::transaction(function () use ($orderJob, $tote, $robot) {
+                        // 占用料箱
+                        $tote->occupied = true;
+                        $tote->save();
+
+                        // 更新作业
+                        $orderJob->robot_id = $robot->id;
+                        $orderJob->tote_id = $tote->id;
+                        $orderJob->tote_sn = $tote->tote_sn;
+                        $orderJob->state = RobotOrderJob::STATE_PROCESSING;
+                        $orderJob->save();
+
+                        // 更新任务状态
+                        /** @var RobotOrderJobTask $task */
+                        foreach ($orderJob->tasks as $task) {
+                            $task->state = RobotOrderJobTask::STATE_PROCESSING;
+                            $task->save();
+                        }
+                    });
+                }
+                break;
+            case 'PICK':
+                // 拣选结果，根据 ExceptionCode 判断异常进行处理
+                $tasks = $requestData['JobTasks']['OrderJobResultTask'];
+                // 一维数组转二维
+                if (0 == count(array_filter($tasks, 'is_array'))) {
+                    $tasks = [$tasks];
+                }
+                DB::transaction(function () use ($tasks) {
+                    foreach ($tasks as $task) {
+                        $robotOrderJobTask = RobotOrderJobTask::query()
+                            ->where('id', $task['JobTaskId'])
+                            ->first();
+
+                        // 更新 jobTask
+                        $robotOrderJobTask->exec_qty = $task['ExecQty'];
+                        $robotOrderJobTask->exec_user = $task['ExecUser'];
+                        $robotOrderJobTask->exec_date = $task['ExecDate'];
+                        $robotOrderJobTask->exec_robot = $task['ExecRobot'];
+
+                        // 异常标记失败
+                        if (
+                            (!empty($task['ExceptionCode']) || !empty($task['ExceptionReason']))
+                            && ($task['ExecQty'] != $robotOrderJobTask->task_qty)
+                        ) {
+                            !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
+                            !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionCode'];
+                            $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
+                        // 无异常
+                        } else {
+                            $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
+                        }
+                        $robotOrderJobTask->save();
+                    }
+                });
+                break;
+            case 'PICKCOMPLETE':
+                // 拣选完成结果，根据 ExceptionCode 判断异常进行处理
+                $tasks = $requestData['JobTasks']['OrderJobResultTask'];
+                // 一维数组转二维
+                if (0 == count(array_filter($tasks, 'is_array'))) {
+                    $tasks = [$tasks];
+                }
+                DB::transaction(function () use ($tasks, $orderJob) {
+                    $exceptionCount = 0;
+                    $hasToteFullException = false;
+                    foreach ($tasks as $task) {
+                        $robotOrderJobTask = RobotOrderJobTask::query()
+                            ->where('id', $task['JobTaskId'])
+                            ->first();
+
+                        // 更新 jobTask
+                        $robotOrderJobTask->exec_qty = $task['ExecQty'];
+                        $robotOrderJobTask->exec_user = $task['ExecUser'];
+                        $robotOrderJobTask->exec_date = $task['ExecDate'];
+                        $robotOrderJobTask->exec_robot = $task['ExecRobot'];
+
+                        // 异常标记失败
+                        if (
+                            (!empty($task['ExceptionCode']) || !empty($task['ExceptionReason']))
+                            && ($task['ExecQty'] != $robotOrderJobTask->task_qty)
+                        ) {
+                            !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
+                            !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionCode'];
+                            $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
+                            $exceptionCount++;
+
+                            // 标记 toteFull
+                            if (!empty($task['ExceptionCode']) && 'TOTEFULL' == $task['ExceptionCode']) {
+                                $hasToteFullException = true;
+                            }
+
+                        // 无异常
+                        } else {
+                            $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
+                        }
+                        $robotOrderJobTask->save();
+                    }
+                    // 全部完成
+                    if (0 == $exceptionCount) {
+                        $orderJob->state = RobotOrderJob::STATE_COMPLETED;
+                    // 有未完成 task
+                    } else {
+                        // 没有 toteFull 异常时，标记作业失败
+                        !$hasToteFullException && $orderJob->state = RobotOrderJob::STATE_FAILED;
+                    }
+                    $orderJob->save();
+
+                    // 作业结束释放 single 类型作业对应的料篮
+                    if ($orderJob->single_unit) {
+                        $orderJob->tote->occupied = false;
+                        $orderJob->tote->save();
+                    }
+                });
+                break;
+            case 'TOTEMOVE':
+                // 料箱移动更新料箱当前所在的机器人
+                $robot = Robot::query()
+                    ->where('robot_sn', $requestData['JobRobot'])
+                    ->first();
+
+                DB::transaction(function () use ($orderJob, $robot) {
+                    // 更新作业
+                    $orderJob->robot_id = $robot->id;
+                    $orderJob->save();
+                });
+                break;
+            default:
+                break;
+        }
     }
 }

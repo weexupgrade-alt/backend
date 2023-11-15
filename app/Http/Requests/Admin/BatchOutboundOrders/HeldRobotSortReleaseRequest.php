@@ -54,13 +54,14 @@ class HeldRobotSortReleaseRequest extends Request
                 'array',
                 'bail',
                 function ($attribute, $value, $fail) {
-                    $robotOrderJobs = RobotOrderJob::query()->whereIn('id', $value)->orderByDesc('id')->get();
+                    $robotOrderJobs = RobotOrderJob::query()->whereIn('id', $value)->orderBy('id')->get();
                     // 不指定则释放所有暂停作业
                     if (0 == $robotOrderJobs->count()) {
                         /** @var BatchOutboundOrder $batchOutboundOrder */
                         $batchOutboundOrder = $this->input('batchOutboundOrder');
                         $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
                             ->where('state', RobotOrderJob::STATE_HOLD)
+                            ->orderBy('id')
                             ->get();
                     }
                     foreach ($robotOrderJobs as $orderJob) {
@@ -68,7 +69,7 @@ class HeldRobotSortReleaseRequest extends Request
                             return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「暂停」状态不支持释放');
                         }
                     }
-                    $this->offsetSet('robotOrderJobs', $robotOrderJobs);
+                    $this->offsetSet('robotOrderJobIds', $robotOrderJobs->pluck('id')->toArray());
                 }
             ]
         ];

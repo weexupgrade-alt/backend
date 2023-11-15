@@ -102,6 +102,7 @@ class HoldRobotSortTest extends RobotTestCase
     {
         $batchOutboundOrder = $this->sortWithRobot();
         $this->newRobotCallback($batchOutboundOrder, false, true);
+        $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
 
@@ -129,6 +130,7 @@ class HoldRobotSortTest extends RobotTestCase
     {
         $batchOutboundOrder = $this->sortWithRobot();
         $this->newRobotCallback($batchOutboundOrder, false, true);
+        $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
 
@@ -226,6 +228,7 @@ class HoldRobotSortTest extends RobotTestCase
 
         $orderJobIds = $batchOutboundOrder->robotOrderJobs()
                     ->where('state', RobotOrderJob::STATE_REJECT)
+                    ->orderBy('id')
                     ->pluck('id');
 
         $response = $this->adminSignIn()->patchJson(

@@ -248,7 +248,9 @@ class HeldRobotSortReleaseTest extends RobotTestCase
 
         $batchOutboundOrder->refresh();
 
-        $orderJobIds = $batchOutboundOrder->robotOrderJobs()->pluck('id');
+        $orderJobIds = $batchOutboundOrder->robotOrderJobs()
+            ->orderBy('id')
+            ->pluck('id');
 
         $response = $this->adminSignIn()->patchJson(
             route('admin.batch-outbound-orders.held-robot-sort-release', [

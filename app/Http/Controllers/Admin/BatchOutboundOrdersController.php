@@ -37,13 +37,20 @@ use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
+use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\Models\RobotOrderJob;
+use App\Services\BackendTask\BTaskRobotOrderJobCancel;
+use App\Services\BackendTask\BTaskRobotOrderJobCreate;
+use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
+use App\Services\BackendTask\BTaskRobotOrderJobHold;
+use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
 use App\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 class BatchOutboundOrdersController extends BaseController
@@ -208,10 +215,29 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function index(Request $request)
     {
+        $this->validate($request, [
+            'sortWith' => [
+                Rule::in([
+                    BatchOutboundOrder::SORT_WITH_MANUAL,
+                    BatchOutboundOrder::SORT_WITH_ROBOT,
+                ]),
+            ],
+            'sortArea' => [
+                Rule::in([
+                    BatchOutboundOrder::SORT_AREA_MIX,
+                    BatchOutboundOrder::SORT_AREA_RACK,
+                    BatchOutboundOrder::SORT_AREA_STACK,
+                ]),
+            ],
+        ]);
+
         $warehouseId = Commodity::currentWarehouse();
         $queryState = $request->input('queryState', BatchOutboundOrder::STATE_SORTING);
         $type = $request->input('type', 'outbound_order');
         $isDeleted = $request->input('isDeleted', false); //是否查看异常订单
+        $sortWith = $request->input('sortWith'); // 拣货方式
+        $sortArea = $request->input('sortArea'); // 拣货区域
+
         // 如果 isDeleted 为 true, 则查询已删除的 BULK_PRINT_ERR 批次； 否则查询未删除的 BULK_PRINT_SUCCESS / null  批次
         $batchQuery = $isDeleted ? BatchOutboundOrder::onlyTrashed()->where([
             'bulk_print_state' => BatchOutboundOrder::BULK_PRINT_ERR,
@@ -220,6 +246,14 @@ class BatchOutboundOrdersController extends BaseController
         })->orderBy('id', 'desc');
 
         $batchQuery = $batchQuery->where('warehouse_id', $warehouseId)->orderBy('id', 'desc');
+
+        if ($sortWith) {
+            $batchQuery = $batchQuery->where('sort_with', $sortWith);
+        }
+
+        if ($sortArea) {
+            $batchQuery = $batchQuery->where('sort_area', $sortArea);
+        }
 
         if ($queryState) {
             $batchQuery = $batchQuery->where('state', $queryState);
@@ -894,11 +928,14 @@ class BatchOutboundOrdersController extends BaseController
         $data = $request->all();
         $batchOutboundOrders = $data['batchOutboundOrders'];
         $isHold = $data['isHold'] ?? false;
-        $adminId = \auth('admin')->id();
 
         /** @var BatchOutboundOrder $batchOutboundOrder */
         foreach ($batchOutboundOrders as $batchOutboundOrder) {
-            $batchOutboundOrder->createRobotOrderJob($adminId, $isHold);
+            BatchOutboundOrderCreateRobotOrderJob::dispatch([
+                'admin_id'                  => \auth('admin')->id(),
+                'isHold'                    => $isHold,
+                'batch_outbound_order_id'   => $batchOutboundOrder->id,
+            ]);
         }
 
         return $this->response();
@@ -919,9 +956,13 @@ class BatchOutboundOrdersController extends BaseController
         /** @var BatchOutboundOrder $batchOutboundOrder */
         $batchOutboundOrder = $data['batchOutboundOrder'];
         $isHold = $data['isHold'] ?? false;
-        $adminId = \auth('admin')->id();
 
-        $batchOutboundOrder->createRobotOrderJob($adminId, $isHold);
+        BatchOutboundOrderCreateRobotOrderJob::dispatch([
+            'admin_id'                  => \auth('admin')->id(),
+            'isHold'                    => $isHold,
+            'batch_outbound_order_id'   => $batchOutboundOrder->id,
+        ]);
+
         return $this->response();
     }
 
@@ -938,14 +979,12 @@ class BatchOutboundOrdersController extends BaseController
     public function holdRobotSort(HoldRobotSortRequest $request)
     {
         $data = $request->all();
-        $robotOrderJobs = $data['robotOrderJobs'];
 
-        DB::transaction(function () use ($robotOrderJobs) {
-            /** @var RobotOrderJob $robotOrderJob */
-            foreach ($robotOrderJobs as $robotOrderJob) {
-                $robotOrderJob->hold();
-            }
-        });
+        $btask = BTaskRobotOrderJobHold::makeNew(
+            $data['robotOrderJobIds'],
+            \auth('admin')->user()
+        );
+        $btask->dispatch('robot');
 
         return $this->response();
     }
@@ -963,14 +1002,12 @@ class BatchOutboundOrdersController extends BaseController
     public function heldRobotSortRelease(HeldRobotSortReleaseRequest $request)
     {
         $data = $request->all();
-        $robotOrderJobs = $data['robotOrderJobs'];
 
-        DB::transaction(function () use ($robotOrderJobs) {
-            /** @var RobotOrderJob $robotOrderJob */
-            foreach ($robotOrderJobs as $robotOrderJob) {
-                $robotOrderJob->holdRelease();
-            }
-        });
+        $btask = BTaskRobotOrderJobHeldRelease::makeNew(
+            $data['robotOrderJobIds'],
+            \auth('admin')->user(),
+        );
+        $btask->dispatch('robot');
 
         return $this->response();
     }
@@ -984,14 +1021,15 @@ class BatchOutboundOrdersController extends BaseController
     public function cancelRobotSort(CancelRobotSortRequest $request)
     {
         $data = $request->all();
-        $robotOrderJobs = $data['robotOrderJobs'];
 
-        DB::transaction(function () use ($robotOrderJobs) {
-            /** @var RobotOrderJob $robotOrderJob */
-            foreach ($robotOrderJobs as $robotOrderJob) {
-                $robotOrderJob->cancel();
-            }
-        });
+        $btask = BTaskRobotOrderJobCancel::makeNew(
+            $data['robotOrderJobIds'],
+            \auth('admin')->user(),
+            [
+                'robotOrderJobIds' => $data['robotOrderJobIds']
+            ]
+        );
+        $btask->dispatch('robot');
 
         return $this->response();
     }
@@ -1005,23 +1043,15 @@ class BatchOutboundOrdersController extends BaseController
     public function updateRobotSort(UpdateRobotSortRequest $request)
     {
         $data = $request->all();
-        $robotJobs = $data['robotJobs'];
 
-        DB::transaction(function () use ($robotJobs) {
-            foreach ($robotJobs as $robotJob) {
-                /** @var RobotOrderJob $robotOrderJob */
-                $robotOrderJob = $robotJob['robotOrderJob'];
-                $robotOrderJob->job_priority = 0;
-                // $robotOrderJob->job_priority_group = null; // 暂不启用
-                $robotOrderJob->single_unit = (bool)$robotJob['single_unit'];
-                $robotOrderJob->job_method = $robotOrderJob->single_unit
-                    ? RobotOrderJob::JOB_METHOD_SINGLE
-                    : RobotOrderJob::JOB_METHOD_STANDARD;
-                $robotOrderJob->save();
-
-                $robotOrderJob->updateRobotJob();
-            }
-        });
+        $btask = BTaskRobotOrderJobUpdate::makeNew(
+            \array_column($data['robotJobs'], 'id'),
+            \auth('admin')->user(),
+            [
+                'robotJobs' => $data['robotJobs']
+            ]
+        );
+        $btask->dispatch('robot');
 
         return $this->response();
     }

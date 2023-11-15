@@ -2,9 +2,13 @@
 
 namespace App;
 
+use App\Models\Robot;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\Models\RobotTote;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Services\BackendTask\BTaskRobotOrderJobNew;
+use App\Services\BackendTask\BTaskRobotOrderJobSend;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -315,19 +319,13 @@ class BatchOutboundOrder extends Model implements Auditable
         });
 
         // 推送机器人作业
-        $this->newRobotOrderJob($isHold);
-    }
-
-    /**
-     * 推送机器人作业
-     * @param bool $isHold
-     * @return void
-     */
-    public function newRobotOrderJob(bool $isHold)
-    {
-        /** @var RobotOrderJob $orderJob */
-        foreach ($this->robotOrderJobs as $orderJob) {
-            $orderJob->new($isHold);
-        }
+        $btask = BTaskRobotOrderJobNew::makeNew(
+            $this->robotOrderJobs()->pluck('id')->toArray(),
+            \auth('admin')->user(),
+            [
+                'isHold' => $isHold
+            ]
+        );
+        $btask->dispatch('robot');
     }
 }

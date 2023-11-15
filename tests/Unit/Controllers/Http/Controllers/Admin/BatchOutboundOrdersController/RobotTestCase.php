@@ -5,8 +5,10 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 use App\BatchOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Models\Robot;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\Models\RobotTote;
 use App\Models\RobotUser;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
@@ -306,7 +308,7 @@ class RobotTestCase extends FeatureTestCase
                 'RequestId' => $this->getRequestId(),
             ];
             $eventType = 'ACCEPT';
-            $expectedState = $isHold ? RobotOrderJob::STATE_HOLD : RobotOrderJob::STATE_PROCESSING;
+            $expectedState = $isHold ? RobotOrderJob::STATE_HOLD : RobotOrderJob::STATE_ACCEPT;
 
             if (!$allAccept && 0 == $key % 2) {
                 $eventType = 'REJECT';
@@ -340,10 +342,71 @@ class RobotTestCase extends FeatureTestCase
                 $this->assertEquals(
                     $orderJob->tasks()->count(),
                     $orderJob->tasks()
-                        ->where('state', $isHold ? RobotOrderJobTask::STATE_HOLD : RobotOrderJobTask::STATE_PROCESSING)
+                        ->where('state', $isHold ? RobotOrderJobTask::STATE_HOLD : RobotOrderJobTask::STATE_CREATED)
                         ->count()
                 );
             }
+        }
+    }
+
+    /**
+     * ToteInDuct 回调 mock
+     * @param BatchOutboundOrder $batchOutboundOrder
+     * @return void
+     * @throws InvalidArgumentException
+     * @throws ModelNotFoundException
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     * @throws LogicException
+     * @throws BadRequestException
+     * @throws RecursionContextInvalidArgumentException
+     * @throws ExpectationFailedException
+     * @throws XmlException
+     */
+    public function toteInDuctSuccess(BatchOutboundOrder $batchOutboundOrder)
+    {
+        $batchOutboundOrder->refresh();
+        /** @var RobotOrderJob $orderJob */
+        foreach ($batchOutboundOrder->robotOrderJobs as $key => $orderJob) {
+            $tote = \factory(RobotTote::class)->create();
+            $robot = \factory(Robot::class)->create();
+            $data = [
+                'EventType' => 'TOTEINDUCT',
+                'EventInfo' => '',
+                'JobId' => $orderJob->id,
+                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+                'RequestId' => $this->getRequestId(),
+                'ToteId' => $tote->tote_sn,
+                'JobRobot' => $robot->robot_sn,
+            ];
+
+            $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+
+            $response = $this->call(
+                'POST',
+                route('api.robot.orderJobResult'),
+                [],
+                [],
+                [],
+                $this->setHeaders(),
+                $xmlData
+            );
+
+            $response->assertStatus(200);
+            $result = $response->getContent();
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
+
+            // 料箱是否占用成功
+            $tote->refresh();
+            $this->assertEquals(true, $tote->occupied);
+
+            // 作业「机器人id」、「料箱id」、「料箱编号」是否更新成功
+            $orderJob->refresh();
+            $this->assertEquals(RobotOrderJob::STATE_PROCESSING, $orderJob->state);
+            $this->assertEquals($tote->id, $orderJob->tote_id);
+            $this->assertEquals($tote->tote_sn, $orderJob->tote_sn);
+            $this->assertEquals($robot->id, $orderJob->robot_id);
         }
     }
 }

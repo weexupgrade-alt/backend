@@ -3585,16 +3585,6 @@ parameters:
 			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
 
 		-
-			message: "#^Relation 'items' is not found in App\\\\WarehouseEntriesStocktake model\\.$#"
-			count: 1
-			path: app/Services/Inventory/StorageManager/ShelvesManager.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$shipTo\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Temp/Export/ExportOutboundOrderHandleData.php
-
-		-
 			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$tasks.$#"
 			count: 1
 			path: app/Models/RobotPutawayJob.php

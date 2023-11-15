@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Http\Controllers\Robot;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\ChainQuerySearch;
+use App\Http\Requests\Admin\Robot\RobotEventLogsRequest;
+use App\Models\RobotEventLog;
+
+class RobotEventLogsController extends Controller
+{
+    use ChainQuerySearch;
+
+    public function index(RobotEventLogsRequest $request)
+    {
+        $searchList = [
+            'equals' => ['jobable_id','jobable_type', 'event_name','event_info', 'request_id', 'originator'],
+            'between' => ['created_at'],
+            'like' => ['meta'],
+        ];
+
+        $query = $this->chainQueryWithRequest(RobotEventLog::query(), $request, $searchList);
+        $res = $query->paginate(request('perPage', 20));
+        return $this->response($res);
+    }
+}

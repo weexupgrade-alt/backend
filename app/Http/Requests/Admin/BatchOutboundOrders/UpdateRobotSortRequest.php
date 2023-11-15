@@ -72,7 +72,6 @@ class UpdateRobotSortRequest extends Request
                         ) {
                             return $fail($this->attributes()['robotJobId'] . '-' . $robotOrderJob->id . '-不是「处理中」状态不支持更新');
                         }
-                        $robotJob['robotOrderJob'] = $robotOrderJob;
                         $robotJobs[] = $robotJob;
                     }
                     $this->offsetSet('robotJobs', $robotJobs);

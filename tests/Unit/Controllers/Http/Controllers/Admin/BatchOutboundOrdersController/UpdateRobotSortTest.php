@@ -103,6 +103,7 @@ class UpdateRobotSortTest extends RobotTestCase
     {
         $batchOutboundOrder = $this->sortWithRobot();
         $this->newRobotCallback($batchOutboundOrder, false, true);
+        $this->toteInDuctSuccess($batchOutboundOrder);
 
         $batchOutboundOrder->refresh();
         $robotJobs = $batchOutboundOrder->robotOrderJobs()

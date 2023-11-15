@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services\Inventory\Manger;
 
+use App\AdminUser;
 use App\Commodity;
 use App\Warehouse;
 use App\WarehouseEntry;
@@ -12,7 +13,9 @@ use App\WarehouseEntryBoxItem;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use App\Services\Inventory\StorageManager\ShelvesManager;
+use Mockery\MockInterface;
 
 class ShelvesManagerTest extends FeatureTestCase
 {
@@ -23,6 +26,10 @@ class ShelvesManagerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
+        $this->mock(AuthFactory::class, function (MockInterface $mock) {
+            $mock->shouldReceive('guard')->withAnyArgs()->andReturn($mock);
+            $mock->shouldReceive('user')->withAnyArgs()->andReturn(AdminUser::find(1));
+        });
     }
     /**
      * 测试首次上架获取可用储位数量

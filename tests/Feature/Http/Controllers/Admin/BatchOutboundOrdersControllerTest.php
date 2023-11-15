@@ -170,6 +170,13 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                     'perPage' => '50',
                     'page' => '1',
                 ),
+            2 =>
+                array(
+                    'sortWith' => 'robot',
+                    'sortArea' => 'rack',
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
         );
         foreach ($bodyList as $body) {
             /**
