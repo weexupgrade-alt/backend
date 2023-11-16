@@ -294,7 +294,7 @@ class CancelRobotSortTest extends RobotTestCase
         );
 
         $response->assertExactJson([
-            'message' => '机器人作业-' . $orderJobIds[0] . '-不是「暂停」或「处理中」状态不支持取消',
+            'message' => '机器人作业-' . $orderJobIds[0] . '-不是「暂停」、「处理中」或「已接受」状态不支持取消',
             'code' => 400,
         ]);
     }

@@ -42,8 +42,8 @@ class RobotOrderJob extends Model implements Auditable
     public const STATE_COMPLETED = 'COMPLETED'; // 已完成
     public const STATE_FAILED = 'FAILED'; // 失败
 
-    public const JOB_METHOD_STANDARD = 'STANDARD';
-    public const JOB_METHOD_SINGLE = 'SINGLE';
+    public const JOB_METHOD_STANDARD = 'STANDARD'; // 标准拣选
+    public const JOB_METHOD_SINGLE = 'SINGLE'; // 单件拣选
 
     protected $fillable = [
         'warehouse_id',
