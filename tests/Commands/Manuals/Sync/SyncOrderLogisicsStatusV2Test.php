@@ -107,7 +107,5 @@ class SyncOrderLogisicsStatusV2Test extends FeatureTestCase
         $outboundOrder = OutboundOrder::query()->where("id", $outboundOrder->id)->first();
         $this->assertEquals($outboundOrder->delivery_info, null);
         $this->assertEquals($outboundOrder->delivered_time, null);
-
-
     }
 }
