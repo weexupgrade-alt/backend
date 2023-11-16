@@ -793,6 +793,12 @@ return [
                 ],
             ],
             [
+                'name' => '批量上传匹配Label',
+                'values' => [
+                    'bulk.outbound-order-delivery-boxes.batch-labels'
+                ],
+            ],
+            [
                 'name' => '查看',
                 'values' => [
                     'bulk.outbound-orders.show'
