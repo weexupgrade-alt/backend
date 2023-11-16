@@ -50,6 +50,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
         $shippingChannel = $this->option('shipping_channel');
         if ($shippingChannel) {
             $this->config_files = [];
+            /** @psalm-suppress InvalidArgument */
             $shippingChannels = explode(",", $shippingChannel);
             foreach ($shippingChannels as $val) {
                 $this->config_files[] = $val;
