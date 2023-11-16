@@ -459,7 +459,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
             try {
                 $bulkCommodity->toCommodity($count, $warehouseId, $commonCommodity, $shelvesData);
-            } catch (UserStatementException|\Exception $exception) {
+            } catch (UserStatementException | \Exception $exception) {
                 throw new LogicException($exception->getMessage());
             }
             // 解除储位锁定
