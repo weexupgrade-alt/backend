@@ -29,6 +29,13 @@ class HomeController extends BaseController
 
         $notifications = [
             [
+                'title' => 'UPS、FedEx补收异形件附加费通知',
+                'content' => '尊敬的至美通客户：<br>
+                您好，2023年UPS、FedEx账单中开始对部分订单补扣异形件附加费，具体收费详情可联系对应的业务经理咨询。<br>
+                为降低异形件附加费产生的风险，请贵司在国内头程发货前注意外包装方式，避免使用圆柱形等不规则包装；同时尾程一票多件订单下单时可选择添加纸箱包装。<br>
+                至美通祝您工作顺利、生活愉快！',
+            ],
+            [
                 'title' => '至美通2023年美国感恩节放假通知',
                 'content' => '尊敬的至美通客户：  <br>
                 11月23日是美国感恩节（Thanksgiving Day），至美通美国海外仓放假安排如下： <br>
@@ -41,6 +48,7 @@ class HomeController extends BaseController
                 顺颂商祺 <br>
                 至美通供应链 <br>
                 2023年11月13日',
+                'end_at' => '2023-11-28'
             ],
             [
                 'title' => '暂停提交CEVA订单及发货通知',
@@ -114,6 +122,15 @@ class HomeController extends BaseController
 
         // TODO 缺英语通知
         if (\App::getLocale() != 'zh_CN') {
+        }
+
+        foreach($notifications as $key => $notification) {
+            // 过期的通知不显示
+            if (isset($notification['end_at'])) {
+                if (strtotime($notification['end_at']) < time()) {
+                    unset($notifications[$key]);
+                }
+            }
         }
 
         return $this->response(compact('unreadMessageCount', 'balance', 'credit', 'notifications', 'outboundUncharged', 'bulkOutboundUncharged', 'outboundCADUncharged', 'bulkOutboundCADUncharged'));
