@@ -21,7 +21,7 @@ class RobotWarehouseEntrySearchRequest extends FormRequest
     public function messages()
     {
         return [
-            'id.requires' => '头程单号必须填写',
+            'id.required' => '头程单号必须填写',
             'id.alpha_num' => '头程单号格式不正确',
         ];
     }

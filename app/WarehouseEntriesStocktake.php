@@ -24,6 +24,7 @@ class WarehouseEntriesStocktake extends Model implements Auditable
     // 来源
     public const SOURCE_TYPE_WAREHOUSE_ENTRIES = 'entries';
     public const SOURCE_TYPE_RETURN_ORDER = 'return';
+    public const SOURCE_TYPE_ROBOTTRANSFER = 'robottransfer';
 
     // 状态
     public const STATUS_WAIT_PUT = 'wait_put'; // 等待上架
@@ -94,6 +95,7 @@ class WarehouseEntriesStocktake extends Model implements Auditable
         return [
             self::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             self::SOURCE_TYPE_RETURN_ORDER,
+            self::SOURCE_TYPE_ROBOTTRANSFER,
         ];
     }
 

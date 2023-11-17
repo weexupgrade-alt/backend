@@ -10,8 +10,7 @@ use Spatie\ArrayToXml\ArrayToXml;
 use App\Models\RobotPutawayJobTask;
 use App\Services\Robot\RobotService;
 use App\Jobs\Robot\OrderJob\RobotOrderJobCallbackJob;
-use App\Services\BackendTask\BTaskRobotPutawayJobConfirm;
-use App\Services\BackendTask\BTaskRobotPutawayJobComplete;
+use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobComplete;
 
 class RobotController extends ApiController
 {
@@ -80,7 +79,7 @@ class RobotController extends ApiController
                 break;
             case 'PUTCOMPLETE':
                 $job = RobotPutawayJob::find($jobId);
-                $btask = BTaskRobotPutawayJobComplete::makeNew([$job->id], $job->adminUser);
+                $btask = BTaskRobotWarehouseEntryPutawayJobComplete::makeNew([$job->id], $job->adminUser);
                 $btask->dispatch('robot');
                 break;
         }

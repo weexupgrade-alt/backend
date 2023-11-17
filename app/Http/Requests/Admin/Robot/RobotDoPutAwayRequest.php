@@ -21,8 +21,8 @@ class RobotDoPutAwayRequest extends FormRequest
     public function messages()
     {
         return [
-            'id.requires' => '任务ID必须填写',
-            'id.numeric' => '任务ID格式不正确',
+            'stocktake_id.required' => '任务ID必须填写',
+            'stocktake_id.numeric' => '任务ID格式不正确',
         ];
     }
 }

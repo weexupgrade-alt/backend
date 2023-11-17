@@ -4,9 +4,11 @@ namespace Tests\Feature\Admin;
 
 use Carbon\Carbon;
 use App\Commodity;
+use App\OrderItem;
 use App\Warehouse;
 use App\BackendTask;
 use App\Models\Robot;
+use App\OutboundOrder;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
 use App\Models\RobotTote;
@@ -21,9 +23,10 @@ use Database\Seeders\TestingSeeder;
 use App\Models\RobotPutawayJobTask;
 use App\Jobs\BackendTaskProcessJob;
 use Illuminate\Support\Facades\Queue;
+use App\Models\WarehouseStorageRobotTask;
 use Illuminate\Foundation\Testing\WithFaker;
-use App\Services\BackendTask\BTaskRobotPutawayJobCancel;
-use App\Services\BackendTask\BTaskRobotPutawayJobConfirm;
+use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
+use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
 
 class RobotPutawayJobsControllerTest extends FeatureTestCase
 {
@@ -516,7 +519,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         )->assertStatus(200);
         Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
         $btask = BackendTask::first();
-        $this->assertEquals(BTaskRobotPutawayJobConfirm::TYPE, $btask->type);
+        $this->assertEquals(BTaskRobotWarehouseEntryPutawayJobConfirm::TYPE, $btask->type);
     }
     /**
      * 请求机器人已清点任务取消上架 - 成功
@@ -549,6 +552,224 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         )->assertStatus(200);
         Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
         $btask = BackendTask::first();
-        $this->assertEquals(BTaskRobotPutawayJobCancel::TYPE, $btask->type);
+        $this->assertEquals(BTaskRobotWarehouseEntryPutawayJobCancel::TYPE, $btask->type);
+    }
+    /**
+     * 创建机器人商品补货任务 - 成功
+     * @group Robots
+     */
+    public function testRobotCreateTransferTaskSuccess()
+    {
+        $userId = 80000;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        // 构建储位信息
+        // 流通区储位
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 1,
+            'mounted_count' => 1,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'warehouse_id' => $storage->warehouse_id,
+            'storage_area' => $storage->storage_area,
+            'released_at' => null,
+        ]);
+        // 密集区储位
+        $stack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'release_at' => null,
+            'take_batch_id' => $this->faker->randomNumber(),
+            'take_batch_time' => Carbon::now()->subDay(),
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $stack->container_id,
+            'warehouse_id' => $stack->warehouse_id,
+            'storage_area' => $stack->storage_area,
+            'put_on_at' => Carbon::now(),
+            'released_at' => null,
+        ]);
+        $this->adminSignIn()->postJson(
+            route("admin.robot.robot-create-transfer"),
+            [
+                'storage_id' => $storage->id,
+            ]
+        )->assertStatus(200)
+        ->assertJsonFragment([
+            'source_type' => WarehouseStorageRobotTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER
+        ]);
+    }
+
+    /**
+     * 创建机器人出库单补货任务 - 成功
+     * @group Robots
+     */
+    public function testRobotCreateOrderTransferTaskSuccess()
+    {
+        $userId = 80000;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $commodity->user_id,
+            'warehouse_id' => 1
+        ]);
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'commodity_id' => $commodity->id,
+            'count' => 10
+        ]);
+        // 构建储位信息
+        // 流通区储位
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 1,
+            'mounted_count' => 1,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'warehouse_id' => $storage->warehouse_id,
+            'storage_area' => $storage->storage_area,
+            'released_at' => null,
+        ]);
+        // 密集区储位
+        $stack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'release_at' => null,
+            'take_batch_id' => $this->faker->randomNumber(),
+            'take_batch_time' => Carbon::now()->subDay(),
+        ]);
+        $stackBatch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $stack->container_id,
+            'warehouse_id' => $stack->warehouse_id,
+            'storage_area' => $stack->storage_area,
+            'put_on_at' => Carbon::now(),
+            'released_at' => null,
+        ]);
+        $stack->take_batch_id = $stackBatch->id;
+        $stack->take_batch_time = $stackBatch->put_on_at;
+        $this->adminSignIn()->postJson(
+            route("admin.robot.robot-create-order-transfer"),
+            [
+                'order_id' => $order->id,
+                'item_id' => $orderItem->id
+            ]
+        )->assertStatus(200)
+        ->assertJsonFragment([
+            'source_type' => WarehouseStorageRobotTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER
+        ]);
+    }
+    /**
+     * 创建机器人补货上架清点任务 - 成功
+     * @group Robots
+     */
+    public function testMakeRobotTransferPutawayJobSuccess()
+    {
+        $userId = 80000;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $commodity->user_id,
+            'warehouse_id' => 1
+        ]);
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'commodity_id' => $commodity->id,
+            'count' => 10
+        ]);
+        // 构建储位信息
+        // 流通区储位
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 1,
+            'mounted_count' => 1,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'warehouse_id' => $storage->warehouse_id,
+            'storage_area' => $storage->storage_area,
+            'released_at' => null,
+        ]);
+        // 密集区储位
+        $stack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'release_at' => null,
+            'take_batch_id' => $this->faker->randomNumber(),
+            'take_batch_time' => Carbon::now()->subDay(),
+        ]);
+        $stackBatch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $stack->container_id,
+            'warehouse_id' => $stack->warehouse_id,
+            'storage_area' => $stack->storage_area,
+            'put_on_at' => Carbon::now(),
+            'released_at' => null,
+        ]);
+        $stack->take_batch_id = $stackBatch->id;
+        $stack->take_batch_time = $stackBatch->put_on_at;
+        $bin = factory(RobotToteBin::class)->create();
+        $tote = factory(RobotTote::class)->create();
+        $task = factory(WarehouseStorageRobotTask::class)->create([
+            'source_type' => WarehouseStorageRobotTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            'source_id' => $order->id,
+            'commodity_id' => $commodity->id,
+            'count' => 9,
+            'user_id' => $commodity->user_id
+        ]);
+
+        $this->adminSignIn()->postJson(
+            route("admin.robot.robot-transfer-stocktake"),
+            [
+                'source_id' => $task->id,
+                'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER,
+                'commodities' => [
+                    [
+                        'id' => $commodity->id,
+                        'bin_id' => $bin->id,
+                        'count' => $task->count,
+                        'unqualified_count' => 0,
+                    ]
+                ],
+                'tote_id' => $tote->id,
+            ]
+        )->assertStatus(200);
+        $this->assertEquals(1, RobotPutawayJob::count());
+        $this->assertEquals(1, RobotPutawayJobTask::count());
+        $this->assertEquals(1, WarehouseEntriesStocktake::count());
     }
 }

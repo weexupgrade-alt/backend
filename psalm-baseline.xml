@@ -2469,4 +2469,10 @@
       <code>$job-&gt;adminUser</code>
     </UndefinedMagicPropertyFetch>
   </file>
+  <file src="app/Http/Controllers/Robot/RobotPutawayJobsAdminController.php">
+    <UndefinedMagicPropertyFetch occurrences="2">
+      <code>$orderItem-&gt;commodity</code>
+      <code>$order-&gt;warehouse_id</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
 </files>

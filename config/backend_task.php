@@ -27,9 +27,9 @@ use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
-use App\Services\BackendTask\BTaskRobotPutawayJobCancel;
-use App\Services\BackendTask\BTaskRobotPutawayJobComplete;
-use App\Services\BackendTask\BTaskRobotPutawayJobConfirm;
+use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
+use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobComplete;
+use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
 
 return [
     'types' => [
@@ -119,17 +119,17 @@ return [
             'class' => BTaskAdminBulkBatchOutboundOrderPrintLabels::class,
             'name'  => '大宗拣货出库多批次批量打印',
         ],
-        BTaskRobotPutawayJobConfirm::TYPE => [
-            'class' => BTaskRobotPutawayJobConfirm::class,
-            'name'  => '机器人上架作业确认',
+        BTaskRobotWarehouseEntryPutawayJobConfirm::TYPE => [
+            'class' => BTaskRobotWarehouseEntryPutawayJobConfirm::class,
+            'name'  => '机器人头程上架作业确认',
         ],
-        BTaskRobotPutawayJobCancel::TYPE => [
-            'class' => BTaskRobotPutawayJobCancel::class,
-            'name'  => '机器人上架作业取消',
+        BTaskRobotWarehouseEntryPutawayJobCancel::TYPE => [
+            'class' => BTaskRobotWarehouseEntryPutawayJobCancel::class,
+            'name'  => '机器人头程上架作业取消',
         ],
-        BTaskRobotPutawayJobComplete::TYPE => [
-            'class' => BTaskRobotPutawayJobComplete::class,
-            'name'  => '机器人上架作业完成',
+        BTaskRobotWarehouseEntryPutawayJobComplete::TYPE => [
+            'class' => BTaskRobotWarehouseEntryPutawayJobComplete::class,
+            'name'  => '机器人头程上架作业完成',
         ],
         BTaskRobotOrderJobNew::TYPE => [
             'class' => BTaskRobotOrderJobNew::class,

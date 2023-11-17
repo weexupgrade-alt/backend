@@ -219,7 +219,7 @@ class RobotPutawayJob extends Model implements Auditable
         }
         $this->stocktake->items->each(function ($item) use ($shelvesData) {
             $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
-                    return $row['commodity_id'] == $item->commodity_id;
+                return $row['commodity_id'] == $item->commodity_id;
             })->sum('count');
             if ($commodityShelvesCount != intval($item->count)) {
                 $commodity = $item->commodity;

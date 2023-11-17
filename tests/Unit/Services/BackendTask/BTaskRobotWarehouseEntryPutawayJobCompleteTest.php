@@ -19,16 +19,16 @@ use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use App\WarehouseEntriesStocktakeItem;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use App\Services\BackendTask\BTaskRobotPutawayJobComplete;
+use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobComplete;
 
-class BTaskRobotPutawayJobCompleteTest extends FeatureTestCase
+class BTaskRobotWarehouseEntryPutawayJobCompleteTest extends FeatureTestCase
 {
     use DatabaseTransactions;
 
     public function testvalidTargetsQuery()
     {
         $query = RobotPutawayJob::query();
-        $result = BTaskRobotPutawayJobComplete::validTargetsQuery($query);
+        $result = BTaskRobotWarehouseEntryPutawayJobComplete::validTargetsQuery($query);
         $this->assertEquals('', $result);
     }
 
@@ -136,7 +136,7 @@ class BTaskRobotPutawayJobCompleteTest extends FeatureTestCase
         $user = AdminUser::find(1);
         $targetId = $job->id;
         $target = null;
-        $btask = BTaskRobotPutawayJobComplete::makeNew([$targetId], $user);
+        $btask = BTaskRobotWarehouseEntryPutawayJobComplete::makeNew([$targetId], $user);
         $res = $this->invokePrivateMethod($btask, 'doJob', [$targetId, &$target]);
         $this->assertEquals(1, $res);
         $this->assertEquals(RobotPutawayJob::STATE_COMPLETED, $job->refresh()->currentState());
@@ -149,7 +149,7 @@ class BTaskRobotPutawayJobCompleteTest extends FeatureTestCase
     }
 }
 // @codingStandardsIgnoreStart
-class FakeRobotPutawayJobComplete extends BTaskRobotPutawayJobComplete
+class FakeRobotPutawayJobComplete extends BTaskRobotWarehouseEntryPutawayJobComplete
 {
     public function __construct()
     {
