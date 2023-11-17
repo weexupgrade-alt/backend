@@ -36,7 +36,7 @@ class BTaskRobotOrderJobUpdate extends BackendTaskService
             /** @var RobotOrderJob $robotOrderJob */
             $robotOrderJob = RobotOrderJob::query()->where('id', $targetId)->first();
 
-            if (!$robotOrderJob) {
+            if (!$robotOrderJob) { /** @phpstan-ignore-line */
                 throw new LogicException('未找到拣货作业：' . $targetId);
             }
 
@@ -48,25 +48,22 @@ class BTaskRobotOrderJobUpdate extends BackendTaskService
                 return 1;
             }
 
-            for ($i = 0; $i < 10 ; $i++) {
+            for ($i = 0; $i < 10; $i++) {
                 \sleep(1);
                 $robotOrderJob->refresh();
                 switch ($robotOrderJob->state) {
                     case RobotOrderJob::STATE_PROCESSING:
                         // 更新成功 PROCESSING
                         return 1;
-                        break;
+                        break; /** @phpstan-ignore-line */
                     default:
                         // 继续
                         break;
                 }
             }
             throw new LogicException("作业更新超时失败：" . $targetId);
-
         } catch (\Throwable $th) {
             throw new LogicException($th->getMessage());
         }
-
-        return 1;
     }
 }

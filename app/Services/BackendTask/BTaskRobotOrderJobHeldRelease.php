@@ -35,7 +35,7 @@ class BTaskRobotOrderJobHeldRelease extends BackendTaskService
             /** @var RobotOrderJob $robotOrderJob */
             $robotOrderJob = RobotOrderJob::query()->where('id', $targetId)->first();
 
-            if (!$robotOrderJob) {
+            if (!$robotOrderJob) { /** @phpstan-ignore-line */
                 throw new LogicException('未找到拣货作业：' . $targetId);
             }
 
@@ -45,18 +45,18 @@ class BTaskRobotOrderJobHeldRelease extends BackendTaskService
                 return 1;
             }
 
-            for ($i = 0; $i < 10 ; $i++) {
+            for ($i = 0; $i < 10; $i++) {
                 \sleep(1);
                 $robotOrderJob->refresh();
                 switch ($robotOrderJob->state) {
                     case RobotOrderJob::STATE_PROCESSING:
                         // 释放暂停以后为 PROCESSING
                         return 1;
-                        break;
+                        break; /** @phpstan-ignore-line */
                     case RobotOrderJob::STATE_HOLD:
                         // 拒绝
                         throw new LogicException('作业释放暂停被拒绝：' . $targetId);
-                        break;
+                        break; /** @phpstan-ignore-line */
 
                     default:
                         // 继续
@@ -64,11 +64,8 @@ class BTaskRobotOrderJobHeldRelease extends BackendTaskService
                 }
             }
             throw new LogicException("作业释放暂停超时失败：" . $targetId);
-
         } catch (\Throwable $th) {
             throw new LogicException($th->getMessage());
         }
-
-        return 1;
     }
 }

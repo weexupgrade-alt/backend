@@ -31,6 +31,8 @@ use OwenIt\Auditing\Contracts\Auditable;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
+use App\Models\RobotOrderJob;
+use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 
 /**
  * App\OutboundOrder
@@ -254,6 +256,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'to' => static::STATE_WAITING_FOR_SORT,
                 'before' => function () {
                     $this->cancelSort();
+                    // 取消对应的机器人拣货作业
+                    $this->cancelRobotOrderJob();
                 },
             ],
             [
@@ -1766,6 +1770,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 作废订单 释放占用数量
             $model->freeStockSufficiency();
             $model->cancelBackLog();
+
+            // 取消对应的机器人拣货作业
+            $model->cancelRobotOrderJob();
         });
 
         self::saving(function (OutboundOrder $model) {
@@ -1904,6 +1911,41 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $item->save();
             }
         });
+    }
+
+    /**
+     * 当订单删除时，取消对应的机器人拣货作业
+     */
+    public function cancelRobotOrderJob()
+    {
+        // 如果订单是 Sorting 状态
+        if (self::STATE_SORTING == $this->state) {
+            /** @var RobotOrderJob $robotOrderJob */
+            $robotOrderJob = RobotOrderJob::query()
+            ->whereHas('tasks', function (Builder $query) {
+                $query->where([
+                    ['orderable_id', $this->id],
+                    ['orderable_type', self::class],
+                ]);
+            })
+            ->first();
+
+            // 如果存在未完成的机器人作业则取消对应的作业
+            if (
+                $robotOrderJob /** @phpstan-ignore-line */
+                && !\in_array($robotOrderJob->state, [
+                    RobotOrderJob::STATE_COMPLETED,
+                    RobotOrderJob::STATE_FAILED,
+                    RobotOrderJob::STATE_CREATED,
+                ])
+            ) {
+                $btask = BTaskRobotOrderJobCancel::makeNew(
+                    [$robotOrderJob->id],
+                    new AdminUser(),
+                );
+                $btask->dispatch('robot');
+            }
+        }
     }
 
     /**

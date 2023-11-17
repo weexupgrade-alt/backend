@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Models;
 
+use App\BatchOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
@@ -21,6 +22,8 @@ use Mockery\MockInterface;
 use Illuminate\Foundation\Testing\WithFaker;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 class OutboundOrderTest extends FeatureTestCase
@@ -679,5 +682,39 @@ class OutboundOrderTest extends FeatureTestCase
         ])->where('id', '!=', $existBacklog->id)
             ->exists();
         $this->assertEquals($exist, false);
+    }
+
+    /**
+     * 删除小包订单时，取消对应的机器人拣货作业 - 成功
+     * @test
+     * @group Unit/Models
+     */
+    public function cancelRobotOrderJobWhenDeleteOutboundOrderSuccess()
+    {
+        $this->mock("robotService", function ($mock) {
+            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([
+                'Code' => 200,
+                'Message' => 'JobID 0887660517_KP1016 Successfully sent to Locus',
+            ]);
+        });
+
+        $robotORderJobTask = \factory(RobotOrderJobTask::class)->create();
+        $outboundOrder = OutboundOrder::query()
+            ->where('id', $robotORderJobTask->orderable_id)
+            ->first();
+        $outboundOrder->state = OutboundOrder::STATE_SORTING;
+        $outboundOrder->save();
+
+        $robotOrderJob = RobotOrderJob::query()
+            ->where('id', $robotORderJobTask->job_id)
+            ->first();
+
+        $robotOrderJob->state = RobotOrderJob::STATE_ACCEPT;
+        $robotOrderJob->save();
+
+        $outboundOrder->delete();
+        $robotOrderJob->refresh();
+
+        $this->assertEquals(RobotOrderJob::STATE_CANCELING_FROM_ACCEPT, $robotOrderJob->state);
     }
 }

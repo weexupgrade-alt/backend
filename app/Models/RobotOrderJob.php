@@ -8,6 +8,7 @@ use App\Traits\HasSnowflakePrimary;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -89,6 +90,10 @@ class RobotOrderJob extends Model implements Auditable
         ];
     }
 
+    /**
+     * 机器人任务列表
+     * @return HasMany
+     */
     public function tasks()
     {
         return $this->hasMany(RobotOrderJobTask::class, 'job_id');

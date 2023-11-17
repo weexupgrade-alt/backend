@@ -54,7 +54,7 @@ class CancelRobotSortRequest extends Request
                 'array',
                 'bail',
                 function ($attribute, $value, $fail) {
-                    $robotOrderJobs = RobotOrderJob::query()->whereIn('id', $value)->orderByDesc('id')->get();
+                    $robotOrderJobs = RobotOrderJob::query()->whereIn('id', $value)->orderBy('id')->get();
                     // 不指定则取消所有作业（暂停、处理中）
                     if (0 == $robotOrderJobs->count()) {
                         /** @var BatchOutboundOrder $batchOutboundOrder */

@@ -282,7 +282,9 @@ class CancelRobotSortTest extends RobotTestCase
         $batchOutboundOrder = $this->sortWithRobot();
 
         $batchOutboundOrder->refresh();
-        $orderJobIds = $batchOutboundOrder->robotOrderJobs()->pluck('id');
+        $orderJobIds = $batchOutboundOrder->robotOrderJobs()
+            ->orderBy('id')
+            ->pluck('id');
 
         $response = $this->adminSignIn()->patchJson(
             route('admin.batch-outbound-orders.cancel-robot-sort', [

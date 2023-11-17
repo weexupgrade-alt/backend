@@ -3,6 +3,7 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
 use App\BatchOutboundOrder;
+use App\Models\RobotOrderJob;
 
 class SortWithRobotTest extends RobotTestCase
 {
@@ -20,6 +21,32 @@ class SortWithRobotTest extends RobotTestCase
     {
         $batchOutboundOrder = $this->sortWithRobot();
         $this->newRobotCallback($batchOutboundOrder);
+    }
+
+    /**
+     * 取消拣货批次 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testCancelBatchOutboundOrderSuccess()
+    {
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->newRobotCallback($batchOutboundOrder, false, true);
+
+        $response = $this->adminSignIn()->patch(
+            route('admin.batch-outbound-orders.cancel', [
+                'id' => $batchOutboundOrder->id
+            ])
+        );
+        $response->assertOk();
+
+        $batchOutboundOrder->refresh();
+
+        /** @var RobotOrderJob $orderJob */
+        foreach ($batchOutboundOrder->robotOrderJobs as $orderJob) {
+            // 断言 orderJob 状态
+            $this->assertEquals(RobotOrderJob::STATE_CANCELING_FROM_ACCEPT, $orderJob->state);
+        }
     }
 
     /**
