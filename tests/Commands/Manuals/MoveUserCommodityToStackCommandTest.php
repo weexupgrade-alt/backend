@@ -5,6 +5,9 @@ namespace Tests\Commands\Manuals;
 use App\Commodity;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
+use App\OutboundOrder;
+use App\Services\Inventory\WarehouseManager;
+use App\Services\Lock\SimpleRoughLock;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -59,8 +62,13 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
         ]);
         $oldDatas = [];
         $warehouseId = 1;
-        foreach ($commodities as $commodity) {
-            $container = $this->prepareData($commodity);
+        foreach ($commodities as $key => $commodity) {
+            // 测试5个流通区、5个密集区，都应当转移到专属密集区储位
+            if ($key < 5) {
+                $container = $this->prepareData($commodity, Warehouse::AREA_RACK);
+            } else {
+                $container = $this->prepareData($commodity, Warehouse::AREA_STACK);
+            }
             $oldDatas[$commodity->id] = [
                 'container' => $container,
                 'mounted_count' => $container->getTotalMountedCountAttribute(),
@@ -84,14 +92,14 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
                 'storage_area' => Warehouse::AREA_STACK,
                 'warehouse_id' => $warehouseId,
                 'commodity_id' => $commodityId,
-            ])->first();
+            ])->where('container_id', '>=', 51)
+                ->where('container_id', '<=', 100)
+                ->first();
+
             $this->assertEquals($oldData['mounted_count'], $stackContainer->getTotalMountedCountAttribute());
 
             // 断言发货区域改为了密集区
             $outboundArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
-            if ($outboundArea == Warehouse::AREA_RACK) {
-                dd($stackContainer->toArray());
-            }
             $this->assertEquals($outboundArea, Warehouse::AREA_STACK);
 
             $log = WarehousesStorageCommoditiesBacklog::where([
@@ -104,17 +112,18 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
         $this->assertStringContainsString($stackContainer->container_id, $logContent);
     }
 
+
     /**
      * @param $commodity
      * @param $order
      */
-    public function prepareData($commodity)
+    public function prepareData($commodity, $storageArea = Warehouse::AREA_RACK)
     {
         $container = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
+            'storage_area' => $storageArea,
             'container_id' => $commodity->id,
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
@@ -125,7 +134,7 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             'container_id' => $container->container_id,
             'warehouse_id' => 1,
             'released_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
+            'storage_area' => $container->storage_area,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
@@ -149,5 +158,41 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             'serial_number' => 1,
         ]);
         return $container;
+    }
+
+    /**
+     * @return void
+     * @throws \Exception
+     * 测试在有锁定的情况下，应当无法：确认订单、出库扣费、作废(删除)、撤回草稿
+     */
+    public function testLock()
+    {
+        SimpleRoughLock::forceLock(
+            SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE,
+            1000
+        );
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        // 确认订单， 应当抛出异常
+        $this->expectExceptionMessage("系统正在对该功能进行锁定中，请稍后再试");
+        $order->runEvent('confirm');
+
+        // 撤回草稿，应当抛出异常
+        $this->expectExceptionMessage("系统正在对该功能进行锁定中，请稍后再试");
+        $order->runEvent('cancel');
+
+        // 删除订单
+        $this->expectExceptionMessage("系统正在对该功能进行锁定中，请稍后再试");
+        $order->delete();
+
+        //在有锁的情况下，进入出库函数，应当抛出异常
+        $this->expectExceptionMessage("系统正在对该功能进行锁定中，请稍后再试");
+        $warehouseManager = new WarehouseManager();
+        $warehouseManager->outbound(1, 1, 1, 'hello', 2, 'world');
     }
 }

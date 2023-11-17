@@ -64,7 +64,7 @@ class MoveUserCommodityToStackCommand extends Command
 
     private function move($userId, $warehouseId, $fromStackContainerId, $toStackContainerId)
     {
-        $lock = SimpleRoughLock::forceLock(
+        SimpleRoughLock::forceLock(
             SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE,
             1000
         );
