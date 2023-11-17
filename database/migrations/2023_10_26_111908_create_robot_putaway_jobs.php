@@ -21,7 +21,7 @@ class CreateRobotPutawayJobs extends Migration
             $table->unsignedBigInteger('robot_id')->nullable()->comment('执行机器人ID');
             $table->unsignedBigInteger('tote_id')->comment('料箱ID');
             $table->unsignedBigInteger('stocktake_id')->comment('清点记录ID');
-            $table->enum('state', ['CREATED','PROCESSING','COMPLETED','FAILED','CANCELED'])->comment('任务状态');
+            $table->string('state')->comment('任务状态');
             $table->string('event_info')->nullable()->comment('关于事件的额外信息');
             $table->string('license_plate')->comment('许可证板');
             $table->dateTime('job_date')->comment('请求时间');

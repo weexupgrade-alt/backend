@@ -2463,4 +2463,10 @@
       <code>$commodity-&gt;imageUrl</code>
     </UndefinedMagicPropertyFetch>
   </file>
+  <file src="app/Http/Controllers/Api/Robot/RobotController.php">
+    <UndefinedMagicPropertyFetch occurrences="2">
+      <code>$job-&gt;id</code>
+      <code>$job-&gt;adminUser</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
 </files>

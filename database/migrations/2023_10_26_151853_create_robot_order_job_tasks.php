@@ -27,7 +27,7 @@ class CreateRobotOrderJobTasks extends Migration
             $table->string('order_sn')->comment('关联订单SN');
             $table->string('order_line_id')->nullable()->comment('任务相关的订单行号');
             $table->string('order_task_id')->nullable()->comment('与任务相关的订单任务标识符');
-            $table->enum('state', ['CREATED','HOLD','PROCESSING','COMPLETED','DELETED','FAILED','CANCELED'])->comment('任务状态');
+            $table->string('state')->comment('任务状态');
             $table->string('cust_owner')->comment('客户或客户标识符');
             $table->string('site_id')->nullable()->comment('上架作业的站点标识');
             $table->enum('task_status', ['COMPLETED','CANCELLED'])->nullable()->comment('任务状态');
