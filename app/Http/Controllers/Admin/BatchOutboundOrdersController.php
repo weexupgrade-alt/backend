@@ -1025,9 +1025,6 @@ class BatchOutboundOrdersController extends BaseController
         $btask = BTaskRobotOrderJobCancel::makeNew(
             $data['robotOrderJobIds'],
             \auth('admin')->user(),
-            [
-                'robotOrderJobIds' => $data['robotOrderJobIds']
-            ]
         );
         $btask->dispatch('robot');
 
