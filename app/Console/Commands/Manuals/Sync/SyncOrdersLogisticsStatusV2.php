@@ -148,8 +148,8 @@ class SyncOrdersLogisticsStatusV2 extends Command
      */
     private function specialContinueOrder($order, $company): bool
     {
-        //osm超过4个月就无法获取到物流信息，所以4个月前的订单跳过。
-        if ($company == 'osm' && strtotime($order->created_at) < strtotime('-4 months')) {
+        //osm超过4个月（120天）就无法获取到物流信息，所以4个月（120天）前的订单跳过。
+        if ($company == 'osm' && strtotime($order->created_at) < strtotime('-120 days')) {
             return true;
         }
         return false;
