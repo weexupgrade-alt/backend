@@ -5,6 +5,7 @@ namespace Tests\Services\BackendTask;
 use App\AdminUser;
 use Tests\FeatureTestCase;
 use Mockery\MockInterface;
+use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
 use App\Models\RobotPutawayJobTask;
@@ -40,9 +41,16 @@ class BTaskRobotPutawayJobConfirmTest extends FeatureTestCase
         $this->seed(AdminUserSeeder::class);
         $user = AdminUser::find(1);
         $task = factory(RobotPutawayJobTask::class)->create();
-        $targetId = $task->job->id;
+        $job = $task->job;
+        factory(RobotEventLog::class)->create([
+            'jobable_id' => $job->id,
+            'jobable_type' => RobotPutawayJob::class,
+            'event_name' => 'ACCEPT',
+        ]);
+        $targetId = $job->id;
         $target = null;
         $btask = BTaskRobotPutawayJobConfirm::makeNew([$targetId], $user);
+        $this->setPrivateValue($btask, 'sleepTime', 0);
         $res = $this->invokePrivateMethod($btask, 'doJob', [$targetId, &$target]);
         $this->assertEquals(1, $res);
     }
@@ -56,11 +64,51 @@ class BTaskRobotPutawayJobConfirmTest extends FeatureTestCase
         });
         $this->seed(AdminUserSeeder::class);
         $user = AdminUser::find(1);
-        $job = factory(RobotPutawayJob::class)->create();
+        $task = factory(RobotPutawayJobTask::class)->create();
+        $job = $task->job;
         $targetId = $job->id;
         $target = null;
         $btask = BTaskRobotPutawayJobConfirm::makeNew([$targetId], $user);
-        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('测试异常');
+        $this->invokePrivateMethod($btask, 'doJob', [$targetId, &$target]);
+    }
+    public function testDoJobFailWithRejectException()
+    {
+        $this->mockUserPanel([]);
+        $this->mock('robotService', function (MockInterface $mock) {
+            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
+        });
+        $this->seed(AdminUserSeeder::class);
+        $user = AdminUser::find(1);
+        $task = factory(RobotPutawayJobTask::class)->create();
+        $job = $task->job;
+        factory(RobotEventLog::class)->create([
+            'jobable_id' => $job->id,
+            'jobable_type' => RobotPutawayJob::class,
+            'event_name' => 'REJECT',
+        ]);
+        $targetId = $job->id;
+        $target = null;
+        $btask = BTaskRobotPutawayJobConfirm::makeNew([$targetId], $user);
+        $this->setPrivateValue($btask, 'sleepTime', 0);
+        $this->expectExceptionMessage('上架任务被拒绝');
+        $this->invokePrivateMethod($btask, 'doJob', [$targetId, &$target]);
+    }
+    public function testDoJobFailWithTimeoutException()
+    {
+        $this->mockUserPanel([]);
+        $this->mock('robotService', function (MockInterface $mock) {
+            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
+        });
+        $this->seed(AdminUserSeeder::class);
+        $user = AdminUser::find(1);
+        $task = factory(RobotPutawayJobTask::class)->create();
+        $job = $task->job;
+        $targetId = $job->id;
+        $target = null;
+        $btask = BTaskRobotPutawayJobConfirm::makeNew([$targetId], $user);
+        $this->setPrivateValue($btask, 'retryTimes', 0);
+        $this->expectExceptionMessage('任务超时');
         $this->invokePrivateMethod($btask, 'doJob', [$targetId, &$target]);
     }
 }

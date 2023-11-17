@@ -24,16 +24,29 @@ class RobotTote extends Model implements Auditable
     /**
      * 查询指定料箱是否可用，若可用则占用
      */
-    public static function occupy($tote_id)
+    public static function occupy($toteId, $warehouseId)
     {
-        $tote = self::find($tote_id);
+        $tote = self::find($toteId);
         if (!$tote) {
             throw new LogicException('未找到料箱');
+        }
+        if ($tote->warehouse_id != $warehouseId) {
+            throw new LogicException('料箱不属于该仓库');
         }
         $tote->checkAvailable();
         $tote->occupied = true;
         $tote->save();
         return $tote;
+    }
+
+    public function releaseOccupy()
+    {
+        $this->occupied = false;
+        $this->bins->each(function ($bin) {
+            $bin->occupied = false;
+            $bin->save();
+        });
+        $this->save();
     }
 
     public function checkAvailable()

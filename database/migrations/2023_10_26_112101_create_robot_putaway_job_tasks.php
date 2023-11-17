@@ -23,7 +23,7 @@ class CreateRobotPutawayJobTasks extends Migration
             $table->unsignedInteger('user_id')->index()->comment('用户ID');
             $table->unsignedBigInteger('bin_id')->index()->comment('料箱ID');
             $table->unsignedBigInteger('commodity_id')->index()->comment('商品ID');
-            $table->enum('state', ['CREATED','PROCESSING','COMPLETED','FAILED','CANCELED'])->comment('任务状态');
+            $table->string('state')->comment('任务状态');
             $table->string('inner_license_plate')->nullable()->comment('任务的内部许可证板');
             $table->unsignedBigInteger('orderable_id')->index()->comment('关联订单ID');
             $table->string('order_sn')->comment('关联订单SN');

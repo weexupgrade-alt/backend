@@ -3,6 +3,7 @@
 namespace App\Services\BackendTask;
 
 use App\AdminUser;
+use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,9 @@ class BTaskRobotPutawayJobConfirm extends BackendTaskService
 
     protected static $action = 'confirmJob';
 
-    protected static $operationList = ['confirmJob','cancelJob'];
+    protected static $retryTimes = 10;
+
+    protected static $sleepTime = 1;
 
     public static function validTargetsQuery(Builder $query)
     {
@@ -39,6 +42,20 @@ class BTaskRobotPutawayJobConfirm extends BackendTaskService
         }
         $job->confirmJob();
 
-        return 1;
+        for ($i = 0; $i < self::$retryTimes; $i++) {
+            sleep(self::$sleepTime);
+
+            $logQuery = RobotEventLog::query()
+                    ->where('jobable_type', RobotPutawayJob::class)
+                    ->where('jobable_id', $targetId);
+
+            if ($logQuery->clone()->where('event_name', 'ACCEPT')->exists()) {
+                return 1;
+            }
+            if ($logQuery->clone()->where('event_name', 'REJECT')->exists()) {
+                throw new LogicException('上架任务被拒绝');
+            }
+        }
+        throw new LogicException('任务超时');
     }
 }
