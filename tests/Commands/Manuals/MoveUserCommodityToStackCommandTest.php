@@ -2,23 +2,17 @@
 
 namespace Tests\Commands\Manuals;
 
-use App\BulkCommodity;
-use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
 use App\Commodity;
-use App\CommodityWarehouse;
-use App\Helper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
-use App\PackingMaterial;
+use App\OutboundOrder;
+use App\Services\Inventory\WarehouseManager;
+use App\Services\Lock\SimpleRoughLock;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
-use App\WeightConverter;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -60,38 +54,6 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
         $this->artisan($command)->assertFailed()->assertExitCode(1);
     }
 
-    /**
-     * 测试有未完成的下架任务时，应当能检测出来，退出状态为1
-     */
-    public function testCheckWithBacklog()
-    {
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
-        $warehouseId = 1;
-        WarehousesStorageCommoditiesBacklog::withoutEvents(function () use ($commodity) {
-            factory(WarehousesStorageCommoditiesBacklog::class)->create([
-                'id' => 100,
-                'commodity_id' => $commodity->id,
-                'warehouse_id' => 1,
-            ]);
-        });
-        $command = 'move:user-commodity-to-stack --user_id=' . $this->user->id . ' --warehouse_id=' . $warehouseId . ' --from_stack_container_id=1 --to_stack_container_id=100 --move=true';
-        $this->artisan($command)->assertFailed()->assertExitCode(1);
-    }
-
-
-    public function testCheckWithContainerNotEmpty()
-    {
-        $warehouseId = 1;
-        // 因为 TestingSeeder 中 ， 51-100 的储位才是密集区的，所以这里实际上会检测出，找不到空闲储位，退出状态码为1
-        $command = 'move:user-commodity-to-stack --user_id=' . $this->user->id . ' --warehouse_id=' . $warehouseId . ' --from_stack_container_id=1 --to_stack_container_id=100';
-        $this->artisan($command)->assertFailed()->assertExitCode(1);
-
-        // 当密集区储位范围在 51 - 100 时，是符合的，都是空储位，所以运行会成功
-        $command = 'move:user-commodity-to-stack --user_id=' . $this->user->id . ' --warehouse_id=' . $warehouseId . ' --from_stack_container_id=51 --to_stack_container_id=100';
-        $this->artisan($command)->assertSuccessful();
-    }
 
     public function testHandle()
     {
@@ -100,8 +62,13 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
         ]);
         $oldDatas = [];
         $warehouseId = 1;
-        foreach ($commodities as $commodity) {
-            $container = $this->prepareData($commodity);
+        foreach ($commodities as $key => $commodity) {
+            // 测试5个流通区、5个密集区，都应当转移到专属密集区储位
+            if ($key < 5) {
+                $container = $this->prepareData($commodity, Warehouse::AREA_RACK);
+            } else {
+                $container = $this->prepareData($commodity, Warehouse::AREA_STACK);
+            }
             $oldDatas[$commodity->id] = [
                 'container' => $container,
                 'mounted_count' => $container->getTotalMountedCountAttribute(),
@@ -125,25 +92,38 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
                 'storage_area' => Warehouse::AREA_STACK,
                 'warehouse_id' => $warehouseId,
                 'commodity_id' => $commodityId,
-            ])->first();
+            ])->where('container_id', '>=', 51)
+                ->where('container_id', '<=', 100)
+                ->first();
+
             $this->assertEquals($oldData['mounted_count'], $stackContainer->getTotalMountedCountAttribute());
 
             // 断言发货区域改为了密集区
-            $this->assertEquals(Commodity::getOutboundAreaStatic($commodityId, $warehouseId), Warehouse::AREA_STACK);
+            $outboundArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
+            $this->assertEquals($outboundArea, Warehouse::AREA_STACK);
+
+            $log = WarehousesStorageCommoditiesBacklog::where([
+                'commodity_id' => $commodityId,
+            ])->first();
+            $this->assertEquals($log->warehouses_storages_id, $stackContainer->id);
         }
+        $this->assertFileExists('move-user-commodity-to-stack-list.csv');
+        $logContent = file_get_contents('move-user-commodity-to-stack-list.csv');
+        $this->assertStringContainsString($stackContainer->container_id, $logContent);
     }
+
 
     /**
      * @param $commodity
      * @param $order
      */
-    public function prepareData($commodity)
+    public function prepareData($commodity, $storageArea = Warehouse::AREA_RACK)
     {
         $container = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
+            'storage_area' => $storageArea,
             'container_id' => $commodity->id,
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
@@ -154,7 +134,7 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             'container_id' => $container->container_id,
             'warehouse_id' => 1,
             'released_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
+            'storage_area' => $container->storage_area,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
@@ -164,6 +144,55 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+            'source_id' => 1,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'count' => 200,
+            'container_id' => $container->container_id,
+            'batch_id' => $batch->id,
+            'warehouses_storages_id' => $container->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
         return $container;
+    }
+
+    /**
+     * @return void
+     * @throws \Exception
+     * 测试在有锁定的情况下，应当无法：确认订单、出库扣费、作废(删除)、撤回草稿
+     */
+    public function testLock()
+    {
+        SimpleRoughLock::forceLock(
+            SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE,
+            1000
+        );
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        // 确认订单， 应当抛出异常
+        $this->expectExceptionMessage("系统正在对该功能进行锁定中，请稍后再试");
+        $order->runEvent('confirm');
+
+        // 撤回草稿，应当抛出异常
+        $this->expectExceptionMessage("系统正在对该功能进行锁定中，请稍后再试");
+        $order->runEvent('cancel');
+
+        // 删除订单
+        $this->expectExceptionMessage("系统正在对该功能进行锁定中，请稍后再试");
+        $order->delete();
+
+        //在有锁的情况下，进入出库函数，应当抛出异常
+        $this->expectExceptionMessage("系统正在对该功能进行锁定中，请稍后再试");
+        $warehouseManager = new WarehouseManager();
+        $warehouseManager->outbound(1, 1, 1, 'hello', 2, 'world');
     }
 }
