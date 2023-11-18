@@ -8,9 +8,9 @@ use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
 use Illuminate\Database\Eloquent\Builder;
 
-class BTaskRobotPutawayJobConfirm extends BackendTaskService
+class BTaskRobotWarehouseEntryPutawayJobConfirm extends BackendTaskService
 {
-    public const TYPE = 'robot_putaway_job_confirm';
+    public const TYPE = 'robot_warehouse_entry_putaway_job_confirm';
 
     protected static $type = self::TYPE;
 

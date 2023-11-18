@@ -134,11 +134,7 @@ class WarehouseStorageTaskController extends BaseController
         $orderItem = OrderItem::find($item_id);
         $commodity = $orderItem->commodity;
         // 先查看有无未完成的任务：
-        $task = WarehouseStorageTask::where([
-            'source_id' => $order_id,
-            'commodity_id' => $commodity->id,
-        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
-            ->first();
+        $task = WarehouseStorageTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, $order_id);
         if ($task && $task->count == 0) { //如果为0，则取消掉，使得能够重新计算最多能补满多少
             $task->runEvent('cancel');
             $task = null;
@@ -186,11 +182,7 @@ class WarehouseStorageTaskController extends BaseController
             foreach ($containers as $container) {
                 $commodity = $container->commodity;
                 // 先查看有无进行中任务：
-                $task = WarehouseStorageTask::where([
-                    'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                    'commodity_id' => $commodity->id,
-                ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
-                    ->first();
+                $task = WarehouseStorageTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER);
                 if (!$task) {
                     // 如果该储位有其他未完成的下架任务，不能发起补货
                     if ($container->backlogs()->sum('count') > 0) {

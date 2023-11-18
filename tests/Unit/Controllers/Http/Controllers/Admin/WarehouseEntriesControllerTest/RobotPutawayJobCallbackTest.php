@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use App\Services\BackendTask\BTaskRobotPutawayJobComplete;
+use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobComplete;
 
 class RobotPutawayJobCallbackTest extends TestCase
 {
@@ -358,6 +358,6 @@ class RobotPutawayJobCallbackTest extends TestCase
 
         Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
         $btask = BackendTask::first();
-        $this->assertEquals(BTaskRobotPutawayJobComplete::TYPE, $btask->type);
+        $this->assertEquals(BTaskRobotWarehouseEntryPutawayJobComplete::TYPE, $btask->type);
     }
 }

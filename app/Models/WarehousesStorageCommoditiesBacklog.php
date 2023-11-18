@@ -73,7 +73,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             // 出库单，根据商品的出库区域来选择下架储位
             $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
             $query->where('storage_area', $storageArea);
-        } elseif (in_array($source, [WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])) {
+        } elseif (in_array($source, WarehouseStorageTask::transferSource())) {
             // 出库单补货、手动补货，从密集区下架
             $query->where('storage_area', Warehouse::AREA_STACK);
         }

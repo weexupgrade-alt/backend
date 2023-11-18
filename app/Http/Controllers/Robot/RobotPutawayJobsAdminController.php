@@ -2,23 +2,33 @@
 
 namespace App\Http\Controllers\Robot;
 
+use App\Warehouse;
+use App\OrderItem;
+use App\OutboundOrder;
 use App\WarehouseEntry;
+use App\WarehousesStorage;
 use App\Scopes\DataAccessScope;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
 use App\WarehouseEntriesStocktake;
+use Illuminate\Support\Facades\DB;
 use App\Models\RobotPutawayJobTask;
 use App\Http\Controllers\Controller;
+use App\Models\WarehouseStorageRobotTask;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Http\Requests\Admin\Robot\RobotDoPutAwayRequest;
-use App\Services\BackendTask\BTaskRobotPutawayJobCancel;
-use App\Services\BackendTask\BTaskRobotPutawayJobConfirm;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Http\Requests\Admin\Robot\RobotPutawayJobRequest;
+use App\Http\Requests\Admin\Robot\RobotCreateTransferRequest;
 use App\Http\Requests\Admin\Robot\RobotPutawayJobTaskRequest;
+use App\Http\Requests\Admin\Robot\RobotTransferStocktakeRequest;
+use App\Http\Requests\Admin\Robot\RobotCreateOrderTransferRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
 use App\Http\Requests\Admin\Robot\RobotWarehouseEntrySearchRequest;
 use App\Http\Requests\Admin\Robot\RobotWarehouseEntryStocktakeRequest;
+use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
+use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
+use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
 use App\Services\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
 
 class RobotPutawayJobsAdminController extends Controller
@@ -93,6 +103,9 @@ class RobotPutawayJobsAdminController extends Controller
         return $this->response($res);
     }
 
+    /**
+     * 机器人头程上架搜索可用头程
+     */
     public function warehouseEntrySearch(RobotWarehouseEntrySearchRequest $request)
     {
         $entryId = $request->input('id');
@@ -155,6 +168,9 @@ class RobotPutawayJobsAdminController extends Controller
         return $this->response($res);
     }
 
+    /**
+     * 机器人头程创建清点数据
+     */
     public function warehouseEntryStocktake(RobotWarehouseEntryStocktakeRequest $request)
     {
         $commodities = $request->input('commodities');
@@ -171,21 +187,119 @@ class RobotPutawayJobsAdminController extends Controller
         return $this->response();
     }
 
-    public function doPutAwayJob(RobotDoPutAwayRequest $request)
+    /**
+     * 机器人头程请求Locus上架任务
+     */
+    public function warehouseEntryDoPutAwayJob(RobotDoPutAwayRequest $request)
     {
         $stocktakeId = $request->input('stocktake_id');
         $job = $this->getJob($stocktakeId, 'stocktake_id');
-        $btask = BTaskRobotPutawayJobConfirm::makeNew([$job->id], auth('admin')->user());
+        $btask = BTaskRobotWarehouseEntryPutawayJobConfirm::makeNew([$job->id], auth('admin')->user());
         $btask->dispatch('robot');
         return $this->response();
     }
 
-    public function cancelPutAwayJob(RobotDoPutAwayRequest $request)
+    /**
+     * 机器人头程请求Locus取消上架任务
+     */
+    public function warehouseEntryCancelPutAwayJob(RobotDoPutAwayRequest $request)
     {
         $stocktakeId = $request->input('stocktake_id');
         $job = $this->getJob($stocktakeId, 'stocktake_id');
-        $btask = BTaskRobotPutawayJobCancel::makeNew([$job->id], auth('admin')->user());
+        $btask = BTaskRobotWarehouseEntryPutawayJobCancel::makeNew([$job->id], auth('admin')->user());
         $btask->dispatch('robot');
+        return $this->response();
+    }
+
+    /**
+     * 机器人流通区补货
+     */
+    public function createTransfer(RobotCreateTransferRequest $request)
+    {
+        $container = WarehousesStorage::where('id', $request->input('storage_id'))->first();
+        $task = [];
+        DB::transaction(function () use ($container, &$task) {
+            $commodity = $container->commodity;
+            // 先查看有无进行中任务：
+            $task = WarehouseStorageRobotTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageRobotTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER);
+            if (!$task) {
+                // 如果该储位有其他未完成的下架任务，不能发起补货
+                if ($container->backlogs()->sum('count') > 0) {
+                    throw new LogicException("储位 {$container->container_id} 有其他未完成的下架任务，不能发起补货");
+                }
+                // 需要转移的数量 = 需求数量 - 已有数量
+                $transferCount = $container->maxcount - $container->total_mounted_count;
+                $task = WarehouseStorageRobotTask::generate(
+                    $container->commodity_id,
+                    $transferCount,
+                    $container->warehouse_id,
+                    $container->id,
+                    WarehouseStorageRobotTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER
+                );
+            }
+            $task['backlogs'] = $task->backLogsGroupByContainer();
+            $task['commodity'] = $task->commodity;
+        });
+        return $this->response($task);
+    }
+
+    /**
+     * 机器人出库单补货
+     */
+    public function createOrderTransfer(RobotCreateOrderTransferRequest $request)
+    {
+        $order_id = $request->input('order_id');
+        $item_id = $request->input('item_id');
+        $order = OutboundOrder::find($order_id);
+        $orderItem = OrderItem::find($item_id);
+        $commodity = $orderItem->commodity;
+        // 先查看有无未完成的任务：
+        $task = WarehouseStorageRobotTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageRobotTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER, $order_id);
+        if ($task && $task->count == 0) { //如果为0，则取消掉，使得能够重新计算最多能补满多少
+            $task->runEvent('cancel');
+            $task = null;
+        }
+        if (!$task) {
+            $container = WarehousesStorage::where([
+                'warehouse_id' => $order->warehouse_id,
+                'commodity_id' => $commodity->id,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])->first();
+            // 如果该储位有其他未完成的下架任务，不能发起补货
+            if ($container->backlogs()->sum('count') > 0) {
+                throw new LogicException('该储位有其他未完成的下架任务，不能发起补货');
+            }
+            // 最大转移数量，直接补满
+            $transferCount = $container->maxcount - $container->getTotalMountedCountAttribute() > 0 ?
+                $container->maxcount - $container->getTotalMountedCountAttribute() : 0;
+            // 生成补货方案
+            $task = WarehouseStorageRobotTask::generate(
+                $commodity->id,
+                $transferCount,
+                $order->warehouse_id,
+                $order_id,
+                WarehouseStorageRobotTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER
+            );
+        }
+        $task['backlogs'] = $task->backLogsGroupByContainer();
+        $task['commodity'] = $task->commodity;
+        return $this->response($task);
+    }
+
+    /**
+     * 机器人头程创建清点数据
+     */
+    public function transferStocktake(RobotTransferStocktakeRequest $request)
+    {
+        $commodities = $request->input('commodities');
+        $sourceId = $request->input('source_id');
+        $sourceType = $request->input('source_type');
+
+        // 机器人部分参数
+        $toteId = $request->input('tote_id');
+        $manager = new RobotTransferStockTakeManager($commodities, $sourceType, $sourceId, $toteId);
+        // 存储数据
+        $manager->stockTake();
         return $this->response();
     }
 }

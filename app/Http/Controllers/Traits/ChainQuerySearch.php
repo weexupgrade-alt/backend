@@ -34,7 +34,7 @@ trait ChainQuerySearch
                 $key_search = $key;
                 $key_input = $key;
                 if (str_contains($key, '|')) {
-                    list($key_input,$key_search) = explode('|', $key);
+                    list($key_input, $key_search) = explode('|', $key);
                 }
                 if ($request->has($key_input)) {
                     // 在做这里找到对应查询方式的映射函数开始进行处理
