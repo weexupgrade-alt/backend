@@ -1,0 +1,131 @@
+<?php
+
+namespace Tests\Services\BackendTask;
+
+use App\AdminUser;
+use Tests\FeatureTestCase;
+use Mockery\MockInterface;
+use App\Models\RobotOrderJob;
+use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
+use Database\Seeders\AdminUserSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Config;
+
+class BTaskRobotOrderJobHeldReleaseTest extends FeatureTestCase
+{
+    use DatabaseTransactions;
+
+    /**
+     * 未找到作业
+     * @test
+     * @group Unit/Services
+     */
+    public function testDoJobFail()
+    {
+        $targetId = 0;
+        $target = null;
+        $btask = new FakeRobotOrderJobHeldRlease();
+        $this->expectExceptionMessage('未找到拣货作业：' . $targetId);
+        $btask->doJobTest($targetId, $target);
+    }
+
+    /**
+     * HOLDRELEASECOMPLETE 成功
+     * @test
+     * @group Unit/Services
+     */
+    public function testDoJobHoldReleaseCompleteSuccess()
+    {
+        $this->mockUserPanel([]);
+        $this->mock('robotService', function (MockInterface $mock) {
+            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
+        });
+
+        $this->seed(AdminUserSeeder::class);
+        $user = AdminUser::find(1);
+
+        Config::set('app.env', 'local');
+        $job = factory(RobotOrderJob::class)->create();
+        $job->state = RobotOrderJob::STATE_PROCESSING;
+        $job->save();
+
+        $btask = BTaskRobotOrderJobHeldRelease::makeNew([$job->id], $user, ['isHold' => false]);
+        $target = null;
+        $res = $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
+        $this->assertEquals(1, $res);
+    }
+
+    /**
+     * HOLDRELEASEREJECT 失败
+     * @test
+     * @group Unit/Services
+     */
+    public function testDoJobHoldReleaseRejectFail()
+    {
+        $this->mockUserPanel([]);
+        $this->mock('robotService', function (MockInterface $mock) {
+            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
+        });
+
+        $this->seed(AdminUserSeeder::class);
+        $user = AdminUser::find(1);
+
+        Config::set('app.env', 'local');
+        $job = factory(RobotOrderJob::class)->create();
+        $job->state = RobotOrderJob::STATE_HOLD;
+        $job->save();
+
+        $btask = BTaskRobotOrderJobHeldRelease::makeNew([$job->id], $user, ['isHold' => false]);
+        $target = null;
+        $this->expectExceptionMessage('作业释放暂停被拒绝：' . $job->id);
+        $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
+    }
+
+    /**
+     * 超时 失败
+     * @test
+     * @group Unit/Services
+     */
+    public function testDoJobTimeOutFail()
+    {
+        $this->mockUserPanel([]);
+        $this->mock('robotService', function (MockInterface $mock) {
+            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
+        });
+
+        $this->seed(AdminUserSeeder::class);
+        $user = AdminUser::find(1);
+
+        Config::set('app.env', 'local');
+        $job = factory(RobotOrderJob::class)->create();
+        $job->state = RobotOrderJob::STATE_HELD_RELEASING;
+        $job->save();
+
+        $btask = BTaskRobotOrderJobHeldRelease::makeNew([$job->id], $user, ['isHold' => false]);
+        $target = null;
+        $this->expectExceptionMessage('作业释放暂停超时失败：' . $job->id);
+        $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
+    }
+}
+
+
+// @codingStandardsIgnoreStart
+class FakeRobotOrderJobHeldRlease extends BTaskRobotOrderJobHeldRelease
+{
+    public function __construct()
+    {
+        parent::__construct([]);
+    }
+
+    public function doJobTest($targetId, $target)
+    {
+        return parent::doJob($targetId, $target);
+    }
+
+    public function validAndInitData(array $originTargets, $user, array $originParams):array
+    {
+        return parent::validAndInitData($originTargets, $user, $originParams);
+    }
+
+}
+// @codingStandardsIgnoreEnd

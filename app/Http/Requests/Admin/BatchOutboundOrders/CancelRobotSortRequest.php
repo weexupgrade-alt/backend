@@ -54,13 +54,13 @@ class CancelRobotSortRequest extends Request
                 'array',
                 'bail',
                 function ($attribute, $value, $fail) {
-                    $robotOrderJobs = RobotOrderJob::query()->whereIn('id', $value)->orderByDesc('id')->get();
+                    $robotOrderJobs = RobotOrderJob::query()->whereIn('id', $value)->orderBy('id')->get();
                     // 不指定则取消所有作业（暂停、处理中）
                     if (0 == $robotOrderJobs->count()) {
                         /** @var BatchOutboundOrder $batchOutboundOrder */
                         $batchOutboundOrder = $this->input('batchOutboundOrder');
                         $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
-                            ->whereIn('state', [RobotOrderJob::STATE_HOLD, RobotOrderJob::STATE_PROCESSING])
+                            ->whereIn('state', [RobotOrderJob::STATE_HOLD, RobotOrderJob::STATE_PROCESSING, RobotOrderJob::STATE_ACCEPT])
                             ->get();
                     }
                     foreach ($robotOrderJobs as $orderJob) {
@@ -70,7 +70,7 @@ class CancelRobotSortRequest extends Request
                                 [RobotOrderJob::STATE_HOLD, RobotOrderJob::STATE_PROCESSING, RobotOrderJob::STATE_ACCEPT]
                             )
                         ) {
-                            return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「暂停」或「处理中」状态不支持取消');
+                            return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「暂停」、「处理中」或「已接受」状态不支持取消');
                         }
                     }
                     $this->offsetSet('robotOrderJobIds', $robotOrderJobs->pluck('id')->toArray());

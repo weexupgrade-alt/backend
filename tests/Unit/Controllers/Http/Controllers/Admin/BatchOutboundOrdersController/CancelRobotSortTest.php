@@ -282,7 +282,9 @@ class CancelRobotSortTest extends RobotTestCase
         $batchOutboundOrder = $this->sortWithRobot();
 
         $batchOutboundOrder->refresh();
-        $orderJobIds = $batchOutboundOrder->robotOrderJobs()->pluck('id');
+        $orderJobIds = $batchOutboundOrder->robotOrderJobs()
+            ->orderBy('id')
+            ->pluck('id');
 
         $response = $this->adminSignIn()->patchJson(
             route('admin.batch-outbound-orders.cancel-robot-sort', [
@@ -294,7 +296,7 @@ class CancelRobotSortTest extends RobotTestCase
         );
 
         $response->assertExactJson([
-            'message' => '机器人作业-' . $orderJobIds[0] . '-不是「暂停」或「处理中」状态不支持取消',
+            'message' => '机器人作业-' . $orderJobIds[0] . '-不是「暂停」、「处理中」或「已接受」状态不支持取消',
             'code' => 400,
         ]);
     }

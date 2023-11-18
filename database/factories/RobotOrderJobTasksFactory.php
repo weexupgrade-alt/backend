@@ -4,10 +4,10 @@ namespace Database\Factories;
 
 use App\Commodity;
 use Carbon\Carbon;
-use App\WarehouseEntry;
 use App\WarehousesStorage;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\OutboundOrder;
 use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
@@ -15,7 +15,7 @@ $factory->define(
     RobotOrderJobTask::class,
     function (Faker $faker) {
         $commodity = factory(Commodity::class)->create();
-        $order = factory(WarehouseEntry::class)->create(['user_id' => $commodity->user_id]);
+        $order = factory(OutboundOrder::class)->create(['user_id' => $commodity->user_id]);
         $container = factory(WarehousesStorage::class)->create(['warehouse_id' => 1, 'commodity_id' => $commodity->id]);
         return [
             'job_id' => function () {
@@ -27,8 +27,8 @@ $factory->define(
             'user_id' => $commodity->user_id,
             'commodity_id' => $commodity->id,
             'orderable_id' => $order->id,
-            'orderable_type' => WarehouseEntry::class,
-            'order_sn' => $order->entryId,
+            'orderable_type' => OutboundOrder::class,
+            'order_sn' => $order->orderId,
             'state' => $faker->randomElement(RobotOrderJobTask::getStateLists()),
             'cust_owner' => $faker->word(),
             'task_type' => $faker->randomElement(['PICK','PACK']),

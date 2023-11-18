@@ -4,8 +4,8 @@ namespace App\Services\BackendTask;
 
 use App\AdminUser;
 use App\Models\RobotOrderJob;
-use Exception;
 use Illuminate\Database\Eloquent\Builder;
+use LogicException;
 
 class BTaskRobotOrderJobHold extends BackendTaskService
 {
@@ -33,12 +33,39 @@ class BTaskRobotOrderJobHold extends BackendTaskService
     {
         try {
             /** @var RobotOrderJob $robotOrderJob */
-            $robotOrderJob = RobotOrderJob::query()->where('id', $targetId)->firstOrFail();
-            $robotOrderJob->hold();
-        } catch (\Throwable $th) {
-            throw new Exception($th->getMessage());
-        }
+            $robotOrderJob = RobotOrderJob::query()->where('id', $targetId)->first();
 
-        return 1;
+            if (!$robotOrderJob) { /** @phpstan-ignore-line */
+                throw new LogicException('未找到拣货作业：' . $targetId);
+            }
+
+            $robotOrderJob->hold();
+
+            if (config('app.env') == 'testing') {
+                return 1;
+            }
+
+            for ($i = 0; $i < 10; $i++) {
+                \sleep(1);
+                $robotOrderJob->refresh();
+                switch ($robotOrderJob->state) {
+                    case RobotOrderJob::STATE_HOLD:
+                        // 暂停成功 HOLD
+                        return 1;
+                        break; /** @phpstan-ignore-line */
+                    case RobotOrderJob::STATE_PROCESSING:
+                        // 暂停失败
+                        throw new LogicException('作业暂停被拒绝：' . $targetId);
+                        break; /** @phpstan-ignore-line */
+
+                    default:
+                        // 继续
+                        break;
+                }
+            }
+            throw new LogicException("作业暂停超时失败：" . $targetId);
+        } catch (\Throwable $th) {
+            throw new LogicException($th->getMessage());
+        }
     }
 }

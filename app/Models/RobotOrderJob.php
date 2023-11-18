@@ -8,6 +8,7 @@ use App\Traits\HasSnowflakePrimary;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -42,8 +43,8 @@ class RobotOrderJob extends Model implements Auditable
     public const STATE_COMPLETED = 'COMPLETED'; // 已完成
     public const STATE_FAILED = 'FAILED'; // 失败
 
-    public const JOB_METHOD_STANDARD = 'STANDARD';
-    public const JOB_METHOD_SINGLE = 'SINGLE';
+    public const JOB_METHOD_STANDARD = 'STANDARD'; // 标准拣选
+    public const JOB_METHOD_SINGLE = 'SINGLE'; // 单件拣选
 
     protected $fillable = [
         'warehouse_id',
@@ -89,6 +90,10 @@ class RobotOrderJob extends Model implements Auditable
         ];
     }
 
+    /**
+     * 机器人任务列表
+     * @return HasMany
+     */
     public function tasks()
     {
         return $this->hasMany(RobotOrderJobTask::class, 'job_id');

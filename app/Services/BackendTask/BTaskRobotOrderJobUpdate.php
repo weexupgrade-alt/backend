@@ -4,9 +4,9 @@ namespace App\Services\BackendTask;
 
 use App\AdminUser;
 use App\Models\RobotOrderJob;
-use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use LogicException;
 
 class BTaskRobotOrderJobUpdate extends BackendTaskService
 {
@@ -34,14 +34,36 @@ class BTaskRobotOrderJobUpdate extends BackendTaskService
     {
         try {
             /** @var RobotOrderJob $robotOrderJob */
-            $robotOrderJob = RobotOrderJob::query()->where('id', $targetId)->firstOrFail();
+            $robotOrderJob = RobotOrderJob::query()->where('id', $targetId)->first();
+
+            if (!$robotOrderJob) { /** @phpstan-ignore-line */
+                throw new LogicException('未找到拣货作业：' . $targetId);
+            }
+
             $res = new Collection($this->model->params['robotJobs']);
             $res = $res->where('id', $targetId)->first();
-            $robotOrderJob->updateRobotJob($res);
-        } catch (\Throwable $th) {
-            throw new Exception($th->getMessage());
-        }
 
-        return 1;
+            $robotOrderJob->updateRobotJob($res);
+            if (config('app.env') == 'testing') {
+                return 1;
+            }
+
+            for ($i = 0; $i < 10; $i++) {
+                \sleep(1);
+                $robotOrderJob->refresh();
+                switch ($robotOrderJob->state) {
+                    case RobotOrderJob::STATE_PROCESSING:
+                        // 更新成功 PROCESSING
+                        return 1;
+                        break; /** @phpstan-ignore-line */
+                    default:
+                        // 继续
+                        break;
+                }
+            }
+            throw new LogicException("作业更新超时失败：" . $targetId);
+        } catch (\Throwable $th) {
+            throw new LogicException($th->getMessage());
+        }
     }
 }

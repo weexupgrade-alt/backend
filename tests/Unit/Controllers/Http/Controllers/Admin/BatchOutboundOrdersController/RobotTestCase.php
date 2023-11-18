@@ -107,9 +107,10 @@ class RobotTestCase extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $user->id,
             'batch_id' => $batchId,
-            'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
             'warehouse_id' => $warehouseId,
         ]);
+        $order->state = OutboundOrder::STATE_SORTING;
+        $order->save();
 
         $commodity = factory(Commodity::class)->create([
             'user_id' => $user->id,
