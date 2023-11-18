@@ -39,6 +39,7 @@ class RobotService
                 'base_uri' => config('services.robot.server_uri'),
                 'Accept'        => 'text/xml',
                 'Content-type'  => 'application/xml',
+                'Content-Length'  => 0,
             ]);
         }
     }
