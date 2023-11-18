@@ -24,7 +24,15 @@ class WarehouseStorageTaskController extends BaseController
         $barCode = request('barCode', null);
         $query = WarehouseStorageTask::query();
         if ($sourceType) {
-            $query->where('source_type', $sourceType);
+            $bulkToCommoditySource = [
+                WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+                WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+            ];
+            if (in_array($sourceType, $bulkToCommoditySource)) {
+                $query->whereIn('source_type', $bulkToCommoditySource);
+            } else {
+                $query->where('source_type', $sourceType);
+            }
         }
         if ($status) {
             $query->where('status', $status);
