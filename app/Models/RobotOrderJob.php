@@ -9,6 +9,7 @@ use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -26,6 +27,7 @@ class RobotOrderJob extends Model implements Auditable
 {
     use AuditableTrait;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     public const STATE_CREATED = 'CREATED'; // 已创建
     public const STATE_SENDING = 'SENDING'; // 推送中

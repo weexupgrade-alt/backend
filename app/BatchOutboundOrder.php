@@ -321,7 +321,7 @@ class BatchOutboundOrder extends Model implements Auditable
         // 推送机器人作业
         $btask = BTaskRobotOrderJobNew::makeNew(
             $this->robotOrderJobs()->pluck('id')->toArray(),
-            \auth('admin')->user(),
+            AdminUser::query()->find($adminId),
             [
                 'isHold' => $isHold
             ]
