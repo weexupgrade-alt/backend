@@ -16,7 +16,15 @@ class WarehouseStorageTaskController extends BaseController
         $query = WarehouseStorageTask::query()
             ->where('user_id', \auth()->id()); // 只读取这个用户创建的任务
         if ($sourceType) {
-            $query->where('source_type', $sourceType);
+            $bulkToCommoditySource = [
+                WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+                WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+            ];
+            if (in_array($sourceType, $bulkToCommoditySource)) {
+                $query->whereIn('source_type', $bulkToCommoditySource);
+            } else {
+                $query->where('source_type', $sourceType);
+            }
         }
         if ($status) {
             $query->where('status', $status);
