@@ -10,6 +10,7 @@ use Spatie\ArrayToXml\ArrayToXml;
 use App\Models\RobotPutawayJobTask;
 use App\Services\Robot\RobotService;
 use App\Jobs\Robot\OrderJob\RobotOrderJobCallbackJob;
+use App\Services\BackendTask\BTaskRobotTransferPutawayJobComplete;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobComplete;
 
 class RobotController extends ApiController
@@ -52,7 +53,7 @@ class RobotController extends ApiController
         switch ($requestData['EventType']) {
             case 'ACCEPT':
             case 'UPDATECOMPLETE':
-                RobotPutawayJob::jobUpdated($jobId, 'confirm');
+                RobotPutawayJob::jobUpdated($jobId, 'accept');
                 break;
             case 'CANCELCOMPLETE':
                 RobotPutawayJob::jobUpdated($jobId, 'cancel');
@@ -79,7 +80,13 @@ class RobotController extends ApiController
                 break;
             case 'PUTCOMPLETE':
                 $job = RobotPutawayJob::find($jobId);
-                $btask = BTaskRobotWarehouseEntryPutawayJobComplete::makeNew([$job->id], $job->adminUser);
+                $btask = null;
+                if ($job->source_type == RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY) {
+                    $btask = BTaskRobotWarehouseEntryPutawayJobComplete::makeNew([$job->id], $job->adminUser);
+                }
+                if ($job->source_type == RobotPutawayJob::SOURCE_TYPE_TRANSFER) {
+                    $btask = BTaskRobotTransferPutawayJobComplete::makeNew([$job->id], $job->adminUser);
+                }
                 $btask->dispatch('robot');
                 break;
         }

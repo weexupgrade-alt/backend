@@ -19,6 +19,9 @@ class RobotPutawayJobRequest extends FormRequest
             'state' => [
                 Rule::in(RobotPutawayJob::getStateLists())
             ],
+            'source_type' => [
+                Rule::in(RobotPutawayJob::getSourceLists())
+            ],
             'id' => 'numeric|gt:0',
             'warehouse_id' => 'numeric|gt:0',
             'admin_id' => 'numeric|gt:0',

@@ -22,6 +22,8 @@ use App\Http\Requests\Admin\Robot\RobotPutawayJobRequest;
 use App\Http\Requests\Admin\Robot\RobotCreateTransferRequest;
 use App\Http\Requests\Admin\Robot\RobotPutawayJobTaskRequest;
 use App\Http\Requests\Admin\Robot\RobotTransferStocktakeRequest;
+use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
+use App\Services\BackendTask\BTaskRobotTransferPutawayJobConfirm;
 use App\Http\Requests\Admin\Robot\RobotCreateOrderTransferRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
 use App\Http\Requests\Admin\Robot\RobotWarehouseEntrySearchRequest;
@@ -47,7 +49,7 @@ class RobotPutawayJobsAdminController extends Controller
     public function index(RobotPutawayJobRequest $request)
     {
         $searchList = [
-            'equals' => ['state','warehouse_id','admin_id','robot_id','tote_id','stocktack_id'],
+            'equals' => ['state','source_type','warehouse_id','admin_id','robot_id','tote_id','stocktack_id'],
             'between' => ['job_date'],
         ];
         $query = $this->chainQueryWithRequest(RobotPutawayJob::query(), $request, $searchList);
@@ -300,6 +302,30 @@ class RobotPutawayJobsAdminController extends Controller
         $manager = new RobotTransferStockTakeManager($commodities, $sourceType, $sourceId, $toteId);
         // 存储数据
         $manager->stockTake();
+        return $this->response();
+    }
+
+    /**
+     * 机器人补货请求Locus上架任务
+     */
+    public function transferDoPutAwayJob(RobotDoPutAwayRequest $request)
+    {
+        $stocktakeId = $request->input('stocktake_id');
+        $job = $this->getJob($stocktakeId, 'stocktake_id');
+        $btask = BTaskRobotTransferPutawayJobConfirm::makeNew([$job->id], auth('admin')->user());
+        $btask->dispatch('robot');
+        return $this->response();
+    }
+
+    /**
+     * 机器人补货请求Locus取消上架任务
+     */
+    public function transferCancelPutAwayJob(RobotDoPutAwayRequest $request)
+    {
+        $stocktakeId = $request->input('stocktake_id');
+        $job = $this->getJob($stocktakeId, 'stocktake_id');
+        $btask = BTaskRobotTransferPutawayJobCancel::makeNew([$job->id], auth('admin')->user());
+        $btask->dispatch('robot');
         return $this->response();
     }
 }

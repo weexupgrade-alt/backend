@@ -8,21 +8,23 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Robot\RobotPutawayService;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
 class RobotPutawayJobTask extends Model implements Auditable
 {
+    use SoftDeletes;
     use StateMachine;
     use AuditableTrait;
     use HasSnowflakePrimary;
 
     public const STATE_CREATED = 'CREATED';
-    public const STATE_CONFIRMED = 'CONFIRMED';
-    public const STATE_REJECTED = 'REJECTED';
+    public const STATE_ACCEPT = 'ACCEPT';
     public const STATE_PROCESSING = 'PROCESSING';
     public const STATE_COMPLETED = 'COMPLETED';
     public const STATE_FAILED = 'FAILED';
     public const STATE_CANCELED = 'CANCELED';
+    public const STATE_REJECT = 'REJECT';
 
     public const TASK_STATUS_COMPLETED = 'COMPLETED';
     public const TASK_STATUS_CANCELLED = 'CANCELLED';
@@ -63,11 +65,11 @@ class RobotPutawayJobTask extends Model implements Auditable
     {
         return [
             self::STATE_CREATED,
-            self::STATE_CONFIRMED,
+            self::STATE_ACCEPT,
             self::STATE_PROCESSING,
             self::STATE_COMPLETED,
-            self::STATE_REJECTED,
             self::STATE_FAILED,
+            self::STATE_REJECT,
             self::STATE_CANCELED
         ];
     }
@@ -102,13 +104,13 @@ class RobotPutawayJobTask extends Model implements Auditable
         $states = self::getStateLists();
         $events = [
             [
-                'name' => 'confirm' ,
+                'name' => 'accept' ,
                 'from' => self::STATE_CREATED,
-                'to' => self::STATE_CONFIRMED,
+                'to' => self::STATE_ACCEPT,
             ],
             [
                 'name' => 'process',
-                'from' => self::STATE_CONFIRMED,
+                'from' => self::STATE_ACCEPT,
                 'to' => self::STATE_PROCESSING,
             ],
             [
@@ -119,20 +121,26 @@ class RobotPutawayJobTask extends Model implements Auditable
             [
                 'name' => 'reject',
                 'from' => self::STATE_CREATED,
-                'to' => self::STATE_REJECTED,
+                'to' => self::STATE_REJECT,
             ],
             [
                 'name' => 'fail',
-                'from' => [self::STATE_PROCESSING,self::STATE_CONFIRMED,self::STATE_CREATED],
+                'from' => [self::STATE_PROCESSING,self::STATE_ACCEPT,self::STATE_CREATED],
                 'to' => self::STATE_FAILED,
             ],
             [
                 'name' => 'cancel' ,
-                'from' => [self::STATE_PROCESSING,self::STATE_CONFIRMED,self::STATE_CREATED],
+                'from' => [self::STATE_PROCESSING,self::STATE_ACCEPT,self::STATE_CREATED],
                 'to' => self::STATE_CANCELED,
             ],
         ];
         $this->createMachine($states, self::STATE_CREATED, $events);
+    }
+
+    public function eventAvailable($eventName)
+    {
+        $available = array_column($this->events, 'name');
+        return in_array($eventName, $available);
     }
 
     public function updateTask()

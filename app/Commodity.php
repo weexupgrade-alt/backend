@@ -693,6 +693,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ->whereNotIn('source', [ // 需要排除掉 补货 的方案，因为补货最终补货不会扣减库存
                     WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                    WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER,
+                    WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                     WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
                 ])
                 ->sum('count');

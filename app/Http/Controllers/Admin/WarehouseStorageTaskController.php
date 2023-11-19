@@ -89,10 +89,12 @@ class WarehouseStorageTaskController extends BaseController
             ->pluck('commodity_id')->toArray();
 
         // 有进行中的补货的商品，也需要加载出来
-        $commodityIdsTransfering = WarehouseStorageTask::where([
-            'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-            'warehouse_id' => $warehouseId,
-        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+        $commodityIdsTransfering = WarehouseStorageTask::where(['warehouse_id' => $warehouseId])
+        ->whereIn('source_type', [
+            WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+            WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER
+        ])
+        ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->pluck('commodity_id')->toArray();
 
         $query->whereIn('commodity_id', array_merge($commodityIdsHasStack, $commodityIdsTransfering));
@@ -113,10 +115,12 @@ class WarehouseStorageTaskController extends BaseController
         /** @psalm-suppress UndefinedInterfaceMethod */
         $containers = $pagination->getCollection();
         foreach ($containers as $container) {
-            $transferTask = WarehouseStorageTask::where([
-                'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                'commodity_id' => $container->commodity_id,
-            ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+            $transferTask = WarehouseStorageTask::where(['commodity_id' => $container->commodity_id])
+            ->whereIn('source_type', [
+                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER
+            ])
+            ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
                 ->first();
             $container['transfer_status'] = $transferTask ? $transferTask->status : null;
         }

@@ -34,7 +34,7 @@ class RobotPutawayService
             'TaskWorkArea' => $task->task_work_area,
             'TaskQty' => $task->task_qty,
             'ItemNo' => $task->item_no,
-            'ItemUpc' => $task->item_upc,
+            'ItemUPC' => $task->item_upc,
             'ItemDesc' => $task->item_desc,
             'ItemStyle' => $task->item_style,
             'ItemColor' => $task->item_color,
@@ -53,6 +53,7 @@ class RobotPutawayService
         return [
             'EventType' => $eventType,
             'LicensePlate' => $job->license_plate,
+            'RequestId' => '', // 在 RobotService 中生成，提前定义以确保数据顺序不变
             'JobId' => $job->id,
             'JobDate' => \now()->format('Y-m-d\TH:i:s'),
         ];

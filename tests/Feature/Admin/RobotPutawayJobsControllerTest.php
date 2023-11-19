@@ -25,6 +25,8 @@ use App\Jobs\BackendTaskProcessJob;
 use Illuminate\Support\Facades\Queue;
 use App\Models\WarehouseStorageRobotTask;
 use Illuminate\Foundation\Testing\WithFaker;
+use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
+use App\Services\BackendTask\BTaskRobotTransferPutawayJobConfirm;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
 
@@ -49,7 +51,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $task = factory(RobotPutawayJobTask::class)->create([
             'job_id' => $job->id,
         ]);
-        $query_list = ['event_type','warehouse_id','admin_id','robot_id','tote_id','stocktake_id'];
+        $query_list = ['source_type','warehouse_id','admin_id','robot_id','tote_id','stocktake_id'];
         foreach ($query_list as $key) {
             $this->adminSignIn()->get(
                 route("admin.robot.robot-putaway-jobs.index", [$key => (string)$job->{$key}]),
@@ -771,5 +773,71 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $this->assertEquals(1, RobotPutawayJob::count());
         $this->assertEquals(1, RobotPutawayJobTask::count());
         $this->assertEquals(1, WarehouseEntriesStocktake::count());
+    }
+
+    /**
+     * 请求机器人补货已清点任务上架 - 成功
+     * @group Robots
+     */
+    public function testGetRobotPutawayJobTransferDoPutawaySuccess()
+    {
+        Queue::fake();
+        $userId = 80000;
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1
+        ]);
+        $stock = factory(WarehouseEntriesStocktake::class)->create([
+            'source_id' => $order->id,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER,
+            'is_robot_job' => true
+        ]);
+        $job = factory(RobotPutawayJob::class)->create([
+            'stocktake_id' => $stock->id,
+        ]);
+        factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id,
+        ]);
+
+        $this->adminSignIn()->putJson(
+            route("admin.robot.robot-transfer-do-put-away-job"),
+            ['stocktake_id' => $stock->id]
+        )->assertStatus(200);
+        Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
+        $btask = BackendTask::first();
+        $this->assertEquals(BTaskRobotTransferPutawayJobConfirm::TYPE, $btask->type);
+    }
+    /**
+     * 请求机器人补货已清点任务取消上架 - 成功
+     * @group Robots
+     */
+    public function testGetRobotPutawayJobTransferCancelPutawaySuccess()
+    {
+        Queue::fake();
+        $userId = 80000;
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1
+        ]);
+        $stock = factory(WarehouseEntriesStocktake::class)->create([
+            'source_id' => $order->id,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER,
+            'is_robot_job' => true
+        ]);
+        $job = factory(RobotPutawayJob::class)->create([
+            'stocktake_id' => $stock->id,
+        ]);
+        factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id,
+        ]);
+
+        $this->adminSignIn()->putJson(
+            route("admin.robot.robot-transfer-cancel-put-away-job"),
+            ['stocktake_id' => $stock->id]
+        )->assertStatus(200);
+        Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
+        $btask = BackendTask::first();
+        $this->assertEquals(BTaskRobotTransferPutawayJobCancel::TYPE, $btask->type);
     }
 }
