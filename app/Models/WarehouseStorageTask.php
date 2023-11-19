@@ -16,7 +16,6 @@ use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Inventory\WarehouseManager;
@@ -843,8 +842,10 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         if (
             !in_array($this->source_type, [
-            WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
-            WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE
+                WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+                WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+                WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY, WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
+                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
             ])
         ) {
             return false;

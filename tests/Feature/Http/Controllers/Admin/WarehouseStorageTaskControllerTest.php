@@ -4,7 +4,6 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\Helper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTransferLogs;
@@ -300,6 +299,63 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
     }
 
     /**
+     * 验证 手动补货 创建 + 取消测试
+     * @group cancel_task
+     * @return void
+     */
+    public function testCreateTransferAndCancel()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $containerRack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $containerStack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 200,
+            'release_at' => null,
+        ]);
+
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 200,
+            'mounted_count' => 200,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerStack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        $containerStack->take_batch_id = $batch->id;
+        $containerStack->take_batch_time = $batch->put_on_at;
+        $containerStack->save();
+
+        $response = $this->adminSignIn()->post(route("admin.storage-task.create-transfer"), [
+            'ids' => $containerRack->id,
+        ]);
+        $response->assertOk();
+        $taskId = $response->json()['data'][0]['id'];
+        $response = $this->adminSignIn()->post(
+            route("admin.storage-task.cancel", [
+                'id' => $taskId,
+            ])
+        );
+        $response->assertOk();
+        $task = WarehouseStorageTask::first();
+        // 这个计划是已取消的状态
+        $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
+        $backlog = $task->backLogs()->first();
+        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+    }
+
+    /**
      * 零星下架 创建 和 完成测试
      */
     public function testScatteredCreateAndFinish()
@@ -372,6 +428,81 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             }
         }
         $this->finish($taskId, $containerRack, $containerStack, 50, 0);
+    }
+
+    /**
+     * 零星下架 创建 和 取消测试
+     * @group cancel_task
+     * @return void
+     */
+    public function testScatteredCreateAndCancel()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $containerRack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $containerStack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 200,
+            'release_at' => null,
+        ]);
+
+        $batchRack = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerRack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'put_on_at' => '2023-09-09',
+        ]);
+
+        $batchStack = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 200,
+            'mounted_count' => 200,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerStack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+            'put_on_at' => '2023-08-08',
+        ]);
+        $containerRack->take_batch_id = $batchRack->id;
+        $containerRack->take_batch_time = $batchRack->put_on_at;
+        $containerRack->save();
+        $containerStack->take_batch_id = $batchStack->id;
+        $containerStack->take_batch_time = $batchStack->put_on_at;
+        $containerStack->save();
+        $response = $this->adminSignIn()->post(route("admin.storage-task.create-scatterd-deduce", [
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'count' => 250,
+        ]));
+        $response->assertOk();
+
+        $taskId = $response->json()['data']['id'];
+        $response = $this->adminSignIn()->post(
+            route("admin.storage-task.cancel", [
+                'id' => $taskId,
+            ])
+        );
+        $response->assertOk();
+        $task = WarehouseStorageTask::first();
+        // 这个计划是已取消的状态
+        $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
+        $backlog = $task->backLogs()->first();
+        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
     }
 
     /**
@@ -484,6 +615,72 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
         $taskId = $this->transferStack($commodity, $containerStack, WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, 0);
         $this->finishTransferStack($taskId, $containerStack, $commodity);
+    }
+
+    /**
+     * 验证转移和取消任务
+     * @group cancel_task
+     * @return void
+     */
+    public function testCommodityTransferCancel()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $containerRack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $containerStack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 200,
+            'release_at' => null,
+        ]);
+
+        $batchRack = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerRack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'put_on_at' => '2023-09-09',
+        ]);
+
+        $batchStack = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 200,
+            'mounted_count' => 200,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerStack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+            'put_on_at' => '2023-08-08',
+        ]);
+        $containerRack->take_batch_id = $batchRack->id;
+        $containerRack->take_batch_time = $batchRack->put_on_at;
+        $containerRack->save();
+        $containerStack->take_batch_id = $batchStack->id;
+        $containerStack->take_batch_time = $batchStack->put_on_at;
+        $containerStack->save();
+        list($taskId, $targetContainer) = $this->transferRack($commodity, $containerRack, WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, 0);
+        $response = $this->adminSignIn()->post(
+            route("admin.storage-task.cancel", [
+                'id' => $taskId,
+            ])
+        );
+        $response->assertOk();
+        $task = WarehouseStorageTask::first();
+        // 这个计划是已取消的状态
+        $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
     }
 
     /**
