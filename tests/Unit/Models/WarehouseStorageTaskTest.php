@@ -24,14 +24,36 @@ class WarehouseStorageTaskTest extends FeatureTestCase
         $this->user = $user;
     }
 
+    /**
+     * @group cancel_task
+     * @return void
+     */
     public function testCanCancel()
     {
-        // 不是大小转换，不能取消
+        // 大小转换/转移/补货/零星下架，都能取消
         $task = factory(WarehouseStorageTask::class)->create([
             'status' => WarehouseStorageTask::STATUS_STARTING,
             'source_type' => WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
         ]);
-        $this->assertFalse($task->can_cancel);
+        $this->assertTrue($task->can_cancel);
+
+        $task = factory(WarehouseStorageTask::class)->create([
+            'status' => WarehouseStorageTask::STATUS_STARTING,
+            'source_type' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+        ]);
+        $this->assertTrue($task->can_cancel);
+
+        $task = factory(WarehouseStorageTask::class)->create([
+            'status' => WarehouseStorageTask::STATUS_STARTING,
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+        ]);
+        $this->assertTrue($task->can_cancel);
+
+        $task = factory(WarehouseStorageTask::class)->create([
+            'status' => WarehouseStorageTask::STATUS_STARTING,
+            'source_type' => WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+        ]);
+        $this->assertTrue($task->can_cancel);
 
         // 不是草稿、开始不能取消
         $task = factory(WarehouseStorageTask::class)->create([

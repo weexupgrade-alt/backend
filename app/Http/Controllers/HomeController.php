@@ -29,6 +29,28 @@ class HomeController extends BaseController
 
         $notifications = [
             [
+                'title' => 'UPS、FedEx补收异形件附加费通知',
+                'content' => '尊敬的至美通客户：<br>
+                您好，2023年UPS、FedEx账单中开始对部分订单补扣异形件附加费，具体收费详情可联系对应的业务经理咨询。<br>
+                为降低异形件附加费产生的风险，请贵司在国内头程发货前注意外包装方式，避免使用圆柱形等不规则包装；同时尾程一票多件订单下单时可选择添加纸箱包装。<br>
+                至美通祝您工作顺利、生活愉快！',
+            ],
+            [
+                'title' => '至美通2023年美国感恩节放假通知',
+                'content' => '尊敬的至美通客户：  <br>
+                11月23日是美国感恩节（Thanksgiving Day），至美通美国海外仓放假安排如下： <br>
+                当地时间11月23日周四（北京时间11月24日周五）放假一天。<br>
+                放假期间，至美通美国海外仓暂停收发货。至美通国内办公室照常办公，其他地区海外仓正常收发货。 <br><br>
+                
+                请您根据放假时间提前做好发货安排。 <br>
+                若贵司对此有任何疑问，请联系您的至美通销售经理。 <br>
+                衷心感谢您的理解与支持！ <br>
+                顺颂商祺 <br>
+                至美通供应链 <br>
+                2023年11月13日',
+                'end_at' => '2023-11-28'
+            ],
+            [
                 'title' => '暂停提交CEVA订单及发货通知',
                 'content' => '尊敬的至美通客户：<br><br>
 
@@ -100,6 +122,15 @@ class HomeController extends BaseController
 
         // TODO 缺英语通知
         if (\App::getLocale() != 'zh_CN') {
+        }
+
+        foreach($notifications as $key => $notification) {
+            // 过期的通知不显示
+            if (isset($notification['end_at'])) {
+                if (strtotime($notification['end_at']) < time()) {
+                    unset($notifications[$key]);
+                }
+            }
         }
 
         return $this->response(compact('unreadMessageCount', 'balance', 'credit', 'notifications', 'outboundUncharged', 'bulkOutboundUncharged', 'outboundCADUncharged', 'bulkOutboundCADUncharged'));

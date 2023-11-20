@@ -75,7 +75,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                             'count' => $this->faker->numberBetween(1, 100)
                         ]
                     ],
-                    'label_image_url' => $this->faker->word(),
+                    'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/11/label-of-pdfs-7295-B800002311150002.pdf',
                     'tracking_no' => $this->faker->word()
                 ]
             ],
@@ -201,7 +201,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                                 'count' => $this->faker->numberBetween(1, 100)
                             ]
                         ],
-                        'label_image_url' => $this->faker->word(),
+                        'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/11/label-of-pdfs-7295-B800002311150002.pdf',
                         'tracking_no' => $this->faker->word()
                     ]
                 ],

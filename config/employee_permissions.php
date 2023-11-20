@@ -674,6 +674,12 @@ return [
                 'values' => [
                     'bulk.commodities.storage-records'
                 ],
+            ],
+            [
+                'name' => '待转为小包产品任务',
+                'values' => [
+                    'home.storage-task.list'
+                ],
             ]
         ]
     ],
@@ -781,6 +787,18 @@ return [
                 ],
             ],
             [
+                'name' => '订单未上传Label列表',
+                'values' => [
+                    'bulk.outbound-orders.lack-label-orders'
+                ],
+            ],
+            [
+                'name' => '批量上传匹配Label',
+                'values' => [
+                    'bulk.outbound-order-delivery-boxes.batch-labels'
+                ],
+            ],
+            [
                 'name' => '查看',
                 'values' => [
                     'bulk.outbound-orders.show'
@@ -808,7 +826,7 @@ return [
                 'name' => '修改状态（确认订单）',
                 'values' => [
                     'bulk.outbound-orders.change-state',
-                    'bulk.outbound-orders.spread-batch-confir'
+                    'bulk.outbound-orders.spread-batch-confirm'
                 ],
             ],
             [
