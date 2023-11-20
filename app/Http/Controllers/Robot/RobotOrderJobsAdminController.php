@@ -16,7 +16,7 @@ class RobotOrderJobsAdminController extends Controller
     public function index(RobotOrderJobsRequest $request)
     {
         $searchList = [
-            'equals' => ['state','job_method', 'warehouse_id','admin_id', 'robot_id', 'tote_id', 'batch_id'],
+            'equals' => ['state','job_method', 'warehouse_id','admin_id', 'robot_id', 'tote_id', 'tote_sn', 'batch_id'],
             'between' => ['job_date'],
         ];
         $query = $this->chainQueryWithRequest(RobotOrderJob::query(), $request, $searchList);
