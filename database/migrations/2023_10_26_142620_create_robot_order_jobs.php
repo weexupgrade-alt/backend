@@ -30,6 +30,7 @@ class CreateRobotOrderJobs extends Migration
             $table->boolean('single_unit')->nullable()->comment('单个单位拣选');
             $table->string('tote_sn')->nullable()->comment('托盘号');
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 
