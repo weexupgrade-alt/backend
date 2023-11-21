@@ -72,6 +72,90 @@ class DoPutAwayStorageTest extends TestCase
     }
 
     /**
+     * 商品首次上架之前，发货区域就已经存在，这时候验证一系列操作是否可行
+     * @test
+     * @group test-first-put-but-commodity-area-not-empty
+     * @return void
+     */
+    public function testFirstPutButCommodityAreaNotEmpty()
+    {
+        // 首先给基础数据整理一下，
+        // 拿取清点数据
+        $stockTakeId = $this->arrangeStockTakeData();
+        // 开始进行上架操作
+        // 整理测试数据
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        // -------------- 第一种情况 -------------
+        // 测试商品首次上架之前， 就已经存在发货区域，并且发货区域是密集区，那么测试一下是否会报错
+        // 查找一个空的流通区储位
+        $storage = WarehousesStorage::query()
+            ->where('warehouse_id', 1)
+            ->whereNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->first();
+
+        // 创建此商品的发货区域是密集区
+        $commodityArea = new WarehouseCommoditiesArea();
+        $commodityArea->storage_area = Warehouse::AREA_STACK;
+        $commodityArea->commodity_id = $this->commodity1->id;
+        $commodityArea->warehouse_id = 1;
+        $commodityArea->save();
+
+        // 上架一个不存在的储位
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $storage->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                ]
+            ],
+        ];
+        $url = route('admin.warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU}，此商品发货区域为密集区，不可以上架流通区");
+
+        // 测试另外一种情况， 如果首次上架要上架密集区， 但是发货区域是流通区，查看是否会报错
+        $commodityArea->storage_area = Warehouse::AREA_RACK;
+        $commodityArea->save();
+
+        // 找一个新储位
+        $storage = WarehousesStorage::query()
+            ->where('warehouse_id', 1)
+            ->whereNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->first();
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storage->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                ]
+            ],
+        ];
+        $url = route('admin.warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU}；此商品之前的发货区域是流通区，流通区未放满之前不能进入密集区");
+    }
+
+    /**
      * @test
      * @group test-warehouse_entry-first-put-away-test
      * @return void

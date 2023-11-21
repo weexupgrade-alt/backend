@@ -375,6 +375,17 @@ class WarehousesStorage extends Model implements Auditable
                 if ($containerRack) {
                     throw new InventoryException('SKU：' . $sku . '，此商品已经有流通区储位，不能开通新的流通区');
                 }
+
+                // 查看下 发货区域，如果发货区域是密集区，那么流通区是不能上的
+                $exists = WarehouseCommoditiesArea::query()
+                    ->where('commodity_id', $commodityId)
+                    ->where('warehouse_id', $warehouseId)
+                    ->where('storage_area', Warehouse::AREA_STACK)
+                    ->exists();
+                if ($exists) {
+                    // 如果发货区域密集区存在，那么任何情况 流通区都不能在上架了
+                    throw new InventoryException('SKU：' . $sku . '，此商品发货区域为密集区，不可以上架流通区');
+                }
             }
             // 记录下商品对应的上架区域，方便一会判断是否有一个商品上架多个流通区的情况
             $commodityAndArea[$commodityId][] = $storageArea;
