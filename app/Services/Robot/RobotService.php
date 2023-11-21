@@ -77,6 +77,7 @@ class RobotService
             $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
             $requestId = $snowflake->id();
             $data['RequestId'] = $requestId;
+            $dataXml = ArrayToXml::convert($data, $xmlRoot);
 
             // 往日志文件写入请求日志
             Helper::WriteLog(
@@ -88,6 +89,7 @@ class RobotService
                     'request_id' => $requestId,
                     'event_name' => $data['EventType'] ?? '',
                     'data' => $data,
+                    'dataXml' => $dataXml,
                 ]
             );
 
@@ -104,7 +106,6 @@ class RobotService
                 ]);
             }
 
-            $dataXml = ArrayToXml::convert($data, $xmlRoot);
             $response = $this->client->request($method, $url, [
                 'body' => $dataXml,
                 'headers' => [
