@@ -39,10 +39,23 @@ class UnloadingPartlyManager extends UnloadingFullManager
             Warehouse::CURRENCY_CAD => 5,
         ], $this->chargeable->currency);
 
-        $count = $this->chargeable->boxes()->count();
+        // 查看头程是否有卡板数量, 如果有卡板数量，那么加币收取 5c 一托，美元不收取费用
+        // 现在只有在卡车类型下 才填写的有卡板数量，所以这里加上卡车类型的限制
+        $arrivedTruckCount = 0;
+        if ($this->chargeable->is_truck == true) {
+            $arrivedTruckCount = !empty($this->chargeable->arrivedTruckCount) ? intval($this->chargeable->arrivedTruckCount) : 0;
+        }
+        $charge = $perBoxCharge * $arrivedTruckCount;
 
-        $charge = $perBoxCharge * $count;
-
+        if ($charge > 0) {
+            // 如果收取了这个费用， 记录下具体的箱数，以及订单id
+            Helper::writeLog('bulk-warehouse-entry-charge', json_encode([
+                'type' => 'unloading-charge',
+                'order_id' => $this->chargeable->id,
+                'arrivedTruckCount' => $arrivedTruckCount,
+                'perBoxCharge' => $perBoxCharge,
+            ]));
+        }
         return new ChargeItem($name, $charge);
     }
 
