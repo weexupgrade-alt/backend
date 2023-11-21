@@ -1930,20 +1930,25 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             })
             ->first();
 
-            // 如果存在未完成的机器人作业则取消对应的作业
-            if (
-                $robotOrderJob /** @phpstan-ignore-line */
-                && !\in_array($robotOrderJob->state, [
-                    RobotOrderJob::STATE_COMPLETED,
-                    RobotOrderJob::STATE_FAILED,
-                    RobotOrderJob::STATE_CREATED,
-                ])
-            ) {
-                $btask = BTaskRobotOrderJobCancel::makeNew(
-                    [$robotOrderJob->id],
-                    new AdminUser(),
-                );
-                $btask->dispatch('robot');
+            // 如果存在机器人作业
+            if ($robotOrderJob) { /** @phpstan-ignore-line */
+                // 如果机器人作业未完成则取消对应的作业
+                if (
+                    !\in_array($robotOrderJob->state, [
+                        RobotOrderJob::STATE_COMPLETED,
+                        RobotOrderJob::STATE_FAILED,
+                    ])
+                ) {
+                    $btask = BTaskRobotOrderJobCancel::makeNew(
+                        [$robotOrderJob->id],
+                        new AdminUser(),
+                    );
+                    $btask->dispatch('robot');
+                }
+
+                // 删除订单对应的作业&下属 task
+                $robotOrderJob->tasks()->delete();
+                $robotOrderJob->delete();
             }
         }
     }

@@ -43,9 +43,15 @@ class SortWithRobotTest extends RobotTestCase
         $batchOutboundOrder->refresh();
 
         /** @var RobotOrderJob $orderJob */
-        foreach ($batchOutboundOrder->robotOrderJobs as $orderJob) {
+        foreach ($batchOutboundOrder->robotOrderJobs()->withTrashed()->get() as $orderJob) {
             // 断言 orderJob 状态
             $this->assertEquals(RobotOrderJob::STATE_CANCELING_FROM_ACCEPT, $orderJob->state);
+            $this->assertNotNull($orderJob->deleted_at);
+
+            // 断言 task 状态
+            foreach ($orderJob->tasks()->withTrashed()->get() as $orderJobTask) {
+                $this->assertNotNull($orderJobTask->deleted_at);
+            }
         }
     }
 
