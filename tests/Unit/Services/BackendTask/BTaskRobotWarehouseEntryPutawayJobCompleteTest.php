@@ -36,7 +36,7 @@ class BTaskRobotWarehouseEntryPutawayJobCompleteTest extends FeatureTestCase
     {
         $targetId = 0;
         $target = null;
-        $btask = new FakeRobotPutawayJobComplete();
+        $btask = new FakeRobotWarehouseEntryPutawayJobComplete();
         $this->expectExceptionMessage('未找到任务:' . $targetId);
         $btask->doJobTest($targetId, $target);
     }
@@ -149,7 +149,7 @@ class BTaskRobotWarehouseEntryPutawayJobCompleteTest extends FeatureTestCase
     }
 }
 // @codingStandardsIgnoreStart
-class FakeRobotPutawayJobComplete extends BTaskRobotWarehouseEntryPutawayJobComplete
+class FakeRobotWarehouseEntryPutawayJobComplete extends BTaskRobotWarehouseEntryPutawayJobComplete
 {
     public function __construct()
     {

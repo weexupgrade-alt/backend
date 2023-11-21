@@ -69,6 +69,7 @@ class CreateRobotPutawayJobTasks extends Migration
             $table->string('custom_9')->nullable();
             $table->string('custom_10')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

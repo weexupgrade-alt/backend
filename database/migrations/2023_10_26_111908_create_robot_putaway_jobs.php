@@ -21,6 +21,7 @@ class CreateRobotPutawayJobs extends Migration
             $table->unsignedBigInteger('robot_id')->nullable()->comment('执行机器人ID');
             $table->unsignedBigInteger('tote_id')->comment('料箱ID');
             $table->unsignedBigInteger('stocktake_id')->comment('清点记录ID');
+            $table->string('source_type')->comment('任务来源类型');
             $table->string('state')->comment('任务状态');
             $table->string('event_info')->nullable()->comment('关于事件的额外信息');
             $table->string('license_plate')->comment('许可证板');
@@ -29,6 +30,7 @@ class CreateRobotPutawayJobs extends Migration
             $table->string('job_station')->nullable()->comment('交付位置的站点');
             $table->string('job_robot')->nullable()->comment('机器人标识符');
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

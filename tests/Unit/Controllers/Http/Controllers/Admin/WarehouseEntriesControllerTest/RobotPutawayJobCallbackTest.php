@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use App\Services\BackendTask\BTaskRobotTransferPutawayJobComplete;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobComplete;
 
 class RobotPutawayJobCallbackTest extends TestCase
@@ -60,6 +61,7 @@ class RobotPutawayJobCallbackTest extends TestCase
     {
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
+        $job->runEvent('confirm');
         $data = [
             'EventType' => 'ACCEPT',
             'JobId' => $job->id,
@@ -78,8 +80,8 @@ class RobotPutawayJobCallbackTest extends TestCase
             $this->setHeaders(),
             $xmlData
         )->assertStatus(200);
-        $this->assertEquals(RobotPutawayJob::STATE_CONFIRMED, $job->refresh()->currentState());
-        $this->assertEquals(RobotPutawayJobTask::STATE_CONFIRMED, $task->refresh()->currentState());
+        $this->assertEquals(RobotPutawayJob::STATE_ACCEPT, $job->refresh()->currentState());
+        $this->assertEquals(RobotPutawayJobTask::STATE_ACCEPT, $task->refresh()->currentState());
     }
     /**
      * 测试机器人回调更新上架作业成功
@@ -89,6 +91,7 @@ class RobotPutawayJobCallbackTest extends TestCase
     {
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
+        $job->runEvent('confirm');
         $data = [
             'EventType' => 'UPDATECOMPLETE',
             'JobId' => $job->id,
@@ -107,8 +110,8 @@ class RobotPutawayJobCallbackTest extends TestCase
             $this->setHeaders(),
             $xmlData
         )->assertStatus(200);
-        $this->assertEquals(RobotPutawayJob::STATE_CONFIRMED, $job->refresh()->currentState());
-        $this->assertEquals(RobotPutawayJobTask::STATE_CONFIRMED, $task->refresh()->currentState());
+        $this->assertEquals(RobotPutawayJob::STATE_ACCEPT, $job->refresh()->currentState());
+        $this->assertEquals(RobotPutawayJobTask::STATE_ACCEPT, $task->refresh()->currentState());
     }
     /**
      * 测试机器人回调取消上架作业成功
@@ -118,6 +121,8 @@ class RobotPutawayJobCallbackTest extends TestCase
     {
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
+        $job->state = RobotPutawayJob::STATE_CANCELING_FROM_PROCESSING;
+        $job->save();
         $data = [
             'EventType' => 'CANCELCOMPLETE',
             'JobId' => $job->id,
@@ -147,7 +152,8 @@ class RobotPutawayJobCallbackTest extends TestCase
     {
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
-        RobotPutawayJob::jobUpdated($job->id, 'confirm');
+        $job->runEvent("confirm");
+        RobotPutawayJob::jobUpdated($job->id, 'accept');
         $data = [
             'EventType' => 'PUTINDUCT',
             'JobId' => $job->id,
@@ -177,8 +183,9 @@ class RobotPutawayJobCallbackTest extends TestCase
     {
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
+        $job->runEvent('confirm');
         // 标记任务已确认
-        RobotPutawayJob::jobUpdated($job->id, 'confirm');
+        RobotPutawayJob::jobUpdated($job->id, 'accept');
         // 标记任务执行中
         RobotPutawayJob::jobUpdated($job->id, 'process');
         $data = [
@@ -306,6 +313,7 @@ class RobotPutawayJobCallbackTest extends TestCase
     {
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
+        $job->runEvent('confirm');
         $data = [
             'EventType' => 'REJECT',
             'JobId' => $job->id,
@@ -326,17 +334,19 @@ class RobotPutawayJobCallbackTest extends TestCase
             $xmlData
         )->assertStatus(200);
         $this->assertEquals($data['EventInfo'], $job->refresh()->event_info);
-        $this->assertEquals(RobotPutawayJob::STATE_REJECTED, $job->refresh()->currentState());
-        $this->assertEquals(RobotPutawayJobTask::STATE_REJECTED, $task->refresh()->currentState());
+        $this->assertEquals(RobotPutawayJob::STATE_REJECT, $job->refresh()->currentState());
+        $this->assertEquals(RobotPutawayJobTask::STATE_REJECT, $task->refresh()->currentState());
     }
     /**
-     * 测试机器人回调完成上架作业成功
+     * 测试机器人回调完成头程上架作业成功
      * @group Robots/PutawayJobs
      */
-    public function testRobotPutawayJobCompleteSuccess()
+    public function testRobotWarehouseEntryPutawayJobCompleteSuccess()
     {
         Queue::fake();
-        $job = factory(RobotPutawayJob::class)->create();
+        $job = factory(RobotPutawayJob::class)->create([
+            'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY
+        ]);
         $data = [
             'EventType' => 'PUTCOMPLETE',
             'JobId' => $job->id,
@@ -359,5 +369,38 @@ class RobotPutawayJobCallbackTest extends TestCase
         Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
         $btask = BackendTask::first();
         $this->assertEquals(BTaskRobotWarehouseEntryPutawayJobComplete::TYPE, $btask->type);
+    }
+    /**
+     * 测试机器人回调完成补货上架作业成功
+     * @group Robots/PutawayJobs
+     */
+    public function testRobotTransferPutawayJobCompleteSuccess()
+    {
+        Queue::fake();
+        $job = factory(RobotPutawayJob::class)->create([
+            'source_type' => RobotPutawayJob::SOURCE_TYPE_TRANSFER
+        ]);
+        $data = [
+            'EventType' => 'PUTCOMPLETE',
+            'JobId' => $job->id,
+            'JobStatus' => 'COMPLETED',
+            'JobDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+            'RequestId' => $this->faker->uuid(),
+        ];
+        $xmlData = ArrayToXml::convert($data, 'PutawayJobResult');
+
+        $this->call(
+            'POST',
+            route('api.robot.putawayJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        )->assertStatus(200);
+
+        Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
+        $btask = BackendTask::first();
+        $this->assertEquals(BTaskRobotTransferPutawayJobComplete::TYPE, $btask->type);
     }
 }

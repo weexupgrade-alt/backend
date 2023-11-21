@@ -481,6 +481,8 @@ class WarehousesStorage extends Model implements Auditable
             $this->storage_area == Warehouse::AREA_STACK && !in_array($from, [
                 WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
                 WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER,
                 WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
             ])
         ) {

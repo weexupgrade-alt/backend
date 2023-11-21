@@ -88,7 +88,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             });
         }
         // 针对补货场景，更友好的信息提示：
-        if ($containers->isEmpty() && in_array($source, [ WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER ])) {
+        if ($containers->isEmpty() && in_array($source, WarehouseStorageTask::transferSource())) {
             $commodity = Commodity::find($commodityId);
             $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
             $totalBacklog = WarehousesStorageCommoditiesBacklog::where([
@@ -283,9 +283,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         // 如果把所有批次都拿完了，都无法足够下架，则抛出异常
         // 但补货例外，应当有多少补多少
         if (
-            $totalDeduceCount < $totalNeedCount && !in_array($source, [
-            WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])
+            $totalDeduceCount < $totalNeedCount && !in_array($source, WarehouseStorageTask::transferSource())
         ) {
             throw new InventoryException("没有足够的库存供下架，需要：$totalNeedCount, 最多只能下架：$totalDeduceCount");
         }
@@ -301,12 +299,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         $batch->save();
         $batch->tryRelease();
         $batch->container->tryRelease($this->source);
-        if (
-            in_array($this->source, [
-                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
-            ])
-        ) {
+        if (in_array($this->source, WarehouseStorageTask::transferSource())) {
             $this->finishTransfer($batch);
         }
 
@@ -440,12 +433,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     public function getTransferContainerIdAttribute()
     {
         $result = null;
-        if (
-            in_array($this->source, [
-                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER
-            ])
-        ) {
+        if (in_array($this->source, WarehouseStorageTask::transferSource())) {
             $containerRack = WarehousesStorage::where([
                 'commodity_id' => $this->commodity_id,
                 'warehouse_id' => $this->warehouse_id,

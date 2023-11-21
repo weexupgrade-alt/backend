@@ -248,12 +248,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
 
                 // 如果是订单补货，则补货完成后，检查是否有订单可以从 补货状态，变为有货状态
-                if (
-                    in_array($this->source_type, [
-                        WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                        WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
-                    ])
-                ) {
+                if (in_array($this->source_type, self::transferSource())) {
                     BusinessEventsInventory::availableIncreaseEvent(
                         $this->commodity->user_id,
                         $this->warehouse_id,
@@ -895,10 +890,16 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         if (
             !in_array($this->source_type, [
-                WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+                WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+                WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
                 WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
-                WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY, WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
-                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+                WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+                WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
+                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER
             ])
         ) {
             return false;

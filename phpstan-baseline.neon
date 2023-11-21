@@ -3596,7 +3596,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$stocktake.$#"
-			count: 1
+			count: 2
 			path: app/Models/RobotPutawayJob.php
 
 		-
@@ -3611,5 +3611,5 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\Models\\\\RobotPutawayJob\\>\\:\\:\\$adminUser.$#"
-			count: 1
+			count: 2
 			path: app/Http/Controllers/Api/Robot/RobotController.php

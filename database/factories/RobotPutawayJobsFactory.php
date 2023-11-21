@@ -28,6 +28,7 @@ $factory->define(
             'stocktake_id' => function () {
                 return factory(WarehouseEntriesStocktake::class)->create()->id;
             },
+            'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY,
             'state' => $faker->randomElement(RobotPutawayJob::getStateLists()),
             'license_plate' => $faker->word(),
             'job_date' => Carbon::now(),

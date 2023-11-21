@@ -109,6 +109,7 @@ class RobotTransferStockTakeManager extends StockTakeManager
             'tote_id' => $tote->id,
             'warehouse_id' => $this->warehouseId,
             'stocktake_id' => $this->stockTake->id,
+            'source_type' => RobotPutawayJob::SOURCE_TYPE_TRANSFER,
             'job_date' => Carbon::now(),
         ]);
         foreach ($this->commodities as $item) {

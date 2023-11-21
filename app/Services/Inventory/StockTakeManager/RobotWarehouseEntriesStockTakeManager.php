@@ -73,6 +73,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
             'tote_id' => $tote->id,
             'warehouse_id' => $entry->warehouse_id,
             'stocktake_id' => $this->stockTake->id,
+            'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY,
             'job_date' => Carbon::now(),
         ]);
         foreach ($this->commodities as $item) {
