@@ -115,7 +115,31 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
     public function testCreateOutboundTransferAndFinish()
     {
-        list($order, $orderItem, $storageRack, $containerStack) = $this->prepare();
+        list($order, $orderItem, $containerRack, $containerStack) = $this->prepare();
+
+        // 假设在有下架任务的情况下，发起补货，应当抛出异常，并明确告知具体的下架任务类型
+        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+            'source_id' => 1,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $orderItem->commodity->id,
+            'warehouse_id' => 1,
+            'count' => 50,
+            'container_id' => $containerRack->container_id,
+            'batch_id' => 123,
+            'warehouses_storages_id' => $containerRack->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $response = $this->adminSignIn()->post(
+            route("admin.storage-task.create-outbound-transfer", [
+                'order_id' => $order->id,
+                'item_id' => $orderItem->id,
+            ])
+        );
+        $response->assertStatus(422);
+        $this->assertStringContainsString('1条订单出库任务需处理', $response->json()['message']);
+        $backlog->delete(); // 把backlog 删除掉，后面正常测试
 
         $response = $this->adminSignIn()->post(
             route("admin.storage-task.create-outbound-transfer", [
@@ -142,7 +166,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->assertEquals($taskId, $responseAgain->json()['data']['id']);
         // 继续补货完成的验证
         // 因为需要补满储位，所以流通区将会是100，密集区为3
-        $this->finish($taskId, $storageRack, $containerStack, 100, 3);
+        $this->finish($taskId, $containerRack, $containerStack, 100, 3);
     }
 
     public function finish($transferId, $containerRack, $containerStack, $rackCount, $stackCouont)
@@ -286,6 +310,28 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->take_batch_id = $batch->id;
         $containerStack->take_batch_time = $batch->put_on_at;
         $containerStack->save();
+
+        // 假设在有下架任务的情况下，发起补货，应当抛出异常，并明确告知具体的下架任务类型
+        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+            'source_id' => 1,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'count' => 50,
+            'container_id' => $containerRack->container_id,
+            'batch_id' => 123,
+            'warehouses_storages_id' => $containerRack->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $response = $this->adminSignIn()->post(route("admin.storage-task.create-transfer"), [
+            'ids' => $containerRack->id,
+        ]);
+        $response->assertStatus(422);
+        $this->assertStringContainsString('1条订单出库任务需处理', $response->json()['message']);
+        $backlog->delete(); // 把backlog 删除掉，后面正常测试
+
 
         $response = $this->adminSignIn()->post(route("admin.storage-task.create-transfer"), [
             'ids' => $containerRack->id,
