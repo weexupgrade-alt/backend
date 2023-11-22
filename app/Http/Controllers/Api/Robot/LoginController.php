@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Robot;
 
+use App\Helper;
 use App\Http\Controllers\Api\Robot\ApiController;
 use App\Models\RobotUser;
 use Illuminate\Http\Request;
@@ -17,11 +18,22 @@ class LoginController extends ApiController
     private $responseHeaders = [
         'Content-Type' => 'text/xml'
     ];
+    private array $requestLog;
 
     public function login(Request $request)
     {
         $authHeader = $request->header('authorization');
         $token = null;
+
+        $requestLog = [
+            'authHeader' => $authHeader,
+            'url' => $request->fullUrl(),
+            'method' => $request->method(),
+            'ip' => Helper::getIp(),
+            'requestBody' => $request->getContent(),
+        ];
+        $this->requestLog = $requestLog;
+        Helper::WriteLog('api_for_robot', $requestLog);
 
         if (!$authHeader) {
             return $this->responseXml('Authorization is empty.');
@@ -68,6 +80,11 @@ class LoginController extends ApiController
             ],
             'ZiptoResp'
         );
+
+        // 记录错误日志
+        $this->requestLog['responseBody'] = $data;
+        Helper::WriteLog('api_for_robot_error', $this->requestLog);
+
         return response($data, 422)->withHeaders($this->responseHeaders);
     }
 }
