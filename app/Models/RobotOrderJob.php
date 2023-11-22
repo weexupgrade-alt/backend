@@ -114,7 +114,7 @@ class RobotOrderJob extends Model implements Auditable
     /**
      * 新建作业
      * @param bool $isHold
-     * @return void
+     * @return string|null
      * @throws GuzzleException
      * @throws LogicException
      * @throws InvalidArgumentException
@@ -136,7 +136,7 @@ class RobotOrderJob extends Model implements Auditable
 
     /**
      * 暂停作业
-     * @return void
+     * @return string|null
      * @throws GuzzleException
      * @throws LogicException
      * @throws InvalidArgumentException
@@ -154,7 +154,7 @@ class RobotOrderJob extends Model implements Auditable
 
     /**
      * 释放暂停作业
-     * @return void
+     * @return string|null
      * @throws GuzzleException
      * @throws LogicException
      * @throws InvalidArgumentException
@@ -172,7 +172,7 @@ class RobotOrderJob extends Model implements Auditable
 
     /**
      * 取消作业
-     * @return void
+     * @return string|null
      * @throws GuzzleException
      * @throws LogicException
      * @throws InvalidArgumentException
@@ -190,7 +190,7 @@ class RobotOrderJob extends Model implements Auditable
 
     /**
      * 更新作业
-     * @return void
+     * @return string|null
      * @throws GuzzleException
      * @throws LogicException
      * @throws InvalidArgumentException
