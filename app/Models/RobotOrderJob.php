@@ -166,8 +166,7 @@ class RobotOrderJob extends Model implements Auditable
 
         $res = $robotOrderJobService->holdRelease($this);
         if (isset($res['Code']) && 200 == $res['Code']) {
-            $this->state = RobotOrderJob::STATE_HELD_RELEASING;
-            $this->save();
+            return $res['RequestId'];
         }
     }
 

@@ -4,6 +4,7 @@ namespace App\Services\BackendTask;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -39,7 +40,7 @@ class BTaskRobotOrderJobHeldRelease extends BackendTaskService
                 throw new LogicException('未找到拣货作业：' . $targetId);
             }
 
-            $robotOrderJob->holdRelease();
+            $requestId = $robotOrderJob->holdRelease();
 
             if (config('app.env') == 'testing') {
                 return 1;
@@ -47,20 +48,18 @@ class BTaskRobotOrderJobHeldRelease extends BackendTaskService
 
             for ($i = 0; $i < 10; $i++) {
                 \sleep(1);
-                $robotOrderJob->refresh();
-                switch ($robotOrderJob->state) {
-                    case RobotOrderJob::STATE_PROCESSING:
-                        // 释放暂停以后为 PROCESSING
-                        return 1;
-                        break; /** @phpstan-ignore-line */
-                    case RobotOrderJob::STATE_HOLD:
-                        // 拒绝
-                        throw new LogicException('作业释放暂停被拒绝：' . $targetId);
-                        break; /** @phpstan-ignore-line */
 
-                    default:
-                        // 继续
-                        break;
+                $logQuery = RobotEventLog::query()
+                    ->where('jobable_type', RobotOrderJob::class)
+                    ->where('jobable_id', $targetId)
+                    ->where('request_id', $requestId);
+
+                if ($logQuery->clone()->where('event_name', 'HOLDRELEASECOMPLETE')->exists()) {
+                    return 1;
+                }
+
+                if ($logQuery->clone()->where('event_name', 'HOLDRELEASEREJECT')->exists()) {
+                    throw new LogicException('作业释放暂停被拒绝：' . $targetId);
                 }
             }
             throw new LogicException("作业释放暂停超时失败：" . $targetId);
