@@ -3,6 +3,7 @@
 namespace App\Services\BackendTask;
 
 use App\AdminUser;
+use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -43,22 +44,26 @@ class BTaskRobotOrderJobUpdate extends BackendTaskService
             $res = new Collection($this->model->params['robotJobs']);
             $res = $res->where('id', $targetId)->first();
 
-            $robotOrderJob->updateRobotJob($res);
+            $requestId = $robotOrderJob->updateRobotJob($res);
+
             if (config('app.env') == 'testing') {
                 return 1;
             }
 
             for ($i = 0; $i < 10; $i++) {
                 \sleep(1);
-                $robotOrderJob->refresh();
-                switch ($robotOrderJob->state) {
-                    case RobotOrderJob::STATE_PROCESSING:
-                        // 更新成功 PROCESSING
-                        return 1;
-                        break; /** @phpstan-ignore-line */
-                    default:
-                        // 继续
-                        break;
+
+                $logQuery = RobotEventLog::query()
+                    ->where('jobable_type', RobotOrderJob::class)
+                    ->where('jobable_id', $targetId)
+                    ->where('request_id', $requestId);
+
+                if ($logQuery->clone()->where('event_name', 'UPDATECOMPLETE')->exists()) {
+                    return 1;
+                }
+
+                if ($logQuery->clone()->where('event_name', 'UPDATEREJECT')->exists()) {
+                    throw new LogicException('作业更新被拒绝：' . $targetId);
                 }
             }
             throw new LogicException("作业更新超时失败：" . $targetId);

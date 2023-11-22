@@ -1060,6 +1060,16 @@ class BatchOutboundOrdersController extends BaseController
     public function updateRobotSort(UpdateRobotSortRequest $request)
     {
         $data = $request->all();
+        $robotJobs = $data['robotJobs'];
+
+        DB::transaction(function () use ($robotJobs) {
+            foreach ($robotJobs as $robotJob) {
+                /** @var RobotOrderJob $robotOrderJob */
+                $robotOrderJob = $robotJob['robotOrderJob'];
+                $robotOrderJob->state = RobotOrderJob::STATE_UPDATING;
+                $robotOrderJob->save();
+            }
+        });
 
         $btask = BTaskRobotOrderJobUpdate::makeNew(
             \array_column($data['robotJobs'], 'id'),

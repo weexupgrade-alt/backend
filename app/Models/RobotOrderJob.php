@@ -218,8 +218,7 @@ class RobotOrderJob extends Model implements Auditable
 
             $res = $robotOrderJobService->update($this);
             if (isset($res['Code']) && 200 == $res['Code']) {
-                $this->state = RobotOrderJob::STATE_UPDATING;
-                $this->save();
+                return $res['RequestId'];
             }
         });
     }
