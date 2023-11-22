@@ -575,33 +575,33 @@ class WarehouseStorageTask extends Model implements Auditable
      */
     public static function getTaskAndCheckIfMutax($commodity, $sourceType, $sourceId = null)
     {
-        $query = self::query()
+        $query = static::query()
         ->where('commodity_id', $commodity->id)
-        ->whereIn('status', [self::STATUS_STARTING, self::STATUS_DRAFT]);
+        ->whereIn('status', [static::STATUS_STARTING, static::STATUS_DRAFT]);
         if ($sourceId) {
             $query->where('source_id', $sourceId);
         }
         if (
-            $sourceType == self::SOURCE_RACK_COMMODITIES_TRANSFER &&
-            $query->clone()->where('source_type', self::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER)->exists()
+            $sourceType == static::SOURCE_RACK_COMMODITIES_TRANSFER &&
+            $query->clone()->where('source_type', static::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER)->exists()
         ) {
             throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的机器人补货任务，不能开始人工补货");
         }
         if (
-            $sourceType == self::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER &&
-            $query->clone()->where('source_type', self::SOURCE_RACK_COMMODITIES_TRANSFER)->exists()
+            $sourceType == static::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER &&
+            $query->clone()->where('source_type', static::SOURCE_RACK_COMMODITIES_TRANSFER)->exists()
         ) {
             throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
         }
         if (
-            $sourceType == self::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER &&
-            $query->clone()->where('source_type', self::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER)->exists()
+            $sourceType == static::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER &&
+            $query->clone()->where('source_type', static::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER)->exists()
         ) {
             throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的机器人补货任务，不能开始人工补货");
         }
         if (
-            $sourceType == self::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER &&
-            $query->clone()->where('source_type', self::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER)->exists()
+            $sourceType == static::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER &&
+            $query->clone()->where('source_type', static::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER)->exists()
         ) {
             throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
         }
@@ -619,7 +619,7 @@ class WarehouseStorageTask extends Model implements Auditable
             try {
                 $user = auth('admin')->user() ?
                     auth('admin')->user() : Auth::guard('web')->user();
-                $task = new self([
+                $task = new static([
                     'source_type' => $source,
                     'source_id' => $sourceId,
                     'commodity_id' => $commodityId,

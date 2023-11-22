@@ -145,4 +145,16 @@ class RobotTransferStockTakeManager extends StockTakeManager
             ]);
         }
     }
+    /**
+     * 保存后的处理
+     * @return void
+     */
+    public function stockTakeAfter()
+    {
+        $task = $this->getRobotTask();
+        // 将任务状态改为清点中
+        if ($task->isState(warehouseStorageRobotTask::STATUS_PICKING)) {
+            $task->runEvent('stock');
+        }
+    }
 }

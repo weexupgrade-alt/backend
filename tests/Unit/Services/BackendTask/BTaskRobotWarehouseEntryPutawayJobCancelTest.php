@@ -8,13 +8,14 @@ use Mockery\MockInterface;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
 use App\Models\RobotEventLog;
-use App\Models\RobotPutawayJobTask;
 use Database\Seeders\AdminUserSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 
 class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
 {
+    use WithFaker;
     use DatabaseTransactions;
 
     public function testvalidTargetsQuery()
@@ -35,8 +36,11 @@ class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
     public function testDoJobSuccess()
     {
         $this->mockUserPanel([]);
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
+        $requestId = $this->faker->randomNumber();
+        $this->mock('robotService', function (MockInterface $mock) use ($requestId) {
+            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([
+                'RequestId' => $requestId
+            ]);
         });
         $this->seed(AdminUserSeeder::class);
         $user = AdminUser::find(1);
@@ -45,6 +49,7 @@ class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
             'jobable_id' => $job->id,
             'jobable_type' => RobotPutawayJob::class,
             'event_name' => 'CANCELCOMPLETE',
+            'request_id' => $requestId
         ]);
         $targetId = $job->id;
         $target = null;
@@ -73,8 +78,11 @@ class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
     public function testDoJobFailWithRejectedException()
     {
         $this->mockUserPanel([]);
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
+        $requestId = $this->faker->randomNumber();
+        $this->mock('robotService', function (MockInterface $mock) use ($requestId) {
+            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([
+                'RequestId' => $requestId
+            ]);
         });
         $this->seed(AdminUserSeeder::class);
         $user = AdminUser::find(1);
@@ -83,6 +91,7 @@ class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
             'jobable_id' => $job->id,
             'jobable_type' => RobotPutawayJob::class,
             'event_name' => 'CANCELREJECT',
+            'request_id' => $requestId
         ]);
         $targetId = $job->id;
         $target = null;

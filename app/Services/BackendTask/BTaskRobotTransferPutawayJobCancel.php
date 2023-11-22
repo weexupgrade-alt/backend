@@ -40,14 +40,14 @@ class BTaskRobotTransferPutawayJobCancel extends BackendTaskService
         if (!$job) {
             throw new LogicException('未找到任务:' . $targetId);
         }
-        $job->cancelJob();
+        $res = $job->cancelJob();
 
         for ($i = 0; $i < self::$retryTimes; $i++) {
             sleep(self::$sleepTime);
 
             $logQuery = RobotEventLog::query()
                     ->where('jobable_type', RobotPutawayJob::class)
-                    ->where('jobable_id', $targetId);
+                    ->where('request_id', $res['RequestId']);
 
             if ($logQuery->clone()->where('event_name', 'CANCELCOMPLETE')->exists()) {
                 return 1;

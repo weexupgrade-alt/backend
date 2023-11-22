@@ -19,6 +19,7 @@ use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Http\Requests\Admin\Robot\RobotDoPutAwayRequest;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Http\Requests\Admin\Robot\RobotPutawayJobRequest;
+use App\Http\Requests\Admin\Robot\RobotRetryPutAwayRequest;
 use App\Http\Requests\Admin\Robot\RobotCreateTransferRequest;
 use App\Http\Requests\Admin\Robot\RobotPutawayJobTaskRequest;
 use App\Http\Requests\Admin\Robot\RobotTransferStocktakeRequest;
@@ -190,6 +191,20 @@ class RobotPutawayJobsAdminController extends Controller
     }
 
     /**
+     * 机器人头程请求重试上架任务
+     */
+    public function warehouseEntryRetryPutAwayJob(RobotRetryPutAwayRequest $request)
+    {
+        $job = $this->getJob($request->input('job_id'));
+        if ($job->isState(RobotPutawayJob::STATE_UNCHARGED)) {
+            $job->completeJob();
+        } else {
+            throw new LogicException('非未扣费状态的任务不允许重试');
+        }
+        return $this->response();
+    }
+
+    /**
      * 机器人头程请求Locus上架任务
      */
     public function warehouseEntryDoPutAwayJob(RobotDoPutAwayRequest $request)
@@ -208,6 +223,7 @@ class RobotPutawayJobsAdminController extends Controller
     {
         $stocktakeId = $request->input('stocktake_id');
         $job = $this->getJob($stocktakeId, 'stocktake_id');
+        $job->tryCancelJob();
         $btask = BTaskRobotWarehouseEntryPutawayJobCancel::makeNew([$job->id], auth('admin')->user());
         $btask->dispatch('robot');
         return $this->response();
@@ -324,6 +340,7 @@ class RobotPutawayJobsAdminController extends Controller
     {
         $stocktakeId = $request->input('stocktake_id');
         $job = $this->getJob($stocktakeId, 'stocktake_id');
+        $job->tryCancelJob();
         $btask = BTaskRobotTransferPutawayJobCancel::makeNew([$job->id], auth('admin')->user());
         $btask->dispatch('robot');
         return $this->response();
