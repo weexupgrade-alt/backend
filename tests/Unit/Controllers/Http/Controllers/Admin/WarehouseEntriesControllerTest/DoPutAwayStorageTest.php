@@ -152,7 +152,7 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU}；此商品之前的发货区域是流通区，流通区未放满之前不能进入密集区");
+        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU}；流通区未放满，不能存放到密集区");
     }
 
     /**

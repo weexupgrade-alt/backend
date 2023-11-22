@@ -138,7 +138,7 @@ class ShelvesStorageInfoTest extends TestCase
             'barCode' => $commodity2->barCode,
             'count' => 6,
             'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
-            'source_id' => '123123',
+            'source_id' => '123321',
         ];
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
@@ -244,6 +244,7 @@ class ShelvesStorageInfoTest extends TestCase
         $storage = WarehousesStorage::query()
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_RACK)
+            ->where('warehouse_id', 1)
             ->orderBy('id')
             ->first();
         $storage->commodity_id = $commodity2->id;
@@ -255,7 +256,7 @@ class ShelvesStorageInfoTest extends TestCase
             'barCode' => $commodity2->barCode,
             'count' => 6,
             'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
-            'source_id' => '123123',
+            'source_id' => '123321',
         ];
 
         // 再次推荐
