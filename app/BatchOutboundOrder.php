@@ -201,7 +201,7 @@ class BatchOutboundOrder extends Model implements Auditable
 
     public function createRobotOrderJob($adminId, bool $isHold)
     {
-        DB::transaction(function () use ($adminId) {
+        DB::transaction(function () use ($adminId, $isHold) {
             /** @var OutboundOrder $order */
             foreach ($this->orders as $order) {
                 $singleUnit = 1 == $order->items->count() ? true : false;
@@ -211,7 +211,7 @@ class BatchOutboundOrder extends Model implements Auditable
                     'warehouse_id'  => $this->warehouse_id,
                     'batch_id'  => $this->id,
                     'admin_id'      => $adminId,
-                    'state'         => RobotOrderJob::STATE_CREATED,
+                    'state'         => $isHold ? RobotOrderJob::STATE_HOLDING : RobotOrderJob::STATE_SENDING,
                     'job_date'      => \now(),
                     'job_method'    =>  $singleUnit ? RobotOrderJob::JOB_METHOD_SINGLE : RobotOrderJob::JOB_METHOD_STANDARD,
                     'job_priority'  => 0,
