@@ -20,7 +20,7 @@ class CreateRobotEventLogs extends Migration
             $table->string('jobable_type')->comment('关联任务/子任务类型');
             $table->string('event_name')->comment('事件名称');
             $table->string('event_info')->nullable()->comment('事件信息');
-            $table->string('request_id')->comment('请求ID');
+            $table->string('request_id')->nullable()->comment('请求ID');
             $table->enum('originator',['ZIPTO','LOCUS'])->comment('事件发起方');
             $table->json('meta');
             $table->timestamps();

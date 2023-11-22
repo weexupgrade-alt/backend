@@ -695,6 +695,7 @@ class OutboundOrderTest extends FeatureTestCase
             $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([
                 'Code' => 200,
                 'Message' => 'JobID 0887660517_KP1016 Successfully sent to Locus',
+                'RequestId' => null,
             ]);
         });
 
