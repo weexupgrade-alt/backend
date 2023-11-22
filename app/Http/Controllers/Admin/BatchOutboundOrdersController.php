@@ -980,6 +980,16 @@ class BatchOutboundOrdersController extends BaseController
     {
         $data = $request->all();
 
+        // 更新作业为 暂停中
+        $robotOrderJobs = $data['robotOrderJobs'];
+        DB::transaction(function () use ($robotOrderJobs) {
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                $robotOrderJob->state = RobotOrderJob::STATE_HOLDING;
+                $robotOrderJob->save();
+            }
+        });
+
         $btask = BTaskRobotOrderJobHold::makeNew(
             $data['robotOrderJobIds'],
             \auth('admin')->user()

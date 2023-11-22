@@ -3,6 +3,7 @@
 namespace Tests\Services\BackendTask;
 
 use App\AdminUser;
+use App\Models\RobotEventLog;
 use Tests\FeatureTestCase;
 use Mockery\MockInterface;
 use App\Models\RobotOrderJob;
@@ -49,6 +50,13 @@ class BTaskRobotOrderJobHoldTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_HOLD;
         $job->save();
 
+        \factory(RobotEventLog::class)->create([
+            'jobable_type' => RobotOrderJob::class,
+            'jobable_id' => $job->id,
+            'request_id' => null,
+            'event_name' => 'HOLDCOMPLETE',
+        ]);
+
         $btask = BTaskRobotOrderJobHold::makeNew([$job->id], $user, ['isHold' => false]);
         $target = null;
         $res = $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
@@ -74,6 +82,13 @@ class BTaskRobotOrderJobHoldTest extends FeatureTestCase
         $job = factory(RobotOrderJob::class)->create();
         $job->state = RobotOrderJob::STATE_PROCESSING;
         $job->save();
+
+        \factory(RobotEventLog::class)->create([
+            'jobable_type' => RobotOrderJob::class,
+            'jobable_id' => $job->id,
+            'request_id' => null,
+            'event_name' => 'HOLDREJECT',
+        ]);
 
         $btask = BTaskRobotOrderJobHold::makeNew([$job->id], $user, ['isHold' => false]);
         $target = null;
