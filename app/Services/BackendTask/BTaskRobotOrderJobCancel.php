@@ -33,7 +33,10 @@ class BTaskRobotOrderJobCancel extends BackendTaskService
     {
         try {
             /** @var RobotOrderJob $robotOrderJob */
-            $robotOrderJob = RobotOrderJob::query()->where('id', $targetId)->first();
+            $robotOrderJob = RobotOrderJob::query()
+                ->withTrashed()
+                ->where('id', $targetId)
+                ->first();
 
             if (!$robotOrderJob) { /** @phpstan-ignore-line */
                 throw new LogicException('未找到拣货作业：' . $targetId);

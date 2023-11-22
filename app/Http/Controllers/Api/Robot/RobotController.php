@@ -125,7 +125,7 @@ class RobotController extends ApiController
         RobotService::callBackLog($requestData, 'orderJob');
 
         /** @var RobotOrderJob $orderJob */
-        $orderJob = RobotOrderJob::query()->find($requestData['JobId']);
+        $orderJob = RobotOrderJob::query()->withTrashed()->find($requestData['JobId']);
         if ($orderJob) {/** @phpstan-ignore-line */
             RobotOrderJobCallbackJob::dispatch([
                 'robot_order_job_id' => $orderJob->id,
