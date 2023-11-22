@@ -3,6 +3,7 @@
 namespace App\Services\BackendTask;
 
 use App\AdminUser;
+use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use Illuminate\Database\Eloquent\Builder;
 use LogicException;
@@ -42,7 +43,7 @@ class BTaskRobotOrderJobCancel extends BackendTaskService
                 throw new LogicException('未找到拣货作业：' . $targetId);
             }
 
-            $robotOrderJob->cancel();
+            $requestId = $robotOrderJob->cancel();
 
             if (config('app.env') == 'testing') {
                 return 1;
@@ -50,22 +51,18 @@ class BTaskRobotOrderJobCancel extends BackendTaskService
 
             for ($i = 0; $i < 10; $i++) {
                 \sleep(1);
-                $robotOrderJob->refresh();
-                switch ($robotOrderJob->state) {
-                    case RobotOrderJob::STATE_CANCELED:
-                        // 取消成功 CANCELED
-                        return 1;
-                        break; /** @phpstan-ignore-line */
-                    case RobotOrderJob::STATE_ACCEPT:
-                    case RobotOrderJob::STATE_PROCESSING:
-                    case RobotOrderJob::STATE_HOLD:
-                        // 暂停失败
-                        throw new LogicException('作业取消被拒绝：' . $targetId);
-                        break; /** @phpstan-ignore-line */
 
-                    default:
-                        // 继续
-                        break;
+                $logQuery = RobotEventLog::query()
+                    ->where('jobable_type', RobotOrderJob::class)
+                    ->where('jobable_id', $targetId)
+                    ->where('request_id', $requestId);
+
+                if ($logQuery->clone()->where('event_name', 'CANCELCOMPLETE')->exists()) {
+                    return 1;
+                }
+
+                if ($logQuery->clone()->where('event_name', 'CANCELREJECT')->exists()) {
+                    throw new LogicException('作业取消被拒绝：' . $targetId);
                 }
             }
             throw new LogicException("作业取消超时失败：" . $targetId);

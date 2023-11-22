@@ -184,14 +184,7 @@ class RobotOrderJob extends Model implements Auditable
 
         $res = $robotOrderJobService->cancel($this);
         if (isset($res['Code']) && 200 == $res['Code']) {
-            if (RobotOrderJob::STATE_HOLD == $this->state) {
-                $this->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
-            } elseif (RobotOrderJob::STATE_PROCESSING == $this->state) {
-                $this->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
-            } elseif (RobotOrderJob::STATE_ACCEPT == $this->state) {
-                $this->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
-            }
-            $this->save();
+            return $res['RequestId'];
         }
     }
 

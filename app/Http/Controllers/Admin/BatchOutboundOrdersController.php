@@ -1041,6 +1041,21 @@ class BatchOutboundOrdersController extends BaseController
     public function cancelRobotSort(CancelRobotSortRequest $request)
     {
         $data = $request->all();
+        $robotOrderJobs = $data['robotOrderJobs'];
+
+        DB::transaction(function () use ($robotOrderJobs) {
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                if (RobotOrderJob::STATE_HOLD == $robotOrderJob->state) {
+                   $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
+                } elseif (RobotOrderJob::STATE_PROCESSING ==$robotOrderJob->state) {
+                   $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
+                } elseif (RobotOrderJob::STATE_ACCEPT ==$robotOrderJob->state) {
+                   $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
+                }
+                $robotOrderJob->save();
+            }
+        });
 
         $btask = BTaskRobotOrderJobCancel::makeNew(
             $data['robotOrderJobIds'],
