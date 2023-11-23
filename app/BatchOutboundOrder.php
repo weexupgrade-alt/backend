@@ -211,7 +211,8 @@ class BatchOutboundOrder extends Model implements Auditable
                     'warehouse_id'  => $this->warehouse_id,
                     'batch_id'  => $this->id,
                     'admin_id'      => $adminId,
-                    'state'         => $isHold ? RobotOrderJob::STATE_HOLDING : RobotOrderJob::STATE_SENDING,
+                    'state'         => RobotOrderJob::STATE_SENDING,
+                    'is_new_hold'   => $isHold,
                     'job_date'      => \now(),
                     'job_method'    =>  $singleUnit ? RobotOrderJob::JOB_METHOD_SINGLE : RobotOrderJob::JOB_METHOD_STANDARD,
                     'job_priority'  => 0,
@@ -321,10 +322,7 @@ class BatchOutboundOrder extends Model implements Auditable
         // 推送机器人作业
         $btask = BTaskRobotOrderJobNew::makeNew(
             $this->robotOrderJobs()->pluck('id')->toArray(),
-            AdminUser::query()->find($adminId),
-            [
-                'isHold' => $isHold
-            ]
+            AdminUser::query()->find($adminId)
         );
         $btask->dispatch('robot');
     }

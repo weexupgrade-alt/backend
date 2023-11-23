@@ -273,7 +273,7 @@ class RobotTestCase extends FeatureTestCase
             10,
             RobotOrderJob::query()
                 ->where('batch_id', $batchOutboundOrder->id)
-                ->where('state', $isHold ? RobotOrderJob::STATE_HOLDING : RobotOrderJob::STATE_SENDING)
+                ->where('state', RobotOrderJob::STATE_SENDING)
                 ->count()
         );
 

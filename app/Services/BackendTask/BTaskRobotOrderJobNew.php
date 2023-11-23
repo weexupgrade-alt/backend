@@ -40,7 +40,7 @@ class BTaskRobotOrderJobNew extends BackendTaskService
                 throw new LogicException('未找到拣货作业：' . $targetId);
             }
 
-            $requestId = $robotOrderJob->new($this->model->params['isHold']);
+            $requestId = $robotOrderJob->new();
 
             if (config('app.env') == 'testing') {
                 return 1;
