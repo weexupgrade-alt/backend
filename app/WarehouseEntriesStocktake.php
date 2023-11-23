@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Services\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
+use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
 use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
@@ -110,8 +111,10 @@ class WarehouseEntriesStocktake extends Model implements Auditable
         switch ($sourceType) {
             case self::SOURCE_TYPE_RETURN_ORDER:
                 return ReturnOrderStockTakeManager::class;
-            default:
+            case self::SOURCE_TYPE_WAREHOUSE_ENTRIES:
                 return WarehouseEntriesStockTakeManager::class;
+            case self::SOURCE_TYPE_ROBOTTRANSFER:
+                return RobotTransferStockTakeManager::class;
         }
     }
 

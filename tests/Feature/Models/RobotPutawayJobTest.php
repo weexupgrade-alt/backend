@@ -18,8 +18,10 @@ use App\Models\RobotPutawayJobTask;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Cache;
 use App\WarehouseEntriesStocktakeItem;
 use GuzzleHttp\Exception\ConnectException;
+use App\Services\Inventory\StorageManager\StorageManager;
 
 class RobotPutawayJobTest extends FeatureTestCase
 {
@@ -51,7 +53,7 @@ class RobotPutawayJobTest extends FeatureTestCase
     {
         $job = factory(RobotPutawayJob::class)->create();
         $this->expectExceptionMessage('事件不存在');
-        RobotPutawayJob::jobUpdated($job->id, 'NonExist');
+        $job->jobUpdated('NonExist');
     }
     /**
      * 测试提交上架任务成功
@@ -105,14 +107,11 @@ class RobotPutawayJobTest extends FeatureTestCase
      */
     public function testCancelFromAcceptPutawayJobSuccess()
     {
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
-        });
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
         $job->state = RobotPutawayJob::STATE_ACCEPT;
         $job->save();
-        $job->cancelJob();
+        $job->tryCancelJob();
         $this->assertEquals(RobotPutawayJob::STATE_CANCELING_FROM_ACCEPT, $job->refresh()->currentState());
     }
     /**
@@ -121,15 +120,37 @@ class RobotPutawayJobTest extends FeatureTestCase
      */
     public function testCancelFromProcessinsgPutawayJobSuccess()
     {
+        $task = factory(RobotPutawayJobTask::class)->create();
+        $job = $task->job;
+        $job->state = RobotPutawayJob::STATE_PROCESSING;
+        $job->save();
+        $job->tryCancelJob();
+        $this->assertEquals(RobotPutawayJob::STATE_CANCELING_FROM_PROCESSING, $job->refresh()->currentState());
+    }
+    /**
+     * 测试取消上架任务失败
+     * @group Robots
+     */
+    public function testCancelFromAcceptPutawayJobFail()
+    {
+        $task = factory(RobotPutawayJobTask::class)->create();
+        $job = $task->job;
+        $this->expectExceptionMessage('当前任务状态不能取消');
+        $job->tryCancelJob();
+    }
+    /**
+     * 测试取消上架任务成功
+     * @group Robots
+     */
+    public function testCancelPutawayJobSuccess()
+    {
         $this->mock('robotService', function (MockInterface $mock) {
             $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
         });
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
-        $job->state = RobotPutawayJob::STATE_PROCESSING;
-        $job->save();
         $job->cancelJob();
-        $this->assertEquals(RobotPutawayJob::STATE_CANCELING_FROM_PROCESSING, $job->refresh()->currentState());
+        $this->expectNotToPerformAssertions();
     }
     /**
      * 测试拒绝上架任务成功
@@ -266,6 +287,88 @@ class RobotPutawayJobTest extends FeatureTestCase
         $task->state = RobotPutawayJobTask::STATE_COMPLETED;
         $task->save();
         $this->expectExceptionMessageMatches('/不一致/');
+        $job->warehouseEntryDoPutaway();
+    }
+    /**
+     * 测试完成上架任务失败 - 储位被其他管理员锁定
+     * @group Robots
+     */
+    public function testPutawayJobDoPutAwayWithOtherLockFail()
+    {
+        $userId = 80000;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'container_standard' => '20GP',
+        ]);
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $entryBox->id,
+            'count' => 10,
+        ]);
+        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+            'is_robot_job' => true,
+            'source_id' => $entry->id,
+            'user_id' => $userId,
+        ]);
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'stocktake_id' => $stocktake->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'count' => $entryBoxItem->count,
+            'unqualified_count' => 0,
+            'put_item_count' => $entryBoxItem->count,
+            'entry_max_count' => $entryBoxItem->count,
+        ]);
+
+        // 构建储位信息
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        $storageCommodity = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 10,
+            'mounted_count' => 10,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'warehouse_id' => $storage->warehouse_id,
+            'storage_area' => $storage->storage_area,
+            'released_at' => null,
+        ]);
+        // 构建机器人上架任务
+        $job = factory(RobotPutawayJob::class)->create([
+            'warehouse_id' => $entry->warehouse_id,
+            'stocktake_id' => $stocktake->id,
+        ]);
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'container_id' => $storage->container_id,
+            'storage_area' => $storage->storage_area,
+            'user_id' => $userId,
+            'orderable_id' => $entry->id,
+            'orderable_type' => WarehouseEntry::class,
+            'order_sn' => $entry->entryId,
+            'exec_qty' => $entryBoxItem->count,
+        ]);
+        // Job 和 Task 处理中状态
+        $job->state = RobotPutawayJob::STATE_PROCESSING;
+        $job->save();
+        $task->state = RobotPutawayJobTask::STATE_COMPLETED;
+        $task->save();
+        $this->expectExceptionMessage('储位编号：' . $storage->container_id . '，其他管理员正在执行上架操作，请稍后重试');
+        $lockStr = sprintf(StorageManager::PUT_AWAY_LOCK, $entry->warehouse_id, $storage->container_id);
+        Cache::put($lockStr, 1, 10);
         $job->warehouseEntryDoPutaway();
     }
     /**

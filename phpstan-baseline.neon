@@ -3608,8 +3608,3 @@ parameters:
 			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJobTask\\:\\:\\$job.$#"
 			count: 2
 			path: app/Services/Robot/RobotPutawayService.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\Models\\\\RobotPutawayJob\\>\\:\\:\\$adminUser.$#"
-			count: 2
-			path: app/Http/Controllers/Api/Robot/RobotController.php

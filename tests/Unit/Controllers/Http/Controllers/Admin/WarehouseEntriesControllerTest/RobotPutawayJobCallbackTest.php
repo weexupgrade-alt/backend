@@ -3,23 +3,32 @@
 namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
 
 use Carbon\Carbon;
+use App\Warehouse;
+use App\Commodity;
+use App\OrderItem;
 use Tests\TestCase;
-use App\BackendTask;
 use App\Models\Robot;
+use App\OutboundOrder;
+use App\WarehouseEntry;
 use Tests\Traits\SignIn;
 use App\Models\RobotUser;
+use App\Models\RobotTote;
+use App\WarehouseEntryBox;
+use App\WarehousesStorage;
+use App\Models\RobotToteBin;
+use App\WarehouseEntryBoxItem;
 use App\Models\RobotPutawayJob;
 use Spatie\ArrayToXml\ArrayToXml;
 use Tymon\JWTAuth\Facades\JWTAuth;
+use App\WarehouseEntriesStocktake;
 use App\Models\RobotPutawayJobTask;
-use App\Jobs\BackendTaskProcessJob;
+use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Queue;
+use App\WarehouseEntriesStocktakeItem;
+use App\Models\WarehouseStorageRobotTask;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use App\Services\BackendTask\BTaskRobotTransferPutawayJobComplete;
-use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobComplete;
 
 class RobotPutawayJobCallbackTest extends TestCase
 {
@@ -61,7 +70,6 @@ class RobotPutawayJobCallbackTest extends TestCase
     {
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
-        $job->runEvent('confirm');
         $data = [
             'EventType' => 'ACCEPT',
             'JobId' => $job->id,
@@ -91,7 +99,6 @@ class RobotPutawayJobCallbackTest extends TestCase
     {
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
-        $job->runEvent('confirm');
         $data = [
             'EventType' => 'UPDATECOMPLETE',
             'JobId' => $job->id,
@@ -119,7 +126,11 @@ class RobotPutawayJobCallbackTest extends TestCase
      */
     public function testRobotPutawayJobCancelSuccess()
     {
-        $task = factory(RobotPutawayJobTask::class)->create();
+        $robotTask = factory(WarehouseStorageRobotTask::class)->create();
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'orderable_id' => $robotTask->id,
+            'orderable_type' => WarehouseStorageRobotTask::class
+        ]);
         $job = $task->job;
         $job->state = RobotPutawayJob::STATE_CANCELING_FROM_PROCESSING;
         $job->save();
@@ -143,6 +154,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         )->assertStatus(200);
         $this->assertEquals(RobotPutawayJob::STATE_CANCELED, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_CANCELED, $task->refresh()->currentState());
+        $this->assertEquals(WarehouseStorageRobotTask::STATUS_CANCELED, $robotTask->refresh()->currentState());
     }
     /**
      * 测试机器人回调开始上架作业成功
@@ -150,10 +162,15 @@ class RobotPutawayJobCallbackTest extends TestCase
      */
     public function testRobotPutawayJobPutInductSuccess()
     {
-        $task = factory(RobotPutawayJobTask::class)->create();
+        $robotTask = factory(WarehouseStorageRobotTask::class)->create();
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'orderable_id' => $robotTask->id,
+            'orderable_type' => WarehouseStorageRobotTask::class
+        ]);
         $job = $task->job;
-        $job->runEvent("confirm");
-        RobotPutawayJob::jobUpdated($job->id, 'accept');
+        $job->jobUpdated('accept');
+        $robotTask->status = WarehouseStorageRobotTask::STATUS_STOCKING;
+        $robotTask->save();
         $data = [
             'EventType' => 'PUTINDUCT',
             'JobId' => $job->id,
@@ -174,6 +191,36 @@ class RobotPutawayJobCallbackTest extends TestCase
         )->assertStatus(200);
         $this->assertEquals(RobotPutawayJob::STATE_PROCESSING, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_PROCESSING, $task->refresh()->currentState());
+        $this->assertEquals(WarehouseStorageRobotTask::STATUS_ON_SHELF, $robotTask->refresh()->currentState());
+    }
+    /**
+     * 测试机器人回调开始上架作业失败 - 内部逻辑异常转为失败状态
+     * @group Robots/PutawayJobs
+     */
+    public function testRobotPutawayJobPutInductFail()
+    {
+        $task = factory(RobotPutawayJobTask::class)->create();
+        $job = $task->job;
+        $data = [
+            'EventType' => 'PUTINDUCT',
+            'JobId' => $job->id,
+            'JobStatus' => 'COMPLETED',
+            'JobDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+            'RequestId' => $this->faker->uuid(),
+        ];
+        $xmlData = ArrayToXml::convert($data, 'PutawayJobResult');
+
+        $this->call(
+            'POST',
+            route('api.robot.putawayJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        );
+        $this->assertEquals(RobotPutawayJob::STATE_FAILED, $job->refresh()->currentState());
+        $this->assertEquals(RobotPutawayJobTask::STATE_FAILED, $task->refresh()->currentState());
     }
     /**
      * 测试机器人回调完成单个上架子任务成功
@@ -183,11 +230,10 @@ class RobotPutawayJobCallbackTest extends TestCase
     {
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
-        $job->runEvent('confirm');
         // 标记任务已确认
-        RobotPutawayJob::jobUpdated($job->id, 'accept');
+        $job->jobUpdated('accept');
         // 标记任务执行中
-        RobotPutawayJob::jobUpdated($job->id, 'process');
+        $job->jobUpdated('process');
         $data = [
             'EventType' => 'PUT',
             'JobId' => $job->id,
@@ -311,9 +357,12 @@ class RobotPutawayJobCallbackTest extends TestCase
      */
     public function testRobotPutawayJobRejectSuccess()
     {
-        $task = factory(RobotPutawayJobTask::class)->create();
+        $robotTask = factory(WarehouseStorageRobotTask::class)->create();
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'orderable_id' => $robotTask->id,
+            'orderable_type' => WarehouseStorageRobotTask::class
+        ]);
         $job = $task->job;
-        $job->runEvent('confirm');
         $data = [
             'EventType' => 'REJECT',
             'JobId' => $job->id,
@@ -336,6 +385,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals($data['EventInfo'], $job->refresh()->event_info);
         $this->assertEquals(RobotPutawayJob::STATE_REJECT, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_REJECT, $task->refresh()->currentState());
+        $this->assertEquals(WarehouseStorageRobotTask::STATUS_REJECTED, $robotTask->refresh()->currentState());
     }
     /**
      * 测试机器人回调完成头程上架作业成功
@@ -343,10 +393,95 @@ class RobotPutawayJobCallbackTest extends TestCase
      */
     public function testRobotWarehouseEntryPutawayJobCompleteSuccess()
     {
-        Queue::fake();
-        $job = factory(RobotPutawayJob::class)->create([
-            'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY
+        $userId = 80000;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
         ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'container_standard' => '20GP',
+        ]);
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $entryBox->id,
+            'count' => 10,
+        ]);
+        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+            'is_robot_job' => true,
+            'source_id' => $entry->id,
+            'user_id' => $userId,
+        ]);
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'stocktake_id' => $stocktake->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'count' => $entryBoxItem->count,
+            'unqualified_count' => 0,
+            'put_item_count' => $entryBoxItem->count,
+            'entry_max_count' => $entryBoxItem->count,
+        ]);
+
+        // 构建储位信息
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        $storageCommodity = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 10,
+            'mounted_count' => 10,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'warehouse_id' => $storage->warehouse_id,
+            'storage_area' => $storage->storage_area,
+            'released_at' => null,
+        ]);
+        // 构建料箱
+        $bin = factory(RobotToteBin::class)->create([
+            'warehouse_id' => $entry->warehouse_id,
+        ]);
+        // 构建机器人上架任务
+        $job = factory(RobotPutawayJob::class)->create([
+            'tote_id' => $bin->tote->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'stocktake_id' => $stocktake->id,
+        ]);
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'container_id' => $storage->container_id,
+            'storage_area' => $storage->storage_area,
+            'user_id' => $userId,
+            'orderable_id' => $entry->id,
+            'orderable_type' => WarehouseEntry::class,
+            'order_sn' => $entry->entryId,
+            'exec_qty' => $entryBoxItem->count,
+        ]);
+
+        // 可重复上架，但不扣费
+        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry->save();
+        // Stocktake 待上架状态
+        $stocktake->status = WarehouseEntriesStocktake::STATUS_WAIT_PUT;
+        $stocktake->save();
+        // Job 和 Task 处理中状态
+        $job->state = RobotPutawayJob::STATE_PROCESSING;
+        $job->save();
+        $task->state = RobotPutawayJobTask::STATE_COMPLETED;
+        $task->save();
+        // 占用料箱
+        RobotTote::occupy($job->tote->id, $entry->warehouse_id);
+        // 上架前已有数量
+        $this->assertEquals($storageCommodity->count, $commodity->totalCountByWarehouse($entry->warehouse_id));
+        $this->assertEquals(true, $job->tote->refresh()->occupied);
+        // 上架完成后
         $data = [
             'EventType' => 'PUTCOMPLETE',
             'JobId' => $job->id,
@@ -366,9 +501,123 @@ class RobotPutawayJobCallbackTest extends TestCase
             $xmlData
         )->assertStatus(200);
 
-        Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
-        $btask = BackendTask::first();
-        $this->assertEquals(BTaskRobotWarehouseEntryPutawayJobComplete::TYPE, $btask->type);
+        $this->assertEquals(RobotPutawayJob::STATE_COMPLETED, $job->refresh()->currentState());
+        $this->assertEquals(RobotPutawayJobTask::STATE_COMPLETED, $task->refresh()->currentState());
+        $this->assertEquals(WarehouseEntriesStocktake::STATUS_FINISHED, $stocktake->refresh()->currentState());
+        $this->assertEquals(false, $job->tote->refresh()->occupied);
+        // 上架后总数量
+        $exepctCount = $storageCommodity->count + $entryBoxItem->count;
+        $this->assertEquals($exepctCount, $commodity->totalCountByWarehouse($entry->warehouse_id));
+    }
+    /**
+     * 测试机器人回调完成头程上架作业失败，转为未扣费
+     * @group Robots/PutawayJobs
+     */
+    public function testRobotWarehouseEntryPutawayJobCompleteFailUncharged()
+    {
+        $userId = 80000;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'container_standard' => '20GP',
+        ]);
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        // 上架数量超过最大数量
+        $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $entryBox->id,
+            'count' => 1000,
+        ]);
+        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+            'is_robot_job' => true,
+            'source_id' => $entry->id,
+            'user_id' => $userId,
+        ]);
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'stocktake_id' => $stocktake->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'count' => $entryBoxItem->count,
+            'unqualified_count' => 0,
+            'put_item_count' => $entryBoxItem->count,
+            'entry_max_count' => $entryBoxItem->count,
+        ]);
+
+        // 构建储位信息
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        $storageCommodity = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 10,
+            'mounted_count' => 10,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'warehouse_id' => $storage->warehouse_id,
+            'storage_area' => $storage->storage_area,
+            'released_at' => null,
+        ]);
+        // 构建料箱
+        $bin = factory(RobotToteBin::class)->create([
+            'warehouse_id' => $entry->warehouse_id,
+        ]);
+        // 构建机器人上架任务
+        $job = factory(RobotPutawayJob::class)->create([
+            'tote_id' => $bin->tote->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'stocktake_id' => $stocktake->id,
+        ]);
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'container_id' => $storage->container_id,
+            'storage_area' => $storage->storage_area,
+            'user_id' => $userId,
+            'orderable_id' => $entry->id,
+            'orderable_type' => WarehouseEntry::class,
+            'order_sn' => $entry->entryId,
+            'exec_qty' => $entryBoxItem->count,
+        ]);
+
+        // Job 和 Task 处理中状态
+        $job->state = RobotPutawayJob::STATE_PROCESSING;
+        $job->save();
+        $task->state = RobotPutawayJobTask::STATE_COMPLETED;
+        $task->save();
+        $this->assertEmpty($job->refresh()->error_message);
+
+        // 上架完成后
+        $data = [
+            'EventType' => 'PUTCOMPLETE',
+            'JobId' => $job->id,
+            'JobStatus' => 'COMPLETED',
+            'JobDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+            'RequestId' => $this->faker->uuid(),
+        ];
+        $xmlData = ArrayToXml::convert($data, 'PutawayJobResult');
+
+        $this->call(
+            'POST',
+            route('api.robot.putawayJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        );
+
+        // 上架失败，转为未扣费状态
+        $this->assertEquals(RobotPutawayJob::STATE_UNCHARGED, $job->refresh()->currentState());
+        $this->assertNotEmpty($job->refresh()->error_message);
     }
     /**
      * 测试机器人回调完成补货上架作业成功
@@ -376,10 +625,119 @@ class RobotPutawayJobCallbackTest extends TestCase
      */
     public function testRobotTransferPutawayJobCompleteSuccess()
     {
-        Queue::fake();
+        $userId = 80000;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $commodity->user_id,
+            'warehouse_id' => 1
+        ]);
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'commodity_id' => $commodity->id,
+            'count' => 10
+        ]);
+        // 构建储位信息
+        // 流通区储位 只剩 1 个
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        $storageBatch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 1,
+            'mounted_count' => 1,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'warehouse_id' => $storage->warehouse_id,
+            'storage_area' => $storage->storage_area,
+            'released_at' => null,
+        ]);
+        // 密集区储位
+        $stack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'release_at' => null,
+        ]);
+        $stackBatch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $stack->container_id,
+            'warehouse_id' => $stack->warehouse_id,
+            'storage_area' => $stack->storage_area,
+            'put_on_at' => Carbon::now(),
+            'released_at' => null,
+        ]);
+        $stack->take_batch_id = $stackBatch->id;
+        $stack->take_batch_time = $stackBatch->put_on_at;
+        // 补货任务，需要补 9 个
+        $robotTask = factory(WarehouseStorageRobotTask::class)->create([
+            'source_type' => WarehouseStorageRobotTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            'source_id' => $order->id,
+            'commodity_id' => $commodity->id,
+            'count' => 9,
+            'user_id' => $commodity->user_id
+        ]);
+        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+            'is_robot_job' => true,
+            'source_id' => $order->id,
+            'user_id' => $userId,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER
+        ]);
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'stocktake_id' => $stocktake->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse_id,
+            'count' => $robotTask->count,
+            'unqualified_count' => 0,
+            'put_item_count' => $robotTask->count,
+            'entry_max_count' => $robotTask->count,
+        ]);
+        // 构建机器人上架任务
+        $bin = factory(RobotToteBin::class)->create([
+            'warehouse_id' => $order->warehouse_id,
+        ]);
         $job = factory(RobotPutawayJob::class)->create([
+            'tote_id' => $bin->tote->id,
+            'warehouse_id' => $order->warehouse_id,
+            'stocktake_id' => $stocktake->id,
             'source_type' => RobotPutawayJob::SOURCE_TYPE_TRANSFER
         ]);
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse_id,
+            'container_id' => $storage->container_id,
+            'storage_area' => $storage->storage_area,
+            'user_id' => $userId,
+            'orderable_id' => $robotTask->id,
+            'orderable_type' => WarehouseStorageRobotTask::class,
+            'order_sn' => $order->orderId,
+            'exec_qty' => $robotTask->count,
+        ]);
+
+        // Stocktake 待上架状态
+        $stocktake->status = WarehouseEntriesStocktake::STATUS_WAIT_PUT;
+        $stocktake->save();
+        // robotTask 上架状态
+        $robotTask->status = WarehouseStorageRobotTask::STATUS_ON_SHELF;
+        $robotTask->save();
+        // Job 和 Task 处理中状态
+        $job->state = RobotPutawayJob::STATE_PROCESSING;
+        $job->save();
+        $task->state = RobotPutawayJobTask::STATE_COMPLETED;
+        $task->save();
+        // 占用料箱
+        RobotTote::occupy($job->tote->id, $order->warehouse_id);
+        $this->assertEquals(true, $job->tote->refresh()->occupied);
+        // 上架完成后
+
         $data = [
             'EventType' => 'PUTCOMPLETE',
             'JobId' => $job->id,
@@ -399,8 +757,11 @@ class RobotPutawayJobCallbackTest extends TestCase
             $xmlData
         )->assertStatus(200);
 
-        Queue::assertPushedOn('robot', BackendTaskProcessJob::class);
-        $btask = BackendTask::first();
-        $this->assertEquals(BTaskRobotTransferPutawayJobComplete::TYPE, $btask->type);
+        // 上架后数量会推送库存修改的后台任务,此处无法校验上架后数量
+        $this->assertEquals(RobotPutawayJob::STATE_COMPLETED, $job->refresh()->currentState());
+        $this->assertEquals(RobotPutawayJobTask::STATE_COMPLETED, $task->refresh()->currentState());
+        $this->assertEquals(WarehouseEntriesStocktake::STATUS_FINISHED, $stocktake->refresh()->currentState());
+        $this->assertEquals(WarehouseStorageRobotTask::STATUS_FINISHED, $robotTask->refresh()->currentState());
+        $this->assertEquals(false, $job->tote->refresh()->occupied);
     }
 }

@@ -25,6 +25,7 @@ class CreateRobotPutawayJobs extends Migration
             $table->string('state')->comment('任务状态');
             $table->string('event_info')->nullable()->comment('关于事件的额外信息');
             $table->string('license_plate')->comment('许可证板');
+            $table->string('error_message')->nullable()->comment('系统内部错误信息');
             $table->dateTime('job_date')->comment('请求时间');
             $table->tinyInteger('job_priority')->default(0)->comment('优先级');
             $table->string('job_station')->nullable()->comment('交付位置的站点');

@@ -19,6 +19,7 @@ Route::group(['namespace' => 'Robot', 'prefix' => 'admin/robot', 'as' => 'admin.
     Route::get('robot-warehouse-entry-get-stocktake', 'RobotPutawayJobsAdminController@warehouseEntryGetStockTake')->name('robot-warehouse-entry-get-stock-take');
     Route::put('robot-warehouse-entry-do-put-away-job', 'RobotPutawayJobsAdminController@warehouseEntryDoPutawayJob')->name('robot-warehouse-entry-do-put-away-job');
     Route::put('robot-warehouse-entry-cancel-put-away-job', 'RobotPutawayJobsAdminController@warehouseEntryCancelPutAwayJob')->name('robot-warehouse-entry-cancel-put-away-job');
+    Route::put('robot-warehouse-entry-retry-put-away-job', 'RobotPutawayJobsAdminController@warehouseEntryRetryPutAwayJob')->name('robot-warehouse-entry-retry-put-away-job');
     //补货
     Route::post('robot-create-transfer', 'RobotPutawayJobsAdminController@createTransfer')->name('robot-create-transfer');
     Route::post('robot-create-order-transfer', 'RobotPutawayJobsAdminController@createOrderTransfer')->name('robot-create-order-transfer');

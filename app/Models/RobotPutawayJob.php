@@ -26,7 +26,6 @@ class RobotPutawayJob extends Model implements Auditable
     use HasSnowflakePrimary;
 
     public const STATE_CREATED = 'CREATED'; // 已创建
-    public const STATE_SENDING = 'SENDING'; // 推送中
     public const STATE_REJECT = 'REJECT'; // 已拒绝
     public const STATE_ACCEPT = 'ACCEPT'; // 已接受
     public const STATE_PROCESSING = 'PROCESSING'; // 处理中
@@ -36,6 +35,7 @@ class RobotPutawayJob extends Model implements Auditable
     public const STATE_UPDATING = 'UPDATING'; // 更新中
     public const STATE_COMPLETED = 'COMPLETED'; // 已完成
     public const STATE_FAILED = 'FAILED'; // 失败
+    public const STATE_UNCHARGED = 'UNCHARGED'; // 未扣费
 
     public const SOURCE_TYPE_WAREHOUSE_ENTRY = 'WAREHOUSE_ENTRY'; // 头程上架
     public const SOURCE_TYPE_TRANSFER = 'TRANSFER'; // 补货上架
@@ -63,105 +63,36 @@ class RobotPutawayJob extends Model implements Auditable
             }
         );
     }
-
-    public static function getSourceLists()
-    {
-        return [
-            self::SOURCE_TYPE_TRANSFER,
-            self::SOURCE_TYPE_WAREHOUSE_ENTRY,
-        ];
-    }
-
-    public static function getStateLists()
-    {
-        return [
-            self::STATE_CREATED,
-            self::STATE_SENDING,
-            self::STATE_ACCEPT,
-            self::STATE_PROCESSING,
-            self::STATE_CANCELING_FROM_ACCEPT,
-            self::STATE_CANCELING_FROM_PROCESSING,
-            self::STATE_CANCELED,
-            self::STATE_UPDATING,
-            self::STATE_COMPLETED,
-            self::STATE_REJECT,
-            self::STATE_FAILED,
-        ];
-    }
-
-    private function triggerEvent($eventName)
-    {
-        $this->checkEventAvailable($eventName);
-        DB::transaction(function () use ($eventName) {
-            $this->tasks->each(function ($task) use ($eventName) {
-                if ($task->eventAvailable($eventName)) {
-                    $task->runEvent($eventName);
-                }
-            });
-            $this->runEvent($eventName);
-        });
-    }
-    /**
-     * Locus 确认执行上架任务
-     */
-    public static function jobUpdated($jobId, $eventName)
-    {
-        $job = self::find($jobId);
-        if ($job) {
-            $job->triggerEvent($eventName);
-        }
-    }
-    public static function jobMoved($jobId, $robotSn)
-    {
-        $job = self::find($jobId);
-        if ($job) {
-            $robot = Robot::where('robot_sn', $robotSn)->first();
-            $job->robot_id = $robot->id;
-            $job->job_robot = $robotSn;
-            $job->save();
-        }
-    }
-    public static function jobRejected($jobId, $reason, $triggerEvent = false)
-    {
-        $job = self::find($jobId);
-        if ($job) {
-            $job->event_info = $reason;
-            $job->save();
-            if ($triggerEvent) {
-                $job->triggerEvent('reject');
-            }
-        }
-    }
-
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
         $states = self::getStateLists();
         $events = [
             [
-                'name' => 'confirm' ,
-                'from' => self::STATE_CREATED,
-                'to' => self::STATE_SENDING,
-            ],
-            [
                 'name' => 'accept' ,
-                'from' => self::STATE_SENDING,
+                'from' => self::STATE_CREATED,
                 'to' => self::STATE_ACCEPT,
             ],
             [
                 'name' => 'process',
                 'from' => self::STATE_ACCEPT,
                 'to' => self::STATE_PROCESSING,
+                'after' => function () {
+                    $this->afterProcessJob();
+                }
             ],
             [
                 'name' => 'complete',
-                'from' => self::STATE_PROCESSING,
+                'from' => [self::STATE_PROCESSING,self::STATE_UNCHARGED],
                 'to' => self::STATE_COMPLETED,
             ],
             [
                 'name' => 'reject',
-                'from' => [self::STATE_SENDING,self::STATE_CANCELING_FROM_ACCEPT,self::STATE_CANCELING_FROM_PROCESSING,self::STATE_UPDATING],
-                'to' => self::STATE_REJECT
+                'from' => [self::STATE_CANCELING_FROM_ACCEPT,self::STATE_CANCELING_FROM_PROCESSING,self::STATE_UPDATING,self::STATE_CREATED],
+                'to' => self::STATE_REJECT,
+                'after' => function () {
+                    $this->afterRejectJob();
+                }
             ],
             [
                 'name' => 'fail',
@@ -182,11 +113,53 @@ class RobotPutawayJob extends Model implements Auditable
                 'name' => 'cancel',
                 'from' => [self::STATE_CANCELING_FROM_PROCESSING,self::STATE_CANCELING_FROM_ACCEPT],
                 'to' => self::STATE_CANCELED,
+                'after' => function () {
+                    $this->afterCancelJob();
+                }
+            ],
+            [
+                'name' => 'unfinish',
+                'from' => self::STATE_PROCESSING,
+                'to' => self::STATE_UNCHARGED,
             ],
         ];
         $this->createMachine($states, self::STATE_CREATED, $events);
     }
-
+    private function triggerEvent($eventName)
+    {
+        $this->checkEventAvailable($eventName);
+        DB::transaction(function () use ($eventName) {
+            $this->tasks->each(function ($task) use ($eventName) {
+                if ($task->eventAvailable($eventName)) {
+                    $task->runEvent($eventName);
+                }
+            });
+            $this->runEvent($eventName);
+        });
+    }
+    public static function getSourceLists()
+    {
+        return [
+            self::SOURCE_TYPE_TRANSFER,
+            self::SOURCE_TYPE_WAREHOUSE_ENTRY,
+        ];
+    }
+    public static function getStateLists()
+    {
+        return [
+            self::STATE_CREATED,
+            self::STATE_ACCEPT,
+            self::STATE_PROCESSING,
+            self::STATE_CANCELING_FROM_ACCEPT,
+            self::STATE_CANCELING_FROM_PROCESSING,
+            self::STATE_CANCELED,
+            self::STATE_UPDATING,
+            self::STATE_COMPLETED,
+            self::STATE_REJECT,
+            self::STATE_FAILED,
+            self::STATE_UNCHARGED,
+        ];
+    }
     public function checkEventAvailable($eventName)
     {
         $available = array_column($this->events, 'name');
@@ -194,33 +167,118 @@ class RobotPutawayJob extends Model implements Auditable
             throw new LogicException('事件不存在');
         }
     }
-
+    /**
+     * Locus 回调后执行的操作
+     */
+    public function jobCallBackHandle($data)
+    {
+        switch ($data['EventType']) {
+            case 'ACCEPT':
+            case 'UPDATECOMPLETE':
+                $this->jobUpdated('accept');
+                break;
+            case 'CANCELCOMPLETE':
+                $this->jobUpdated('cancel');
+                break;
+            case 'PUTINDUCT':
+                $this->jobUpdated('process');
+                break;
+            case 'UPDATEREJECT':
+            case 'CANCELREJECT':
+                $triggerEvent = false;
+                $this->jobRejected($data['EventInfo'], $triggerEvent);
+                break;
+            case 'REJECT':
+                $triggerEvent = true;
+                $this->jobRejected($data['EventInfo'], $triggerEvent);
+                break;
+            case 'PUTMOVE':
+                $this->jobMoved($data['JobRobot']);
+                break;
+            case 'PUT':
+                foreach ($data['JobTasks'] as $task) {
+                    RobotPutawayJobTask::taskPutted($task);
+                }
+                break;
+            case 'PUTCOMPLETE':
+                $this->completeJob();
+                break;
+        }
+    }
+    public function jobUpdated($eventName)
+    {
+        $this->triggerEvent($eventName);
+    }
+    public function jobMoved($robotSn)
+    {
+        $robot = Robot::where('robot_sn', $robotSn)->first();
+        $this->robot_id = $robot->id;
+        $this->job_robot = $robotSn;
+        $this->save();
+    }
+    public function jobRejected($reason, $triggerEvent = false)
+    {
+        $this->event_info = $reason;
+        $this->save();
+        if ($triggerEvent) {
+            $this->triggerEvent('reject');
+        }
+    }
+    public function afterRejectJob()
+    {
+        $order = $this->getTaskOrder();
+        if ($order instanceof WarehouseStorageRobotTask) {
+            $order->runEvent('reject');
+        }
+    }
     /**
      * 请求 Locus 执行上架任务
      */
     public function confirmJob()
     {
         $service = new RobotPutawayService();
-        $service->new($this);
-        $this->runEvent('confirm');
+        return $service->new($this);
     }
-
-    public function cancelJob()
+    public function tryCancelJob()
     {
-        $service = new RobotPutawayService();
-        $service->cancel($this);
-        if ($this->currentState() == self::STATE_ACCEPT) {
+        if (
+            !in_array($this->currentState(), [
+                self::STATE_ACCEPT,
+                self::STATE_PROCESSING
+            ])
+        ) {
+            throw new LogicException('当前任务状态不能取消');
+        }
+        if ($this->isState(self::STATE_ACCEPT)) {
             $this->runEvent('cancel_from_accept');
         }
-        if ($this->currentState() == self::STATE_PROCESSING) {
+        if ($this->isState(self::STATE_PROCESSING)) {
             $this->runEvent('cancel_from_processing');
         }
     }
-
+    public function cancelJob()
+    {
+        $service = new RobotPutawayService();
+        return $service->cancel($this);
+    }
+    public function afterCancelJob()
+    {
+        $order = $this->getTaskOrder();
+        if ($order instanceof WarehouseStorageRobotTask) {
+            $order->runEvent('cancel');
+        }
+    }
+    public function afterProcessJob()
+    {
+        $order = $this->getTaskOrder();
+        if ($order instanceof WarehouseStorageRobotTask) {
+            $order->runEvent('on_shelf');
+        }
+    }
     public function rejectJob(string $reason)
     {
         $service = new RobotPutawayService();
-        $service->reject($this, $reason);
+        return $service->reject($this, $reason);
     }
     /**
      * 完成上架任务,修改库存等数据
@@ -242,14 +300,13 @@ class RobotPutawayJob extends Model implements Auditable
 
     public function warehouseEntryDoPutaway()
     {
-        $tasks = $this->tasks();
-        $entry = $tasks->first()->order;
+        $entry = $this->getTaskOrder();
         if (!$entry instanceof WarehouseEntry) {
             throw new LogicException('头程订单不存在');
         }
         $shelvesData = [];
         $storageNumberList = [];
-        $tasks->each(function ($task) use (&$shelvesData, &$storageNumberList) {
+        $this->tasks()->each(function ($task) use (&$shelvesData, &$storageNumberList) {
             // 仅操作完成的 Task
             if ($task->currentState() == RobotPutawayJobTask::STATE_COMPLETED) {
                 $shelvesData[] = [
@@ -307,8 +364,7 @@ class RobotPutawayJob extends Model implements Auditable
 
     public function transferDoPutaway()
     {
-        $tasks = $this->tasks();
-        $storageTask = $tasks->first()->order;
+        $storageTask = $this->getTaskOrder();
         if (!$storageTask instanceof WarehouseStorageRobotTask) {
             throw new LogicException('补货任务不存在');
         }
@@ -317,6 +373,10 @@ class RobotPutawayJob extends Model implements Auditable
             $storageTask->runEvent('finish');
         });
         $this->stocktake->runEvent('finished');
+    }
+    public function getTaskOrder()
+    {
+        return $this->tasks()->first()->order;
     }
 
     public function tasks()

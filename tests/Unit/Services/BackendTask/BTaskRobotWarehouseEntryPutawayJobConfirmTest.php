@@ -12,9 +12,11 @@ use App\Models\RobotPutawayJobTask;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
+use Illuminate\Foundation\Testing\WithFaker;
 
 class BTaskRobotWarehouseEntryPutawayJobConfirmTest extends FeatureTestCase
 {
+    use WithFaker;
     use DatabaseTransactions;
 
     public function testvalidTargetsQuery()
@@ -35,8 +37,11 @@ class BTaskRobotWarehouseEntryPutawayJobConfirmTest extends FeatureTestCase
     public function testDoJobSuccess()
     {
         $this->mockUserPanel([]);
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
+        $requestId = $this->faker->randomNumber();
+        $this->mock('robotService', function (MockInterface $mock) use ($requestId) {
+            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([
+                'RequestId' => $requestId
+            ]);
         });
         $this->seed(AdminUserSeeder::class);
         $user = AdminUser::find(1);
@@ -46,6 +51,7 @@ class BTaskRobotWarehouseEntryPutawayJobConfirmTest extends FeatureTestCase
             'jobable_id' => $job->id,
             'jobable_type' => RobotPutawayJob::class,
             'event_name' => 'ACCEPT',
+            'request_id' => $requestId
         ]);
         $targetId = $job->id;
         $target = null;
@@ -75,8 +81,11 @@ class BTaskRobotWarehouseEntryPutawayJobConfirmTest extends FeatureTestCase
     public function testDoJobFailWithRejectException()
     {
         $this->mockUserPanel([]);
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
+        $requestId = $this->faker->randomNumber();
+        $this->mock('robotService', function (MockInterface $mock) use ($requestId) {
+            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([
+                'RequestId' => $requestId
+            ]);
         });
         $this->seed(AdminUserSeeder::class);
         $user = AdminUser::find(1);
@@ -86,6 +95,7 @@ class BTaskRobotWarehouseEntryPutawayJobConfirmTest extends FeatureTestCase
             'jobable_id' => $job->id,
             'jobable_type' => RobotPutawayJob::class,
             'event_name' => 'REJECT',
+            'request_id' => $requestId
         ]);
         $targetId = $job->id;
         $target = null;

@@ -29,10 +29,8 @@ use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobConfirm;
-use App\Services\BackendTask\BTaskRobotTransferPutawayJobComplete;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
-use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobComplete;
 
 return [
     'types' => [
@@ -130,10 +128,6 @@ return [
             'class' => BTaskRobotWarehouseEntryPutawayJobCancel::class,
             'name'  => '机器人头程上架作业取消',
         ],
-        BTaskRobotWarehouseEntryPutawayJobComplete::TYPE => [
-            'class' => BTaskRobotWarehouseEntryPutawayJobComplete::class,
-            'name'  => '机器人头程上架作业完成',
-        ],
         BTaskRobotTransferPutawayJobConfirm::TYPE => [
             'class' => BTaskRobotTransferPutawayJobConfirm::class,
             'name'  => '机器人补货上架作业确认',
@@ -141,10 +135,6 @@ return [
         BTaskRobotTransferPutawayJobCancel::TYPE => [
             'class' => BTaskRobotTransferPutawayJobCancel::class,
             'name'  => '机器人补货上架作业取消',
-        ],
-        BTaskRobotTransferPutawayJobComplete::TYPE => [
-            'class' => BTaskRobotTransferPutawayJobComplete::class,
-            'name'  => '机器人补货上架作业完成',
         ],
         BTaskRobotOrderJobNew::TYPE => [
             'class' => BTaskRobotOrderJobNew::class,
