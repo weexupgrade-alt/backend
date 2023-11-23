@@ -25,6 +25,7 @@ use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\GetRobotSortStatusRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HeldRobotSortReleaseRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HoldRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\ResendRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\SortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
 use App\Services\ZFilesService;
@@ -40,9 +41,9 @@ use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\Models\RobotOrderJob;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
-use App\Services\BackendTask\BTaskRobotOrderJobCreate;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\BackendTask\BTaskRobotOrderJobHold;
+use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
 use App\Warehouse;
 use Illuminate\Http\JsonResponse;
@@ -962,6 +963,29 @@ class BatchOutboundOrdersController extends BaseController
             'isHold'                    => $isHold,
             'batch_outbound_order_id'   => $batchOutboundOrder->id,
         ]);
+
+        return $this->response();
+    }
+
+    /**
+     * 重新推送机器人作业
+     * @param ResendRobotSortRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     * @throws LogicException
+     * @throws InvalidArgumentException
+     * @throws InvalidCastException
+     * @throws BindingResolutionException
+     */
+    public function resendRobotSort(ResendRobotSortRequest $request)
+    {
+        $data = $request->all();
+
+        $btask = BTaskRobotOrderJobNew::makeNew(
+            $data['robotOrderJobIds'],
+            \auth('admin')->user()
+        );
+        $btask->dispatch('robot');
 
         return $this->response();
     }
