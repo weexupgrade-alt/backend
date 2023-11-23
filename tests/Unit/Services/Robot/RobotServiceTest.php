@@ -61,6 +61,7 @@ class RobotServiceTest extends TestCase
             new Response(200, [], ArrayToXml::convert(['key' => 'value'])),
         ]);
         $result = $robotService->request('makeJob', 'POST', 'makePickJob', ['x' => 'y'], 'root', 'Basic');
+        unset($result['RequestId']);
         $this->assertEquals(['key' => 'value'], $result);
     }
 
@@ -76,6 +77,7 @@ class RobotServiceTest extends TestCase
             new Response(200, [], ArrayToXml::convert(['key' => 'value'])),
         ]);
         $result = $robotService->request('makeJob', 'POST', 'makePickJob', ['x' => 'y'], 'root');
+        unset($result['RequestId']);
         $this->assertEquals(['key' => 'value'], $result);
     }
 
@@ -267,6 +269,7 @@ class RobotServiceTest extends TestCase
 
         $data = \json_decode(\json_encode(simplexml_load_string($xml)), true);
         $result = $robotService->orderJob($data);
+        unset($result['RequestId']);
         $this->assertEquals($mockData, $result);
     }
 
@@ -341,6 +344,7 @@ class RobotServiceTest extends TestCase
 
         $data = \json_decode(\json_encode(simplexml_load_string($xml)), true);
         $result = $robotService->putawayJob($data);
+        unset($result['RequestId']);
         $this->assertEquals($mockData, $result);
 
         // 断言日志是否插入成功

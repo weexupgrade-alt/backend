@@ -7,15 +7,28 @@ use Closure;
 use Illuminate\Http\Response;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Spatie\ArrayToXml\ArrayToXml;
 
 class ApiForRobotTokenMiddleware
 {
-    public function handle($request, Closure $next)
+    private array $requestLog;
+
+    public function handle(Request $request, Closure $next)
     {
         $authHeader = $request->header('authorization');
         $token = null;
+
+        $requestLog = [
+            'authHeader' => $authHeader,
+            'url' => $request->fullUrl(),
+            'method' => $request->method(),
+            'ip' => Helper::getIp(),
+            'requestBody' => $request->getContent(),
+        ];
+        $this->requestLog = $requestLog;
+        Helper::WriteLog('api_for_robot', $requestLog);
 
         if (!$authHeader) {
             return $this->responseXml('Authorization is empty.');
@@ -36,10 +49,6 @@ class ApiForRobotTokenMiddleware
         if ($currentToken != $token) {
             return $this->responseXml('The token is not matched.');
         }
-
-        $ip = Helper::getIp();
-        Helper::WriteLog('api_for_robot', "[API Token]" . $token . ", " . $request->fullUrl() . ", " . $ip);
-
         return $next($request);
     }
 
@@ -58,6 +67,11 @@ class ApiForRobotTokenMiddleware
             ],
             'ZiptoResp'
         );
+
+        // 记录错误日志
+        $this->requestLog['responseBody'] = $data;
+        Helper::WriteLog('api_for_robot_error', $this->requestLog);
+
         return response($data, 422)->withHeaders([
             'Content-Type' => 'text/xml'
         ]);

@@ -517,6 +517,10 @@ return [
                 'values' => ['admin.batch-outbound-orders.sort-with-robot'],
             ],
             [
+                'name' => '重新推送拣货作业到机器人',
+                'values' => ['admin.batch-outbound-orders.resend-robot-sort'],
+            ],
+            [
                 'name' => '取消机器人分拣（终止拣货）',
                 'values' => ['admin.batch-outbound-orders.cancel-robot-sort'],
             ],

@@ -48,6 +48,10 @@ class RobotOrderJob extends Model implements Auditable
     public const JOB_METHOD_STANDARD = 'STANDARD'; // 标准拣选
     public const JOB_METHOD_SINGLE = 'SINGLE'; // 单件拣选
 
+    protected $casts = [
+        'is_new_hold' => 'bool',
+    ];
+
     protected $fillable = [
         'warehouse_id',
         'admin_id',
@@ -56,6 +60,7 @@ class RobotOrderJob extends Model implements Auditable
         'tote_id',
         'tote_sn',
         'state',
+        'is_new_hold',
         'job_date',
         'job_method',
         'job_priority',
@@ -113,31 +118,29 @@ class RobotOrderJob extends Model implements Auditable
 
     /**
      * 新建作业
-     * @param bool $isHold
-     * @return void
+     * @return string|null
      * @throws GuzzleException
      * @throws LogicException
      * @throws InvalidArgumentException
      * @throws InvalidCastException
      */
-    public function new(bool $isHold = false)
+    public function new()
     {
         $robotOrderJobService = new RobotOrderJobService();
-        if ($isHold) {
+        if ($this->is_new_hold) {
             $res = $robotOrderJobService->newHold($this);
         } else {
             $res = $robotOrderJobService->new($this);
         }
 
         if (isset($res['Code']) && 200 == $res['Code']) {
-            $this->state = $isHold ? RobotOrderJob::STATE_HOLDING : RobotOrderJob::STATE_SENDING;
-            $this->save();
+            return $res['RequestId'];
         }
     }
 
     /**
      * 暂停作业
-     * @return void
+     * @return string|null
      * @throws GuzzleException
      * @throws LogicException
      * @throws InvalidArgumentException
@@ -149,14 +152,13 @@ class RobotOrderJob extends Model implements Auditable
 
         $res = $robotOrderJobService->hold($this);
         if (isset($res['Code']) && 200 == $res['Code']) {
-            $this->state = RobotOrderJob::STATE_HOLDING;
-            $this->save();
+            return $res['RequestId'];
         }
     }
 
     /**
      * 释放暂停作业
-     * @return void
+     * @return string|null
      * @throws GuzzleException
      * @throws LogicException
      * @throws InvalidArgumentException
@@ -168,14 +170,13 @@ class RobotOrderJob extends Model implements Auditable
 
         $res = $robotOrderJobService->holdRelease($this);
         if (isset($res['Code']) && 200 == $res['Code']) {
-            $this->state = RobotOrderJob::STATE_HELD_RELEASING;
-            $this->save();
+            return $res['RequestId'];
         }
     }
 
     /**
      * 取消作业
-     * @return void
+     * @return string|null
      * @throws GuzzleException
      * @throws LogicException
      * @throws InvalidArgumentException
@@ -187,20 +188,13 @@ class RobotOrderJob extends Model implements Auditable
 
         $res = $robotOrderJobService->cancel($this);
         if (isset($res['Code']) && 200 == $res['Code']) {
-            if (RobotOrderJob::STATE_HOLD == $this->state) {
-                $this->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
-            } elseif (RobotOrderJob::STATE_PROCESSING == $this->state) {
-                $this->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
-            } elseif (RobotOrderJob::STATE_ACCEPT == $this->state) {
-                $this->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
-            }
-            $this->save();
+            return $res['RequestId'];
         }
     }
 
     /**
      * 更新作业
-     * @return void
+     * @return string|null
      * @throws GuzzleException
      * @throws LogicException
      * @throws InvalidArgumentException
@@ -221,8 +215,7 @@ class RobotOrderJob extends Model implements Auditable
 
             $res = $robotOrderJobService->update($this);
             if (isset($res['Code']) && 200 == $res['Code']) {
-                $this->state = RobotOrderJob::STATE_UPDATING;
-                $this->save();
+                return $res['RequestId'];
             }
         });
     }
@@ -252,17 +245,17 @@ class RobotOrderJob extends Model implements Auditable
         switch ($requestData['EventType']) {
             case 'ACCEPT':
                 // 作业被接受
-                if (\in_array($orderJob->state, [RobotOrderJob::STATE_HOLDING, RobotOrderJob::STATE_SENDING])) {
+                if (RobotOrderJob::STATE_SENDING == $orderJob->state) {
                     DB::transaction(function () use ($orderJob) {
                         // 如果是 newHold 状态从 holding 改为 hold，否则从 sending 改为 accept
-                        $orderJob->state = RobotOrderJob::STATE_HOLDING == $orderJob->state
+                        $orderJob->state = $orderJob->is_new_hold
                             ? RobotOrderJob::STATE_HOLD
                             : RobotOrderJob::STATE_ACCEPT;
                         $orderJob->save();
 
                         /** @var RobotOrderJobTask $task */
                         foreach ($orderJob->tasks as $task) {
-                            $task->state = RobotOrderJob::STATE_HOLD == $orderJob->state
+                            $task->state = RobotOrderJob::STATE_HOLD == $orderJob->is_new_hold
                                 ? RobotOrderJobTask::STATE_HOLD
                                 : RobotOrderJobTask::STATE_CREATED;
                             $task->save();
@@ -272,7 +265,7 @@ class RobotOrderJob extends Model implements Auditable
                 break;
             case 'REJECT':
                 // 作业被拒绝
-                if (\in_array($orderJob->state, [RobotOrderJob::STATE_HOLDING, RobotOrderJob::STATE_SENDING])) {
+                if (RobotOrderJob::STATE_SENDING == $orderJob->state) {
                     DB::transaction(function () use ($orderJob) {
                         $orderJob->state = RobotOrderJob::STATE_REJECT;
                         $orderJob->save();

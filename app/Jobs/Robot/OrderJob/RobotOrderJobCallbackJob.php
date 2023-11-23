@@ -43,6 +43,7 @@ class RobotOrderJobCallbackJob implements ShouldQueue
         try {
             /** @var RobotOrderJob $robotOrderJob */
             $robotOrderJob = RobotOrderJob::query()
+                ->withTrashed()
                 ->where('id', $this->recipients['robot_order_job_id'])
                 ->firstOrFail();
             $robotOrderJob->robotCallback($this->recipients['requestData']);

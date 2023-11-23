@@ -25,6 +25,8 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use SebastianBergmann\RecursionContext\InvalidArgumentException;
+use PHPUnit\Framework\ExpectationFailedException;
 
 class OutboundOrderTest extends FeatureTestCase
 {
@@ -685,16 +687,15 @@ class OutboundOrderTest extends FeatureTestCase
     }
 
     /**
-     * 删除小包订单时，取消对应的机器人拣货作业 - 成功
-     * @test
-     * @group Unit/Models
+     * 删除小包订单时，取消对应的机器人拣货作业
      */
-    public function cancelRobotOrderJobWhenDeleteOutboundOrderSuccess()
+    public function cancelRobotOrderJobWhenDeleteOutboundOrder($testState)
     {
         $this->mock("robotService", function ($mock) {
             $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([
                 'Code' => 200,
                 'Message' => 'JobID 0887660517_KP1016 Successfully sent to Locus',
+                'RequestId' => null,
             ]);
         });
 
@@ -709,12 +710,31 @@ class OutboundOrderTest extends FeatureTestCase
             ->where('id', $robotORderJobTask->job_id)
             ->first();
 
-        $robotOrderJob->state = RobotOrderJob::STATE_ACCEPT;
+        $robotOrderJob->deleted_at = null;
+        $robotOrderJob->state = $testState;
         $robotOrderJob->save();
 
         $outboundOrder->delete();
         $robotOrderJob->refresh();
 
-        $this->assertEquals(RobotOrderJob::STATE_CANCELING_FROM_ACCEPT, $robotOrderJob->state);
+        $this->assertEquals('CANCELING_FROM_' . $testState, $robotOrderJob->state);
+    }
+
+    /**
+     * 删除小包订单时，取消对应的机器人拣货作业 - 成功
+     * @test
+     * @group Unit/Models
+     */
+    public function cancelRobotOrderJobWhenDeleteOutboundOrderSuccess()
+    {
+        $testStates = [
+            RobotOrderJob::STATE_ACCEPT,
+            RobotOrderJob::STATE_HOLD,
+            RobotOrderJob::STATE_PROCESSING,
+        ];
+
+        foreach ($testStates as $testState) {
+            $this->cancelRobotOrderJobWhenDeleteOutboundOrder($testState);
+        }
     }
 }

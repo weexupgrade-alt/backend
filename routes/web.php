@@ -384,6 +384,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('batch-outbound-orders/{id}/update-robot-sort', 'BatchOutboundOrdersController@updateRobotSort')->name('admin.batch-outbound-orders.update-robot-sort');
     Route::get('batch-outbound-orders/{id}/get-robot-sort-status', 'BatchOutboundOrdersController@getRobotSortStatus')->name('admin.batch-outbound-orders.get-robot-sort-status');
     Route::post('batch-outbound-orders/batch-sort-with-robot', 'BatchOutboundOrdersController@batchSortWithRobot')->name('admin.batch-outbound-orders.batch-sort-with-robot');
+    Route::patch('batch-outbound-orders/{id}/resend-robot-sort', 'BatchOutboundOrdersController@resendRobotSort')->name('admin.batch-outbound-orders.resend-robot-sort');
 
     // 下架任务相关
     Route::get('task/list', 'WarehouseStorageTaskController@index')->name('admin.storage-task.list');

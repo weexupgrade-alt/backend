@@ -3,6 +3,7 @@
 namespace Tests\Services\BackendTask;
 
 use App\AdminUser;
+use App\Models\RobotEventLog;
 use Tests\FeatureTestCase;
 use Mockery\MockInterface;
 use App\Models\RobotOrderJob;
@@ -49,6 +50,13 @@ class BTaskRobotOrderJobCancelTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_CANCELED;
         $job->save();
 
+        \factory(RobotEventLog::class)->create([
+            'jobable_type' => RobotOrderJob::class,
+            'jobable_id' => $job->id,
+            'request_id' => null,
+            'event_name' => 'CANCELCOMPLETE',
+        ]);
+
         $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, ['isHold' => false]);
         $target = null;
         $res = $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
@@ -75,57 +83,12 @@ class BTaskRobotOrderJobCancelTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_ACCEPT;
         $job->save();
 
-        $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, ['isHold' => false]);
-        $target = null;
-        $this->expectExceptionMessage('作业取消被拒绝：' . $job->id);
-        $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
-    }
-
-    /**
-     * CANCELREJECT from Hold 失败
-     * @test
-     * @group Unit/Services
-     */
-    public function testDoJobCancelRejectFromHoldFail()
-    {
-        $this->mockUserPanel([]);
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
-        });
-
-        $this->seed(AdminUserSeeder::class);
-        $user = AdminUser::find(1);
-
-        Config::set('app.env', 'local');
-        $job = factory(RobotOrderJob::class)->create();
-        $job->state = RobotOrderJob::STATE_HOLD;
-        $job->save();
-
-        $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, ['isHold' => false]);
-        $target = null;
-        $this->expectExceptionMessage('作业取消被拒绝：' . $job->id);
-        $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
-    }
-
-    /**
-     * CANCELREJECT from Processing 失败
-     * @test
-     * @group Unit/Services
-     */
-    public function testDoJobCancelRejectFromProcessingFail()
-    {
-        $this->mockUserPanel([]);
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
-        });
-
-        $this->seed(AdminUserSeeder::class);
-        $user = AdminUser::find(1);
-
-        Config::set('app.env', 'local');
-        $job = factory(RobotOrderJob::class)->create();
-        $job->state = RobotOrderJob::STATE_PROCESSING;
-        $job->save();
+        \factory(RobotEventLog::class)->create([
+            'jobable_type' => RobotOrderJob::class,
+            'jobable_id' => $job->id,
+            'request_id' => null,
+            'event_name' => 'CANCELREJECT',
+        ]);
 
         $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, ['isHold' => false]);
         $target = null;

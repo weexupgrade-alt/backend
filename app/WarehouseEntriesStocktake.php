@@ -7,6 +7,7 @@ use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -121,8 +122,9 @@ class WarehouseEntriesStocktake extends Model implements Auditable
 
     /**
      * 清点单明细
+     * HasMany<BulkOutboundOrderDeliveryItem>
      */
-    public function items()
+    public function items(): HasMany
     {
         return $this->hasMany(WarehouseEntriesStocktakeItem::class, 'stocktake_id');
     }

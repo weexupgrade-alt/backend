@@ -50,6 +50,7 @@ class RobotTestCase extends FeatureTestCase
             $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([
                 'Code' => 200,
                 'Message' => 'JobID 0887660517_KP1016 Successfully sent to Locus',
+                'RequestId' => null,
             ]);
             $mock->shouldReceive('getAccessToken')->withAnyArgs()->andReturn([
                 'Token' => 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1bmlxdWVfbmFtZSI6IlVMSU5DTlhUSU9OIiwibmJmIjoxNTc4NTE0MjIwLCJleHAiOjE1Nzg1NDMwMjAsImlhdCI6MTU3ODUxNDIyMH0.BXJ9UKPybHoyKovsw-WcTiXKC_El9c2Kew8kFh2sMU0',
@@ -272,7 +273,7 @@ class RobotTestCase extends FeatureTestCase
             10,
             RobotOrderJob::query()
                 ->where('batch_id', $batchOutboundOrder->id)
-                ->where('state', $isHold ? RobotOrderJob::STATE_HOLDING : RobotOrderJob::STATE_SENDING)
+                ->where('state', RobotOrderJob::STATE_SENDING)
                 ->count()
         );
 

@@ -25,6 +25,7 @@ use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\GetRobotSortStatusRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HeldRobotSortReleaseRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HoldRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\ResendRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\SortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
 use App\Services\ZFilesService;
@@ -40,9 +41,9 @@ use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\Models\RobotOrderJob;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
-use App\Services\BackendTask\BTaskRobotOrderJobCreate;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\BackendTask\BTaskRobotOrderJobHold;
+use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
 use App\Warehouse;
 use Illuminate\Http\JsonResponse;
@@ -967,6 +968,29 @@ class BatchOutboundOrdersController extends BaseController
     }
 
     /**
+     * 重新推送机器人作业
+     * @param ResendRobotSortRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     * @throws LogicException
+     * @throws InvalidArgumentException
+     * @throws InvalidCastException
+     * @throws BindingResolutionException
+     */
+    public function resendRobotSort(ResendRobotSortRequest $request)
+    {
+        $data = $request->all();
+
+        $btask = BTaskRobotOrderJobNew::makeNew(
+            $data['robotOrderJobIds'],
+            \auth('admin')->user()
+        );
+        $btask->dispatch('robot');
+
+        return $this->response();
+    }
+
+    /**
      * 暂停机器人作业
      * @param HoldRobotSortRequest $request
      * @return JsonResponse
@@ -979,6 +1003,16 @@ class BatchOutboundOrdersController extends BaseController
     public function holdRobotSort(HoldRobotSortRequest $request)
     {
         $data = $request->all();
+
+        // 更新作业为 暂停中
+        $robotOrderJobs = $data['robotOrderJobs'];
+        DB::transaction(function () use ($robotOrderJobs) {
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                $robotOrderJob->state = RobotOrderJob::STATE_HOLDING;
+                $robotOrderJob->save();
+            }
+        });
 
         $btask = BTaskRobotOrderJobHold::makeNew(
             $data['robotOrderJobIds'],
@@ -1003,6 +1037,16 @@ class BatchOutboundOrdersController extends BaseController
     {
         $data = $request->all();
 
+        // 更新作业为 释放暂停中
+        $robotOrderJobs = $data['robotOrderJobs'];
+        DB::transaction(function () use ($robotOrderJobs) {
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                $robotOrderJob->state = RobotOrderJob::STATE_HELD_RELEASING;
+                $robotOrderJob->save();
+            }
+        });
+
         $btask = BTaskRobotOrderJobHeldRelease::makeNew(
             $data['robotOrderJobIds'],
             \auth('admin')->user(),
@@ -1021,6 +1065,21 @@ class BatchOutboundOrdersController extends BaseController
     public function cancelRobotSort(CancelRobotSortRequest $request)
     {
         $data = $request->all();
+        $robotOrderJobs = $data['robotOrderJobs'];
+
+        DB::transaction(function () use ($robotOrderJobs) {
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                if (RobotOrderJob::STATE_HOLD == $robotOrderJob->state) {
+                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
+                } elseif (RobotOrderJob::STATE_PROCESSING == $robotOrderJob->state) {
+                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
+                } elseif (RobotOrderJob::STATE_ACCEPT == $robotOrderJob->state) {
+                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
+                }
+                $robotOrderJob->save();
+            }
+        });
 
         $btask = BTaskRobotOrderJobCancel::makeNew(
             $data['robotOrderJobIds'],
@@ -1040,6 +1099,16 @@ class BatchOutboundOrdersController extends BaseController
     public function updateRobotSort(UpdateRobotSortRequest $request)
     {
         $data = $request->all();
+        $robotJobs = $data['robotJobs'];
+
+        DB::transaction(function () use ($robotJobs) {
+            foreach ($robotJobs as $robotJob) {
+                /** @var RobotOrderJob $robotOrderJob */
+                $robotOrderJob = $robotJob['robotOrderJob'];
+                $robotOrderJob->state = RobotOrderJob::STATE_UPDATING;
+                $robotOrderJob->save();
+            }
+        });
 
         $btask = BTaskRobotOrderJobUpdate::makeNew(
             \array_column($data['robotJobs'], 'id'),

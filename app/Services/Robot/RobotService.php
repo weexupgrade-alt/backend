@@ -119,10 +119,12 @@ class RobotService
                 $this->apiRequestLogFileName,
                 [
                     'request_name' => $name,
+                    'request_id' => $requestId,
                     'response_raw' => $body,
                     'response_json' => $responseData,
                 ]
             );
+            $responseData['RequestId'] = $requestId;
 
             return $responseData;
         } catch (ClientException $exception) {
