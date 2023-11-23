@@ -15,7 +15,6 @@ use App\Services\Inventory\AssignWarehouse;
 use App\Services\Sales\WayfairService;
 use App\Services\SnowflakeService;
 use App\Services\Lock\SimpleRoughLock;
-use App\Services\ZFilesService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\HasStateTable;
@@ -2252,39 +2251,8 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
     public function markBarcodesToPDF()
     {
-        if (env('KAFKA_ENABLE', false)) {
-            $this->markBarcodesToPDFByKafka();
-            return;
-        }
-
-        if (!$this->canMarkBarcodes()) {
-            return;
-        }
-
-        $service = new ZFilesService();
-
-        foreach ($this->deliveryBoxes() as $box) {
-            $pdfUrl = $box->getLabelImageUrl('pdf');
-
-            if (!$pdfUrl) {
-                continue;
-            }
-
-            if (Redis::SISMEMBER('bulk_outbound_orders_watermarked', $box->id)) {
-                Helper::WriteLog('bulk_outbound_orders_watermark', $this->orderId . ',' . $this->warehouse_id . ", Alreay watermarked, Skip...");
-                continue;
-            }
-
-            $watermarkImage = $box->barcodesImage();
-            $markedUrl = $service->watermarkPDF($watermarkImage, $pdfUrl);
-
-            if ($markedUrl) {
-                $box->label_image_url = $markedUrl;
-                $box->save();
-                Redis::SADD('bulk_outbound_orders_watermarked', $box->id);
-                @unlink($watermarkImage);
-            }
-        }
+        $this->markBarcodesToPDFByKafka();
+        return;
     }
 
     // IChargeable implements
