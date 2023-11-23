@@ -155,11 +155,12 @@ class PutAwayValidateManager
                 }
 
                 // 查看下 发货区域，如果发货区域是密集区，那么流通区是不能上的
-                if (!empty($this->commodityStorageArea)) {
-                    if ($this->commodityStorageArea->storage_area == Warehouse::AREA_STACK) {
-                        // 如果发货区域密集区存在，那么任何情况 流通区都不能在上架了
-                        throw new InventoryException('SKU：' . $this->sku . '，此商品发货区域为密集区，不可以上架流通区');
-                    }
+                if (
+                    !empty($this->commodityStorageArea)
+                    && $this->commodityStorageArea->storage_area == Warehouse::AREA_STACK
+                ) {
+                    // 如果发货区域密集区存在，那么任何情况 流通区都不能在上架了
+                    throw new InventoryException('SKU：' . $this->sku . '，此商品发货区域为密集区，不可以上架流通区');
                 }
             }
 
@@ -236,11 +237,12 @@ class PutAwayValidateManager
                 }
 
                 // 查看下 发货区域，如果发货区域是密集区，那么流通区是不能上的
-                if (!empty($this->commodityStorageArea)) {
-                    if ($this->commodityStorageArea->storage_area == Warehouse::AREA_STACK) {
-                        // 如果发货区域密集区存在，那么任何情况 流通区都不能在上架了
-                        throw new InventoryException('SKU：' . $this->sku . '，此商品发货区域为密集区，不可以上架流通区');
-                    }
+                if (
+                    !empty($this->commodityStorageArea)
+                    && $this->commodityStorageArea->storage_area == Warehouse::AREA_STACK
+                ) {
+                    // 如果发货区域密集区存在，那么任何情况 流通区都不能在上架了
+                    throw new InventoryException('SKU：' . $this->sku . '，此商品发货区域为密集区，不可以上架流通区');
                 }
             }
 
