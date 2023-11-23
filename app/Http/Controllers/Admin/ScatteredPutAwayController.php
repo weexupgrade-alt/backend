@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\InventoryException;
+use App\Helper;
 use App\InventoryLog;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
@@ -69,10 +70,8 @@ class ScatteredPutAwayController extends BaseController
         $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
-        list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
-        if ($status) {
-            return $this->response([], $msg, 400);
-        }
+        $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
+
         try {
             DB::transaction(function () use (&$res, $storageNumberList, $storageManager, $warehouseId, $shelvesData) {
                 // 没有其他人执行，那么就开始锁定
@@ -86,10 +85,14 @@ class ScatteredPutAwayController extends BaseController
                 // 解除储位锁定
                 $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
             });
-        } catch (\Exception $exception) {
+        } catch (\Throwable $e) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
-            throw new LogicException($exception->getMessage());
+            // 记录下系统级异常错误信息
+            if ($e instanceof \Exception) {
+                Helper::writeLog('warehouse_3_0_error_info', json_encode(['小包零星上架异常', $e->getMessage(), $e->getTraceAsString()]));
+            }
+            throw $e;
         }
 
         return $this->response($res);
