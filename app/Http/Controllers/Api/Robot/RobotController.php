@@ -10,6 +10,7 @@ use Spatie\ArrayToXml\ArrayToXml;
 use App\Models\RobotPutawayJobTask;
 use App\Services\Robot\RobotService;
 use App\Jobs\Robot\OrderJob\RobotOrderJobCallbackJob;
+use App\Models\RobotEventLog;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobComplete;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobComplete;
 
@@ -121,16 +122,35 @@ class RobotController extends ApiController
 
         $requestData = \json_decode(str_replace('{}', '""', \json_encode($xmlData)), true);
 
+        // 同一个 requestId 的回调是否已处理
+        $processed = false;
+        if (isset($requestData['RequestId'])) {
+            $processed = RobotEventLog::query()
+            ->where('jobable_type', RobotOrderJob::class)
+            ->where('jobable_id', $requestData['JobId'])
+            ->where('request_id', $requestData['RequestId'])
+            ->where('event_name', $requestData['EventType'])
+            ->exists();
+        }
+
+        // 处理过，则对日志进行标记
+        if ($processed) {
+            $requestData['remark'] = '回调已处理，跳过。';
+        }
+
         // 写入回调日志
         RobotService::callBackLog($requestData, 'orderJob');
 
-        /** @var RobotOrderJob $orderJob */
-        $orderJob = RobotOrderJob::query()->withTrashed()->find($requestData['JobId']);
-        if ($orderJob) {/** @phpstan-ignore-line */
-            RobotOrderJobCallbackJob::dispatch([
-                'robot_order_job_id' => $orderJob->id,
-                'requestData' => $requestData,
-            ]);
+        // 未处理过则进行回调处理
+        if (!$processed) {
+            /** @var RobotOrderJob $orderJob */
+            $orderJob = RobotOrderJob::query()->withTrashed()->find($requestData['JobId']);
+            if ($orderJob) {/** @phpstan-ignore-line */
+                RobotOrderJobCallbackJob::dispatch([
+                    'robot_order_job_id' => $orderJob->id,
+                    'requestData' => $requestData,
+                ]);
+            }
         }
 
         $data = ArrayToXml::convert(

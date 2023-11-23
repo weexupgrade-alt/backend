@@ -132,6 +132,28 @@ class RobotControllerTest extends FeatureTestCase
         $this->assertEquals(RobotOrderJob::class, $log->jobable_type);
         $this->assertEquals($data['EventType'], $log->event_name);
         $this->assertEquals('LOCUS', $log->originator);
+
+        // 测试重复回调
+        $response = $this->call(
+            'POST',
+            route('api.robot.orderJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        );
+        $response->assertStatus(200);
+
+        $processed = RobotEventLog::query()
+        ->where('jobable_type', RobotOrderJob::class)
+        ->where('jobable_id', $data['JobId'])
+        ->where('request_id', $data['RequestId'])
+        ->where('event_name', $data['EventType'])
+        ->whereJsonContains('meta->remark', '回调已处理，跳过。')
+        ->exists();
+
+        $this->assertTrue($processed);
     }
 
     /**
