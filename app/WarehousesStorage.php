@@ -24,6 +24,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|null $count
  * @property int|null $take_batch_id
  * @property string|null $take_batch_time
+ * @property Collection $backlogs
  */
 class WarehousesStorage extends Model implements Auditable
 {
@@ -526,12 +527,13 @@ class WarehousesStorage extends Model implements Auditable
      * 统计出该储位下，商品有哪些类型的下架任务，以及数量
      * 整理组合成字符串，供补货时抛出异常使用
      */
-    public function backlogTypeAndCountToMsg(){
+    public function backlogTypeAndCountToMsg()
+    {
         $backlogBySource = $this->backlogs->groupBy(['source','source_id']);
         $message = "储位{$this->container_id}内的{$this->commodity->barCode}，有:";
         $typeArr = [];
-        foreach ($backlogBySource as $source => $sourceArray){
-            $typeArr[] = count($sourceArray) ."条" . WarehousesStorageCommoditiesBacklog::sourceToName($source) ."任务";
+        foreach ($backlogBySource as $source => $sourceArray) {
+            $typeArr[] = count($sourceArray) . "条" . WarehousesStorageCommoditiesBacklog::sourceToName($source) . "任务";
         }
         $message .= implode("、", $typeArr);
         $message .= '需处理，全部处理完后才能发起补货';

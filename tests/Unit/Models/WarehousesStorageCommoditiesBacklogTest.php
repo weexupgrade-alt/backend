@@ -159,4 +159,44 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
         // 最早上架批次，应当从 null 置为 batch1
         $this->assertEquals($container->refresh()->take_batch_id, $batch1->id);
     }
+
+    public function testSourceToName()
+    {
+        $this->assertEquals(
+            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE),
+            '大转小'
+        );
+        $this->assertEquals(
+            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE),
+            '小转大'
+        );
+        $this->assertEquals(
+            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER),
+            '跨区域转移'
+        );
+        $this->assertEquals(
+            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER),
+            '同区域转移'
+        );
+        $this->assertEquals(
+            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER),
+            '订单补货'
+        );
+        $this->assertEquals(
+            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER),
+            '流通区补货'
+        );
+        $this->assertEquals(
+            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE),
+            '退仓转小包'
+        );
+        $this->assertEquals(
+            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY),
+            '零星下架'
+        );
+        $this->assertEquals(
+            WarehousesStorageCommoditiesBacklog::sourceToName(WarehousesStorageCommoditiesBacklog::SOURCE_ORDER),
+            '订单出库'
+        );
+    }
 }
