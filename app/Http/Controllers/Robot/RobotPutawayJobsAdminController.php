@@ -51,17 +51,21 @@ class RobotPutawayJobsAdminController extends Controller
     {
         $searchList = [
             'equals' => ['state','source_type','warehouse_id','admin_id','robot_id','tote_id','stocktack_id'],
+            'like' => ['order_sn'],
             'between' => ['job_date'],
         ];
         $query = $this->chainQueryWithRequest(RobotPutawayJob::query(), $request, $searchList);
-        if ($request->has('robot_sn')) {
-            $query->whereHas('robot', function ($sub) use ($request) {
-                $sub->where('robot_sn', 'like', '%' . $request->input('robot_sn') . '%');
-            });
-        }
+        // 料箱编码
         if ($request->has('tote_sn')) {
             $query->whereHas('tote', function ($sub) use ($request) {
                 $sub->where('tote_sn', 'like', '%' . $request->input('tote_sn') . '%');
+            });
+        }
+        // 商品编码
+        if ($request->has('sku_or_barcode')) {
+            $query->whereHas('tasks', function ($sub) use ($request) {
+                $sub->orWhere('item_no', 'like', '%' . $request->input('sku_or_barcode') . '%');
+                $sub->orWhere('item_upc', 'like', '%' . $request->input('sku_or_barcode') . '%');
             });
         }
         $res = $query->with(['tasks','tote'])->paginate(request('perPage', 20));

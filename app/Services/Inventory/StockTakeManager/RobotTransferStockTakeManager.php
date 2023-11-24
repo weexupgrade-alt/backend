@@ -4,6 +4,7 @@ namespace App\Services\Inventory\StockTakeManager;
 
 use App\Warehouse;
 use Carbon\Carbon;
+use App\OutboundOrder;
 use App\Models\RobotTote;
 use App\WarehousesStorage;
 use App\Models\RobotToteBin;
@@ -88,6 +89,12 @@ class RobotTransferStockTakeManager extends StockTakeManager
     public function stockTakeSave()
     {
         parent::stockTakeSave();
+        $robotTask = $this->getRobotTask();
+        $outbounOrder = null;
+        if ($robotTask->source_type == WarehouseStorageRobotTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER) {
+            // 如果是头程补货，将订单号显示出来
+            $outbounOrder = OutboundOrder::find($robotTask->source_id);
+        }
         // 在这里继续存放明细数据，头程能获取到更多的数据，所有在这里进行额外的存储
         foreach ($this->commodities as $commodity) {
             $modelItem = new WarehouseEntriesStocktakeItem();
@@ -111,6 +118,7 @@ class RobotTransferStockTakeManager extends StockTakeManager
             'stocktake_id' => $this->stockTake->id,
             'source_type' => RobotPutawayJob::SOURCE_TYPE_TRANSFER,
             'job_date' => Carbon::now(),
+            'order_sn' => $outbounOrder ? $outbounOrder->getOrderId() : null,
         ]);
         foreach ($this->commodities as $item) {
             // 检查料箱格是否已被占用、不同商品占用同一个料箱时，此处会报错
@@ -126,11 +134,11 @@ class RobotTransferStockTakeManager extends StockTakeManager
                 'user_id' => $warehouseStorage['user_id'],
                 'bin_id' => $bin->id,
                 'commodity_id' => $item['id'],
-                'inner_license_plate' => $bin->label_sn,
+                'inner_license_plate' => '',
                 'orderable_id' => $this->sourceId,
-                'order_sn' => $this->sourceId,
+                'order_sn' => $outbounOrder ? $outbounOrder->getOrderId() : $this->sourceId,
                 'orderable_type' => WarehouseStorageRobotTask::class,
-                'cust_owner' => 'zipto',
+                'cust_owner' => 'ZIPTO',
                 'site_id' => '',
                 'task_qty' => $item['count'],
                 'task_type' => RobotPutawayJobTask::TASK_TYPE_PUT,
@@ -142,6 +150,7 @@ class RobotTransferStockTakeManager extends StockTakeManager
                 'item_height' => $warehouseStorage['height'],
                 'item_weight' => $warehouseStorage['weight'],
                 'item_image_url' => $warehouseStorage['imageUrl'],
+                'custom_1' => $bin->label_sn, // 料箱编号约定使用 custom1 字段
             ]);
         }
     }
