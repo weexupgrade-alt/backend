@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTransferLogs;
@@ -18,6 +19,7 @@ use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class WarehouseStorageTaskControllerTest extends FeatureTestCase
@@ -164,9 +166,17 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         );
         $responseAgain->assertOk();
         $this->assertEquals($taskId, $responseAgain->json()['data']['id']);
+
+        Queue::fake();
         // 继续补货完成的验证
         // 因为需要补满储位，所以流通区将会是100，密集区为3
         $this->finish($taskId, $containerRack, $containerStack, 100, 3);
+
+        // 验证 AvaiInventoryIncreaseJob 延迟3s 就分发了
+        Queue::assertPushed(function (AvaiInventoryIncreaseJob $job) {
+            // 之所以用 < 判断，是因为在前面调用 finish 方法时就分发了，所以到这里断言时刻，一定小于 now + 3s
+            return $job->delay < now()->addSeconds(3);
+        });
     }
 
     public function finish($transferId, $containerRack, $containerStack, $rackCount, $stackCouont)
@@ -341,7 +351,13 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $backlogs = $response->json()['data'][0]['backlogs'];
         $this->assertEquals($backlogs[0]['count'], 100);
         $taskId = $response->json()['data'][0]['id'];
+        Queue::fake();
         $this->finish($taskId, $containerRack, $containerStack, 100, 100);
+        // 验证 AvaiInventoryIncreaseJob 延迟3s 就分发了
+        Queue::assertPushed(function (AvaiInventoryIncreaseJob $job) {
+            return $job->delay < now()->addSeconds(3);
+            // 之所以用 < 判断，是因为在前面调用 finish 方法时就分发了，所以到这里断言时刻，一定小于 now + 3s
+        });
     }
 
     /**
