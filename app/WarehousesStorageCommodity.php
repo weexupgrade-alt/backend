@@ -235,16 +235,24 @@ class WarehousesStorageCommodity extends Model implements Auditable
         self::observe(UserDisableObserver::class);
 
         self::created(function (WarehousesStorageCommodity $model) {
-            BusinessEventsInventory::availableIncreaseEvent($model->user_id, $model->warehouse_id, $model->commodity_id,
-                OutboundOrder::class, $model->avaiInventoryIncreaseJobDelay
+            BusinessEventsInventory::availableIncreaseEvent(
+                $model->user_id,
+                $model->warehouse_id,
+                $model->commodity_id,
+                OutboundOrder::class,
+                $model->avaiInventoryIncreaseJobDelay
             );
         });
 
         self::updated(function (WarehousesStorageCommodity $model) {
             if ($model->mounted_count > $model->getOriginal('mounted_count')) {
                 Helper::writeLog('inventory', 'dispatch by WarehousesStorageCommodity update:' . $model->id . '|' . $model->commodity_id);
-                BusinessEventsInventory::availableIncreaseEvent($model->user_id, $model->warehouse_id, $model->commodity_id,
-                    OutboundOrder::class, $model->avaiInventoryIncreaseJobDelay
+                BusinessEventsInventory::availableIncreaseEvent(
+                    $model->user_id,
+                    $model->warehouse_id,
+                    $model->commodity_id,
+                    OutboundOrder::class,
+                    $model->avaiInventoryIncreaseJobDelay
                 );
             }
         });
