@@ -439,9 +439,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             'currency' => $batch->currency,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        // note: saveQuietly 可以不触发事件，这样不经过 WarehousesStorageCommodity::created 事件来分发 job,否则需要等待60s
-        // 这样可以经由 WarehouseStorageTask::finish 方法来分发job，指定3秒的delay
-        $toBatch->saveQuietly();
+        $toBatch->setAvaiInventoryIncreaseJobDelay(3);
+        $toBatch->save();
 
         // 需要更新储位的 take_batch_time 和 take_batch_id
         if ($container->take_batch_time == null || $container->take_batch_time > $toBatch->put_on_at) {

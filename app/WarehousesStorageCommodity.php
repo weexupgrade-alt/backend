@@ -49,6 +49,16 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public const FREE_DAYS = 31;
     private $chargeManager = null;
 
+    /**
+     * @var int 批次变动时，触发 AvaiInventoryIncreaseJob 的延迟时间，默认 60秒
+     */
+    private $avaiInventoryIncreaseJobDelay = 60;
+
+    public function setAvaiInventoryIncreaseJobDelay(int $avaiInventoryIncreaseJobDelay): void
+    {
+        $this->avaiInventoryIncreaseJobDelay = $avaiInventoryIncreaseJobDelay;
+    }
+
     public function container()
     {
         return $this->belongsTo(WarehousesStorage::class, 'container_id', 'container_id')->where([
@@ -225,13 +235,17 @@ class WarehousesStorageCommodity extends Model implements Auditable
         self::observe(UserDisableObserver::class);
 
         self::created(function (WarehousesStorageCommodity $model) {
-            BusinessEventsInventory::availableIncreaseEvent($model->user_id, $model->warehouse_id, $model->commodity_id);
+            BusinessEventsInventory::availableIncreaseEvent($model->user_id, $model->warehouse_id, $model->commodity_id,
+                OutboundOrder::class, $model->avaiInventoryIncreaseJobDelay
+            );
         });
 
         self::updated(function (WarehousesStorageCommodity $model) {
             if ($model->mounted_count > $model->getOriginal('mounted_count')) {
                 Helper::writeLog('inventory', 'dispatch by WarehousesStorageCommodity update:' . $model->id . '|' . $model->commodity_id);
-                BusinessEventsInventory::availableIncreaseEvent($model->user_id, $model->warehouse_id, $model->commodity_id);
+                BusinessEventsInventory::availableIncreaseEvent($model->user_id, $model->warehouse_id, $model->commodity_id,
+                    OutboundOrder::class, $model->avaiInventoryIncreaseJobDelay
+                );
             }
         });
 
