@@ -1255,14 +1255,23 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         }
 
         foreach ($boxes as $index => $boxData) {
-            $items = $boxData['items'];
-
-            // 每个货物的数量都必须大于0
-            $itemsCount = collect($items)->every(
-                function ($value, $key) {
-                    return is_numeric($value['count']) && $value['count'] > 0;
+            $mergeItems = [];
+            $itemsCount = 0;
+            foreach ($boxData['items'] as $boxItem) {
+                if (!is_numeric($boxItem['count']) || $boxItem['count'] <= 0) {
+                    // 每个货物的数量都必须大于0
+                    $itemsCount = null;
+                    break;
                 }
-            );
+                // 合并相同ID的 Item
+                if (isset($mergeItems[$boxItem['id']])) {
+                    $mergeItems[$boxItem['id']]['count'] += $boxItem['count'];
+                } else {
+                    $mergeItems[$boxItem['id']] = $boxItem;
+                }
+                $itemsCount += $boxItem['count'];
+            }
+            $items = array_values($mergeItems);
 
             if (count($items) == 0 || !$itemsCount) {
                 throw new LogicException(
