@@ -509,4 +509,17 @@ class WarehousesStorage extends Model implements Auditable
         }
         return true;
     }
+
+    /**
+     * 如果一个用户配置了密集区独占储位，那么只能上架到密集区
+     */
+    public static function canOnlyPutAwayToStackContainer($userId, $warehouseId)
+    {
+        $allUserConfig = config('stack_storage');
+        if ($allUserConfig['open'] && isset($allUserConfig[$userId]) && isset($allUserConfig[$userId][$warehouseId])) {
+            return true;
+        }
+
+        return false;
+    }
 }

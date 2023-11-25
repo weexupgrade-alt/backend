@@ -162,6 +162,18 @@ class PutAwayValidateManager
                     // 如果发货区域密集区存在，那么任何情况 流通区都不能在上架了
                     throw new InventoryException('SKU：' . $this->sku . '，此商品发货区域为密集区，不可以上架流通区');
                 }
+
+                // 如果未有发货区域，但是用户配置独占密集区，那么也不能上架流通区
+                $commodity = Commodity::find($this->commodityId);
+                if (
+                    empty($this->commodityStorageArea)
+                    && WarehousesStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)
+                ) {
+                    $allUserConfig = config('stack_storage');
+                    $userConfig = $allUserConfig[$commodity->user_id][$this->warehouseId];
+                    $message = "用户{$commodity->user_id}只能上架到密集区的{$userConfig['start']}-{$userConfig['end']}储位";
+                    throw new InventoryException($message);
+                }
             }
 
             /**
@@ -176,10 +188,15 @@ class PutAwayValidateManager
                 $commodityId = $this->commodityId;
                 // 首次上架密集区，查看是否有发货区域， 如果发货区域是流通区 或者 没有发货区域，那么需要将流通区放满，才能上密集区
                 $isValidate = false;
-                if (!empty($this->commodityStorageArea) && $this->commodityStorageArea->storage_area == Warehouse::AREA_RACK) {
+                $commodity = Commodity::find($this->commodityId);
+                if (WarehousesStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)) {
+                    $isValidate = false; //配置了密集区独占的情况下，不需要放流通区，也就不需要经过后面的验证
+                } elseif (
+                    !empty($this->commodityStorageArea)
+                    && $this->commodityStorageArea->storage_area == Warehouse::AREA_RACK
+                ) {
                     $isValidate = true;
-                }
-                if (empty($this->commodityStorageArea)) {
+                } elseif (empty($this->commodityStorageArea)) {
                     $isValidate = true;
                 }
 
@@ -387,6 +404,11 @@ class PutAwayValidateManager
                 ->where('commodity_id', $commodityId)
                 ->exists();
             if (!$exits) {
+                // 如果配置了用户独占密集区，则发货区域也设置为密集区
+                if (WarehousesStorage::canOnlyPutAwayToStackContainer($commodityId, $this->warehouseId)) {
+                    $storageArea = Warehouse::AREA_STACK;
+                }
+
                 // 进行保存
                 $model = new WarehouseCommoditiesArea();
                 $model->warehouse_id = $this->warehouseId;

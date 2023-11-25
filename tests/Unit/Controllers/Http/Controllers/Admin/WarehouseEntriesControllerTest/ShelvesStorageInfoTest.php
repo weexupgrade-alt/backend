@@ -8,6 +8,7 @@ use App\Helper;
 use App\RecommendWarehouseStorage;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
@@ -359,6 +360,31 @@ class ShelvesStorageInfoTest extends TestCase
      */
     public function testRecommendStackContainer()
     {
+        $url = route('admin.warehouse-entries.recommend');
+        // 1， 发货区域为密集区，则只推荐密集区储位
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity->barCode,
+            'count' => 2,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        $this->assertCount(1, $containers);
+        $this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
+
+        // 2, 某用户独占了密集区，但是密集区储位不够了，应当抛出异常
         Config::set('stack_storage', [
             'open' => true,
             '80000' => [
@@ -368,12 +394,9 @@ class ShelvesStorageInfoTest extends TestCase
                 ]
             ]
         ]);
-
         $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000
         ]);
-        $url = route('admin.warehouse-entries.recommend');
-
         $requestData = [
             'warehouse_id' => 1,
             'barCode' => $commodity1->barCode,
@@ -387,6 +410,7 @@ class ShelvesStorageInfoTest extends TestCase
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
         $response->assertStatus(422);
 
+        // 3. 用户独占了一段密集区，则只会推荐密集区储位，且在这个区间内
         Config::set('stack_storage', [
             'open' => true,
             '80000' => [
@@ -400,12 +424,12 @@ class ShelvesStorageInfoTest extends TestCase
         // 因为要限定取 80-90 的储位，所以此时密集区储位应该在 80-90 之间
         $response->assertOk();
         $containers = $response->json('data.data');
-        foreach ($containers as $container) {
-            if ($container['storage_area'] == Warehouse::AREA_STACK) {
-                $this->assertTrue($container['container_id'] >= 80 && $container['container_id'] <= 90);
-            }
-        }
+        // 此时应当不推荐流通区储位，推荐的密集区储位在 80 - 90 之间
+        $this->assertCount(1, $containers);
+        $this->assertTrue($containers[0]['container_id'] >= 80 && $containers[0]['container_id'] <= 90);
+        $this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
 
+        //  4. 非独占用户，只能推荐独占用户的密集区储位 之外的 密集区储位
         // 假设 51-90 都被分给了 80000，那么另一个用户，只能取到 90后面 的密集区储位
         Config::set('stack_storage', [
             'open' => true,
@@ -434,7 +458,7 @@ class ShelvesStorageInfoTest extends TestCase
             }
         }
 
-        // 测试虽然有配置，但未有启用，那么还是按照顺序推荐
+        // 5.测试虽然有配置，但未有启用，那么还是按照顺序推荐
         Config::set('stack_storage', [
             'open' => false,
             '80000' => [
@@ -458,7 +482,7 @@ class ShelvesStorageInfoTest extends TestCase
         $containers = $response->json('data.data');
         foreach ($containers as $container) {
             if ($container['storage_area'] == Warehouse::AREA_STACK) {
-                $this->assertEquals($container['container_id'], 51);
+                $this->assertEquals($container['container_id'], 52);
             }
         }
     }

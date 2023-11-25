@@ -15,6 +15,7 @@ use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Config;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -352,6 +353,85 @@ class DoPutAwayStorageTest extends TestCase
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
         $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU}；流通区未放满，不能存放到密集区");
+    }
+
+    /**
+     * 商品首次上架，发货区域不存在，但用户配置了密集区独占，验证：1， 不能上架到流通区；2，上架到密集区，且会设置发货区域为密集区
+     */
+    public function testFirstPutButCommodityAreaIsEmptyButUserBelongStack()
+    {
+        // 首先给基础数据整理一下，
+        // 拿取清点数据
+        $stockTakeId = $this->arrangeStockTakeData();
+        // 开始进行上架操作
+        // 整理测试数据
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+
+        // 用户独占密集区配置
+        Config::set('stack_storage', [
+            'open' => true,
+            $this->commodity1->user_id => [
+                1 => [
+                    'start' => 80,
+                    'end' => 90,
+                ]
+            ]
+        ]);
+
+        // ---- 1: 配置了独占密集区的情况下，不能上架到流通区储位-----
+        $containerRack = WarehousesStorage::query()
+            ->where('warehouse_id', 1)
+            ->whereNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->first();
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $containerRack->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                ]
+            ],
+        ];
+        $url = route('admin.warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals($content['message'], "用户{$this->commodity1->user_id}只能上架到密集区的80-90储位");
+
+        // 2, 上架到密集区储位，且会设置发货区域为密集区
+        $containerStack = WarehousesStorage::query()
+            ->where('warehouse_id', 1)
+            ->whereNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->where('container_id', '>', 80)
+            ->where('container_id', '<', 90)
+            ->first();
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $containerStack->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                ]
+            ],
+        ];
+        $url = route('admin.warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(200);
+        $this->assertEquals(Warehouse::AREA_STACK, Commodity::getOutboundAreaStatic($this->commodity1->id, 1));
     }
 
     /**
