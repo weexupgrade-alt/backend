@@ -196,7 +196,6 @@ class OnlineChargeControllerTest extends FeatureTestCase
         //再请求一次
         $response = $this->get(route('home.online-charge.joinpay-callback', $params));
         $response->assertStatus(302);
-
     }
 
     /**
