@@ -127,7 +127,7 @@ class OnlineChargeController extends Controller
             if ($request->method() == 'GET' && \Auth::user()) {
                 return redirect()->to($url . route('home.online-charge.index', [], false));
             }
-        } catch (\Exception $exception) {
+        } catch (\Throwable $exception) {
             $message = $exception->getMessage();
             \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
             NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message);
@@ -180,7 +180,7 @@ class OnlineChargeController extends Controller
             }
 
             return redirect()->to($url . route('home.online-charge.index', ['message' => '充值成功'], false));
-        } catch (PayPalConnectionException|\Throwable $exception) {
+        } catch (PayPalConnectionException | \Throwable $exception) {
             $message = $exception->getMessage();
             $data = $exception instanceof PayPalConnectionException ? $exception->getData() : "";
             Helper::writeLog('paypal', 'paypal exception: data: ' . $data . 'message:' . $message . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);

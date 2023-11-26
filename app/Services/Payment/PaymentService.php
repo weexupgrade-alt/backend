@@ -43,7 +43,6 @@ class PaymentService
      * @param int $userId
      * @param float $amount
      * @param string $currency
-     * @param string $payment
      * @return AccountChargeOrder
      */
     public function saveUnpaidChargeData(int $userId, float $amount, string $currency)
