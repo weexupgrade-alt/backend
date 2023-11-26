@@ -97,8 +97,8 @@ class OnlineChargeControllerTest extends FeatureTestCase
         ])->first();
         $this->assertNotNull($accountChargeOrder);
         $payment = \Mockery::mock('PaypalPaymentFromPaymentId');
-        $paymentExecuteReturn = new class() {
-            function getState()
+        $paymentExecuteReturn = new class {
+            public function getState()
             {
                 return 'approved';
             }
