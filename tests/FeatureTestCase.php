@@ -46,6 +46,7 @@ class FeatureTestCase extends TestCase
         $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);
         $mock->shouldReceive('getDiscount')->withAnyArgs()->andReturn([]);
         $mock->shouldReceive('pay')->withAnyArgs();
+        $mock->shouldReceive('charge')->withAnyArgs();
         $mock->shouldReceive('getUser')->withAnyArgs()->andReturn($userInfo);
         $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([$userInfo]);
         $mock->shouldReceive('getStatements')->withAnyArgs()->andReturn();

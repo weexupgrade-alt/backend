@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Home;
 
+use App\AccountChargeOrder;
 use App\Exceptions\LogicException;
-use App\Helper;
-use App\Services\Notify\NotifyServer;
+use App\Services\Payment\JoinPayUniService;
+use App\User;
 use App\Warehouse;
-use Illuminate\Support\Facades\Http;
-use PayPal\Api\Payment;
+use Database\Seeders\TestingSeeder;
 use PayPal\Exception\PayPalConnectionException;
 use Tests\FeatureTestCase;
 
@@ -16,17 +16,251 @@ use Tests\FeatureTestCase;
  */
 class OnlineChargeControllerTest extends FeatureTestCase
 {
+    use \phpmock\phpunit\PHPMock;
+
+    private $user = null;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+        $user = User::query()->first();
+        $this->user = $user;
+    }
+
+    /**
+     * @group onlinecharge
+     * @return void
+     */
     public function testPaypalSuccess()
     {
-        $response = $this->hostUserLoginBefore()->post(
+        $response = $this->signIn($this->user)->post(
             route('home.online-charge.create'),
             ['amount' => 100, 'payment' => 'paypal', 'currency' => Warehouse::CURRENCY_USD]
         );
         $response->assertStatus(302);
+        $checkCount = AccountChargeOrder::query()->where(['payment' => 'paypay', 'pay_state' => 'unpaid'])->count();
+        $this->assertEquals($checkCount, 1);
+    }
+
+    /**
+     * @group onlinecharge
+     * @return void
+     */
+    public function testJoinpayWechatSuccess()
+    {
+        $response = $this->signIn($this->user)->post(
+            route('home.online-charge.create'),
+            ['amount' => 100, 'payment' => 'joinpay-wechat', 'currency' => Warehouse::CURRENCY_USD]
+        );
+        $response->assertStatus(200);
+        $checkCount = AccountChargeOrder::query()->where(['payment' => 'joinpay', 'pay_state' => 'unpaid'])->count();
+        $this->assertEquals($checkCount, 1);
+    }
+
+    /**
+     * @group onlinecharge
+     * @return void
+     */
+    public function testJoinpayUnionSuccess()
+    {
+        $response = $this->signIn($this->user)->post(
+            route('home.online-charge.create'),
+            ['amount' => 100, 'payment' => 'joinpay-union', 'currency' => Warehouse::CURRENCY_USD, 'bank' => 'BOC_NET_B2C']
+        );
+        $response->assertStatus(200);
+        $checkCount = AccountChargeOrder::query()->where(['payment' => 'joinpay', 'pay_state' => 'unpaid'])->count();
+        $this->assertEquals($checkCount, 1);
+    }
+
+    /**
+     * paypay 回调通知验证
+     * @group onlinecharge
+     * @return void
+     */
+    public function testPaypalCallback()
+    {
+        // 先清空日志
+        $storage_path = storage_path('logs/paypal.log');
+        file_put_contents($storage_path, "");
+        //回调通知
+        $response = $this->signIn($this->user)->post(
+            route('home.online-charge.create'),
+            ['amount' => 100, 'payment' => 'paypal', 'currency' => Warehouse::CURRENCY_USD]
+        );
+        $response->assertStatus(302);
+        $accountChargeOrder = AccountChargeOrder::query()->where([
+            'payment' => 'paypay',
+            'pay_state' => 'unpaid',
+            'user_id' => $this->user->id,
+        ])->first();
+        $this->assertNotNull($accountChargeOrder);
+        $payment = \Mockery::mock('PaypalPaymentFromPaymentId');
+        $paymentExecuteReturn = new class() {
+            function getState()
+            {
+                return 'approved';
+            }
+        };
+        $paymentId = 'EC-6AN42713MW579041T';
+        $payment->shouldReceive('execute')->withAnyArgs()->andReturn($paymentExecuteReturn);
+        $payment->shouldReceive('getId')->withAnyArgs()->andReturn($paymentId);
+        $payment->shouldReceive('toArray')->withAnyArgs()->andReturn([]);
+
+        $this->app->bind('PaypalPaymentFromPaymentId', function () use ($payment) {
+            return $payment;
+        });
+        //登出
+        auth()->logout();
+        $response = $this->get(route('home.online-charge.paypal-callback', [
+            'paymentId' => $paymentId, 'PayerID' => 2, 'u' => 3, 'id' => $accountChargeOrder->charge_order_id
+        ]));
+        $response->assertStatus(302);
+        $accountChargeOrder = AccountChargeOrder::query()->where([
+            'payment' => 'paypay',
+            'pay_state' => 'paid',
+            'charge_order_id' => $accountChargeOrder->charge_order_id,
+            'payment_id' => $paymentId,
+            'user_id' => $this->user->id,
+        ])->first();
+        $this->assertNotNull($accountChargeOrder);
+        $this->assertEquals($accountChargeOrder->payment_id, $paymentId);
+
+        //再请求一次
+        $response = $this->get(route('home.online-charge.paypal-callback', [
+            'paymentId' => $paymentId, 'PayerID' => 2, 'u' => 3, 'id' => $accountChargeOrder->charge_order_id
+        ]));
+        $response->assertStatus(302);
+        // 断言有日志记录
+        $storage_path = storage_path('logs/paypal.log');
+        $this->assertFileExists($storage_path);
+        $log = file_get_contents($storage_path);
+        $this->assertStringContainsString("充值记录不存在或已支付成功", $log);
+    }
+
+    /**
+     * joinpay-wechat 回调通知验证
+     * @group onlinecharge
+     * @return void
+     */
+    public function testJoinpayCallbackWebchat()
+    {
+        $response = $this->signIn($this->user)->post(
+            route('home.online-charge.create'),
+            ['amount' => 100, 'payment' => 'joinpay-wechat', 'currency' => Warehouse::CURRENCY_USD]
+        );
+        $response->assertStatus(200);
+        $accountChargeOrder = AccountChargeOrder::query()->where([
+            'payment' => 'joinpay',
+            'pay_state' => 'unpaid',
+            'user_id' => $this->user->id,
+        ])->first();
+        $this->assertNotNull($accountChargeOrder);
+
+        $params = [
+            "r1_MerchantNo" => "888106900005727",
+            "r2_OrderNo" => $accountChargeOrder->charge_order_id,
+            "r3_Amount" => "57.35",
+            "r4_Cur" => "1",
+            "r5_Mp" => "8%7C82639%7CUSD",
+            "r6_Status" => "100",
+            "r7_TrxNo" => "100223112505822919",
+            "r8_BankOrderNo" => "100223112505822919",
+            "r9_BankTrxNo" => "4200001979202311253785538421",
+            "ra_PayTime" => "2023-11-25+21%3A07%3A18",
+            "rb_DealTime" => "2023-11-25+21%3A07%3A18",
+            "rc_BankCode" => "WEIXIN_NATIVE",
+        ];
+        $signParams = array_map(function ($item) {
+            return urldecode($item);
+        }, $params);
+        $params['hmac'] = JoinPayUniService::sign($signParams);
+
+        $publickey = $this->getFunctionMock('App\Services\Payment', 'md5');
+        $publickey->expects($this->any())->willReturn($params['hmac']);
+        //登出
+        auth()->logout();
+        $response = $this->get(route('home.online-charge.joinpay-callback', $params));
+        $response->assertStatus(200);
+        $response->assertSeeText('success');
+        $accountChargeOrder = AccountChargeOrder::query()->where([
+            'payment' => 'joinpay',
+            'pay_state' => 'paid',
+            'user_id' => $this->user->id,
+            'charge_order_id' => $accountChargeOrder->charge_order_id,
+            'payment_id' => $accountChargeOrder->charge_order_id,
+        ])->first();
+        $this->assertNotNull($accountChargeOrder);
+
+        //再请求一次
+        $response = $this->get(route('home.online-charge.joinpay-callback', $params));
+        $response->assertStatus(302);
+
+    }
+
+    /**
+     * joinpay-bank 回调通知验证
+     * @group onlinecharge
+     * @return void
+     */
+    public function testJoinpayCallbackBank()
+    {
+        $publickey = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_get_publickey');
+        $publickey->expects($this->any())->willReturn("eyJiaXpfY29kZSI6IkpTMDAwMDAwIg==");
+        $verify = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_verify');
+        $verify->expects($this->any())->willReturn(1);
+
+        $response = $this->signIn($this->user)->post(
+            route('home.online-charge.create'),
+            ['amount' => 100, 'payment' => 'joinpay-union', 'currency' => Warehouse::CURRENCY_USD, 'bank' => 'BOC_NET_B2C']
+        );
+        $response->assertStatus(200);
+        $accountChargeOrder = AccountChargeOrder::query()->where([
+            'payment' => 'joinpay',
+            'pay_state' => 'unpaid',
+            'user_id' => $this->user->id,
+        ])->first();
+        $this->assertNotNull($accountChargeOrder);
+
+        $data = [
+            "bank_code" => "BOC",
+            "bank_trx_no" => "190000000060906859_0",
+            "callback_param" => "",
+            "mch_order_no" => $accountChargeOrder->charge_order_id,
+            "order_amount" => 73.27,
+            "order_status" => "P1000",
+            "pay_success_time" => "2023-09-27 10:15:41",
+            "product_type" => "NET_B2C"
+        ];
+        $params = [
+            "sign" => "f2aAmkNakGVIS0wgesNd",
+            'data' => json_encode($data),
+        ];
+
+        //登出
+        auth()->logout();
+        $response = $this->post(route('home.online-charge.joinpay-callback-bank', $params));
+        $response->assertStatus(200);
+        $response->assertSeeText('success');
+        $accountChargeOrder = AccountChargeOrder::query()->where([
+            'payment' => 'joinpay',
+            'pay_state' => 'paid',
+            'user_id' => $this->user->id,
+            'charge_order_id' => $accountChargeOrder->charge_order_id,
+            'payment_id' => $accountChargeOrder->charge_order_id,
+        ])->first();
+        $this->assertNotNull($accountChargeOrder);
+
+        //再请求一次
+        $response = $this->post(route('home.online-charge.joinpay-callback-bank', $params));
+        $response->assertStatus(200);
+        $response->assertSeeText('error');
     }
 
     /**
      * 测试请求 paypal 异常
+     * @group onlinecharge
      */
     public function testRequestPaypalPaymentException()
     {
@@ -44,7 +278,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('PayPalConnectionException Connection error');
 
-        $response = $this->hostUserLoginBefore()->post(
+        $response = $this->signIn($this->user)->post(
             route('home.online-charge.create'),
             ['amount' => 100, 'payment' => 'paypal', 'currency' => Warehouse::CURRENCY_USD]
         );
@@ -62,6 +296,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
 
     /**
      * 测试 paypal 回调异常
+     * @group onlinecharge
      */
     public function testCallbackPaypalPaymentException()
     {
@@ -79,7 +314,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
             return $payment;
         });
 
-        $this->hostUserLoginBefore()->get(route('home.online-charge.paypal-callback', [
+        $this->signIn($this->user)->get(route('home.online-charge.paypal-callback', [
             'paymentId' => "EC-6AN42713MW579040T", 'PayerID' => 2, 'u' => 3
         ]));
         // 断言 日志有 data 和 message ,和 Connection error
