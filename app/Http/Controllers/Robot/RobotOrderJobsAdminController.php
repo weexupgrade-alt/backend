@@ -19,7 +19,19 @@ class RobotOrderJobsAdminController extends Controller
             'equals' => ['state','job_method', 'warehouse_id','admin_id', 'robot_id', 'tote_id', 'tote_sn', 'batch_id'],
             'between' => ['job_date'],
         ];
+
+        // tasks 查询条件
+        $orderId = $request->input('orderId');
+        $sku = $request->input('sku');
+        $barcode = $request->input('barcode');
+
         $query = $this->chainQueryWithRequest(RobotOrderJob::query(), $request, $searchList);
+
+        $query = $query->whereHas('tasks', function ($query) use ($orderId, $sku, $barcode) {
+            $orderId && $query->where('order_sn', $orderId);
+            $sku && $query->where('item_no', $sku);
+            $barcode && $query->where('item_upc', $barcode);
+        });
         $res = $query->with('tasks')->paginate(request('perPage', 20));
         return $this->response($res);
     }
