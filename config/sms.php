@@ -17,15 +17,15 @@ return [
     'templates' => [
         'register_code' => [ // 注册验证码
             'template_code' => 'SMS_8350928',
-            'international_template_code' => 'SMS_166775586',
+            'international_template_code' => '【%s】Verification code %s, you are registering to become a %s user, thank you for your support!',
         ],
         'info_change_code' => [ // 修改信息验证码
             'template_code' => 'SMS_8350925',
-            'international_template_code' => 'SMS_166775586',
+            'international_template_code' => '【%s】Verification code %s, you are trying to change the important information of %s, please keep your account information properly.',
         ],
         'pwd_change_code' => [ // 修改密码验证码
             'template_code' => 'SMS_8350926',
-            'international_template_code' => 'SMS_166775586',
+            'international_template_code' => '【%s】Verification code %s, You are trying to modify the password %s, please keep your account information properly.',
         ],
     ],
 

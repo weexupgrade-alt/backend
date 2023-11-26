@@ -158,19 +158,9 @@ class SmsController
         $accessKeyId = config('sms.international_accesskey_id');
         $accessSecret = config('sms.international_access_key_secret');
         $singName = config('sms.international_sign_name');
-
-        $message = '';
-        switch ($templateType) {
-            case 'register_code':
-                $message = '【' . $singName . '】Verification code ' . $code . ', you are registering to become a ZIPTO user, thank you for your support!';
-                break;
-            case 'info_change_code':
-                $message = '【' . $singName . '】Verification code ' . $code . ', you are trying to change the important information of ZIPTO, please keep your account information properly.';
-                break;
-            case 'pwd_change_code':
-                $message = '【' . $singName . '】Verification code ' . $code . ', You are trying to modify the password ZIPTO, please keep your account information properly.';
-                break;
-        }
+        $product = 'ZIPTO';
+        $templatesConf = config('sms.templates');
+        $message = \sprintf($templatesConf[$templateType]['international_template_code'], $singName, $code, $product);
 
         $config = new Config([
             "accessKeyId" => $accessKeyId,
