@@ -77,10 +77,8 @@ class WarehouseEntriesController extends BaseController
         $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
-        list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
-        if ($status) {
-            return $this->response([], $msg, 400);
-        }
+        $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
+
         try {
             DB::transaction(function () use (&$res, $storageManager, $storageNumberList, $entry, $shelvesData, $stockTakeId) {
                 // 没有其他人执行，那么就开始锁定
@@ -94,11 +92,14 @@ class WarehouseEntriesController extends BaseController
                 // 解除储位锁定
                 $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
             });
-        } catch (\Exception $exception) {
+        } catch (\Throwable $e) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
-//            print_r($exception->getTraceAsString());die;
-            throw new LogicException($exception->getMessage());
+            // 记录下系统级异常错误信息
+            if ($e instanceof \Exception) {
+                Helper::writeLog('warehouse_3_0_error_info', json_encode(['小包头程上架异常', $e->getMessage(), $e->getTraceAsString()]));
+            }
+            throw $e;
         }
 
         try {

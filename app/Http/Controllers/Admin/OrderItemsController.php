@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\OrderItem\PutAwayShelvesRequest;
 use App\InventoryLog;
@@ -173,10 +174,7 @@ class OrderItemsController extends Controller
         $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
-        list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $order->warehouse_id);
-        if ($status) {
-            return $this->response([], $msg, 400);
-        }
+        $storageManager->batchStorageIsLock($storageNumberList, $order->warehouse_id);
 
         \DB::transaction(function () use ($item, $order, $shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res) {
             // 没有其他人执行，那么就开始锁定
@@ -218,7 +216,11 @@ class OrderItemsController extends Controller
             } catch (\Throwable $e) {
                 // 解除储位锁定
                 $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id);
-                throw new LogicException($e->getMessage());
+                // 记录下系统级异常错误信息
+                if ($e instanceof \Exception) {
+                    Helper::writeLog('warehouse_3_0_error_info', json_encode(['退件上架异常', $e->getMessage(), $e->getTraceAsString()]));
+                }
+                throw $e;
             }
 
             // 普通退件订单进行重复无效的扣费，ali退件订单进行真实扣费

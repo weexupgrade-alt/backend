@@ -424,10 +424,8 @@ class WarehouseStorageTask extends Model implements Auditable
         }
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
-        list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
-        if ($status) {
-            throw new LogicException($msg);
-        }
+        $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
+
         try {
             // 整理数据
             $bulkCommodity = BulkCommodity::query()->where('id', $bulkCommodityId)->first();
@@ -459,7 +457,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
             try {
                 $bulkCommodity->toCommodity($count, $warehouseId, $commonCommodity, $shelvesData);
-            } catch (UserStatementException | \Exception $exception) {
+            } catch (UserStatementException $exception) {
                 throw new LogicException($exception->getMessage());
             }
             // 解除储位锁定
@@ -477,7 +475,11 @@ class WarehouseStorageTask extends Model implements Auditable
         } catch (\Throwable $e) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
-            throw new LogicException($e->getMessage());
+            // 记录下系统级异常错误信息
+            if ($e instanceof \Exception) {
+                Helper::writeLog('warehouse_3_0_error_info', json_encode(['大转小异常', $e->getMessage(), $e->getTraceAsString()]));
+            }
+            throw $e;
         }
     }
 
