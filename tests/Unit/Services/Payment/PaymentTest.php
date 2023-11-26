@@ -15,6 +15,7 @@ use Tests\Traits\SignIn;
 
 class PaymentTest extends \Tests\TestCase
 {
+    use \phpmock\phpunit\PHPMock;
     // 回滚测试数据
     use DatabaseTransactions;
 
@@ -163,9 +164,15 @@ class PaymentTest extends \Tests\TestCase
 //
 //        var_dump(JoinPayBankService::joinpayCallBackSignVerify([]));die();
 
+        $publickey = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_get_publickey');
+        $publickey->expects($this->any())->willReturn("eyJiaXpfY29kZSI6IkpTMDAwMDAwIg==");
+        $verify = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_verify');
+        $verify->expects($this->any())->willReturn(1);
+
         $response = $this->post(route('home.online-charge.joinpay-callback-bank'), $params);
         $response->assertStatus(200);
-        $order = AccountChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $params['data']['mch_order_no']])->first()->toArray();
+        $response->assertSee('success');
+        $order = AccountChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $accountChargeOrder->charge_order_id])->first()->toArray();
         $this->assertEquals('paid', $order['pay_state']);
     }
 
