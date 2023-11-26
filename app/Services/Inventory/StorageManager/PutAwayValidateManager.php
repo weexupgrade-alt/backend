@@ -1,0 +1,399 @@
+<?php
+
+namespace App\Services\Inventory\StorageManager;
+
+use App\Commodity;
+use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
+use App\Helper;
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
+use App\WarehousesStorage;
+
+/**
+ * 此类负责越来越复杂的上架之前的数据验证
+ * 以后新增的上架数据验证也添加到这里来
+ *
+ * 1. 不是首次上架如果摆放了流通区，那么查看是否有密集区，如果有报错
+ * 2. 不可以占用多个流通区
+ * 3. 传递的储位 和储位区域要能对应的上
+ * 4. 同个储位不能占用多个商品
+ * 5. 上架的商品数量 + 储位已有的数量 不能大于储位容量
+ * 6. 如果是首次上架，那么记录上架区域
+ * 7. 如果是首次上架密集区，那么查看流通区是否放满了，没放满则要求放满
+ * 8. 商品首次上架，如果上架的有流通区和密集区，那么流通区要放满
+ *
+ * 本类的一切验证错误都以 异常的形式返回
+ */
+class PutAwayValidateManager
+{
+    // 需要上架的商品数据
+    public $shelvesData;
+    // 仓库ID
+    public $warehouseId;
+
+    // 验证子类，通过子类里面各项属性调控来进行验证
+    private $validateClass;
+
+    public function __construct($shelvesData, $warehouseId)
+    {
+        $this->shelvesData = $shelvesData;
+        $this->warehouseId = $warehouseId;
+
+        $this->validateClass = new class {
+            public $shelvesData;
+            public $shelves;
+            public $warehouseId;
+
+            // 需要上架的储位编号
+            private string $containerId;
+            // 需要上架的商品ID
+            private int $commodityId;
+            // 需要上架的对应发货区域
+            private string $storageArea;
+            // 上架储位需要设置的最大容量
+            private int $maxcount;
+            // 上架数量
+            private int $count;
+            // 商品SKU
+            private string $sku;
+            // 需要上架的储位实例
+            private WarehousesStorage|null $container;
+            // 商品的发货区域
+            private WarehouseCommoditiesArea|null $commodityStorageArea;
+            // 商品是否是首次上架
+            private bool $isFirstPut;
+
+            public function init(): void
+            {
+                // 拿取基础信息
+                $this->containerId = $this->shelves['container_id'];
+                $this->commodityId = $this->shelves['commodity_id'];
+                $this->storageArea = $this->shelves['storage_area'];
+                $this->maxcount = intval($this->shelves['maxcount']);
+                $this->count = intval($this->shelves['count']);
+                $this->sku = $this->shelves['SKU'];
+                // 查询出需要上架的储位
+                $this->container = WarehousesStorage::query()
+                    ->where([
+                        'container_id' => $this->containerId,
+                        'warehouse_id' => $this->warehouseId,
+                        'storage_area' => $this->storageArea,
+                    ])
+                    ->first();
+                // 查询出商品的发货储位
+                $this->commodityStorageArea = WarehouseCommoditiesArea::query()
+                    ->where([
+                        'warehouse_id' => $this->warehouseId,
+                        'commodity_id' => $this->commodityId,
+                    ])
+                    ->first();
+                // 查询出商品是否是首次上架, true 首次上架， false 非首次上架
+                $this->isFirstPut = !WarehousesStorage::query()
+                    ->where([
+                        'warehouse_id' => $this->warehouseId,
+                        'commodity_id' => $this->commodityId,
+                    ])
+                    ->exists();
+            }
+
+            /**
+             * 验证基础数据是否存在错误
+             */
+            public function validateBaseData(): void
+            {
+                // 查询提交的储位是否在系统内
+                if (empty($this->container)) {
+                    throw new InventoryException('提交的储位：' . $this->containerId . '，不存在于系统内');
+                }
+                // 上架，如果商品数量大于最大容量进行报错
+                if ($this->count > $this->maxcount) {
+                    throw new InventoryException('储位编号：' . $this->containerId . '，上架数量不能大于最大存放数量');
+                }
+                if (!empty($this->container->commodity_id)) {
+                    if ($this->container->commodity_id != $this->commodityId) {
+                        throw new InventoryException('储位编号：' . $this->containerId . '，此储位已经有其他商品了');
+                    }
+                    if (($this->container->total_mounted_count + $this->count) > $this->maxcount) {
+                        throw new InventoryException('储位编号：' . $this->containerId . '，储位容量不足，储位已有数量：' . $this->container->total_mounted_count . '，请增大储位容量');
+                    }
+                }
+            }
+
+            /**
+             * 首次上架公共校验,
+             * 返回发货区域，这里需要记录下首次上架商品的发货区域，后续要记录商品的发货区域
+             */
+            public function validateFirstPutAway(): null|string
+            {
+                if (!$this->isFirstPut) {
+                    return null;
+                }
+
+                return $this->storageArea;
+            }
+
+            /**
+             * 首次上架流通区的校验
+             */
+            public function validateFirstPutAwayRack(): void
+            {
+                if (!$this->isFirstPut || $this->storageArea != Warehouse::AREA_RACK) {
+                    return;
+                }
+
+                $commodityId = $this->commodityId;
+                // 如果是首次上架， 如果上架的是流通区，那么查看是否给流通区占满了
+                // 如果没有占满，那么查看是否同时也上架了密集区，如果上架的有密集区，那么进行报错
+                if ($this->count < $this->maxcount) {
+                    $exits = collect($this->shelvesData)->filter(function ($row) use ($commodityId) {
+                        return ($row['commodity_id'] == $commodityId && $row['storage_area'] == Warehouse::AREA_STACK);
+                    })->isNotEmpty();
+                    if ($exits) {
+                        throw new InventoryException('商品：' . $this->sku . '；流通区未放满，不可以上架密集区');
+                    }
+                }
+
+                // 查看下 发货区域，如果发货区域是密集区，那么流通区是不能上的
+                if (
+                    !empty($this->commodityStorageArea)
+                    && $this->commodityStorageArea->storage_area == Warehouse::AREA_STACK
+                ) {
+                    // 如果发货区域密集区存在，那么任何情况 流通区都不能在上架了
+                    throw new InventoryException('SKU：' . $this->sku . '，此商品发货区域为密集区，不可以上架流通区');
+                }
+            }
+
+            /**
+             * 首次上架密集区的校验
+             */
+            public function validateFirstPutAwayStack(): void
+            {
+                if (!$this->isFirstPut || $this->storageArea != Warehouse::AREA_STACK) {
+                    return;
+                }
+
+                $commodityId = $this->commodityId;
+                // 首次上架密集区，查看是否有发货区域， 如果发货区域是流通区 或者 没有发货区域，那么需要将流通区放满，才能上密集区
+                $isValidate = false;
+                if (!empty($this->commodityStorageArea) && $this->commodityStorageArea->storage_area == Warehouse::AREA_RACK) {
+                    $isValidate = true;
+                }
+                if (empty($this->commodityStorageArea)) {
+                    $isValidate = true;
+                }
+
+                // 此种情况需要保证流通区放满才可以放密集区
+                if ($isValidate) {
+                    $exits = collect($this->shelvesData)->filter(function ($row) use ($commodityId) {
+                        return ($row['commodity_id'] == $commodityId && $row['storage_area'] == Warehouse::AREA_RACK);
+                    })->isNotEmpty();
+                    // 本次上架没有上到流通区
+                    if (!$exits) {
+                        throw new LogicException('商品：' . $this->sku . '；流通区未放满，不能存放到密集区');
+                    }
+                    // 如果有往流通区上，那么判断流通区放满了没有
+                    $shelvesCount = collect($this->shelvesData)->filter(function ($row) use ($commodityId) {
+                        return ($row['commodity_id'] == $commodityId && $row['storage_area'] == Warehouse::AREA_RACK);
+                    })->sum('count');
+                    // 拿到设置的储位最大容量
+                    $shelvesMaxCount = collect($this->shelvesData)->filter(function ($row) use ($commodityId) {
+                        return ($row['commodity_id'] == $commodityId && $row['storage_area'] == Warehouse::AREA_RACK);
+                    })->first();
+                    $shelvesMaxCount = $shelvesMaxCount['maxcount'];
+                    if ($shelvesCount < $shelvesMaxCount) {
+                        throw new LogicException('商品：' . $this->sku . '；流通区未放满，本次上架流通区上架了：' . $shelvesCount . '个，流通区最大容量：' . $shelvesMaxCount . '个，流通区没有满之前不能上架密集区');
+                    }
+                }
+            }
+
+            /**
+             * 后续上架流通区的校验
+             */
+            public function validateFollowUpPutAwayRack(): void
+            {
+                if ($this->isFirstPut || $this->storageArea != Warehouse::AREA_RACK) {
+                    return;
+                }
+
+                // 后续上架流通区，如果系统中已经有密集区储位，那么不能上架
+                $containerStack = WarehousesStorage::query()
+                    ->where('warehouse_id', $this->warehouseId)
+                    ->where('commodity_id', $this->commodityId)
+                    ->where('storage_area', Warehouse::AREA_STACK)
+                    ->exists();
+                if ($containerStack) {
+                    throw new InventoryException('SKU：' . $this->sku . '，此商品已经有密集区储位，不可以上架流通区');
+                }
+
+                $containerRack = WarehousesStorage::query()
+                    ->where('warehouse_id', $this->warehouseId)
+                    ->where('commodity_id', $this->commodityId)
+                    ->where('storage_area', Warehouse::AREA_RACK)
+                    ->where('container_id', '!=', $this->containerId)
+                    ->exists();
+                if ($containerRack) {
+                    throw new InventoryException('SKU：' . $this->sku . '，此商品已经有流通区储位，不能开通新的流通区');
+                }
+
+                // 查看下 发货区域，如果发货区域是密集区，那么流通区是不能上的
+                if (
+                    !empty($this->commodityStorageArea)
+                    && $this->commodityStorageArea->storage_area == Warehouse::AREA_STACK
+                ) {
+                    // 如果发货区域密集区存在，那么任何情况 流通区都不能在上架了
+                    throw new InventoryException('SKU：' . $this->sku . '，此商品发货区域为密集区，不可以上架流通区');
+                }
+            }
+
+            /**
+             * 后续上架密集区的校验
+             */
+            public function validateFollowUpPutAwayStack(): void
+            {
+                if ($this->isFirstPut || $this->storageArea != Warehouse::AREA_STACK) {
+                    return;
+                }
+
+                $commodityId = $this->commodityId;
+                // 后续上架密集区，如果发货储位是流通区，那么查看下 是否还没有密集区，并且 流通区还没放满，
+                // 如果还没有放过密集区，并且流通区还没放满，那么则要流通区放满才可以上密集区
+                // 后续上架肯定有发货区域
+                if ($this->commodityStorageArea->storage_area == Warehouse::AREA_RACK) {
+                    // 判断是否没有密集区
+                    $exits = WarehousesStorage::query()
+                        ->where([
+                            'warehouse_id' => $this->warehouseId,
+                            'commodity_id' => $this->commodityId,
+                            'storage_area' => Warehouse::AREA_STACK,
+                        ])
+                        ->exists();
+                    if (!$exits) {
+                        // 那么这时候 需要验证下， 本次上架是否给流通区放满了，不然不能上密集区
+                        $containerRack = WarehousesStorage::query()
+                            ->where('warehouse_id', $this->warehouseId)
+                            ->where('commodity_id', $this->commodityId)
+                            ->where('storage_area', Warehouse::AREA_RACK)
+                            ->first();
+
+                        if ($containerRack->getCapacityStatus() != WarehousesStorage::CAPACITY_STATUS_FULL) {
+                            // 如果储位容量不是满的，则查看本次上架的是否有次流通区的商品。看看加起来是否能满
+                            $sumCount = collect($this->shelvesData)->filter(function ($row) use ($containerRack, $commodityId) {
+                                return ($row['commodity_id'] == $commodityId && $row['container_id'] == $containerRack->container_id);
+                            })->sum('count');
+                            // 如果本次还准备上架此储位的商品数量 还是没有放满，那么进行报错
+                            if ($sumCount + intval($containerRack->total_mounted_count) < intval($containerRack->maxcount)) {
+                                throw new LogicException('商品：' . $this->sku . '；流通区未放满，不能存放到密集区');
+                            }
+                        }
+                    }
+                }
+            }
+
+            /**
+             * 上架流通区通用校验
+             * @return void
+             */
+            public function validatePutAwayRack(): void
+            {
+                if ($this->storageArea != Warehouse::AREA_RACK) {
+                    return;
+                }
+            }
+
+            /**
+             * 上架密集区通用校验
+             * @return void
+             */
+            public function validatePutAwayStack(): void
+            {
+                if ($this->storageArea != Warehouse::AREA_STACK) {
+                    return;
+                }
+                // 如果是上架到密集区，要根据 config/stack_storage.php 来校验，该用户是否能上到这个区域
+                $commodity = Commodity::find($this->commodityId);
+                $this->container->canPutAwayToStackContainer($commodity->user_id);
+            }
+        };
+    }
+
+    /**
+     * 开始执行验证入口
+     * @return void
+     */
+    public function validateMain(): void
+    {
+        // 商品首次上架 记录发货区域
+        $firstCommodityAndArea = [];
+        // 记录下商品对应的上架区域，方便一会判断是否有一个商品上架多个流通区的情况
+        $commodityAndArea = [];
+        foreach ($this->shelvesData as $shelves) {
+            // 记录下商品对应的上架区域，方便一会判断是否有一个商品上架多个流通区的情况
+            $commodityAndArea[$shelves['commodity_id']][] = $shelves['storage_area'];
+
+            // 初始化检测子类
+            $validateClass = new $this->validateClass();
+            $validateClass->shelves = $shelves;
+            $validateClass->warehouseId = $this->warehouseId;
+            $validateClass->shelvesData = $this->shelvesData;
+            // 初始化基础数据
+            $validateClass->init();
+
+            // 验证基础数据是否存在错误
+            $validateClass->validateBaseData();
+
+            // 首次上架公共校验
+            $storageArea = $validateClass->validateFirstPutAway();
+            // 后续存储商品的发货区域
+            if ($storageArea) {
+                $firstCommodityAndArea[$shelves['commodity_id']][] = $storageArea;
+            }
+
+            /**
+             * 以下两个校验只会校验其中一项
+             */
+            // 上架流通区通用检验
+            $validateClass->validatePutAwayRack();
+            // 上架密集区通用校验
+            $validateClass->validatePutAwayStack();
+
+            /**
+             * 以下四个流程的检验只会检查其中一项
+             */
+            // 首次上架流通区的检验
+            $validateClass->validateFirstPutAwayRack();
+            // 首次上架密集区的校验
+            $validateClass->validateFirstPutAwayStack();
+            // 后续上架流通区的校验
+            $validateClass->validateFollowUpPutAwayRack();
+            // 后续上架密集区的校验
+            $validateClass->validateFollowUpPutAwayStack();
+        }
+        // 检验同一批上架， 是否有一个商品上架多个流通区的情况
+        foreach ($commodityAndArea as $item) {
+            $counted = array_count_values($item);
+            if (isset($counted[Warehouse::AREA_RACK]) && $counted[Warehouse::AREA_RACK] > 1) {
+                throw new InventoryException('一个SKU不可以上架多个流通区');
+            }
+        }
+
+        // 记录商品发货区域
+        foreach ($firstCommodityAndArea as $commodityId => $item) {
+            $storageArea = in_array(Warehouse::AREA_RACK, $item) ? Warehouse::AREA_RACK : Warehouse::AREA_STACK;
+
+            // 如果本商品在此仓库已经有过发货区域，那么不记录
+            $exits = WarehouseCommoditiesArea::query()
+                ->where('warehouse_id', $this->warehouseId)
+                ->where('commodity_id', $commodityId)
+                ->exists();
+            if (!$exits) {
+                // 进行保存
+                $model = new WarehouseCommoditiesArea();
+                $model->warehouse_id = $this->warehouseId;
+                $model->storage_area = $storageArea;
+                $model->commodity_id = $commodityId;
+                $model->save();
+            }
+        }
+    }
+}

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InventoryLog;
 use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
@@ -171,10 +172,7 @@ class ReturnOrdersController extends BaseController
         $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
-        list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
-        if ($status) {
-            return $this->response([], $msg, 400);
-        }
+        $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
 
         \DB::transaction(function () use ($order, $storageNumberList, $storageManager, $shelvesData, $warehouseId, &$res) {
             try {
@@ -221,7 +219,11 @@ class ReturnOrdersController extends BaseController
             } catch (\Throwable $e) {
                 // 解除储位锁定
                 $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
-                throw new LogicException($e->getMessage());
+                // 记录下系统级异常错误信息
+                if ($e instanceof \Exception) {
+                    Helper::writeLog('warehouse_3_0_error_info', json_encode(['退件上架异常', $e->getMessage(), $e->getTraceAsString()]));
+                }
+                throw $e;
             }
         });
 

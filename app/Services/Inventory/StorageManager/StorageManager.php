@@ -113,10 +113,9 @@ class StorageManager
             $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
             $lock = Cache::get($lockStr);
             if ($lock) {
-                return [true, '储位编号：' . $storageNumber . '，其他管理员正在执行上架操作，请稍后重试'];
+                throw new LogicException('储位编号：' . $storageNumber . '，其他管理员正在执行上架操作，请稍后重试');
             }
         }
-        return [false, ''];
     }
 
     public function batchStorageLock(array $storageNumberList, int $warehouseId): void
