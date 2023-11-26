@@ -8,6 +8,7 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
+use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Notify\Feishu;
@@ -56,6 +57,41 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         'put_on_at' => 'datetime',
     ];
 
+    public static function sourceToName($source)
+    {
+        $name = "";
+        switch ($source) {
+            case WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE:
+                $name = '大转小';
+                break;
+            case WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE:
+                $name = '小转大';
+                break;
+            case WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER:
+                $name = '跨区域转移';
+                break;
+            case WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER:
+                $name = '同区域转移';
+                break;
+            case WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER:
+                $name = '订单补货';
+                break;
+            case WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER:
+                $name = '流通区补货';
+                break;
+            case WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE:
+                $name = '退仓转小包';
+                break;
+            case WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY:
+                $name = '零星下架';
+                break;
+            case WarehousesStorageCommoditiesBacklog::SOURCE_ORDER:
+                $name = '订单出库';
+                break;
+        }
+        return $name;
+    }
+
     /**
      * @param $commodityId
      * @param $warehouseId
@@ -88,7 +124,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             });
         }
         // 针对补货场景，更友好的信息提示：
-        if ($containers->isEmpty() && in_array($source, [ WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER ])) {
+        if ($containers->isEmpty() && in_array($source, [WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])) {
             $commodity = Commodity::find($commodityId);
             $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
             $totalBacklog = WarehousesStorageCommoditiesBacklog::where([
@@ -284,7 +320,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         // 但补货例外，应当有多少补多少
         if (
             $totalDeduceCount < $totalNeedCount && !in_array($source, [
-            WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                 WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])
         ) {
             throw new InventoryException("没有足够的库存供下架，需要：$totalNeedCount, 最多只能下架：$totalDeduceCount");
@@ -345,7 +381,9 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         BusinessEventsInventory::availableIncreaseEvent(
             $this->commodity->user_id,
             $this->warehouse_id,
-            $this->commodity_id
+            $this->commodity_id,
+            OutboundOrder::class,
+            0
         );
     }
 
@@ -401,6 +439,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             'currency' => $batch->currency,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $toBatch->setAvaiInventoryIncreaseJobDelay(3);
         $toBatch->save();
 
         // 需要更新储位的 take_batch_time 和 take_batch_id
