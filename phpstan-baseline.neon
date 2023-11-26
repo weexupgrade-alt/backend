@@ -36,6 +36,11 @@ parameters:
 			path: app/BatchOutboundOrder.php
 
 		-
+			message: "#^Access to an undefined property App\\\\BatchOutboundOrder\\:\\:\\$pac_ss_count\\.$#"
+			count: 1
+			path: app/BatchOutboundOrder.php
+
+		-
 			message: "#^Access to an undefined property App\\\\BatchOutboundOrder\\:\\:\\$order_count\\.$#"
 			count: 1
 			path: app/BatchOutboundOrder.php
