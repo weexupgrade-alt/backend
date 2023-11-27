@@ -18,7 +18,6 @@ use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\WeChatService;
-use App\Services\ZFilesService;
 use App\Traits\ImagesToPdf;
 use App\WxUser;
 use Carbon\Carbon;
@@ -483,101 +482,7 @@ class BulkOutboundOrdersController extends BaseController
      */
     public function printLabels(Request $request)
     {
-        if (env('KAFKA_ENABLE', false) && $request->input('version') != 'old') {
-            return $this->printLabelsByKafka($request);
-        }
-
-        $ids = $request->input('ids');
-
-        Helper::writeLog('kafka_bulk_print_labels', json_encode($ids) . ' | the host changed to old version ');
-
-        $ids = explode(',', $ids);
-        $printedMarkTitle = BulkOutboundOrderDeliveryBox::BULK_LABEL_PRINTED;
-
-        $printOrders = [];
-        $orders = BulkOutboundOrder::whereIn('id', $ids)
-            ->whereIn('type', BulkOutboundOrder::batchPrintStates())
-            ->orderBy('created_at', 'asc')
-            ->get();
-
-        $labelUrls = [];
-        $fileKey = "";
-
-        foreach ($orders as $order) {
-            $key = array_search($order->id, $ids);
-            $printOrders[$key] = $order;
-        }
-
-        $jumpedLabels = [];
-        $newMarkedLabels = [];
-        $currentPrintOrderId = []; //本次打印的订单id
-        try {
-            foreach ($printOrders as $order) {
-                foreach ($order->boxes as $box) {
-                    if ($box->label_image_url) {
-                        //有些订单一定时间内不能重复打印
-                        if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
-                            $printedMarkKey = $printedMarkTitle . $box->id;
-                            if (Cache::has($printedMarkKey)) {
-                                $jumpedLabels[] = ['id' => $box->id, 'tracking' => $box->tracking_no];
-                                continue;
-                            }
-                            Cache::put($printedMarkKey, 1, 3600 * 4);
-                            $newMarkedLabels[] = $box->id;
-                        }
-                        if (!in_array($order->id, $currentPrintOrderId)) {
-                            $currentPrintOrderId[] = $order->id;
-                        }
-                        $labelUrls[] = $box->label_image_url;
-                        $fileKey .= $box->label_image_url;
-                    }
-                }
-            }
-            Helper::writeLog('debug', 'PRINT_LABELS|' . json_encode($ids) . '|' . json_encode($jumpedLabels) . '|' . json_encode($newMarkedLabels));
-
-            if (!$fileKey) {
-                $noLabelMsg = "No label's found to be printed. ";
-                if (count($jumpedLabels) > 0) {
-                    $noLabelMsg .= ' These labels is jumped because of printed before: ';
-                    foreach ($jumpedLabels as $_j) {
-                        $noLabelMsg .= '[' . $_j['tracking'] . '], ';
-                    }
-                    $noLabelMsg = rtrim(rtrim($noLabelMsg), ',');
-                }
-                throw new LogicException($noLabelMsg);
-            }
-
-            // 更新 last_printed_at
-            BulkOutboundOrder::whereIn('id', $currentPrintOrderId)
-                ->update(['last_printed_at' => Carbon::now()]);
-
-            $fileName = md5($fileKey);
-            $localFilePath = storage_path('labels') . '/' . $fileName . '.pdf';
-
-            if (!file_exists($localFilePath)) {
-                $service = new ZFilesService();
-                $markedUrl = $service->generatePDF($labelUrls, $fileName);
-
-                if (!$markedUrl) {
-                    throw new LogicException(json_encode([$labelUrls, $fileKey, $fileName]));
-                }
-
-                file_put_contents($localFilePath, file_get_contents($markedUrl, false, stream_context_create([
-                    "ssl" => [
-                        "verify_peer" => false,
-                        "verify_peer_name" => false,
-                    ]
-                ])));
-            }
-        } catch (\Exception $e) {
-            foreach ($newMarkedLabels as $boxId) {
-                $printedMarkKey = $printedMarkTitle . $boxId;
-                Cache::forget($printedMarkKey);
-            }
-            throw $e;
-        }
-
-        return redirect('/labels-dir/' . basename($localFilePath));
+        return $this->printLabelsByKafka($request);
     }
 
     public function getLastPrintedAt(Request $request)
@@ -700,30 +605,7 @@ class BulkOutboundOrdersController extends BaseController
 
     public function getLabels($id)
     {
-        if (env('KAFKA_ENABLE', false) && request()->input('version') != 'old') {
-            return $this->getLabelsByKafka($id);
-        }
-
-        Helper::writeLog('kafka_bulk_get_labels', $id . ' | the host changed to old version');
-
-        $order = BulkOutboundOrder::find($id);
-        $imageUrls = [];
-
-        foreach ($order->deliveries as $delivery) {
-            foreach ($delivery->boxes as $box) {
-                if ($box->isAutoUpsLabel()) {
-                    $imageUrls[] = $box->getLabelImageUrl();
-                }
-            }
-        }
-
-        if (empty($imageUrls)) {
-            return $this->response([], '无可打印的Label', 400);
-        }
-
-        $file = $this->imagesToPdf($imageUrls);
-
-        return redirect('/labels-dir/' . basename($file));
+        return $this->getLabelsByKafka($id);
     }
 
     public function getLabel($id, Request $request)

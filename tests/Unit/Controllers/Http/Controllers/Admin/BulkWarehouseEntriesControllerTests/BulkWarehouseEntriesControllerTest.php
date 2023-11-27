@@ -1,6 +1,6 @@
 <?php
 
-namespace Http\Controllers\Admin;
+namespace Http\Controllers\Admin\BulkWarehouseEntriesControllerTests;
 
 use App\AdminUser;
 use App\BulkCommodity;

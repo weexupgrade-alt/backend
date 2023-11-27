@@ -36,6 +36,11 @@ parameters:
 			path: app/BatchOutboundOrder.php
 
 		-
+			message: "#^Access to an undefined property App\\\\BatchOutboundOrder\\:\\:\\$pac_ss_count\\.$#"
+			count: 1
+			path: app/BatchOutboundOrder.php
+
+		-
 			message: "#^Access to an undefined property App\\\\BatchOutboundOrder\\:\\:\\$order_count\\.$#"
 			count: 1
 			path: app/BatchOutboundOrder.php
@@ -3586,11 +3591,6 @@ parameters:
 
 		-
 			message: "#^Property App\\\\WarehousesStorage\\:\\:\\$commodity_id \\(int\\) does not accept null\\.$#"
-			count: 1
-			path: app/WarehousesStorage.php
-
-		-
-			message: "#^Comparison operation \"\\<\" between \\(array\\|float\\|int\\) and int results in an error\\.$#"
 			count: 1
 			path: app/WarehousesStorage.php
 

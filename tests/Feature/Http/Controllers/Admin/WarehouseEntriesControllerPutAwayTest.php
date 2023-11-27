@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
@@ -15,6 +16,7 @@ use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\Assert;
 use Tests\FeatureTestCase;
 
@@ -124,6 +126,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
      */
     public function testDoPutAwayCharge()
     {
+        \Queue::fake();
         $userId = $this->userId;
         $warehouseId = $this->warehouseId;
         $commodity = factory(Commodity::class)->create([
@@ -262,5 +265,9 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
         Assert::assertNotEmpty($chargeDetails);
         Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '当场卸柜费'));
+        Queue::assertPushed(function (AvaiInventoryIncreaseJob $job) {
+            // 之所以用 < 判断，是因为在前面调用 finish 方法时就分发了，所以到这里断言时刻，一定小于 now + 60s, 但是不会差太多，断言大于 now + 58s
+            return $job->delay < now()->addSeconds(60) && $job->delay > now()->addSeconds(58);
+        });
     }
 }
