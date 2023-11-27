@@ -1136,7 +1136,14 @@ class BatchOutboundOrdersController extends BaseController
         /** @var BatchOutboundOrder $batchOutboundOrder */
         $batchOutboundOrder = $data['batchOutboundOrder'];
 
-        $robotOrderJobs = $batchOutboundOrder->robotOrderJobs()->with('tasks')->paginate($perPage);
+        $robotOrderJobs = $batchOutboundOrder->robotOrderJobs()
+            ->withTrashed()
+            ->with([
+                'tasks' =>  function ($query) {
+                    $query->withTrashed();
+                }
+            ])
+            ->paginate($perPage);
         return $this->response($robotOrderJobs);
     }
 }

@@ -25,9 +25,10 @@ class RobotOrderJobsAdminController extends Controller
         $sku = $request->input('sku');
         $barcode = $request->input('barcode');
 
-        $query = $this->chainQueryWithRequest(RobotOrderJob::query(), $request, $searchList);
+        $query = $this->chainQueryWithRequest(RobotOrderJob::query()->withTrashed(), $request, $searchList);
 
         $query = $query->whereHas('tasks', function ($query) use ($orderId, $sku, $barcode) {
+            $query->withTrashed();
             $orderId && $query->where('order_sn', $orderId);
             $sku && $query->where('item_no', $sku);
             $barcode && $query->where('item_upc', $barcode);
@@ -42,7 +43,7 @@ class RobotOrderJobsAdminController extends Controller
             'like' => ['item_no','item_upc'],
             'between' => ['created_at'],
         ];
-        $query = $this->chainQueryWithRequest(RobotOrderJobTask::query(), $request, $searchList);
+        $query = $this->chainQueryWithRequest(RobotOrderJobTask::query()->withTrashed(), $request, $searchList);
         $res = $query->paginate(request('perPage', 20));
         return $this->response($res);
     }
