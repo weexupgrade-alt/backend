@@ -132,6 +132,7 @@ class HomeController extends BaseController
                 }
             }
         }
+        $notifications = array_values($notifications);
 
         return $this->response(compact('unreadMessageCount', 'balance', 'credit', 'notifications', 'outboundUncharged', 'bulkOutboundUncharged', 'outboundCADUncharged', 'bulkOutboundCADUncharged'));
     }
