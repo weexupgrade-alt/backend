@@ -3,12 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\InventoryLog;
+use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\ExcelWriter\ReturnOrderWriter;
+use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Services\Inventory\StorageManager\StorageManager;
+use App\WarehouseEntriesStocktake;
+use App\WarehousesStorage;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Validator;
 
 class ReturnOrdersController extends BaseController
 {
@@ -45,11 +52,12 @@ class ReturnOrdersController extends BaseController
         ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
-        $queryState = $request->input('queryState');
+        $queryState = $request->input('state');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
         $ids = $request->input('ids', null);
+        $reference = $request->input('reference');
         // 精准查询移除时间限制
         $removeTime = false;
 
@@ -84,19 +92,34 @@ class ReturnOrdersController extends BaseController
         }
 
         if ($queryState) {
-            if ($queryState == 'delete') {
-                $orders_query->whereNotNull('deleted_at');
-            } else {
-                $orders_query->where('state', $queryState);
+            switch ($queryState) {
+                case 'deleted': // 已删除
+                    $orders_query->whereNotNull('deleted_at');
+                    break;
+                case 'stocking': // 清点中
+                    $orders_query->where('state', ReturnOrder::STATE_CONFIRMED)
+                        ->whereHas('items', function ($query) {
+                            $query->whereHas('stockTake', function ($query2) {
+                                $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                            });
+                        });
+                    break;
+                default: // 正常查询
+                    $orders_query->where('state', $queryState);
+                    break;
             }
         }
 
         if ($queryDateRange) {
             [$startDate, $endDate] = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
-            $to   = Carbon::parse($endDate)->endOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
             $orders_query->whereBetween('created_at', [$from, $to]);
             $removeTime = true;
+        }
+
+        if ($reference) {
+            $orders_query->where('ref_no', $reference);
         }
 
         if ($exportExcel) {
@@ -120,16 +143,23 @@ class ReturnOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = ReturnOrder::withTrashed()->with(['items.commodity','shipFrom'])->find($id);
+        $order = ReturnOrder::withTrashed()->with(['items.commodity', 'shipFrom'])->find($id);
         return $this->response($order->toArray());
     }
 
     public function claim(Request $request)
     {
+        Validator::make(
+            $request->all(),
+            StorageManager::validateShelvesArray(),
+            StorageManager::validateShelvesErrorMessageArray()
+        )->validate();
         $id = $request->input('id');
-        $commodities = $request->input('commodities');
+        $shelvesData = $request->input('shelves_data');
+//        $commodities = $request->input('commodities');
 
-        $order = OutboundOrder::find($id);
+        $order = OutboundOrder::query()->find($id);
+        $warehouseId = $order->warehouse_id;
 
         if (!$order->user->can_claim) {
             return $this->response([], __("exceptions.unactivated-return-order-service"), 422);
@@ -137,25 +167,62 @@ class ReturnOrdersController extends BaseController
 
         $res = [];
 
-        \DB::transaction(function () use ($order, $commodities, &$res) {
-            $transferCount = 0;
-            foreach ($commodities as $commodityData) {
-                $commodity =  Commodity::query()->find($commodityData['id']);
-                $transferCount += $commodity->transferCount = $commodityData['count'];
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
+        $storageManager = new StorageManager();
+        // 查看 是否有其他管理员正在执行上架操作
+        list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
+        if ($status) {
+            return $this->response([], $msg, 400);
+        }
 
-                $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_CLAIM);
-                $manager->setExternalData(['warehouse_id' => $order->warehouse_id]);
-                $manager->setMeta($order->orderId);
-                $manager->doInventory();
-                $res[$commodity->id] = $manager->result;
+        \DB::transaction(function () use ($order, $storageNumberList, $storageManager, $shelvesData, $warehouseId, &$res) {
+            try {
+                // 没有其他人执行，那么就开始锁定
+                $storageManager->batchStorageLock($storageNumberList, $warehouseId);
+
+                // 进行尝试占用的判断，查看这批上架是否符合规范
+                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+
+                $transferCount = 0;
+                foreach ($shelvesData as $data) {
+                    $storageArea = $data['storage_area'];
+                    $maxcount = $data['maxcount'];
+                    $containerId = $data['container_id'];
+                    $commodityId = $data['commodity_id'];
+                    $commodityId = $data['commodity_id'];
+
+                    $commodity = Commodity::query()
+                        ->find($commodityId);
+                    if (!isset($commodity)) {
+                        throw new LogicException($commodityId . '，商品不存在');
+                    }
+                    $transferCount += $commodity->transferCount = $data['count'];
+
+                    $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_CLAIM);
+                    $manager->setExternalData(['warehouse_id' => $order->warehouse_id]);
+                    $manager->setMeta($order->orderId);
+                    $manager->setStorageArea($storageArea); // 设置区域
+                    $manager->setMaxcount($maxcount);  // 最大发货数量
+                    $manager->setContainerId($containerId);  // 储位编号
+                    $manager->doInventory();
+                    $res[$commodity->id] = $manager->result;
+                }
+
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+
+                // 指定使用退件订单类型的扣费
+                $order->chargeOrderType = OutboundOrder::TYPE_RETURN_ORDER;
+                $order->transferCount = $transferCount;
+                $chargeManager = $order->getChargeManager();
+                $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
+                $chargeManager->doCharge();
+            } catch (\Throwable $e) {
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+                throw new LogicException($e->getMessage());
             }
-
-            // 指定使用退件订单类型的扣费
-            $order->chargeOrderType = OutboundOrder::TYPE_RETURN_ORDER;
-            $order->transferCount = $transferCount;
-            $chargeManager = $order->getChargeManager();
-            $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
-            $chargeManager->doCharge();
         });
 
         return $this->response($res);

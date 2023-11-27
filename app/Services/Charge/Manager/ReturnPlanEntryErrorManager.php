@@ -2,9 +2,11 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\Helper;
 use App\UserBill;
 use App\ReturnPlanEntryError;
 use App\Services\Charge\ChargeItem;
+use App\Warehouse;
 
 class ReturnPlanEntryErrorManager extends ChargeManager
 {
@@ -69,13 +71,31 @@ class ReturnPlanEntryErrorManager extends ChargeManager
 
     public function getChangeBarcodeCharge()
     {
-        $charge = 0.6 * $this->chargeable->count;
+        // @TODO 加币费用未确认
+        $chargeMoney = 0.6 * $this->chargeable->count;
+        $charge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => $chargeMoney,
+            Warehouse::CURRENCY_CAD => 0,
+        ], $this->chargeable->currency);
+        // 记录下如果有加币的用户走到这里，有个记录
+        if ($this->chargeable->currency == Warehouse::CURRENCY_CAD) {
+            Helper::writeLog('cad-system-not-set-money', 'model:' . ReturnPlanEntryError::class . '；id：' . $this->chargeable->id);
+        }
         return new ChargeItem(static::getChargeName('CHARGE_NAME_CHANGE_BARCODE'), $charge);
     }
 
     public function getDiscardCharge()
     {
-        $charge = 0.1 * $this->chargeable->count;
+        // @TODO 加币费用未确认
+        $chargeMoney = 0.1 * $this->chargeable->count;
+        $charge = Helper::getCurrencyData([
+           Warehouse::CURRENCY_USD => $chargeMoney,
+           Warehouse::CURRENCY_CAD => 0,
+        ], $this->chargeable->currency);
+        // 记录下如果有加币的用户走到这里，有个记录
+        if ($this->chargeable->currency == Warehouse::CURRENCY_CAD) {
+            Helper::writeLog('cad-system-not-set-money', 'model:' . ReturnPlanEntryError::class . '；id：' . $this->chargeable->id);
+        }
         return new ChargeItem(static::getChargeName('CHARGE_NAME_DISCARD'), $charge);
     }
 
@@ -84,7 +104,16 @@ class ReturnPlanEntryErrorManager extends ChargeManager
         if (empty($this->chargeable->images)) {
             return null;
         }
-        $charge = 1 * count($this->chargeable->images);
+        // @TODO 加币费用未确认
+        $chargeMoney = 1 * count($this->chargeable->images);
+        $charge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => $chargeMoney,
+            Warehouse::CURRENCY_CAD => 0,
+        ], $this->chargeable->currency);
+        // 记录下如果有加币的用户走到这里，有个记录
+        if ($this->chargeable->currency == Warehouse::CURRENCY_CAD) {
+            Helper::writeLog('cad-system-not-set-money', 'model:' . ReturnPlanEntryError::class . '；id：' . $this->chargeable->id);
+        }
         return new ChargeItem(static::getChargeName('CHARGE_NAME_TAKE_PHOTO'), $charge);
     }
 
@@ -100,6 +129,15 @@ class ReturnPlanEntryErrorManager extends ChargeManager
             $charge = 3;
         }
 
+        $chargeMoney = $charge;
+        $charge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => $chargeMoney,
+            Warehouse::CURRENCY_CAD => 0,
+        ], $this->chargeable->currency);
+        // 记录下如果有加币的用户走到这里，有个记录
+        if ($this->chargeable->currency == Warehouse::CURRENCY_CAD) {
+            Helper::writeLog('cad-system-not-set-money', 'model:' . ReturnPlanEntryError::class . '；id：' . $this->chargeable->id);
+        }
         return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE_TIMEOUT'), $charge);
     }
 }

@@ -80,7 +80,9 @@ class OrderAddress extends Model implements Auditable
         if (!isset($this->attributes['postal_code'])) {
             return null;
         }
-        return trim(str_replace('-', '', $this->attributes['postal_code']), chr(0xC2) . chr(0xA0) . " \t\n\r");
+        $postalCode = $this->attributes['postal_code'];
+        $postalCode = str_replace(' ', '', $postalCode); // 去除邮编中间的空格
+        return trim(str_replace('-', '', $postalCode), chr(0xC2) . chr(0xA0) . " \t\n\r");
     }
 
     public function order()

@@ -4,35 +4,76 @@ namespace App\Services\Inventory;
 
 use App\Commodity;
 use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
+use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\Inventory\Logger\Logger;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
+use App\Services\Inventory\Manager\InventoryManager;
+use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Lock\SimpleRoughLock;
+use App\Warehouse;
 use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Redis;
 
 class WarehouseManager
 {
     // 库存上架
-    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null, $sourceId = null)
+    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null, $sourceId = null, $containerId = null, $storageArea = null, $maxcount = 0)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
-        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId) {
-            $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count);
+        $lock = Commodity::banByConcurrency($commodityId, $warehouseId);
 
-            $beforeQuantity = WarehousesStorage::currentTotalCount($container->container_id, $container->warehouse_id);
+        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount) {
+            // 查找到上架储位信息
+            $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea);
+
+            $beforeQuantity = WarehousesStorage::currentTotalCount($commodityId, $container->warehouse_id);
             $afterQuantity = $beforeQuantity + $count;
+            $beforeMaxCount = $container->maxcount;
+            $afterMaxCount = $maxcount;
+            // 设置储位最大容量
+            $container->setMaxCount($afterMaxCount);
 
-            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $putOnAt);
+            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $putOnAt);
 
+            // 更新批次id 和 上架时间
+            if (empty($container->take_batch_id) || empty($container->take_batch_time)) {
+                $container->take_batch_id = $storageCommodity->id;
+                $container->take_batch_time = $storageCommodity->put_on_at;
+                $container->save();
+            } elseif (!empty($container->take_batch_time) && $container->take_batch_time > $storageCommodity->put_on_at) {
+                // 大转小等场景下，转过来的批次，上架时间可能早于当前储位最老批次，也需要更新
+                $container->take_batch_id = $storageCommodity->id;
+                $container->take_batch_time = $storageCommodity->put_on_at;
+                $container->save();
+            }
+
+            // 去除储位推荐缓存，商品每上架一次，推荐策略都有可能不同
+            // 所以商品执行上架操作之后，要清除这个推荐缓存，再次拿取商品的推荐储位的时候，应该根据最新的情况来决定推荐哪些储位
+            // 有序集合里面数据清空不清空都影响不大，这里选择让有序集合数据自然过期。
+            $cacheKey = vsprintf(ShelvesManager::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID, [
+                $commodityId,
+                $warehouseId,
+            ]);
+            Redis::del($cacheKey);
+
+            // 记录出入库日志
             $log = WarehousePutAwayLogBuilder::getInstance();
+            $log->setStorageArea($storageArea);
             $log->setWarehousesStorageCommodity($storageCommodity);
             $log->setChangeMethod($changeMethod);
             $log->setBeforeQuantity($beforeQuantity);
             $log->setAddQuantity($count);
             $log->setRemark($remark);
+            $log->setBeforeMaxCount($beforeMaxCount);
+            $log->setAfterMaxCount($afterMaxCount);
             $log->saveLog();
 
             $storageCommodity->remark = $remark;
@@ -42,6 +83,8 @@ class WarehouseManager
             return $container;
         });
 
+        $lock->forceRelease();
+
         return [
             'container_id' => $container->container_id,
             'attempt_count' => $count,
@@ -50,92 +93,77 @@ class WarehouseManager
     }
 
     // 库存扣减
-    public function outbound($commodityId, $warehouseId, $needCount, $changeMethod, $remark = null)
+    public function outbound($commodityId, $warehouseId, $needCount, $changeMethod, $sourceId, $sourceType, $remark = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
+        /** @var Commodity|null $commodity */
         $commodity = Commodity::find($commodityId);
 
         if (!$commodity) {
             throw new InventoryException('找不到产品' . $commodityId);
         }
 
-        /** @var WarehousesStorage $container */
-        $container = WarehousesStorage::where('commodity_id', $commodityId)
-            ->where('warehouse_id', $warehouseId)
-            ->orderBy('id', 'asc')
-            ->first();
-
-        if (!$container) {
-            throw new InventoryException('未找到储位');
-        }
-
-        // 当前储位可扣库存数
-        $mountedTotalCount = 0;
-        $storageCommodities = $container->storageCommodity()->where('mounted_count', '>', 0)->get();
-        foreach ($storageCommodities as $storageCommodity) {
-            $mountedTotalCount += $storageCommodity->mounted_count;
-        }
+        Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
+            . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId);
+        // 找出下架方案
+        $backLogs = WarehousesStorageCommoditiesBacklog::where([
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $warehouseId,
+            'source_id' => $sourceId,
+            'source' => $sourceType,
+            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+        ])->get();
+        Helper::writeLog('backlog', $backLogs);
 
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
-        $availableCount = $mountedTotalCount - $sortingCount;
+        //流通区+密集区总库存，记录日志用
+        $beforeQuantity = $commodity->totalCountByWarehouse($warehouseId);
+        $availableCount = $beforeQuantity - $sortingCount;
 
         // 剩余库存数 = 当前储位可扣库存数 - 待扣减库存数
-        $remainCount = $mountedTotalCount - $needCount;
         $remainAvailableCount = $availableCount - $needCount;
-        // 库存不足
-        if ($remainAvailableCount < 0 || $remainCount < 0) {
-            MessageHelper::createInsufficientStorageMessage($commodity->user_id, $commodity->SKU, $warehouseId);
-            throw new InventoryException('剩余可用库存不足');
-        }
+
+        Helper::writeLog('backlog', "sortingCount: $sortingCount,
+        availableCount: $availableCount, beforeQuantity: $beforeQuantity , remainAvailableCount: $remainAvailableCount");
+
         // 库存低于产品最低库存数
-        if ($remainAvailableCount < $commodity->lower_than || $remainCount < $commodity->lower_than) {
+        if ($remainAvailableCount < $commodity->lower_than) {
             MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than, $warehouseId);
         }
 
-        $remainNeedCount = $needCount;
+        \DB::transaction(function () use ($backLogs, $beforeQuantity, $changeMethod, $remark) {
+            foreach ($backLogs as $backLog) {
+                // 修改下架方案状态
+                $backLog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+                $backLog->save();
+                Helper::writeLog('backlog', 'current backLog: ');
+                Helper::writeLog('backlog', $backLog);
 
-        \DB::transaction(function () use ($container, $storageCommodities, $mountedTotalCount, $remainNeedCount, $changeMethod, $remark) {
-            foreach ($storageCommodities as $storageCommodity) {
-                // 当前批次库存
-                $storageCommodityCount = $storageCommodity->mounted_count;
+                // 批次扣减库存，及释放储位
+                $batch = $backLog->batch;
+                Helper::writeLog('backlog', 'current batch: ');
+                Helper::writeLog('backlog', $batch);
+                $batch->mounted_count -=  $backLog->count;
+                $batch->save();
+                $batch->tryRelease();
+                $batch->container->tryRelease();
 
-                if ($remainNeedCount >= $storageCommodityCount) {
-                    $currentDeduceCount = $storageCommodityCount;
-                } else {
-                    $currentDeduceCount = $remainNeedCount;
-                }
-
-                // 储位当前总库存
-                $beforeQuantity = $mountedTotalCount;
-                // 储位当前总库存减去出库数量
-                $afterQuantity = $beforeQuantity - $currentDeduceCount;
                 $log = WarehouseOutboundLogBuilder::getInstance();
-                $log->setWarehousesStorageCommodity($storageCommodity);
+                $log->setWarehousesStorageCommodity($batch);
                 $log->setChangeMethod($changeMethod);
                 $log->setBeforeQuantity($beforeQuantity);
-                $log->setDeduceQuantity($currentDeduceCount);
+                $log->setDeduceQuantity($backLog->count);
+                $log->setBeforeMaxCount($batch->container->maxcount);
+                $log->setAfterMaxCount($batch->container->maxcount);
                 $log->setRemark($remark);
+                $log->setStorageArea($batch->container->storage_area);
                 $log->saveLog();
 
-                $storageCommodity->mounted_count = $storageCommodityCount - $currentDeduceCount;
-                $storageCommodity->save();
-                $storageCommodity->tryRelease();
-
-                // 剩余待扣减库存数 减去 当前批次已扣减库存数
-                $remainNeedCount -= $currentDeduceCount;
-                // 储位当前总库存 减去 当前批次已扣减库存数
-                $mountedTotalCount -= $currentDeduceCount;
-                // 剩余待扣减库存数为0；结束扣减；
-                if ($remainNeedCount <= 0) {
-                    break;
-                }
+                $beforeQuantity -= $backLog->count;
             }
-
-            $container->tryRelease();
         });
 
-
-        return $container;
+        return true;
     }
 }

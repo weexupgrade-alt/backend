@@ -7,6 +7,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
+use App\MessageHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -23,9 +24,11 @@ class CommoditiesController extends BaseController
 
         $commodity = $this->findResourceById($id);
 
-        if (!$changeCount || !$newBarCode) {
+        if (!$changeCount || $changeCount <= 0 || !$newBarCode) {
             return $this->response([], '转换失败, 转换数量必须大于0. 大宗条码必填. ', 400);
         }
+
+        $commodity->canDeduceCount($changeCount, $warehouseId);
 
         $commodityTotalCount = $commodity->totalCountByWarehouse($warehouseId);
         if ($changeCount > $commodityTotalCount) {
@@ -39,27 +42,14 @@ class CommoditiesController extends BaseController
                 throw new LogicException("Barcode is exists, please choose new one.");
             }
 
-            $data = $commodity->toArray();
-            $attributes = Commodity::changeAbleColumns();
-
-            // 筛选能够作为转化参数的数据
-            $data = array_filter($data, function ($v, $key) use ($attributes) {
-                return in_array($key, $attributes);
-            }, ARRAY_FILTER_USE_BOTH);
-
-            if (!$bulkCommodity) {
-                $bulkCommodity = new BulkCommodity($data);
-                $bulkCommodity->barCode = $newBarCode;
-                $bulkCommodity->save();
-            }
-
             try {
-                $commodity->toBulkCommodity($changeCount, $warehouseId, $bulkCommodity);
+                $commodity->toBulkCommodity($changeCount, $warehouseId, $newBarCode);
             } catch (UserStatementException $exception) {
                 throw new LogicException($exception->getMessage());
             }
         });
 
-        return $this->response();
+        MessageHelper::notifyCreateCommodityChangeType('小转大', $commodity->user_id, $warehouseId);
+        return $this->response("任务创建成功，请耐心等待仓库进行处理.");
     }
 }

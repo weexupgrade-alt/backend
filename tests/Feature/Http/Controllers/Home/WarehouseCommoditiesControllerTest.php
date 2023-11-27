@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Home;
 
 use App\Commodity;
 use App\Warehouse;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -48,10 +49,17 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $warehouse = factory(Warehouse::class)->create();
         $this->hostUserLoginBefore();
         $commodity = factory(Commodity::class)->create();
+        $container = factory(WarehousesStorage::class)->create([
+            'warehouse_id' => $warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
         $warehousesStorageCommodity = factory(WarehousesStorageCommodity::class)->create([
             'user_id' => 80000,
             'warehouse_id' => $warehouse->id,
             'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
         ]);
         $bodyList = array(
             0 =>

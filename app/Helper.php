@@ -579,7 +579,7 @@ class Helper
 
         if ($currency == Warehouse::CURRENCY_USD) {
             return $params[Warehouse::CURRENCY_USD];
-        } else if ($currency == Warehouse::CURRENCY_CAD) {
+        } elseif ($currency == Warehouse::CURRENCY_CAD) {
             return $params[Warehouse::CURRENCY_CAD];
         }
         return 0;

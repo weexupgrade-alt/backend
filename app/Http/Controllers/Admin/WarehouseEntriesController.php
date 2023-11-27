@@ -2,19 +2,27 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
-use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
-use App\WarehousesStorageCommodity;
-use Illuminate\Http\Request;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\InventoryLog;
-use App\MessageHelper;
+use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
+use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
+use App\Models\WarehouseStorageTask;
+use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
+use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\WeChatService;
+use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 use App\WxUser;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class WarehouseEntriesController extends BaseController
 {
@@ -28,12 +36,28 @@ class WarehouseEntriesController extends BaseController
     public function doPutAway(Request $request)
     {
         $id = $request->input('id');
+        $res = null;
 
-        // 货柜规格，影响头程计费
-        $containerStandard = $request->input('containerStandard');
-        $commodities = $request->input('commodities');
-        // 是否有当场卸柜费
-        $hasLiveUnloadingCharge = $request->input('hasLiveUnloadingCharge', false);
+        /**
+         * 货柜规格，和是否有当前卸柜费的判断和存储移到了清点环节进行
+         */
+
+        // 验证上架数据
+        Validator::make(
+            $request->all(),
+            StorageManager::validateShelvesArray(),
+            StorageManager::validateShelvesErrorMessageArray()
+        )->validate();
+        // 上架数据
+        $shelvesData = $request->input('shelves_data', null);
+        if (empty($shelvesData) || !is_array($shelvesData)) {
+            return $this->response([], '上架数据不存在，或者格式错误', 400);
+        }
+        // 上架对应清点单id
+        $stockTakeId = $request->input('stocktake_id', null);
+        if (empty($stockTakeId)) {
+            return $this->response([], '对应清点单数据未传递', 400);
+        }
 
         /** @var WarehouseEntry $entry */
         $entry = $this->findResourceById($id);
@@ -42,17 +66,38 @@ class WarehouseEntriesController extends BaseController
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
 
-        if (!$containerStandard && $entry->entry_type == WarehouseEntry::TYPE_FULL) {
-            return $this->response([], '货柜规格必填', 400);
-        }
+        // 验证上架数据和清点数据是否一致
+        StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData);
 
-        if ($entry->state == WarehouseEntry::STATE_ON_SHELVES && $entry->container_standard != $containerStandard) {
-            return $this->response([], '该入库单已上架且设置货柜规格为' . $entry->container_standard . '，不可修改为' . $containerStandard, 400);
-        }
+        /**
+         * 货柜规格相关的判断与录入放到了清点环节
+         */
 
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
+        $storageManager = new StorageManager();
+        // 查看 是否有其他管理员正在执行上架操作
+        list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
+        if ($status) {
+            return $this->response([], $msg, 400);
+        }
         try {
-            $res = $entry->runCharge([$commodities, $containerStandard, $hasLiveUnloadingCharge]);
+            DB::transaction(function () use (&$res, $storageManager, $storageNumberList, $entry, $shelvesData, $stockTakeId) {
+                // 没有其他人执行，那么就开始锁定
+                $storageManager->batchStorageLock($storageNumberList, $entry->warehouse_id);
+
+                // 进行尝试占用的判断，查看这批上架是否符合规范
+                WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
+//            $res = $entry->runCharge([$commodities, $containerStandard, $hasLiveUnloadingCharge, $shelvesData]);
+                $res = $entry->runCharge([$shelvesData, $stockTakeId]);
+
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
+            });
         } catch (\Exception $exception) {
+            // 解除储位锁定
+            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
+//            print_r($exception->getTraceAsString());die;
             throw new LogicException($exception->getMessage());
         }
 
@@ -89,7 +134,8 @@ class WarehouseEntriesController extends BaseController
 
     public function entryDetail($id)
     {
-        $res   = WarehouseEntry::find($id);
+        /** @var WarehouseEntry $res */
+        $res = WarehouseEntry::find($id);
         $data = [];
 
         if (isset($res->items)) {
@@ -128,5 +174,73 @@ class WarehouseEntriesController extends BaseController
 
 
         return $this->response($data);
+    }
+
+
+    /**
+     * 获取上架单储位推荐信息
+     * @param ShelvesStorageInfoRequest $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
+    public function shelvesStorageInfo(ShelvesStorageInfoRequest $request)
+    {
+        $data = [
+            'data' => [],
+            'total' => 0,
+        ];
+        $stockTakeId = $request->input('stocktake_id', null);
+        $count = $request->input('count', null);
+        $warehouseId = $request->input('warehouse_id', null);
+        $barCode = $request->input('barCode', null);
+        $sourceId = $request->input('source_id', null);
+        $sourceType = $request->input('source_type', null);
+        // 针对传递的数据判断是否可以推荐储位
+        if (empty($stockTakeId)) {
+            if (empty($count) || empty($warehouseId) || empty($barCode)) {
+                throw new LogicException('关键参数缺失');
+            }
+        }
+        DB::transaction(function () use (&$data, $barCode, $warehouseId, $count, $sourceType, $sourceId, $stockTakeId) {
+            if (!empty($stockTakeId)) {
+                // 走从清点单来查询推荐信息
+                /** @var WarehouseEntriesStocktake $stockTake */
+                $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+                if ($stockTake == null) {
+                    throw new LogicException('没有查找到清点数据');
+                }
+
+                $stockTakeItems = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->get();
+                if ($stockTakeItems->isEmpty()) {
+                    throw new LogicException('清点数据商品数据为空');
+                }
+                // 修改清点单状态
+                if ($stockTake->canRunEvent('wait_put')) {
+                    $stockTake->runEvent('wait_put');
+                }
+
+                foreach ($stockTakeItems as $stockTakeItem) {
+                    $manager = new ShelvesManager($stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
+                    $shelvesStorageInfo = $manager->shelvesStorageInfo();
+                    foreach ($shelvesStorageInfo as $key => $info) {
+                        $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
+                    }
+                    $data['data'] = array_merge_recursive($data['data'], $shelvesStorageInfo);
+                    $data['total'] += 1;
+                }
+            } else {
+                // 走单个商品推荐
+                $commodity = Commodity::query()->where('barCode', $barCode)->first();
+                $manager = new ShelvesManager($commodity->id, $warehouseId, $count, $sourceType, $sourceId);
+                $shelvesStorageInfo = $manager->shelvesStorageInfo();
+                $data['data'] += $shelvesStorageInfo;
+                $data['total'] += 1;
+            }
+        });
+        $data['total'] = count($data['data']);
+        // 在返回之前，查看本次推荐的储位当中是否有缓存的储位，现阶段是一个总览的显示，不用每个储位的缓存时间都拉出来，
+        $cacheStorageTime = collect($data['data'])->max('cacheStorageTime');
+        $data['cacheStorageTime'] = $cacheStorageTime;
+        return $this->response(compact('data'));
     }
 }

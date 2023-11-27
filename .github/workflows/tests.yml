@@ -2,11 +2,13 @@ name: "Unit Tests"
 
 on:
   push:
-    branches: [ master ]
+    branches: [ master, develop ]
   pull_request:
     branches:
-      - "staging/**"
+      - "develop"
       - "master"
+      - "subject/**"
+      
 jobs:
   #############
   # Run tests

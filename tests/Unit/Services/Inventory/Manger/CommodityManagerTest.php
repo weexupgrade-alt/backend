@@ -8,7 +8,11 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\Manager\CommodityManager;
+use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
@@ -18,8 +22,7 @@ use Tests\FeatureTestCase;
 class CommodityManagerTest extends FeatureTestCase
 {
     /**
-     * 测试 doInventorySuccess 方法
-     * 该方法主要作用是发送站内信
+     * 测试小转大
      */
     public function testDoInventorySuccess()
     {
@@ -45,19 +48,24 @@ class CommodityManagerTest extends FeatureTestCase
             'user_id' => 80000,
         ]);
 
-        $storage = WarehousesStorage::where('warehouse_id', $warehouse_id)->first();
-        $storage->commodity_id = $commodity->id;
-        $storage->save();
+        $commodityContainer = WarehousesStorage::where('warehouse_id', $warehouse_id)->first();
+        $commodityContainer->commodity_id = $commodity->id;
+        $commodityContainer->storage_area = Warehouse::AREA_RACK;
+        $commodityContainer->save();
 
-        factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $warehouse_id,
             'commodity_id' => $commodity->id,
-            'container_id' => $storage->id,
+            'container_id' => $commodityContainer->container_id,
             'warehouse_id' => $warehouse_id,
-            'released_at' => null
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $commodityContainer->take_batch_id = $batch->id;
+        $commodityContainer->take_batch_time = $batch->put_on_at;
+        $commodityContainer->save();
 
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => 80000,
@@ -68,19 +76,21 @@ class CommodityManagerTest extends FeatureTestCase
             ])->id,
             'mounted_count' => 1,
         ]);
-        BulkCommodityWarehouse::where([
+        $bulkCommodityWarehouse = BulkCommodityWarehouse::where([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $warehouse_id,
-        ])->update([
+        ])->first();
+        $bulkCommodityWarehouse->update([
             'total_mounted_count' => 1
         ]);
 
-        $manager = new CommodityManager($commodity);
-        $manager->setBulkCommodity($bulkCommodity);
-        $manager->setExternalData(['warehouse_id' => 1,]);
-        $manager->doInventory();
-        $manager->doInventorySuccess();
-        // 因为message_server 已经被mock了，这里断言不会发生异常
-        $this->expectOutputString("");
+        $commodity->toBulkCommodity(1, $warehouse_id, $bulkCommodity->barCode);
+        $task = WarehouseStorageTask::latest()->first();
+        $task->runEvent('start');
+        $task->finish();
+
+        // 断言小包少了一个库存， 大宗多了一个库存
+        $this->assertEquals($commodityContainer->refresh()->getTotalMountedCountAttribute(), 99);
+        $this->assertEquals($bulkCommodityWarehouse->refresh()->total_mounted_count, 2);
     }
 }

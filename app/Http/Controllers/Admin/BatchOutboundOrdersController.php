@@ -9,11 +9,13 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -140,7 +142,6 @@ class BatchOutboundOrdersController extends BaseController
     }
 
 
-
     /**
      * @param Request $request
      * @return void|\Illuminate\Contracts\Foundation\Application|\Illuminate\Http\RedirectResponse|\Illuminate\Routing\Redirector
@@ -188,6 +189,9 @@ class BatchOutboundOrdersController extends BaseController
         return redirect($labelLink);
     }
 
+    /**
+     * 读取分拣中、已完成 批次
+     */
     public function index(Request $request)
     {
         $warehouseId = Commodity::currentWarehouse();
@@ -227,7 +231,6 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function create(Request $request)
     {
-
         $this->validate($request, [
             'queryUserId' => 'integer',
         ]);
@@ -237,63 +240,72 @@ class BatchOutboundOrdersController extends BaseController
         $queryHasPackage = $request->input('queryHasPackage');
         $queryShippingChannel = $request->input('queryShippingChannel');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $perPage     = $request->input('perPage', 20);
-        $page        = $request->input('page', 1);
+        $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
+        $query = OutboundOrder::where('warehouse_id', $warehouseId)
+            ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT);
 
-        $sql = "select \"orderId\",a.id,user_id,stock_sufficiency,shipping_channel_key from outbound_orders a
-where deleted_at is null and a.warehouse_id= $warehouseId  and a.state= 'waiting_for_sort'";
+        // 订单的 items 中，只要 count 数量相加大于 1，就表示该订单是多订单
+        if ($queryIsMultiOrder != null) {
+            // 统计出 大于 1 的有哪些订单，再 whereIn / whereNotIn 这些订单
+            $selectMultiOrderId = function ($query) use ($warehouseId) {
+                $query->select('id')->fromSub(function ($query) use ($warehouseId) {
+                    $query->select('outbound_orders.id', DB::raw('sum(order_items.count::int) as total'))
+                        ->from('outbound_orders')
+                        ->where([ //筛选范围，避免统计过多订单
+                            'outbound_orders.warehouse_id' => $warehouseId,
+                            'outbound_orders.state' => OutboundOrder::STATE_WAITING_FOR_SORT,
+                            'outbound_orders.deleted_at' => null
+                        ])
+                        ->leftJoin('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
+                        ->groupBy('outbound_orders.id');
+                }, 'a')->where('total', '>', 1);
+            };
+            $query = $queryIsMultiOrder === 'true' ? $query->whereIn('id', $selectMultiOrderId) : $query->whereNotIn('id', $selectMultiOrderId);
+        }
 
-        if ($queryIsMultiOrder == 'true') {
-            $sql = "select \"orderId\",id,user_id,stock_sufficiency,shipping_channel_key from outbound_orders
-where id in
-(
-	select orderable_id from order_items
-	where orderable_type ='App\OutboundOrder' and orderable_id in (select id from outbound_orders where deleted_at is null and warehouse_id= 1  and state= 'waiting_for_sort'";
+        if ($barCode) {
+            $query = $query->whereHas('items', function ($query) use ($barCode) {
+                $query->whereHas('commodity', function ($query) use ($barCode) {
+                    $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
+                });
+            });
         }
 
         if ($queryOrderId) {
-            $sql = $sql . " and \"orderId\" like '%$queryOrderId%'";
+            $query->where('orderId', 'like', "%$queryOrderId%");
         }
-
         if ($queryUserId) {
-            $sql = $sql . " and user_id=$queryUserId";
+            $query->where('user_id', $queryUserId);
         }
 
         if ($queryShippingChannel) {
-            $sql = $sql . " and shipping_channel_key='$queryShippingChannel'";
+            $query->where('shipping_channel_key', $queryShippingChannel);
         }
 
-        if ($queryHasPackage == 'true') {
-            $sql = $sql . " and package_id!=0";
-        } elseif ($queryHasPackage == 'false') {
-            $sql = $sql . " and package_id=0";
+        if ($queryHasPackage != null) {
+            $query->where('is_package', $queryHasPackage == 'true' ? true : false);
         }
 
-        $sql = $sql . " order by stock_sufficiency desc ";
-        $count = ($page - 1) * $perPage;
-
-        $pageSql = $sql . "limit $perPage OFFSET $count";
-        if ($queryIsMultiOrder == 'true') {
-            $pageSql = $sql .  ") group by orderable_id having count(count)>1 limit $perPage OFFSET $count)";
-            $sql = $sql . ") group by orderable_id having count(count)>1 )";
-        }
-
-        $totalSql = "select count(*) as total from ($sql) as a";
-        $total = DB::select($totalSql);
-        if ($total) {
-            $total = $total[0]->total;
-        } else {
-            $total = 0;
-        }
-
-        $orders = DB::select($pageSql);
+        $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
+        $pagination = $this->paginate(
+            $query,
+            request('page', 20),
+            request('perPage', 20),
+            [
+                'fule_rate',
+                'service_charge_rate',
+                'price_table',
+                'prices_table',
+                'has_volume_weight',
+                'label_image_url'
+            ]
+        );
+        $orders = $pagination->getCollection();
         foreach ($orders as $order) {
-            $order->sufficiency = false;
-            if (true === $order->stock_sufficiency) {
-                $order->sufficiency = true;
-            }
+            $order->getSortDetail();
         }
-        return $this->response(["data" => ["data" => $orders, "total" => $total]]);
+        $pagination->setCollection($orders);
+        return $this->response($pagination);
     }
 
     public function show($id)
@@ -316,6 +328,7 @@ where id in
         ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
+        $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
         $type = $request->input('type'); //类型，必填
         if (!BulkOutboundOrder::isThirdStatic($type)) {
             return $this->response([], '类型错误,请传入 customer_label 或 bill_to_third', 400);
@@ -330,6 +343,13 @@ where id in
         if ($queryUserId) {
             $query = $query->where('user_id', $queryUserId);
         }
+        if ($barCode) {
+            $query = $query->whereHas('items', function ($query) use ($barCode) {
+                $query->whereHas('commodity', function ($query) use ($barCode) {
+                    $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
+                });
+            });
+        }
         $query = $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
 
         $pagination = $this->paginate(
@@ -337,6 +357,7 @@ where id in
             request('page', 20),
             request('perPage', 20)
         );
+
 
         return $this->response($pagination);
     }
@@ -376,7 +397,6 @@ where id in
             $batchOrder->orders->each(function ($order) {
                 $order->runEvent('cancel_sort');
             });
-
             $batchOrder->delete();
         });
 
@@ -407,6 +427,18 @@ where id in
 
             $warehouseId = null;
             foreach ($orders as $order) {
+                // 校验是否库存充足
+                $order->getSortDetail();
+                foreach ($order->items as $item) {
+                    // 判断每个 sku 是否都库存充足，如果不充足，不能创建
+                    if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
+                        throw new LogicException('订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
+                    }
+                }
+                // 删除掉多余属性
+                unset($order->items);
+                unset($order->sufficiency);
+
                 if (is_null($warehouseId)) {
                     $warehouseId = $order->warehouse_id;
                 }
@@ -659,16 +691,19 @@ where id in
             ->orderBy('commodity_id', 'desc')
             ->get();
 
-
         $pickLists = [];
         foreach ($orderItems as $orderItem) {
-            if (isset($pickLists[$orderItem->commodity_id]['count'])) {
-                $pickLists[$orderItem->commodity_id]['count'] += $orderItem->count;
-            } else {
-                $pickLists[$orderItem->commodity_id]['barCode'] = $orderItem->commodity->barCode;
-                $pickLists[$orderItem->commodity_id]['count'] = $orderItem->count;
-                $pickLists[$orderItem->commodity_id]['storageContainerId'] = $orderItem->commodity->storageByWarehouse($orderItem->orderable->warehouse_id)->container_id ?? null;
-                $pickLists[$orderItem->commodity_id]['totalCount'] = $orderItem->commodity->totalCountByWarehouse($orderItem->orderable->warehouse_id);
+            // 读出下架方案，并按照储位合并
+            $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+                'source_id' => $orderItem->orderable_id,
+                'commodity_id' => $orderItem->commodity_id,
+            ])->get();
+            foreach ($backLogs as $backLog) {
+                if (!isset($pickLists[$backLog->warehouses_storages_id])) {
+                    $pickLists[$backLog->warehouses_storages_id] = $backLog;
+                } else {
+                    $pickLists[$backLog->warehouses_storages_id]->count += $backLog->count;
+                }
             }
         }
 
@@ -705,7 +740,7 @@ where id in
 
         if ($count == 1) {
             //只选了一个批次，直接显示下载连接
-            /** @var \App\BatchOutboundOrder $batch  */
+            /** @var \App\BatchOutboundOrder $batch */
             $batch = BatchOutboundOrder::find($ids[0]);
             if ($batch->bulk_print_state == BatchOutboundOrder::BULK_PRINT_SUCCESS) {
                 if ($batch->label_url) {
@@ -721,7 +756,7 @@ where id in
         }
     }
 
-     /**
+    /**
      * @param Request $request
      * 通过Kafka连接文件服务进行批量打印Labels
      */
