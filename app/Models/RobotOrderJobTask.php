@@ -5,10 +5,16 @@ namespace App\Models;
 use App\Traits\StateMachine;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
+/**
+ *
+ * @property-read MorphTo $orderable
+ * @package App\Models
+ */
 class RobotOrderJobTask extends Model implements Auditable
 {
     use AuditableTrait;
@@ -109,5 +115,14 @@ class RobotOrderJobTask extends Model implements Auditable
             self::TASK_TYPE_PICK,
             self::TASK_TYPE_PACK,
         ];
+    }
+
+    /**
+     *
+     * @return MorphTo
+     */
+    public function orderable()
+    {
+        return $this->morphTo();
     }
 }

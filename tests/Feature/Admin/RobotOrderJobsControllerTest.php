@@ -32,10 +32,32 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $task = factory(RobotOrderJobTask::class)->create([
             'job_id' => $job->id,
         ]);
-        $query_list = ['state','job_method','warehouse_id','admin_id','robot_id','tote_id', 'tote_sn', 'batch_id'];
+        $query_list = ['state','job_method','warehouse_id','admin_id','robot_id','tote_id', 'tote_sn', 'batch_id', 'orderId', 'sku', 'barcode'];
         foreach ($query_list as $key) {
+            $queryData = [
+                $key => (string)$job->{$key}
+            ];
+
+            if ('orderId' == $key) {
+                $queryData = [
+                    $key => (string)$task->order_sn
+                ];
+            }
+
+            if ('sku' == $key) {
+                $queryData = [
+                    $key => (string)$task->item_no
+                ];
+            }
+
+            if ('barcode' == $key) {
+                $queryData = [
+                    $key => (string)$task->item_upc
+                ];
+            }
+
             $this->adminSignIn()->get(
-                route("admin.robot.robot-order-jobs.index", [$key => (string)$job->{$key}]),
+                route("admin.robot.robot-order-jobs.index", $queryData),
             )->assertStatus(200)
             ->assertSee($job->id)
             ->assertSee($task->id);

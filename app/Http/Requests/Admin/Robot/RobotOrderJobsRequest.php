@@ -26,6 +26,10 @@ class RobotOrderJobsRequest extends FormRequest
             'admin_id' => 'numeric|gt:0',
             'robot_id' => 'numeric|gt:0',
             'tote_id' => 'numeric|gt:0',
+            'batch_id' => 'numeric|gt:0',
+            'orderId' => 'string',
+            'sku' => 'string',
+            'barcode' => 'string',
             'job_date' => 'regex:/\d{4}-\d{2}-\d{2} \- \d{4}-\d{2}-\d{2}/',
         ];
     }

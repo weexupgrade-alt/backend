@@ -19,7 +19,20 @@ class RobotOrderJobsAdminController extends Controller
             'equals' => ['state','job_method', 'warehouse_id','admin_id', 'robot_id', 'tote_id', 'tote_sn', 'batch_id'],
             'between' => ['job_date'],
         ];
-        $query = $this->chainQueryWithRequest(RobotOrderJob::query(), $request, $searchList);
+
+        // tasks 查询条件
+        $orderId = $request->input('orderId');
+        $sku = $request->input('sku');
+        $barcode = $request->input('barcode');
+
+        $query = $this->chainQueryWithRequest(RobotOrderJob::query()->withTrashed(), $request, $searchList);
+
+        $query = $query->whereHas('tasks', function ($query) use ($orderId, $sku, $barcode) {
+            $query->withTrashed();
+            $orderId && $query->where('order_sn', $orderId);
+            $sku && $query->where('item_no', $sku);
+            $barcode && $query->where('item_upc', $barcode);
+        });
         $res = $query->with('tasks')->paginate(request('perPage', 20));
         return $this->response($res);
     }
@@ -30,7 +43,7 @@ class RobotOrderJobsAdminController extends Controller
             'like' => ['item_no','item_upc'],
             'between' => ['created_at'],
         ];
-        $query = $this->chainQueryWithRequest(RobotOrderJobTask::query(), $request, $searchList);
+        $query = $this->chainQueryWithRequest(RobotOrderJobTask::query()->withTrashed(), $request, $searchList);
         $res = $query->paginate(request('perPage', 20));
         return $this->response($res);
     }

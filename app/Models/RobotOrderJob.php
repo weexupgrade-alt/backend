@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\LogicException;
+use App\OutboundOrder;
 use App\Services\Robot\RobotOrderJobService;
 use App\Traits\HasSnowflakePrimary;
 use GuzzleHttp\Exception\GuzzleException;
@@ -455,7 +456,7 @@ class RobotOrderJob extends Model implements Auditable
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
-                DB::transaction(function () use ($tasks, $orderJob) {
+                $result = DB::transaction(function () use ($tasks, $orderJob) {
                     $exceptionCount = 0;
                     $hasToteFullException = false;
                     foreach ($tasks as $task) {
@@ -505,7 +506,24 @@ class RobotOrderJob extends Model implements Auditable
                         $orderJob->tote->occupied = false;
                         $orderJob->tote->save();
                     }
+
+                    return [
+                        'exceptionCount'        => $exceptionCount,
+                        'hasToteFullException'  => $hasToteFullException,
+                    ];
                 });
+
+                // tasks 未全部完成，且异常类型不是 toteFull，
+                // 将作业相关的订单进行「取消拣货操作」
+                if ($result['exceptionCount'] > 0 && !$result['hasToteFullException']) {
+                    $orderJob->refresh();
+                    /** @var RobotOrderJobTask $robotOrderJobTask */
+                    foreach ($orderJob->tasks()->get() as $robotOrderJobTask) {
+                        /** @var OutboundOrder $outboundOrder */
+                        $outboundOrder = $robotOrderJobTask->orderable;
+                        $outboundOrder->runEvent('cancel_sort');
+                    }
+                }
                 break;
             case 'TOTEMOVE':
                 // 料箱移动更新料箱当前所在的机器人

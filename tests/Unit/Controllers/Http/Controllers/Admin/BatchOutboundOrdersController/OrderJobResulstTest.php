@@ -6,6 +6,7 @@ use App\Models\Robot;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotTote;
+use App\OutboundOrder;
 use Spatie\ArrayToXml\ArrayToXml;
 
 class OrderJobResulstTest extends RobotTestCase
@@ -406,7 +407,7 @@ class OrderJobResulstTest extends RobotTestCase
     }
 
     /**
-     * orderJobResult PICKCOMPLETE - TOTEFULL
+     * orderJobResult PICKCOMPLETE - SHORT
      * @test
      * @group Unit/Controllers
      */
@@ -476,11 +477,15 @@ class OrderJobResulstTest extends RobotTestCase
 
             $orderJob->refresh();
 
-            foreach ($orderJob->tasks as $task) {
+            foreach ($orderJob->tasks()->withTrashed()->get() as $task) {
                 $this->assertNotEquals(null, $task->exec_user);
                 $this->assertNotEquals(null, $task->exec_date);
                 $this->assertNotEquals(null, $task->exec_robot);
                 $this->assertEquals(RobotOrderJobTask::STATE_FAILED, $task->state);
+
+                // 对应的订单是否已取消拣货
+                $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $task->orderable->state);
+                $this->assertNull($task->orderable->batch_id);
             }
             $this->assertEquals(RobotOrderJob::STATE_FAILED, $orderJob->state);
             $this->assertEquals(false, $orderJob->tote->occupied);
