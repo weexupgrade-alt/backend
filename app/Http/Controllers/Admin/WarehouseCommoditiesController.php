@@ -374,7 +374,8 @@ class WarehouseCommoditiesController extends BaseController
                 $container->commodity->user_id,
                 $container->warehouse_id,
                 $container->commodity->id,
-                OutboundOrder::class
+                OutboundOrder::class,
+                0
             );
         }
         return $this->response();

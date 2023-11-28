@@ -28,7 +28,6 @@ use App\Http\Requests\Admin\BatchOutboundOrders\HoldRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\ResendRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\SortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
-use App\Services\ZFilesService;
 use App\Traits\ImagesToPdf;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Database\Eloquent\Builder;
@@ -172,43 +171,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function printLabels(Request $request)
     {
-        if (env('KAFKA_ENABLE', false) == true && $request->input('version') != 'old') {
-            return $this->printLabelsByKafka($request);
-        }
-
-        Helper::writeLog('BatchPrintLabel', '进入到控制器-' . date('Y-m-d H:i:s'));
-        $ids = $request->input('ids');
-
-        Helper::writeLog('kafka_batch_print_labels', json_encode($ids) . ' | the host changed to old version ');
-
-        $orders = OutboundOrder::with([
-            'items',
-            'items.commodity',
-            'items.commodity.warehouseStorage' => function ($query) {
-                $query->orderBy('warehouse_id', 'desc');
-            }
-        ])
-            ->whereIn('batch_id', $ids)
-            ->get();
-
-        Helper::writeLog('BatchPrintLabel', '订单查询完成-' . date('Y-m-d H:i:s'));
-        $orders = $orders->sortBy('sortIndex');
-        Helper::writeLog('BatchPrintLabel', '订单排序完成-' . date('Y-m-d H:i:s'));
-
-        $imageUrls = $orders->map(function ($order) {
-            return $order->sort_image_urls;
-        })->flatten()->all();
-
-        Helper::writeLog('BatchPrintLabel', '图片地址处理完成-' . date('Y-m-d H:i:s'));
-
-        if (empty($imageUrls)) {
-            throw new LogicException('no labels found.');
-        }
-
-        $fileService = new ZFilesService();
-        $labelLink = $fileService->batchPrintLabels($imageUrls);
-        Helper::writeLog('BatchPrintLabel', '文件服务请求完成-' . date('Y-m-d H:i:s'));
-        return redirect($labelLink);
+        return $this->printLabelsByKafka($request);
     }
 
     /**

@@ -124,7 +124,7 @@ class HomeController extends BaseController
         if (\App::getLocale() != 'zh_CN') {
         }
 
-        foreach($notifications as $key => $notification) {
+        foreach ($notifications as $key => $notification) {
             // 过期的通知不显示
             if (isset($notification['end_at'])) {
                 if (strtotime($notification['end_at']) < time()) {
@@ -132,6 +132,7 @@ class HomeController extends BaseController
                 }
             }
         }
+        $notifications = array_values($notifications);
 
         return $this->response(compact('unreadMessageCount', 'balance', 'credit', 'notifications', 'outboundUncharged', 'bulkOutboundUncharged', 'outboundCADUncharged', 'bulkOutboundCADUncharged'));
     }

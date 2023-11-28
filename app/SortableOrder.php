@@ -173,7 +173,7 @@ class SortableOrder extends AppModel
                         $this->warehouse_id
                     );
                     $type = $this->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class;
-                    BusinessEventsInventory::availableIncreaseEvent($this->user_id, $this->warehouse_id, $item->commodity_id, $type);
+                    BusinessEventsInventory::availableIncreaseEvent($this->user_id, $this->warehouse_id, $item->commodity_id, $type, 5);
                 });
             }
             $this->stock_sufficiency = null;

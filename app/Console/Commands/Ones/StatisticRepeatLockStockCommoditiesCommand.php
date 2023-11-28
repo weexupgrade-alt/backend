@@ -174,9 +174,9 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
                 // 对缺货订单进行重新锁库
                 if ('bulk' == $type) {
-                    BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id, $warehouseId, $commodityWarehouse->commodity_id, BulkOutboundOrder::class);
+                    BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id, $warehouseId, $commodityWarehouse->commodity_id, BulkOutboundOrder::class, 0);
                 } else {
-                    BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id, $warehouseId, $commodityWarehouse->commodity_id);
+                    BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id, $warehouseId, $commodityWarehouse->commodity_id, OutboundOrder::class, 0);
                 }
             }
 

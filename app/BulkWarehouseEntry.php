@@ -21,6 +21,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     use AssignWarehouse;
     use CurrencyStorage;
 
+    public $arrivedTruckCount; // 卡车实到卡板数量
+
     protected $casts = [
         'state_table' => 'array',
     ];
@@ -371,6 +373,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 }
             }
 
+            $this->is_truck = $isTruck;
+
             // 保存货柜规格，执行扣费
             // 入库单可重复上架，只有第一次上架需要执行扣费
             // 确保库存被正确扣除，异步扣费置于库存扣减之后
@@ -382,6 +386,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 }
                 $this->save();
 
+                // 卡车卡板实到数量在计费的时候 需要用到
+                $this->arrivedTruckCount = $arrivedTruckCount;
                 $manager = $this->getChargeManager();
                 $manager->setMeta(['warehouse_id' => $this->warehouse_id,]);
                 $manager->doCharge();
@@ -393,7 +399,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $item->check($boxItem['count']);
             }
 
-            $this->is_truck = $isTruck;
             $this->container_standard = $containerStandard;
             $this->is_transport = $isTransport;
             $this->save();

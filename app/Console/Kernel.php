@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\LockBulkWaitShipOrderCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
@@ -373,6 +374,7 @@ class Kernel extends ConsoleKernel
         FillPutOnCountBackToEntryItemsTableCommand::class,
         DeleteWarehouseEntryBefore202306Command::class,
 
+        BulkScatterImportCommand::class,
     ];
 
     /**
