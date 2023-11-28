@@ -41,7 +41,7 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
                 '是否添加包材' => 'is_package',
                 '物流渠道' => 'shipping_channel_key',
                 'SKU信息' => 'sku_info',
-                '是否签收' => 'is_sigcon',
+                '是否需要签名' => 'is_sigcon',
             ];
             return $map[$value] ?? null;
         });
