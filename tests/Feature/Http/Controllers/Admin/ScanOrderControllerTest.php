@@ -169,19 +169,49 @@ class ScanOrderControllerTest extends FeatureTestCase
             'actual_width' => 1,
         ];
 
-        // post without material_id
+        // 用户需要包材，但扫描时不提交
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $data);
         $response->assertStatus(422);
         $this->assertEquals("客户要求包材", $response->json()['message']);
 
-        // post with wrong material_id
+        // 提交错误的包材类型
         $material = factory(PackingMaterial::class)->create(['barcode' => 'random']);
         $data['material_id'] = $material->id;
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $data);
         $response->assertStatus(422);
         $this->assertStringContainsString("包材不匹配", $response->json()['message']);
 
-        // post with right package_type
+        // 提交正确的包材类型
+        $material = factory(PackingMaterial::class)->create(['barcode' => 'BOX_XS']);
+        $data['material_id'] = $material->id;
+        $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $data);
+        $response->assertStatus(200);
+
+        // 用户未指定包材，但是扫描时可以添加
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'package_type' => null,
+            'is_package' => false,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $material = factory(PackingMaterial::class)->create(['barcode' => 'BOX_XS']);
+        $data['material_id'] = $material->id;
+        $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $data);
+        $response->assertStatus(200);
+
+        // 老数据，需要包材，但未指定包材类型，应当可以任意选择
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'package_type' => 'package',
+            'is_package' => true,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
         $material = factory(PackingMaterial::class)->create(['barcode' => 'BOX_XS']);
         $data['material_id'] = $material->id;
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $data);

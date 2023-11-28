@@ -176,6 +176,24 @@ class OutboundOrderReaderTest extends FeatureTestCase
         $this->assertEquals($result['is_package'], true);
 
         $result = $reader->setPackageType([
+            'package_type' => '添加塑料袋'
+        ], 1);
+        $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_PLASTIC);
+        $this->assertEquals($result['is_package'], true);
+
+        $result = $reader->setPackageType([
+            'package_type' => '添加气泡袋'
+        ], 1);
+        $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_BUBBLE);
+        $this->assertEquals($result['is_package'], true);
+
+        $result = $reader->setPackageType([
+            'package_type' => '添加纸箱'
+        ], 1);
+        $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_BOX);
+        $this->assertEquals($result['is_package'], true);
+
+        $result = $reader->setPackageType([
             'package_type' => '不添加包材'
         ], 1);
         $this->assertEquals($result['package_type'], null);
