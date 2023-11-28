@@ -70,6 +70,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public const TYPE_OUTBOUND_ORDER = 'outbound_order';
     public const TYPE_RETURN_ORDER = 'return_order';
 
+    public const PACKAGE_TYPE_CUSTOM = 'custom'; //添加包材（仓库自选）
+    public const PACKAGE_TYPE_PLASTIC = 'plastic'; //添加塑料袋（仓库自选）
+    public const PACKAGE_TYPE_BUBBLE = 'bubble'; //添加气泡袋（仓库自选）
+    public const PACKAGE_TYPE_BOX = 'box'; //添加纸箱（仓库自选）
+    public const PACKAGE_TYPE_NULL = null; // 不添加包材
+
+
     protected $with = [
         'items.commodity',
         'shipTo',
@@ -1367,7 +1374,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         $warehouse = Warehouse::find($this->warehouse_id);
         $warehouseCode = $warehouse ? $warehouse->state : 'IL';
-        $hasPackage = $this->is_package ? ' PKG' : '';
+        $hasPackage = $this->is_package ? ' ' . $this->getPackageTypeWatermark() : '';
         $firstLine[] = $warehouseCode . $hasPackage . "\r\n";
 
         foreach ($this->items as $item) {
@@ -1915,5 +1922,78 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $this->meta = null;
         return parent::toArray();
+    }
+
+        /**
+     * 判断提交的包材类型，是否有效
+     */
+    public static function isValidPackageTypes($type)
+    {
+        return in_array($type, [
+            static::PACKAGE_TYPE_CUSTOM,
+            static::PACKAGE_TYPE_PLASTIC,
+            static::PACKAGE_TYPE_BUBBLE,
+            static::PACKAGE_TYPE_BOX,
+            static::PACKAGE_TYPE_NULL,
+        ]);
+    }
+
+    /**
+     * 判断管理员出库时，是否选择了客户要求的包材
+     * 校验规则：https://github.com/zipto/backend-app/issues/1928#issue-1998284953
+     */
+    public function isCorrectPackage(PackingMaterial $material)
+    {
+        // 客户未指定包材，那么可以任意选择
+        if (!$this->is_package || $this->package_type == null) {
+            return true;
+        }
+        // 此判断为了兼容未完成的订单，因为历史数据订单的 package_type 都为 package，先暂时当做任意选择，避免程序报错
+        // 如业务方有处理意见，再进行处理
+        if ($this->package_type == 'package') {
+            return true;
+        }
+
+        if ($this->package_type == static::PACKAGE_TYPE_CUSTOM) {
+            // 仓库自选，可以任意选择
+            return true;
+        }
+        //‘添加塑料袋（仓库自选）’ - 必须为’PAK_MD‘
+        if ($this->package_type == static::PACKAGE_TYPE_PLASTIC) {
+            return $material->barcode == 'PAK_MD';
+        }
+        //‘添加气泡袋（仓库自选）‘ - 必须为'PAK_PAD'
+        if ($this->package_type == static::PACKAGE_TYPE_BUBBLE) {
+            return $material->barcode == 'PAK_PAD';
+        }
+        //‘添加纸箱（仓库自选）’ - 必须为'BOX_*'(四种中的一种）
+        if ($this->package_type == static::PACKAGE_TYPE_BOX) {
+            return in_array($material->barcode, ['BOX_XS','BOX_SM', 'BOX_MD', 'BOX_LG']);
+        }
+        return false;
+    }
+
+    /**
+     * 获得不同包材类型的水印
+     */
+    public function getPackageTypeWatermark()
+    {
+        if ($this->package_type == static::PACKAGE_TYPE_CUSTOM) {
+            return 'PKG';
+        }
+        if ($this->package_type == static::PACKAGE_TYPE_PLASTIC) {
+            return 'PAK';
+        }
+        if ($this->package_type == static::PACKAGE_TYPE_BUBBLE) {
+            return 'PAK-PAD';
+        }
+        if ($this->package_type == static::PACKAGE_TYPE_BOX) {
+            return 'BOX';
+        }
+        // 下面这个判断是为了兼容历史数据，在is_package = true 但 package_type 未设置的情况下，返回 PKG
+        if ($this->is_package) {
+            return 'PKG';
+        }
+        return "";
     }
 }

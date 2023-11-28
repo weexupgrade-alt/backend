@@ -87,6 +87,7 @@ class ScanOrderController extends BaseController
 
     public function update($id, Request $request)
     {
+        /** @var OutboundOrder $order */
         $order = OutboundOrder::decideTrashed()->find($id);
 
         if (!$order) {
@@ -138,9 +139,12 @@ class ScanOrderController extends BaseController
         $materialId = $request->json('material_id', "");
 
         if (!$materialId && $order->is_package) {
-            return $this->response([], '客户要求包材', 404);
+            return $this->response([], '客户要求包材', 422);
         } elseif ($materialId) {
             $material = PackingMaterial::find($materialId);
+            if (!$order->isCorrectPackage($material)) {
+                return $this->response([], '包材不匹配，客户要求：' . $order->package_type . '，实际：' . $material->barcode, 422);
+            }
         }
 
         \DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
