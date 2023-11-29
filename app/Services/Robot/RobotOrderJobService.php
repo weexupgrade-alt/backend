@@ -3,6 +3,7 @@
 namespace App\Services\Robot;
 
 use App\Exceptions\LogicException;
+use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use GuzzleHttp\Exception\GuzzleException;
 
@@ -16,61 +17,15 @@ class RobotOrderJobService
     }
 
     /**
-     * NEW
-     * @param RobotOrderJob $orderJob
+     * sendToRobot
+     * @param RobotEventLog $robotEventLog
      * @return array
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function new(RobotOrderJob $orderJob): array
+    public function sendToRobot(RobotEventLog $robotEventLog): array
     {
-        $orderJobData = [
-            'EventType' => 'NEW',
-            'JobId' => $orderJob->id,
-            'JobDate' => $orderJob->created_at->format('Y-m-d\TH:i:s'),
-            'JobPriority' => $orderJob->job_priority,
-            'JobPriorityGroup' => $orderJob->job_priority_group,
-            'RequestId' => '', // 在 robotService 中生成并替换
-            'SingleUnit' => $orderJob->single_unit,
-            'JobTasks' => [
-                'OrderJobTask' => [
-                    // 多个 OrderJobTask 根据传入的数据结构进行转换
-                ]
-            ],
-        ];
-
-        // 循环接收到的 tasks 进行组装
-        $orderJobData['JobTasks']['OrderJobTask'] = self::formatTaskData($orderJob);
-        return $this->robotService->orderJob($orderJobData);
-    }
-
-    /**
-     * NEWHOLD
-     * @param RobotOrderJob $orderJob
-     * @return array
-     * @throws GuzzleException
-     * @throws LogicException
-     */
-    public function newHold(RobotOrderJob $orderJob): array
-    {
-        $orderJobData = [
-            'EventType' => 'NEWHOLD',
-            'JobId' => $orderJob->id,
-            'JobDate' => $orderJob->created_at->format('Y-m-d\TH:i:s'),
-            'JobPriority' => $orderJob->job_priority,
-            'JobPriorityGroup' => $orderJob->job_priority_group,
-            'RequestId' => '', // 在 robotService 中生成并替换
-            'SingleUnit' => $orderJob->single_unit,
-            'JobTasks' => [
-                'OrderJobTask' => [
-                    // 多个 OrderJobTask 根据传入的数据结构进行转换
-                ]
-            ],
-        ];
-
-        // 循环接收到的 tasks 进行组装
-        $orderJobData['JobTasks']['OrderJobTask'] = self::formatTaskData($orderJob);
-        return $this->robotService->orderJob($orderJobData);
+        return $this->robotService->orderJob($robotEventLog->meta);
     }
 
     /**

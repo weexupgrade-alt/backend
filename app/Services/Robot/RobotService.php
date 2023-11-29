@@ -72,11 +72,7 @@ class RobotService
             // 记录请求动作
             $this->recordRequestAction();
 
-            // 构造请求ID
-            $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
-            $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
-            $requestId = $snowflake->id();
-            $data['RequestId'] = $requestId;
+            // 转换为 xml 格式
             $dataXml = ArrayToXml::convert($data, $xmlRoot);
 
             // 往日志文件写入请求日志
@@ -86,25 +82,12 @@ class RobotService
                     'request_name' => $name,
                     'method' => $method,
                     'url' => $url,
-                    'request_id' => $requestId,
+                    'request_id' => $data['RequestId'] ?? '',
                     'event_name' => $data['EventType'] ?? '',
                     'data' => $data,
                     'dataXml' => $dataXml,
                 ]
             );
-
-            // 往数据库写入请求日志，因为请求 access_token 跟实际业务不相关（不存在 jobable_id 等信息），所以插入日志表
-            if (\in_array($name, ['orderJob', 'putawayJob'])) {
-                RobotEventLog::create([
-                    'jobable_id'    => $data['JobId'],
-                    'jobable_type'  => 'orderJob' == $name ? RobotOrderJob::class : RobotPutawayJob::class,
-                    'event_name'    => $data['EventType'],
-                    'event_info'    => '',
-                    'request_id'    => $requestId,
-                    'originator'    => 'ZIPTO',
-                    'meta'          => $data,
-                ]);
-            }
 
             $response = $this->client->request($method, $url, [
                 'body' => $dataXml,
@@ -119,12 +102,12 @@ class RobotService
                 $this->apiRequestLogFileName,
                 [
                     'request_name' => $name,
-                    'request_id' => $requestId,
+                    'request_id' => $data['RequestId'] ?? '',
                     'response_raw' => $body,
                     'response_json' => $responseData,
                 ]
             );
-            $responseData['RequestId'] = $requestId;
+            $responseData['RequestId'] = $data['RequestId'] ?? '';
 
             return $responseData;
         } catch (ClientException $exception) {
@@ -288,5 +271,40 @@ class RobotService
                 'meta'          => $callbackData,
             ]);
         }
+    }
+
+    /**
+     * 生成请求ID
+     * @return string
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     */
+    public static function createRequestId()
+    {
+        $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
+        $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
+        return $snowflake->id();
+    }
+
+    /**
+     * 创建 RobotEventLog
+     * @param array $data
+     * @param string $name
+     * @return mixed robotEventLogId
+     */
+    public static function createEventLog(array $data, string $name)
+    {
+        $robotEventLog = RobotEventLog::create([
+            'jobable_id'    => $data['JobId'],
+            'jobable_type'  => 'orderJob' == $name ? RobotOrderJob::class : RobotPutawayJob::class,
+            'event_name'    => $data['EventType'],
+            'event_info'    => '',
+            'request_id'    => $data['RequestId'],
+            'originator'    => 'ZIPTO',
+            'meta'          => $data,
+        ]);
+
+        return $robotEventLog->id;
     }
 }

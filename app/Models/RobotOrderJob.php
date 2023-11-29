@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\Services\Robot\RobotOrderJobService;
+use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
 use GuzzleHttp\Exception\GuzzleException;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +17,8 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
+use Psr\Container\NotFoundExceptionInterface;
+use Psr\Container\ContainerExceptionInterface;
 
 /**
  * @property \Illuminate\Database\Eloquent\Collection|\App\Models\RobotOrderJobTask[] $tasks.
@@ -118,25 +122,32 @@ class RobotOrderJob extends Model implements Auditable
     }
 
     /**
-     * 新建作业
-     * @return string|null
-     * @throws GuzzleException
-     * @throws LogicException
-     * @throws InvalidArgumentException
-     * @throws InvalidCastException
+     * 新建作业 Event
+     * @return mixed robotEventLogId
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
      */
-    public function new()
+    public function newEvent()
     {
-        $robotOrderJobService = new RobotOrderJobService();
-        if ($this->is_new_hold) {
-            $res = $robotOrderJobService->newHold($this);
-        } else {
-            $res = $robotOrderJobService->new($this);
-        }
+        $orderJobData = [
+            'EventType' => $this->is_new_hold ? 'NEWHOLD' : 'NEW',
+            'JobId' => $this->id,
+            'JobDate' => $this->created_at->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => RobotService::createRequestId(),
+            'SingleUnit' => $this->single_unit,
+            'JobTasks' => [
+                'OrderJobTask' => [
+                    // 多个 OrderJobTask 根据传入的数据结构进行转换
+                ]
+            ],
+        ];
 
-        if (isset($res['Code']) && 200 == $res['Code']) {
-            return $res['RequestId'];
-        }
+        // 循环接收到的 tasks 进行组装
+        $orderJobData['JobTasks']['OrderJobTask'] = self::formatTaskData($this);
+        return RobotService::createEventLog($orderJobData, 'orderJob');
     }
 
     /**
@@ -231,6 +242,46 @@ class RobotOrderJob extends Model implements Auditable
     {
         $robotOrderJobService = new RobotOrderJobService();
         $robotOrderJobService->dupTote($this);
+    }
+
+    /**
+     * 格式化 task 数据
+     * @param RobotOrderJob $orderJob
+     * @return array
+     */
+    private static function formatTaskData(RobotOrderJob $orderJob): array
+    {
+        $orderJobTasks = [];
+        foreach ($orderJob->tasks as $orderJobTask) {
+            $orderJobTasks[] = [
+                'JobTaskId' => $orderJobTask->id,
+                'OrderId' => $orderJobTask->order_sn,
+                'OrderLineId' => $orderJobTask->order_line_id,
+                'OrderTaskId' => $orderJobTask->order_task_id,
+                'CustOwner' => $orderJobTask->cust_owner, // 固定值 zipto
+                'SiteId' => $orderJobTask->site_id,
+                'TaskType' => $orderJobTask->task_type,
+                // 'TaskSequence' => '',
+                // 'TaskSubSequence' => '',
+                // 'TaskTravelPriority' => '',
+                'TaskLocation' => $orderJobTask->task_location,
+                // 'TaskZone' => '',
+                // 'TaskWorkArea' => '',
+                'TaskQty' => $orderJobTask->task_qty,
+                'ItemNo' => $orderJobTask->item_no,
+                'ItemUPC' => $orderJobTask->item_upc,
+                'ItemDesc' => $orderJobTask->item_desc,
+                // 'ItemStyle' => '',
+                // 'ItemColor' => '',
+                // 'ItemSize' => '',
+                'ItemLength' => $orderJobTask->item_length,
+                'ItemWidth' => $orderJobTask->item_width,
+                'ItemHeight' => $orderJobTask->item_height,
+                'ItemWeight' => $orderJobTask->item_weight,
+                'ItemImageUrl' => $orderJobTask->item_image_url,
+            ];
+        }
+        return $orderJobTasks;
     }
 
     /**

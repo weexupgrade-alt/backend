@@ -943,10 +943,22 @@ class BatchOutboundOrdersController extends BaseController
     public function resendRobotSort(ResendRobotSortRequest $request)
     {
         $data = $request->all();
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = $data['batchOutboundOrder'];
+
+        // 创建新建作业 Event
+        $robotJobs = [];
+        /** @var RobotOrderJob $robotOrderJob */
+        foreach ($batchOutboundOrder->robotOrderJobs as $robotOrderJob) {
+            $robotJobs[$robotOrderJob->id] = $robotOrderJob->newEvent();
+        }
 
         $btask = BTaskRobotOrderJobNew::makeNew(
             $data['robotOrderJobIds'],
-            \auth('admin')->user()
+            \auth('admin')->user(),
+            [
+                'robotJobs' => $robotJobs
+            ]
         );
         $btask->dispatch('robot');
 

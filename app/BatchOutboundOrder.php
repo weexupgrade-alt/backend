@@ -331,11 +331,22 @@ class BatchOutboundOrder extends Model implements Auditable
             $this->save();
         });
 
+        // 创建新建作业 Event
+        $robotJobs = [];
+        /** @var RobotOrderJob $robotOrderJob */
+        foreach ($this->robotOrderJobs as $robotOrderJob) {
+            $robotJobs[$robotOrderJob->id] = $robotOrderJob->newEvent();
+        }
+
         // 推送机器人作业
         $btask = BTaskRobotOrderJobNew::makeNew(
             $this->robotOrderJobs()->pluck('id')->toArray(),
-            AdminUser::query()->find($adminId)
+            AdminUser::query()->find($adminId),
+            [
+                'robotJobs' => $robotJobs
+            ]
         );
+
         $btask->dispatch('robot');
     }
 }

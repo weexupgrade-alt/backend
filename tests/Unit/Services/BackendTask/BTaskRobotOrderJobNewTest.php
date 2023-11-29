@@ -21,13 +21,36 @@ class BTaskRobotOrderJobNewTest extends FeatureTestCase
      * @test
      * @group Unit/Services
      */
-    public function testDoJobFail()
+    public function testDoJobNotFindJobFail()
     {
         $targetId = 0;
         $target = null;
         $btask = new FakeRobotOrderJobNew();
         $this->expectExceptionMessage('未找到拣货作业：' . $targetId);
         $btask->doJobTest($targetId, $target);
+    }
+
+    /**
+     * 未找到 eventLog
+     * @test
+     * @group Unit/Services
+     */
+    public function testDoJobNotFindEventLogFail()
+    {
+        $this->seed(AdminUserSeeder::class);
+        $user = AdminUser::find(1);
+
+        Config::set('app.env', 'local');
+        $job = factory(RobotOrderJob::class)->create();
+        $job->state = RobotOrderJob::STATE_ACCEPT;
+        $job->save();
+
+        $target = null;
+        $btask = BTaskRobotOrderJobNew::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => 2304898230498230]
+        ]);
+        $this->expectExceptionMessage('未找到 robotEventLog：2304898230498230');
+        $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
     }
 
     /**
@@ -50,47 +73,18 @@ class BTaskRobotOrderJobNewTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_ACCEPT;
         $job->save();
 
-        \factory(RobotEventLog::class)->create([
+        $requestEventLog = RobotEventLog::query()->find($job->newEvent());
+        $res = \factory(RobotEventLog::class)->create([
             'jobable_type' => RobotOrderJob::class,
             'jobable_id' => $job->id,
-            'request_id' => null,
+            'originator' => 'LOCUS',
+            'request_id' => $requestEventLog->request_id,
             'event_name' => 'ACCEPT',
         ]);
 
-        $btask = BTaskRobotOrderJobNew::makeNew([$job->id], $user, ['isHold' => false]);
-        $target = null;
-        $res = $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
-        $this->assertEquals(1, $res);
-    }
-
-    /**
-     * HOLD 成功
-     * @test
-     * @group Unit/Services
-     */
-    public function testDoJobHoldSuccess()
-    {
-        $this->mockUserPanel([]);
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
-        });
-
-        $this->seed(AdminUserSeeder::class);
-        $user = AdminUser::find(1);
-
-        Config::set('app.env', 'local');
-        $job = factory(RobotOrderJob::class)->create();
-        $job->state = RobotOrderJob::STATE_HOLD;
-        $job->save();
-
-        \factory(RobotEventLog::class)->create([
-            'jobable_type' => RobotOrderJob::class,
-            'jobable_id' => $job->id,
-            'request_id' => null,
-            'event_name' => 'ACCEPT',
+        $btask = BTaskRobotOrderJobNew::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => $requestEventLog->id]
         ]);
-
-        $btask = BTaskRobotOrderJobNew::makeNew([$job->id], $user, ['isHold' => true]);
         $target = null;
         $res = $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
         $this->assertEquals(1, $res);
@@ -116,14 +110,18 @@ class BTaskRobotOrderJobNewTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_REJECT;
         $job->save();
 
+        $requestEventLog = RobotEventLog::query()->find($job->newEvent());
         \factory(RobotEventLog::class)->create([
             'jobable_type' => RobotOrderJob::class,
             'jobable_id' => $job->id,
-            'request_id' => null,
+            'originator' => 'LOCUS',
+            'request_id' => $requestEventLog->request_id,
             'event_name' => 'REJECT',
         ]);
 
-        $btask = BTaskRobotOrderJobNew::makeNew([$job->id], $user, ['isHold' => false]);
+        $btask = BTaskRobotOrderJobNew::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => $requestEventLog->id]
+        ]);
         $target = null;
         $this->expectExceptionMessage('作业被拒绝：' . $job->id);
         $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
@@ -149,7 +147,9 @@ class BTaskRobotOrderJobNewTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_SENDING;
         $job->save();
 
-        $btask = BTaskRobotOrderJobNew::makeNew([$job->id], $user, ['isHold' => false]);
+        $btask = BTaskRobotOrderJobNew::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => $job->newEvent()]
+        ]);
         $target = null;
         $this->expectExceptionMessage('作业超时失败：' . $job->id);
         $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
