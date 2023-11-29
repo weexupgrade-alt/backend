@@ -236,15 +236,24 @@ class RobotOrderJob extends Model implements Auditable
     }
 
     /**
-     * 料箱重复
-     * @return void
-     * @throws GuzzleException
-     * @throws LogicException
+     * 料箱重复 Event
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
      */
-    public function dupTote()
+    public function dupToteEvent()
     {
-        $robotOrderJobService = new RobotOrderJobService();
-        $robotOrderJobService->dupTote($this);
+        $orderJobData = [
+            'EventType' => 'DUPTOTE',
+            'JobId' => $this->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => RobotService::createRequestId(),
+            'SingleUnit' => $this->single_unit,
+        ];
+        return RobotService::createEventLog($orderJobData, 'orderJob');
     }
 
     /**
@@ -444,7 +453,9 @@ class RobotOrderJob extends Model implements Auditable
 
                 // 被占用且当前作业不是 single_unit 类型 则通知 locus 料箱重复
                 if ($tote->occupied && !$orderJob->single_unit) {
-                    $orderJob->dupTote();
+                    $robotEventLog = RobotEventLog::query()->find($orderJob->dupToteEvent());
+                    $robotOrderJobService = new RobotOrderJobService();
+                    $robotOrderJobService->sendToRobot($robotEventLog);
                 // 未占用，占用料箱
                 } else {
                     DB::transaction(function () use ($orderJob, $tote, $robot) {

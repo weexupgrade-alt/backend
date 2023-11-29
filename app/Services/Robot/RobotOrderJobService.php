@@ -4,7 +4,6 @@ namespace App\Services\Robot;
 
 use App\Exceptions\LogicException;
 use App\Models\RobotEventLog;
-use App\Models\RobotOrderJob;
 use GuzzleHttp\Exception\GuzzleException;
 
 class RobotOrderJobService
@@ -26,20 +25,5 @@ class RobotOrderJobService
     public function sendToRobot(RobotEventLog $robotEventLog): array
     {
         return $this->robotService->orderJob($robotEventLog->meta);
-    }
-
-    public function dupTote(RobotOrderJob $orderJob): array
-    {
-        $orderJobData = [
-            'EventType' => 'DUPTOTE',
-            'JobId' => $orderJob->id,
-            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-            'JobPriority' => $orderJob->job_priority,
-            'JobPriorityGroup' => $orderJob->job_priority_group,
-            'RequestId' => '', // 在 robotService 中生成并替换
-            'SingleUnit' => $orderJob->single_unit,
-        ];
-
-        return $this->robotService->orderJob($orderJobData);
     }
 }
