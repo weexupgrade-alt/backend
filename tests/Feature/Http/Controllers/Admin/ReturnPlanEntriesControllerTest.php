@@ -270,4 +270,3 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $this->assertEquals($entry->price_table['sum'], 0.5);
     }
 }
-

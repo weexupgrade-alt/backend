@@ -113,7 +113,6 @@ class BulkWarehouseStorage extends Model implements Auditable
         $this->currentHistory()->update([
             'released_at' => Carbon::now(),
         ]);
-
     }
 
     // 尝试占用储位

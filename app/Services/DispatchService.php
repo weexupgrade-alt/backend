@@ -57,5 +57,4 @@ class DispatchService
             "json" => $data,
         ], 'data', 'throw');
     }
-
 }

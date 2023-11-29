@@ -12,6 +12,5 @@ class BusinessEventsContainer extends BusinessEventsAbstract
 {
     public static function appEnd()
     {
-
     }
 }

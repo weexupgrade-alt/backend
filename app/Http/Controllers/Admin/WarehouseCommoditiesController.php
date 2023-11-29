@@ -16,7 +16,6 @@ use Illuminate\Http\Request;
 
 class WarehouseCommoditiesController extends BaseController
 {
-
     /**
      * Host获取仓库列表接口
      * @author taiguangyin

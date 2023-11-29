@@ -112,5 +112,4 @@ class BulkWarehouseStorageTest extends TestCase
         $allocateContainer = BulkWarehouseStorage::allocateContainer($bulkWarehouseBox);
         $this->assertEquals($allocateContainer->id, $container->id);
     }
-
 }
