@@ -116,6 +116,7 @@ class OnlineChargeController extends Controller
 
         if (strtolower($sign) != strtolower($hmac)) {
             NotifyServer::sendError('joinpayCallback sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
+            Helper::writeLog('payment', 'joinpay-callback-wechat-sign-error: '. $sign . ', hmac: ' . $hmac);
             return response('false');
         }
 
@@ -130,6 +131,7 @@ class OnlineChargeController extends Controller
         } catch (\Throwable $exception) {
             $message = $exception->getMessage();
             \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
+            Helper::writeLog('payment', 'joinpay-callback-wechat-error: ' . json_encode($params) . ' message : ' . $message);
             NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message);
             return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
         }
@@ -155,6 +157,8 @@ class OnlineChargeController extends Controller
      */
     public function paypalCallback(Request $request)
     {
+        $params = $request->all();
+        Helper::writeLog('payment', 'paypal-callback: ' . json_encode($params));
 
         $url = Helper::frontendUrl();
 
