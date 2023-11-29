@@ -1998,4 +1998,23 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         return "";
     }
+
+    /*
+     * 获得 package_type 字段的中文解释
+     * 以便错误提示能更友好
+     */
+    public function getPackageTypeName()
+    {
+        switch ($this->package_type) {
+            case static::PACKAGE_TYPE_BOX:
+                return '纸箱';
+            case static::PACKAGE_TYPE_BUBBLE:
+                return '气泡袋';
+            case static::PACKAGE_TYPE_PLASTIC:
+                return '塑料袋';
+            case static::PACKAGE_TYPE_CUSTOM:
+                return '仓库自选';
+        }
+        return '-';
+    }
 }

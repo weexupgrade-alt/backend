@@ -143,7 +143,7 @@ class ScanOrderController extends BaseController
         } elseif ($materialId) {
             $material = PackingMaterial::find($materialId);
             if (!$order->isCorrectPackage($material)) {
-                return $this->response([], '包材不匹配，客户要求：' . $order->package_type . '，实际：' . $material->barcode, 422);
+                return $this->response([], "包材不匹配，客户要求：{$order->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)", 422);
             }
         }
 
