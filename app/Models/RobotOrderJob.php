@@ -151,21 +151,24 @@ class RobotOrderJob extends Model implements Auditable
     }
 
     /**
-     * 暂停作业
-     * @return string|null
-     * @throws GuzzleException
-     * @throws LogicException
-     * @throws InvalidArgumentException
-     * @throws InvalidCastException
+     * 暂停作业 Event
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
      */
-    public function hold()
+    public function holdEvent()
     {
-        $robotOrderJobService = new RobotOrderJobService();
+        $orderJobData = [
+            'EventType' => 'HOLD',
+            'JobId' => $this->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => RobotService::createRequestId(),
+        ];
 
-        $res = $robotOrderJobService->hold($this);
-        if (isset($res['Code']) && 200 == $res['Code']) {
-            return $res['RequestId'];
-        }
+        return RobotService::createEventLog($orderJobData, 'orderJob');
     }
 
     /**

@@ -51,27 +51,6 @@ class RobotOrderJobService
     }
 
     /**
-     * HOLD
-     * @param RobotOrderJob $orderJob
-     * @return array
-     * @throws GuzzleException
-     * @throws LogicException
-     */
-    public function hold(RobotOrderJob $orderJob): array
-    {
-        $orderJobData = [
-            'EventType' => 'HOLD',
-            'JobId' => $orderJob->id,
-            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-            'JobPriority' => $orderJob->job_priority,
-            'JobPriorityGroup' => $orderJob->job_priority_group,
-            'RequestId' => '', // 在 robotService 中生成并替换
-        ];
-
-        return $this->robotService->orderJob($orderJobData);
-    }
-
-    /**
      * HOLDRELEASE
      * @param RobotOrderJob $orderJob
      * @return array
