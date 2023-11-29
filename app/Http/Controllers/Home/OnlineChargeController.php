@@ -116,7 +116,7 @@ class OnlineChargeController extends Controller
 
         if (strtolower($sign) != strtolower($hmac)) {
             NotifyServer::sendError('joinpayCallback sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
-            Helper::writeLog('payment', 'joinpay-callback-wechat-sign-error: '. $sign . ', hmac: ' . $hmac);
+            Helper::writeLog('payment', 'joinpay-callback-wechat-sign-error: ' . $sign . ', hmac: ' . $hmac);
             return response('false');
         }
 
