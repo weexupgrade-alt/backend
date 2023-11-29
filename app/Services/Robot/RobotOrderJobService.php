@@ -50,27 +50,6 @@ class RobotOrderJobService
         return $this->robotService->orderJob($orderJobData);
     }
 
-    /**
-     * HOLDRELEASE
-     * @param RobotOrderJob $orderJob
-     * @return array
-     * @throws GuzzleException
-     * @throws LogicException
-     */
-    public function holdRelease(RobotOrderJob $orderJob): array
-    {
-        $orderJobData = [
-            'EventType' => 'HOLDRELEASE',
-            'JobId' => $orderJob->id,
-            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-            'JobPriority' => $orderJob->job_priority,
-            'JobPriorityGroup' => $orderJob->job_priority_group,
-            'RequestId' => '', // 在 robotService 中生成并替换
-        ];
-
-        return $this->robotService->orderJob($orderJobData);
-    }
-
     public function cancel(RobotOrderJob $orderJob): array
     {
         $orderJobData = [
@@ -98,40 +77,5 @@ class RobotOrderJobService
         ];
 
         return $this->robotService->orderJob($orderJobData);
-    }
-
-    private static function formatTaskData(RobotOrderJob $orderJob): array
-    {
-        $orderJobTasks = [];
-        foreach ($orderJob->tasks as $orderJobTask) {
-            $orderJobTasks[] = [
-                'JobTaskId' => $orderJobTask->id,
-                'OrderId' => $orderJobTask->order_sn,
-                'OrderLineId' => $orderJobTask->order_line_id,
-                'OrderTaskId' => $orderJobTask->order_task_id,
-                'CustOwner' => $orderJobTask->cust_owner, // 固定值 zipto
-                'SiteId' => $orderJobTask->site_id,
-                'TaskType' => $orderJobTask->task_type,
-                // 'TaskSequence' => '',
-                // 'TaskSubSequence' => '',
-                // 'TaskTravelPriority' => '',
-                'TaskLocation' => $orderJobTask->task_location,
-                // 'TaskZone' => '',
-                // 'TaskWorkArea' => '',
-                'TaskQty' => $orderJobTask->task_qty,
-                'ItemNo' => $orderJobTask->item_no,
-                'ItemUPC' => $orderJobTask->item_upc,
-                'ItemDesc' => $orderJobTask->item_desc,
-                // 'ItemStyle' => '',
-                // 'ItemColor' => '',
-                // 'ItemSize' => '',
-                'ItemLength' => $orderJobTask->item_length,
-                'ItemWidth' => $orderJobTask->item_width,
-                'ItemHeight' => $orderJobTask->item_height,
-                'ItemWeight' => $orderJobTask->item_weight,
-                'ItemImageUrl' => $orderJobTask->item_image_url,
-            ];
-        }
-        return $orderJobTasks;
     }
 }

@@ -1020,17 +1020,23 @@ class BatchOutboundOrdersController extends BaseController
 
         // 更新作业为 释放暂停中
         $robotOrderJobs = $data['robotOrderJobs'];
-        DB::transaction(function () use ($robotOrderJobs) {
+        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
+            $robotJobs = [];
             /** @var RobotOrderJob $robotOrderJob */
             foreach ($robotOrderJobs as $robotOrderJob) {
                 $robotOrderJob->state = RobotOrderJob::STATE_HELD_RELEASING;
                 $robotOrderJob->save();
+                $robotJobs[$robotOrderJob->id] = $robotOrderJob->holdReleaseEvent();
             }
+            return $robotJobs;
         });
 
         $btask = BTaskRobotOrderJobHeldRelease::makeNew(
             $data['robotOrderJobIds'],
             \auth('admin')->user(),
+            [
+                'robotJobs' => $robotJobs
+            ]
         );
         $btask->dispatch('robot');
 
