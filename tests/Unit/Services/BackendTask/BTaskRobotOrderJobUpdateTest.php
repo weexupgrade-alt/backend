@@ -31,6 +31,29 @@ class BTaskRobotOrderJobUpdateTest extends FeatureTestCase
     }
 
     /**
+     * 未找到 eventLog
+     * @test
+     * @group Unit/Services
+     */
+    public function testDoJobNotFindEventLogFail()
+    {
+        $this->seed(AdminUserSeeder::class);
+        $user = AdminUser::find(1);
+
+        Config::set('app.env', 'local');
+        $job = factory(RobotOrderJob::class)->create();
+        $job->state = RobotOrderJob::STATE_HOLD;
+        $job->save();
+
+        $target = null;
+        $btask = BTaskRobotOrderJobUpdate::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => 2304898230498230]
+        ]);
+        $this->expectExceptionMessage('未找到 robotEventLog：2304898230498230');
+        $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
+    }
+
+    /**
      * UPDATECOMPLETE 成功
      * @test
      * @group Unit/Services
@@ -50,22 +73,17 @@ class BTaskRobotOrderJobUpdateTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_PROCESSING;
         $job->save();
 
+        $requestEventLog = RobotEventLog::query()->find($job->updateEvent());
         \factory(RobotEventLog::class)->create([
             'jobable_type' => RobotOrderJob::class,
             'jobable_id' => $job->id,
-            'request_id' => null,
+            'originator' => 'LOCUS',
+            'request_id' => $requestEventLog->request_id,
             'event_name' => 'UPDATECOMPLETE',
         ]);
 
         $btask = BTaskRobotOrderJobUpdate::makeNew([$job->id], $user, [
-            'robotJobs' => [
-                [
-                    'id' => $job->id,
-                    'job_priority' => $job->job_priority,
-                    'job_priority_group' => $job->job_priority_group,
-                    'single_unit' => $job->single_unit,
-                ]
-            ]
+            'robotJobs' => [$job->id => $requestEventLog->id]
         ]);
         $target = null;
         $res = $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
@@ -92,22 +110,17 @@ class BTaskRobotOrderJobUpdateTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_PROCESSING;
         $job->save();
 
+        $requestEventLog = RobotEventLog::query()->find($job->updateEvent());
         \factory(RobotEventLog::class)->create([
             'jobable_type' => RobotOrderJob::class,
             'jobable_id' => $job->id,
-            'request_id' => null,
+            'originator' => 'LOCUS',
+            'request_id' => $requestEventLog->request_id,
             'event_name' => 'UPDATEREJECT',
         ]);
 
         $btask = BTaskRobotOrderJobUpdate::makeNew([$job->id], $user, [
-            'robotJobs' => [
-                [
-                    'id' => $job->id,
-                    'job_priority' => $job->job_priority,
-                    'job_priority_group' => $job->job_priority_group,
-                    'single_unit' => $job->single_unit,
-                ]
-            ]
+            'robotJobs' => [$job->id => $requestEventLog->id]
         ]);
         $target = null;
         $this->expectExceptionMessage('作业更新被拒绝：' . $job->id);
@@ -134,15 +147,9 @@ class BTaskRobotOrderJobUpdateTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_UPDATING;
         $job->save();
 
+        $requestEventLog = RobotEventLog::query()->find($job->updateEvent());
         $btask = BTaskRobotOrderJobUpdate::makeNew([$job->id], $user, [
-            'robotJobs' => [
-                [
-                    'id' => $job->id,
-                    'job_priority' => $job->job_priority,
-                    'job_priority_group' => $job->job_priority_group,
-                    'single_unit' => $job->single_unit,
-                ]
-            ]
+            'robotJobs' => [$job->id => $requestEventLog->id]
         ]);
         $target = null;
         $this->expectExceptionMessage('作业更新超时失败：' . $job->id);

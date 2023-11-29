@@ -214,31 +214,25 @@ class RobotOrderJob extends Model implements Auditable
     }
 
     /**
-     * 更新作业
-     * @return string|null
-     * @throws GuzzleException
-     * @throws LogicException
-     * @throws InvalidArgumentException
-     * @throws InvalidCastException
+     * 更新作业 Event
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
      */
-    public function updateRobotJob(array $updateParams)
+    public function updateEvent()
     {
-        DB::transaction(function () use ($updateParams) {
-            $this->job_priority = 0;
-            // $robotOrderJob->job_priority_group = null; // 暂不启用
-            $this->single_unit = (bool)$updateParams['single_unit'];
-            $this->job_method = $this->single_unit
-                ? RobotOrderJob::JOB_METHOD_SINGLE
-                : RobotOrderJob::JOB_METHOD_STANDARD;
-            $this->save();
+        $orderJobData = [
+            'EventType' => 'UPDATE',
+            'JobId' => $this->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => RobotService::createRequestId(),
+            'SingleUnit' => $this->single_unit,
+        ];
 
-            $robotOrderJobService = new RobotOrderJobService();
-
-            $res = $robotOrderJobService->update($this);
-            if (isset($res['Code']) && 200 == $res['Code']) {
-                return $res['RequestId'];
-            }
-        });
+        return RobotService::createEventLog($orderJobData, 'orderJob');
     }
 
     /**

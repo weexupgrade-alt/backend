@@ -28,28 +28,6 @@ class RobotOrderJobService
         return $this->robotService->orderJob($robotEventLog->meta);
     }
 
-    /**
-     * UPDATE
-     * @param RobotOrderJob $orderJob
-     * @return array
-     * @throws GuzzleException
-     * @throws LogicException
-     */
-    public function update(RobotOrderJob $orderJob): array
-    {
-        $orderJobData = [
-            'EventType' => 'UPDATE',
-            'JobId' => $orderJob->id,
-            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-            'JobPriority' => $orderJob->job_priority,
-            'JobPriorityGroup' => $orderJob->job_priority_group,
-            'RequestId' => '', // 在 robotService 中生成并替换
-            'SingleUnit' => $orderJob->single_unit,
-        ];
-
-        return $this->robotService->orderJob($orderJobData);
-    }
-
     public function dupTote(RobotOrderJob $orderJob): array
     {
         $orderJobData = [
