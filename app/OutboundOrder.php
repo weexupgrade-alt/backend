@@ -1960,15 +1960,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         //‘添加塑料袋（仓库自选）’ - 必须为’PAK_MD‘
         if ($this->package_type == static::PACKAGE_TYPE_PLASTIC) {
-            return $material->barcode == 'PAK_MD';
+            // 因为加元的包材条码是有 _CAD后缀的，所以条码可能为： PAK_MD 或 PAK_MD_CAD ； 所以用 str_starts_with() 函数判断
+            // 后面的 PKG_PAD 和 BOX 判断同理
+            return str_starts_with($material->barcode, 'PAK_MD');
         }
         //‘添加气泡袋（仓库自选）‘ - 必须为'PAK_PAD'
         if ($this->package_type == static::PACKAGE_TYPE_BUBBLE) {
-            return $material->barcode == 'PAK_PAD';
+            return str_starts_with($material->barcode, 'PAK_PAD');
         }
         //‘添加纸箱（仓库自选）’ - 必须为'BOX_*'(四种中的一种）
         if ($this->package_type == static::PACKAGE_TYPE_BOX) {
-            return in_array($material->barcode, ['BOX_XS','BOX_SM', 'BOX_MD', 'BOX_LG']);
+            return str_starts_with($material->barcode, 'BOX_');
         }
         return false;
     }
