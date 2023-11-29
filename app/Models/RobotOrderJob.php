@@ -193,21 +193,24 @@ class RobotOrderJob extends Model implements Auditable
     }
 
     /**
-     * 取消作业
-     * @return string|null
-     * @throws GuzzleException
-     * @throws LogicException
-     * @throws InvalidArgumentException
-     * @throws InvalidCastException
+     * 取消作业 Event
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
      */
-    public function cancel()
+    public function cancelEvent()
     {
-        $robotOrderJobService = new RobotOrderJobService();
+        $orderJobData = [
+            'EventType' => 'CANCEL',
+            'JobId' => $this->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => RobotService::createRequestId(),
+        ];
 
-        $res = $robotOrderJobService->cancel($this);
-        if (isset($res['Code']) && 200 == $res['Code']) {
-            return $res['RequestId'];
-        }
+        return RobotService::createEventLog($orderJobData, 'orderJob');
     }
 
     /**

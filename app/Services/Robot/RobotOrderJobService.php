@@ -50,20 +50,6 @@ class RobotOrderJobService
         return $this->robotService->orderJob($orderJobData);
     }
 
-    public function cancel(RobotOrderJob $orderJob): array
-    {
-        $orderJobData = [
-            'EventType' => 'CANCEL',
-            'JobId' => $orderJob->id,
-            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-            'JobPriority' => $orderJob->job_priority,
-            'JobPriorityGroup' => $orderJob->job_priority_group,
-            'RequestId' => '', // 在 robotService 中生成并替换
-        ];
-
-        return $this->robotService->orderJob($orderJobData);
-    }
-
     public function dupTote(RobotOrderJob $orderJob): array
     {
         $orderJobData = [

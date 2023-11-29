@@ -1054,7 +1054,8 @@ class BatchOutboundOrdersController extends BaseController
         $data = $request->all();
         $robotOrderJobs = $data['robotOrderJobs'];
 
-        DB::transaction(function () use ($robotOrderJobs) {
+        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
+            $robotJobs = [];
             /** @var RobotOrderJob $robotOrderJob */
             foreach ($robotOrderJobs as $robotOrderJob) {
                 if (RobotOrderJob::STATE_HOLD == $robotOrderJob->state) {
@@ -1065,12 +1066,17 @@ class BatchOutboundOrdersController extends BaseController
                     $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
                 }
                 $robotOrderJob->save();
+                $robotJobs[$robotOrderJob->id] = $robotOrderJob->cancelEvent();
             }
+            return $robotJobs;
         });
 
         $btask = BTaskRobotOrderJobCancel::makeNew(
             $data['robotOrderJobIds'],
             \auth('admin')->user(),
+            [
+                'robotJobs' => $robotJobs
+            ]
         );
         $btask->dispatch('robot');
 

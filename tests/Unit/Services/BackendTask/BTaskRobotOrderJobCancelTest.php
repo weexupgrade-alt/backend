@@ -31,6 +31,29 @@ class BTaskRobotOrderJobCancelTest extends FeatureTestCase
     }
 
     /**
+     * 未找到 eventLog
+     * @test
+     * @group Unit/Services
+     */
+    public function testDoJobNotFindEventLogFail()
+    {
+        $this->seed(AdminUserSeeder::class);
+        $user = AdminUser::find(1);
+
+        Config::set('app.env', 'local');
+        $job = factory(RobotOrderJob::class)->create();
+        $job->state = RobotOrderJob::STATE_HOLD;
+        $job->save();
+
+        $target = null;
+        $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => 2304898230498230]
+        ]);
+        $this->expectExceptionMessage('未找到 robotEventLog：2304898230498230');
+        $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
+    }
+
+    /**
      * CANCELCOMPLETE 成功
      * @test
      * @group Unit/Services
@@ -50,14 +73,18 @@ class BTaskRobotOrderJobCancelTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_CANCELED;
         $job->save();
 
+        $requestEventLog = RobotEventLog::query()->find($job->cancelEvent());
         \factory(RobotEventLog::class)->create([
             'jobable_type' => RobotOrderJob::class,
             'jobable_id' => $job->id,
-            'request_id' => null,
+            'originator' => 'LOCUS',
+            'request_id' => $requestEventLog->request_id,
             'event_name' => 'CANCELCOMPLETE',
         ]);
 
-        $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, ['isHold' => false]);
+        $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => $requestEventLog->id]
+        ]);
         $target = null;
         $res = $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
         $this->assertEquals(1, $res);
@@ -83,14 +110,18 @@ class BTaskRobotOrderJobCancelTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_ACCEPT;
         $job->save();
 
+        $requestEventLog = RobotEventLog::query()->find($job->cancelEvent());
         \factory(RobotEventLog::class)->create([
             'jobable_type' => RobotOrderJob::class,
             'jobable_id' => $job->id,
-            'request_id' => null,
+            'originator' => 'LOCUS',
+            'request_id' => $requestEventLog->request_id,
             'event_name' => 'CANCELREJECT',
         ]);
 
-        $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, ['isHold' => false]);
+        $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => $requestEventLog->id]
+        ]);
         $target = null;
         $this->expectExceptionMessage('作业取消被拒绝：' . $job->id);
         $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
@@ -116,7 +147,10 @@ class BTaskRobotOrderJobCancelTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
         $job->save();
 
-        $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, ['isHold' => false]);
+        $requestEventLog = RobotEventLog::query()->find($job->cancelEvent());
+        $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => $requestEventLog->id]
+        ]);
         $target = null;
         $this->expectExceptionMessage('作业取消超时失败：' . $job->id);
         $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
