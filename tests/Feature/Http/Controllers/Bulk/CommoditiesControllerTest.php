@@ -61,18 +61,6 @@ class CommoditiesControllerTest extends FeatureTestCase
             'released_at' => null,
             'user_id' => $userId
         ]);
-        $warehouseStorage = factory(WarehousesStorage::class)->create([
-            'warehouse_id' => $warehouseId,
-            'storage_area' => Warehouse::AREA_RACK,
-            'commodity_id' => null,
-        ]);
-        $this->mock('dispatch_service', function (MockInterface $mock) use ($warehouseStorage) {
-            $mock->shouldReceive('getCommodityStorage')->withAnyArgs()->andReturn([
-                ['container_id' => $warehouseStorage->container_id],
-            ]);
-            $mock->shouldReceive('commodityStorageHold')->withAnyArgs();
-            $mock->shouldReceive('bulkStorageTouch')->withAnyArgs();
-        });
         $bodyList = array(
             0 =>
                 array(
