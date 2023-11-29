@@ -221,6 +221,8 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 Route::post('admin/login', 'Admin\Auth\LoginController@login')->name('admin.login');
 
 Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['auth.guard:admin', 'auth', 'admin']], function () {
+    // 提醒分拣通用接口
+    Route::get('reminder-sorting', 'ReminderSortingController@index')->name('admin.reminder-sorting.index');
     Route::resource('import-tasks', 'ImportTasksController', ['only' => ['store', 'show']]);
     Route::post('/import-osm-tracking', 'HomeController@importOsmTracking')->name('admin.import-osm-tracking');
     Route::post('/submit-dhl-manifest', 'HomeController@submitDhlManifest')->name('admin.submit-dhl-manifest');

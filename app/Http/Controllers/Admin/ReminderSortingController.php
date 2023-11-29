@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\AdminUser;
+use App\BulkOutboundOrder;
+use App\OutboundOrder;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+
+class ReminderSortingController extends BaseController
+{
+    public $warehouseUtcList = [
+        '1' => 'Etc/GMT+6', // -6
+        '2' => 'Etc/GMT+8',  // -8
+        '3' => 'Etc/GMT+5', // -5
+        '11' => 'Etc/GMT+6', // -6
+    ];
+
+    /**
+     * 提醒管理员进行分拣的接口
+     */
+    public function index()
+    {
+        // 获取管理员信息
+        /** @var AdminUser $adminUser */
+        $adminUser = auth('admin')->user();
+        $warehouseUtcList = $this->warehouseUtcList;
+        $adminWarehouseId = intval($adminUser->default_warehouse);
+
+        // 缓存时间， 暂定1分钟
+        $cacheSeconds = 60;
+        $key = 'reminder-sorting-warehouse-id-' . $adminWarehouseId;
+        $returnData = Cache::remember($key, $cacheSeconds, function () use ($warehouseUtcList, $adminUser, $adminWarehouseId) {
+            $returnData = [
+                'outboundCount' => 0,
+                'bulkOutboundCount' => 0,
+            ];
+            $adminUserRole = $adminUser->role;
+            $adminUserRoleName = $adminUserRole->name;
+
+            $filterRoleName = ['超级管理', 'ROOT', 'OPERATION', 'OPERATION_MANAGER'];
+            $filterWarehouseIds = [1, 2, 3, 11];
+
+            // 不是这4个角色则不需要提醒
+            if (!in_array($adminUserRoleName, $filterRoleName)) {
+                return $returnData;
+            }
+            // 不是这4个仓库则不需要提醒
+            if (!in_array($adminWarehouseId, $filterWarehouseIds)) {
+                return $returnData;
+            }
+            // 继续查看当前时间是否符合当地时区的13点到19点
+            $nowH = Carbon::now()->setTimezone($warehouseUtcList[$adminWarehouseId])->format('H');
+            // 判断小时如果不是处于 13点 到 19点之间，那么不提醒
+            if ($nowH < 13 || $nowH > 19) {
+                return $returnData;
+            }
+
+            // 拿取下对应仓库时区的当前时间, 找到对应的中午12点， 然后转化成系统时区，进行数据库查询
+            $nowY = Carbon::now()->setTimezone($warehouseUtcList[$adminWarehouseId])->format('Y');
+            $nowM = Carbon::now()->setTimezone($warehouseUtcList[$adminWarehouseId])->format('m');
+            $nowD = Carbon::now()->setTimezone($warehouseUtcList[$adminWarehouseId])->format('d');
+            $dateTimeInUtc = Carbon::create(
+                intval($nowY),
+                intval($nowM),
+                intval($nowD),
+                12,
+                0,
+                0,
+                $warehouseUtcList[$adminWarehouseId]
+            );
+
+            // 将这个nowData 转换为当前系统时区
+            $systemTimezone = config('app.timezone');
+            $utcNoonDate = $dateTimeInUtc->setTimezone($systemTimezone);
+            // 开始查询小包订单
+            $outboundCount = OutboundOrder::query()
+                ->where([
+                    'warehouse_id' => $adminWarehouseId,
+                    'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
+                    'stock_sufficiency' => true,
+                ])
+                ->where('created_at', '<', $utcNoonDate)
+                ->count();
+
+            // 开始查询大宗订单
+            $bulkOutboundCount = BulkOutboundOrder::query()
+                ->where([
+                    'warehouse_id' => $adminWarehouseId,
+                    'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+                    'stock_sufficiency' => true,
+                ])
+                ->where('created_at', '<', $utcNoonDate)
+                ->count();
+
+            $returnData['outboundCount'] = $outboundCount;
+            $returnData['bulkOutboundCount'] = $bulkOutboundCount;
+
+            return $returnData;
+        });
+        return $this->response($returnData);
+    }
+}
