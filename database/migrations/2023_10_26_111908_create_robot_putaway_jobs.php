@@ -30,6 +30,7 @@ class CreateRobotPutawayJobs extends Migration
             $table->tinyInteger('job_priority')->default(0)->comment('优先级');
             $table->string('job_station')->nullable()->comment('交付位置的站点');
             $table->string('job_robot')->nullable()->comment('机器人标识符');
+            $table->string('order_sn')->nullable()->index()->comment('头程或出库订单号');
             $table->timestamps();
             $table->softDeletes();
         });

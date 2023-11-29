@@ -30,6 +30,7 @@ class RobotPutawayJobRequest extends FormRequest
             'stocktake_id' => 'numeric|gt:0',
             'robot_sn' => 'alpha_num',
             'tote_sn' => 'alpha_num',
+            'sku_or_barcode' => 'alpha_num',
             'job_date' => 'regex:/\d{4}-\d{2}-\d{2} \- \d{4}-\d{2}-\d{2}/',
         ];
     }

@@ -46,11 +46,8 @@ class RobotPutawayService
             'ItemImageUrl' => $task->item_image_url,
             'LotNo' => $task->lot_no,
             'SerialNo' => $task->serial_no,
+            'Custom1' => $task->custom_1, // 料箱编号
         ];
-        if (empty($data['InnerLicensePlate'])) {
-            // 单个料箱格编码可能为空,为空时不传参
-            unset($data['InnerLicensePlate']);
-        }
         return $data;
     }
     protected function formReqeustJobData(RobotPutawayJob $job, string $eventType): array

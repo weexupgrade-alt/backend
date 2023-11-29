@@ -5,6 +5,7 @@ namespace App\Models;
 use App\WarehousesStorage;
 use App\Traits\StateMachine;
 use App\Traits\HasSnowflakePrimary;
+use App\Services\Notify\NotifyServer;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Robot\RobotPutawayService;
@@ -94,6 +95,9 @@ class RobotPutawayJobTask extends Model implements Auditable
             $task->exec_user = $taskData['ExecUser'];
             $task->exec_date = $taskData['ExecDate'];
             $task->exec_robot = $taskData['ExecRobot'];
+            if ($task->task_qty != $taskData['ExecQty']) {
+                NotifyServer::sendInfo("RobotPutaway任务上架数量与实际上架数量不符,任务ID:{$task->id},订单号:{$task->order_sn},计划上架数量:{$task->task_qty},实际上架数量:{$taskData['ExecQty']}");
+            }
             $task->runEvent('complete');
         }
     }

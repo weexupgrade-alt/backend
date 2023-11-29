@@ -175,6 +175,8 @@ class RobotPutawayJobCallbackTest extends TestCase
             'EventType' => 'PUTINDUCT',
             'JobId' => $job->id,
             'JobStatus' => 'COMPLETED',
+            'JobStation' => 'LOCUS',
+            'JobRobot' => 'P3-1000',
             'JobDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
             'RequestId' => $this->faker->uuid(),
         ];
@@ -223,12 +225,14 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJobTask::STATE_FAILED, $task->refresh()->currentState());
     }
     /**
-     * 测试机器人回调完成单个上架子任务成功
+     * 测试机器人回调完成单个上架子任务成功 - 任务数量与实际数量不一致(会推送飞书)
      * @group Robots/PutawayJobs
      */
-    public function testRobotPutawayJobPutTaskSuccess()
+    public function testRobotPutawayJobPutTaskWithDifferentQtySuccess()
     {
-        $task = factory(RobotPutawayJobTask::class)->create();
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'task_qty' => $this->faker->numberBetween(1, 100)
+        ]);
         $job = $task->job;
         // 标记任务已确认
         $job->jobUpdated('accept');
@@ -244,7 +248,7 @@ class RobotPutawayJobCallbackTest extends TestCase
                 'PutawayJobTask' => [
                     'JobTaskId' => $task->id,
                     'TaskType' => $task->task_type,
-                    'ExecQty' => $this->faker->numberBetween(1, 100),
+                    'ExecQty' => $task->task_qty + 1,
                     'ExecUser' => $this->faker->word(),
                     'ExecDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
                     'ExecRobot' => $this->faker->word(),
@@ -297,9 +301,11 @@ class RobotPutawayJobCallbackTest extends TestCase
      * 测试机器人回调拒绝取消上架作业成功
      * @group Robots/PutawayJobs
      */
-    public function testRobotPutawayJobCancelRejectSuccess()
+    public function testRobotPutawayJobRejectCancelFromAcceptSuccess()
     {
         $job = factory(RobotPutawayJob::class)->create();
+        $job->state = RobotPutawayJob::STATE_CANCELING_FROM_ACCEPT;
+        $job->save();
         $data = [
             'EventType' => 'CANCELREJECT',
             'JobId' => $job->id,
@@ -320,6 +326,43 @@ class RobotPutawayJobCallbackTest extends TestCase
             $xmlData
         )->assertStatus(200);
         $this->assertEquals($data['EventInfo'], $job->refresh()->event_info);
+        $this->assertEquals(RobotPutawayJob::STATE_ACCEPT, $job->refresh()->currentState());
+    }
+    /**
+     * 测试机器人回调拒绝取消上架作业成功
+     * @group Robots/PutawayJobs
+     */
+    public function testRobotPutawayJobRejectCancelFromProcessSuccess()
+    {
+        $order = factory(WarehouseEntry::class)->create();
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => WarehouseEntry::class
+        ]);
+        $job = $task->job;
+        $job->state = RobotPutawayJob::STATE_CANCELING_FROM_PROCESSING;
+        $job->save();
+        $data = [
+            'EventType' => 'CANCELREJECT',
+            'JobId' => $job->id,
+            'JobStatus' => 'COMPLETED',
+            'JobDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+            'RequestId' => $this->faker->uuid(),
+            'EventInfo' => $this->faker->word(),
+        ];
+        $xmlData = ArrayToXml::convert($data, 'PutawayJobResult');
+
+        $this->call(
+            'POST',
+            route('api.robot.putawayJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        )->assertStatus(200);
+        $this->assertEquals($data['EventInfo'], $job->refresh()->event_info);
+        $this->assertEquals(RobotPutawayJob::STATE_PROCESSING, $job->refresh()->currentState());
     }
     /**
      * 测试机器人回调上架作业转移机器人成功

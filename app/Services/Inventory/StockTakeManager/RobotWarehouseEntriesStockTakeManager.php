@@ -75,6 +75,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
             'stocktake_id' => $this->stockTake->id,
             'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY,
             'job_date' => Carbon::now(),
+            'order_sn' => $entry->entryId,
         ]);
         foreach ($this->commodities as $item) {
             // 检查料箱格是否已被占用、不同商品占用同一个料箱时，此处会报错
@@ -90,11 +91,11 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
                 'user_id' => $warehouseStorage['user_id'],
                 'bin_id' => $bin->id,
                 'commodity_id' => $item['id'],
-                'inner_license_plate' => $bin->label_sn,
+                'inner_license_plate' => '',
                 'orderable_id' => $entry->id,
                 'order_sn' => $entry->entryId,
                 'orderable_type' => WarehouseEntry::class,
-                'cust_owner' => 'zipto',
+                'cust_owner' => 'ZIPTO',
                 'site_id' => '',
                 'task_qty' => $item['count'],
                 'task_type' => RobotPutawayJobTask::TASK_TYPE_PUT,
@@ -106,6 +107,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
                 'item_height' => $warehouseStorage['height'],
                 'item_weight' => $warehouseStorage['weight'],
                 'item_image_url' => $warehouseStorage['imageUrl'],
+                'custom_1' => $bin->label_sn, // 料箱编号约定使用 custom1 字段
             ]);
         }
     }

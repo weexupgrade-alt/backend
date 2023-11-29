@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Helper;
 use App\AdminUser;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
@@ -40,6 +41,8 @@ class RobotPutawayJob extends Model implements Auditable
     public const SOURCE_TYPE_WAREHOUSE_ENTRY = 'WAREHOUSE_ENTRY'; // 头程上架
     public const SOURCE_TYPE_TRANSFER = 'TRANSFER'; // 补货上架
 
+    protected $appends = ['item_sku','item_barcode'];
+
     protected $fillable = [
         'warehouse_id',
         'admin_id',
@@ -47,7 +50,8 @@ class RobotPutawayJob extends Model implements Auditable
         'stocktake_id',
         'source_type',
         'license_plate',
-        'job_date'
+        'job_date',
+        'order_sn',
     ];
     protected static function booted()
     {
@@ -70,12 +74,12 @@ class RobotPutawayJob extends Model implements Auditable
         $events = [
             [
                 'name' => 'accept' ,
-                'from' => self::STATE_CREATED,
+                'from' => [self::STATE_CREATED,self::STATE_CANCELING_FROM_ACCEPT],
                 'to' => self::STATE_ACCEPT,
             ],
             [
                 'name' => 'process',
-                'from' => self::STATE_ACCEPT,
+                'from' => [self::STATE_ACCEPT,self::STATE_CANCELING_FROM_PROCESSING],
                 'to' => self::STATE_PROCESSING,
                 'after' => function () {
                     $this->afterProcessJob();
@@ -137,6 +141,13 @@ class RobotPutawayJob extends Model implements Auditable
             $this->runEvent($eventName);
         });
     }
+    private function setRobot($robotSn)
+    {
+        $robot = Robot::where('robot_sn', $robotSn)->first();
+        if ($robot) {
+            $this->robot_id = $robot->id;
+        }
+    }
     public static function getSourceLists()
     {
         return [
@@ -181,12 +192,14 @@ class RobotPutawayJob extends Model implements Auditable
                 $this->jobUpdated('cancel');
                 break;
             case 'PUTINDUCT':
-                $this->jobUpdated('process');
+                $this->jobStarted($data['JobStation'], $data['JobRobot']);
                 break;
             case 'UPDATEREJECT':
-            case 'CANCELREJECT':
                 $triggerEvent = false;
                 $this->jobRejected($data['EventInfo'], $triggerEvent);
+                break;
+            case 'CANCELREJECT':
+                $this->jobCancelRejected($data['EventInfo']);
                 break;
             case 'REJECT':
                 $triggerEvent = true;
@@ -209,10 +222,17 @@ class RobotPutawayJob extends Model implements Auditable
     {
         $this->triggerEvent($eventName);
     }
+    public function jobStarted($station, $robotSn)
+    {
+        $this->setRobot($robotSn);
+        $this->job_station = $station;
+        $this->job_robot = $robotSn;
+        $this->save();
+        $this->triggerEvent('process');
+    }
     public function jobMoved($robotSn)
     {
-        $robot = Robot::where('robot_sn', $robotSn)->first();
-        $this->robot_id = $robot->id;
+        $this->setRobot($robotSn);
         $this->job_robot = $robotSn;
         $this->save();
     }
@@ -229,6 +249,16 @@ class RobotPutawayJob extends Model implements Auditable
         $order = $this->getTaskOrder();
         if ($order instanceof WarehouseStorageRobotTask) {
             $order->runEvent('reject');
+        }
+    }
+    public function jobCancelRejected($reason)
+    {
+        $this->event_info = $reason;
+        if ($this->isState(self::STATE_CANCELING_FROM_ACCEPT)) {
+            $this->runEvent('accept');
+        }
+        if ($this->isState(self::STATE_CANCELING_FROM_PROCESSING)) {
+            $this->runEvent('process');
         }
     }
     /**
@@ -253,6 +283,11 @@ class RobotPutawayJob extends Model implements Auditable
             $this->runEvent('cancel_from_accept');
         }
         if ($this->isState(self::STATE_PROCESSING)) {
+            $this->tasks()->each(function ($task) {
+                if ($task->isState(RobotPutawayJobTask::STATE_COMPLETED)) {
+                    throw new LogicException('已有子任务完成，该任务不能取消');
+                }
+            });
             $this->runEvent('cancel_from_processing');
         }
     }
@@ -341,10 +376,8 @@ class RobotPutawayJob extends Model implements Auditable
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
-        list($status, $msg) = $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
-        if ($status) {
-            throw new LogicException($msg);
-        }
+        $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
+
         try {
             // 没有其他人执行，那么就开始锁定
             $storageManager->batchStorageLock($storageNumberList, $entry->warehouse_id);
@@ -358,7 +391,8 @@ class RobotPutawayJob extends Model implements Auditable
         } catch (\Exception $exception) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
-            throw new LogicException($exception->getMessage());
+            Helper::writeLog('robot_putaway_job_error', $exception->getTraceAsString());
+            throw $exception;
         }
     }
 
@@ -378,7 +412,14 @@ class RobotPutawayJob extends Model implements Auditable
     {
         return $this->tasks()->first()->order;
     }
-
+    public function getItemSkuAttribute()
+    {
+        return $this->tasks()->first()->item_no ?? '';
+    }
+    public function getItemBarcodeAttribute()
+    {
+        return $this->tasks()->first()->item_upc ?? '';
+    }
     public function tasks()
     {
         return $this->hasMany(RobotPutawayJobTask::class, 'job_id');
