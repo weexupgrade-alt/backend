@@ -3,8 +3,6 @@
 namespace Tests\Unit\Services\Robot;
 
 use App\Exceptions\LogicException;
-use App\Models\RobotEventLog;
-use App\Models\RobotPutawayJob;
 use App\Services\Robot\RobotService;
 use Database\Seeders\TestingSeeder;
 use GuzzleHttp\Client;
@@ -346,11 +344,5 @@ class RobotServiceTest extends TestCase
         $result = $robotService->putawayJob($data);
         unset($result['RequestId']);
         $this->assertEquals($mockData, $result);
-
-        // 断言日志是否插入成功
-        $log = RobotEventLog::query()->where('jobable_id', $data['JobId'])->first();
-        $this->assertEquals(RobotPutawayJob::class, $log->jobable_type);
-        $this->assertEquals($data['EventType'], $log->event_name);
-        $this->assertEquals('ZIPTO', $log->originator);
     }
 }

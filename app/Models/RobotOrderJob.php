@@ -2,19 +2,21 @@
 
 namespace App\Models;
 
-use App\Exceptions\LogicException;
 use App\OutboundOrder;
+use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotOrderJobService;
+use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
-use GuzzleHttp\Exception\GuzzleException;
-use Illuminate\Database\Eloquent\InvalidCastException;
+use Exception;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
+use Psr\Container\NotFoundExceptionInterface;
+use Psr\Container\ContainerExceptionInterface;
 
 /**
  * @property \Illuminate\Database\Eloquent\Collection|\App\Models\RobotOrderJobTask[] $tasks.
@@ -118,119 +120,178 @@ class RobotOrderJob extends Model implements Auditable
     }
 
     /**
-     * 新建作业
-     * @return string|null
-     * @throws GuzzleException
-     * @throws LogicException
-     * @throws InvalidArgumentException
-     * @throws InvalidCastException
+     * 新建作业 Event
+     * @return mixed robotEventLogId
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
      */
-    public function new()
+    public function newEvent()
     {
-        $robotOrderJobService = new RobotOrderJobService();
-        if ($this->is_new_hold) {
-            $res = $robotOrderJobService->newHold($this);
-        } else {
-            $res = $robotOrderJobService->new($this);
-        }
+        $orderJobData = [
+            'EventType' => $this->is_new_hold ? 'NEWHOLD' : 'NEW',
+            'JobId' => $this->id,
+            'JobDate' => $this->created_at->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => RobotService::createRequestId(),
+            'SingleUnit' => $this->single_unit,
+            'JobTasks' => [
+                'OrderJobTask' => [
+                    // 多个 OrderJobTask 根据传入的数据结构进行转换
+                ]
+            ],
+        ];
 
-        if (isset($res['Code']) && 200 == $res['Code']) {
-            return $res['RequestId'];
-        }
+        // 循环接收到的 tasks 进行组装
+        $orderJobData['JobTasks']['OrderJobTask'] = self::formatTaskData($this);
+        return RobotService::createEventLog($orderJobData, 'orderJob');
     }
 
     /**
-     * 暂停作业
-     * @return string|null
-     * @throws GuzzleException
-     * @throws LogicException
-     * @throws InvalidArgumentException
-     * @throws InvalidCastException
+     * 暂停作业 Event
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
      */
-    public function hold()
+    public function holdEvent()
     {
-        $robotOrderJobService = new RobotOrderJobService();
+        $orderJobData = [
+            'EventType' => 'HOLD',
+            'JobId' => $this->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => RobotService::createRequestId(),
+        ];
 
-        $res = $robotOrderJobService->hold($this);
-        if (isset($res['Code']) && 200 == $res['Code']) {
-            return $res['RequestId'];
+        return RobotService::createEventLog($orderJobData, 'orderJob');
+    }
+
+    /**
+     * 释放暂停作业 Event
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     */
+    public function holdReleaseEvent()
+    {
+        $orderJobData = [
+            'EventType' => 'HOLDRELEASE',
+            'JobId' => $this->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => RobotService::createRequestId(),
+        ];
+
+        return RobotService::createEventLog($orderJobData, 'orderJob');
+    }
+
+    /**
+     * 取消作业 Event
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     */
+    public function cancelEvent()
+    {
+        $orderJobData = [
+            'EventType' => 'CANCEL',
+            'JobId' => $this->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => RobotService::createRequestId(),
+        ];
+
+        return RobotService::createEventLog($orderJobData, 'orderJob');
+    }
+
+    /**
+     * 更新作业 Event
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     */
+    public function updateEvent()
+    {
+        $orderJobData = [
+            'EventType' => 'UPDATE',
+            'JobId' => $this->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => RobotService::createRequestId(),
+            'SingleUnit' => $this->single_unit,
+        ];
+
+        return RobotService::createEventLog($orderJobData, 'orderJob');
+    }
+
+    /**
+     * 料箱重复 Event
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     */
+    public function dupToteEvent()
+    {
+        $orderJobData = [
+            'EventType' => 'DUPTOTE',
+            'JobId' => $this->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'JobPriority' => $this->job_priority,
+            'JobPriorityGroup' => $this->job_priority_group,
+            'RequestId' => RobotService::createRequestId(),
+            'SingleUnit' => $this->single_unit,
+        ];
+        return RobotService::createEventLog($orderJobData, 'orderJob');
+    }
+
+    /**
+     * 格式化 task 数据
+     * @param RobotOrderJob $orderJob
+     * @return array
+     */
+    private static function formatTaskData(RobotOrderJob $orderJob): array
+    {
+        $orderJobTasks = [];
+        foreach ($orderJob->tasks as $orderJobTask) {
+            $orderJobTasks[] = [
+                'JobTaskId' => $orderJobTask->id,
+                'OrderId' => $orderJobTask->order_sn,
+                'OrderLineId' => $orderJobTask->order_line_id,
+                'OrderTaskId' => $orderJobTask->order_task_id,
+                'CustOwner' => $orderJobTask->cust_owner, // 固定值 zipto
+                'SiteId' => $orderJobTask->site_id,
+                'TaskType' => $orderJobTask->task_type,
+                // 'TaskSequence' => '',
+                // 'TaskSubSequence' => '',
+                // 'TaskTravelPriority' => '',
+                'TaskLocation' => $orderJobTask->task_location,
+                // 'TaskZone' => '',
+                // 'TaskWorkArea' => '',
+                'TaskQty' => $orderJobTask->task_qty,
+                'ItemNo' => $orderJobTask->item_no,
+                'ItemUPC' => $orderJobTask->item_upc,
+                'ItemDesc' => $orderJobTask->item_desc,
+                // 'ItemStyle' => '',
+                // 'ItemColor' => '',
+                // 'ItemSize' => '',
+                'ItemLength' => $orderJobTask->item_length,
+                'ItemWidth' => $orderJobTask->item_width,
+                'ItemHeight' => $orderJobTask->item_height,
+                'ItemWeight' => $orderJobTask->item_weight,
+                'ItemImageUrl' => $orderJobTask->item_image_url,
+            ];
         }
-    }
-
-    /**
-     * 释放暂停作业
-     * @return string|null
-     * @throws GuzzleException
-     * @throws LogicException
-     * @throws InvalidArgumentException
-     * @throws InvalidCastException
-     */
-    public function holdRelease()
-    {
-        $robotOrderJobService = new RobotOrderJobService();
-
-        $res = $robotOrderJobService->holdRelease($this);
-        if (isset($res['Code']) && 200 == $res['Code']) {
-            return $res['RequestId'];
-        }
-    }
-
-    /**
-     * 取消作业
-     * @return string|null
-     * @throws GuzzleException
-     * @throws LogicException
-     * @throws InvalidArgumentException
-     * @throws InvalidCastException
-     */
-    public function cancel()
-    {
-        $robotOrderJobService = new RobotOrderJobService();
-
-        $res = $robotOrderJobService->cancel($this);
-        if (isset($res['Code']) && 200 == $res['Code']) {
-            return $res['RequestId'];
-        }
-    }
-
-    /**
-     * 更新作业
-     * @return string|null
-     * @throws GuzzleException
-     * @throws LogicException
-     * @throws InvalidArgumentException
-     * @throws InvalidCastException
-     */
-    public function updateRobotJob(array $updateParams)
-    {
-        DB::transaction(function () use ($updateParams) {
-            $this->job_priority = 0;
-            // $robotOrderJob->job_priority_group = null; // 暂不启用
-            $this->single_unit = (bool)$updateParams['single_unit'];
-            $this->job_method = $this->single_unit
-                ? RobotOrderJob::JOB_METHOD_SINGLE
-                : RobotOrderJob::JOB_METHOD_STANDARD;
-            $this->save();
-
-            $robotOrderJobService = new RobotOrderJobService();
-
-            $res = $robotOrderJobService->update($this);
-            if (isset($res['Code']) && 200 == $res['Code']) {
-                return $res['RequestId'];
-            }
-        });
-    }
-
-    /**
-     * 料箱重复
-     * @return void
-     * @throws GuzzleException
-     * @throws LogicException
-     */
-    public function dupTote()
-    {
-        $robotOrderJobService = new RobotOrderJobService();
-        $robotOrderJobService->dupTote($this);
+        return $orderJobTasks;
     }
 
     /**
@@ -384,13 +445,31 @@ class RobotOrderJob extends Model implements Auditable
                     ->where('tote_sn', $requestData['ToteId'])
                     ->first();
 
+                // 料箱不存在
+                if (!$tote) {
+                    throw new Exception(
+                        "机器人 orderJobResult 回调异常：料箱不存在"
+                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                    );
+                }
+
                 $robot = Robot::query()
                     ->where('robot_sn', $requestData['JobRobot'])
                     ->first();
 
+                // 机器人不存在
+                if (!$robot) {
+                    throw new Exception(
+                        "机器人 orderJobResult 回调异常：机器人不存在"
+                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                    );
+                }
+
                 // 被占用且当前作业不是 single_unit 类型 则通知 locus 料箱重复
                 if ($tote->occupied && !$orderJob->single_unit) {
-                    $orderJob->dupTote();
+                    $robotEventLog = RobotEventLog::query()->find($orderJob->dupToteEvent());
+                    $robotOrderJobService = new RobotOrderJobService();
+                    $robotOrderJobService->sendToRobot($robotEventLog);
                 // 未占用，占用料箱
                 } else {
                     DB::transaction(function () use ($orderJob, $tote, $robot) {
@@ -421,9 +500,10 @@ class RobotOrderJob extends Model implements Auditable
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
-                DB::transaction(function () use ($tasks) {
+                DB::transaction(function () use ($tasks, $requestData) {
                     foreach ($tasks as $task) {
                         $robotOrderJobTask = RobotOrderJobTask::query()
+                            ->withTrashed()
                             ->where('id', $task['JobTaskId'])
                             ->first();
 
@@ -441,6 +521,12 @@ class RobotOrderJob extends Model implements Auditable
                             !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
                             !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionCode'];
                             $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
+
+                            Feishu::sendNotifyText(
+                                '机器人 orderJobResult 回调异常：'
+                                . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
+                                . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                            );
                         // 无异常
                         } else {
                             $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
@@ -456,40 +542,50 @@ class RobotOrderJob extends Model implements Auditable
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
-                $result = DB::transaction(function () use ($tasks, $orderJob) {
+                $result = DB::transaction(function () use ($tasks, $orderJob, $requestData) {
                     $exceptionCount = 0;
                     $hasToteFullException = false;
                     foreach ($tasks as $task) {
-                        $robotOrderJobTask = RobotOrderJobTask::query()
-                            ->where('id', $task['JobTaskId'])
-                            ->first();
+                        // 只处理 PICK 类型的 task 回调
+                        if (RobotOrderJobTask::TASK_TYPE_PICK == $task['TaskType']) {
+                            $robotOrderJobTask = RobotOrderJobTask::query()
+                                ->withTrashed()
+                                ->where('id', $task['JobTaskId'])
+                                ->first();
 
-                        // 更新 jobTask
-                        $robotOrderJobTask->exec_qty = $task['ExecQty'];
-                        $robotOrderJobTask->exec_user = $task['ExecUser'];
-                        $robotOrderJobTask->exec_date = $task['ExecDate'];
-                        $robotOrderJobTask->exec_robot = $task['ExecRobot'];
+                            // 更新 jobTask
+                            $robotOrderJobTask->exec_qty = $task['ExecQty'];
+                            $robotOrderJobTask->exec_user = $task['ExecUser'];
+                            $robotOrderJobTask->exec_date = $task['ExecDate'];
+                            $robotOrderJobTask->exec_robot = $task['ExecRobot'];
 
-                        // 异常标记失败
-                        if (
-                            (!empty($task['ExceptionCode']) || !empty($task['ExceptionReason']))
-                            && ($task['ExecQty'] != $robotOrderJobTask->task_qty)
-                        ) {
-                            !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
-                            !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionCode'];
-                            $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
-                            $exceptionCount++;
+                            // 异常标记失败
+                            if (
+                                (!empty($task['ExceptionCode']) || !empty($task['ExceptionReason']))
+                                && ($task['ExecQty'] != $robotOrderJobTask->task_qty)
+                            ) {
+                                !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
+                                !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionCode'];
+                                $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
+                                $exceptionCount++;
 
-                            // 标记 toteFull
-                            if (!empty($task['ExceptionCode']) && 'TOTEFULL' == $task['ExceptionCode']) {
-                                $hasToteFullException = true;
+                                // 标记 toteFull
+                                if (!empty($task['ExceptionCode']) && 'TOTEFULL' == $task['ExceptionCode']) {
+                                    $hasToteFullException = true;
+                                }
+
+                                Feishu::sendNotifyText(
+                                    '机器人 orderJobResult 回调异常：'
+                                    . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
+                                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                                );
+
+                            // 无异常
+                            } else {
+                                $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
                             }
-
-                        // 无异常
-                        } else {
-                            $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
+                            $robotOrderJobTask->save();
                         }
-                        $robotOrderJobTask->save();
                     }
                     // 全部完成
                     if (0 == $exceptionCount) {
@@ -538,6 +634,10 @@ class RobotOrderJob extends Model implements Auditable
                 });
                 break;
             default:
+                Feishu::sendNotifyText(
+                    "机器人 orderJobResult 回调异常：未知的 EventType - " . $requestData['EventType']
+                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                );
                 break;
         }
     }

@@ -5,6 +5,7 @@ namespace App\Services\BackendTask;
 use App\AdminUser;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
+use App\Services\Robot\RobotOrderJobService;
 use Illuminate\Database\Eloquent\Builder;
 use LogicException;
 
@@ -40,7 +41,18 @@ class BTaskRobotOrderJobHold extends BackendTaskService
                 throw new LogicException('未找到拣货作业：' . $targetId);
             }
 
-            $requestId = $robotOrderJob->hold();
+            $robotEventLog = RobotEventLog::query()
+                ->where('id', $this->model->params['robotJobs'][$targetId])
+                ->where('jobable_type', RobotOrderJob::class)
+                ->where('originator', 'ZIPTO')
+                ->first();
+
+            if (!$robotEventLog) {
+                throw new LogicException('未找到 robotEventLog：' . $this->model->params['robotJobs'][$targetId]);
+            }
+
+            $robotOrderJobService = new RobotOrderJobService();
+            $robotOrderJobService->sendToRobot($robotEventLog);
 
             if (config('app.env') == 'testing') {
                 return 1;
@@ -52,8 +64,10 @@ class BTaskRobotOrderJobHold extends BackendTaskService
                 $logQuery = RobotEventLog::query()
                     ->where('jobable_type', RobotOrderJob::class)
                     ->where('jobable_id', $targetId)
-                    ->where('request_id', $requestId);
+                    ->where('originator', 'LOCUS')
+                    ->where('request_id', $robotEventLog->request_id);
 
+                // $logQuery->dd();
                 if ($logQuery->clone()->where('event_name', 'HOLDCOMPLETE')->exists()) {
                     return 1;
                 }

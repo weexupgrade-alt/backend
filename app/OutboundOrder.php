@@ -1951,6 +1951,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $btask = BTaskRobotOrderJobCancel::makeNew(
                         [$robotOrderJob->id],
                         new AdminUser(),
+                        [
+                            'robotJobs' => [
+                                $robotOrderJob->id => $robotOrderJob->cancelEvent()
+                            ]
+                        ]
                     );
                     $btask->dispatch('robot');
                 }

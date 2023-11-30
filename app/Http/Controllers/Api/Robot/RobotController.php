@@ -10,6 +10,7 @@ use Spatie\ArrayToXml\ArrayToXml;
 use App\Services\Robot\RobotService;
 use App\Jobs\Robot\OrderJob\RobotOrderJobCallbackJob;
 use App\Jobs\Robot\PutawayJob\RobotPutawayJobCallbackJob;
+use App\Services\Notify\Feishu;
 
 class RobotController extends ApiController
 {
@@ -77,6 +78,8 @@ class RobotController extends ApiController
                 ],
                 'OrderJobResult'
             );
+
+            Feishu::sendNotifyText("机器人 orderJobResult 回调异常：RootElement not OrderJobResult。" . $request->getContent());
             return response($data, 422)->withHeaders($this->responseHeaders);
         }
 
@@ -105,7 +108,10 @@ class RobotController extends ApiController
         if (!$processed) {
             /** @var RobotOrderJob $orderJob */
             $orderJob = RobotOrderJob::query()->withTrashed()->find($requestData['JobId']);
-            if ($orderJob) {/** @phpstan-ignore-line */
+
+            if (!$orderJob) { /** @phpstan-ignore-line */
+                Feishu::sendNotifyText("机器人 orderJobResult 回调异常：作业不存在" . $request->getContent());
+            } else {
                 RobotOrderJobCallbackJob::dispatch([
                     'robot_order_job_id' => $orderJob->id,
                     'requestData' => $requestData,

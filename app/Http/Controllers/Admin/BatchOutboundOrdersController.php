@@ -943,10 +943,22 @@ class BatchOutboundOrdersController extends BaseController
     public function resendRobotSort(ResendRobotSortRequest $request)
     {
         $data = $request->all();
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = $data['batchOutboundOrder'];
+
+        // 创建新建作业 Event
+        $robotJobs = [];
+        /** @var RobotOrderJob $robotOrderJob */
+        foreach ($batchOutboundOrder->robotOrderJobs as $robotOrderJob) {
+            $robotJobs[$robotOrderJob->id] = $robotOrderJob->newEvent();
+        }
 
         $btask = BTaskRobotOrderJobNew::makeNew(
             $data['robotOrderJobIds'],
-            \auth('admin')->user()
+            \auth('admin')->user(),
+            [
+                'robotJobs' => $robotJobs
+            ]
         );
         $btask->dispatch('robot');
 
@@ -969,17 +981,23 @@ class BatchOutboundOrdersController extends BaseController
 
         // 更新作业为 暂停中
         $robotOrderJobs = $data['robotOrderJobs'];
-        DB::transaction(function () use ($robotOrderJobs) {
+        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
+            $robotJobs = [];
             /** @var RobotOrderJob $robotOrderJob */
             foreach ($robotOrderJobs as $robotOrderJob) {
                 $robotOrderJob->state = RobotOrderJob::STATE_HOLDING;
                 $robotOrderJob->save();
+                $robotJobs[$robotOrderJob->id] = $robotOrderJob->holdEvent();
             }
+            return $robotJobs;
         });
 
         $btask = BTaskRobotOrderJobHold::makeNew(
             $data['robotOrderJobIds'],
-            \auth('admin')->user()
+            \auth('admin')->user(),
+            [
+                'robotJobs' => $robotJobs
+            ]
         );
         $btask->dispatch('robot');
 
@@ -1002,17 +1020,23 @@ class BatchOutboundOrdersController extends BaseController
 
         // 更新作业为 释放暂停中
         $robotOrderJobs = $data['robotOrderJobs'];
-        DB::transaction(function () use ($robotOrderJobs) {
+        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
+            $robotJobs = [];
             /** @var RobotOrderJob $robotOrderJob */
             foreach ($robotOrderJobs as $robotOrderJob) {
                 $robotOrderJob->state = RobotOrderJob::STATE_HELD_RELEASING;
                 $robotOrderJob->save();
+                $robotJobs[$robotOrderJob->id] = $robotOrderJob->holdReleaseEvent();
             }
+            return $robotJobs;
         });
 
         $btask = BTaskRobotOrderJobHeldRelease::makeNew(
             $data['robotOrderJobIds'],
             \auth('admin')->user(),
+            [
+                'robotJobs' => $robotJobs
+            ]
         );
         $btask->dispatch('robot');
 
@@ -1030,7 +1054,8 @@ class BatchOutboundOrdersController extends BaseController
         $data = $request->all();
         $robotOrderJobs = $data['robotOrderJobs'];
 
-        DB::transaction(function () use ($robotOrderJobs) {
+        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
+            $robotJobs = [];
             /** @var RobotOrderJob $robotOrderJob */
             foreach ($robotOrderJobs as $robotOrderJob) {
                 if (RobotOrderJob::STATE_HOLD == $robotOrderJob->state) {
@@ -1041,12 +1066,17 @@ class BatchOutboundOrdersController extends BaseController
                     $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
                 }
                 $robotOrderJob->save();
+                $robotJobs[$robotOrderJob->id] = $robotOrderJob->cancelEvent();
             }
+            return $robotJobs;
         });
 
         $btask = BTaskRobotOrderJobCancel::makeNew(
             $data['robotOrderJobIds'],
             \auth('admin')->user(),
+            [
+                'robotJobs' => $robotJobs
+            ]
         );
         $btask->dispatch('robot');
 
@@ -1062,22 +1092,31 @@ class BatchOutboundOrdersController extends BaseController
     public function updateRobotSort(UpdateRobotSortRequest $request)
     {
         $data = $request->all();
-        $robotJobs = $data['robotJobs'];
+        $robotOrderJobs = $data['robotJobs'];
 
-        DB::transaction(function () use ($robotJobs) {
-            foreach ($robotJobs as $robotJob) {
+        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
+            $robotJobs = [];
+            foreach ($robotOrderJobs as $robotJob) {
                 /** @var RobotOrderJob $robotOrderJob */
                 $robotOrderJob = $robotJob['robotOrderJob'];
                 $robotOrderJob->state = RobotOrderJob::STATE_UPDATING;
+                $robotOrderJob->job_priority = 0;
+                // $robotOrderJob->job_priority_group = null; // 暂不启用
+                $robotOrderJob->single_unit = (bool)$robotJob['single_unit'];
+                $robotOrderJob->job_method = $robotOrderJob->single_unit
+                    ? RobotOrderJob::JOB_METHOD_SINGLE
+                    : RobotOrderJob::JOB_METHOD_STANDARD;
                 $robotOrderJob->save();
+                $robotJobs[$robotOrderJob->id] = $robotOrderJob->updateEvent();
             }
+            return $robotJobs;
         });
 
         $btask = BTaskRobotOrderJobUpdate::makeNew(
             \array_column($data['robotJobs'], 'id'),
             \auth('admin')->user(),
             [
-                'robotJobs' => $data['robotJobs']
+                'robotJobs' => $robotJobs
             ]
         );
         $btask->dispatch('robot');

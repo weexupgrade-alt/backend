@@ -252,7 +252,7 @@ class BatchOutboundOrder extends Model implements Auditable
                         // 'order_line_id'         => '',                           // 任务相关的订单行号 sku 顺序
                         // 'order_task_id'         =>  '生成规则',                  // 与任务相关的订单任务标识符 - 自己生成 - 唯一 直接用 task 表主键id
                         'state'                 => RobotOrderJobTask::STATE_CREATED,    // 任务状态
-                        'cust_owner'            => 'zipto',                             // 客户或客户标识符，固定值 zipto
+                        'cust_owner'            => 'ZIPTO',                             // 客户或客户标识符，固定值 ZIPTO
                         'site_id'               => $order->warehouse->code,             // 上架作业的站点标识 - 仓库英文编号
                         // 'task_status'           => '',                               // task 状态，回调时处理
                         'task_type'             => RobotOrderJobTask::TASK_TYPE_PICK,   // 正在执行的任务类型
@@ -331,11 +331,22 @@ class BatchOutboundOrder extends Model implements Auditable
             $this->save();
         });
 
+        // 创建新建作业 Event
+        $robotJobs = [];
+        /** @var RobotOrderJob $robotOrderJob */
+        foreach ($this->robotOrderJobs as $robotOrderJob) {
+            $robotJobs[$robotOrderJob->id] = $robotOrderJob->newEvent();
+        }
+
         // 推送机器人作业
         $btask = BTaskRobotOrderJobNew::makeNew(
             $this->robotOrderJobs()->pluck('id')->toArray(),
-            AdminUser::query()->find($adminId)
+            AdminUser::query()->find($adminId),
+            [
+                'robotJobs' => $robotJobs
+            ]
         );
+
         $btask->dispatch('robot');
     }
 }

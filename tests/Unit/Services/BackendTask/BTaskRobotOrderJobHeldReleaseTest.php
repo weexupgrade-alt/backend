@@ -31,6 +31,29 @@ class BTaskRobotOrderJobHeldReleaseTest extends FeatureTestCase
     }
 
     /**
+     * 未找到 eventLog
+     * @test
+     * @group Unit/Services
+     */
+    public function testDoJobNotFindEventLogFail()
+    {
+        $this->seed(AdminUserSeeder::class);
+        $user = AdminUser::find(1);
+
+        Config::set('app.env', 'local');
+        $job = factory(RobotOrderJob::class)->create();
+        $job->state = RobotOrderJob::STATE_HOLD;
+        $job->save();
+
+        $target = null;
+        $btask = BTaskRobotOrderJobHeldRelease::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => 2304898230498230]
+        ]);
+        $this->expectExceptionMessage('未找到 robotEventLog：2304898230498230');
+        $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
+    }
+
+    /**
      * HOLDRELEASECOMPLETE 成功
      * @test
      * @group Unit/Services
@@ -50,14 +73,18 @@ class BTaskRobotOrderJobHeldReleaseTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_PROCESSING;
         $job->save();
 
+        $requestEventLog = RobotEventLog::query()->find($job->holdReleaseEvent());
         \factory(RobotEventLog::class)->create([
             'jobable_type' => RobotOrderJob::class,
             'jobable_id' => $job->id,
-            'request_id' => null,
+            'originator' => 'LOCUS',
+            'request_id' => $requestEventLog->request_id,
             'event_name' => 'HOLDRELEASECOMPLETE',
         ]);
 
-        $btask = BTaskRobotOrderJobHeldRelease::makeNew([$job->id], $user, ['isHold' => false]);
+        $btask = BTaskRobotOrderJobHeldRelease::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => $requestEventLog->id]
+        ]);
         $target = null;
         $res = $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
         $this->assertEquals(1, $res);
@@ -83,14 +110,18 @@ class BTaskRobotOrderJobHeldReleaseTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_HOLD;
         $job->save();
 
+        $requestEventLog = RobotEventLog::query()->find($job->holdReleaseEvent());
         \factory(RobotEventLog::class)->create([
             'jobable_type' => RobotOrderJob::class,
             'jobable_id' => $job->id,
-            'request_id' => null,
+            'originator' => 'LOCUS',
+            'request_id' => $requestEventLog->request_id,
             'event_name' => 'HOLDRELEASEREJECT',
         ]);
 
-        $btask = BTaskRobotOrderJobHeldRelease::makeNew([$job->id], $user, ['isHold' => false]);
+        $btask = BTaskRobotOrderJobHeldRelease::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => $requestEventLog->id]
+        ]);
         $target = null;
         $this->expectExceptionMessage('作业释放暂停被拒绝：' . $job->id);
         $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
@@ -116,7 +147,10 @@ class BTaskRobotOrderJobHeldReleaseTest extends FeatureTestCase
         $job->state = RobotOrderJob::STATE_HELD_RELEASING;
         $job->save();
 
-        $btask = BTaskRobotOrderJobHeldRelease::makeNew([$job->id], $user, ['isHold' => false]);
+        $requestEventLog = RobotEventLog::query()->find($job->holdReleaseEvent());
+        $btask = BTaskRobotOrderJobHeldRelease::makeNew([$job->id], $user, [
+            'robotJobs' => [$job->id => $requestEventLog->id]
+        ]);
         $target = null;
         $this->expectExceptionMessage('作业释放暂停超时失败：' . $job->id);
         $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
