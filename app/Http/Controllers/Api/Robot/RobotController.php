@@ -109,7 +109,7 @@ class RobotController extends ApiController
             /** @var RobotOrderJob $orderJob */
             $orderJob = RobotOrderJob::query()->withTrashed()->find($requestData['JobId']);
 
-            if (!$orderJob) {
+            if (!$orderJob) { /** @phpstan-ignore-line */
                 Feishu::sendNotifyText("机器人 orderJobResult 回调异常：作业不存在" . $request->getContent());
             } else {
                 RobotOrderJobCallbackJob::dispatch([

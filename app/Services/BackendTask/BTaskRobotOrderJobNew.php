@@ -47,7 +47,7 @@ class BTaskRobotOrderJobNew extends BackendTaskService
                 ->where('originator', 'ZIPTO')
                 ->first();
 
-            if (!$robotEventLog) { /** @phpstan-ignore-line */
+            if (!$robotEventLog) {
                 throw new LogicException('未找到 robotEventLog：' . $this->model->params['robotJobs'][$targetId]);
             }
 
