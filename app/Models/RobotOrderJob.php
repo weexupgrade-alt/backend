@@ -2,19 +2,17 @@
 
 namespace App\Models;
 
-use App\Exceptions\LogicException;
 use App\OutboundOrder;
+use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotOrderJobService;
 use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
-use GuzzleHttp\Exception\GuzzleException;
+use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
-use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use Psr\Container\NotFoundExceptionInterface;
@@ -447,9 +445,25 @@ class RobotOrderJob extends Model implements Auditable
                     ->where('tote_sn', $requestData['ToteId'])
                     ->first();
 
+                // 料箱不存在
+                if (!$tote) {
+                    throw new Exception(
+                        "机器人 orderJobResult 回调异常：料箱不存在"
+                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                    );
+                }
+
                 $robot = Robot::query()
                     ->where('robot_sn', $requestData['JobRobot'])
                     ->first();
+
+                // 机器人不存在
+                if (!$robot) {
+                    throw new Exception(
+                        "机器人 orderJobResult 回调异常：机器人不存在"
+                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                    );
+                }
 
                 // 被占用且当前作业不是 single_unit 类型 则通知 locus 料箱重复
                 if ($tote->occupied && !$orderJob->single_unit) {
@@ -486,9 +500,10 @@ class RobotOrderJob extends Model implements Auditable
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
-                DB::transaction(function () use ($tasks) {
+                DB::transaction(function () use ($tasks, $requestData) {
                     foreach ($tasks as $task) {
                         $robotOrderJobTask = RobotOrderJobTask::query()
+                            ->withTrashed()
                             ->where('id', $task['JobTaskId'])
                             ->first();
 
@@ -506,6 +521,12 @@ class RobotOrderJob extends Model implements Auditable
                             !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
                             !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionCode'];
                             $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
+
+                            Feishu::sendNotifyText(
+                                '机器人 orderJobResult 回调异常：'
+                                . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
+                                . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                            );
                         // 无异常
                         } else {
                             $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
@@ -521,40 +542,50 @@ class RobotOrderJob extends Model implements Auditable
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
-                $result = DB::transaction(function () use ($tasks, $orderJob) {
+                $result = DB::transaction(function () use ($tasks, $orderJob, $requestData) {
                     $exceptionCount = 0;
                     $hasToteFullException = false;
                     foreach ($tasks as $task) {
-                        $robotOrderJobTask = RobotOrderJobTask::query()
-                            ->where('id', $task['JobTaskId'])
-                            ->first();
+                        // 只处理 PICK 类型的 task 回调
+                        if (RobotOrderJobTask::TASK_TYPE_PICK == $task['TaskType']) {
+                            $robotOrderJobTask = RobotOrderJobTask::query()
+                                ->withTrashed()
+                                ->where('id', $task['JobTaskId'])
+                                ->first();
 
-                        // 更新 jobTask
-                        $robotOrderJobTask->exec_qty = $task['ExecQty'];
-                        $robotOrderJobTask->exec_user = $task['ExecUser'];
-                        $robotOrderJobTask->exec_date = $task['ExecDate'];
-                        $robotOrderJobTask->exec_robot = $task['ExecRobot'];
+                            // 更新 jobTask
+                            $robotOrderJobTask->exec_qty = $task['ExecQty'];
+                            $robotOrderJobTask->exec_user = $task['ExecUser'];
+                            $robotOrderJobTask->exec_date = $task['ExecDate'];
+                            $robotOrderJobTask->exec_robot = $task['ExecRobot'];
 
-                        // 异常标记失败
-                        if (
-                            (!empty($task['ExceptionCode']) || !empty($task['ExceptionReason']))
-                            && ($task['ExecQty'] != $robotOrderJobTask->task_qty)
-                        ) {
-                            !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
-                            !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionCode'];
-                            $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
-                            $exceptionCount++;
+                            // 异常标记失败
+                            if (
+                                (!empty($task['ExceptionCode']) || !empty($task['ExceptionReason']))
+                                && ($task['ExecQty'] != $robotOrderJobTask->task_qty)
+                            ) {
+                                !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
+                                !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionCode'];
+                                $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
+                                $exceptionCount++;
 
-                            // 标记 toteFull
-                            if (!empty($task['ExceptionCode']) && 'TOTEFULL' == $task['ExceptionCode']) {
-                                $hasToteFullException = true;
+                                // 标记 toteFull
+                                if (!empty($task['ExceptionCode']) && 'TOTEFULL' == $task['ExceptionCode']) {
+                                    $hasToteFullException = true;
+                                }
+
+                                Feishu::sendNotifyText(
+                                    '机器人 orderJobResult 回调异常：'
+                                    . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
+                                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                                );
+
+                            // 无异常
+                            } else {
+                                $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
                             }
-
-                        // 无异常
-                        } else {
-                            $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
+                            $robotOrderJobTask->save();
                         }
-                        $robotOrderJobTask->save();
                     }
                     // 全部完成
                     if (0 == $exceptionCount) {
@@ -603,6 +634,10 @@ class RobotOrderJob extends Model implements Auditable
                 });
                 break;
             default:
+                Feishu::sendNotifyText(
+                    "机器人 orderJobResult 回调异常：未知的 EventType - " . $requestData['EventType']
+                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                );
                 break;
         }
     }

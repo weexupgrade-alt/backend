@@ -30,6 +30,78 @@ class OrderJobResulstTest extends RobotTestCase
     }
 
     /**
+     * orderJobResult TOTEINDUCT 料箱放置 - 料箱不存在 - 失败
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testToteInDuctToteNotFoundFail()
+    {
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->newRobotCallback($batchOutboundOrder, false, true);
+
+        $orderJob = $batchOutboundOrder->robotOrderJobs[0];
+        $data = [
+            'EventType' => 'TOTEINDUCT',
+            'EventInfo' => '',
+            'JobId' => $orderJob->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'RequestId' => $this->getRequestId(),
+            'ToteId' => 'tote_sn_test',
+            'JobRobot' => 'robot_sn_test',
+        ];
+
+        $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+        $response = $this->call(
+            'POST',
+            route('api.robot.orderJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        );
+
+        $response->assertStatus(500);
+        $response->assertSee('机器人 orderJobResult 回调异常：料箱不存在');
+    }
+
+    /**
+     * orderJobResult TOTEINDUCT 料箱放置 - 机器人不存在 - 失败
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testToteInDuctRobotNotFoundFail()
+    {
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->newRobotCallback($batchOutboundOrder, false, true);
+        $orderJob = $batchOutboundOrder->robotOrderJobs[0];
+        $tote = \factory(RobotTote::class)->create();
+        $data = [
+            'EventType' => 'TOTEINDUCT',
+            'EventInfo' => '',
+            'JobId' => $orderJob->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'RequestId' => $this->getRequestId(),
+            'ToteId' => $tote->tote_sn,
+            'JobRobot' => 'robot_sn_test',
+        ];
+
+        $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+        $response = $this->call(
+            'POST',
+            route('api.robot.orderJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        );
+
+        $response->assertStatus(500);
+        $response->assertSee('机器人 orderJobResult 回调异常：机器人不存在');
+    }
+
+    /**
      * orderJobResult TOTEINDUCT 料箱放置 - 料箱重复
      * @test
      * @group Unit/Controllers
@@ -536,6 +608,49 @@ class OrderJobResulstTest extends RobotTestCase
             // 作业「机器人id」是否更新成功
             $orderJob->refresh();
             $this->assertEquals($robot->id, $orderJob->robot_id);
+        }
+    }
+
+    /**
+     * orderJobResult UNKNOWN 未知事件类型 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testUnknownSuccess()
+    {
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->newRobotCallback($batchOutboundOrder, false, true);
+        $this->toteInDuctSuccess($batchOutboundOrder);
+
+        $batchOutboundOrder->refresh();
+        /** @var RobotOrderJob $orderJob */
+        foreach ($batchOutboundOrder->robotOrderJobs as $orderJob) {
+            $robot = \factory(Robot::class)->create();
+            $data = [
+                'EventType' => 'UNKNOWN',
+                'EventInfo' => '',
+                'JobId' => $orderJob->id,
+                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+                'RequestId' => $this->getRequestId(),
+                'ToteId' => $orderJob->tote_sn,
+                'JobRobot' => $robot->robot_sn,
+            ];
+
+            $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+
+            $response = $this->call(
+                'POST',
+                route('api.robot.orderJobResult'),
+                [],
+                [],
+                [],
+                $this->setHeaders(),
+                $xmlData
+            );
+
+            $response->assertStatus(200);
+            $result = $response->getContent();
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
         }
     }
 }
