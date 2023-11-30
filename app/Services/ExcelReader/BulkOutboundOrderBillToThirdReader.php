@@ -121,6 +121,11 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
             return;
         }
 
+        // 查看下如果没有之前处理的数据，那么说明没有创建订单
+        if (empty($this->order) || empty($this->delivery) || empty($this->box)) {
+            throw new LogicException("Line: $rowIndex 行之前并未创建订单, 请检查后重新上传");
+        }
+
         if (empty($row['barCode'])) {
             throw new LogicException("Line: $rowIndex 产品条码必填");
         }

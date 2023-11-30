@@ -158,6 +158,7 @@ class BatchStoreTest extends TestCase
      * 测试三方 面单平台自提上传几种错误情况
      * @test
      * @group test-bulk-outbound-order-batch-storage-customer-label-fail1
+     * @group test-bulk-outbound-order-batch-storage
      */
     public function testCustomerLabelFail1()
     {
@@ -286,12 +287,36 @@ class BatchStoreTest extends TestCase
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
         $this->assertEquals("Line: 2 条码为「{$commodity1->barCode}」的数量无效, 请检查后重新上传", $content['message']);
+
+        // 在换一种情况
+        $this->createSpeciallyExcel(
+            $filePath,
+            [$this->headers],
+            [
+                $this->headers,
+                [
+                    '',
+                    '',
+                    $commodity1->barCode,
+                    '',
+                    ''
+                ]
+            ]
+        );
+        $response = $this->signIn($user)->postJson($url, [
+            'type' => 'customer_label',
+            'file' => new UploadedFile($filePath, $this->fileName),
+        ]);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals('Line: 2 行之前并未创建订单, 请检查后重新上传', $content['message']);
     }
 
     /**
      * 测试三方 面单平台自提上传，批量上传，一个箱子可以容纳多个商品的测试
      * @test
      * @group test-bulk-outbound-order-batch-storage-customer-label-ok
+     * @group test-bulk-outbound-order-batch-storage
      */
     public function testCustomerLabel()
     {
@@ -395,7 +420,7 @@ class BatchStoreTest extends TestCase
      * 测试三方 面单平台自提直连，一个箱子可以容纳多个商品的测试
      * @test
      * @group test-bulk-outbound-order-batch-storage-bill-to-third-ok
-     * @return void
+     * @group test-bulk-outbound-order-batch-storage
      */
     public function testBillToThird()
     {
@@ -440,6 +465,48 @@ class BatchStoreTest extends TestCase
             '发件姓名',
             '发件电话',
         ];
+        // 创建专用xlsx文件
+        $excelData = [
+            $headers,
+            [
+                '336736973',
+                '',
+                'IL1',
+                'Julie Tatom',
+                '9365542308',
+                '',
+                '',
+                '',
+                'Tenaha',
+                'TX',
+                '75974',
+                'US',
+                $commodity1->barCode,
+                '1',
+                'UPS_GRD',
+                '',
+                '',
+                '',
+                ''
+            ],
+        ];
+        $this->createSpeciallyExcel(
+            $filePath,
+            [
+                $headers,
+            ],
+            $excelData,
+        );
+        // 测试一下，如果第一行开始，就不是创建订单，而是追加订单商品，那么进行报错
+        $url = route('bulk.outbound-orders.batch-store');
+        $response = $this->postJson($url, [
+            'type' => 'bill_to_third',
+            'file' => new UploadedFile($filePath, $this->fileName),
+        ]);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals('Line: 2 行之前并未创建订单, 请检查后重新上传', $content['message']);
+
         // 创建专用xlsx文件
         $excelData = [
             $headers,
