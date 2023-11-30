@@ -6,8 +6,11 @@ use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 use App\OutboundOrder;
+use App\Commodity;
+use App\User;
 use App\BatchOutboundOrder;
 use App\OrderItem;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Queue;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\BackendTask;
@@ -17,6 +20,15 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
 
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+        $userInfo = User::where(['id' => 80000])->first();
+        $this->signIn($userInfo);
+    }
+
     /**
      * @test
      * @group feature/unit-demo
@@ -24,7 +36,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testPrintLabelsNoId()
     {
-        $this->seed(AdminUserSeeder::class);
         putenv("KAFKA_ENABLE=true");
 
         $this->adminSignIn()->get(
@@ -39,7 +50,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testPrintLabelsNoOrder()
     {
-        $this->seed(AdminUserSeeder::class);
         putenv("KAFKA_ENABLE=true");
 
         $this->adminSignIn()->get(
@@ -54,7 +64,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testPrintLabelsNoImageUrlsFound()
     {
-        $this->seed(AdminUserSeeder::class);
         putenv("KAFKA_ENABLE=true");
 
         $this->mockUserPanel([]);
@@ -80,7 +89,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     public function testPrintLabelsQueue()
     {
         Queue::fake();
-        $this->seed(AdminUserSeeder::class);
         putenv("KAFKA_ENABLE=true");
 
         $this->mockUserPanel([]);
@@ -130,7 +138,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     public function testConcurrency()
     {
         Queue::fake();
-        $this->seed(AdminUserSeeder::class);
         putenv("KAFKA_ENABLE=true");
 
         $this->mockUserPanel([]);
@@ -150,5 +157,286 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         }
         $response->assertStatus(200)
             ->assertSeeText('已有' . $concurrency . '个同类型任务在进行中，已达上限，请稍后再试。');
+    }
+
+    /**
+     * 测试 PAC_SS 订单不能和其它渠道的订单一起创建批次
+     */
+    public function testPacSsUnique()
+    {
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+
+        $userId = 80000;
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId,
+        ]);
+        $order1 = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'batch_id' => $batchOutboundOrder->id,
+            'shipping_channel_key' => 'PAC_SS',
+            'warehouse_id' => 1,
+        ]);
+        $order1->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order1->stock_sufficiency = true;
+        $order1->save();
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order1->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+
+        $order2 = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'batch_id' => $batchOutboundOrder->id,
+            'shipping_channel_key' => 'UPS_GRD',
+            'warehouse_id' => 1,
+        ]);
+
+        $order2->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order2->stock_sufficiency = true;
+        $order2->save();
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order2->id,
+            'orderable_type' => OutboundOrder::class,
+            // 'commodity_id' => $commodity['id'],
+            'count' => 2,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.store", ['ids' => [$order1->id, $order2->id]])
+        )->assertStatus(422)->assertSeeText('PAC_SS \u81ea\u5b9a\u4e49\u6e20\u9053\u4e0d\u80fd\u548c\u5176\u5b83\u975e\u81ea\u5b9a\u4e49\u6e20\u9053\u8ba2\u5355\u4e00\u8d77\u5206\u62e3');
+        // PAC_SS 自定义渠道不能和其它非自定义渠道订单一起分拣
+    }
+
+    /**
+     * 测试多个PAC_SS订单可以一起创建批次
+     */
+    public function testPacSsMultiple()
+    {
+
+
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+
+        $userId = 80000;
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId,
+        ]);
+        $order1 = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'batch_id' => $batchOutboundOrder->id,
+            'shipping_channel_key' => 'PAC_SS',
+            'warehouse_id' => 1,
+        ]);
+        $order1->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order1->stock_sufficiency = true;
+        $order1->save();
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order1->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+
+        $order2 = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'batch_id' => $batchOutboundOrder->id,
+            'shipping_channel_key' => 'PAC_SS',
+            'warehouse_id' => 1,
+        ]);
+
+        $order2->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order2->stock_sufficiency = true;
+        $order2->save();
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order2->id,
+            'orderable_type' => OutboundOrder::class,
+            // 'commodity_id' => $commodity['id'],
+            'count' => 2,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.store", ['ids' => [$order1->id, $order2->id]])
+        )->assertStatus(200);
+    }
+
+
+    /**
+     * 测试 ZIPTO_HD_LTL 渠道的订单不能和其它渠道的订单一起创建批次
+     */
+    public function testZiptoHdLtlUnique()
+    {
+
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+
+        $userId = 80000;
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId,
+        ]);
+        $order1 = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'batch_id' => $batchOutboundOrder->id,
+            'shipping_channel_key' => 'ZIPTO_HD_LTL',
+            'warehouse_id' => 1,
+        ]);
+        $order1->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order1->stock_sufficiency = true;
+        $order1->save();
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order1->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+
+        $order2 = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'batch_id' => $batchOutboundOrder->id,
+            'shipping_channel_key' => 'UPS_GRD',
+            'warehouse_id' => 1,
+        ]);
+
+        $order2->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order2->stock_sufficiency = true;
+        $order2->save();
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order2->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.store", ['ids' => [$order1->id, $order2->id]])
+        )->assertStatus(422)->assertSeeText('ZIPTO_HD_LTL \u6e20\u9053\u4e0d\u80fd\u548c\u5176\u5b83\u6e20\u9053\u8ba2\u5355\u4e00\u8d77\u5206\u62e3');
+        // ZIPTO_HD_LTL 渠道不能和其它渠道订单一起分拣
+    }
+
+    /**
+     * 测试多个ZIPTO_HD_LTL订单一起创建批次
+     */
+    public function testZiptoHdLtlMultiple()
+    {
+
+
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+
+        $userId = 80000;
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId,
+        ]);
+        $order1 = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'batch_id' => $batchOutboundOrder->id,
+            'shipping_channel_key' => 'ZIPTO_HD_LTL',
+            'warehouse_id' => 1,
+        ]);
+        $order1->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order1->stock_sufficiency = true;
+        $order1->save();
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order1->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+
+        $order2 = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'batch_id' => $batchOutboundOrder->id,
+            'shipping_channel_key' => 'ZIPTO_HD_LTL',
+            'warehouse_id' => 1,
+        ]);
+
+        $order2->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order2->stock_sufficiency = true;
+        $order2->save();
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order2->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.store", ['ids' => [$order1->id, $order2->id]])
+        )->assertStatus(200);
+    }
+
+
+    /**
+     * 测试其它渠道可以混合创建分拣批次
+     */
+    public function testMixOtherChannels()
+    {
+
+
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+
+        $userId = 80000;
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId,
+        ]);
+        $order1 = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'batch_id' => $batchOutboundOrder->id,
+            'shipping_channel_key' => 'UPS_GRD',
+            'warehouse_id' => 1,
+        ]);
+        $order1->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order1->stock_sufficiency = true;
+        $order1->save();
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order1->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+
+        $order2 = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'batch_id' => $batchOutboundOrder->id,
+            'shipping_channel_key' => 'FedEx_GRD',
+            'warehouse_id' => 1,
+        ]);
+
+        $order2->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $order2->stock_sufficiency = true;
+        $order2->save();
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order2->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.store", ['ids' => [$order1->id, $order2->id]])
+        )->assertStatus(200);
     }
 }
