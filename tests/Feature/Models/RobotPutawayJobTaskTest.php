@@ -26,9 +26,6 @@ class RobotPutawayJobTaskTest extends FeatureTestCase
      */
     public function testUpdatePutawayJobTaskSuccess()
     {
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
-        });
         $task = factory(RobotPutawayJobTask::class)->create();
         $task->updateTask();
         $this->expectNotToPerformAssertions();

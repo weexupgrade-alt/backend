@@ -60,6 +60,16 @@ class RobotPutawayJobTask extends Model implements Auditable
         'item_height',
         'item_weight',
         'item_image_url',
+        'custom_1',
+        'custom_2',
+        'custom_3',
+        'custom_4',
+        'custom_5',
+        'custom_6',
+        'custom_7',
+        'custom_8',
+        'custom_9',
+        'custom_10',
     ];
 
     public static function getStateLists()
@@ -150,7 +160,7 @@ class RobotPutawayJobTask extends Model implements Auditable
     public function updateTask()
     {
         $service = new RobotPutawayService();
-        $service->update($this);
+        return $service->updateEvent($this);
     }
 
     public function job()

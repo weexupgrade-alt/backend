@@ -47,7 +47,8 @@ class RobotController extends ApiController
         $requestData = \json_decode(\json_encode(simplexml_load_string($request->getContent())), true);
 
         // 写入回调日志
-        RobotService::callBackLog($requestData, 'putawayJob');
+        $eventResult = RobotPutawayJob::$callbackEventsMap[$requestData['EventType']] ?? '';
+        RobotService::callBackLog($requestData, 'putawayJob', $eventResult);
 
         if (RobotPutawayJob::where('id', $requestData['JobId'])->withTrashed()->exists()) {
             RobotPutawayJobCallbackJob::dispatch($requestData)->onQueue('robot');

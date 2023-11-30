@@ -2,6 +2,7 @@
 
 namespace App\Services\Robot;
 
+use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
 use App\Models\RobotPutawayJobTask;
@@ -9,16 +10,9 @@ use GuzzleHttp\Exception\GuzzleException;
 
 class RobotPutawayService
 {
-    /** @var RobotService $robotService */
-    private $robotService;
-    public function __construct()
-    {
-        $this->robotService = app('robotService');
-    }
-
     protected function formRequestTaskData(RobotPutawayJobTask $task, string $eventType): array
     {
-        $data = [
+        return [
             'JobTaskId' => $task->id,
             'EventAction' => $eventType,
             'InnerLicensePlate' => $task->inner_license_plate,
@@ -48,20 +42,19 @@ class RobotPutawayService
             'SerialNo' => $task->serial_no,
             'Custom1' => $task->custom_1, // 料箱编号
         ];
-        return $data;
     }
     protected function formReqeustJobData(RobotPutawayJob $job, string $eventType): array
     {
         return [
             'EventType' => $eventType,
             'LicensePlate' => $job->license_plate,
-            'RequestId' => '', // 在 RobotService 中生成，提前定义以确保数据顺序不变
+            'RequestId' => RobotService::createRequestId(),
             'JobId' => $job->id,
             'JobDate' => \now()->format('Y-m-d\TH:i:s'),
         ];
     }
 
-    public function new(RobotPutawayJob $job): array
+    public function newEvent(RobotPutawayJob $job): string
     {
         $putawayData = $this->formReqeustJobData($job, 'NEW');
         $putawayData['JobPriority'] = $job->job_priority;
@@ -72,36 +65,41 @@ class RobotPutawayService
         $tasks->each(function ($task) use (&$putawayData) {
             $putawayData['JobTasks'][] = ['PutawayJobTask' => $this->formRequestTaskData($task, 'NEW')];
         });
-        return $this->robotService->putawayJob($putawayData);
+        return RobotService::createEventLog($putawayData, 'putawayJob');
     }
 
-    public function update(RobotPutawayJobTask $task): array
+    public function updateEvent(RobotPutawayJobTask $task): string
     {
         $putawayData = $this->formReqeustJobData($task->job, 'UPDATE');
         $putawayData['JobPriority'] = $task->job->job_priority;
         $putawayData['JobTasks'] = [
             'PutawayJobTask' => [$this->formRequestTaskData($task, 'UPDATE')],
         ];
-        return $this->robotService->putawayJob($putawayData);
+        return RobotService::createEventLog($putawayData, 'putawayJob');
     }
 
-    public function cancel(RobotPutawayJob $job): array
+    public function cancelEvent(RobotPutawayJob $job): string
     {
         $putawayData = $this->formReqeustJobData($job, 'CANCEL');
-        return $this->robotService->putawayJob($putawayData);
+        return RobotService::createEventLog($putawayData, 'putawayJob');
+    }
+
+    public function rejectEvent(RobotPutawayJob $job, string $reason): string
+    {
+        $putawayData = $this->formReqeustJobData($job, 'REJECT');
+        $putawayData['EventInfo'] = $reason;
+        return RobotService::createEventLog($putawayData, 'putawayJob');
     }
 
     /**
-     *  拒绝
-     * @param RobotPutawayJob $job
+     * sendToRobot
+     * @param RobotEventLog $robotEventLog
      * @return array
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function reject(RobotPutawayJob $job, string $reason): array
+    public static function sendToRobot(RobotEventLog $robotEventLog): array
     {
-        $putawayData = $this->formReqeustJobData($job, 'REJECT');
-        $putawayData['EventInfo'] = $reason;
-        return $this->robotService->putawayJob($putawayData);
+        return app('robotService')->putawayJob($robotEventLog->meta);
     }
 }
