@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\DB;
 
 class BulkPutCommodityBatchManager extends ChargeManager
 {
-    private $busyTime = ['2023-12-30 00:00:00', '2024-03-31 23:59:59'];
+    // TODO 2023-11-29 延期旺季附加费时间 2024-12-30
+    private $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
     private $today;
 
     // 执行扣费的周期(天)
