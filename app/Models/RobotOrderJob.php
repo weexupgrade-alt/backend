@@ -52,6 +52,7 @@ class RobotOrderJob extends Model implements Auditable
     public const JOB_METHOD_SINGLE = 'SINGLE'; // 单件拣选
 
     protected $casts = [
+        'single_unit' => 'bool',
         'is_new_hold' => 'bool',
     ];
 
@@ -135,7 +136,7 @@ class RobotOrderJob extends Model implements Auditable
             'JobPriority' => $this->job_priority,
             'JobPriorityGroup' => $this->job_priority_group,
             'RequestId' => RobotService::createRequestId(),
-            'SingleUnit' => $this->single_unit,
+            'SingleUnit' => $this->single_unit ? 'true' : 'false',
             'JobTasks' => [
                 'OrderJobTask' => [
                     // 多个 OrderJobTask 根据传入的数据结构进行转换
@@ -227,7 +228,7 @@ class RobotOrderJob extends Model implements Auditable
             'JobPriority' => $this->job_priority,
             'JobPriorityGroup' => $this->job_priority_group,
             'RequestId' => RobotService::createRequestId(),
-            'SingleUnit' => $this->single_unit,
+            'SingleUnit' => $this->single_unit ? 'true' : 'false',
         ];
 
         return RobotService::createEventLog($orderJobData, 'orderJob');
@@ -249,7 +250,7 @@ class RobotOrderJob extends Model implements Auditable
             'JobPriority' => $this->job_priority,
             'JobPriorityGroup' => $this->job_priority_group,
             'RequestId' => RobotService::createRequestId(),
-            'SingleUnit' => $this->single_unit,
+            'SingleUnit' => $this->single_unit ? 'true' : 'false',
         ];
         return RobotService::createEventLog($orderJobData, 'orderJob');
     }
