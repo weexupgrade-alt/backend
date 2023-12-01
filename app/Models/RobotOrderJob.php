@@ -599,7 +599,7 @@ class RobotOrderJob extends Model implements Auditable
                     $orderJob->save();
 
                     // 作业结束释放 single 类型作业对应的料篮
-                    if ($orderJob->single_unit) {
+                    if ($orderJob->single_unit && $orderJob->tote) {
                         $orderJob->tote->occupied = false;
                         $orderJob->tote->save();
                     }
