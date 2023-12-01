@@ -39,12 +39,10 @@ class CommodityRemArea extends Command
 
     /**
      * Execute the console command.
-     *
-     * @return mixed
      */
     public function handle()
     {
-        $isSave = 1 == $this->option('save');
+        $isSave = 1 == intval($this->option('save'));
         // 获取系统里面所有未禁用产品商品的数量
         $commodityCount = Commodity::query()->where("state", "enabled")->count();
         // 获取所有仓库数据
@@ -85,7 +83,7 @@ class CommodityRemArea extends Command
                     foreach ($remAreasCommodityIds as $cId) {
                         $tmpLog = "{$cId},{$item->id}," . Warehouse::AREA_RACK . $saveLog . "\r\n";
                         $this->info($tmpLog);
-                        file_put_contents($logFile, $tmpLog);
+                        Helper::writeLog($logFile, $tmpLog);
                     }
                 });
         }
