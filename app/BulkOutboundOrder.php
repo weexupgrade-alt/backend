@@ -1352,17 +1352,12 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
                 // 如果包含 label-of-pdfs 信息，则跳过不处理
                 if (!str_contains($labelImageUrl, 'label-of-pdfs/')) {
-                    // 创建上下文，设置超时时间
-                    $context = stream_context_create([
-                        'http' => [
-                            'timeout' => 10, // 超时时间，单位：秒
-                        ],
-                        'https' => [
-                            'timeout' => 10,
-                        ],
-                    ]);
                     // 请求文件内容
-                    $base64Data = file_get_contents($labelImageUrl, false, $context);
+                    $base64Data = Helper::curl($labelImageUrl, false, false, true);
+                    if ($base64Data === false) {
+                        \App\Services\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $labelImageUrl);
+                        throw new LogicException('label_image_url 下载失败，原地址' . $labelImageUrl);
+                    }
                     $base64Data = base64_encode($base64Data);
                     Helper::writeLog('v2-label-pdf-submit', $labelImageUrl);
                     Helper::writeLog('v2-label-pdf-submit', $base64Data);
