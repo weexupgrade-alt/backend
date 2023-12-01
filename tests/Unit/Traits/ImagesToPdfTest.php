@@ -105,12 +105,54 @@ class ImagesToPdfTest extends TestCase
             $order->save();
 
             $order->createCustomerLabelOrderFromData($boxes);
-//            $order->confirm();
 
             return ["orderId" => $order->orderId];
         } catch (\Exception $ex) {
-            print_r($ex->getTraceAsString());
             throw new LogicException('创建失败: ' . $ex->getMessage());
+        }
+    }
+
+    /**
+     * @test
+     * @group zpc-images-to-pdf-fail-test
+     */
+    public function testUrlToPdfFail()
+    {
+        $user = User::query()->find(80000);
+        $user->api_token = str_random(10);
+        $user->save();
+
+        $curl = $this->getFunctionMock('\App', 'curl_exec');
+        $curl->expects($this->any())->willReturn(false);
+
+        $jsonData = [
+            'warehouse_id' => 1,
+            'erp_name' => 'sishun',
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'erp_order_id' => str_random(6),
+            'boxes' => [
+                [
+                    'items' => [
+                        [
+                            'id' => factory(BulkCommodity::class)->create([
+                                'user_id' => 80000,
+                            ])->id,
+                            'count' => 10,
+                        ],
+                    ],
+                    'tracking_no' => str_random(6),
+                    'label_image_url' => "www.baidu.com"
+                ]
+            ],
+        ];
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $user->api_token
+        ]);
+        auth()->login($user);
+        try {
+            $this->createOrder($jsonData);
+        } catch (LogicException $e) {
+            $this->assertEquals('创建失败: label_image_url 下载失败，原地址www.baidu.com', $e->getMessage());
         }
     }
 
