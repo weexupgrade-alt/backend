@@ -41,7 +41,7 @@ class RobotEventLogUpdateJob implements ShouldQueue
     public function handle()
     {
         try {
-            /** @var RobotEventLog $robotOrderJob */
+            /** @var RobotEventLog $robotEventLog */
             $robotEventLog = RobotEventLog::query()
                 ->where('id', $this->recipients['id'])
                 ->firstOrFail();
@@ -52,7 +52,6 @@ class RobotEventLogUpdateJob implements ShouldQueue
                 $robotEventLog->$key = $updateData;
             }
             $robotEventLog->save();
-
         } catch (\Throwable $th) {
             throw new Exception($th->getMessage());
         }

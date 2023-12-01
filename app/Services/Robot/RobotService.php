@@ -248,7 +248,7 @@ class RobotService
      * @throws InvalidArgumentException
      * @throws Throwable
      */
-    public static function callBackLog(array $callbackData, string $jobType): void
+    public static function callBackLog(array $callbackData, string $jobType, string $eventResult = ''): void
     {
         // 往日志文件写入请求日志
         Helper::WriteLog(
@@ -269,6 +269,7 @@ class RobotService
                 'request_id'    => $callbackData['RequestId'] ?? '',
                 'originator'    => 'LOCUS',
                 'meta'          => $callbackData,
+                'event_result'  => $eventResult,
             ]);
         }
     }

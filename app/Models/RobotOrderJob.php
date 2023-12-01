@@ -79,6 +79,23 @@ class RobotOrderJob extends Model implements Auditable
         'last_callback_event',
     ];
 
+    public static $callbackEventsMap = [
+        'ACCEPT'                => '作业已接受',
+        'REJECT'                => '作业被拒绝',
+        'HOLDCOMPLETE'          => '作业暂停完成',
+        'HOLDREJECT'            => '作业暂停被拒绝',
+        'HOLDRELEASECOMPLETE'   => '作业释放暂停完成',
+        'HOLDRELEASEREJECT'     => '作业释放暂停被拒绝',
+        'CANCELCOMPLETE'        => '作业取消完成',
+        'CANCELREJECT'          => '作业取消被拒绝',
+        'UPDATECOMPLETE'        => '作业更新完成',
+        'UPDATEREJECT'          => '作业更新被拒绝',
+        'TOTEINDUCT'            => '放置料箱',
+        'PICK'                  => '拣选',
+        'PICKCOMPLETE'          => '拣选完成',
+        'TOTEMOVE'              => '料箱移动',
+    ];
+
     public static function getStateLists()
     {
         return [
@@ -639,7 +656,7 @@ class RobotOrderJob extends Model implements Auditable
                     $orderJob->save();
 
                     // 作业结束释放 single 类型作业对应的料篮
-                    if ($orderJob->single_unit && $orderJob->tote) {
+                    if ($orderJob->single_unit && $orderJob->tote) { /** @phpstan-ignore-line */
                         $orderJob->tote->occupied = false;
                         $orderJob->tote->save();
                     }

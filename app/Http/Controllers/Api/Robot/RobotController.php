@@ -102,7 +102,8 @@ class RobotController extends ApiController
         }
 
         // 写入回调日志
-        RobotService::callBackLog($requestData, 'orderJob');
+        $eventResult = RobotOrderJob::$callbackEventsMap[$requestData['EventType']] ?? '';
+        RobotService::callBackLog($requestData, 'orderJob', $eventResult);
 
         // 未处理过则进行回调处理
         if (!$processed) {
