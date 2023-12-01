@@ -25,6 +25,7 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
     private $order = null;
     private $delivery = null;
     private $box = null;
+    private $commodity = [];
     private $rowsCount = 0;
 
     public function __construct()
@@ -115,6 +116,8 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
             $this->delivery = $this->createDelivery($row);
             // 创建箱子
             $this->box = $this->createBoxes($this->delivery);
+            // 每次创建新订单， 清空订单商品数据
+            $this->commodity = [];
         }
 
         if (!$this->hasItems()) {
@@ -129,6 +132,12 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
         if (empty($row['barCode'])) {
             throw new LogicException("Line: $rowIndex 产品条码必填");
         }
+
+        // 查看当前单商品是否上传重复
+        if (in_array($row['barCode'], $this->commodity)) {
+            throw new LogicException("Line: $rowIndex 条码为「" . $row['barCode'] . "」的产品重复上传, 请检查后重新上传");
+        }
+        $this->commodity[] = $row['barCode'];
 
         $this->addCommodity($this->delivery, $this->box, $row, $rowIndex);
     }

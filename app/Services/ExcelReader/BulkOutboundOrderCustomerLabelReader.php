@@ -29,6 +29,8 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
 
     private $box;
 
+    private $commodity;
+
     public function __construct()
     {
         HeadingRowFormatter::extend('custom', function ($value) {
@@ -96,6 +98,9 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
             $this->box->type = 'box';
             $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
             $this->delivery->boxes()->save($this->box);
+
+            // 每次创建新订单， 清空订单商品数据
+            $this->commodity = [];
         }
 
         if (!$this->hasItems()) {
@@ -106,6 +111,12 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
         if (empty($this->order) || empty($this->delivery) || empty($this->box)) {
             throw new LogicException("Line: $rowIndex 行之前并未创建订单, 请检查后重新上传");
         }
+
+        // 查看当前单商品是否上传重复
+        if (in_array($row['barCode'], $this->commodity)) {
+            throw new LogicException("Line: $rowIndex 条码为「" . $row['barCode'] . "」的产品重复上传, 请检查后重新上传");
+        }
+        $this->commodity[] = $row['barCode'];
 
         $commodity = $this->commodityQuery()
             ->where('barCode', $row['barCode'])

@@ -356,6 +356,47 @@ class BatchStoreTest extends TestCase
                     'cankao1',
                 ],
                 [
+                    'abc2',
+                    'IL1',
+                    'test1',
+                    '1',
+                    'cankao2'
+                ],
+                [
+                    '',
+                    '',
+                    'test1',
+                    '1',
+                    ''
+                ]
+            ]
+        );
+        // 执行测试
+        $url = route('bulk.outbound-orders.batch-store');
+        $response = $this->postJson($url, [
+            'type' => 'customer_label',
+            'file' => new UploadedFile($filePath, $this->fileName),
+        ]);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals('Line: 4 条码为「test1」的产品重复上传, 请检查后重新上传', $content['message']);
+
+        // 创建专用xlsx文件
+        $this->createSpeciallyExcel(
+            $filePath,
+            [
+                $this->headers
+            ],
+            [
+                $this->headers,
+                [
+                    'abc1',
+                    'IL1',
+                    'test1',
+                    '1',
+                    'cankao1',
+                ],
+                [
                     '',
                     '',
                     'test2',
@@ -506,6 +547,89 @@ class BatchStoreTest extends TestCase
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
         $this->assertEquals('Line: 2 行之前并未创建订单, 请检查后重新上传', $content['message']);
+
+        // 创建一个表格
+        $this->createSpeciallyExcel(
+            $filePath,
+            [
+                $headers,
+            ],
+            [
+                $headers,
+                [
+                    '336736973',
+                    '',
+                    'IL1',
+                    'Julie Tatom',
+                    '9365542308',
+                    '',
+                    '210 Main St.',
+                    '',
+                    'Tenaha',
+                    'TX',
+                    '75974',
+                    'US',
+                    $commodity1->barCode,
+                    '1',
+                    'UPS_GRD',
+                    '',
+                    '',
+                    '',
+                    ''
+                ],
+                [
+                    '336736973',
+                    '',
+                    'IL1',
+                    'Julie Tatom',
+                    '9365542308',
+                    '',
+                    '210 Main St.',
+                    '',
+                    'Tenaha',
+                    'TX',
+                    '75974',
+                    'US',
+                    $commodity1->barCode,
+                    '1',
+                    'UPS_GRD',
+                    '',
+                    '',
+                    '',
+                    ''
+                ],
+                [
+                    '',
+                    '',
+                    '',
+                    '',
+                    '',
+                    '',
+                    '',
+                    '',
+                    '',
+                    '',
+                    '',
+                    '',
+                    $commodity1->barCode,
+                    '1',
+                    '',
+                    '',
+                    '',
+                    '',
+                    '',
+                ]
+            ],
+        );
+        // 上传一个订单试下情况
+        $url = route('bulk.outbound-orders.batch-store');
+        $response = $this->postJson($url, [
+            'type' => 'bill_to_third',
+            'file' => new UploadedFile($filePath, $this->fileName),
+        ]);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals('Line: 4 条码为「test1」的产品重复上传, 请检查后重新上传', $content['message']);
 
         // 创建专用xlsx文件
         $excelData = [
