@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use Psr\Container\NotFoundExceptionInterface;
@@ -52,6 +53,7 @@ class RobotOrderJob extends Model implements Auditable
     public const JOB_METHOD_SINGLE = 'SINGLE'; // 单件拣选
 
     protected $casts = [
+        'single_unit' => 'bool',
         'is_new_hold' => 'bool',
     ];
 
@@ -70,6 +72,28 @@ class RobotOrderJob extends Model implements Auditable
         'job_priority_group',
         'next_work_area',
         'single_unit',
+    ];
+
+    protected $appends = [
+        'last_request_event',
+        'last_callback_event',
+    ];
+
+    public static $callbackEventsMap = [
+        'ACCEPT'                => '作业已接受',
+        'REJECT'                => '作业被拒绝',
+        'HOLDCOMPLETE'          => '作业暂停完成',
+        'HOLDREJECT'            => '作业暂停被拒绝',
+        'HOLDRELEASECOMPLETE'   => '作业释放暂停完成',
+        'HOLDRELEASEREJECT'     => '作业释放暂停被拒绝',
+        'CANCELCOMPLETE'        => '作业取消完成',
+        'CANCELREJECT'          => '作业取消被拒绝',
+        'UPDATECOMPLETE'        => '作业更新完成',
+        'UPDATEREJECT'          => '作业更新被拒绝',
+        'TOTEINDUCT'            => '放置料箱',
+        'PICK'                  => '拣选',
+        'PICKCOMPLETE'          => '拣选完成',
+        'TOTEMOVE'              => '料箱移动',
     ];
 
     public static function getStateLists()
@@ -98,6 +122,40 @@ class RobotOrderJob extends Model implements Auditable
             self::JOB_METHOD_STANDARD,
             self::JOB_METHOD_SINGLE,
         ];
+    }
+
+    /**
+     * 获取最后的请求事件
+     * @return mixed
+     * @throws InvalidArgumentException
+     */
+    public function getLastRequestEventAttribute()
+    {
+        $robotEventLog = RobotEventLog::query()
+            ->where('jobable_type', RobotOrderJob::class)
+            ->where('jobable_id', $this->id)
+            ->where('originator', 'ZIPTO')
+            ->orderByDesc('created_at')
+            ->first();
+
+        return $robotEventLog->event_result ?? '';
+    }
+
+    /**
+     * 获取最后的回调事件
+     * @return mixed
+     * @throws InvalidArgumentException
+     */
+    public function getLastCallbackEventAttribute()
+    {
+        $robotEventLog = RobotEventLog::query()
+            ->where('jobable_type', RobotOrderJob::class)
+            ->where('jobable_id', $this->id)
+            ->where('originator', 'LOCUS')
+            ->orderByDesc('created_at')
+            ->first();
+
+        return $robotEventLog->event_result ?? '';
     }
 
     /**
@@ -135,7 +193,7 @@ class RobotOrderJob extends Model implements Auditable
             'JobPriority' => $this->job_priority,
             'JobPriorityGroup' => $this->job_priority_group,
             'RequestId' => RobotService::createRequestId(),
-            'SingleUnit' => $this->single_unit,
+            'SingleUnit' => $this->single_unit ? 'true' : 'false',
             'JobTasks' => [
                 'OrderJobTask' => [
                     // 多个 OrderJobTask 根据传入的数据结构进行转换
@@ -227,7 +285,7 @@ class RobotOrderJob extends Model implements Auditable
             'JobPriority' => $this->job_priority,
             'JobPriorityGroup' => $this->job_priority_group,
             'RequestId' => RobotService::createRequestId(),
-            'SingleUnit' => $this->single_unit,
+            'SingleUnit' => $this->single_unit ? 'true' : 'false',
         ];
 
         return RobotService::createEventLog($orderJobData, 'orderJob');
@@ -249,7 +307,7 @@ class RobotOrderJob extends Model implements Auditable
             'JobPriority' => $this->job_priority,
             'JobPriorityGroup' => $this->job_priority_group,
             'RequestId' => RobotService::createRequestId(),
-            'SingleUnit' => $this->single_unit,
+            'SingleUnit' => $this->single_unit ? 'true' : 'false',
         ];
         return RobotService::createEventLog($orderJobData, 'orderJob');
     }
@@ -598,7 +656,7 @@ class RobotOrderJob extends Model implements Auditable
                     $orderJob->save();
 
                     // 作业结束释放 single 类型作业对应的料篮
-                    if ($orderJob->single_unit) {
+                    if ($orderJob->single_unit && $orderJob->tote) { /** @phpstan-ignore-line */
                         $orderJob->tote->occupied = false;
                         $orderJob->tote->save();
                     }

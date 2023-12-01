@@ -88,6 +88,9 @@ class BTaskRobotOrderJobUpdateTest extends FeatureTestCase
         $target = null;
         $res = $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
         $this->assertEquals(1, $res);
+
+        $job->refresh();
+        $this->assertEquals('作业更新完成', $job->last_request_event);
     }
 
     /**
@@ -125,6 +128,9 @@ class BTaskRobotOrderJobUpdateTest extends FeatureTestCase
         $target = null;
         $this->expectExceptionMessage('作业更新被拒绝：' . $job->id);
         $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
+
+        $job->refresh();
+        $this->assertEquals('作业更新被拒绝', $job->last_request_event);
     }
 
     /**
@@ -154,6 +160,9 @@ class BTaskRobotOrderJobUpdateTest extends FeatureTestCase
         $target = null;
         $this->expectExceptionMessage('作业更新超时失败：' . $job->id);
         $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
+
+        $job->refresh();
+        $this->assertEquals('作业更新超时失败', $job->last_request_event);
     }
 }
 

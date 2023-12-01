@@ -148,6 +148,9 @@ class OrderJobResulstTest extends RobotTestCase
             $response->assertStatus(200);
             $result = $response->getContent();
             $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
+
+            $orderJob->refresh();
+            $this->assertEquals('放置料箱', $orderJob->last_callback_event);
         }
     }
 
@@ -230,6 +233,7 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertNotEquals(null, $task->exec_robot);
                 $this->assertEquals(RobotOrderJobTask::STATE_COMPLETED, $task->state);
             }
+            $this->assertEquals('拣选', $orderJob->last_callback_event);
         }
     }
 
@@ -312,6 +316,7 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertNotEquals(null, $task->exec_robot);
                 $this->assertEquals(RobotOrderJobTask::STATE_FAILED, $task->state);
             }
+            $this->assertEquals('拣选', $orderJob->last_callback_event);
         }
     }
 
@@ -393,6 +398,7 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertEquals(RobotOrderJobTask::STATE_COMPLETED, $task->state);
             }
             $this->assertEquals(RobotOrderJob::STATE_COMPLETED, $orderJob->state);
+            $this->assertEquals('拣选完成', $orderJob->last_callback_event);
         }
     }
 
@@ -475,6 +481,7 @@ class OrderJobResulstTest extends RobotTestCase
             }
             $this->assertEquals(RobotOrderJob::STATE_PROCESSING, $orderJob->state);
             $this->assertEquals(false, $orderJob->tote->occupied);
+            $this->assertEquals('拣选完成', $orderJob->last_callback_event);
         }
     }
 
@@ -561,6 +568,7 @@ class OrderJobResulstTest extends RobotTestCase
             }
             $this->assertEquals(RobotOrderJob::STATE_FAILED, $orderJob->state);
             $this->assertEquals(false, $orderJob->tote->occupied);
+            $this->assertEquals('拣选完成', $orderJob->last_callback_event);
         }
     }
 
@@ -608,6 +616,7 @@ class OrderJobResulstTest extends RobotTestCase
             // 作业「机器人id」是否更新成功
             $orderJob->refresh();
             $this->assertEquals($robot->id, $orderJob->robot_id);
+            $this->assertEquals('料箱移动', $orderJob->last_callback_event);
         }
     }
 

@@ -25,6 +25,7 @@ class RobotEventLog extends Model implements Auditable
         'request_id',
         'originator',
         'meta',
+        'event_result',
     ];
 
     /**

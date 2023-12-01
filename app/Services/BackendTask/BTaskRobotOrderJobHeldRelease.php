@@ -4,6 +4,7 @@ namespace App\Services\BackendTask;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\Jobs\Robot\RobotEventLogUpdateJob;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use App\Services\Robot\RobotOrderJobService;
@@ -68,13 +69,31 @@ class BTaskRobotOrderJobHeldRelease extends BackendTaskService
                     ->where('request_id', $robotEventLog->request_id);
 
                 if ($logQuery->clone()->where('event_name', 'HOLDRELEASECOMPLETE')->exists()) {
+                    RobotEventLogUpdateJob::dispatch([
+                        'id'            => $robotEventLog->id,
+                        'update_datas'  => [
+                            'event_result' => '作业释放暂停完成',
+                        ],
+                    ]);
                     return 1;
                 }
 
                 if ($logQuery->clone()->where('event_name', 'HOLDRELEASEREJECT')->exists()) {
+                    RobotEventLogUpdateJob::dispatch([
+                        'id'            => $robotEventLog->id,
+                        'update_datas'  => [
+                            'event_result' => '作业释放暂停被拒绝',
+                        ],
+                    ]);
                     throw new LogicException('作业释放暂停被拒绝：' . $targetId);
                 }
             }
+            RobotEventLogUpdateJob::dispatch([
+                'id'            => $robotEventLog->id,
+                'update_datas'  => [
+                    'event_result' => '作业释放暂停超时失败',
+                ],
+            ]);
             throw new LogicException("作业释放暂停超时失败：" . $targetId);
         } catch (\Throwable $th) {
             throw new LogicException($th->getMessage());
