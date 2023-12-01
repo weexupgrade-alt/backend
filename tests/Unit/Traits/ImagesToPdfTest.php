@@ -5,12 +5,8 @@ namespace Tests\Unit\Traits;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
-use App\Helper;
-use App\Services\ZFilesService;
-use App\Traits\ImagesToPdf;
 use App\User;
 use Database\Seeders\TestingSeeder;
-use GuzzleHttp\Client;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use phpmock\phpunit\PHPMock;
 use Tests\TestCase;
@@ -20,10 +16,8 @@ class ImagesToPdfTest extends TestCase
 {
     // 重置数据
     use DatabaseTransactions;
-
     // 方便登陆
     use SignIn;
-    use ImagesToPdf;
     use PHPMock;
 
     public function setUp(): void
@@ -82,11 +76,6 @@ class ImagesToPdfTest extends TestCase
             ]);
         });
 
-        $this->mock(ImagesToPdf::class, function ($mock) {
-            $mock->shouldReceive('uploadBase64Image')->withAnyArgs();
-            $mock->shouldReceive('uploadOss')->withAnyArgs();
-        });
-
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
@@ -128,7 +117,6 @@ class ImagesToPdfTest extends TestCase
     /**
      * 验证v2 创建大宗第三方上传订单，  通过url的形式传递 label
      * @test
-     * @group zpc-images-to-pdf1-test
      * @group zpc-images-to-pdf-test
      * @return void
      */
@@ -170,20 +158,7 @@ class ImagesToPdfTest extends TestCase
         $this->createOrder($jsonData);
         $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
         $this->assertTrue(!empty($order->deliveries[0]->boxes[0]->label_image_url));
-    }
 
-    /**
-     * 验证v2 创建大宗第三方上传订单，  通过url的形式传递 label
-     * @test
-     * @group zpc-images-to-pdf2-test
-     * @group zpc-images-to-pdf-test
-     * @return void
-     */
-    public function testUrlToPdf2()
-    {
-        $user = User::query()->find(80000);
-        $user->api_token = str_random(10);
-        $user->save();
         // 在提交一个 图片类型的，查看是否能够正常转为pdf
         // https://zipto-stage.oss-cn-hongkong.aliyuncs.com//commodities/2023/11/5f2baa62-0a03-41ed-a7fe-893d536e5ae1
 
@@ -207,11 +182,7 @@ class ImagesToPdfTest extends TestCase
                 ]
             ],
         ];
-        $this->withHeaders([
-            'Authorization' => 'Bearer ' . $user->api_token
-        ]);
-        auth()->login($user);
-        $this->createOrder($jsonData);
+        $content = $this->createOrder($jsonData);
         $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
         $this->assertTrue(!empty($order->deliveries[0]->boxes[0]->label_image_url));
     }
