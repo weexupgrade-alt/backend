@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use Psr\Container\NotFoundExceptionInterface;
@@ -73,6 +74,11 @@ class RobotOrderJob extends Model implements Auditable
         'single_unit',
     ];
 
+    protected $appends = [
+        'last_request_event',
+        'last_callback_event',
+    ];
+
     public static function getStateLists()
     {
         return [
@@ -99,6 +105,40 @@ class RobotOrderJob extends Model implements Auditable
             self::JOB_METHOD_STANDARD,
             self::JOB_METHOD_SINGLE,
         ];
+    }
+
+    /**
+     * 获取最后的请求事件
+     * @return mixed
+     * @throws InvalidArgumentException
+     */
+    public function getLastRequestEventAttribute()
+    {
+        $robotEventLog = RobotEventLog::query()
+            ->where('jobable_type', RobotOrderJob::class)
+            ->where('jobable_id', $this->id)
+            ->where('originator', 'ZIPTO')
+            ->orderByDesc('created_at')
+            ->first();
+
+        return $robotEventLog->event_result ?? '';
+    }
+
+    /**
+     * 获取最后的回调事件
+     * @return mixed
+     * @throws InvalidArgumentException
+     */
+    public function getLastCallbackEventAttribute()
+    {
+        $robotEventLog = RobotEventLog::query()
+            ->where('jobable_type', RobotOrderJob::class)
+            ->where('jobable_id', $this->id)
+            ->where('originator', 'LOCUS')
+            ->orderByDesc('created_at')
+            ->first();
+
+        return $robotEventLog->event_result ?? '';
     }
 
     /**

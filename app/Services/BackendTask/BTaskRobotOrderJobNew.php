@@ -3,6 +3,7 @@
 namespace App\Services\BackendTask;
 
 use App\AdminUser;
+use App\Jobs\Robot\RobotEventLogUpdateJob;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use App\Services\Robot\RobotOrderJobService;
@@ -69,13 +70,32 @@ class BTaskRobotOrderJobNew extends BackendTaskService
                     ->where('request_id', $robotEventLog->request_id);
 
                 if ($logQuery->clone()->where('event_name', 'ACCEPT')->exists()) {
+                    RobotEventLogUpdateJob::dispatch([
+                        'id'            => $robotEventLog->id,
+                        'update_datas'  => [
+                            'event_result' => '作业已接受',
+                        ],
+                    ]);
                     return 1;
                 }
 
                 if ($logQuery->clone()->where('event_name', 'REJECT')->exists()) {
+                    RobotEventLogUpdateJob::dispatch([
+                        'id'            => $robotEventLog->id,
+                        'update_datas'  => [
+                            'event_result' => '作业被拒绝',
+                        ],
+                    ]);
                     throw new LogicException('作业被拒绝：' . $targetId);
                 }
             }
+
+            RobotEventLogUpdateJob::dispatch([
+                'id'            => $robotEventLog->id,
+                'update_datas'  => [
+                    'event_result' => '作业超时失败',
+                ],
+            ]);
             throw new LogicException("作业超时失败：" . $targetId);
         } catch (\Throwable $th) {
             throw new LogicException($th->getMessage());
