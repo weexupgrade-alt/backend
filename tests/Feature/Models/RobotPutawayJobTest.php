@@ -8,9 +8,7 @@ use Carbon\Carbon;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
 use App\WarehouseEntryBox;
-use Mockery\MockInterface;
 use Tests\FeatureTestCase;
-use GuzzleHttp\Psr7\Request;
 use App\WarehouseEntryBoxItem;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
@@ -20,7 +18,6 @@ use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Cache;
 use App\WarehouseEntriesStocktakeItem;
-use GuzzleHttp\Exception\ConnectException;
 use App\Services\Inventory\StorageManager\StorageManager;
 
 class RobotPutawayJobTest extends FeatureTestCase
@@ -61,31 +58,10 @@ class RobotPutawayJobTest extends FeatureTestCase
      */
     public function testConfirmPutawayJobSuccess()
     {
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
-        });
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
         $job->confirmJob();
         $this->expectNotToPerformAssertions();
-    }
-    /**
-     * 测试提交上架任务失败 - 连接超时
-     * @group Robots
-     */
-    public function testConfirmPutawayJobFail()
-    {
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('putawayJob')->withAnyArgs()->andThrowExceptions(
-                [
-                    new ConnectException('连接超时', new Request('GET', 'http://uri.to.locus'))
-                ]
-            );
-        });
-        $task = factory(RobotPutawayJobTask::class)->create();
-        $job = $task->job;
-        $this->expectException(ConnectException::class);
-        $job->confirmJob();
     }
     /**
      * 测试提交上架任务失败 - 没有子任务
@@ -93,9 +69,6 @@ class RobotPutawayJobTest extends FeatureTestCase
      */
     public function testConfirmPutawayJobWithNullTaskFail()
     {
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('putawayJob')->withAnyArgs();
-        });
         $job = factory(RobotPutawayJob::class)->create();
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('没有找到关联的子任务');
@@ -144,9 +117,6 @@ class RobotPutawayJobTest extends FeatureTestCase
      */
     public function testCancelPutawayJobSuccess()
     {
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
-        });
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
         $job->cancelJob();
@@ -158,9 +128,6 @@ class RobotPutawayJobTest extends FeatureTestCase
      */
     public function testRejectPutawayJobSuccess()
     {
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
-        });
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
         $job->rejectJob('TESTREASON');

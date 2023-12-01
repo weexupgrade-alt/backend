@@ -10,11 +10,12 @@ use App\BackendTask;
 use App\Models\Robot;
 use App\OutboundOrder;
 use App\WarehouseEntry;
-use App\WarehousesStorage;
 use App\Models\RobotTote;
+use App\WarehousesStorage;
 use Tests\FeatureTestCase;
 use App\WarehouseEntryBox;
 use App\Models\RobotToteBin;
+use App\Models\RobotEventLog;
 use App\WarehouseEntryBoxItem;
 use App\Models\RobotPutawayJob;
 use App\WarehouseEntriesStocktake;
@@ -94,13 +95,28 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $task = factory(RobotPutawayJobTask::class)->create([
             'job_id' => $job->id,
         ]);
+        // 可以看到最新的 eventLog 详情
+        $requestEvent = factory(RobotEventLog::class)->create([
+            'jobable_id' => $job->id,
+            'jobable_type' => RobotPutawayJob::class,
+            'originator' => 'ZIPTO',
+            'event_result' => $this->faker->word()
+        ]);
+        $callbackEvent = factory(RobotEventLog::class)->create([
+            'jobable_id' => $job->id,
+            'jobable_type' => RobotPutawayJob::class,
+            'originator' => 'LOCUS',
+            'event_result' => $this->faker->word()
+        ]);
         $query_list = ['id','stocktake_id'];
         foreach ($query_list as $key) {
             $this->adminSignIn()->get(
                 route("admin.robot.robot-putaway-job.detail", [$key => (string)$job->{$key}]),
             )->assertStatus(200)
             ->assertSee($job->id)
-            ->assertSee($task->id);
+            ->assertSee($task->id)
+            ->assertJsonFragment(['last_request_event' => $requestEvent->event_result])
+            ->assertJsonFragment(['last_callback_event' => $callbackEvent->event_result]);
         }
     }
     /**

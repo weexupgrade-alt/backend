@@ -7,6 +7,8 @@ use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
 use Illuminate\Database\Eloquent\Builder;
+use App\Jobs\Robot\RobotEventLogUpdateJob;
+use App\Services\Robot\RobotPutawayService;
 
 class BTaskRobotWarehouseEntryPutawayJobCancel extends BackendTaskService
 {
@@ -36,25 +38,43 @@ class BTaskRobotWarehouseEntryPutawayJobCancel extends BackendTaskService
 
     protected function doJob($targetId, &$target): int
     {
-        $job = RobotPutawayJob::find($targetId);
-        if (!$job) {
-            throw new LogicException('未找到任务:' . $targetId);
-        }
-        $res = $job->cancelJob();
-        for ($i = 0; $i < self::$retryTimes; $i++) {
-            sleep(self::$sleepTime);
+        $eventId = $this->model->params['eventlogs'][$targetId];
 
-            $logQuery = RobotEventLog::query()
+        $event = RobotEventLog::findOrFail($eventId);
+        RobotPutawayService::sendToRobot($event);
+
+        try {
+            //code...
+            for ($i = 0; $i < self::$retryTimes; $i++) {
+                sleep(self::$sleepTime);
+
+                $logQuery = RobotEventLog::query()
                     ->where('jobable_type', RobotPutawayJob::class)
-                    ->where('request_id', $res['RequestId']);
+                    ->where('request_id', $event->request_id)
+                    ->where('originator', 'LOCUS');
 
-            if ($logQuery->clone()->where('event_name', 'CANCELCOMPLETE')->exists()) {
-                return 1;
+                if ($logQuery->clone()->where('event_name', 'CANCELCOMPLETE')->exists()) {
+                    RobotEventLogUpdateJob::dispatch([
+                        'id'            => $eventId,
+                        'update_datas'  => [
+                            'event_result' => '作业取消成功',
+                        ],
+                    ]);
+                    return 1;
+                }
+                if ($logQuery->clone()->where('event_name', 'CANCELREJECT')->exists()) {
+                    throw new LogicException('作业取消被拒绝');
+                }
             }
-            if ($logQuery->clone()->where('event_name', 'CANCELREJECT')->exists()) {
-                throw new LogicException('取消任务被拒绝');
-            }
+            throw new LogicException('作业取消超时失败');
+        } catch (\Exception $e) {
+            RobotEventLogUpdateJob::dispatch([
+                'id'            => $eventId,
+                'update_datas'  => [
+                    'event_result' => $e->getMessage(),
+                ],
+            ]);
+            throw $e;
         }
-        throw new LogicException('任务超时');
     }
 }

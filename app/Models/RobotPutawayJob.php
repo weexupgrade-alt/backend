@@ -41,7 +41,25 @@ class RobotPutawayJob extends Model implements Auditable
     public const SOURCE_TYPE_WAREHOUSE_ENTRY = 'WAREHOUSE_ENTRY'; // 头程上架
     public const SOURCE_TYPE_TRANSFER = 'TRANSFER'; // 补货上架
 
-    protected $appends = ['item_sku','item_barcode'];
+    public static $callbackEventsMap = [
+        'ACCEPT'         => '作业已接受',
+        'REJECT'         => '作业被拒绝',
+        'CANCELCOMPLETE' => '作业取消完成',
+        'CANCELREJECT'   => '作业取消被拒绝',
+        'UPDATECOMPLETE' => '作业更新完成',
+        'UPDATEREJECT'   => '作业更新被拒绝',
+        'PUTINDUCT'      => '作业即将开始',
+        'PUTMOVE'        => '迁移机器人',
+        'PUT'            => '上架任务成功',
+        'PUTCOMPLETE'    => '作业完成',
+    ];
+
+    protected $appends = [
+        'item_sku',
+        'item_barcode',
+        'last_request_event',
+        'last_callback_event',
+    ];
 
     protected $fillable = [
         'warehouse_id',
@@ -267,7 +285,7 @@ class RobotPutawayJob extends Model implements Auditable
     public function confirmJob()
     {
         $service = new RobotPutawayService();
-        return $service->new($this);
+        return $service->newEvent($this);
     }
     public function tryCancelJob()
     {
@@ -294,7 +312,7 @@ class RobotPutawayJob extends Model implements Auditable
     public function cancelJob()
     {
         $service = new RobotPutawayService();
-        return $service->cancel($this);
+        return $service->cancelEvent($this);
     }
     public function afterCancelJob()
     {
@@ -313,7 +331,7 @@ class RobotPutawayJob extends Model implements Auditable
     public function rejectJob(string $reason)
     {
         $service = new RobotPutawayService();
-        return $service->reject($this, $reason);
+        return $service->rejectEvent($this, $reason);
     }
     /**
      * 完成上架任务,修改库存等数据
@@ -419,6 +437,25 @@ class RobotPutawayJob extends Model implements Auditable
     public function getItemBarcodeAttribute()
     {
         return $this->tasks()->first()->item_upc ?? '';
+    }
+    public function getLastRequestEventAttribute()
+    {
+        $eventLog = RobotEventLog::where('jobable_id', $this->id)
+                ->where('jobable_type', RobotPutawayJob::class)
+                ->where('originator', 'ZIPTO')
+                ->orderBy('created_at', 'desc')
+                ->first();
+
+        return $eventLog->event_result ?? '';
+    }
+    public function getLastCallbackEventAttribute()
+    {
+        $eventLog = RobotEventLog::where('jobable_id', $this->id)
+                ->where('jobable_type', RobotPutawayJob::class)
+                ->where('originator', 'LOCUS')
+                ->orderBy('created_at', 'desc')
+                ->first();
+        return $eventLog->event_result ?? '';
     }
     public function tasks()
     {

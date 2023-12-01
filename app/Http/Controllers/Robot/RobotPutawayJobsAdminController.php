@@ -214,9 +214,16 @@ class RobotPutawayJobsAdminController extends Controller
     public function warehouseEntryDoPutAwayJob(RobotDoPutAwayRequest $request)
     {
         $stocktakeId = $request->input('stocktake_id');
-        $job = $this->getJob($stocktakeId, 'stocktake_id');
-        $btask = BTaskRobotWarehouseEntryPutawayJobConfirm::makeNew([$job->id], auth('admin')->user());
-        $btask->dispatch('robot');
+        DB::transaction(function () use ($stocktakeId) {
+            $job = $this->getJob($stocktakeId, 'stocktake_id');
+            $eventId = $job->confirmJob();
+            $btask = BTaskRobotWarehouseEntryPutawayJobConfirm::makeNew(
+                [$job->id],
+                auth('admin')->user(),
+                ['eventlogs' => [$job->id => $eventId] ]
+            );
+            $btask->dispatch('robot');
+        });
         return $this->response();
     }
 
@@ -226,10 +233,17 @@ class RobotPutawayJobsAdminController extends Controller
     public function warehouseEntryCancelPutAwayJob(RobotDoPutAwayRequest $request)
     {
         $stocktakeId = $request->input('stocktake_id');
-        $job = $this->getJob($stocktakeId, 'stocktake_id');
-        $job->tryCancelJob();
-        $btask = BTaskRobotWarehouseEntryPutawayJobCancel::makeNew([$job->id], auth('admin')->user());
-        $btask->dispatch('robot');
+        DB::transaction(function () use ($stocktakeId) {
+            $job = $this->getJob($stocktakeId, 'stocktake_id');
+            $job->tryCancelJob();
+            $eventId = $job->cancelJob();
+            $btask = BTaskRobotWarehouseEntryPutawayJobCancel::makeNew(
+                [$job->id],
+                auth('admin')->user(),
+                ['eventlogs' => [$job->id => $eventId] ]
+            );
+            $btask->dispatch('robot');
+        });
         return $this->response();
     }
 
@@ -331,9 +345,16 @@ class RobotPutawayJobsAdminController extends Controller
     public function transferDoPutAwayJob(RobotDoPutAwayRequest $request)
     {
         $stocktakeId = $request->input('stocktake_id');
-        $job = $this->getJob($stocktakeId, 'stocktake_id');
-        $btask = BTaskRobotTransferPutawayJobConfirm::makeNew([$job->id], auth('admin')->user());
-        $btask->dispatch('robot');
+        DB::transaction(function () use ($stocktakeId) {
+            $job = $this->getJob($stocktakeId, 'stocktake_id');
+            $eventId = $job->confirmJob();
+            $btask = BTaskRobotTransferPutawayJobConfirm::makeNew(
+                [$job->id],
+                auth('admin')->user(),
+                ['eventlogs' => [$job->id => $eventId] ]
+            );
+            $btask->dispatch('robot');
+        });
         return $this->response();
     }
 
@@ -343,10 +364,17 @@ class RobotPutawayJobsAdminController extends Controller
     public function transferCancelPutAwayJob(RobotDoPutAwayRequest $request)
     {
         $stocktakeId = $request->input('stocktake_id');
-        $job = $this->getJob($stocktakeId, 'stocktake_id');
-        $job->tryCancelJob();
-        $btask = BTaskRobotTransferPutawayJobCancel::makeNew([$job->id], auth('admin')->user());
-        $btask->dispatch('robot');
+        DB::transaction(function () use ($stocktakeId) {
+            $job = $this->getJob($stocktakeId, 'stocktake_id');
+            $job->tryCancelJob();
+            $eventId = $job->cancelJob();
+            $btask = BTaskRobotTransferPutawayJobCancel::makeNew(
+                [$job->id],
+                auth('admin')->user(),
+                ['eventlogs' => [$job->id => $eventId] ]
+            );
+            $btask->dispatch('robot');
+        });
         return $this->response();
     }
 }
