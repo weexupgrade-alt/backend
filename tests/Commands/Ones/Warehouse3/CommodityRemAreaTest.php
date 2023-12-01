@@ -70,7 +70,7 @@ class CommodityRemAreaTest extends FeatureTestCase
         $this->assertEquals(1, $count);
 
         //有储位
-        $commodity = factory(Commodity::class,)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
             'state' => 'enabled',
         ]);

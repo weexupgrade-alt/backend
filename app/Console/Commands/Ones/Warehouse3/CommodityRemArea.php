@@ -44,7 +44,7 @@ class CommodityRemArea extends Command
      */
     public function handle()
     {
-        $isSave = $this->option("save") == 1;
+        $isSave = 1 == $this->option('save');
         // 获取系统里面所有未禁用产品商品的数量
         $commodityCount = Commodity::query()->where("state", "enabled")->count();
         // 获取所有仓库数据
