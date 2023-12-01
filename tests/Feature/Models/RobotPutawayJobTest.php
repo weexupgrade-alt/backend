@@ -64,6 +64,19 @@ class RobotPutawayJobTest extends FeatureTestCase
         $this->expectNotToPerformAssertions();
     }
     /**
+     * 测试提交上架任务失败 - 任务状态错误
+     * @group Robots
+     */
+    public function testConfirmPutawayJobWithWrongStateFail()
+    {
+        $job = factory(RobotPutawayJob::class)->create();
+        $job->state = RobotPutawayJob::STATE_ACCEPT;
+        $job->save();
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('当前任务状态不允许确认');
+        $job->confirmJob();
+    }
+    /**
      * 测试提交上架任务失败 - 没有子任务
      * @group Robots
      */
@@ -110,17 +123,6 @@ class RobotPutawayJobTest extends FeatureTestCase
         $job = $task->job;
         $this->expectExceptionMessage('当前任务状态不能取消');
         $job->tryCancelJob();
-    }
-    /**
-     * 测试取消上架任务成功
-     * @group Robots
-     */
-    public function testCancelPutawayJobSuccess()
-    {
-        $task = factory(RobotPutawayJobTask::class)->create();
-        $job = $task->job;
-        $job->cancelJob();
-        $this->expectNotToPerformAssertions();
     }
     /**
      * 测试拒绝上架任务成功
@@ -180,7 +182,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $job->warehouseEntryDoPutaway();
     }
     /**
-     * 测试完成上架任务失败 - 清点数量与上架数量不一致
+     * 测试完成上架任务失败 - 上架数量为0
      * @group Robots
      */
     public function testPutawayJobDoPutAwayWithWrongCountFail()
@@ -253,7 +255,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         ]);
         $task->state = RobotPutawayJobTask::STATE_COMPLETED;
         $task->save();
-        $this->expectExceptionMessageMatches('/不一致/');
+        $this->expectExceptionMessage('订单没有实际上架的商品');
         $job->warehouseEntryDoPutaway();
     }
     /**

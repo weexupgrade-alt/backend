@@ -48,10 +48,16 @@ class RobotController extends ApiController
 
         // 写入回调日志
         $eventResult = RobotPutawayJob::$callbackEventsMap[$requestData['EventType']] ?? '';
+        if ($requestData['EventType'] == 'PUT' && isset($requestData['ExceptionReason'])) {
+            // PUT 任务没有正常完成，带有异常原因，直接显示
+            $eventResult = $requestData['ExceptionReason'];
+        }
         RobotService::callBackLog($requestData, 'putawayJob', $eventResult);
 
         if (RobotPutawayJob::where('id', $requestData['JobId'])->withTrashed()->exists()) {
             RobotPutawayJobCallbackJob::dispatch($requestData)->onQueue('robot');
+        } else {
+            Feishu::sendNotifyText("机器人 putawayJobResult 回调异常：作业不存在" . $request->getContent());
         }
 
         $data = ArrayToXml::convert(

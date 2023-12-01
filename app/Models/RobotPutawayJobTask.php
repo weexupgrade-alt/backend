@@ -105,10 +105,22 @@ class RobotPutawayJobTask extends Model implements Auditable
             $task->exec_user = $taskData['ExecUser'];
             $task->exec_date = $taskData['ExecDate'];
             $task->exec_robot = $taskData['ExecRobot'];
+            // 子任务异常信息
+            if (isset($taskData['ExceptionCode'])) {
+                $task->exception_code = $taskData['ExceptionCode'];
+            }
+            if (isset($taskData['ExceptionReason'])) {
+                $task->exception_reason = $taskData['ExceptionReason'];
+            }
             if ($task->task_qty != $taskData['ExecQty']) {
                 NotifyServer::sendInfo("RobotPutaway任务上架数量与实际上架数量不符,任务ID:{$task->id},订单号:{$task->order_sn},计划上架数量:{$task->task_qty},实际上架数量:{$taskData['ExecQty']}");
             }
-            $task->runEvent('complete');
+            // 实际执行数量为0，子任务失败
+            if ($taskData['ExecQty'] < 1) {
+                $task->runEvent('fail');
+            } else {
+                $task->runEvent('complete');
+            }
         }
     }
 
@@ -174,6 +186,8 @@ class RobotPutawayJobTask extends Model implements Auditable
     public function warehouseStorage()
     {
         return WarehousesStorage::where('container_id', $this->container_id)
-        ->where('storage_area', $this->storage_area)->first();
+        ->where('storage_area', $this->storage_area)
+        ->where('warehouse_id', $this->warehouse_id)
+        ->first();
     }
 }
