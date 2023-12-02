@@ -157,6 +157,9 @@ class Warehouse extends Model implements Auditable
             ->toArray();
     }
 
+    /**
+     * 此函数弃用，后续删除
+     */
     public function getUTCOffset($date)
     {
         // 夏令时UTC的日期范围

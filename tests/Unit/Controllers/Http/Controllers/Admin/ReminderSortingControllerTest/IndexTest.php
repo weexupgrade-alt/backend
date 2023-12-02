@@ -345,6 +345,30 @@ class IndexTest extends TestCase
     }
 
     /**
+     * 情景7：没权限，但是在静默列表中，不报错，不返回任何数据
+     * @test
+     * @group test-reminder-sorting-controller-index7-ok
+     * @group test-reminder-sorting-controller-index-ok
+     */
+    public function testIndex7()
+    {
+        $adminUser = AdminUser::create([
+            'username' => '测试管理员',
+            'name' => '张三',
+            'password' => bcrypt('secret'),
+            'remember_token' => str_random(10),
+            'role_id' => 88888,
+        ]);
+
+        $this->adminSignIn($adminUser);
+
+        $response = $this->get($this->url);
+        $response->assertStatus(409);
+        $content = json_decode($response->content(), true);
+        $this->assertEmpty($content['message']);
+    }
+
+    /**
      * 清除下测试的时间
      * @return void
      */
