@@ -551,6 +551,10 @@ class OutboundOrdersController extends BaseController
             'sku_info',
             'is_package'
         ]);
+        $packageType = $request->json('package_type');
+        if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
+            throw new LogicException('包材类型提交错误');
+        }
 
         DB::transaction(function () use ($orderData, $items, $addressData, $order) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
@@ -558,6 +562,7 @@ class OutboundOrdersController extends BaseController
 
             $orderData = array_merge($orderData, [
                 'shipping_channel_meta' => $shippingChannelMeta,
+                'is_package' => isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
             ]);
 
             $order->update($orderData);

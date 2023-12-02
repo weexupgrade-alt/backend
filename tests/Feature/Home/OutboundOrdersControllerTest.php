@@ -169,7 +169,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             route('home.outbound-orders.store'),
             $orderData
         )->assertStatus(200);
-        $order = OutboundOrder::latest()->first();
+        $order = OutboundOrder::latest('id')->first();
         $this->assertEquals($order->is_package, true);
         $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
@@ -214,6 +214,68 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
     }
+
+    public function testOutboundOrdersUpdateWithPackageType()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $user = $order->user;
+        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        $orderData = [
+            'ref_no' => $this->faker->word(),
+            'shop_name' => $this->faker->word(),
+            'shipping_channel_key' => 'FedEx_GRD',
+            'is_sigcon' => false,
+            'sku_info' => $this->faker->word(),
+            'remark' => $this->faker->sentence(),
+            'is_package' => false,
+            'orderType' => 'outbound_order',
+            'consigneeAddress' => [
+                'country' => 'US',
+                'contact_name' => 'TEST NAME',
+                'street1' => '4101 W 42nd Pl, Chicago',
+                'city' => 'Chicago',
+                'state' => 'IL',
+                'postal_code' => '60632',
+            ],
+            'items' => [
+                [
+                    'key' => $commodity->id,
+                    'count' => $this->faker->numberBetween(1, 100)
+                ],
+            ],
+        ];
+
+        // post the wrong package_type
+        $orderData['package_type'] = 'wrong_package_type';
+        $this->signIn($user)->patchJson(
+            route('home.outbound-orders.update', ['outbound_order' => $order->id]),
+            $orderData
+        )->assertStatus(422);
+
+        //post with package type is null
+        $orderData['package_type'] = null;
+        $this->signIn($user)->patchJson(
+            route('home.outbound-orders.update', ['outbound_order' => $order->id]),
+            $orderData
+        )->assertStatus(200);
+        $order = OutboundOrder::latest('id')->first();
+        $this->assertEquals($order->is_package, false);
+        $this->assertEquals($order->package_type, null);
+
+        // post right package type
+        $orderData['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
+        $this->signIn($user)->patchJson(
+            route('home.outbound-orders.update', ['outbound_order' => $order->id]),
+            $orderData
+        )->assertStatus(200);
+        $order = OutboundOrder::latest('id')->first();
+        $this->assertEquals($order->is_package, true);
+        $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+    }
+
     /**
      * 小包出库复制订单 - 成功
      * @group OutboundOrders

@@ -165,8 +165,22 @@ class OutboundOrdersController extends ApiController
     {
         $addressData = $request->json('consigneeAddress');
         $items = $request->json('items');
-        $orderData = $request->only(['ref_no', 'is_package', 'erp_name', 'erp_order_id', 'shop_name', 'shipping_channel_key', 'remark']);
+        $orderData = $request->only([
+            'ref_no',
+            'is_package',
+            'erp_name',
+            'erp_order_id',
+            'shop_name',
+            'shipping_channel_key',
+            'remark',
+            'package_type',
+        ]);
         $warehouseId = $request->input('warehouse_id');
+
+        $packageType = $request->json('package_type');
+        if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
+            return response()->json(['message' => '包材类型提交错误'], 400);
+        }
 
         $shippingChannel = ShippingChannel::get(
             $request->json('shipping_channel_key'),
@@ -231,7 +245,10 @@ class OutboundOrdersController extends ApiController
 
         DB::transaction(function () use ($orderData, $items, $addressData, $warehouseId, &$res) {
             try {
-                $order = new OutboundOrder(array_merge($orderData, ['warehouse_id' => $warehouseId]));
+                $order = new OutboundOrder(array_merge($orderData, [
+                    'warehouse_id' => $warehouseId,
+                    'is_package' => isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
+                ]));
                 $order->user_id = Auth::user()->id;
                 $order->save();
 
