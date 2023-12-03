@@ -113,12 +113,6 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box->id
         ]);
-        $getStorageReturn = [[
-            'type' => 'box',
-            'warehouse_id' => $warehouseId,
-            'container_id' => $bulkWarehouseStorage->container_id
-        ]];
-        $this->mockDispatch($container->toArray(), $getStorageReturn);
         return [$commodity, $container, $batch];
     }
 

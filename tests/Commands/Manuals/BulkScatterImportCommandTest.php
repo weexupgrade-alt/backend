@@ -37,7 +37,6 @@ class BulkScatterImportCommandTest extends FeatureTestCase
 
         //构建多个空储位，并初始化数据
         $containers = factory(BulkWarehouseStorage::class, 50)->create($containerData);
-        $this->mockDispatch([], $containers->toArray());
     }
 
     public function testCheck()

@@ -82,15 +82,13 @@ class FeatureTestCase extends TestCase
         });
     }
 
-    /**
+        /**
      * mock dispatch_service
      * @return void
      */
     public function mockDispatchService()
     {
         $this->mock('dispatch_service', function (MockInterface $mock) {
-            $mock->shouldReceive('bulkStorageTouch')->withAnyArgs();
-            $mock->shouldReceive('getBulkStorage')->withAnyArgs();
             $mock->shouldReceive('updateUser')->withAnyArgs();
         });
     }
@@ -127,6 +125,7 @@ class FeatureTestCase extends TestCase
         $user->save();
         return $this->signIn($user);
     }
+
 
     /**
      * @param $commodityStorages

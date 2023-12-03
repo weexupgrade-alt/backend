@@ -97,11 +97,6 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
             'released_at' => null,
             'user_id' => $userId
         ]);
-        $warehouseStorage = factory(WarehousesStorage::class, 10)->create([
-            'warehouse_id' => $warehouseId,
-            'commodity_id' => null,
-        ]);
-        $this->mockDispatch($warehouseStorage->toArray(), []);
         return [$bulkCommodity, $bulkStorageBoxItem];
     }
 }
