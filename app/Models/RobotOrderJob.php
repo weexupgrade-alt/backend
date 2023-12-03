@@ -577,7 +577,7 @@ class RobotOrderJob extends Model implements Auditable
                             && ($task['ExecQty'] != $robotOrderJobTask->task_qty)
                         ) {
                             !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
-                            !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionCode'];
+                            !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionReason'];
                             $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
 
                             Feishu::sendNotifyText(
@@ -623,7 +623,7 @@ class RobotOrderJob extends Model implements Auditable
                                 && ($task['ExecQty'] != $robotOrderJobTask->task_qty)
                             ) {
                                 !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
-                                !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionCode'];
+                                !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionReason'];
                                 $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
                                 $exceptionCount++;
 
