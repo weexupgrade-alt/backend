@@ -11,7 +11,6 @@ use App\Helper;
 use App\OrderAddress;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
-use App\WeightConverter;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
