@@ -258,16 +258,14 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             OutboundOrder::STATE_UNCHARGED,
             OutboundOrder::STATE_CHARGING,
             OutboundOrder::STATE_WAITING_FOR_SORT
-        ])->where('stock_sufficiency', true)
+        ])->whereNull('deleted_at')
+            ->where('stock_sufficiency', true)
             ->where('created_at', '>=', '2023-01-01')
-            ->orderBy('confirm_at', 'asc')->get();
+            ->orderBy('confirm_at', 'asc')->cursor();
 
         $messages = [];
 
         foreach ($orders as $order) {
-            if ($order->refresh()->state == OutboundOrder::STATE_FINISHED) {
-                continue; // 主要为了防止，运行到此脚本时，订单刚好已完成的情况
-            }
             foreach ($order->items as $item) {
                 // 如果 sku 为缺货，或者未有标记锁定状态，那么是异常情况
                 if ($item->lock_status == null || $item->lock_status == OrderItem::SKU_INSUFFINCIENCY) {
