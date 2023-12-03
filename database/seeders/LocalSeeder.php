@@ -1,4 +1,5 @@
 <?php
+
 namespace Database\Seeders;
 
 use App\Commodity;
@@ -34,7 +35,7 @@ class LocalSeeder extends Seeder
             'country' => 'US',
             'code' => 'IL1',
             'type' => 'official',
-            'gmt_offset' => 'gmt-6'
+            'gmt_offset' => 'Etc/GMT+6'
         ]);
 
         // 2,创建一个用户
@@ -84,6 +85,5 @@ class LocalSeeder extends Seeder
 
         // 初始化大宗储位
         // 因为这里不好调用 artisan 脚本，请根据 local_docker readme 的命令，自行调用
-
     }
 }

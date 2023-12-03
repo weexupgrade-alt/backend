@@ -56,7 +56,7 @@ class InitWarehouse extends Command
                 'street1' => '6920 Brasada Dr Houston',
                 'street2' => '',
                 'type' => Warehouse::TYPE_JOINED,
-                'gmt_offset' => 'gmt-6',
+                'gmt_offset' => 'Etc/GMT+6',
             ]);
 
             return;
