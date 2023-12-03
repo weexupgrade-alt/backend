@@ -30,6 +30,42 @@ class OrderJobResulstTest extends RobotTestCase
     }
 
     /**
+     * orderJobResult TOTEINDUCT 料箱放置 - ToteId 传递的是料格编号，料箱不存在
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testToteInDuctToteWithToteBinLabelSnNotFoundFail()
+    {
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->newRobotCallback($batchOutboundOrder, false, true);
+
+        $orderJob = $batchOutboundOrder->robotOrderJobs[0];
+        $data = [
+            'EventType' => 'TOTEINDUCT',
+            'EventInfo' => '',
+            'JobId' => $orderJob->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'RequestId' => $this->getRequestId(),
+            'ToteId' => 'Ptote_sn_test',
+            'JobRobot' => 'robot_sn_test',
+        ];
+
+        $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+        $response = $this->call(
+            'POST',
+            route('api.robot.orderJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        );
+
+        $response->assertStatus(500);
+        $response->assertSee('机器人 orderJobResult 回调异常：料箱不存在');
+    }
+
+    /**
      * orderJobResult TOTEINDUCT 料箱放置 - 料箱不存在 - 失败
      * @test
      * @group Unit/Controllers

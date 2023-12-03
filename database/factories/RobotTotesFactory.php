@@ -12,7 +12,7 @@ $factory->define(
     RobotTote::class,
     function (Faker $faker) {
         return [
-            'tote_sn' => $faker->word(),
+            'tote_sn' => 'X' . $faker->word(),
             'type_id' => function () {
                 return factory(RobotToteType::class)->create()->id;
             },

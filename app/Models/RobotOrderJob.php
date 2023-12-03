@@ -9,6 +9,7 @@ use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
 use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -498,10 +499,22 @@ class RobotOrderJob extends Model implements Auditable
                 break;
             case 'TOTEINDUCT':
                 // 料箱放置，判断料箱是否重复，是则通知 locus
+
+                // 获取 ToteId 第一个字符 X 表示料箱，P 表示料格
+                $toteIdPrefix = \substr($requestData['ToteId'], 0, 1);
+
                 // 查询料箱是否正在使用
-                $tote = RobotTote::query()
-                    ->where('tote_sn', $requestData['ToteId'])
-                    ->first();
+                if ('X' == $toteIdPrefix) {
+                    $tote = RobotTote::query()
+                        ->where('tote_sn', $requestData['ToteId'])
+                        ->first();
+                } else if ('P' == $toteIdPrefix) {
+                    $tote = RobotTote::query()
+                        ->whereHas('bins', function (Builder $query) use($requestData) {
+                            $query->where('label_sn', $requestData['ToteId']);
+                        })
+                        ->first();
+                }
 
                 // 料箱不存在
                 if (!$tote) {
