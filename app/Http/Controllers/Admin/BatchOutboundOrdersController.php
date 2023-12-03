@@ -413,19 +413,37 @@ class BatchOutboundOrdersController extends BaseController
             $batch->warehouse_id = $warehouseId;
             $batch->save();
 
-            $orderShippingChannelKeys = $orders->map(function ($order) {
-                return $order->shipping_channel_key;
-            });
-
-            // 自定义渠道 不能和非自定义渠道订单一起分拣
-            if ($orderShippingChannelKeys->count() > 1 && $orderShippingChannelKeys->contains('PAC_SS')) {
-                throw new LogicException('自定义渠道不能和非自定义渠道订单一起分拣');
-            }
+            $this->verifyShippingChannelExclusivity($orders);
         });
 
         return $this->response();
     }
 
+    /**
+     * 检查创建小包分拣批次时是否有独占渠道
+     * @param \Illuminate\Support\Collection $orders
+     * @return void
+     * @throws LogicException
+     */
+    private function verifyShippingChannelExclusivity($orders)
+    {
+        $orderShippingChannelKeys = $orders->map(function ($order) {
+            return $order->shipping_channel_key;
+        });
+
+        // 如果存在多个渠道
+        if ($orderShippingChannelKeys->unique()->count() > 1) {
+            // #1979  PAC_SS 自定义渠道不能和非自定义渠道订单一起分拣
+            if ($orderShippingChannelKeys->contains('PAC_SS')) {
+                throw new LogicException('PAC_SS 自定义渠道不能和其它非自定义渠道订单一起分拣');
+            }
+
+            // #1979 ZIPTO_HD_LTL 不能和其它渠道订单一起分拣
+            if ($orderShippingChannelKeys->contains('ZIPTO_HD_LTL')) {
+                throw new LogicException('ZIPTO_HD_LTL 渠道不能和其它渠道订单一起分拣');
+            }
+        }
+    }
 
     /**
      * @param Request $request
