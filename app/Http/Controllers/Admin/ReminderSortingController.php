@@ -96,7 +96,7 @@ class ReminderSortingController extends BaseController
         // 判断小时如果不是处于 13点 到 19点之间，那么不提醒
         // 特殊管理员不受限制
         if (!in_array($adminId, $superAdminIds)) {
-            if ($nowH < 13 || $nowH > 19) {
+            if ($nowH < 13 || $nowH >= 19) {
                 return $this->response($returnData);
             }
         }
