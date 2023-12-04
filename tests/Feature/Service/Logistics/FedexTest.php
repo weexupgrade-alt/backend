@@ -102,5 +102,8 @@ class FedexTest extends FeatureTestCase
         $this->assertEquals(true, $extraPrice['over_weight']);
         $this->assertEquals(20, $extraPrice['extra_price']); //超重附加费，收费为20，硬编码的
         $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
+        $this->assertEquals($commodity['length'], $extraPrice['meta']['length']);
+        $this->assertEquals($commodity['height'], $extraPrice['meta']['height']);
+        $this->assertEquals($commodity['width'], $extraPrice['meta']['width']);
     }
 }

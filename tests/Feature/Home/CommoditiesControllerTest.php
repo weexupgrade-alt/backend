@@ -91,7 +91,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      */
     public function testEveryInventoryLogHasRequestId()
     {
-        $bulkContainers = factory(BulkWarehouseStorage::class, 50)->create([
+        factory(BulkWarehouseStorage::class, 50)->create([
             'type' => 'box',
             'warehouse_id' => 1,
             'user_id' => null,
@@ -99,7 +99,6 @@ class CommoditiesControllerTest extends FeatureTestCase
         ]);
 
         $this->mockMessageServer();
-        $this->mockDispatch([], $bulkContainers->toArray());
 
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,

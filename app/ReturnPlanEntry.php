@@ -29,6 +29,8 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     public const STATE_CHECKING = 'checking';
     public const STATE_CHECKED = 'checked';
 
+    public const SHOW_STATE_DELETED = 'deleted';
+
     protected $casts = [
         'price_table' => 'array',
     ];
@@ -56,6 +58,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         'tracking_urls',
         'total_items_count',
         'total_items_real_count',
+        'show_state',
     ];
 
     public function __construct(array $attributes = [])
@@ -153,6 +156,18 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     public static function initState()
     {
         return 'draft';
+    }
+
+    /**
+     * 对前端返回可展示的状态
+     */
+    public function getShowStateAttribute()
+    {
+        $showState = $this->state;
+        if (!empty($this->deleted_at)) {
+            return self::SHOW_STATE_DELETED;
+        }
+        return $showState;
     }
 
     public function getScanOrderAtAttribute()

@@ -3,8 +3,6 @@
 namespace App\Services\Logistics\Chukouyi;
 
 use App\Helper;
-use App\WeightConverter;
-use App\DimensionWithUnit;
 
 class FedEx extends DirectOrder
 {
@@ -33,9 +31,9 @@ class FedEx extends DirectOrder
     {
         $actualWeight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
 
-        $length = DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
-        $width = DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
-        $height = DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
+        $length = $this->order->length;
+        $width = $this->order->width;
+        $height = $this->order->height;
 
         if (!isset($params['extra_price_func'])) {
             return parent::extraPrice($params, $withOverResults);

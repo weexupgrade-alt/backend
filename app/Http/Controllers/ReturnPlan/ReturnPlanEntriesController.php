@@ -89,17 +89,20 @@ class ReturnPlanEntriesController extends BaseController
             ->where('warehouse_id', $warehouseId);
 
         if (isset($entryId)) {
-            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%')->OrwhereHas('boxes', function ($query) use ($entryId) {
-                return $query->where('trackingNumber', 'like', '%' . $entryId . '%');
-            });
+            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%')
+                ->OrwhereHas('boxes', function ($query) use ($entryId) {
+                    return $query->where('trackingNumber', 'like', '%' . $entryId . '%');
+                });
         }
 
         $countQuery = clone $resourcesQuery;
 
-        if ($state == 'deleted') {
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
-        } else {
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
+        if ($state) {
+            if ($state == ReturnPlanEntry::SHOW_STATE_DELETED) {
+                $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
+            } else {
+                $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
+            }
         }
 
         if ($request->input('exportExcel')) {

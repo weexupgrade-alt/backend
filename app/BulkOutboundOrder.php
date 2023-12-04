@@ -1351,18 +1351,15 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
                 // 如果包含 label-of-pdfs 信息，则跳过不处理
                 if (!str_contains($labelImageUrl, 'label-of-pdfs/')) {
-                    // 创建上下文，设置超时时间
-                    $context = stream_context_create([
-                        'http' => [
-                            'timeout' => 10, // 超时时间，单位：秒
-                        ],
-                        'https' => [
-                            'timeout' => 10,
-                        ],
-                    ]);
                     // 请求文件内容
-                    $base64Data = file_get_contents($labelImageUrl, false, $context);
+                    $base64Data = Helper::curl($labelImageUrl, false, false, true);
+                    if ($base64Data === false) {
+                        \App\Services\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $labelImageUrl);
+                        throw new LogicException('label_image_url 下载失败，原地址' . $labelImageUrl);
+                    }
                     $base64Data = base64_encode($base64Data);
+                    Helper::writeLog('v2-label-pdf-submit', $labelImageUrl);
+                    Helper::writeLog('v2-label-pdf-submit', $base64Data);
                     // 查看文件类型，
                     $extension = Helper::getBase64Extension($base64Data);
                     if (!in_array($extension, ['png', 'jpg', 'pdf'])) {
@@ -1378,9 +1375,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                             Helper::writeLog('debug', $boxData['label_image_url']);
                         } else {
                             // 如果是pdf 那么则直接存储
-                            $pdfPath = $labelImageUrl;
+                            $pdfPath = $base64Data;
                             $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
-                            $boxData['label_image_url'] = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf');
+                            $boxData['label_image_url'] = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf', true);
                             Helper::writeLog('debug', $boxData['label_image_url']);
                         }
                     } catch (LogicException $e) {
@@ -1389,6 +1386,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                     } catch (\Exception $e) {
                         Log::info("图片转PDF失败:", [$e->getMessage()]);
                         \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000));
+                        throw new LogicException('PDF 处理异常，请重新检查提交');
                     }
                 }
             }
@@ -1594,17 +1592,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         //如果渠道是卡车自动计算托盘数量  大箱每20箱装一个托盘 中箱30个装一个托盘
         $bigBox = 0;
         $middleBox = 0;
-
-        $packages = [];
-        foreach (PackingMaterial::all() as $package) {
-            // 2022-12-01 包材尺寸单位从 in 改为 cm，这里计算体积时，为了保持跟之前业务逻辑一致，需要转换成 in 进行计算
-            $width = (new DimensionConverter($package->width, 'cm'))->getDimensionInUnit('in');
-            $height = (new DimensionConverter($package->height, 'cm'))->getDimensionInUnit('in');
-            $length = (new DimensionConverter($package->length, 'cm'))->getDimensionInUnit('in');
-            $volume = sprintf("%.2f", $width * $height * $length);
-            $packages[$volume] = $package->id;
-        }
-        krsort($packages); // 箱子体积按从大到小排序
 
         // foreach ($this->deliveries as $delivery) {
         //     if ($delivery->isTruckChannel()) {

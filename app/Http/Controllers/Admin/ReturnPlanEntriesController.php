@@ -41,7 +41,7 @@ class ReturnPlanEntriesController extends BaseController
             'queryUserId' => 'integer',
         ]);
         $queryUserId = $request->input('queryUserId');
-        $queryState = $request->input('queryState');
+        $queryState = $request->input('state');
         $queryDateRange = $request->input('queryDateRange');
         $queryTrackingNo = $request->input('queryTrackingNo');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
@@ -67,8 +67,8 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         if ($queryState) {
-            if ($queryState == 'deleted') {
-                $ordersQuery->whereNotNull('deleted_at');
+            if ($queryState == ReturnPlanEntry::SHOW_STATE_DELETED) {
+                $ordersQuery->withTrashed()->whereNotNull('deleted_at');
             } else {
                 $ordersQuery->where('state', $queryState);
             }

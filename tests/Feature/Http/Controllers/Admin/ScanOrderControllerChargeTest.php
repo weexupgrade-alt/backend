@@ -113,7 +113,6 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
             $container->take_batch_id = $batch->id;
             $container->take_batch_time = $batch->put_on_at;
             $container->save();
-            $this->mockDispatch($container->toArray(), []);
         }
         return [$commodityId, $order];
     }

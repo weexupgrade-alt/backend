@@ -1885,22 +1885,6 @@
       <code>$this-&gt;model-&gt;taskId</code>
     </UndefinedMagicPropertyFetch>
   </file>
-  <file src="app/Services/BusinessEvents/BusinessEventsContainer.php">
-    <InvalidDocblock occurrences="1">
-      <code>[type]</code>
-    </InvalidDocblock>
-    <UndefinedMagicPropertyFetch occurrences="9">
-      <code>$_container-&gt;commodity_id</code>
-      <code>$_container-&gt;container_id</code>
-      <code>$_container-&gt;container_id</code>
-      <code>$_container-&gt;id</code>
-      <code>$_container-&gt;id</code>
-      <code>$_container-&gt;type</code>
-      <code>$_container-&gt;user_id</code>
-      <code>$_container-&gt;warehouse_id</code>
-      <code>$_container-&gt;warehouse_id</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
   <file src="app/Services/Charge/Manager/BulkCommodityManager.php">
     <RedundantCondition occurrences="2">
       <code>$size &gt; 130</code>

@@ -48,18 +48,6 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
             'source' => null,
         ]);
 
-        $this->mock("dispatch_service", function ($mock) use ($container) {
-            $mock->shouldReceive('getBulkStorage')->withAnyArgs()->andReturn([
-                [
-                    'id' => 1,
-                    'type' => 'box',
-                    'warehouse_id' => 1,
-                    'container_id' => $container->container_id
-                ]
-            ]);
-            $mock->shouldReceive('bulkStorageHold')->withAnyArgs();
-        });
-
         BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
