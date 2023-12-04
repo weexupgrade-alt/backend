@@ -16,6 +16,7 @@ use App\Models\RobotPutawayJobTask;
 use App\Http\Controllers\Controller;
 use App\Models\WarehouseStorageRobotTask;
 use App\Http\Controllers\Traits\ChainQuerySearch;
+use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\Robot\RobotDoPutAwayRequest;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Http\Requests\Admin\Robot\RobotPutawayJobRequest;
@@ -37,6 +38,12 @@ use App\Services\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManage
 class RobotPutawayJobsAdminController extends Controller
 {
     use ChainQuerySearch;
+    use RobotCommonTrait;
+
+    public function __construct()
+    {
+        $this->checkWarehouseSupport();
+    }
 
     protected function getJob($id, $type = 'id')
     {

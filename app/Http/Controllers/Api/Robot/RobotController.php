@@ -48,9 +48,16 @@ class RobotController extends ApiController
 
         // 写入回调日志
         $eventResult = RobotPutawayJob::$callbackEventsMap[$requestData['EventType']] ?? '';
-        if ($requestData['EventType'] == 'PUT' && isset($requestData['ExceptionReason'])) {
+        if ($requestData['EventType'] == 'PUT') {
+            $tasks = $requestData['JobTasks']['PutawayJobTask'];
+            if (0 == count(array_filter($tasks, 'is_array'))) {
+                $tasks = [$tasks];
+            }
+            $reasons = collect($tasks)->map(function ($item) {
+                return $item['ExceptionReason'] ?? null;
+            })->toArray();
             // PUT 任务没有正常完成，带有异常原因，直接显示
-            $eventResult = $requestData['ExceptionReason'];
+            $eventResult = join(',', $reasons);
         }
         RobotService::callBackLog($requestData, 'putawayJob', $eventResult);
 

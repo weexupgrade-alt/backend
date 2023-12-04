@@ -272,12 +272,14 @@ class RobotPutawayJobCallbackTest extends TestCase
             'RequestId' => $this->faker->uuid(),
             'JobTasks' => [
                 'PutawayJobTask' => [
-                    'JobTaskId' => $task->id,
-                    'TaskType' => $task->task_type,
-                    'ExecQty' => $task->task_qty,
-                    'ExecUser' => $this->faker->word(),
-                    'ExecDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
-                    'ExecRobot' => $this->faker->word(),
+                    [
+                        'JobTaskId' => $task->id,
+                        'TaskType' => $task->task_type,
+                        'ExecQty' => $task->task_qty,
+                        'ExecUser' => $this->faker->word(),
+                        'ExecDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+                        'ExecRobot' => $this->faker->word(),
+                    ]
                 ]
             ]
         ];
@@ -317,14 +319,16 @@ class RobotPutawayJobCallbackTest extends TestCase
             'RequestId' => $this->faker->uuid(),
             'JobTasks' => [
                 'PutawayJobTask' => [
-                    'JobTaskId' => $task->id,
-                    'TaskType' => $task->task_type,
-                    'ExecQty' => $task->task_qty + 1,
-                    'ExecUser' => $this->faker->word(),
-                    'ExecDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
-                    'ExecRobot' => $this->faker->word(),
-                    "ExceptionCode" => "SHORT",
-                    "ExceptionReason" => "BLOCKED",
+                    [
+                        'JobTaskId' => $task->id,
+                        'TaskType' => $task->task_type,
+                        'ExecQty' => $task->task_qty + 1,
+                        'ExecUser' => $this->faker->word(),
+                        'ExecDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+                        'ExecRobot' => $this->faker->word(),
+                        "ExceptionCode" => "SHORT",
+                        "ExceptionReason" => "BLOCKED",
+                    ],
                 ]
             ]
         ];
@@ -364,14 +368,16 @@ class RobotPutawayJobCallbackTest extends TestCase
             'RequestId' => $this->faker->uuid(),
             'JobTasks' => [
                 'PutawayJobTask' => [
-                    'JobTaskId' => $task->id,
-                    'TaskType' => $task->task_type,
-                    'ExecQty' => 0,
-                    'ExecUser' => $this->faker->word(),
-                    'ExecDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
-                    'ExecRobot' => $this->faker->word(),
-                    "ExceptionCode" => "SHORT",
-                    "ExceptionReason" => "BLOCKED",
+                    [
+                        'JobTaskId' => $task->id,
+                        'TaskType' => $task->task_type,
+                        'ExecQty' => 0,
+                        'ExecUser' => $this->faker->word(),
+                        'ExecDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+                        'ExecRobot' => $this->faker->word(),
+                        "ExceptionCode" => "SHORT",
+                        "ExceptionReason" => "BLOCKED",
+                    ]
                 ]
             ]
         ];

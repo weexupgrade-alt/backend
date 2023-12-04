@@ -2462,4 +2462,9 @@
       <code>$order-&gt;warehouse_id</code>
     </UndefinedMagicPropertyFetch>
   </file>
+  <file src="app/Http/Controllers/Traits/RobotCommonTrait.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$warehouse-&gt;has_robot_service</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
 </files>

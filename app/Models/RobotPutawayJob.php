@@ -227,7 +227,11 @@ class RobotPutawayJob extends Model implements Auditable
                 $this->jobMoved($data['JobRobot']);
                 break;
             case 'PUT':
-                foreach ($data['JobTasks'] as $task) {
+                $tasks = $data['JobTasks']['PutawayJobTask'];
+                if (0 == count(array_filter($tasks, 'is_array'))) {
+                    $tasks = [$tasks];
+                }
+                foreach ($tasks as $task) {
                     RobotPutawayJobTask::taskPutted($task);
                 }
                 break;
