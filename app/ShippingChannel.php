@@ -733,28 +733,32 @@ class ShippingChannel
 
     public function getZoneOfPostalCode($shipToPostalCode, $warehouseId = null)
     {
-        $zoneTable = $this->getZoneTable($warehouseId);
-        foreach ($zoneTable as $record) {
-            if (!$record) {
-                continue;
-            }
-            $zipCodeRange = $record['zipcode'];
-            $zone = $record['zone'];
+        try {
+            $zoneTable = $this->getZoneTable($warehouseId);
+            foreach ($zoneTable as $record) {
+                if (!$record) {
+                    continue;
+                }
+                $zipCodeRange = $record['zipcode'];
+                $zone = $record['zone'];
 
-            $mather = new RangeMatcher($zipCodeRange);
-            $shortPostalCode3 = substr($shipToPostalCode, 0, 3);
-            $shortPostalCode5 = substr($shipToPostalCode, 0, 5);
+                $mather = new RangeMatcher($zipCodeRange);
+                $shortPostalCode3 = substr($shipToPostalCode, 0, 3);
+                $shortPostalCode5 = substr($shipToPostalCode, 0, 5);
 
-            // 判断邮编地区，前置0的情况应由前3位匹配处理 https://github.com/zipto/backend-app/issues/1760
-            if (!starts_with($shipToPostalCode, '0') && ($mather->matching($shipToPostalCode) || $mather->matching($shortPostalCode5))) {
-                return $zone;
+                // 判断邮编地区，前置0的情况应由前3位匹配处理 https://github.com/zipto/backend-app/issues/1760
+                if (!starts_with($shipToPostalCode, '0') && ($mather->matching($shipToPostalCode) || $mather->matching($shortPostalCode5))) {
+                    return $zone;
+                }
+                if ($mather->matching($shortPostalCode3)) {
+                    return $zone;
+                }
             }
-            if ($mather->matching($shortPostalCode3)) {
-                return $zone;
-            }
+
+            return null;
+        } catch (\Exception $e) {
+            throw new LogicException('Cant find shipping zone of order...');
         }
-
-        return null;
     }
 
     public function getZoneOfCountryCode($queryCountryCode, $warehouseId = null)
