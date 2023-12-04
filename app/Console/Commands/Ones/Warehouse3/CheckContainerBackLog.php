@@ -25,22 +25,18 @@ class CheckContainerBackLog extends Command
     {
         $log = 'check-container-backlog';
         Helper::writeLog($log, '开始检测储位锁定和储位最老批次时间字段');
-        WarehousesStorage::whereNotNull('commodity_id')
-            ->chunkById(1000, function ($containers) use ($log) {
-                foreach ($containers as $container) {
-                    Helper::writeLog($log, "开始检测储位 $container->id , $container->container_id , $container->warehouse_id");
-                    $this->checkStorage($container, $log);
-                }
-            });
+        $containers = WarehousesStorage::whereNotNull('commodity_id')->cursor();
+        foreach ($containers as $container) {
+            Helper::writeLog($log, "开始检测储位 $container->id , $container->container_id , $container->warehouse_id");
+            $this->checkStorage($container, $log);
+        }
         Helper::writeLog($log, '检测储位锁定和储位最老批次时间字段结束');
     }
-
 
     public function checkStorage($container, $log)
     {
         // 校验储位的最老批次对不对
-        $container->refresh();
-        $batches = $container->storageCommodity;
+        $batches = $container->storageCommodity()->cursor();
         foreach ($batches as $batch) {
             $lockSum = $batch->backlogsDraft()->sum('count');
             Helper::writeLog($log, "当前批次：$batch->id, 锁定数量：$lockSum, 库存数量：$batch->mounted_count");

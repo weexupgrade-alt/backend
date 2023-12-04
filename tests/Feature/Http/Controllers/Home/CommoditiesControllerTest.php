@@ -95,12 +95,6 @@ class CommoditiesControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'container_id' => $bulkWarehouseStorage->container_id
         ]];
-        $this->mock('dispatch_service', function (MockInterface $mock) use ($getStorageReturn) {
-            $mock->shouldReceive('commodityStorageTouch')->withAnyArgs();
-            $mock->shouldReceive('getBulkStorage')->withAnyArgs()->andReturn($getStorageReturn);
-            $mock->shouldReceive('bulkStorageHold')->withAnyArgs();
-        });
-
         $bodyList = array(
             0 =>
                 array(

@@ -66,6 +66,10 @@ class BatchOutboundOrder extends Model implements Auditable
         'robotJobs' => '机器人作业列表',
     ];
 
+    protected $appends = [
+        'show_state',
+    ];
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -109,6 +113,11 @@ class BatchOutboundOrder extends Model implements Auditable
     public function robotOrderJobs()
     {
         return $this->hasMany(RobotOrderJob::class, 'batch_id');
+    }
+
+    public function getShowStateAttribute()
+    {
+        return $this->state;
     }
 
     /*public static function markOrderItemsCountUpdate($orderId) {

@@ -1088,6 +1088,12 @@ return [
                     'admin.messages.destroy',
                     'admin.messages.destroy-storage'
                 ],
+            ],
+            [
+                'name' => '提醒管理员进行分拣',
+                'values' => [
+                    'admin.reminder-sorting.index',
+                ],
             ]
         ],
     ],

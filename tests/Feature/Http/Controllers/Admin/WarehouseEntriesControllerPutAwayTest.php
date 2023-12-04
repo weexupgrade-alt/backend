@@ -164,12 +164,6 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
             $commodities = $this->formatGetDoPutAwayCommodities($commodityId, "1", $warehouseEntryBoxId);
             return $this->formatGetDoPutAway($entryId, [$commodities], $containerStandard, $hasLiveUnloadingCharge);
         };
-        $warehouseStorage = factory(WarehousesStorage::class, 10)->create([
-            'warehouse_id' => $warehouseId,
-            'commodity_id' => null,
-        ]);
-        $this->mockDispatch($warehouseStorage->toArray(), []);
-
         //unloading_official_full,有卸柜费
         $containerStandard = '20GP';
         $hasLiveUnloadingCharge = false;

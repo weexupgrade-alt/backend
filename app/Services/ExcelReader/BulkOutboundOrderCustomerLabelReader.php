@@ -23,6 +23,14 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
 {
     private $rowsCount = 0;
 
+    private $order;
+
+    private $delivery;
+
+    private $box;
+
+    private $commodity;
+
     public function __construct()
     {
         HeadingRowFormatter::extend('custom', function ($value) {
@@ -47,6 +55,11 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
         return BulkCommodity::query();
     }
 
+    protected function hasItems()
+    {
+        return true;
+    }
+
     public function bindValue(Cell $cell, $value)
     {
         return parent::bindValue($cell, $value);
@@ -54,39 +67,56 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
 
     public function onRow(Row $row)
     {
-        ++$this->rowsCount;
-
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
 
         \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
-        $modelName = $this->newOrder();
-        $order = new $modelName();
-        if (strlen($row['warehouse_id']) < 1) {
-            throw new LogicException("Line: $rowIndex 仓库代码不能为空, 请检查后重新上传");
-        }
-        $warehouse = Warehouse::byCode($row['warehouse_id']);
-        if (!$warehouse) {
-            throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
-        }
-        $order->warehouse_id = $warehouse->id;
-        $order->user_id = \Auth::user()->id;
-        $order->type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
-        $order->save();
+        // 如果运单号存在，则新创建订单
+        if (!empty($row['tracking_no'])) {
+            ++$this->rowsCount;
 
-        $delivery = new BulkOutboundOrderDelivery([
-            'reference_1' => $row['reference_1']
-        ]);
-        $order->deliveries()->save($delivery);
+            $modelName = $this->newOrder();
+            $this->order = new $modelName();
+            if (strlen($row['warehouse_id']) < 1) {
+                throw new LogicException("Line: $rowIndex 仓库代码不能为空, 请检查后重新上传");
+            }
+            $warehouse = Warehouse::byCode($row['warehouse_id']);
+            if (!$warehouse) {
+                throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+            }
+            $this->order->warehouse_id = $warehouse->id;
+            $this->order->user_id = \Auth::user()->id;
+            $this->order->type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
+            $this->order->save();
 
-        if (empty($row['tracking_no'])) {
-            throw new LogicException("Line: $rowIndex 运单号不能为空, 请检查后重新上传");
+            $this->delivery = new BulkOutboundOrderDelivery([
+                'reference_1' => $row['reference_1']
+            ]);
+            $this->order->deliveries()->save($this->delivery);
+            $this->box = new BulkOutboundOrderDeliveryBox();
+            $this->box->type = 'box';
+            $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
+            $this->delivery->boxes()->save($this->box);
+
+            // 每次创建新订单， 清空订单商品数据
+            $this->commodity = [];
         }
-        $box = new BulkOutboundOrderDeliveryBox();
-        $box->type = 'box';
-        $box->tracking_no = Helper::removeBlank($row['tracking_no']);
-        $delivery->boxes()->save($box);
+
+        if (!$this->hasItems()) {
+            return;
+        }
+
+        // 查看下如果没有之前处理的数据，那么说明没有创建订单
+        if (empty($this->order) || empty($this->delivery) || empty($this->box)) {
+            throw new LogicException("Line: $rowIndex 行之前并未创建订单, 请检查后重新上传");
+        }
+
+        // 查看当前单商品是否上传重复
+        if (in_array($row['barCode'], $this->commodity)) {
+            throw new LogicException("Line: $rowIndex 条码为「" . $row['barCode'] . "」的产品重复上传, 请检查后重新上传");
+        }
+        $this->commodity[] = $row['barCode'];
 
         $commodity = $this->commodityQuery()
             ->where('barCode', $row['barCode'])
@@ -110,13 +140,13 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
             'count' => $row['count']
         ]);
         /** @psalm-suppress InvalidArgument */
-        $delivery->items()->save($deliveryItem);
+        $this->delivery->items()->save($deliveryItem);
 
         $boxItem = new BulkOutboundOrderDeliveryBoxItem();
         $boxItem->commodity_id = $commodity->id;
         $boxItem->count = $row['count'];
         /** @psalm-suppress InvalidArgument */
-        $box->items()->save($boxItem);
+        $this->box->items()->save($boxItem);
     }
 
     public function getRowCount(): int

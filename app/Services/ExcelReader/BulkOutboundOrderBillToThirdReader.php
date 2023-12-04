@@ -24,6 +24,8 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
 {
     private $order = null;
     private $delivery = null;
+    private $box = null;
+    private $commodity = [];
     private $rowsCount = 0;
 
     public function __construct()
@@ -76,7 +78,6 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
 
     public function onRow(Row $row)
     {
-        ++$this->rowsCount;
 
         $rowIndex = $row->getIndex();
         $row = $row->toArray();
@@ -84,6 +85,8 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
         \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
         if (!empty($row['shipto|street1'])) {
+            ++$this->rowsCount;
+
             if (!isset($row['warehouse_id'])) {
                 throw new LogicException("Line: $rowIndex 仓库编号必填，如IL1");
             }
@@ -111,17 +114,42 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
             $this->order->save();
 
             $this->delivery = $this->createDelivery($row);
+            // 创建箱子
+            $this->box = $this->createBoxes($this->delivery);
+            // 每次创建新订单， 清空订单商品数据
+            $this->commodity = [];
         }
 
         if (!$this->hasItems()) {
             return;
         }
 
+        // 查看下如果没有之前处理的数据，那么说明没有创建订单
+        if (empty($this->order) || empty($this->delivery) || empty($this->box)) {
+            throw new LogicException("Line: $rowIndex 行之前并未创建订单, 请检查后重新上传");
+        }
+
         if (empty($row['barCode'])) {
             throw new LogicException("Line: $rowIndex 产品条码必填");
         }
 
-        $this->createBoxes($this->delivery, $row, $rowIndex);
+        // 查看当前单商品是否上传重复
+        if (in_array($row['barCode'], $this->commodity)) {
+            throw new LogicException("Line: $rowIndex 条码为「" . $row['barCode'] . "」的产品重复上传, 请检查后重新上传");
+        }
+        $this->commodity[] = $row['barCode'];
+
+        $this->addCommodity($this->delivery, $this->box, $row, $rowIndex);
+    }
+
+    // 创建箱子
+    private function createBoxes($delivery)
+    {
+        $newBox = new BulkOutboundOrderDeliveryBox();
+        $newBox->type = 'box';
+        $delivery->boxes()->save($newBox);
+
+        return $newBox;
     }
 
     private function createDelivery($row)
@@ -154,7 +182,7 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
         return $delivery;
     }
 
-    private function createBoxes($delivery, $row, $rowIndex)
+    private function addCommodity($delivery, $box, $row, $rowIndex)
     {
         /*if ($delivery->order->boxes->count() > 0) {
             throw new LogicException("Line: $rowIndex barCode为「" . $row['barCode'] . "」，一个订单只能上传一个箱子。");
@@ -181,15 +209,12 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
         ]);
         $delivery->items()->save($deliveryItem);
 
-        $newBox = new BulkOutboundOrderDeliveryBox();
-        $newBox->type = 'box';
-        $delivery->boxes()->save($newBox);
 
         $boxItem = new BulkOutboundOrderDeliveryBoxItem();
         $boxItem->commodity_id = $commodity->id;
         $boxItem->count = $row['count'];
         /** @psalm-suppress InvalidArgument */
-        $newBox->items()->save($boxItem);
+        $box->items()->save($boxItem);
     }
 
     public function getRowCount(): int

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\DimensionWithUnit;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
 use App\OutboundOrder;
@@ -73,10 +72,6 @@ class OutboundOrdersController extends BaseController
         }
 
         $data['items'] = $newItems;
-        $data['width'] =  DimensionWithUnit::dimensionInUnit($data['width'], 'cm');
-        $data['length'] =  DimensionWithUnit::dimensionInUnit($data['length'], 'cm');
-        $data['height'] =  DimensionWithUnit::dimensionInUnit($data['height'], 'cm');
-
         return $this->response($data);
     }
 

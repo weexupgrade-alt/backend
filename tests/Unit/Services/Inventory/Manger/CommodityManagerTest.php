@@ -40,7 +40,6 @@ class CommodityManagerTest extends FeatureTestCase
             'user_id' => null,
             'source' => null,
         ]);
-        $this->mockDispatch([], [$container->toArray()]);
         $warehouse_id = 1;
 
         //构建商品、储位、上架批次

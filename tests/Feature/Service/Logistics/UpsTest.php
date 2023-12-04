@@ -62,6 +62,9 @@ class UpsTest extends FeatureTestCase
         $this->assertEquals(true, $extraPrice['over_weight']);
         $this->assertEquals(22.5, $extraPrice['extra_price']); //超重附加费，收费为22.5，硬编码的
         $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
+        $this->assertEquals($commodity['length'], $extraPrice['meta']['length']);
+        $this->assertEquals($commodity['height'], $extraPrice['meta']['height']);
+        $this->assertEquals($commodity['width'], $extraPrice['meta']['width']);
 
         // 再测试 UPS_GRD
         $order = factory(OutboundOrder::class)->create([
@@ -83,6 +86,9 @@ class UpsTest extends FeatureTestCase
         $this->assertEquals(true, $extraPrice['over_weight']);
         $this->assertEquals(17.5, $extraPrice['extra_price']); //超重附加费，收费为17.5，硬编码的
         $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
+        $this->assertEquals($commodity['length'], $extraPrice['meta']['length']);
+        $this->assertEquals($commodity['height'], $extraPrice['meta']['height']);
+        $this->assertEquals($commodity['width'], $extraPrice['meta']['width']);
 
         // 再测试 UPS_CAD_GROUND
         $order = factory(OutboundOrder::class)->create([
@@ -106,6 +112,9 @@ class UpsTest extends FeatureTestCase
         $this->assertEquals(true, $extraPrice['over_weight']);
         $this->assertEquals(22, $extraPrice['extra_price']);
         $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
+        $this->assertEquals($commodity['length'], $extraPrice['meta']['length']);
+        $this->assertEquals($commodity['height'], $extraPrice['meta']['height']);
+        $this->assertEquals($commodity['width'], $extraPrice['meta']['width']);
     }
 
 
