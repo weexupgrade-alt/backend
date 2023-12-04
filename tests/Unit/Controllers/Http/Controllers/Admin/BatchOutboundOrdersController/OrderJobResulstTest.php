@@ -30,6 +30,42 @@ class OrderJobResulstTest extends RobotTestCase
     }
 
     /**
+     * orderJobResult TOTEINDUCT 料箱放置 - ToteId 传递的是料格编号，料箱不存在
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testToteInDuctToteWithToteBinLabelSnNotFoundFail()
+    {
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->newRobotCallback($batchOutboundOrder, false, true);
+
+        $orderJob = $batchOutboundOrder->robotOrderJobs[0];
+        $data = [
+            'EventType' => 'TOTEINDUCT',
+            'EventInfo' => '',
+            'JobId' => $orderJob->id,
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'RequestId' => $this->getRequestId(),
+            'ToteId' => 'Ptote_sn_test',
+            'JobRobot' => 'robot_sn_test',
+        ];
+
+        $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+        $response = $this->call(
+            'POST',
+            route('api.robot.orderJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        );
+
+        $response->assertStatus(500);
+        $response->assertSee('机器人 orderJobResult 回调异常：料箱不存在');
+    }
+
+    /**
      * orderJobResult TOTEINDUCT 料箱放置 - 料箱不存在 - 失败
      * @test
      * @group Unit/Controllers
@@ -561,10 +597,6 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertNotEquals(null, $task->exec_date);
                 $this->assertNotEquals(null, $task->exec_robot);
                 $this->assertEquals(RobotOrderJobTask::STATE_FAILED, $task->state);
-
-                // 对应的订单是否已取消拣货
-                $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $task->orderable->state);
-                $this->assertNull($task->orderable->batch_id);
             }
             $this->assertEquals(RobotOrderJob::STATE_FAILED, $orderJob->state);
             $this->assertEquals(false, $orderJob->tote->occupied);
@@ -617,6 +649,48 @@ class OrderJobResulstTest extends RobotTestCase
             $orderJob->refresh();
             $this->assertEquals($robot->id, $orderJob->robot_id);
             $this->assertEquals('料箱移动', $orderJob->last_callback_event);
+            $this->assertEquals($robot->robot_sn, $orderJob->robot_sn);
+        }
+    }
+
+    /**
+     * orderJobResult TOTEMOVE 料箱移动 - 机器人不存在
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testToteMoveRobotNotFound()
+    {
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->newRobotCallback($batchOutboundOrder, false, true);
+        $this->toteInDuctSuccess($batchOutboundOrder);
+
+        $batchOutboundOrder->refresh();
+        /** @var RobotOrderJob $orderJob */
+        foreach ($batchOutboundOrder->robotOrderJobs as $orderJob) {
+            $data = [
+                'EventType' => 'TOTEMOVE',
+                'EventInfo' => '',
+                'JobId' => $orderJob->id,
+                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+                'RequestId' => $this->getRequestId(),
+                'ToteId' => $orderJob->tote_sn,
+                'JobRobot' => 'zhegebucunzai',
+            ];
+
+            $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+
+            $response = $this->call(
+                'POST',
+                route('api.robot.orderJobResult'),
+                [],
+                [],
+                [],
+                $this->setHeaders(),
+                $xmlData
+            );
+
+            $response->assertStatus(500);
+            $response->assertSee('机器人 orderJobResult 回调异常：机器人不存在');
         }
     }
 

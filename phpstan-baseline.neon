@@ -2916,11 +2916,6 @@ parameters:
 			path: app/Services/Charge/Schedule/ScheduleServer.php
 
 		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$warehouse\\.$#"
-			count: 2
-			path: app/Services/EBay/EBayService.php
-
-		-
 			message: "#^Variable \\$params might not be defined\\.$#"
 			count: 1
 			path: app/Services/EBay/EBayService.php
@@ -3513,11 +3508,6 @@ parameters:
 			message: "#^Access to an undefined property object\\:\\:\\$id\\.$#"
 			count: 3
 			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Models\\\\RobotTote\\:\\:\\$bins.$#"
-			count: 1
-			path: app/Models/RobotTote.php
 
 		-
 			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$tasks.$#"

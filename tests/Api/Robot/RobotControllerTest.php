@@ -3,7 +3,6 @@
 namespace Tests\Api\Robot;
 
 use App\Models\RobotEventLog;
-use App\Models\RobotPutawayJob;
 use App\Models\RobotOrderJob;
 use App\Models\RobotUser;
 use Illuminate\Support\Facades\Cache;
@@ -90,7 +89,7 @@ class RobotControllerTest extends FeatureTestCase
 
         // 断言日志是否插入成功
         $log = RobotEventLog::query()->where('jobable_id', $data['JobId'])->first();
-        $this->assertEquals(RobotPutawayJob::class, $log->jobable_type);
+        $this->assertEquals('putawayJob', $log->jobable_type);
         $this->assertEquals($data['EventType'], $log->event_name);
         $this->assertEquals('LOCUS', $log->originator);
     }
@@ -129,7 +128,7 @@ class RobotControllerTest extends FeatureTestCase
 
         // 断言日志是否插入成功
         $log = RobotEventLog::query()->where('jobable_id', $data['JobId'])->first();
-        $this->assertEquals(RobotOrderJob::class, $log->jobable_type);
+        $this->assertEquals('orderJob', $log->jobable_type);
         $this->assertEquals($data['EventType'], $log->event_name);
         $this->assertEquals('LOCUS', $log->originator);
 

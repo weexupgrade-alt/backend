@@ -25,6 +25,7 @@ use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\GetRobotSortStatusRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HeldRobotSortReleaseRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HoldRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\RemoveOrderFromRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\ResendRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\SortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
@@ -1143,6 +1144,34 @@ class BatchOutboundOrdersController extends BaseController
     }
 
     /**
+     * 从机器人拣货批次移除拣货失败、已取消的出库单
+     * @param RemoveOrderFromRobotSortRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     */
+    public function removeOrderFromRobotSort(RemoveOrderFromRobotSortRequest $request)
+    {
+        $data = $request->all();
+        $robotOrderJobs = $data['robotOrderJobs'];
+
+        DB::transaction(function () use ($robotOrderJobs) {
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                // 失败、已取消的作业，取消对应订单的拣货
+                /** @var Outboundorder $outboundOrder */
+                $outboundOrder = $robotOrderJob->tasks[0]->orderable;
+                $outboundOrder->runEvent('cancel_sort');
+
+                // 删除对应的作业、子任务
+                $robotOrderJob->tasks()->delete();
+                $robotOrderJob->delete();
+            }
+        });
+
+        return $this->response();
+    }
+
+    /**
      * 查询批次机器人作业状态
      * @param GetRobotSortStatusRequest $request
      * @return JsonResponse
@@ -1163,6 +1192,7 @@ class BatchOutboundOrdersController extends BaseController
                     $query->withTrashed();
                 }
             ])
+            ->orderByDesc('created_at')
             ->paginate($perPage);
         return $this->response($robotOrderJobs);
     }

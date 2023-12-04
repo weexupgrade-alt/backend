@@ -410,6 +410,7 @@ class RobotTestCase extends FeatureTestCase
             $this->assertEquals($tote->tote_sn, $orderJob->tote_sn);
             $this->assertEquals($robot->id, $orderJob->robot_id);
             $this->assertEquals('放置料箱', $orderJob->last_callback_event);
+            $this->assertEquals($robot->robot_sn, $orderJob->robot_sn);
         }
     }
 }

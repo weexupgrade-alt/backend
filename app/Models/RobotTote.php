@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
@@ -60,6 +61,10 @@ class RobotTote extends Model implements Auditable
         return $this;
     }
 
+    /**
+     * bins
+     * @return HasMany
+     */
     public function bins()
     {
         return $this->hasMany(RobotToteBin::class, 'tote_id');
