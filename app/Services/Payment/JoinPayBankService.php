@@ -54,7 +54,6 @@ class JoinPayBankService
                 'user_id' => $userId,
                 'amount' => $originAmount,
                 'currency' => $currency,
-                'bank' => $bank,
             ]),
             "order_desc" => 'Zipto （' . $userId . '）, ' . $exchangeRate,
         ];
