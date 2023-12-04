@@ -1163,6 +1163,7 @@ class BatchOutboundOrdersController extends BaseController
                     $query->withTrashed();
                 }
             ])
+            ->orderByDesc('created_at')
             ->paginate($perPage);
         return $this->response($robotOrderJobs);
     }

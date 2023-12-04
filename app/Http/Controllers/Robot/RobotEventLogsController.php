@@ -19,7 +19,12 @@ class RobotEventLogsController extends Controller
             'like' => ['meta'],
         ];
 
-        $query = $this->chainQueryWithRequest(RobotEventLog::query(), $request, $searchList);
+        $query = $this->chainQueryWithRequest(
+            RobotEventLog::query()
+                ->orderByDesc('created_at'),
+            $request,
+            $searchList
+        );
         $res = $query->paginate(request('perPage', 20));
         return $this->response($res);
     }

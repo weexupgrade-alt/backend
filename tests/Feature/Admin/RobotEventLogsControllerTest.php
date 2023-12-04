@@ -9,7 +9,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Log;
 
-class RoboEventLogsControllerTest extends FeatureTestCase
+class RobotEventLogsControllerTest extends FeatureTestCase
 {
     use WithFaker;
 
