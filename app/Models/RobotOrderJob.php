@@ -505,13 +505,14 @@ class RobotOrderJob extends Model implements Auditable
                 $toteIdPrefix = \substr($requestData['ToteId'], 0, 1);
 
                 // 查询料箱是否正在使用
+                $tote = null;
                 if ('X' == $toteIdPrefix) {
                     $tote = RobotTote::query()
                         ->where('tote_sn', $requestData['ToteId'])
                         ->first();
-                } else if ('P' == $toteIdPrefix) {
+                } elseif ('P' == $toteIdPrefix) {
                     $tote = RobotTote::query()
-                        ->whereHas('bins', function (Builder $query) use($requestData) {
+                        ->whereHas('bins', function (Builder $query) use ($requestData) {
                             $query->where('label_sn', $requestData['ToteId']);
                         })
                         ->first();

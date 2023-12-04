@@ -1158,6 +1158,7 @@ class BatchOutboundOrdersController extends BaseController
             /** @var RobotOrderJob $robotOrderJob */
             foreach ($robotOrderJobs as $robotOrderJob) {
                 // 失败、已取消的作业，取消对应订单的拣货
+                /** @var Outboundorder $outboundOrder */
                 $outboundOrder = $robotOrderJob->tasks[0]->orderable;
                 $outboundOrder->runEvent('cancel_sort');
 

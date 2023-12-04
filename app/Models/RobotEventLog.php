@@ -41,7 +41,7 @@ class RobotEventLog extends Model implements Auditable
     {
         if (RobotOrderJob::class == $value) {
             return 'orderJob';
-        }elseif (RobotPutawayJob::class == $value) {
+        } elseif (RobotPutawayJob::class == $value) {
             return 'putawayJob';
         } else {
             return $value;

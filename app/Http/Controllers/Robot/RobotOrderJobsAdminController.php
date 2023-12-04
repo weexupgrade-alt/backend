@@ -22,8 +22,7 @@ class RobotOrderJobsAdminController extends Controller
 
         // tasks 查询条件
         $orderId = $request->input('orderId');
-        $sku = $request->input('sku');
-        $barcode = $request->input('barcode');
+        $barcodeOrSku = $request->input('barcodeOrSku');
 
         $query = $this->chainQueryWithRequest(
             RobotOrderJob::query()
@@ -33,11 +32,15 @@ class RobotOrderJobsAdminController extends Controller
             $searchList
         );
 
-        $query = $query->whereHas('tasks', function ($query) use ($orderId, $sku, $barcode) {
+        $query = $query->whereHas('tasks', function ($query) use ($orderId, $barcodeOrSku) {
             $query->withTrashed();
             $orderId && $query->where('order_sn', $orderId);
-            $sku && $query->where('item_no', $sku);
-            $barcode && $query->where('item_upc', $barcode);
+            if ($barcodeOrSku) {
+                $query->where(function ($subQuery) use ($barcodeOrSku) {
+                    $subQuery->where('item_no', $barcodeOrSku)
+                        ->orWhere('item_upc', $barcodeOrSku);
+                });
+            }
         });
         $res = $query->with('tasks')->paginate(request('perPage', 20));
         return $this->response($res);
