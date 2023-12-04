@@ -42,6 +42,7 @@ class RobotEventLogsControllerTest extends FeatureTestCase
                 route("admin.robot.event-logs.index", [$key => (string)$log->{$key}]),
             );
 
+            Log::info(route("admin.robot.event-logs.index", [$key => (string)$log->{$key}]));
             Log::info($response->getContent());
 
             $response->assertStatus(200)
