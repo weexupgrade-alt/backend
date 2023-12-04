@@ -62,6 +62,7 @@ class RobotOrderJob extends Model implements Auditable
         'warehouse_id',
         'admin_id',
         'robot_id',
+        'robot_sn',
         'batch_id',
         'tote_id',
         'tote_sn',
@@ -520,7 +521,7 @@ class RobotOrderJob extends Model implements Auditable
                 if (!$tote) {
                     throw new Exception(
                         "机器人 orderJobResult 回调异常：料箱不存在"
-                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
                     );
                 }
 
@@ -532,7 +533,7 @@ class RobotOrderJob extends Model implements Auditable
                 if (!$robot) {
                     throw new Exception(
                         "机器人 orderJobResult 回调异常：机器人不存在"
-                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
                     );
                 }
 
@@ -550,6 +551,7 @@ class RobotOrderJob extends Model implements Auditable
 
                         // 更新作业
                         $orderJob->robot_id = $robot->id;
+                        $orderJob->robot_sn = $robot->robot_sn;
                         $orderJob->tote_id = $tote->id;
                         $orderJob->tote_sn = $tote->tote_sn;
                         $orderJob->state = RobotOrderJob::STATE_PROCESSING;
@@ -596,7 +598,7 @@ class RobotOrderJob extends Model implements Auditable
                             Feishu::sendNotifyText(
                                 '机器人 orderJobResult 回调异常：'
                                 . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
-                                . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                                . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
                             );
                         // 无异常
                         } else {
@@ -648,7 +650,7 @@ class RobotOrderJob extends Model implements Auditable
                                 Feishu::sendNotifyText(
                                     '机器人 orderJobResult 回调异常：'
                                     . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
-                                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
                                 );
 
                             // 无异常
@@ -686,16 +688,25 @@ class RobotOrderJob extends Model implements Auditable
                     ->where('robot_sn', $requestData['JobRobot'])
                     ->first();
 
+                // 机器人不存在
+                if (!$robot) {
+                    throw new Exception(
+                        "机器人 orderJobResult 回调异常：机器人不存在"
+                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
+                    );
+                }
+
                 DB::transaction(function () use ($orderJob, $robot) {
                     // 更新作业
                     $orderJob->robot_id = $robot->id;
+                    $orderJob->robot_sn = $robot->robot_sn;
                     $orderJob->save();
                 });
                 break;
             default:
                 Feishu::sendNotifyText(
                     "机器人 orderJobResult 回调异常：未知的 EventType - " . $requestData['EventType']
-                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT)
+                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
                 );
                 break;
         }

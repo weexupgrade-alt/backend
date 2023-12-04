@@ -28,11 +28,12 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
     {
         $job = factory(RobotOrderJob::class)->create();
         $job->tote_sn = $job->tote->tote_sn;
+        $job->robot_sn = $job->robot->robot_sn;
         $job->save();
         $task = factory(RobotOrderJobTask::class)->create([
             'job_id' => $job->id,
         ]);
-        $query_list = ['state','job_method','warehouse_id','admin_id','robot_id','tote_id', 'tote_sn', 'batch_id', 'orderId', 'sku', 'barcode'];
+        $query_list = ['state','job_method','warehouse_id','admin_id','robot_id', 'robot_sn','tote_id', 'tote_sn', 'batch_id', 'orderId', 'sku', 'barcode'];
         foreach ($query_list as $key) {
             $queryData = [
                 $key => (string)$job->{$key}
