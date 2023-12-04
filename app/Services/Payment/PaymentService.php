@@ -34,7 +34,7 @@ class PaymentService
     public function getChargeOrderId(int $userId): string
     {
         $today = date('ymd');
-        $namespace = $this->INCREMENTER_NAMESPACE . $userId . $today;
+        $namespace = self::INCREMENTER_NAMESPACE . $userId . $today;
         $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
         $this->chargeOrderId = $today . $userId . $id;
         return $this->chargeOrderId;
