@@ -49,6 +49,7 @@ class TestingSeeder extends Seeder
             'street2' => ' W 42nd  Pl',
             'contact_name' => 'PAC_IL',
             'has_truck_service' => true,
+            'has_robot_service' => true,
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
             'country' => 'US',

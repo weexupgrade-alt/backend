@@ -63,7 +63,7 @@ class RobotPutawayService
             throw new LogicException('没有找到关联的子任务');
         }
         $tasks->each(function ($task) use (&$putawayData) {
-            $putawayData['JobTasks'][] = ['PutawayJobTask' => $this->formRequestTaskData($task, 'NEW')];
+            $putawayData['JobTasks']['PutawayJobTask'][] = $this->formRequestTaskData($task, 'NEW');
         });
         return RobotService::createEventLog($putawayData, 'putawayJob');
     }
@@ -72,9 +72,7 @@ class RobotPutawayService
     {
         $putawayData = $this->formReqeustJobData($task->job, 'UPDATE');
         $putawayData['JobPriority'] = $task->job->job_priority;
-        $putawayData['JobTasks'] = [
-            'PutawayJobTask' => [$this->formRequestTaskData($task, 'UPDATE')],
-        ];
+        $putawayData['JobTasks']['PutawayJobTask'][] = $this->formRequestTaskData($task, 'UPDATE');
         return RobotService::createEventLog($putawayData, 'putawayJob');
     }
 

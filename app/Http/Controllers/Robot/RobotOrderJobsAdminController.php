@@ -6,12 +6,19 @@ use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
+use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\Robot\RobotOrderJobsRequest;
 use App\Http\Requests\Admin\Robot\RobotOrderJobTasksRequest;
 
 class RobotOrderJobsAdminController extends Controller
 {
     use ChainQuerySearch;
+    use RobotCommonTrait;
+
+    public function __construct()
+    {
+        $this->checkWarehouseSupport();
+    }
 
     public function index(RobotOrderJobsRequest $request)
     {

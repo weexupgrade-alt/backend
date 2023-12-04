@@ -57,7 +57,6 @@ class RobotTransferStockTakeManager extends StockTakeManager
      */
     public function stockTakeBefore()
     {
-        $shelvesData = [];
         foreach ($this->commodities as $item) {
             $warehouseStorage = WarehousesStorage::where('commodity_id', $item['id'])
                             ->where('warehouse_id', $this->warehouseId)
@@ -80,7 +79,6 @@ class RobotTransferStockTakeManager extends StockTakeManager
             $warehouseStorage['imageUrl'] = $commodity->imageUrl;
             $warehouseStorage['user_id'] = $commodity->user_id;
             $this->warehouseStorages[$item['id']] = $warehouseStorage;
-            $shelvesData[] = $warehouseStorage;
         }
     }
     /**

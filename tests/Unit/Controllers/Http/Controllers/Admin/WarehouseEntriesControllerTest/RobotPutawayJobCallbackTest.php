@@ -63,6 +63,32 @@ class RobotPutawayJobCallbackTest extends TestCase
     }
 
     /**
+     * 测试机器人回调异常 - 作业不存在
+     * @group Robots/PutawayJobs
+     */
+    public function testRobotPutawayJobAcceptFail()
+    {
+        $data = [
+            'EventType' => 'ACCEPT',
+            'JobId' => $this->faker->randomNumber(),
+            'JobStatus' => 'COMPLETED',
+            'JobDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+            'RequestId' => $this->faker->uuid(),
+        ];
+        $xmlData = ArrayToXml::convert($data, 'PutawayJobResult');
+
+        $this->call(
+            'POST',
+            route('api.robot.putawayJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        )->assertStatus(200);
+        // 飞书推送异常
+    }
+    /**
      * 测试机器人回调接受上架作业成功
      * @group Robots/PutawayJobs
      */
@@ -225,6 +251,53 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJobTask::STATE_FAILED, $task->refresh()->currentState());
     }
     /**
+     * 测试机器人回调完成单个上架子任务成功 - 无异常信息
+     * @group Robots/PutawayJobs
+     */
+    public function testRobotPutawayJobPutTaskSuccess()
+    {
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'task_qty' => $this->faker->numberBetween(1, 100)
+        ]);
+        $job = $task->job;
+        // 标记任务已确认
+        $job->jobUpdated('accept');
+        // 标记任务执行中
+        $job->jobUpdated('process');
+        $data = [
+            'EventType' => 'PUT',
+            'JobId' => $job->id,
+            'JobStatus' => 'COMPLETED',
+            'JobDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+            'RequestId' => $this->faker->uuid(),
+            'JobTasks' => [
+                'PutawayJobTask' => [
+                    [
+                        'JobTaskId' => $task->id,
+                        'TaskType' => $task->task_type,
+                        'ExecQty' => $task->task_qty,
+                        'ExecUser' => $this->faker->word(),
+                        'ExecDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+                        'ExecRobot' => $this->faker->word(),
+                    ]
+                ]
+            ]
+        ];
+        $xmlData = ArrayToXml::convert($data, 'PutawayJobResult');
+
+        $this->call(
+            'POST',
+            route('api.robot.putawayJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        )->assertStatus(200);
+        $this->assertEquals(RobotPutawayJob::STATE_PROCESSING, $job->refresh()->currentState());
+        $this->assertEquals(RobotPutawayJobTask::STATE_COMPLETED, $task->refresh()->currentState());
+    }
+    /**
      * 测试机器人回调完成单个上架子任务成功 - 任务数量与实际数量不一致(会推送飞书)
      * @group Robots/PutawayJobs
      */
@@ -246,12 +319,16 @@ class RobotPutawayJobCallbackTest extends TestCase
             'RequestId' => $this->faker->uuid(),
             'JobTasks' => [
                 'PutawayJobTask' => [
-                    'JobTaskId' => $task->id,
-                    'TaskType' => $task->task_type,
-                    'ExecQty' => $task->task_qty + 1,
-                    'ExecUser' => $this->faker->word(),
-                    'ExecDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
-                    'ExecRobot' => $this->faker->word(),
+                    [
+                        'JobTaskId' => $task->id,
+                        'TaskType' => $task->task_type,
+                        'ExecQty' => $task->task_qty + 1,
+                        'ExecUser' => $this->faker->word(),
+                        'ExecDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+                        'ExecRobot' => $this->faker->word(),
+                        "ExceptionCode" => "SHORT",
+                        "ExceptionReason" => "BLOCKED",
+                    ],
                 ]
             ]
         ];
@@ -268,6 +345,55 @@ class RobotPutawayJobCallbackTest extends TestCase
         )->assertStatus(200);
         $this->assertEquals(RobotPutawayJob::STATE_PROCESSING, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_COMPLETED, $task->refresh()->currentState());
+    }
+    /**
+     * 测试机器人回调完成单个上架子任务失败 - 任务数量为零
+     * @group Robots/PutawayJobs
+     */
+    public function testRobotPutawayJobPutTaskWithZeroQtyFail()
+    {
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'task_qty' => $this->faker->numberBetween(1, 100)
+        ]);
+        $job = $task->job;
+        // 标记任务已确认
+        $job->jobUpdated('accept');
+        // 标记任务执行中
+        $job->jobUpdated('process');
+        $data = [
+            'EventType' => 'PUT',
+            'JobId' => $job->id,
+            'JobStatus' => 'COMPLETED',
+            'JobDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+            'RequestId' => $this->faker->uuid(),
+            'JobTasks' => [
+                'PutawayJobTask' => [
+                    [
+                        'JobTaskId' => $task->id,
+                        'TaskType' => $task->task_type,
+                        'ExecQty' => 0,
+                        'ExecUser' => $this->faker->word(),
+                        'ExecDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+                        'ExecRobot' => $this->faker->word(),
+                        "ExceptionCode" => "SHORT",
+                        "ExceptionReason" => "BLOCKED",
+                    ]
+                ]
+            ]
+        ];
+        $xmlData = ArrayToXml::convert($data, 'PutawayJobResult');
+
+        $this->call(
+            'POST',
+            route('api.robot.putawayJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        )->assertStatus(200);
+        $this->assertEquals(RobotPutawayJob::STATE_PROCESSING, $job->refresh()->currentState());
+        $this->assertEquals(RobotPutawayJobTask::STATE_FAILED, $task->refresh()->currentState());
     }
     /**
      * 测试机器人回调拒绝更新上架作业成功
@@ -495,6 +621,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'warehouse_id' => $entry->warehouse_id,
             'stocktake_id' => $stocktake->id,
         ]);
+        // 相同商品，通过两个子任务上架
         $task = factory(RobotPutawayJobTask::class)->create([
             'job_id' => $job->id,
             'commodity_id' => $commodity->id,
@@ -505,7 +632,19 @@ class RobotPutawayJobCallbackTest extends TestCase
             'orderable_id' => $entry->id,
             'orderable_type' => WarehouseEntry::class,
             'order_sn' => $entry->entryId,
-            'exec_qty' => $entryBoxItem->count,
+            'exec_qty' => 5,
+        ]);
+        $task2 = factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'container_id' => $storage->container_id,
+            'storage_area' => $storage->storage_area,
+            'user_id' => $userId,
+            'orderable_id' => $entry->id,
+            'orderable_type' => WarehouseEntry::class,
+            'order_sn' => $entry->entryId,
+            'exec_qty' => 5,
         ]);
 
         // 可重复上架，但不扣费
@@ -519,6 +658,8 @@ class RobotPutawayJobCallbackTest extends TestCase
         $job->save();
         $task->state = RobotPutawayJobTask::STATE_COMPLETED;
         $task->save();
+        $task2->state = RobotPutawayJobTask::STATE_COMPLETED;
+        $task2->save();
         // 占用料箱
         RobotTote::occupy($job->tote->id, $entry->warehouse_id);
         // 上架前已有数量

@@ -16,6 +16,7 @@ use App\Models\RobotPutawayJobTask;
 use App\Http\Controllers\Controller;
 use App\Models\WarehouseStorageRobotTask;
 use App\Http\Controllers\Traits\ChainQuerySearch;
+use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\Robot\RobotDoPutAwayRequest;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Http\Requests\Admin\Robot\RobotPutawayJobRequest;
@@ -37,6 +38,12 @@ use App\Services\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManage
 class RobotPutawayJobsAdminController extends Controller
 {
     use ChainQuerySearch;
+    use RobotCommonTrait;
+
+    public function __construct()
+    {
+        $this->checkWarehouseSupport();
+    }
 
     protected function getJob($id, $type = 'id')
     {
@@ -68,7 +75,9 @@ class RobotPutawayJobsAdminController extends Controller
                 $sub->orWhere('item_upc', 'like', '%' . $request->input('sku_or_barcode') . '%');
             });
         }
-        $res = $query->with(['tasks','tote'])->paginate(request('perPage', 20));
+        $res = $query->with(['tasks','tote'])
+                ->orderByDesc('created_at')
+                ->paginate(request('perPage', 20));
         return $this->response($res);
     }
 
@@ -90,7 +99,9 @@ class RobotPutawayJobsAdminController extends Controller
             'between' => ['created_at'],
         ];
         $query = $this->chainQueryWithRequest(RobotPutawayJobTask::query(), $request, $searchList);
-        $res = $query->paginate(request('perPage', 20));
+        $res = $query
+            ->orderByDesc('created_at')
+            ->paginate(request('perPage', 20));
         return $this->response($res);
     }
 
@@ -235,7 +246,6 @@ class RobotPutawayJobsAdminController extends Controller
         $stocktakeId = $request->input('stocktake_id');
         DB::transaction(function () use ($stocktakeId) {
             $job = $this->getJob($stocktakeId, 'stocktake_id');
-            $job->tryCancelJob();
             $eventId = $job->cancelJob();
             $btask = BTaskRobotWarehouseEntryPutawayJobCancel::makeNew(
                 [$job->id],
@@ -323,7 +333,7 @@ class RobotPutawayJobsAdminController extends Controller
     }
 
     /**
-     * 机器人头程创建清点数据
+     * 机器人补货创建清点数据
      */
     public function transferStocktake(RobotTransferStocktakeRequest $request)
     {
@@ -366,7 +376,6 @@ class RobotPutawayJobsAdminController extends Controller
         $stocktakeId = $request->input('stocktake_id');
         DB::transaction(function () use ($stocktakeId) {
             $job = $this->getJob($stocktakeId, 'stocktake_id');
-            $job->tryCancelJob();
             $eventId = $job->cancelJob();
             $btask = BTaskRobotTransferPutawayJobCancel::makeNew(
                 [$job->id],

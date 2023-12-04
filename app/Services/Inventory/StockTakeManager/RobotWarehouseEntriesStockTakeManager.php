@@ -53,8 +53,8 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
             $warehouseStorage['imageUrl'] = $commodity->imageUrl;
             $warehouseStorage['user_id'] = $commodity->user_id;
             $this->warehouseStorages[$item['id']] = $warehouseStorage;
-            $shelvesData[] = $warehouseStorage;
         }
+        $shelvesData = array_values($this->warehouseStorages);
         // 检查储位是否被占用
         WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
     }

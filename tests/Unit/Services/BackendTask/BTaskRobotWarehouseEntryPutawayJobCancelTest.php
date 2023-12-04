@@ -34,6 +34,8 @@ class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
         $this->seed(AdminUserSeeder::class);
         $user = AdminUser::find(1);
         $job = factory(RobotPutawayJob::class)->create();
+        $job->state = RobotPutawayJob::STATE_ACCEPT;
+        $job->save();
         $eventId = $job->cancelJob();
         $event = RobotEventLog::find($eventId);
         factory(RobotEventLog::class)->create([
@@ -65,6 +67,8 @@ class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
         $this->seed(AdminUserSeeder::class);
         $user = AdminUser::find(1);
         $job = factory(RobotPutawayJob::class)->create();
+        $job->state = RobotPutawayJob::STATE_ACCEPT;
+        $job->save();
         $eventId = $job->cancelJob();
         $targetId = $job->id;
         $target = null;
@@ -85,6 +89,8 @@ class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
         $this->seed(AdminUserSeeder::class);
         $user = AdminUser::find(1);
         $job = factory(RobotPutawayJob::class)->create();
+        $job->state = RobotPutawayJob::STATE_ACCEPT;
+        $job->save();
         $eventId = $job->cancelJob();
         $event = RobotEventLog::find($eventId);
         factory(RobotEventLog::class)->create([
@@ -114,6 +120,8 @@ class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
         $this->seed(AdminUserSeeder::class);
         $user = AdminUser::find(1);
         $job = factory(RobotPutawayJob::class)->create();
+        $job->state = RobotPutawayJob::STATE_ACCEPT;
+        $job->save();
         $eventId = $job->cancelJob();
         $targetId = $job->id;
         $target = null;

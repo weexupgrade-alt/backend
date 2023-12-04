@@ -210,7 +210,7 @@ class RobotPutawayJob extends Model implements Auditable
                 $this->jobUpdated('cancel');
                 break;
             case 'PUTINDUCT':
-                $this->jobStarted($data['JobStation'], $data['JobRobot']);
+                $this->jobStarted($data['JobStation'] ?? '', $data['JobRobot']);
                 break;
             case 'UPDATEREJECT':
                 $triggerEvent = false;
@@ -227,7 +227,11 @@ class RobotPutawayJob extends Model implements Auditable
                 $this->jobMoved($data['JobRobot']);
                 break;
             case 'PUT':
-                foreach ($data['JobTasks'] as $task) {
+                $tasks = $data['JobTasks']['PutawayJobTask'];
+                if (0 == count(array_filter($tasks, 'is_array'))) {
+                    $tasks = [$tasks];
+                }
+                foreach ($tasks as $task) {
                     RobotPutawayJobTask::taskPutted($task);
                 }
                 break;
@@ -284,6 +288,9 @@ class RobotPutawayJob extends Model implements Auditable
      */
     public function confirmJob()
     {
+        if (!$this->isState(self::STATE_CREATED)) {
+            throw new LogicException('当前任务状态不允许确认');
+        }
         $service = new RobotPutawayService();
         return $service->newEvent($this);
     }
@@ -311,6 +318,7 @@ class RobotPutawayJob extends Model implements Auditable
     }
     public function cancelJob()
     {
+        $this->tryCancelJob();
         $service = new RobotPutawayService();
         return $service->cancelEvent($this);
     }
@@ -357,39 +365,40 @@ class RobotPutawayJob extends Model implements Auditable
         if (!$entry instanceof WarehouseEntry) {
             throw new LogicException('头程订单不存在');
         }
-        $shelvesData = [];
-        $storageNumberList = [];
-        $this->tasks()->each(function ($task) use (&$shelvesData, &$storageNumberList) {
+        $tmpData = [];
+        $this->tasks()->each(function ($task) use (&$tmpData) {
             // 仅操作完成的 Task
             if ($task->currentState() == RobotPutawayJobTask::STATE_COMPLETED) {
-                $shelvesData[] = [
-                    'commodity_id' => $task->commodity_id,
-                    'SKU' => $task->item_no,
-                    'storage_area' => $task->storage_area,
-                    'container_id' => $task->container_id,
-                    'count' => $task->exec_qty,
-                    'maxcount' => $task->warehouseStorage()->maxcount,
-                ];
-                $storageNumberList[] = $task->container_id;
+                if (isset($tmpData[$task->commodity_id])) {
+                    // 不同 Task 但同一个商品，数量相加
+                    $tmpData[$task->commodity_id]['count'] += $task->exec_qty;
+                } else {
+                    $tmpData[$task->commodity_id] = [
+                        'commodity_id' => $task->commodity_id,
+                        'SKU' => $task->item_no,
+                        'storage_area' => $task->storage_area,
+                        'container_id' => $task->container_id,
+                        'count' => $task->exec_qty,
+                        'maxcount' => $task->warehouseStorage()->maxcount,
+                    ];
+                }
             }
         });
+        $shelvesData = array_values($tmpData);
+        $storageNumberList = array_column($shelvesData, 'container_id');
+
         if (empty($shelvesData)) {
             throw new LogicException('没有需要上架的数据');
         }
 
-        // 此处机器人验证上架数据和储位3.0验证不同，机器人只验证清点数量与上架数量是否一致
+        // 此处机器人验证上架数据和储位3.0验证不同，机器人只验证上架数量大于 0
         if (!$this->stocktake || $this->stocktake->items->count() == 0) {
             throw new LogicException('清点数据不存在');
         }
-        $this->stocktake->items->each(function ($item) use ($shelvesData) {
-            $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
-                return $row['commodity_id'] == $item->commodity_id;
-            })->sum('count');
-            if ($commodityShelvesCount != intval($item->count)) {
-                $commodity = $item->commodity;
-                throw new LogicException('商品：' . $commodity->barCode . '；清点数量：' . $item->count . '；上架数量：' . $commodityShelvesCount . '；不一致');
-            }
-        });
+        $shelvesTotalCount = collect($shelvesData)->sum('count');
+        if ($shelvesTotalCount < 1) {
+            throw new LogicException('订单没有实际上架的商品');
+        }
 
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageManager = new StorageManager();
