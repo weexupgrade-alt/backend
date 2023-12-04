@@ -8,6 +8,8 @@ use Carbon\Carbon;
 
 class PaymentService
 {
+    //唯一序列前缀名称。由于以前都是用joinpay前缀，为了防止上线当天冲突，所以全部使用此前缀
+    const INCREMENTER_NAMESPACE = 'joinpay';
     //现有支付平台
     const JOINPAY_NAME = 'joinpay';
     const PAYPAY_NAME = 'paypay';
@@ -32,7 +34,7 @@ class PaymentService
     public function getChargeOrderId(int $userId): string
     {
         $today = date('ymd');
-        $namespace = $this->payment . $userId . $today;
+        $namespace = $this->INCREMENTER_NAMESPACE . $userId . $today;
         $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
         $this->chargeOrderId = $today . $userId . $id;
         return $this->chargeOrderId;
