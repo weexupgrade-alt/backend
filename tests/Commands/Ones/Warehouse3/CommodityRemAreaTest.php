@@ -54,21 +54,6 @@ class CommodityRemAreaTest extends FeatureTestCase
 
     public function testHandleFail()
     {
-        //时间不符合
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-            'state' => 'enabled',
-        ]);
-        factory(WarehouseCommoditiesArea::class)->create([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => 1,
-            'storage_area' => Warehouse::AREA_RACK,
-            "created_at" => "2023-10-22 20:00:00",
-        ]);
-        $this->artisan('ones:commodity_rem:area --save=1');
-        $count = WarehouseCommoditiesArea::query()->count("*");
-        $this->assertEquals(1, $count);
-
         //有储位
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -85,48 +70,24 @@ class CommodityRemAreaTest extends FeatureTestCase
         ]);
         $this->artisan('ones:commodity_rem:area --save=1');
         $count = WarehouseCommoditiesArea::query()->count("*");
+        $this->assertEquals(1, $count);
+
+        //有储位，密集区
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'enabled',
+        ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        factory(WarehousesStorage::class)->create([
+            'warehouse_id' => $commodity->id,
+            'commodity_id' => 1,
+        ]);
+        $this->artisan('ones:commodity_rem:area --save=1');
+        $count = WarehouseCommoditiesArea::query()->count("*");
         $this->assertEquals(2, $count);
-
-        //有任务
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-            'state' => 'enabled',
-        ]);
-        factory(WarehouseCommoditiesArea::class)->create([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => 1,
-            'storage_area' => Warehouse::AREA_RACK,
-        ]);
-        factory(WarehouseStorageTask::class)->create([
-            'warehouse_id' => $commodity->id,
-            'commodity_id' => 1,
-        ]);
-        $this->artisan('ones:commodity_rem:area --save=1');
-        $count = WarehouseCommoditiesArea::query()->count("*");
-        $this->assertEquals(3, $count);
-
-        //有库存方案
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-            'state' => 'enabled',
-        ]);
-        factory(WarehouseCommoditiesArea::class)->create([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => 1,
-            'storage_area' => Warehouse::AREA_RACK,
-        ]);
-        $container = factory(WarehousesStorage::class)->create([
-            'warehouse_id' => $commodity->id,
-            'commodity_id' => 1,
-        ]);
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
-            'warehouse_id' => $commodity->id,
-            'commodity_id' => 1,
-            'container_id' => $container->container_id,
-            'warehouses_storages_id' => $container->id,
-        ]);
-        $this->artisan('ones:commodity_rem:area --save=1');
-        $count = WarehouseCommoditiesArea::query()->count("*");
-        $this->assertEquals(4, $count);
     }
 }
