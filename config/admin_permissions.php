@@ -179,6 +179,124 @@ return [
                     'admin.inventory-logs.index'
                 ],
             ],
+            [
+                'name' => '获取推荐储位',
+                'values' => [
+                    'admin.warehouse-entries.recommend'
+                ],
+            ],
+            [
+                'name' => '零星上架',
+                'values' => [
+                    'admin.scattered-put-away.shelves'
+                ],
+            ],
+            [
+                'name' => '获取储位信息',
+                'values' => [
+                    'admin.warehouse-storage.container'
+                ],
+            ],
+            [
+                'name' => '提交清点商品数据',
+                'values' => [
+                    'admin.warehouse-storage.stock-take'
+                ],
+            ],
+            [
+                'name' => '获取对应订单商品清点数据',
+                'values' => [
+                    'admin.warehouse-storage.get-stock-take'
+                ],
+            ],
+            [
+                'name' => '修改清点单打印',
+                'values' => [
+                    'admin.warehouse-storage.stock-take-print'
+                ],
+            ],
+            [
+                'name' => '下架任务列表',
+                'values' => [
+                    'admin.storage-task.list'
+                ],
+            ],[
+                'name' => '订单补货',
+                'values' => [
+                    'admin.storage-task.create-outbound-transfer'
+                ],
+            ],[
+                'name' => '下架任务完成',
+                'values' => [
+                    'admin.storage-task.finish'
+                ],
+            ],[
+                'name' => '小转大/小转大完成',
+                'values' => [
+                    'admin.storage-task.finish-bulk-commodity'
+                ],
+            ],[
+                'name' => '下架任务详情',
+                'values' => [
+                    'admin.storage-task.show'
+                ],
+            ],[
+                'name' => '下架任务取消',
+                'values' => [
+                    'admin.storage-task.cancel'
+                ],
+            ],[
+                'name' => '下架任务开始',
+                'values' => [
+                    'admin.storage-task.start'
+                ],
+            ],[
+                'name' => '下架任务拒绝',
+                'values' => [
+                    'admin.storage-task.reject'
+                ],
+            ],[
+                'name' => '储位可补货列表',
+                'values' => [
+                    'admin.storage-task.can-transfer-list'
+                ],
+            ],[
+                'name' => '创建手动补货任务',
+                'values' => [
+                    'admin.storage-task.create-transfer'
+                ],
+            ],[
+                'name' => '创建零星下架任务',
+                'values' => [
+                    'admin.storage-task.create-scatterd-deduce'
+                ],
+            ],[
+                'name' => '商品转移搜索',
+                'values' => [
+                    'admin.storage-task.commodity-transfer-search'
+                ],
+            ],[
+                'name' => '商品转移创建',
+                'values' => [
+                    'admin.storage-task.commodity-transfer-create'
+                ],
+            ],[
+                'name' => '商品转移完成',
+                'values' => [
+                    'admin.storage-task.commodity-transfer-finish'
+                ],
+            ],[
+                'name' => '获得商品占据储位',
+                'values' => [
+                    'admin.warehouse-commodities.containers'
+                ],
+            ],[
+                'name' => '修改储位最大容量',
+                'values' => [
+                    'admin.warehouse-commodities.update-container'
+                ],
+            ],
+
             // [
             //     'name' => '盘点列表',
             //     'values' => [
@@ -468,7 +586,7 @@ return [
             [
                 'name' => '退件订单上架',
                 'values' => [
-                    'admin.order-items.put-away',
+                    'admin.order-items.put-away-shelves',
                     'admin.return-orders.put-away',
                 ],
             ],
@@ -933,6 +1051,12 @@ return [
                     'admin.messages.update',
                     'admin.messages.destroy',
                     'admin.messages.destroy-storage'
+                ],
+            ],
+            [
+                'name' => '提醒管理员进行分拣',
+                'values' => [
+                    'admin.reminder-sorting.index',
                 ],
             ]
         ],

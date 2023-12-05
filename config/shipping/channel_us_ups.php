@@ -107,6 +107,10 @@ return [
             'alaska' => 38,
             'hawaii' => 16.5,
         ],
+        'busy_season_price' => [
+            'large' => 88,  //超大旺季附加费
+            'long_weight' => 8.2, //超长超重旺季附加费
+        ],
         'label_image_params' => [
             'rotate' => '90'
         ],

@@ -981,6 +981,26 @@ class UserPanelControllerTest extends FeatureTestCase
     }
 
     /**
+     * 导出用户流水-该功能锁定中
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function testItTestExportStatementsTransferBanByLock(): void
+    {
+        // 扣费时的大锁
+        $this->artisan("sys:charge:lock-for-schedules-making --lockSeconds=100 --lockType='Bulk'")->assertSuccessful();
+        $data = [
+            'created_from' => '2020-01-01',
+            'created_to' => '2020-01-01',
+        ];
+        $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
+        $response->assertStatus(500)->assertSeeText('系统正在对该功能进行锁定中，请稍后再试。');
+        // 解锁
+        $this->artisan("manuals:charge:delete-lock-for-schedules-making --lockType='Bulk'")->assertSuccessful();
+    }
+
+    /**
      * 获取用户信息-请求通过
      * @group user-panel
      * @test

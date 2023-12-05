@@ -3,7 +3,6 @@
 namespace App\Services\Logistics\Kaicangle;
 
 use App\ShippingOrderInterface;
-use App\DimensionWithUnit;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
@@ -162,9 +161,10 @@ abstract class DirectOrder extends Carrier
 
     protected function parcel()
     {
-        $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
-        $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
-        $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
+        $length = (string)$this->order->length;
+        $width = (string)$this->order->width;
+        $height = (string)$this->order->height;
+
         $weight = intval($this->order->weightG());
 
         if (isset($this->order->order_type) && $this->order->order_type == 'direct_order') {

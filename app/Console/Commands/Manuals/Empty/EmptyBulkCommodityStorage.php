@@ -76,7 +76,7 @@ class EmptyBulkCommodityStorage extends Command
                             foreach ($storage->storageBoxes as $box) {
                                 /** @var BulkStorageBoxItem $item */
                                 foreach ($box->items as $item) {
-                                    $this->line(json_encode($storage));
+                                    $this->line(json_encode($storage->getAttributes()));
                                     $item->mounted_count = 0;
                                     $item->save();
 
@@ -103,6 +103,9 @@ class EmptyBulkCommodityStorage extends Command
 
                             $w->total_mounted_count = 0;
                             $w->save();
+
+                            $commodity->state = 'disabled';
+                            $commodity->save();
                         }
                     }
                 }

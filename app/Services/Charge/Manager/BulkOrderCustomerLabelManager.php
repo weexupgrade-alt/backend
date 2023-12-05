@@ -4,7 +4,6 @@ namespace App\Services\Charge\Manager;
 
 use App\Helper;
 use App\Warehouse;
-use App\WeightConverter;
 use App\Services\Charge\ChargeItem;
 
 class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager

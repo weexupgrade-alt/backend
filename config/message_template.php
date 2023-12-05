@@ -145,4 +145,13 @@ return [
         'zh_CN' => '您的卡车送货单:delivery_sn费用发生变更，费用名目:charge_names，总费用:charge_total',
         'en' => '您的卡车送货单:delivery_sn费用发生变更，费用名目:charge_names，总费用:charge_total',
     ],
+
+    'client_commodity_change_type' => [
+        'zh_CN' => '您提交的:type任务:status，仓库 :warehouse, SKU :sku ,  条码 :barCode , 转移数量 :count .',
+        'en' => '您提交的:type任务:status，仓库 :warehouse, SKU :sku ,  条码 :barCode , 转移数量 :count .',
+    ],
+    'host_commodity_change_type' => [
+        'zh_CN' => '客户 :user_id 创建了:type 任务，请及时处理。',
+        'en' => '客户 :user_id 创建了:type 任务，请及时处理。',
+    ]
 ];

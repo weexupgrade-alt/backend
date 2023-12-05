@@ -133,6 +133,10 @@ class OutboundOrdersController extends BaseController
         $SKU = $request->input('SKU');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
+        // 导出Excel时设置的参数
+        $exportExcel = $request->input('exportExcel', false);
+        $ids = $request->input('ids', null);
+
         $isOutOfStock = $request->input('isOutOfStock', null);
         if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
             $isOutOfStock = true;
@@ -146,6 +150,11 @@ class OutboundOrdersController extends BaseController
             ->with(['items', 'shipTo'])
             ->orderBy('created_at', $createdAtOrder)
             ->orderBy('id', 'desc');
+
+        if ($ids && $exportExcel) {
+            $ordersQuery->whereIn('id', explode(',', $ids));
+            $removeTime = true;
+        }
 
         if ($isQueryWarehouse) {
             $ordersQuery->where('warehouse_id', $warehouseId);
@@ -206,6 +215,7 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->whereHas('shipTo', function ($query) use ($queryContactName) {
                 $query->where('contact_name', 'like', '%' . $queryContactName . '%');
             });
+            $removeTime = true;
         }
 
         if (!$removeTime) {
@@ -258,17 +268,7 @@ class OutboundOrdersController extends BaseController
         list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
 
         if ($exportExcel) {
-            $startDate = Carbon::parse($qParams['startDate']);
-            $endDate = Carbon::parse($qParams['endDate']);
-
-            if ($startDate == null || $endDate == null || $endDate->diffInDays($startDate) > 30) {
-                return $this->response([], '导出记录最多不能超过30天，请核对', 400);
-            }
-
-            if ($ids) {
-                $ordersQuery->whereIn('id', explode(',', $ids));
-            }
-
+            // 导出范围与查询范围统一为3个月内
             return (new OutboundOrderWriter($ordersQuery->get(), \auth()->id() . '订单列表.csv'))->download();
         }
 
@@ -622,7 +622,9 @@ class OutboundOrdersController extends BaseController
 
                 //订单明细
                 foreach ($originOrder->items as $origin_item) {
-                    $item = $origin_item->replicate();
+                    $item = $origin_item->replicate([
+                        'lock_status'
+                    ]);
                     $item->orderable_id = $order->id;
                     $item->save();
                 }

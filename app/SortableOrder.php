@@ -115,6 +115,15 @@ class SortableOrder extends AppModel
         $canLockSufficiency = true;
         $lockedResult = []; // 如果锁库存成功，则返回所有商品的剩余可用库存
         foreach ($commodityNeeds as $_cId => $_needCount) {
+            if ($this->isOrder()) {
+                // 判断是否库存足够
+                $commodity = Commodity::find($_cId);
+                if (!$commodity->canDeduceCount($_needCount, $this->warehouse_id, false)) {
+                    $canLockSufficiency = false;
+                    break;
+                }
+            }
+
             $availableCount = $this->getAvaiableCount($_cId, $this->warehouse_id);
             Helper::WriteLog('inventory', 'availableCount:' . $availableCount . 'needCount:' . $_needCount . 'commodity_id:' . $_cId . 'warehouse_id:' . $this->warehouse_id);
             if ($availableCount < $_needCount) {
@@ -164,7 +173,7 @@ class SortableOrder extends AppModel
                         $this->warehouse_id
                     );
                     $type = $this->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class;
-                    BusinessEventsInventory::availableIncreaseEvent($this->user_id, $this->warehouse_id, $item->commodity_id, $type);
+                    BusinessEventsInventory::availableIncreaseEvent($this->user_id, $this->warehouse_id, $item->commodity_id, $type, 5);
                 });
             }
             $this->stock_sufficiency = null;

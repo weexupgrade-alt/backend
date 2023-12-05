@@ -52,7 +52,8 @@ class HomeMiddleware
         'home.commodities.index',
         'bulk.commodities.index',
         'bulk.index',
-        'home.user-statements.bill.export'
+        'home.user-statements.bill.export',
+        'home.warehouse-address.set-default'
     ];
 
     protected $cadAccessDeniedRoute = [

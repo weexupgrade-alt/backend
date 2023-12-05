@@ -354,6 +354,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
 
         $storage = factory(WarehousesStorage::class)->create([
             'warehouse_id' => $warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $commodity->id,
         ]);
 
@@ -361,6 +362,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
             'container_id' => $storage->container_id,
             'warehouse_id' => $warehouse->id,
             'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
 
         $chargeDetail = factory(ChargeDetail::class)->create([

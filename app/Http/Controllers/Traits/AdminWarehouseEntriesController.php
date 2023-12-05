@@ -7,6 +7,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\WarehouseEntriesStocktake;
 use App\WarehouseEntry;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -116,13 +117,24 @@ trait AdminWarehouseEntriesController
         $resourcesQuery = $this->dealCommonQueries($request);
 
 
-        if ($state == 'deleted') {
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
-        } elseif ($state) {
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
-        } else {
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc');
+        if ($state) {
+            switch ($state) {
+                case WarehouseEntry::SHOW_STATE_DELETED: // 已删除
+                    $resourcesQuery = $resourcesQuery->withTrashed()->whereNotNull('deleted_at');
+                    break;
+                case WarehouseEntry::SHOW_STATE_STOCKING: // 已清点
+                    $resourcesQuery = $resourcesQuery->whereIn('state', WarehouseEntry::ofStockTakeState())
+                        ->whereHas('stockTake', function ($query) {
+                            $query->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                        });
+                    break;
+                default:
+                    $resourcesQuery = $resourcesQuery->where('state', $state);
+                    break;
+            }
         }
+        $resourcesQuery = $resourcesQuery->orderBy('id', 'desc');
+
         if ($exportExcel) {
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
             $entries = $resourcesQuery->limit(8000)->get();
@@ -271,7 +283,7 @@ trait AdminWarehouseEntriesController
         }
 
         if (is_null($entry)) {
-            throw new LogicException('not found');
+            throw new LogicException('没有查找到对应记录');
         }
 
         if (!$entry->canPutAway()) {
