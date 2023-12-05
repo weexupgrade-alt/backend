@@ -8,7 +8,7 @@ use App\OutboundOrder;
 
 class BusinessEventsInventory extends BusinessEventsAbstract
 {
-    public static function availableIncreaseEvent($userId, $warehouseId, $commodityId, $type = OutboundOrder::class)
+    public static function availableIncreaseEvent($userId, $warehouseId, $commodityId, $type = OutboundOrder::class, $delay = 60)
     {
         $queue = 'inventory_';
         $i = (int)substr($userId, -1);
@@ -17,9 +17,9 @@ class BusinessEventsInventory extends BusinessEventsAbstract
         } else {
             $queue .= '1';
         }
-        Helper::writeLog('inventory', 'fireInventoryIncreaseEvent, queue=' . $queue . ' | warehouse=' . $warehouseId . '|commodity=' . $commodityId . '|type=' . $type);
+        Helper::writeLog('inventory', 'fireInventoryIncreaseEvent, queue=' . $queue . ' | warehouse=' . $warehouseId . '|commodity=' . $commodityId . '|type=' . $type . "|delay=" . $delay);
         AvaiInventoryIncreaseJob::dispatch($warehouseId, $commodityId, $type)
             ->onQueue($queue)
-            ->delay(\now()->addSecond(60));
+            ->delay(\now()->addSecond($delay));
     }
 }

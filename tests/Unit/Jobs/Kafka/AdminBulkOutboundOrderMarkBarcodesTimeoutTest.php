@@ -1,0 +1,187 @@
+<?php
+
+namespace Tests\Unit\Jobs\Kafka;
+
+use Tests\TestCase;
+use Mockery;
+use Mockery\MockInterface;
+use App\BulkOutboundOrder;
+use App\OrderAddress;
+use App\ShippingChannel;
+use Database\Seeders\TestingSeeder;
+use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Cache;
+
+class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
+{
+    use DatabaseTransactions;
+    use WithFaker;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+    }
+
+    /**
+     * 测试队列
+     */
+    public function testQueue()
+    {
+        \Queue::fake();
+
+        $taskHash = md5('AdminBulkOutboundOrderMarkBarcodesTimeout');
+
+        $data = [
+            'taskHash' => $taskHash,
+            'fileUrls' => [
+                'http://www.baidu.com',
+                'http://www.google.com',
+            ],
+        ];
+
+        AdminBulkOutboundOrderMarkBarcodesTimeout::dispatch($data);
+
+        \Queue::assertPushed(AdminBulkOutboundOrderMarkBarcodesTimeout::class, function ($job) use ($taskHash) {
+            return $job->data['taskHash'] === $taskHash;
+        });
+    }
+
+    /**
+     * 测试正常
+     */
+    public function testHandle()
+    {
+
+        $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
+            'id' => 1,
+            'state' => 'draft',
+            'type' => 'customer_label'
+        ]);
+
+
+        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+            'id' => 1,
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+
+        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+            'id' => 1,
+            'label_image_url' => 'aaa',
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkOutboundOrder->refresh();
+        $bulkOutboundOrder->runEvent('mark_label');
+
+        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+
+        $data = [
+            'dataId' => $bulkOutboundOrder->id,
+            'orderId' => $bulkOutboundOrder->orderId,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        $job = new AdminBulkOutboundOrderMarkBarcodesTimeout($data);
+        $code = $job->handle();
+
+        $this->assertEquals($code, -2);
+        $bulkOutboundOrder->refresh();
+        $this->assertEquals(BulkOutboundOrder::STATE_DRAFT, $bulkOutboundOrder->currentState());
+    }
+
+
+    /**
+     * 测试订单不存在
+     */
+    public function testOrderNotExists()
+    {
+        $data = [
+            'dataId' => 2, //不存在的订单ID
+            'orderId' => 'not_found'
+        ];
+        $job = new AdminBulkOutboundOrderMarkBarcodesTimeout($data);
+        $code = $job->handle();
+        $this->assertEquals($code, -1);
+    }
+
+    /**
+     * 测试订单拿不到锁
+     */
+    public function testOrderCanNotGetLock()
+    {
+        $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
+            'id' => 1,
+            'state' => 'draft',
+            'type' => 'customer_label'
+        ]);
+
+
+        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+            'id' => 1,
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+
+        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+            'id' => 1,
+            'label_image_url' => 'aaa',
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkOutboundOrder->refresh();
+        $bulkOutboundOrder->runEvent('mark_label');
+
+        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+
+        $data = [
+            'dataId' => $bulkOutboundOrder->id,
+            'orderId' => $bulkOutboundOrder->orderId,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        Cache::lock('AdminBulkOutboundOrderMarkBarcodesLock' . $bulkOutboundOrder->orderId, 20)->get();
+
+        $job = new AdminBulkOutboundOrderMarkBarcodesTimeout($data);
+        $code = $job->handle();
+
+        $this->assertEquals($code, -3);
+    }
+
+    /**
+     * 测试抛出异常
+     */
+    public function testException()
+    {
+        $data = [
+            'dataId' => 'exception',
+            'orderId' => '',
+        ];
+        $job = new AdminBulkOutboundOrderMarkBarcodesTimeout($data);
+        $code = $job->handle();
+        $this->assertEquals($code, -4);
+    }
+}

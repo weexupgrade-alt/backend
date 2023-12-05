@@ -57,7 +57,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
     ];
 
     // 每次拿取的数据条数
-    private int $dataCountNum = 200;
+    private int $dataCountNum = 1000;
 
     public function handle(): void
     {
@@ -87,7 +87,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         BulkOutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', BulkOutboundOrder::STATE_FINISHED)
-            ->chunkById($this->dataCountNum, function ($rows) use ($startUtcAt, $endUtcAt) {
+            ->chunkById($this->dataCountNum, function ($rows) {
                 $orderIds = [];
                 foreach ($rows as $row) {
                     $priceTable = $row->price_table;
@@ -100,13 +100,13 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                     $queryData = [
                         'identifiers' => $orderIds,
                         'identifier_type' => BulkOutboundOrder::class,
-                        'charged_start' => $startUtcAt,
-                        'charged_end' => $endUtcAt
                     ];
                     $responseData = $this->getUserPanelInvoicesData($queryData);
                     foreach ($rows as $row) {
-                        // 错误已经在流程中记录
-                        $this->schemeTwoProcess($row, $responseData, BulkOutboundOrder::class);
+                        if (in_array($row->id, $orderIds)) {
+                            // 错误已经在流程中记录
+                            $this->schemeTwoProcess($row, $responseData, BulkOutboundOrder::class);
+                        }
                     }
                 }
             });
@@ -114,7 +114,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         OutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', OutboundOrder::STATE_FINISHED)
-            ->chunkById($this->dataCountNum, function ($rows) use ($startUtcAt, $endUtcAt) {
+            ->chunkById($this->dataCountNum, function ($rows) {
                 $orderIds = [];
                 foreach ($rows as $row) {
                     $priceTable = $row->price_table;
@@ -127,13 +127,13 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                     $queryData = [
                         'identifiers' => $orderIds,
                         'identifier_type' => OutboundOrder::class,
-                        'charged_start' => $startUtcAt,
-                        'charged_end' => $endUtcAt
                     ];
                     $responseData = $this->getUserPanelInvoicesData($queryData);
                     foreach ($rows as $row) {
-                        // 错误已经在流程中记录
-                        $this->schemeTwoProcess($row, $responseData, OutboundOrder::class);
+                        if (in_array($row->id, $orderIds)) {
+                            // 错误已经在流程中记录
+                            $this->schemeTwoProcess($row, $responseData, OutboundOrder::class);
+                        }
                     }
                 }
             });

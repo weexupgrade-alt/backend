@@ -17,6 +17,9 @@ use Carbon\Carbon;
 use App\Services\Sales\WayfairService;
 use App\Exceptions\LogicException;
 
+/**
+ * @deprecated
+ */
 class SyncOrdersWayfair extends Command
 {
     /**

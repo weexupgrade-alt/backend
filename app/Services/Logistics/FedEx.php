@@ -7,7 +7,6 @@ use App\Helper;
 use App\ShippingChannel;
 use Cache;
 use Carbon\Carbon;
-use App\DimensionWithUnit;
 
 class FedEx extends LogisticsService
 {
@@ -104,17 +103,15 @@ class FedEx extends LogisticsService
             }
         }
 
-        // 小包的尺寸长宽高都为字符串，默认以厘米为单位转为in
-        // 大宗的尺寸长宽高都为DimensionConverter对象，直接转为in
-        $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'in');
-        $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'in');
-        $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'in');
+        $length = (string)$this->order->length;
+        $width = (string)$this->order->width;
+        $height = (string)$this->order->height;
 
         return [
             "length" => $length,
             "width" => $width,
             "height" => $height,
-            "units" => "in"
+            "units" => "cm"
         ];
     }
 
@@ -130,7 +127,7 @@ class FedEx extends LogisticsService
 
     protected function getPackageWeightUnits()
     {
-        return 'lb';
+        return 'kg';
     }
 
     protected function getPackageId()
@@ -146,12 +143,11 @@ class FedEx extends LogisticsService
      */
     public function extraPrice($params, $withOverResults = false)
     {
-        $actualWeight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
-        $weight = (new WeightConverter($actualWeight, 'g'))->getWeightInUnit('lb');
+        $weight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
 
-        $length = DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
-        $width = DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
-        $height = DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
+        $length = $this->order->length;
+        $width = $this->order->width;
+        $height = $this->order->height;
 
         if (!isset($params['extra_price_func'])) {
             return parent::extraPrice($params, $withOverResults);

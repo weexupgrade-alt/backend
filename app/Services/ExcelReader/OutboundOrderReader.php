@@ -41,6 +41,7 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
                 '是否添加包材' => 'is_package',
                 '物流渠道' => 'shipping_channel_key',
                 'SKU信息' => 'sku_info',
+                '是否需要签名' => 'is_sigcon',
             ];
             return $map[$value] ?? null;
         });
@@ -93,6 +94,19 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
 
                 if (!$shippingChannel) {
                     throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $rowIndex]));
+                }
+
+                // 如果渠道没有配置签收费，是否签收填了是也会被忽略
+                if ($shippingChannel->getSigconPrice() == null) {
+                    unset($row['is_sigcon']);
+                } else {
+                    if (isset($row['is_sigcon']) && $row['is_sigcon'] == '是') {
+                        $row['is_sigcon'] = true;
+                        $row['shipping_channel_meta'] = ['service' => ShippingChannel::SERVICE_SIGCON];
+                    } else {
+                        $row['is_sigcon'] = false;
+                        $row['shipping_channel_meta'] = ['service' => ShippingChannel::SERVICE_DELCON];
+                    }
                 }
             }
 

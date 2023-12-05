@@ -11,7 +11,6 @@ use App\Helper;
 use App\OrderAddress;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
-use App\WeightConverter;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -47,6 +46,8 @@ class ShippingChargeCalculateController extends BaseController
         /** @var Warehouse $warehouse */
         $warehouse = Warehouse::query()->find($warehouseId);
         $warehouseCountry = $warehouse->country;
+
+        list($length, $width, $height) = Helper::fixAllDimensions($length, $width, $height, 'shipping-charge-calc');
 
         $channels = ShippingChannel::all(
             Auth::user()->id,
@@ -167,6 +168,7 @@ class ShippingChargeCalculateController extends BaseController
     }
 }
 
+// @codingStandardsIgnoreStart
 class EmptyOrderAdapter implements ShippingOrderInterface
 {
     public $id = null;
@@ -282,3 +284,4 @@ class EmptyOrderAdapter implements ShippingOrderInterface
         return false;
     }
 }
+// @codingStandardsIgnoreEnd

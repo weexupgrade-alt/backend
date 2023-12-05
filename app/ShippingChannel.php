@@ -503,18 +503,11 @@ class ShippingChannel
         $extraCharge = $this->getExtraPrice($order, true);
         $overLongWeight = 0;
 
-        // 超长超重附加费限制了最小重量为90磅
         if (empty($extraCharge['over_long_weight'])) {
             return $overLongWeight;
         }
 
-        // 默认单位为磅（lb）且为90时，转为40490g
         $overLongWeight = $extraCharge['over_long_weight'];
-        if ($overLongWeight == 90) {
-            $overLongWeight = 40490;
-        } else {
-            throw new LogicException("Unknown over long weight " . $overLongWeight);
-        }
 
         if ($unit == 'lb') {
             $overLongWeight = $this->gToLb($overLongWeight);
@@ -584,21 +577,45 @@ class ShippingChannel
         return $volumeWeight;
     }
 
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     * @deprecated
+     */
     protected function lbToOz($weight)
     {
         return (new WeightConverter($weight, 'lb'))->getWeightInUnit('oz');
     }
 
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     * @deprecated
+     */
     protected function lbToKg($weight)
     {
         return (new WeightConverter($weight, 'lb'))->getWeightInUnit('kg');
     }
 
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     * @deprecated
+     */
     protected function lbToG($weight)
     {
         return (new WeightConverter($weight, 'lb'))->getWeightInUnit('g');
     }
 
+    /**
+     * @param $weight
+     * @return float|int
+     * @throws \Exception
+     * 在获得订单重、体积重、长度重调用到
+     */
     protected function gToLb($weight)
     {
         return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
@@ -728,7 +745,11 @@ class ShippingChannel
             $shortPostalCode3 = substr($shipToPostalCode, 0, 3);
             $shortPostalCode5 = substr($shipToPostalCode, 0, 5);
 
-            if ($mather->matching($shipToPostalCode) || $mather->matching($shortPostalCode3) || $mather->matching($shortPostalCode5)) {
+            // 判断邮编地区，前置0的情况应由前3位匹配处理 https://github.com/zipto/backend-app/issues/1760
+            if (!starts_with($shipToPostalCode, '0') && ($mather->matching($shipToPostalCode) || $mather->matching($shortPostalCode5))) {
+                return $zone;
+            }
+            if ($mather->matching($shortPostalCode3)) {
                 return $zone;
             }
         }
@@ -898,14 +919,7 @@ class ShippingChannel
 
     public function weightConvert($weight, $unit = 'g')
     {
-        $weightUseUnit = $this->getAttribute('weight_limit_unit', 'lb');
-        return (new WeightConverter($weight, $unit))->getWeightInUnit($weightUseUnit);
-    }
-
-    public function lengthConvert($length, $unit = 'cm')
-    {
-        $lengthUseUnit = $this->getAttribute('dimension_limit_unit', 'in');
-        return (new DimensionConverter($length, $unit))->getDimensionInUnit($lengthUseUnit);
+        return (new WeightConverter($weight, $unit))->getWeightInUnit('g');
     }
 
     public function labelImageParams()
@@ -1015,6 +1029,11 @@ class ShippingChannel
         });
     }
 
+    public function getBusySeasonPrice()
+    {
+        return $this->getAttribute('busy_season_price');
+    }
+
     public function getSigconPrice()
     {
         $apiParams = $this->getAttribute('api_params');
@@ -1054,7 +1073,12 @@ class ShippingChannel
 
     public function isFEDEX()
     {
-        return 0 === strpos($this->getAttribute('key'), 'FedEx_GRD');
+        return $this->getAttribute('key') == 'FedEx_GRD';
+    }
+
+    public function isFEDEXLARGE()
+    {
+        return $this->getAttribute('key') == 'FedEx_GRD_LARGE';
     }
 
     public function isOSM()
@@ -1079,9 +1103,9 @@ class ShippingChannel
         $errors = [];
 
         // 长度从默认单位转换为渠道单位
-        $length = $this->lengthConvert($length) ?? 0;
-        $width = $this->lengthConvert($width) ?? 0;
-        $height = $this->lengthConvert($height) ?? 0;
+        $length = $length ?? 0;
+        $width = $width ?? 0;
+        $height = $height ?? 0;
 
         // 重量从默认单位转换为渠道单位
         $weightResult = $this->weightAvailable($this->weightConvert($weight));
@@ -1132,44 +1156,39 @@ class ShippingChannel
 
     public function weightAvailable($weight)
     {
-        $limitUnit = $this->getAttribute('weight_limit_unit', 'lb');
-        return $this->availableFinder($weight, 'weight_limit', $limitUnit);
+        return $this->availableFinder($weight, 'weight_limit', 'g');
     }
 
     public function widthAvailable($width)
     {
-        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
-        return $this->availableFinder($width, 'width_limit', $limitUnit);
+        return $this->availableFinder($width, 'width_limit', 'cm');
     }
 
     public function lengthAvailable($length)
     {
-        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
-        return $this->availableFinder($length, 'length_limit', $limitUnit);
+        return $this->availableFinder($length, 'length_limit', 'cm');
     }
 
     public function heightAvailable($height)
     {
-        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
-        return $this->availableFinder($height, 'height_limit', $limitUnit);
+        return $this->availableFinder($height, 'height_limit', 'cm');
     }
 
     public function longestSideAvailable($length, $width, $height, $position = 0)
     {
-        $limitUnit = $this->getAttribute('dimension_limit_unit', 'in');
         $sides = [$length, $width, $height];
         rsort($sides);
         list($length, $width, $height) = $sides;
 
         if ($position === 0) {
             // 最长边
-            return $this->availableFinder($length, 'longest_side', $limitUnit);
+            return $this->availableFinder($length, 'longest_side', 'cm');
         } elseif ($position === 1) {
             // 第二长边
-            return $this->availableFinder($width, 'second_long_side', $limitUnit);
+            return $this->availableFinder($width, 'second_long_side', 'cm');
         } elseif ($position === 2) {
             // 第三长边
-            return $this->availableFinder($height, 'third_long_side', $limitUnit);
+            return $this->availableFinder($height, 'third_long_side', 'cm');
         }
 
         throw new LogicException('Cant find position ' . $position);

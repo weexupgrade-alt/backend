@@ -3,12 +3,15 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\Commodity;
+use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 /**
@@ -81,7 +84,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         $getSpecificFunc = function () {
             $address = factory(OrderAddress::class)->make();
-            $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'shipping_channel_key' => 'PAC_SS']);
+            $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'shipping_channel_key' => 'PAC_SS','label_image_url' => 'http://baidu.com']);
             $outboundOrder->state = OutboundOrder::STATE_DRAFT;
             $outboundOrder->save();
             $outboundOrder->shipTo()->save($address);
@@ -101,7 +104,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'warehouse_id' => 1,
                 'state' => 'draft',
                 'created_at' => '2023-04-02 18:00:00',
-                'shipping_channel_key' => 'PAC_SS'
+                'shipping_channel_key' => 'PAC_SS',
+                'label_image_url' => 'http://baidu.com'
             ]);
             $outboundOrder->shipTo()->save($address);
         };
@@ -111,7 +115,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'user_id' => 80000,
                 'warehouse_id' => 1,
                 'state' => 'draft',
-                'shipping_channel_key' => 'PAC_SS'
+                'shipping_channel_key' => 'PAC_SS',
+                'label_image_url' => 'http://baidu.com'
             ]);
             $outboundOrder->shipTo()->save($address);
         };
@@ -121,7 +126,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'user_id' => 80000,
                 'warehouse_id' => 1,
                 'state' => 'draft',
-                'shipping_channel_key' => 'PAC_SS'
+                'shipping_channel_key' => 'PAC_SS',
+                'label_image_url' => 'http://baidu.com'
             ]);
             $outboundOrder->shipTo()->save($address);
         };
@@ -199,11 +205,21 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testDuplicate()
     {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
         $address = factory(OrderAddress::class)->make();
         $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'state' => 'draft',
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $outboundOrder['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
         ]);
         $outboundOrder->shipTo()->save($address);
         $bodyList = array(
@@ -218,6 +234,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/duplicate', $body);
             $response->assertStatus(200);
+            // 一键重发后，order_item 的 lock_status 字段应该被重置，也就是null
+            $this->assertEquals(OrderItem::latest('id')->first()->lock_status, null);
         }
     }
 
@@ -231,7 +249,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'state' => 'draft',
-            'shipping_channel_key' => 'PAC_SS'
+            'shipping_channel_key' => 'PAC_SS',
+            'label_image_url' => 'http://baidu.com'
         ]);
         $outboundOrder->shipTo()->save($address);
         $bodyList = array(
@@ -254,13 +273,24 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testCancelConfirm()
     {
+        Queue::fake();
         $address = factory(OrderAddress::class)->make();
         $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'shipping_channel_key' => 'PAC_SS'
+            'shipping_channel_key' => 'PAC_SS',
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $outboundOrder['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
         ]);
         $outboundOrder->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $outboundOrder->stock_sufficiency = true;
         $outboundOrder->save();
         $outboundOrder->shipTo()->save($address);
         $bodyList = array(
@@ -276,6 +306,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $response = $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/cancel-confirm', $body);
             $response->assertStatus(200);
         }
+
+        // 断言取消任务5秒后，触发 AvaiInventoryIncreaseJob
+        Queue::assertPushed(function (AvaiInventoryIncreaseJob $job) {
+            return $job->delay < now()->addSeconds(5) && $job->delay > now()->addSeconds(4);
+        });
     }
 
     /**

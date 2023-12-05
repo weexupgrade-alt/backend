@@ -9,16 +9,17 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use App\Services\ZFilesService;
 use DB;
 use App\Traits\ImagesToPdf;
 use Illuminate\Support\Facades\Cache;
@@ -148,43 +149,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function printLabels(Request $request)
     {
-        if (env('KAFKA_ENABLE', false) == true && $request->input('version') != 'old') {
-            return $this->printLabelsByKafka($request);
-        }
-
-        Helper::writeLog('BatchPrintLabel', '进入到控制器-' . date('Y-m-d H:i:s'));
-        $ids = $request->input('ids');
-
-        Helper::writeLog('kafka_batch_print_labels', json_encode($ids) . ' | the host changed to old version ');
-
-        $orders = OutboundOrder::with([
-            'items',
-            'items.commodity',
-            'items.commodity.warehouseStorage' => function ($query) {
-                $query->orderBy('warehouse_id', 'desc');
-            }
-        ])
-            ->whereIn('batch_id', $ids)
-            ->get();
-
-        Helper::writeLog('BatchPrintLabel', '订单查询完成-' . date('Y-m-d H:i:s'));
-        $orders = $orders->sortBy('sortIndex');
-        Helper::writeLog('BatchPrintLabel', '订单排序完成-' . date('Y-m-d H:i:s'));
-
-        $imageUrls = $orders->map(function ($order) {
-            return $order->sort_image_urls;
-        })->flatten()->all();
-
-        Helper::writeLog('BatchPrintLabel', '图片地址处理完成-' . date('Y-m-d H:i:s'));
-
-        if (empty($imageUrls)) {
-            throw new LogicException('no labels found.');
-        }
-
-        $fileService = new ZFilesService();
-        $labelLink = $fileService->batchPrintLabels($imageUrls);
-        Helper::writeLog('BatchPrintLabel', '文件服务请求完成-' . date('Y-m-d H:i:s'));
-        return redirect($labelLink);
+        return $this->printLabelsByKafka($request);
     }
 
     /**
@@ -193,7 +158,7 @@ class BatchOutboundOrdersController extends BaseController
     public function index(Request $request)
     {
         $warehouseId = Commodity::currentWarehouse();
-        $queryState = $request->input('queryState', BatchOutboundOrder::STATE_SORTING);
+        $queryState = $request->input('state', BatchOutboundOrder::STATE_SORTING);
         $type = $request->input('type', 'outbound_order');
         $isDeleted = $request->input('isDeleted', false); //是否查看异常订单
         // 如果 isDeleted 为 true, 则查询已删除的 BULK_PRINT_ERR 批次； 否则查询未删除的 BULK_PRINT_SUCCESS / null  批次
@@ -283,13 +248,9 @@ class BatchOutboundOrdersController extends BaseController
                 'label_image_url'
             ]
         );
-        // 设置 sufficiency 字段，前端用到
         $orders = $pagination->getCollection();
         foreach ($orders as $order) {
-            $order->sufficiency = false;
-            if (true === $order->stock_sufficiency) {
-                $order->sufficiency = true;
-            }
+            $order->getSortDetail();
         }
         $pagination->setCollection($orders);
         return $this->response($pagination);
@@ -384,7 +345,6 @@ class BatchOutboundOrdersController extends BaseController
             $batchOrder->orders->each(function ($order) {
                 $order->runEvent('cancel_sort');
             });
-
             $batchOrder->delete();
         });
 
@@ -415,6 +375,18 @@ class BatchOutboundOrdersController extends BaseController
 
             $warehouseId = null;
             foreach ($orders as $order) {
+                // 校验是否库存充足
+                $order->getSortDetail();
+                foreach ($order->items as $item) {
+                    // 判断每个 sku 是否都库存充足，如果不充足，不能创建
+                    if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
+                        throw new LogicException('订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
+                    }
+                }
+                // 删除掉多余属性
+                unset($order->items);
+                unset($order->sufficiency);
+
                 if (is_null($warehouseId)) {
                     $warehouseId = $order->warehouse_id;
                 }
@@ -426,19 +398,37 @@ class BatchOutboundOrdersController extends BaseController
             $batch->warehouse_id = $warehouseId;
             $batch->save();
 
-            $orderShippingChannelKeys = $orders->map(function ($order) {
-                return $order->shipping_channel_key;
-            });
-
-            // 自定义渠道 不能和非自定义渠道订单一起分拣
-            if ($orderShippingChannelKeys->count() > 1 && $orderShippingChannelKeys->contains('PAC_SS')) {
-                throw new LogicException('自定义渠道不能和非自定义渠道订单一起分拣');
-            }
+            $this->verifyShippingChannelExclusivity($orders);
         });
 
         return $this->response();
     }
 
+    /**
+     * 检查创建小包分拣批次时是否有独占渠道
+     * @param \Illuminate\Support\Collection $orders
+     * @return void
+     * @throws LogicException
+     */
+    private function verifyShippingChannelExclusivity($orders)
+    {
+        $orderShippingChannelKeys = $orders->map(function ($order) {
+            return $order->shipping_channel_key;
+        });
+
+        // 如果存在多个渠道
+        if ($orderShippingChannelKeys->unique()->count() > 1) {
+            // #1979  PAC_SS 自定义渠道不能和非自定义渠道订单一起分拣
+            if ($orderShippingChannelKeys->contains('PAC_SS')) {
+                throw new LogicException('PAC_SS 自定义渠道不能和其它非自定义渠道订单一起分拣');
+            }
+
+            // #1979 ZIPTO_HD_LTL 不能和其它渠道订单一起分拣
+            if ($orderShippingChannelKeys->contains('ZIPTO_HD_LTL')) {
+                throw new LogicException('ZIPTO_HD_LTL 渠道不能和其它渠道订单一起分拣');
+            }
+        }
+    }
 
     /**
      * @param Request $request
@@ -667,16 +657,19 @@ class BatchOutboundOrdersController extends BaseController
             ->orderBy('commodity_id', 'desc')
             ->get();
 
-
         $pickLists = [];
         foreach ($orderItems as $orderItem) {
-            if (isset($pickLists[$orderItem->commodity_id]['count'])) {
-                $pickLists[$orderItem->commodity_id]['count'] += $orderItem->count;
-            } else {
-                $pickLists[$orderItem->commodity_id]['barCode'] = $orderItem->commodity->barCode;
-                $pickLists[$orderItem->commodity_id]['count'] = $orderItem->count;
-                $pickLists[$orderItem->commodity_id]['storageContainerId'] = $orderItem->commodity->storageByWarehouse($orderItem->orderable->warehouse_id)->container_id ?? null;
-                $pickLists[$orderItem->commodity_id]['totalCount'] = $orderItem->commodity->totalCountByWarehouse($orderItem->orderable->warehouse_id);
+            // 读出下架方案，并按照储位合并
+            $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+                'source_id' => $orderItem->orderable_id,
+                'commodity_id' => $orderItem->commodity_id,
+            ])->get();
+            foreach ($backLogs as $backLog) {
+                if (!isset($pickLists[$backLog->warehouses_storages_id])) {
+                    $pickLists[$backLog->warehouses_storages_id] = $backLog;
+                } else {
+                    $pickLists[$backLog->warehouses_storages_id]->count += $backLog->count;
+                }
             }
         }
 

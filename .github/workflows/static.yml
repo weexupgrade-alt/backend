@@ -2,11 +2,12 @@ name: Static analysis
 
 on:
   push:
-    branches: [ "master","staging/0805" ]
+    branches: [ "master","develop" ]
   pull_request:
     branches:
-      - "staging/**"
+      - "develop"
       - "master"
+      - "subject/**"
 
 env:
   php-version: '8.0'

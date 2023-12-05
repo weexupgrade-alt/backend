@@ -35,14 +35,14 @@ class DirectOrderManager extends ChargeManager
         })->toArray();
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
         $orderId = $this->chargeable->orderId;
         $trackingNumber = $this->chargeable->tracking_no;
         $message = '虚拟仓订单' . $orderId . '扣费';
-        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
     public function getShippingCharge()
@@ -217,12 +217,12 @@ class DirectOrderManager extends ChargeManager
         if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
             return new ChargeItem(
                 static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                static::$busySeasonPrice['long_weight']
+                $this->getBusySeasonPrice('long_weight')
             );
         } elseif ($overLargePrice->price() > 0) {
             return new ChargeItem(
                 static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                static::$busySeasonPrice['large']
+                $this->getBusySeasonPrice('large')
             );
         } else {
             return null;

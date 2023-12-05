@@ -4,7 +4,11 @@ namespace Tests\Unit\Helpers;
 
 use Tests\TestCase;
 use App\ShippingOrder;
+use App\ReturnOrder;
 use App\Commodity;
+use App\Exceptions\LogicException;
+use App\OrderItem;
+use stdClass;
 
 /**
  *
@@ -21,7 +25,7 @@ class ShippingOrderTest extends TestCase
      * @group Unit/Models
      * @return void
      */
-    public function it_should_return_origin_dimensions()
+    public function testReturnOriginDimensions()
     {
 
         $fakeInfo = [
@@ -41,21 +45,24 @@ class ShippingOrderTest extends TestCase
             'count' => 1
         ];
 
+        $stdClass = new stdClass();
+        $stdClass->items = $items;
+        $stdClass->id = 1;
         //计算商品的尺寸
-        $dimensions = ShippingOrder::getDimensions($items);
+        $dimensions = ShippingOrder::getDimensions($stdClass);
 
         //由于商品数量为1,应该返回原始尺寸
         $this->assertEquals(['length' => 3,'width' => 2,'height' => 1], $dimensions);
     }
 
      /**
-     * 测试多个商品的尺寸
-     * 应该返回商品堆叠摆放后的新尺寸
+     * 测试单个商品的尺寸
+     * 应该返回校正新尺寸
      * @test
      * @group Unit/Models
      * @return void
      */
-    public function it_should_return_new_dimensions()
+    public function testSingleCommodityDimensions()
     {
         $fakeInfo = [
             'user_id' => 80000,
@@ -71,8 +78,10 @@ class ShippingOrderTest extends TestCase
             'commodity' => $commodity,
             'count' => 4
         ];
-
-        $dimensions = ShippingOrder::getDimensions($items);
+        $stdClass = new stdClass();
+        $stdClass->items = $items;
+        $stdClass->id = 1;
+        $dimensions = ShippingOrder::getDimensions($stdClass);
 
         //高度经过4次累加，变为4, 此时高度成为最长边
         //重新排序后，长宽高分别是 4 3 2
@@ -87,7 +96,7 @@ class ShippingOrderTest extends TestCase
      * @group Unit/Models
      * @return void
      */
-    public function it_should_return_mixed_dimensions()
+    public function testMultiCommodityDimensions()
     {
 
         //伪造商品信息
@@ -111,8 +120,10 @@ class ShippingOrderTest extends TestCase
             'commodity' => $commodity2,
             'count' => 10
         ];
-
-        $dimensions = ShippingOrder::getDimensions($items);
+        $stdClass = new stdClass();
+        $stdClass->items = $items;
+        $stdClass->id = 1;
+        $dimensions = ShippingOrder::getDimensions($stdClass);
 
         //不同种类商品混合的尺寸算法为累加所有商品的总体积
         // 1*2*3*(10+10) = 120总体积
@@ -122,5 +133,50 @@ class ShippingOrderTest extends TestCase
         // 结果应该为 长10 宽4 高4
 
         $this->assertEquals(['length' => 10,'width' => 4,'height' => 4], $dimensions);
+    }
+
+     /**
+     * 测试多种商品的尺寸计算
+     * 应该返回多个商品混合以后的尺寸
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testException()
+    {
+
+        $this->expectExceptionMessage('尺寸校正失败，模型：stdClass，ID：1');
+        $stdClass = new stdClass();
+        $stdClass->id = 1;
+        ShippingOrder::getDimensions($stdClass);
+    }
+
+     /**
+     * 测试属性校正
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testAttribute()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+        $returnOrder = factory(ReturnOrder::class)->create([]);
+        $commodity = factory(Commodity::class)->create([
+            'length' => 1.1,
+            'width' => 2.2,
+            'height' => 3.3
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $returnOrder->id,
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        $this->assertEquals(4.0, $returnOrder->length);
+        $this->assertEquals(3.0, $returnOrder->width);
+        $this->assertEquals(2.0, $returnOrder->height);
     }
 }

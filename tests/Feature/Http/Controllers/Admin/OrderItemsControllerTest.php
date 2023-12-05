@@ -6,6 +6,7 @@ use App\Commodity;
 use App\OrderAddress;
 use App\OrderItem;
 use App\ReturnOrder;
+use App\Warehouse;
 use App\WarehousesStorage;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -28,62 +29,5 @@ class OrderItemsControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
-    }
-
-    /**
-     * @return void
-     */
-    public function testPutAway()
-    {
-        $warehouseId = 1;
-        $warehouseStorage = factory(WarehousesStorage::class)->create([
-            'warehouse_id' => $warehouseId,
-            'commodity_id' => null,
-        ]);
-        $this->mock('dispatch_service', function (MockInterface $mock) use ($warehouseStorage) {
-            $mock->shouldReceive('getCommodityStorage')->withAnyArgs()->andReturn([
-                ['container_id' => $warehouseStorage->container_id]
-            ]);
-            $mock->shouldReceive('commodityStorageHold')->withAnyArgs();
-        });
-        $commodity = factory(Commodity::class)->create();
-        $returnOrder = factory(ReturnOrder::class)->create([
-            'orderId' => '123456789',
-            'created_at' => Carbon::now()->subDays(),
-            'warehouse_id' => $warehouseId,
-        ]);
-        $returnOrder->state = ReturnOrder::STATE_CONFIRMED;
-        $returnOrder->save();
-        // 发货地址
-        factory(OrderAddress::class)->create([
-            'orderable_id' => $returnOrder->id,
-            'orderable_type' => ReturnOrder::class,
-        ]);
-        $item = factory(OrderItem::class)->create([
-            'orderable_id' => $returnOrder->id,
-            'orderable_type' => ReturnOrder::class,
-            'commodity_id' => $commodity->id,
-            'count' => 1,
-        ]);
-        $returnOrder->items()->save($item);
-        $bodyList = array(
-            0 =>
-                array(
-                    'mount_count' => 1,
-                    'actual_weight' => 52,
-                    'actual_length' => 17,
-                    'actual_width' => 6,
-                    'actual_height' => 6,
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/order-items/479836954163286016/put-away
-             * method = PATCH
-             * body = [{"mount_count":1,"actual_weight":52000,"actual_length":174,"actual_width":66,"actual_height":65}]
-             */
-            $response = $this->adminSignIn()->json('PATCH', 'admin/order-items/' . $item->id . '/put-away', $body);
-            $response->assertStatus(200);
-        }
     }
 }

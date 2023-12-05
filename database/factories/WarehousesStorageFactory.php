@@ -17,5 +17,6 @@ $factory->define(WarehousesStorage::class, function (Faker $faker) {
         'warehouse_id' => function () {
             return factory(Warehouse::class)->create()->id;
         },
+        'maxcount' => 100,
     ];
 });

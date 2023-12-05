@@ -708,6 +708,21 @@ class UserPanelService
     }
 
     /**
+     * 文档地址：https://app.apifox.com/project/873221/apis/api-94848335
+     * 未出账流水
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function postStatementsNoBills(array $postData): mixed
+    {
+        return $this->requestAuthentic("Statements", "POST", "/invoices/paid_but_no_bills", [
+            'json' => $postData,
+        ]);
+    }
+
+    /**
      * @param $userId
      * @param $warehouseId
      * @param $name
@@ -897,6 +912,20 @@ class UserPanelService
     {
         return $this->request("User Charge", "POST", "/users/{$user->id}/charge", [
             "json" => [
+                "amount" => $amount,
+                "order_id" => $orderId,
+                "remark" => $remark,
+                "meta" => $meta,
+                "is_online" => $isOnline,
+                'currency' => $currency
+            ],
+        ], 'data', 'throw');
+    }
+
+    public function chargeForUserId($userId, $amount, $currency, $isOnline = true, $orderId = null, $remark = null, $meta = null)
+    {
+        return $this->request("User Charge", "POST", "/users/{$userId}/charge", [
+            'json' => [
                 "amount" => $amount,
                 "order_id" => $orderId,
                 "remark" => $remark,

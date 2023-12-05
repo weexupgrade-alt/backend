@@ -2,6 +2,8 @@
 
 namespace App\Observers;
 
+use App\Helper;
+
 class DimensionsObserver
 {
     private $model;
@@ -14,6 +16,12 @@ class DimensionsObserver
     public function saving($model)
     {
         $this->model = $model;
+
+        // 对尺寸进行向上取整
+        if (get_class($model) == \App\Commodity::class || get_class($model) == \App\BulkCommodity::class) {
+            list($model->length, $model->width, $model->height) = Helper::fixAllDimensions($model->length, $model->width, $model->height, 'commodity', $model);
+        }
+
         $this->detectDimensions($this->dimensionsKeys);
     }
 

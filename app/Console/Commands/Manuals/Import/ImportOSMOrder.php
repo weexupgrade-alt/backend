@@ -9,6 +9,9 @@ use App\WeightConverter;
 use Carbon\Carbon;
 use Storage;
 
+/**
+ * ImportOSMOrder
+ */
 class ImportOSMOrder extends Command
 {
     /**
@@ -81,6 +84,7 @@ class ImportOSMOrder extends Command
                     //检查商品重量是否匹配渠道要求
                     $actual_weight = $row[12];
 
+                    // note: 如果导出的数据中， $row[12] 的重量为 lb ，才需要转换为 g ； 也许这个脚本是废弃了
                     $order->actual_weight =  (new WeightConverter($actual_weight, 'lb'))->getWeightInUnit('g');
                     $order->dimension_unit = 'cm';
 

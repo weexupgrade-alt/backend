@@ -1,4 +1,5 @@
 <?php
+
 namespace Payment;
 
 use App\AccountChargeOrder;
@@ -155,7 +156,6 @@ class PaymentTest extends \Tests\TestCase
 
         $response = $this->post(route('home.online-charge.joinpay-callback-bank'), $params);
         $response->assertStatus(200);
-
     }
 
     /**

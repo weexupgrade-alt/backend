@@ -4,8 +4,9 @@ namespace App\Services\Charge\Manager;
 
 use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
-use App\WeightConverter;
+use App\Warehouse;
 use App\Services\Charge\ChargeItem;
 use Carbon\Carbon;
 
@@ -60,7 +61,7 @@ class OutboundOrderManager extends ChargeManager
         return false;
     }
 
-    public function executeChargeAtOnce()
+    public function executeChargeAtOnce($force = false)
     {
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
@@ -68,7 +69,7 @@ class OutboundOrderManager extends ChargeManager
         $trackingNumber = $this->chargeable->tracking_no;
         $message = '出库订单' . $orderId . '扣费';
 
-        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta);
+        return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
     public function doChargeSuccess()
@@ -94,11 +95,14 @@ class OutboundOrderManager extends ChargeManager
 
         $this->meta['charged_meta'] = $channel->getChargeable();
 
-        // 基础价格是单价，则基础价格要乘以订单重量
-        // TODO 2022-04-24 是否要考虑体积重？此处是以实重为准
+        // 价格表价格是否为单位价格
         if ($channel->getAttribute('use_price_unit')) {
+            // 取价格表对应的重量单位
             $priceTableUnit = $channel->getAttribute('price_table_weight_unit', 'g');
-            $shippingCharge *= (new WeightConverter($this->chargeable->weight, 'g'))->getWeightInUnit($priceTableUnit);
+            // 以价格表重量单位取重量
+            $weight = $channel->shippingWeight($this->chargeable, $priceTableUnit);
+            // 基础价格是单价，则基础价格要乘以订单重量
+            $shippingCharge *= $weight;
         }
 
         // 基础价格存在最低价，则基础价格要取最低价与计算价格中较大的那个
@@ -172,7 +176,12 @@ class OutboundOrderManager extends ChargeManager
         if ($this->isManualPriceTable()) {
             $handleCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
-            $handleCharge = 1;
+//            $handleCharge = 1;
+            $handleCharge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 1,
+                Warehouse::CURRENCY_CAD => 1,
+            ], $this->chargeable->currency);
+
             $options = [
                 'discount' => [
                     'value' => $this->chargeable->getProcessingChargeDiscount(),
@@ -324,9 +333,11 @@ class OutboundOrderManager extends ChargeManager
         }
 
         if ($shippingChannel->isUPS()) {
-            $charge = 2;
+            $charge = 2.2;
         } elseif ($shippingChannel->isFEDEX()) {
-            $charge = 2.4;
+            $charge = 2.2;
+        } elseif ($shippingChannel->isFEDEXLARGE()) {
+            $charge = 0.6;
         } elseif ($shippingChannel->isUPSCAD()) {
             $charge = 0;
         } elseif ($shippingChannel->isPOSTCAD()) {
@@ -381,10 +392,9 @@ class OutboundOrderManager extends ChargeManager
         return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LARGE'), $data['over_large_price']);
     }
 
-
     /**
      * 旺季附加费
-     * 收费规则：订单有超长或超重附加费时 旺季附加费收 $4.1 ； 订单有超大附加费时 旺季附加费 $47
+     * 收费规则：订单有超长或超重附加费时，收超长超重旺季附加费；订单有超大附加费时，收超大旺季附加费
      */
     public function getBusySeasonCharge()
     {
@@ -395,14 +405,24 @@ class OutboundOrderManager extends ChargeManager
         $overWeightPrice = $this->getOverWeightPrice();
         $overLargePrice = $this->getOverLargePrice();
         if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
+            $money = $this->getBusySeasonPrice('long_weight');
+            $charge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => $money,
+                Warehouse::CURRENCY_CAD => 0,
+            ], $this->chargeable->currency);
             return new ChargeItem(
                 static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                static::$busySeasonPrice['long_weight']
+                $charge
             );
         } elseif ($overLargePrice->price() > 0) {
+            $money = $this->getBusySeasonPrice('large');
+            $charge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => $money,
+                Warehouse::CURRENCY_CAD => 0,
+            ], $this->chargeable->currency);
             return new ChargeItem(
                 static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                static::$busySeasonPrice['large']
+                $charge
             );
         } else {
             return null;

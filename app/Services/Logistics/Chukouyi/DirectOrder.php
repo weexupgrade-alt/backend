@@ -304,6 +304,7 @@ abstract class DirectOrder extends Carrier
                 'ServiceCode' => $this->serviceCode(),
                 'ShipToAddress' => $this->shipToAddress(),
                 'Weight' => intval($this->order->weightG()),
+                // note: 当前出口易已经调用不通了，若后续继续接入，则需要看下此处是否能传递公制，即去掉下面的转换
                 'Length' => (string)DimensionWithUnit::dimensionInUnit($orderLength, 'in'),
                 'Width' => (string)DimensionWithUnit::dimensionInUnit($orderWidth, 'in'),
                 'Height' => (string)DimensionWithUnit::dimensionInUnit($orderHeight, 'in'),

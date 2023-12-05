@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: huhet
@@ -76,6 +77,7 @@ return [
     'barcode' => 'Barcode',
     'search' => 'Search',
     'draft' => 'Draft',
+    'confirming' => 'Confirming',
     'confirmed' => 'Confirmed',
     'accounting-inventory' => 'Accounting Inventory',
     'waiting-for-sort' => 'Pending to Sort',

@@ -123,8 +123,7 @@ class Ups extends LogisticsService
             }
         }
 
-        // 小包的尺寸长宽高都为字符串，默认以厘米为单位转为in
-        // 大宗的尺寸长宽高都为DimensionConverter对象，直接转为in
+        //note: ups 需要调用vendor服务，单位需要为英制： lb / in
         $length = (string)DimensionWithUnit::dimensionInUnit($this->order->length, 'in');
         $width = (string)DimensionWithUnit::dimensionInUnit($this->order->width, 'in');
         $height = (string)DimensionWithUnit::dimensionInUnit($this->order->height, 'in');
@@ -167,18 +166,17 @@ class Ups extends LogisticsService
     public function extraPrice($params, $withOverResults = false)
     {
         $actualWeight = !empty($this->order->actual_weight) ? $this->order->actual_weight : $this->order->itemsWeight();
-        $weight = (new WeightConverter($actualWeight, 'g'))->getWeightInUnit('lb');
 
-        $length = DimensionWithUnit::dimensionInUnit($this->order->length, 'cm');
-        $width = DimensionWithUnit::dimensionInUnit($this->order->width, 'cm');
-        $height = DimensionWithUnit::dimensionInUnit($this->order->height, 'cm');
+        $length = $this->order->length;
+        $width = $this->order->width;
+        $height = $this->order->height;
 
         if (!isset($params['extra_price_func'])) {
             return parent::extraPrice($params, $withOverResults);
         }
 
         return call_user_func_array($params['extra_price_func'], [
-            $weight,
+            $actualWeight,
             $length,
             $width,
             $height,

@@ -316,6 +316,7 @@ class Helper
         curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/41.0.2272.118 Safari/537.36');
         curl_setopt($ch, CURLOPT_TIMEOUT, env('CURL_HTTP_REQUEST_TIMEOUT', 60));
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, 1);
 
         if ($https) {
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // 对认证证书来源的检查
@@ -579,9 +580,60 @@ class Helper
 
         if ($currency == Warehouse::CURRENCY_USD) {
             return $params[Warehouse::CURRENCY_USD];
-        } else if ($currency == Warehouse::CURRENCY_CAD) {
+        } elseif ($currency == Warehouse::CURRENCY_CAD) {
             return $params[Warehouse::CURRENCY_CAD];
         }
         return 0;
+    }
+
+    /**
+     * 封装尺寸取整
+     * https://github.com/zipto/backend-app/issues/1670
+     * @param $dimension
+     * @return float
+     */
+    public static function fixDimension($dimension): float
+    {
+        // 向上取整
+        return ceil($dimension);
+    }
+
+    /**
+     * 对尺寸进行取整
+     * https://github.com/zipto/backend-app/issues/1670
+     * @param float|null $length 长度
+     * @param float|null $width 宽度
+     * @param float|null $height 高度
+     * @param string|null $scene 调用场景
+     * @param object|null $model 模型
+     * @return array
+     */
+    public static function fixAllDimensions($length, $width, $height, $scene = null, $model = null): array
+    {
+        // 记录旧的数值
+        [$oldLength, $oldWidth, $oldHeight] = [$length, $width, $height];
+        // 尝试对输入的长宽高进行取整
+        $length = static::fixDimension($oldLength);
+        $width = static::fixDimension($oldWidth);
+        $height = static::fixDimension($oldHeight);
+        // 判断数据有变化，记录日志
+        if ([$oldLength, $oldWidth, $oldHeight] != [$length, $width, $height]) {
+            $log = "old:{$oldLength},{$oldWidth},{$oldHeight};";
+            $log .= "new:{$length},{$width},{$height};";
+            $log .= "scene:{$scene};";
+            // 传递模型的时候，记录模型信息
+            if (gettype($model) == 'object') {
+                $className = $model::class;
+                $log .= "class:{$className};";
+                if (isset($model->id)) {
+                    $log .= "id:{$model->id};";
+                }
+                if (isset($model->orderId)) {
+                    $log .= "orderId:{$model->orderId};";
+                }
+            }
+            static::writeLog('audit-dimension-fix', $log);
+        }
+        return [$length, $width, $height];
     }
 }

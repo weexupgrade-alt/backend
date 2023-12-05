@@ -5,6 +5,7 @@ namespace Tests\Feature\Http\Controllers\Bulk;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -69,9 +70,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
             $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
             $bulkOutboundOrder->save();
-            factory(BulkOutboundOrderDelivery::class)->create([
+            $delivery = factory(BulkOutboundOrderDelivery::class)->create([
                 'order_id' => $bulkOutboundOrder->id,
             ]);
+            factory(BulkOutboundOrderDeliveryBox::class)->create([
+                'delivery_id' => $delivery->id,
+            ]);
+
             return $bulkOutboundOrder;
         };
 
@@ -83,10 +88,28 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'is_mws' => false, 'state' => 'draft']);
         };
         $callbackFuncs[] = function () {
-            factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'is_mws' => false, 'state' => 'draft', 'type' => 'customer_label']);
+            $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'is_mws' => false, 'state' => 'draft', 'type' => 'customer_label']);
+            $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $bulkOutboundOrder->id,
+            ]);
+            factory(BulkOutboundOrderDeliveryBox::class)->create([
+                'delivery_id' => $delivery->id,
+                'label_image_url' => 'label'
+            ]);
         };
         $callbackFuncs[] = function () {
-            factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'is_mws' => false, 'state' => 'draft', 'type' => 'bill_to_third']);
+            $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'is_mws' => false, 'state' => 'draft', 'type' => 'bill_to_third']);
+            $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $bulkOutboundOrder->id,
+                'shipping_channel_key' => 'PAC_SS',
+                'custom_channel' => 1,
+                'packing_slip_url' => 'abc',
+
+            ]);
+            factory(BulkOutboundOrderDeliveryBox::class)->create([
+                'delivery_id' => $delivery->id,
+                'tracking_no' => 'test'
+            ]);
         };
 
         $specificIds = $getSpecificId()->id . ',' . $getSpecificId()->id;

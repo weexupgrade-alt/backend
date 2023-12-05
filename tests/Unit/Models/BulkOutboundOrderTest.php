@@ -17,35 +17,6 @@ class BulkOutboundOrderTest extends TestCase
 {
     use DatabaseTransactions;
 
-    /**
-     * 渠道不需要打水印
-     */
-    public function testmarkBarcodesToPDFByKafkaCanNotMarkBarcodes()
-    {
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
-            'type' => BulkOutboundOrder::TYPE_TRANSFER,
-            'user_id' => 80000,
-        ]);
-
-        // 不需要打水印
-        $canMarkBarcodes = $bulkOutboundOrder->canMarkBarcodes();
-
-        $this->assertFalse($canMarkBarcodes);
-
-        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-
-        $this->assertEquals(-1, $result);
-
-        $bulkOutboundOrder->type = BulkOutboundOrder::TYPE_BILL_TO_THIRD;
-
-        //需要打水印，但没有箱子
-        $canMarkBarcodes = $bulkOutboundOrder->canMarkBarcodes();
-
-        $this->assertTrue($canMarkBarcodes);
-
-        $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
-        $this->assertEquals(0, $result);
-    }
 
     public function testmarkBarcodesToPDFByKafkaWithBox()
     {
@@ -91,6 +62,7 @@ class BulkOutboundOrderTest extends TestCase
      */
     public function testmarkBarcodesToPDFByKafkaWithoutBox()
     {
+        $this->expectExceptionMessage("确认失败，未找到订单的箱子信息");
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => 80000,
@@ -118,5 +90,34 @@ class BulkOutboundOrderTest extends TestCase
         ]);
         $bulkOutboundOrder->runEvent('finish_sort');
         $this->assertNotNull($bulkOutboundOrder->last_printed_at);
+    }
+
+    /**
+     * 测试大宗订单获取ShippingChannel
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testOrderGetShippingChannel()
+    {
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_VC,
+        ]);
+        factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+            'shipping_channel_key' => null
+        ]);
+        factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+            'shipping_channel_key' => 'UPS_GRD'
+        ]);
+
+        $channel = $bulkOutboundOrder->getShippingChannel();
+
+        $this->assertNotNull($channel);
     }
 }

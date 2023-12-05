@@ -31,6 +31,8 @@ class UnloadingPartlyManager extends UnloadingFullManager
     {
         $name = static::getChargeName('CHARGE_NAME_UNLOADING_BOXES');
 
+        $charge = 0;
+        /**
         $charges = $this->chargesMap[$name];
         $perBoxCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0,
@@ -50,7 +52,7 @@ class UnloadingPartlyManager extends UnloadingFullManager
         }
 
         $charge = $perBoxCharge * ($boxCount - $maxBoxes);
-
+        */
         return new ChargeItem($name, $charge);
     }
 
@@ -59,6 +61,8 @@ class UnloadingPartlyManager extends UnloadingFullManager
     {
         $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
 
+        $charge = 0;
+        /**
         // 加币要收这个费用
         $charges = $this->chargesMap[$name];
         $perSKUCharge = Helper::getCurrencyData([
@@ -86,7 +90,7 @@ class UnloadingPartlyManager extends UnloadingFullManager
         }
 
         $charge = $perSKUCharge * ($skuCount - $maxSKUs);
-
+        */
         return new ChargeItem($name, $charge);
     }
 }

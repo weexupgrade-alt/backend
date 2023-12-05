@@ -3,6 +3,7 @@
 namespace App\Http;
 
 use App\Http\Middleware\RequestMiddleware;
+use App\Http\Middleware\ValidateSourceMiddleware;
 use App\Http\Middleware\WarehouseMiddleware;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
 
@@ -40,12 +41,13 @@ class Kernel extends HttpKernel
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             // \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
-            \App\Http\Middleware\DimensionsMiddleware::class
+            \App\Http\Middleware\DimensionsMiddleware::class,
+            ValidateSourceMiddleware::class,
         ],
 
         'api' => [
             'api.token',
-            'throttle:300,1',
+            'throttle:1000,1',
             'bindings',
         ],
     ];
@@ -68,6 +70,5 @@ class Kernel extends HttpKernel
         'throttle' => \App\Http\Middleware\ThrottleMiddleware::class,
         'admin' => \App\Http\Middleware\AdminMiddleware::class,
         'home' => \App\Http\Middleware\HomeMiddleware::class,
-        'source' => \App\Http\Middleware\ValidateSourceMiddleware::class
     ];
 }

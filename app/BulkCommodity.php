@@ -207,7 +207,7 @@ class BulkCommodity extends Commodity implements Auditable
      * @return \Illuminate\Database\Eloquent\HigherOrderBuilderProxy|int|mixed
      * alias for warehouseMountedCount
      */
-    public function totalCountByWarehouse($warehouseId)
+    public function totalCountByWarehouse($warehouseId, $area = null)
     {
         return $this->warehouseMountedCount($warehouseId);
     }
@@ -234,7 +234,7 @@ class BulkCommodity extends Commodity implements Auditable
      */
     public function warehouseMountedCountRealTime($warehouseId)
     {
-        return BulkStorageBoxItem::query()
+        return BulkStorageBoxItem::dontCache()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })
@@ -310,9 +310,9 @@ class BulkCommodity extends Commodity implements Auditable
     }
 
     // 大转小
-    public function toCommodity($changeCount, $warehouseId, $commonCommodity)
+    public function toCommodity($changeCount, $warehouseId, $commonCommodity, $shelvesData)
     {
-        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity) {
+        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData) {
             $this->transferCount = $changeCount;
 
             // 转移库存，扣减大宗库存，增加一般库存
@@ -322,6 +322,7 @@ class BulkCommodity extends Commodity implements Auditable
             $inventoryManager->setCommodity($commonCommodity);
             $inventoryManager->setExternalData([
                 'warehouse_id' => $warehouseId,
+                'shelvesData' => $shelvesData,
                 // warehouse total_mounted_count 大于 change_count，则忽略mounted_count的值
                 // 'ignore_mounted_count' => ($changeCount <= $this->warehouseMountedCountRealTime($warehouseId))
             ]);
