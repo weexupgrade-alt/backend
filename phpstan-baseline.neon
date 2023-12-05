@@ -3526,5 +3526,10 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJobTask\\:\\:\\$job.$#"
+			count: 1
+			path: app/Models/RobotPutawayJobTask.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJobTask\\:\\:\\$job.$#"
 			count: 2
 			path: app/Services/Robot/RobotPutawayService.php

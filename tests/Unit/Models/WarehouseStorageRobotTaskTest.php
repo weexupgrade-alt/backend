@@ -35,7 +35,6 @@ class WarehouseStorageRobotTaskTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
         $task = factory(WarehouseStorageRobotTask::class)->create([
-            'status' => WarehouseStorageRobotTask::STATUS_STARTING,
             'source_type' => WarehouseStorageRobotTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
             'commodity_id' => $commodity->id,
         ]);
@@ -56,5 +55,19 @@ class WarehouseStorageRobotTaskTest extends FeatureTestCase
         $task->save();
         $this->expectExceptionMessage("商品条码：{$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
         WarehouseStorageRobotTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageRobotTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER, $task->source_id);
+    }
+    /**
+     * 测试完成机器人补货任务，已完成的不再完成
+     * @group Robots
+     */
+    public function testTryFinishCompletedTaskSuccess()
+    {
+        $task = factory(WarehouseStorageRobotTask::class)->create([
+            'source_type' => WarehouseStorageRobotTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+        ]);
+        $task->status = WarehouseStorageRobotTask::STATUS_FINISHED;
+        $task->save();
+        $task->tryFinish();
+        $this->expectNotToPerformAssertions();
     }
 }

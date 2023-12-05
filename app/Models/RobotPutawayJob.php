@@ -26,6 +26,8 @@ class RobotPutawayJob extends Model implements Auditable
     use AuditableTrait;
     use HasSnowflakePrimary;
 
+    private $taskOrder;
+
     public const STATE_CREATED = 'CREATED'; // 已创建
     public const STATE_REJECT = 'REJECT'; // 已拒绝
     public const STATE_ACCEPT = 'ACCEPT'; // 已接受
@@ -346,15 +348,27 @@ class RobotPutawayJob extends Model implements Auditable
      */
     public function completeJob()
     {
+        // 前置检查
+        if (!$this->stocktake || $this->stocktake->items->count() == 0) {
+            throw new LogicException('清点数据不存在');
+        }
+
         DB::transaction(function () {
+            // 完成清点
+            $this->stocktake->runEvent('finished');
+            // 解除料箱占用
+            $this->tote->releaseOccupy();
+
             if ($this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY) {
                 $this->warehouseEntryDoPutaway();
             }
             if ($this->source_type == self::SOURCE_TYPE_TRANSFER) {
-                $this->transferDoPutaway();
+                if (!$this->getTaskOrder() instanceof WarehouseStorageRobotTask) {
+                    throw new LogicException('补货任务不存在');
+                }
+                // 单次清点任务可能无法补满库存,在补货任务中尝试完成
+                $this->getTaskOrder()->tryFinish();
             }
-            // 解除料箱占用
-            $this->tote->releaseOccupy();
             $this->runEvent('complete');
         });
     }
@@ -392,9 +406,6 @@ class RobotPutawayJob extends Model implements Auditable
         }
 
         // 此处机器人验证上架数据和储位3.0验证不同，机器人只验证上架数量大于 0
-        if (!$this->stocktake || $this->stocktake->items->count() == 0) {
-            throw new LogicException('清点数据不存在');
-        }
         $shelvesTotalCount = collect($shelvesData)->sum('count');
         if ($shelvesTotalCount < 1) {
             throw new LogicException('订单没有实际上架的商品');
@@ -423,21 +434,12 @@ class RobotPutawayJob extends Model implements Auditable
         }
     }
 
-    public function transferDoPutaway()
-    {
-        $storageTask = $this->getTaskOrder();
-        if (!$storageTask instanceof WarehouseStorageRobotTask) {
-            throw new LogicException('补货任务不存在');
-        }
-        // 原子锁防止并发提交
-        Cache::lock("task_finish" . $storageTask, 50)->get(function () use ($storageTask) {
-            $storageTask->runEvent('finish');
-        });
-        $this->stocktake->runEvent('finished');
-    }
     public function getTaskOrder()
     {
-        return $this->tasks()->first()->order;
+        if (!$this->taskOrder) {
+            $this->taskOrder = $this->tasks()->first()->order;
+        }
+        return $this->taskOrder;
     }
     public function getItemSkuAttribute()
     {
@@ -450,20 +452,20 @@ class RobotPutawayJob extends Model implements Auditable
     public function getLastRequestEventAttribute()
     {
         $eventLog = RobotEventLog::where('jobable_id', $this->id)
-                ->where('jobable_type', RobotPutawayJob::class)
-                ->where('originator', 'ZIPTO')
-                ->orderBy('created_at', 'desc')
-                ->first();
+            ->where('jobable_type', RobotPutawayJob::class)
+            ->where('originator', 'ZIPTO')
+            ->orderBy('created_at', 'desc')
+            ->first();
 
         return $eventLog->event_result ?? '';
     }
     public function getLastCallbackEventAttribute()
     {
         $eventLog = RobotEventLog::where('jobable_id', $this->id)
-                ->where('jobable_type', RobotPutawayJob::class)
-                ->where('originator', 'LOCUS')
-                ->orderBy('created_at', 'desc')
-                ->first();
+            ->where('jobable_type', RobotPutawayJob::class)
+            ->where('originator', 'LOCUS')
+            ->orderBy('created_at', 'desc')
+            ->first();
         return $eventLog->event_result ?? '';
     }
     public function tasks()

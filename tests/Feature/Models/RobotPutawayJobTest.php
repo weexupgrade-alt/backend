@@ -141,12 +141,23 @@ class RobotPutawayJobTest extends FeatureTestCase
      */
     public function testPutawayJobDoPutAwayWithNullEntryFail()
     {
-        $task = factory(RobotPutawayJobTask::class)->create();
-        $job = $task->job;
+        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+            'is_robot_job' => true,
+        ]);
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'stocktake_id' => $stocktake->id,
+        ]);
+        $job = factory(RobotPutawayJob::class)->create([
+            'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY,
+            'stocktake_id' => $stocktake->id
+        ]);
+        $task = factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id
+        ]);
         $task->orderable_id = 0;
         $task->save();
         $this->expectExceptionMessage('订单不存在');
-        $job->warehouseEntryDoPutaway();
+        $job->completeJob();
     }
     /**
      * 测试完成上架任务失败 - 上架商品为空
@@ -179,7 +190,7 @@ class RobotPutawayJobTest extends FeatureTestCase
             'storage_area' => $task->storage_area,
         ]);
         $this->expectExceptionMessage('清点数据不存在');
-        $job->warehouseEntryDoPutaway();
+        $job->completeJob();
     }
     /**
      * 测试完成上架任务失败 - 上架数量为0
@@ -346,8 +357,15 @@ class RobotPutawayJobTest extends FeatureTestCase
      */
     public function testPutawayTransferDoPutawayWithNullEntryFail()
     {
+        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+            'is_robot_job' => true,
+        ]);
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'stocktake_id' => $stocktake->id,
+        ]);
         $job = factory(RobotPutawayJob::class)->create([
-            'source_type' => RobotPutawayJob::SOURCE_TYPE_TRANSFER
+            'source_type' => RobotPutawayJob::SOURCE_TYPE_TRANSFER,
+            'stocktake_id' => $stocktake->id
         ]);
         $task = factory(RobotPutawayJobTask::class)->create([
             'job_id' => $job->id
@@ -355,6 +373,6 @@ class RobotPutawayJobTest extends FeatureTestCase
         $task->orderable_id = 0;
         $task->save();
         $this->expectExceptionMessage('补货任务不存在');
-        $job->transferDoPutaway();
+        $job->completeJob();
     }
 }
