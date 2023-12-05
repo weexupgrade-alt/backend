@@ -4,8 +4,6 @@ namespace App\Console\Commands\Ones\Warehouse3;
 
 use App\Commodity;
 use App\Helper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\Models\WarehouseStorageTask;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
@@ -92,8 +90,8 @@ class CommodityRemArea extends Command
     }
 
     /**
-     * 检查如果发货区域为流通区，且库存为0，没有过下架任务记录则代表此产品需要改为初始状态，没有发货区域
-     * area表created_at和updated_at都为NULL,且无占用储位，无下架任务和锁定方案数据就代表从储位3.0上线后此产品未有上架和下架过，且库存一直为0;
+     * 检查如果发货区域为流通区，且库存为0，此产品需要改为初始状态，没有发货区域
+     * 上线储位3.0后也可能有上下架，只是目前系统内没库存了，那实际上也可以初始化然后重新设置（仅这一次）
      * @param Commodity $commodity
      * @param Warehouse $warehouse
      * @return bool
@@ -111,7 +109,15 @@ class CommodityRemArea extends Command
         if (!$warehouseCommodityArea) {
             return false;
         }
-        //area表数据是储位3.0发布当天初始化的。初始化时created_at和updated_at都为NULL，因为当时初始化脚本是批量写入数据，所以没设置到created_at和updated_at值
+        //当前无占用储位，就代表库存为0
+        $checkStorageCount = WarehousesStorage::query()->where([
+            'warehouse_id' => $commodityId,
+            'commodity_id' => $warehouseId
+        ])->count();
+        if ($checkStorageCount > 0) {
+            return false;
+        }
+        /*//area表数据是储位3.0发布当天初始化的。初始化时created_at和updated_at都为NULL，因为当时初始化脚本是批量写入数据，所以没设置到created_at和updated_at值
         if (!is_null($warehouseCommodityArea->created_at) || !is_null($warehouseCommodityArea->updated_at)) {
             return false;
         }
@@ -134,7 +140,7 @@ class CommodityRemArea extends Command
 
         if ($checkStorageCount > 0 || $checkTaskCount > 0 || $checkBackLogCount > 0) {
             return false;
-        }
+        }*/
         return true;
     }
 }
