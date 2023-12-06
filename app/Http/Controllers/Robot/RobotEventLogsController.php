@@ -4,12 +4,19 @@ namespace App\Http\Controllers\Robot;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
+use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\Robot\RobotEventLogsRequest;
 use App\Models\RobotEventLog;
 
 class RobotEventLogsController extends Controller
 {
     use ChainQuerySearch;
+    use RobotCommonTrait;
+
+    public function __construct()
+    {
+        $this->checkWarehouseSupport();
+    }
 
     public function index(RobotEventLogsRequest $request)
     {
