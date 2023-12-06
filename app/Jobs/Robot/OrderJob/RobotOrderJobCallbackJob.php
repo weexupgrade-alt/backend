@@ -3,6 +3,7 @@
 namespace App\Jobs\Robot\OrderJob;
 
 use App\Helper;
+use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use Exception;
 use Illuminate\Bus\Queueable;
@@ -46,7 +47,11 @@ class RobotOrderJobCallbackJob implements ShouldQueue
                 ->withTrashed()
                 ->where('id', $this->recipients['robot_order_job_id'])
                 ->firstOrFail();
-            $robotOrderJob->robotCallback($this->recipients['requestData']);
+
+            $robotOrderJob->robotCallback(
+                $this->recipients['requestData'],
+                RobotEventLog::query()->find($this->recipients['robotEventLogId'])
+            );
         } catch (\Throwable $th) {
             throw new Exception($th->getMessage());
         }

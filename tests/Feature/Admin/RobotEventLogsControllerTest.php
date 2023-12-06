@@ -28,7 +28,19 @@ class RobotEventLogsControllerTest extends FeatureTestCase
     {
         $log = factory(RobotEventLog::class)->create();
 
-        $query_list = ['jobable_id','jobable_type', 'event_name','event_info', 'request_id', 'originator', 'meta'];
+        $query_list = [
+            'jobable_id',
+            'jobable_type',
+            'event_name',
+            'event_info',
+            'request_id',
+            'originator',
+            'meta',
+            'is_exception',
+            'exception_code',
+            'exception_reason',
+            'event_result',
+        ];
         foreach ($query_list as $key) {
             if ('jobable_type' == $key) {
                 $log->{$key} = 'orderJob';
@@ -39,10 +51,10 @@ class RobotEventLogsControllerTest extends FeatureTestCase
             }
 
             $response =  $this->adminSignIn()->get(
-                route("admin.robot.event-logs.index", [$key => (string)$log->{$key}]),
+                route("admin.robot.event-logs.index", [$key => $log->{$key}]),
             );
 
-            Log::info(route("admin.robot.event-logs.index", [$key => (string)$log->{$key}]));
+            Log::info(route("admin.robot.event-logs.index", [$key => $log->{$key}]));
             Log::info($response->getContent());
 
             $response->assertStatus(200)

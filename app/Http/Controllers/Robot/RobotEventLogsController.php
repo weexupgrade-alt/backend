@@ -14,7 +14,18 @@ class RobotEventLogsController extends Controller
     public function index(RobotEventLogsRequest $request)
     {
         $searchList = [
-            'equals' => ['jobable_id','jobable_type', 'event_name','event_info', 'request_id', 'originator'],
+            'equals' => [
+                'jobable_id',
+                'jobable_type',
+                'event_name',
+                'event_info',
+                'request_id',
+                'originator',
+                'event_result',
+                'is_exception',
+                'exception_code',
+                'exception_reason',
+            ],
             'between' => ['created_at'],
             'like' => ['meta'],
         ];

@@ -131,6 +131,9 @@ class RobotControllerTest extends FeatureTestCase
         $this->assertEquals('orderJob', $log->jobable_type);
         $this->assertEquals($data['EventType'], $log->event_name);
         $this->assertEquals('LOCUS', $log->originator);
+        $this->assertEquals(true, $log->is_exception);
+        $this->assertEquals(RobotEventLog::EXCEPTION_JOB_NOT_FOUND, $log->exception_code);
+        $this->assertEquals('机器人 orderJobResult 回调异常：作业不存在', $log->exception_reason);
 
         // 测试重复回调
         $response = $this->call(

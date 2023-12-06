@@ -92,6 +92,9 @@ class BTaskRobotOrderJobHeldRelease extends BackendTaskService
                 'id'            => $robotEventLog->id,
                 'update_datas'  => [
                     'event_result' => '作业释放暂停超时失败',
+                    'is_exception' => true,
+                    'exception_code' => RobotEventLog::EXCEPTION_TIME_OUT,
+                    'exception_reason' => '作业释放暂停超时失败',
                 ],
             ]);
             throw new LogicException("作业释放暂停超时失败：" . $targetId);
