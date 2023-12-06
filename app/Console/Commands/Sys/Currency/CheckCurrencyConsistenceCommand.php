@@ -87,7 +87,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         BulkOutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', BulkOutboundOrder::STATE_FINISHED)
-            ->chunkById($this->dataCountNum, function ($rows) use ($startUtcAt, $endUtcAt) {
+            ->chunkById($this->dataCountNum, function ($rows) {
                 $orderIds = [];
                 foreach ($rows as $row) {
                     $priceTable = $row->price_table;
@@ -100,8 +100,6 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                     $queryData = [
                         'identifiers' => $orderIds,
                         'identifier_type' => BulkOutboundOrder::class,
-                        'charged_start' => $startUtcAt,
-                        'charged_end' => $endUtcAt
                     ];
                     $responseData = $this->getUserPanelInvoicesData($queryData);
                     foreach ($rows as $row) {
@@ -116,7 +114,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         OutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', OutboundOrder::STATE_FINISHED)
-            ->chunkById($this->dataCountNum, function ($rows) use ($startUtcAt, $endUtcAt) {
+            ->chunkById($this->dataCountNum, function ($rows) {
                 $orderIds = [];
                 foreach ($rows as $row) {
                     $priceTable = $row->price_table;
@@ -129,8 +127,6 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                     $queryData = [
                         'identifiers' => $orderIds,
                         'identifier_type' => OutboundOrder::class,
-                        'charged_start' => $startUtcAt,
-                        'charged_end' => $endUtcAt
                     ];
                     $responseData = $this->getUserPanelInvoicesData($queryData);
                     foreach ($rows as $row) {

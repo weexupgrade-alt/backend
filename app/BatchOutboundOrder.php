@@ -39,6 +39,10 @@ class BatchOutboundOrder extends Model implements Auditable
 
     public const CACHE_FIELD_ORDER_ITEMS_COUNT = 'cached_order_items_count';
 
+    protected $appends = [
+        'show_state',
+    ];
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -76,6 +80,11 @@ class BatchOutboundOrder extends Model implements Auditable
         }
     }
 
+    public function getShowStateAttribute()
+    {
+        return $this->state;
+    }
+
     /*public static function markOrderItemsCountUpdate($orderId) {
         //要做一个单例池，根据orderId获取batchId
         DataCaches::markForUpdate(static::class, $batchId, static::CACHE_FIELD_ORDER_ITEMS_COUNT);
@@ -99,6 +108,9 @@ class BatchOutboundOrder extends Model implements Auditable
             $this->order_count = $this->{$field}['order_count'];
             $this->sku_count = $this->{$field}['sku_count'];
             $this->commodity_count = $this->{$field}['commodity_count'];
+            if (isset($this->{$field}['pac_ss_count'])) {
+                $this->pac_ss_count = $this->{$field}['pac_ss_count'];
+            }
         }
     }
 
@@ -108,6 +120,9 @@ class BatchOutboundOrder extends Model implements Auditable
         $orderCount = 0;
         $commodityCount = 0;
         $commodityList = [];
+        // 如果小包分拣批次中包含PAC_SS订单，则该批次隐藏打印标签按钮
+        // https://github.com/zipto/backend-app/issues/1933
+        $pacSSCount = 0;
         if ($this->batchable_type == OutboundOrder::class) {
             $query = OutboundOrder::query();
         } else {
@@ -119,6 +134,11 @@ class BatchOutboundOrder extends Model implements Auditable
             ->where('batch_id', $this->id)
             ->get();
         foreach ($orders as $order) {
+            if ($this->batchable_type == OutboundOrder::class) {
+                if ($order->shipping_channel_key == 'PAC_SS') {
+                    $pacSSCount++;
+                }
+            }
             $order->setAppends([]);
             foreach ($order->items as $item) {
                 if (!isset($commodityList[$item->commodity_id])) {
@@ -132,7 +152,8 @@ class BatchOutboundOrder extends Model implements Auditable
         return [
             'order_count' => $orderCount,
             'sku_count' => $skuCount,
-            'commodity_count' => $commodityCount
+            'commodity_count' => $commodityCount,
+            'pac_ss_count' => $pacSSCount,
         ];
     }
 

@@ -153,7 +153,7 @@
                 <div class="barCode header-item"
                      style="text-align: center; width: {{ $itemWidth }}; height: {{ $itemHeight }}">
                     <img style="width: 100%"
-                         src="data:image/png;base64,{{ DNS1D::getBarcodePNG($commodity->printBarCode(), "C39E", 1, 50) }}"
+                         src="data:image/png;base64,{{ DNS1D::getBarcodePNG($commodity->printBarCode(), "C128B", 1, 50) }}"
                          alt="barcode"/>
                     <p>{{ $commodity->printLine1() }}</p>
                     <p>{{ $commodity->printLine2() }}</p>

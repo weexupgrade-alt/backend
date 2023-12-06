@@ -301,7 +301,7 @@ class OutboundOrdersController extends BaseController
             $order->price_table = $priceTable;
         }
 
-        $packingMaterials = PackingMaterial::all();
+        $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
         return $this->response(['data' => ['order' => $order], 'meta' => compact('packingMaterials')]);
     }
 
@@ -443,24 +443,29 @@ class OutboundOrdersController extends BaseController
     {
         $type = $request->input('type');
 
-        try {
-            if ($type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-                $orderReader = new BulkOutboundOrderCustomerLabelReader();
-            } elseif ($type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-                $orderReader = new BulkOutboundOrderBillToThirdReader();
-            } elseif ($type == BulkOutboundOrder::TYPE_TRANSFER) {
-                $orderReader = new BulkOutboundOrderTransferReader();
-            } elseif ($type == BulkOutboundOrder::TYPE_VC) {
-                $orderReader = new BulkOutboundOrderVcReader();
-            } else {
-                throw new LogicException("Unknown order type.");
+        $count = 0;
+        // 批量上传在本次进行改版，一个箱子可以允许有多条商品，那么就可能存在上传到一半出现异常中断的情况
+        // 基于上面的考量，这里加上事务回滚机制
+        DB::transaction(function () use ($type, $request, &$count) {
+            try {
+                if ($type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+                    $orderReader = new BulkOutboundOrderCustomerLabelReader();
+                } elseif ($type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                    $orderReader = new BulkOutboundOrderBillToThirdReader();
+                } elseif ($type == BulkOutboundOrder::TYPE_TRANSFER) {
+                    $orderReader = new BulkOutboundOrderTransferReader();
+                } elseif ($type == BulkOutboundOrder::TYPE_VC) {
+                    $orderReader = new BulkOutboundOrderVcReader();
+                } else {
+                    throw new LogicException("Unknown order type.");
+                }
+                $sheetsReader = new MutipleSheetReader($orderReader);
+                Excel::import($sheetsReader, $request->file('file'));
+                $count = $orderReader->getRowCount();
+            } catch (\Exception $e) {
+                throw new LogicException($e->getMessage());
             }
-            $sheetsReader = new MutipleSheetReader($orderReader);
-            Excel::import($sheetsReader, $request->file('file'));
-            $count = $orderReader->getRowCount();
-        } catch (\Exception $e) {
-            throw new LogicException($e->getMessage());
-        }
+        });
 
         return $this->response([], '成功上传' . $count . '条订单信息');
     }

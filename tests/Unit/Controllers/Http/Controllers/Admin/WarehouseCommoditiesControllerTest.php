@@ -3,6 +3,8 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Warehouse;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -46,16 +48,32 @@ class WarehouseCommoditiesControllerTest extends TestCase
             ]),
         ];
 
+        $container1 = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $arrData['commodity1']->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $container2 = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $arrData['commodity1']->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
         $arrWarehouseData = [
             'ware1' => factory(WarehousesStorageCommodity::class)->create([
                 'user_id' => 80000,
                 'commodity_id' => $arrData['commodity1'],
                 'warehouse_id' => 1,
+                'container_id' => $container1->container_id,
+                'storage_area' => Warehouse::AREA_RACK,
             ]),
             'ware2' => factory(WarehousesStorageCommodity::class)->create([
                 'user_id' => 80000,
                 'commodity_id' => $arrData['commodity2'],
                 'warehouse_id' => 1,
+                'container_id' => $container2->container_id,
+                'storage_area' => Warehouse::AREA_RACK,
             ]),
         ];
 

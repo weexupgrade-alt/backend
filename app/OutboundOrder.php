@@ -7,6 +7,8 @@ use App\Exceptions\UserStatementException;
 use App\Interfaces\PrintAble;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\OrderLogistics;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BusinessEvents\BusinessEventsInventory;
@@ -21,7 +23,9 @@ use App\Traits\StateMachine;
 use Carbon\Carbon;
 use DNS1D;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
@@ -35,6 +39,7 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
  * @property mixed|null $dhl_packing_is_closeout
  * @property mixed|null $dhl_packing_id
  * @property mixed|null $dhl_packing_request_id
+ * @property string $sufficiency
  * @package App
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -194,6 +199,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'to' => static::STATE_DRAFT,
                 'before' => function () {
                     $this->cancelConfirm();
+                    $this->cancelBackLog();
                 },
                 'after' => function () {
                     $this->clearDhlCn22();
@@ -208,14 +214,24 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->tryLockStockSufficiency();
                 },
                 'after' => function () {
+                    try {
+                        \DB::transaction(function () {
+                            $this->tryLockItems();
+                        });
+                    } catch (\Exception $e) {
+                        Helper::writeLog('item_lock', $e->getMessage());
+                        Helper::writeLog('item_lock', $e->getTraceAsString());
+                        $this->runEvent('cancel_confirm');
+                    }
                 },
             ],
             [
                 'name' => 'cancel_confirm',
-                'from' => static::STATE_WAITING_FOR_SORT,
+                'from' => [static::STATE_WAITING_FOR_SORT, static::STATE_ACCOUNTING_INVENTORY],
                 'to' => static::STATE_DRAFT,
                 'before' => function () {
                     $this->cancelConfirm();
+                    $this->cancelBackLog();
                 },
                 'after' => function () {
                     $this->clearDhlCn22();
@@ -551,7 +567,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     //分拣ID
     public function getSortIndexAttribute()
     {
-        $containers =  $this->items->first()->commodity->warehouseStorage->pluck('container_id')->toArray();
+        $containers = $this->items->first()->commodity->warehouseStorage->pluck('container_id')->toArray();
         return implode(", ", $containers);
     }
 
@@ -646,6 +662,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function beforeConfirm()
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
+        foreach ($this->items as $item) {
+            Commodity::banByTransfer($item->commodity_id, $this->warehouse_id);
+        }
 
         $this->validateOrderItems();
         $this->validateShippingChannel();
@@ -656,22 +675,24 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 throw new LogicException('获取Tracking失败..');
             }
         }
-
         $this->confirm_at = Carbon::now();
     }
 
     public function afterConfirm()
     {
+        \DB::transaction(function () {
+            $this->runEvent('confirming');
+        });
         // 不需要label的渠道无需打水印，将进入下一步确认状态
-        if (!$this->isShippingLabelRequired()) {
-            \DB::transaction(function () {
-                $this->runEvent('confirming');
-            });
-            Helper::WriteLog(
-                'kafka_outbound_label_watermark',
-                " order id : " . $this->getOrderId() . " confirm with no label"
-            );
-        }
+//        if (!$this->isShippingLabelRequired()) {
+//            \DB::transaction(function () {
+//                $this->runEvent('confirming');
+//            });
+//            Helper::WriteLog(
+//                'kafka_outbound_label_watermark',
+//                " order id : " . $this->getOrderId() . " confirm with no label"
+//            );
+//        }
     }
 
     /**
@@ -682,7 +703,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getLabel($scene = '')
     {
         parent::getLabel();
-        return $this->labelImageWatermarkByKafka($scene);
+        // 改为每个 sku 都有货的情况下，对订单进行打水印
+        // return $this->labelImageWatermarkByKafka($scene);
+        return true;
     }
 
     /**
@@ -709,7 +732,27 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             );
             return false;
         }
-        $url = $originUrl . "?" . $this->labelCropParams();
+
+        // 如果已经打印过，使用 meta 中的 origin_label，即使用原始label
+        // 怎么样是否打印过，未打印是这样： /label-of-images/2023/10/label-image-of-3197-O800002310100005，会包含 orderId
+        if (!str_contains($originUrl, $this->orderId) && isset($this->meta['origin_label'])) {
+            $originUrl = Helper::ossUrl($this->meta['origin_label']);
+        } else {
+            // 如果第一次打印，保存 label 原始图片到 meta
+            $data = ['origin_label' => $this->attributes['label_image_url']];
+            $this->meta = $this->meta ? array_merge($this->meta, $data) : $data;
+            $this->save();
+        }
+
+        // 如果是已经打过了水印，那么再次打，不能添加 QueryString
+        // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
+        // 如果打过了水印，label 地址是类似：/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf
+        if (str_contains($originUrl, $this->orderId)) {
+            $url = $originUrl . "?" . $this->labelCropParams();
+        } else {
+            $url = $originUrl;
+        }
+
         $desc = $this->itemsToDescription();
         $shippingChannel = $this->getShippingChannel();
         $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
@@ -818,20 +861,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $width =
             $scanParams && $scanParams['width']
-            ? $scanParams['width']
-            : $this->width;
+                ? $scanParams['width']
+                : $this->width;
         $length =
             $scanParams && $scanParams['length']
-            ? $scanParams['length']
-            : $this->length;
+                ? $scanParams['length']
+                : $this->length;
         $height =
             $scanParams && $scanParams['height']
-            ? $scanParams['height']
-            : $this->height;
+                ? $scanParams['height']
+                : $this->height;
         $weight =
             $scanParams && $scanParams['weight']
-            ? $scanParams['weight']
-            : $this->weight;
+                ? $scanParams['weight']
+                : $this->weight;
 
         if (is_null($this->shipping_channel_key)) {
             throw new LogicException(__('exceptions.shipping-channel-required'));
@@ -1121,6 +1164,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->shipTo->is_residence = 0;
             $this->shipTo->save();
         }
+        if (isset($this->meta['origin_label'])) {
+            $meta = $this->meta;
+            unset($meta['origin_label']);
+            $this->meta = $meta;
+        }
         $this->save();
     }
 
@@ -1172,7 +1220,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getSortImageUrlAttribute()
     {
         if ($this->isUserDefinedChannelOrder()) {
-            $url = $this->sortImageUrl() . '?x-oss-process=image' .  $this->labelParams();
+            $url = $this->sortImageUrl() . '?x-oss-process=image' . $this->labelParams();
 
             return str_replace('|', '?', $url);
         } else {
@@ -1210,7 +1258,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         try {
             $image = imagecreatefromjpeg($imageUrl);
-            $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C39E', 2, 200);
+            $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C128B', 2, 200);
             $barCodeImage = imagecreatefrompng($barCodePath);
             imagecopy($image, $barCodeImage, 50, 250, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
             $text_color = imagecolorallocate($image, 0, 0, 0);
@@ -1233,7 +1281,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         imagecolorallocate($image, 255, 255, 255);
         $text_color = imagecolorallocate($image, 0, 0, 0);
 
-        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C39E', 2, 200);
+        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C128B', 2, 200);
         $barCodeImage = imagecreatefrompng($barCodePath);
         imagecopy($image, $barCodeImage, 10, 10, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
 
@@ -1264,7 +1312,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         imagecolorallocate($image, 255, 255, 255);
         $text_color = imagecolorallocate($image, 0, 0, 0);
 
-        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C39E', 2, 200);
+        $barCodePath = DNS1D::getBarcodePNGPath($this->orderId, 'C128B', 2, 200);
         $barCodeImage = imagecreatefrompng($barCodePath);
         imagecopy($image, $barCodeImage, 10, 10, 0, 0, imagesx($barCodeImage), imagesy($barCodeImage));
 
@@ -1330,7 +1378,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             $firstLine[] = "{$commodity->barCode} * {$item->count}  ";
             $secondLine[] = "{$commodity->SKU} * {$item->count}  ";
-            $thirdLine[] = "{$commodity->inventoryToDescription($this->warehouse_id)}";
+            $thirdLine[] = $item->getLabelContainers();
         }
 
         if (isset($this->sku_info) && $this->sku_info) {
@@ -1395,6 +1443,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->shipTo->save();
                 }
                 $this->getLabel('change-channel');
+                $this->labelImageWatermarkByKafka('change-channel');
             }
 
             //如果订单是已扣费的状态 需要补扣订单费用
@@ -1493,7 +1542,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function shipFromAddress()
     {
-        return (object) $this->fromAddress();
+        return (object)$this->fromAddress();
     }
 
     public function shipToAddress()
@@ -1646,6 +1695,50 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this;
     }
 
+
+    /**
+     * 用于获得分拣时 sku 的库存信息：
+     */
+    public function getSortDetail()
+    {
+        $skuStatus = []; //sku 的库存状态统计
+        /** @phpstan-ignore-next-line */
+        $this->items = $this->items->map(function ($item) use (&$skuStatus) {
+            $item['area'] = $item->commodity->getOutboundArea($this->warehouse_id);
+            $item['storage_rack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_RACK);
+            $item['storage_stack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_STACK);
+
+            if ($this->stock_sufficiency === false) {
+                // 如果订单本身缺货，那 sku 也缺货。（因为缺货未有生成下架方案，所以其 status 为 null, 这里赋值为 OrderItem::SKU_INSUFFINCIENCY）
+                $item['status'] = OrderItem::SKU_INSUFFINCIENCY;
+            } else {
+                $item['status'] = $item['lock_status'] ? $item['lock_status'] : OrderItem::SKU_INSUFFINCIENCY;
+            }
+            $skuStatus[$item['status']] = $item['status'];
+            $transferTask = WarehouseStorageTask::where([
+                'source_id' => $this->id,
+                'commodity_id' => $item->commodity->id,
+            ])->latest()->first();
+            $item['transfer_status'] = $transferTask && $transferTask->count > 0 ? $transferTask->status : null;
+            return $item;
+        });
+
+        if ($this->stock_sufficiency === false) {
+            // 如果订单本身为缺货，则不用考虑具体sku，直接为缺货
+            $this->sufficiency = OrderItem::SKU_INSUFFINCIENCY;
+        } elseif (isset($skuStatus[OrderItem::SKU_CONTAINER_INSUFFINCIENCY])) {
+            // 如果有 sku 储位容量不足，则订单状态置为储位容量不足
+            $this->sufficiency = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
+        } elseif (isset($skuStatus[OrderItem::SKU_WAIT_SUPPLY])) {
+            // 如果有 sku 可补货，则状态置为可补货，其次才是缺货；都有货才为有货
+            $this->sufficiency = OrderItem::SKU_WAIT_SUPPLY;
+        } elseif (isset($skuStatus[OrderItem::SKU_INSUFFINCIENCY])) {
+            $this->sufficiency = OrderItem::SKU_INSUFFINCIENCY;
+        } else {
+            $this->sufficiency = OrderItem::SKU_SUFFINCIENCY;
+        }
+    }
+
     public static function boot()
     {
         parent::boot();
@@ -1671,6 +1764,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
             // 作废订单 释放占用数量
             $model->freeStockSufficiency();
+            $model->cancelBackLog();
         });
 
         self::saving(function (OutboundOrder $model) {
@@ -1684,5 +1778,142 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         });
 
         self::observe(UserDisableObserver::class);
+    }
+
+
+    /**
+     * 对于流通区发货的SKU，在确认时，就为其锁定库存(生成下架方案)
+     */
+    public function tryLockItems()
+    {
+        Helper::writeLog('item_lock', 'into try lock item');
+        // 1, 如果订单有某个 sku 总库存不足，也就是订单为缺货，则不生成下架方案
+        if ($this->refresh()->stock_sufficiency !== true) {
+            Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 为缺货，不生成下架方案");
+            return;
+        }
+
+        \DB::transaction(function () {
+            foreach ($this->items as $item) {
+                if ($item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY) {
+                    Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 库存已经标记充足，跳过");
+                    continue;
+                }
+                if ($item->backlogs()->isNotEmpty()) {
+                    Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 已经存在下架方案，跳过");
+                    continue;
+                }
+                Helper::writeLog('item_lock', $item);
+                // sku 为流通区发货的情况
+                if ($item->commodity->getOutboundArea($this->warehouse_id) == Warehouse::AREA_RACK) {
+                    Helper::writeLog('item_lock', 'sku 为流通区发货的情况');
+                    $container = WarehousesStorage::where([
+                        'warehouse_id' => $this->warehouse_id,
+                        'commodity_id' => $item->commodity->id,
+                        'storage_area' => Warehouse::AREA_RACK,
+                    ])->first();
+                    Helper::writeLog('item_lock', $container);
+                    if (empty($container)) {
+                        $message = "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 为流通区发货，未找到流通区储位";
+                        Helper::writeLog('item_lock', $message);
+                        throw new LogicException($message);
+                    }
+
+                    $countRackFree = $container->countFree(); // 流通区未锁定数量
+                    Helper::writeLog('item_lock', $countRackFree);
+                    $countStack = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_STACK);
+                    Helper::writeLog('item_lock', $countStack);
+
+                    // 3. 如果该 sku 发货数量，大于流通区储位容量，则状态置为：超过储位上限
+                    if ($container->maxcount < $item['count']) {
+                        $item->lock_status = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
+                        $item->save();
+                        Helper::writeLog('item_lock', $item->lock_status);
+                    } elseif ($countRackFree < $item['count'] && $countStack + $countRackFree >= $item['count']) {
+                        // 4. 流通区未锁定库存不足，但是流通区+密集区满足需求，状态置为：等待补货
+                        $item->lock_status = OrderItem::SKU_WAIT_SUPPLY;
+                        $item->save();
+                        Helper::writeLog('item_lock', $item->lock_status);
+                    } else {
+                        // 5. 逻辑走到这里，应当是库存充足，生成下架方案
+                        $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
+                        Helper::writeLog('item_lock', $item->lock_status);
+                        $item->save();
+                        $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id);
+                        WarehousesStorageCommoditiesBacklog::generate(
+                            $item->commodity->id,
+                            $this->warehouse_id,
+                            $item->count,
+                            $this->id,
+                            WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
+                        );
+                        $lock->forceRelease();
+                    }
+                } else {
+                    // 走到这里是密集区发货，且订单整体来说是有货的情况，那么密集区是够发的，可以直接生成下架方案
+                    $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
+                    Helper::writeLog('item_lock', $item->lock_status);
+                    $item->save();
+                    $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id);
+                    WarehousesStorageCommoditiesBacklog::generate(
+                        $item->commodity->id,
+                        $this->warehouse_id,
+                        $item->count,
+                        $this->id,
+                        WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
+                    );
+                    $lock->forceRelease();
+                }
+            }
+        });
+
+        // 如果 所有 sku 都有货，则打水印
+        try {
+            $allSufficiency = $this->items->every(function ($item) {
+                return $item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY;
+            });
+            if (
+                $allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
+                    static::STATE_WAITING_FOR_SORT,
+                    static::STATE_SORTING,
+                    static::STATE_CONFIRMING,
+                    static::STATE_ACCOUNTING_INVENTORY
+                ])
+            ) {
+                $this->labelImageWatermarkByKafka();
+            }
+        } catch (LogicException $e) {
+            Helper::writeLog('item_lock', $e->getMessage());
+        }
+    }
+
+    /**
+     * 当订单撤回草稿/删除时，需要释放占用库存
+     */
+    public function cancelBackLog()
+    {
+        \DB::transaction(function () {
+            foreach ($this->items as $item) {
+                WarehousesStorageCommoditiesBacklog::cancelByCondition([
+                    'commodity_id' => $item->commodity->id,
+                    'warehouse_id' => $this->warehouse_id,
+                    'source_id' => $this->id,
+                ]);
+                $item->lock_status = null;
+                $item->save();
+            }
+        });
+    }
+
+    /**
+     * 当要输出的数据有 meta 字段时
+     * ResonseJson 只会输出 meta 的内容
+     * 而 订单的 meta 当前只用于保存打水印前的label原始连接，无需展示给用户或者管理员
+     * 所以在此重写 toArray方法，将 meta 置为 null，使得能正常输出内容
+     */
+    public function toArray()
+    {
+        $this->meta = null;
+        return parent::toArray();
     }
 }

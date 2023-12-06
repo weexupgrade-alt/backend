@@ -36,9 +36,6 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
-        $this->mock("dispatch_service", function ($mock) {
-            $mock->shouldReceive('bulkStorageTouch')->withAnyArgs();
-        });
         $this->user = User::query()->first();
     }
 

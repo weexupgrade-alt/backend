@@ -1,0 +1,249 @@
+<?php
+
+namespace App\Services\Inventory\StorageManager;
+
+use App\Exceptions\LogicException;
+use App\Helper;
+use App\Services\SortedSetTimeService;
+use App\Warehouse;
+use App\WarehouseEntriesStocktake;
+use App\WarehousesStorage;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+
+class StorageManager
+{
+    public const PUT_AWAY_LOCK = "LOCK_COMMODITY_PUT_AWAY_WAREHOUSE_ID_%s_STORAGE_NUMBER_%s";
+
+    // 关于上架的参数验证
+    public static function validateShelvesArray()
+    {
+        return [
+            'shelves_data.*.commodity_id' => [
+                'required',
+            ],
+            'shelves_data.*.count' => [
+                'required',
+                'numeric',
+                'min:1',
+                'max:100000',
+            ],
+            'shelves_data.*.storage_area' => [
+                'required',
+            ],
+            'shelves_data.*.maxcount' => [
+                'required',
+                'numeric',
+                'min:1',
+                'max:100000',
+            ],
+            'shelves_data.*.container_id' => [
+                'required'
+            ],
+        ];
+    }
+
+    public static function validateShelvesErrorMessageArray()
+    {
+        return [
+            'shelves_data.*.commodity_id.required' => '商品id必须传递',
+            'shelves_data.*.count.required' => '商品数量必须填写',
+            'shelves_data.*.count.numeric' => '商品数量格式错误，请填写数字',
+            'shelves_data.*.count.min' => '上架商品数量必须大于1',
+            'shelves_data.*.count.max' => '上架商品数量不能超过10万',
+            'shelves_data.*.storage_area.required' => '区域类型必须填写',
+            'shelves_data.*.maxcount.required' => '最大存放数量必须填写',
+            'shelves_data.*.maxcount.numeric' => '最大存放数量格式错误，请填写数字',
+            'shelves_data.*.maxcount.min' => '最大存放数量必须大于1',
+            'shelves_data.*.maxcount.max' => '最大存放数量不能超过10万',
+            'shelves_data.*.container_id.required' => '存放储位信息必须填写',
+        ];
+    }
+
+    /**
+     * 有清点单的上架，这里需要一个验证，验证上架的商品数量，和清点的商品数量要一致
+     * 不一致要报错
+     */
+    public static function validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData)
+    {
+        /** @var WarehouseEntriesStocktake $stockTake */
+        $stockTake = WarehouseEntriesStocktake::query()->with('items')->find($stockTakeId);
+        if ($stockTake == null) {
+            throw new LogicException('清点数据不存在！');
+        }
+        $commodityIdShelvesList = collect($shelvesData)->pluck('commodity_id')->toArray();
+//        $commodityCountShelvesList = collect($shelvesData)->pluck('count');
+        /** @psalm-suppress InaccessibleProperty */
+        foreach ($stockTake->items as $item) {
+            if (!in_array($item->commodity_id, $commodityIdShelvesList)) {
+                throw new LogicException('发现清点中的商品没有进行上架');
+            }
+            foreach ($shelvesData as $datum) {
+                if ($datum['commodity_id'] == $item->commodity_id) {
+                    $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
+                        return $row['commodity_id'] == $item->commodity_id;
+                    })->sum('count');
+                    if ($commodityShelvesCount != intval($item->count)) {
+                        $commodity = $item->commodity;
+                        throw new LogicException('商品：' . $commodity->barCode . '；清点数量：' . $item->count . '；上架数量：' . $commodityShelvesCount . '；不一致');
+                    }
+                }
+            }
+        }
+    }
+
+
+    /**
+     * 以下几个函数保证执行上架操作的时候同一个储位不能并发修改，防止意外产生
+     */
+    /**
+     * 当前准备上架的储位是否被锁
+     * @param array $storageNumberList
+     * @param int $warehouseId
+     * @throws LogicException
+     */
+    public function batchStorageIsLock(array $storageNumberList, int $warehouseId)
+    {
+        foreach ($storageNumberList as $storageNumber) {
+            if (empty($storageNumber)) {
+                Helper::writeLog('put-away-lock-error', '头程被锁，但是储位id为空:' . json_encode($storageNumberList));
+                continue;
+            }
+            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
+            $lock = Cache::get($lockStr);
+            if ($lock) {
+                throw new LogicException('储位编号：' . $storageNumber . '，其他管理员正在执行上架操作，请稍后重试');
+            }
+        }
+    }
+
+    public function batchStorageLock(array $storageNumberList, int $warehouseId): void
+    {
+        foreach ($storageNumberList as $storageNumber) {
+            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
+            Cache::put($lockStr, 1, 10);
+        }
+    }
+
+    public function batchStorageDeleteLock(array $storageNumberList, int $warehouseId): void
+    {
+        foreach ($storageNumberList as $storageNumber) {
+            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
+            Cache::forget($lockStr);
+        }
+    }
+
+    /**
+     * 根据商品id获取对应储位信息
+     * @param int $commodityId 商品id
+     * @param int $warehouseId 仓库id
+     * @return array 返回的信息格式要包含： 是否占用的有储位， 每个占用储位的具体信息
+     * @throws LogicException
+     */
+    public function getCommodityStorageInfo(int $commodityId, int $warehouseId): array
+    {
+        $returnData = [
+            'status' => WarehousesStorage::AVAILABLE_STATUS_NOT_OCCUPY, // 默认未占据
+            'storageInfo' => [], // 储位具体信息
+            'count' => 0,  // 总占据的数量
+        ];
+        // 根据商品id 去查询储位
+        $warehouseStorage = WarehousesStorage::query()
+            ->where('commodity_id', $commodityId)
+            ->where('warehouse_id', $warehouseId)
+            ->get();
+        foreach ($warehouseStorage as $storage) {
+            $returnData['storageInfo'][] = $storage;
+            $returnData['count'] += $storage->total_mounted_count; // 记录每个储位的所有批次现在已占用的数量
+        }
+        if (count($warehouseStorage) > 0) {
+            $returnData['status'] = WarehousesStorage::AVAILABLE_STATUS_OCCUPY;
+        }
+
+        // 对于储位具体信息进行一个排序, 方便去拿的时候，从前到后拿到正序排序的储位。
+        $collection = collect($returnData['storageInfo']);
+        $returnData['storageInfo'] = $collection->sortBy('id')->values()->all();
+        return $returnData;
+    }
+
+    /**
+     * 根据储位id获取对应储位信息
+     * @param int $containerId
+     * @param int $warehouseId
+     */
+    public function getStorageInfo(int $containerId, string $storageArea, int $warehouseId)
+    {
+        return WarehousesStorage::query()
+            ->where('container_id', $containerId)
+            ->where('storage_area', $storageArea)
+            ->where('warehouse_id', $warehouseId)
+            ->first();
+    }
+
+    /**
+     * 获取一个未占用的新的储位
+     * @param int $warehouseId
+     * @param string $warehouseArea
+     * @param array $excludeIds 此数组中的id 去除不用
+     * @return Builder|Model|object
+     * @throws LogicException
+     */
+    public function getNewStorage(int $warehouseId, string $warehouseArea, array $excludeIds, $userId)
+    {
+        // 近期推荐过的储位不在进行重复推荐，
+        $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
+            $warehouseArea,
+            $warehouseId,
+        ]), ShelvesManager::RECENT_SHELVES_STORAGE_EXPIRE);
+        $notIds = $sortSetTimeService->getAndDelExpire();
+
+        // 合并本次已经推荐过的储位，和近期推荐过的储位
+        $excludeIds = array_merge($excludeIds, $notIds);
+
+        // 按正序排列，查找出来一个未占用的储位
+        $query = WarehousesStorage::query()
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', $warehouseId)
+            ->where('storage_area', $warehouseArea)
+            ->whereNotIn('id', $excludeIds);
+        if ($warehouseArea == Warehouse::AREA_STACK) {
+            $query = $this->setStackContainerArea($userId, $warehouseId, $query);
+        }
+        $container = $query
+            ->orderBy('container_id', 'asc')
+            ->first();
+        if (is_null($container)) {
+            throw new LogicException('系统中没有新的闲置储位了');
+        }
+        return $container;
+    }
+
+    /**
+     * @param Builder $query
+     * 如果是要分配密集区储位，那么需要根据 config/stock_storage.php 里的配置
+     * 如果用户有配置了密集区储位，那么从这个区域读取
+     * 如果用户没有配置密集区储位，那么则从未被指定给特定用户的储位中读取
+     */
+    private function setStackContainerArea(int $userId, int $warehouseId, Builder $query)
+    {
+        $allUserConfig = config('stack_storage');
+        if (!$allUserConfig['open']) { //如果未启用，直接返回
+            return $query;
+        }
+        // 存在配置
+        if (isset($allUserConfig[$userId]) && isset($allUserConfig[$userId][$warehouseId])) {
+            $userConfig = $allUserConfig[$userId][$warehouseId];
+            $query->where('container_id', '>=', $userConfig['start'])
+                ->where('container_id', '<=', $userConfig['end']);
+        } else {
+            // 该用户没有配置，那么则需要排除掉已经被配置的储位
+            foreach ($allUserConfig as $config) {
+                if (isset($config[$warehouseId])) {
+                    $query->WhereNotBetween('container_id', [$config[$warehouseId]['start'], $config[$warehouseId]['end']]);
+                }
+            }
+        }
+        return $query;
+    }
+}

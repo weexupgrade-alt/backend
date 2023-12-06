@@ -5,7 +5,6 @@ namespace App\Services\Charge\Manager;
 use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehousesPutCommodityBatch;
-use App\DimensionConverter;
 use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
@@ -18,7 +17,8 @@ use Illuminate\Support\Facades\DB;
 
 class BulkPutCommodityBatchManager extends ChargeManager
 {
-    private $busyTime = ['2023-12-30 00:00:00', '2024-03-31 23:59:59'];
+    // TODO 2023-11-29 延期旺季附加费时间 2024-12-30
+    private $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
     private $today;
 
     // 执行扣费的周期(天)
@@ -301,9 +301,6 @@ class BulkPutCommodityBatchManager extends ChargeManager
             'length' => $bulkCommodity->length,
             'width' => $bulkCommodity->width,
             'height' => $bulkCommodity->height,
-            'length_m' => (new DimensionConverter($bulkCommodity->length, 'cm'))->getDimensionInUnit('m', 4),
-            'width_m'  => (new DimensionConverter($bulkCommodity->width, 'cm'))->getDimensionInUnit('m', 4),
-            'height_m'  => (new DimensionConverter($bulkCommodity->height, 'cm'))->getDimensionInUnit('m', 4),
             'originVolume' => (string)$originVolume,
             'volume' => $volume,
             'totalVolume' =>  $totalVolume,

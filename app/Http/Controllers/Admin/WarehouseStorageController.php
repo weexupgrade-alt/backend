@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Commodity;
+use App\Exceptions\LogicException;
+use App\Http\Requests\Admin\WarehousesStorage\ContainerRequest;
+use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
+use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
+use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
+use App\Services\Inventory\StockTakeManager\StockTakeManager;
+use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
+use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Payment\JoinPaySDK\entity\Request;
+use App\WarehouseEntriesStocktake;
+use Illuminate\Http\JsonResponse;
+use PhpParser\Builder\Class_;
+
+class WarehouseStorageController extends BaseController
+{
+    /**
+     * 根据储位id，仓库id，储位区域获取储位信息
+     * @param ContainerRequest $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function container(ContainerRequest $request)
+    {
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $containerId = $request->input('container_id', null);
+        $storageArea = $request->input('storage_area', null);
+
+        $storageManager = new StorageManager();
+        $container = $storageManager->getStorageInfo($containerId, $storageArea, $warehouseId);
+        if (empty($container)) {
+            return $this->response([], '没有找到对应储位！', 400);
+        }
+        return $this->response($container);
+    }
+
+    public function stockTake(StockTakeRequest $request)
+    {
+        $commodities = $request->input('commodities', null);
+        $sourceId = $request->input('source_id', null);
+        $sourceType = $request->input('source_type', null);
+        $containerStandard = $request->input('container_standard', null);
+        $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge', null);
+        try {
+            /** @var StockTakeManager $managerClass */
+            $managerClass = WarehouseEntriesStocktake::getStockTakeManager($sourceType);
+            /** @var WarehouseEntriesStockTakeManager $manager */
+            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge);
+            $res = $manager->stockTake();
+        } catch (\LogicException $e) {
+            return $this->response([], $e->getMessage(), 400);
+        }
+        return $this->response($res);
+    }
+
+    public function getStockTake(GetStockTakeRequest $request)
+    {
+        $sourceType = $request->input('source_type', null);
+        $sourceId = $request->input('source_id', null);
+
+        $query = WarehouseEntriesStocktake::query()
+            ->where('source', $sourceType)
+            ->where('source_id', $sourceId);
+
+        $orderId = $request->input('order_id', null);
+        // 如果现在是头程清点，并且orderId 不为空，那么进行一个查询
+        if ($sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES && !empty($orderId)) {
+            // 分割一下orderId
+            $exps = explode('.', $orderId);
+            if (count($exps) == 2) {
+                $boxId = $exps[1];
+                // 做一个 has的属性筛选
+                $query->whereHas('items', function ($query) use ($boxId) {
+                    $query->where('box_id', $boxId);
+                });
+            }
+        }
+
+        return $this->response($query->orderBy('status', 'desc')
+            ->with([
+                'items.commodity'
+            ])->get());
+    }
+
+    /**
+     * 修改清点单状态
+     * @param StockTakePrintRequest $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
+    public function stockTakePrint(StockTakePrintRequest $request)
+    {
+        $stockTakeId = $request->input('stocktake_id');
+
+        /** @var WarehouseEntriesStocktake $stockTake */
+        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        if ($stockTake == null) {
+            throw new LogicException('未查找到清点数据');
+        }
+
+        $stockTake->runEvent('print');
+        return $this->response();
+    }
+}

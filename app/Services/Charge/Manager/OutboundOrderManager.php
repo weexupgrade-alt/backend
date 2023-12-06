@@ -7,7 +7,6 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\Warehouse;
-use App\WeightConverter;
 use App\Services\Charge\ChargeItem;
 use Carbon\Carbon;
 
@@ -334,9 +333,11 @@ class OutboundOrderManager extends ChargeManager
         }
 
         if ($shippingChannel->isUPS()) {
-            $charge = 2;
+            $charge = 2.2;
         } elseif ($shippingChannel->isFEDEX()) {
-            $charge = 2.4;
+            $charge = 2.2;
+        } elseif ($shippingChannel->isFEDEXLARGE()) {
+            $charge = 0.6;
         } elseif ($shippingChannel->isUPSCAD()) {
             $charge = 0;
         } elseif ($shippingChannel->isPOSTCAD()) {
@@ -391,10 +392,9 @@ class OutboundOrderManager extends ChargeManager
         return new ChargeItem(static::getChargeName('CHARGE_NAME_OVER_LARGE'), $data['over_large_price']);
     }
 
-
     /**
      * 旺季附加费
-     * 收费规则：订单有超长或超重附加费时 旺季附加费收 $4.1 ； 订单有超大附加费时 旺季附加费 $47
+     * 收费规则：订单有超长或超重附加费时，收超长超重旺季附加费；订单有超大附加费时，收超大旺季附加费
      */
     public function getBusySeasonCharge()
     {
@@ -405,7 +405,7 @@ class OutboundOrderManager extends ChargeManager
         $overWeightPrice = $this->getOverWeightPrice();
         $overLargePrice = $this->getOverLargePrice();
         if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
-            $money = static::$busySeasonPrice['long_weight'];
+            $money = $this->getBusySeasonPrice('long_weight');
             $charge = Helper::getCurrencyData([
                 Warehouse::CURRENCY_USD => $money,
                 Warehouse::CURRENCY_CAD => 0,
@@ -415,7 +415,7 @@ class OutboundOrderManager extends ChargeManager
                 $charge
             );
         } elseif ($overLargePrice->price() > 0) {
-            $money = static::$busySeasonPrice['large'];
+            $money = $this->getBusySeasonPrice('large');
             $charge = Helper::getCurrencyData([
                 Warehouse::CURRENCY_USD => $money,
                 Warehouse::CURRENCY_CAD => 0,

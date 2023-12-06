@@ -10,7 +10,6 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
-use App\DimensionConverter;
 use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
@@ -21,7 +20,8 @@ use Illuminate\Support\Str;
 
 class BulkStorageBoxItemManager extends ChargeManager
 {
-    private $busyTime = ['2023-12-30 00:00:00', '2024-03-31 23:59:59'];
+    // TODO 2023-11-29 延期旺季附加费时间 2024-12-30
+    private $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
     private $today;
     private $startPaidAt;
 
@@ -185,9 +185,6 @@ class BulkStorageBoxItemManager extends ChargeManager
             'length' => $this->bulkCommodity->length,
             'width' => $this->bulkCommodity->width,
             'height' => $this->bulkCommodity->height,
-            'length_m' => (new DimensionConverter($this->bulkCommodity->length, 'cm'))->getDimensionInUnit('m', 4),
-            'width_m'  => (new DimensionConverter($this->bulkCommodity->width, 'cm'))->getDimensionInUnit('m', 4),
-            'height_m'  => (new DimensionConverter($this->bulkCommodity->height, 'cm'))->getDimensionInUnit('m', 4),
             'originVolume' => (string)$originVolume,
             'volume' => $volume,
             'totalVolume' =>  $totalVolume,

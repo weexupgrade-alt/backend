@@ -131,11 +131,6 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
      */
     public function testDeletePlan()
     {
-        $this->mock('dispatch_service', function (MockInterface $mock) {
-            $mock->shouldReceive('getBulkStorage')->withAnyArgs()->andReturn();
-            $mock->shouldReceive('bulkStorageHold')->withAnyArgs();
-            $mock->shouldReceive('bulkStorageTouch')->withAnyArgs();
-        });
         $bulkStorageBox = factory(BulkStorageBox::class)->create();
         factory(BulkStorageHistory::class)->create([
             'container_id' => $bulkStorageBox->container->id,
