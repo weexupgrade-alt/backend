@@ -6,6 +6,7 @@ use App\WarehousesStorage;
 use App\Traits\StateMachine;
 use App\Traits\HasSnowflakePrimary;
 use App\Services\Notify\NotifyServer;
+use App\WarehouseEntriesStocktakeItem;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Robot\RobotPutawayService;
@@ -115,6 +116,7 @@ class RobotPutawayJobTask extends Model implements Auditable
             if ($task->task_qty != $taskData['ExecQty']) {
                 NotifyServer::sendInfo("RobotPutaway任务上架数量与实际上架数量不符,任务ID:{$task->id},订单号:{$task->order_sn},计划上架数量:{$task->task_qty},实际上架数量:{$taskData['ExecQty']}");
             }
+            $task->setStockTakePutItemCount($taskData['ExecQty']);
             // 实际执行数量为0，子任务失败
             if ($taskData['ExecQty'] < 1) {
                 $task->runEvent('fail');
@@ -175,6 +177,21 @@ class RobotPutawayJobTask extends Model implements Auditable
         return $service->updateEvent($this);
     }
 
+    public function setStockTakePutItemCount($putItemCount)
+    {
+        $stocktakeItem = WarehouseEntriesStocktakeItem::where('stocktake_id', $this->job->stocktake->id)
+                            ->where('commodity_id', $this->commodity_id)
+                            ->where('warehouse_id', $this->warehouse_id)
+                            ->first();
+        if ($stocktakeItem) {
+            $stocktakeItem->put_item_count = $putItemCount;
+            $stocktakeItem->save();
+        } else {
+            NotifyServer::sendError(
+                "RobotPutawayTask任务未找到清点商品，任务ID:{$this->id},订单号:{$this->order_sn},商品ID:{$this->commodity_id},仓库ID:{$this->warehouse_id},计划上架数量:{$this->task_qty},实际上架数量:{$putItemCount}"
+            );
+        }
+    }
     public function job()
     {
         return $this->belongsTo(RobotPutawayJob::class, 'job_id');

@@ -76,8 +76,14 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             case WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER:
                 $name = '订单补货';
                 break;
+            case WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER:
+                $name = '机器人订单补货';
+                break;
             case WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER:
                 $name = '流通区补货';
+                break;
+            case WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER:
+                $name = '机器人流通区补货';
                 break;
             case WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE:
                 $name = '退仓转小包';
@@ -110,7 +116,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
             $query->where('storage_area', $storageArea);
         } elseif (in_array($source, WarehouseStorageTask::transferSource())) {
-            // 出库单补货、手动补货，从密集区下架
+            // 出库单补货、出库单机器人补货、手动补货、机器人补货，从密集区下架
             $query->where('storage_area', Warehouse::AREA_STACK);
         }
         $containers = $query

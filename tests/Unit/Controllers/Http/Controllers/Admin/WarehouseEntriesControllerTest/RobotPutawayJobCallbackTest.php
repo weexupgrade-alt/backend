@@ -86,7 +86,6 @@ class RobotPutawayJobCallbackTest extends TestCase
             $this->setHeaders(),
             $xmlData
         )->assertStatus(200);
-        // 飞书推送异常
     }
     /**
      * 测试机器人回调接受上架作业成功
@@ -840,6 +839,9 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => $storage->storage_area,
             'released_at' => null,
         ]);
+        $storage->take_batch_id = $storageBatch->id;
+        $storage->take_batch_time = $storageBatch->put_on_at;
+        $storage->save();
         // 密集区储位
         $stack = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -860,6 +862,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         ]);
         $stack->take_batch_id = $stackBatch->id;
         $stack->take_batch_time = $stackBatch->put_on_at;
+        $stack->save();
         // 补货任务，需要补 9 个
         $robotTask = factory(WarehouseStorageRobotTask::class)->create([
             'source_type' => WarehouseStorageRobotTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
@@ -870,7 +873,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         ]);
         $stocktake = factory(WarehouseEntriesStocktake::class)->create([
             'is_robot_job' => true,
-            'source_id' => $order->id,
+            'source_id' => $robotTask->id,
             'user_id' => $userId,
             'source' => WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER
         ]);
@@ -909,6 +912,8 @@ class RobotPutawayJobCallbackTest extends TestCase
         // Stocktake 待上架状态
         $stocktake->status = WarehouseEntriesStocktake::STATUS_WAIT_PUT;
         $stocktake->save();
+        // 生成下架方案(backlogs)
+        $robotTask->startGenerateBackLog();
         // robotTask 上架状态
         $robotTask->status = WarehouseStorageRobotTask::STATUS_ON_SHELF;
         $robotTask->save();
