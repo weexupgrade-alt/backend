@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\BatchOutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotOrderJobService;
 use App\Services\Robot\RobotService;
@@ -626,7 +627,7 @@ class RobotOrderJob extends Model implements Auditable
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
-                DB::transaction(function () use ($tasks, $orderJob, $requestData) {
+                $res = DB::transaction(function () use ($tasks, $orderJob, $requestData) {
                     $exceptionCount = 0;
                     $hasToteFullException = false;
                     foreach ($tasks as $task) {
@@ -692,6 +693,13 @@ class RobotOrderJob extends Model implements Auditable
                         'hasToteFullException'  => $hasToteFullException,
                     ];
                 });
+
+                // 全部完成时检查作业所属批次的拣货作业是否全部完成
+                if (0 == $res['exceptionCount']) {
+                    /** @var BatchOutboundOrder $batchOutboundOrder */
+                    $batchOutboundOrder = BatchOutboundOrder::query()->find($orderJob->batch_id);
+                    $batchOutboundOrder->checkIsRobotCompleted();
+                }
                 break;
             case 'TOTEMOVE':
                 // 料箱移动更新料箱当前所在的机器人

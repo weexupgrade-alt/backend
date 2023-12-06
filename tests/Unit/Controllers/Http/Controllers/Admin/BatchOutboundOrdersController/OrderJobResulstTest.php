@@ -436,6 +436,10 @@ class OrderJobResulstTest extends RobotTestCase
             $this->assertEquals(RobotOrderJob::STATE_COMPLETED, $orderJob->state);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
         }
+
+        // 批次下的拣货作业是否全部完成
+        $batchOutboundOrder->refresh();
+        $this->assertEquals(true, $batchOutboundOrder->robot_completed);
     }
 
     /**
@@ -519,6 +523,10 @@ class OrderJobResulstTest extends RobotTestCase
             $this->assertEquals(false, $orderJob->tote->occupied);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
         }
+
+        // 批次下的拣货作业是否全部完成
+        $batchOutboundOrder->refresh();
+        $this->assertEquals(false, $batchOutboundOrder->robot_completed);
     }
 
     /**

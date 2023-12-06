@@ -217,6 +217,7 @@ class RobotTestCase extends FeatureTestCase
         $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
             'warehouse_id' => $warehouseId,
             'state' => BatchOutboundOrder::STATE_SORTING,
+            'robot_completed' => false,
             'batchable_type' => OutboundOrder::class,
         ]);
 

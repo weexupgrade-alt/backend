@@ -102,6 +102,32 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         }
     }
 
+    /**
+     * 机器人拣货且有未完成的拣货作业
+     * @test
+     * @group feature/http
+     */
+    public function testFinishSortWithRobotNotComplete()
+    {
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+            'state' => BatchOutboundOrder::STATE_SORTING,
+            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT,
+            'robot_completed' => false,
+        ]);
+
+        /**
+         * url = /admin/batch-outbound-orders/483572253909454848/finish
+         * method = PATCH
+         * body = [[]]
+         */
+        $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'message' => '拣货类型为机器人且有未完成的作业，不能完成批次',
+            'code' => 0,
+        ]);
+    }
+
     public function testCancel()
     {
         $bodyList = array(
