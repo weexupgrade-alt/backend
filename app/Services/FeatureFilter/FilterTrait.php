@@ -24,7 +24,7 @@ trait FilterTrait
 
     /**
      * 获取当前请求里对应的所有仓库ID
-     * @return int
+     * @return array
      */
     private function getRequestWarehouseId(): array
     {
