@@ -56,12 +56,6 @@ class HomeMiddleware
         'home.warehouse-address.set-default'
     ];
 
-    protected $cadAccessDeniedRoute = [
-        'home.direct-orders.create',
-        'home.direct-orders.index',
-        'truck.index',
-    ];
-
     public function handle($request, Closure $next)
     {
         if (!Auth::guard('web')->check()) {
@@ -103,13 +97,6 @@ class HomeMiddleware
             }
 
             return $this->response(['redirect' => 'user.dashboard'], $message, 422);
-        }
-        // 加币仓库下，有些路由不允许访问
-        /** @var User $user */
-        $warehouseId = $user->default_warehouse;
-        $currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
-        if (in_array($route, $this->cadAccessDeniedRoute) && $currency == Warehouse::CURRENCY_CAD) {
-            return $this->response(['redirect' => 'user.dashboard', 'err' => 'denied', 'route' => $route], '无权限，操作被拒绝，请联系管理员。', 422);
         }
 
         // 子账户鉴权

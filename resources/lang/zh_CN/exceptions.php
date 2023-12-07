@@ -58,4 +58,7 @@ return [
     'delivery-shipto-error' => '发货信息 :index 未填写表单信息',
     'delivery-items-error' => '发货信息 :index 未填写表单信息',
     'country-code-error' => '国家代码不正确',
+
+    //权限不足
+    'permission_denied' =>'无权限，操作被拒绝，请联系管理员',
 ];
