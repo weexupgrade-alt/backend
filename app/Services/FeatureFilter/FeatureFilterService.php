@@ -65,7 +65,12 @@ class FeatureFilterService
      */
     private function getResponseData(string $redirect, string $err = 'denied'): array
     {
-        return ['redirect' => $redirect, 'err' => 'denied', 'route' => $this->request->route()?->getName()];
+        $route = $this->request->route();
+        $routeName = "";
+        if ($route instanceof \Illuminate\Routing\Route) {
+            $routeName = $route?->getName();
+        }
+        return ['redirect' => $redirect, 'err' => 'denied', 'route' => $routeName];
     }
 
     /**
