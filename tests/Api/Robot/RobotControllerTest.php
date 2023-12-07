@@ -187,7 +187,7 @@ class RobotControllerTest extends FeatureTestCase
 
         $response->assertStatus(422);
         $result = $response->getContent();
-        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'fail', 'errorInfo' => 'RootElement not OrderJobResult'], 'OrderJobResult'));
+        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Fail', 'errorInfo' => 'RootElement not OrderJobResult'], 'OrderJobResult'));
     }
 
     /**

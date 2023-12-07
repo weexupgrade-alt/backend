@@ -139,6 +139,7 @@ use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
+use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
@@ -377,6 +378,8 @@ class Kernel extends ConsoleKernel
         DeleteWarehouseEntryBefore202306Command::class,
 
         BulkScatterImportCommand::class,
+        // 机器人重试脚本
+        RetryFailedRobotPutawayJobs::class,
     ];
 
     /**
@@ -460,6 +463,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('manuals:warehouse3:check-warehouses-storage-occupy-release --sendType=feiShu')->everyTwoHours();
         $schedule->command('sys:check-warehouse-storage-rack')->everyTwoHours();
         $schedule->command('sys:check-warehouse3-storage-commodity')->everyThirtyMinutes();
+        // 扣费完成后,机器人自动重试上架任务
+        $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
     }
 
     /**

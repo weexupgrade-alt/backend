@@ -261,16 +261,19 @@ class RobotService
         );
 
         // 往数据库写入请求日志，因为请求 access_token 跟实际业务不相关（不存在 jobable_id 等信息），所以插入日志表
-        if (\in_array($jobType, ['orderJob', 'putawayJob'])) {
+        if (\in_array($jobType, [RobotOrderJob::class , RobotPutawayJob::class])) {
             $robotEventLog = RobotEventLog::create([
-                'jobable_id'    => $callbackData['JobId'],
-                'jobable_type'  => 'orderJob' == $jobType ? RobotOrderJob::class : RobotPutawayJob::class,
-                'event_name'    => $callbackData['EventType'] ?? '',
-                'event_info'    => $callbackData['EventInfo'] ?? '',
-                'request_id'    => $callbackData['RequestId'] ?? '',
-                'originator'    => 'LOCUS',
-                'meta'          => $callbackData,
-                'event_result'  => $eventResult,
+                'jobable_id'       => $callbackData['JobId'] ?? 0,
+                'jobable_type'     => $jobType,
+                'event_name'       => $callbackData['EventType'] ?? '',
+                'event_info'       => $callbackData['EventInfo'] ?? '',
+                'request_id'       => $callbackData['RequestId'] ?? '',
+                'originator'       => 'LOCUS',
+                'meta'             => $callbackData,
+                'event_result'     => $eventResult,
+                'is_exception'     => $callbackData['IsException'] ?? false,
+                'exception_code'   => $callbackData['ExceptionCode'] ?? '',
+                'exception_reason' => $callbackData['ExceptionReason'] ?? '',
             ]);
         }
         return $robotEventLog ?? null;

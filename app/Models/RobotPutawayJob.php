@@ -50,9 +50,9 @@ class RobotPutawayJob extends Model implements Auditable
         'CANCELREJECT'   => '作业取消被拒绝',
         'UPDATECOMPLETE' => '作业更新完成',
         'UPDATEREJECT'   => '作业更新被拒绝',
-        'PUTINDUCT'      => '作业即将开始',
+        'PUTINDUCT'      => '作业开始',
         'PUTMOVE'        => '迁移机器人',
-        'PUT'            => '上架任务成功',
+        'PUT'            => '上架',
         'PUTCOMPLETE'    => '作业完成',
     ];
 
@@ -107,7 +107,7 @@ class RobotPutawayJob extends Model implements Auditable
             ],
             [
                 'name' => 'complete',
-                'from' => [self::STATE_PROCESSING,self::STATE_UNCHARGED],
+                'from' => [self::STATE_PROCESSING,self::STATE_UNCHARGED,self::STATE_FAILED],
                 'to' => self::STATE_COMPLETED,
             ],
             [
@@ -151,10 +151,9 @@ class RobotPutawayJob extends Model implements Auditable
     }
     private function triggerEvent($eventName)
     {
-        $this->checkEventAvailable($eventName);
         DB::transaction(function () use ($eventName) {
             $this->tasks->each(function ($task) use ($eventName) {
-                if ($task->eventAvailable($eventName)) {
+                if ($task->canRunEvent($eventName)) {
                     $task->runEvent($eventName);
                 }
             });
@@ -191,13 +190,6 @@ class RobotPutawayJob extends Model implements Auditable
             self::STATE_UNCHARGED,
         ];
     }
-    public function checkEventAvailable($eventName)
-    {
-        $available = array_column($this->events, 'name');
-        if (!in_array($eventName, $available)) {
-            throw new LogicException('事件不存在');
-        }
-    }
     /**
      * Locus 回调后执行的操作
      */
@@ -229,7 +221,7 @@ class RobotPutawayJob extends Model implements Auditable
                 $this->jobMoved($data['JobRobot']);
                 break;
             case 'PUT':
-                $tasks = $data['JobTasks']['PutawayJobTask'];
+                $tasks = $data['JobTasks']['PutawayJobResultTask'];
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
@@ -335,7 +327,7 @@ class RobotPutawayJob extends Model implements Auditable
     {
         $order = $this->getTaskOrder();
         if ($order instanceof WarehouseStorageRobotTask) {
-            $order->runEvent('on_shelf');
+            $order->tryOnShelf();
         }
     }
     public function rejectJob(string $reason)

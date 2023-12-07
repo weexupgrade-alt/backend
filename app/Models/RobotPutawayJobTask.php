@@ -107,11 +107,9 @@ class RobotPutawayJobTask extends Model implements Auditable
             $task->exec_date = $taskData['ExecDate'];
             $task->exec_robot = $taskData['ExecRobot'];
             // 子任务异常信息
-            if (isset($taskData['ExceptionCode'])) {
-                $task->exception_code = $taskData['ExceptionCode'];
-            }
-            if (isset($taskData['ExceptionReason'])) {
-                $task->exception_reason = $taskData['ExceptionReason'];
+            if (isset($taskData['ExceptionCode']) || isset($taskData['ExceptionReason'])) {
+                $task->exception_code = $taskData['ExceptionCode'] ?? '';
+                $task->exception_reason = $taskData['ExceptionReason'] ?? '';
             }
             if ($task->task_qty != $taskData['ExecQty']) {
                 NotifyServer::sendInfo("RobotPutaway任务上架数量与实际上架数量不符,任务ID:{$task->id},订单号:{$task->order_sn},计划上架数量:{$task->task_qty},实际上架数量:{$taskData['ExecQty']}");
@@ -165,12 +163,6 @@ class RobotPutawayJobTask extends Model implements Auditable
         $this->createMachine($states, self::STATE_CREATED, $events);
     }
 
-    public function eventAvailable($eventName)
-    {
-        $available = array_column($this->events, 'name');
-        return in_array($eventName, $available);
-    }
-
     public function updateTask()
     {
         $service = new RobotPutawayService();
@@ -192,6 +184,7 @@ class RobotPutawayJobTask extends Model implements Auditable
             );
         }
     }
+
     public function job()
     {
         return $this->belongsTo(RobotPutawayJob::class, 'job_id');
