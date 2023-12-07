@@ -68,7 +68,7 @@ class FeatureFilterService
         $route = $this->request->route();
         $routeName = "";
         if ($route instanceof \Illuminate\Routing\Route) {
-            $routeName = $route?->getName();
+            $routeName = $route->getName();
         }
         return ['redirect' => $redirect, 'err' => 'denied', 'route' => $routeName];
     }
