@@ -60,5 +60,5 @@ return [
     'country-code-error' => '国家代码不正确',
 
     //权限不足
-    'permission_denied' =>'无权限，操作被拒绝，请联系管理员',
+    'permission_denied' => '无权限，操作被拒绝，请联系管理员',
 ];

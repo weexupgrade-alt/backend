@@ -65,7 +65,7 @@ class FeatureFilterService
      */
     private function getResponseData(string $redirect, string $err = 'denied'): array
     {
-        return ['redirect' => $redirect, 'err' => 'denied', 'route' => $this->request->route()->getName()];
+        return ['redirect' => $redirect, 'err' => 'denied', 'route' => $this->request->route()?->getName()];
     }
 
     /**
@@ -95,7 +95,7 @@ class FeatureFilterService
                         return $this->response($this->getResponseData($redirect), $content, $status);
                     }
                 }
-            } elseif ($reject instanceof \Closure) {
+            } else {
                 if ($reject->call($this)) {
                     $this->log[] = "accessible,Closure,reject";
                     return $this->response($this->getResponseData($redirect), $content, $status);
@@ -113,7 +113,7 @@ class FeatureFilterService
                         return $this->response($this->getResponseData($redirect), $content, $status);
                     }
                 }
-            } elseif ($allow instanceof \Closure) {
+            } else {
                 if (!$allow->call($this)) {
                     $this->log[] = "accessible,Closure,allow";
                     return $this->response($this->getResponseData($redirect), $content, $status);

@@ -60,5 +60,5 @@ return [
     'country-code-error' => 'Invalid country code',
 
     //权限不足
-    'permission_denied' =>'permission denied',
+    'permission_denied' => 'permission denied',
 ];

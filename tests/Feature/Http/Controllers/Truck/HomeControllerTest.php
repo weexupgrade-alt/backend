@@ -39,6 +39,8 @@ class HomeControllerTest extends FeatureTestCase
             0 =>
                 array(),
         );
+        $user = User::find(80000);
+        $this->signIn($user);
         foreach ($bodyList as $body) {
             /**
              * url = /truck-service
@@ -74,7 +76,7 @@ class HomeControllerTest extends FeatureTestCase
              */
             $response = $this->json('GET', '/truck-service', $body);
             $response->assertStatus(422);
-            $response->assertSeeText("无权限，操作被拒绝，请联系管理员",$response->getContent());
+            $response->assertSeeText("无权限，操作被拒绝，请联系管理员", $response->getContent());
         }
     }
 

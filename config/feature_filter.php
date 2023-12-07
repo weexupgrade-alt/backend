@@ -1,4 +1,5 @@
 <?php
+
 return [
     //加币无法访问卡车和虚拟仓
     "currency-cad-reject-truck" => [
