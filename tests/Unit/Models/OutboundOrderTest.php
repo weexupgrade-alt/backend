@@ -6,6 +6,7 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
@@ -680,4 +681,25 @@ class OutboundOrderTest extends FeatureTestCase
             ->exists();
         $this->assertEquals($exist, false);
     }
+
+    public function testConfirmInConsole()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'PAC_SS',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'is_package' => true,
+            'stock_sufficiency' => false,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        // 因为当前是在测试中，app()->runningInConsole() 为 true
+        // 所以当执行 runEvent('confirm') 能一路同步执行，直到订单变成等待分拣
+        $order->runEvent('confirm');
+        $this->assertEquals($order->state, OutboundOrder::STATE_WAITING_FOR_SORT);
+    }
+
 }
