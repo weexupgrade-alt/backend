@@ -23,19 +23,26 @@ trait FilterTrait
     }
 
     /**
-     * 获取当前请求里对应的仓库ID
+     * 获取当前请求里对应的所有仓库ID
      * @return int
      */
-    private function getRequestWarehouseId(): int
+    private function getRequestWarehouseId(): array
     {
+        $warehouseIds = [];
         $warehouseId = $this->request->input('warehouse_id');
-        if (empty($warehouseId)) {
+        if (!empty($warehouseId)) {
+            $warehouseIds[] = intval($warehouseId);
+        } else {
             $warehouseId = $this->request->input('warehouseId');
+            if (!empty($warehouseId)) {
+                $warehouseIds[] = intval($warehouseId);
+            }
         }
-        if (empty($warehouseId)) {
-            $warehouseId = $this->getAuth()?->default_warehouse ?? 1;
+        $warehouseId = $this->getAuth()?->default_warehouse ?? 1;
+        if (!empty($warehouseId)) {
+            $warehouseIds[] = $warehouseId;
         }
-        return $warehouseId;
+        return $warehouseIds;
     }
 
     /**
@@ -46,10 +53,14 @@ trait FilterTrait
     private function filterCurrency(array $currencys = []): bool
     {
         if (!empty($currencys)) {
-            $warehouseId = $this->getRequestWarehouseId();
-            $warehouse = Warehouse::query()->find($warehouseId);
-            if ($warehouse && in_array($warehouse->currency, $currencys)) {
-                return true;
+            $warehouseIds = $this->getRequestWarehouseId();
+            if (!empty($warehouseIds)) {
+                $warehouseCurrency = Warehouse::query()
+                    ->whereIn("id", $warehouseIds)
+                    ->get()->pluck("currency");
+                if (!empty(array_intersect($warehouseCurrency->toArray(), $currencys))) {
+                    return true;
+                }
             }
         }
         return false;
@@ -63,7 +74,7 @@ trait FilterTrait
     private function filterWarehouseId(array $warehouseIds = []): bool
     {
         if (!empty($warehouseIds)) {
-            if (in_array($this->getRequestWarehouseId(), $warehouseIds)) {
+            if (!empty(array_intersect($this->getRequestWarehouseId(), $warehouseIds))) {
                 return true;
             }
         }
