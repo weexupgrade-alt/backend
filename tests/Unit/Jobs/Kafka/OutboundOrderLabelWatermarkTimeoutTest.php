@@ -74,7 +74,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
 
         $order->runEvent('confirm');
 
-        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
 
 
         $data = [
