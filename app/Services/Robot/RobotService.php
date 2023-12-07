@@ -243,12 +243,13 @@ class RobotService
      * 写入机器人回调日志
      * @param array $callbackData
      * @param string $jobType
-     * @return void
+     * @param string $eventResult
+     * @return mixed
      * @throws BindingResolutionException
      * @throws InvalidArgumentException
      * @throws Throwable
      */
-    public static function callBackLog(array $callbackData, string $jobType, string $eventResult = ''): void
+    public static function callBackLog(array $callbackData, string $jobType, string $eventResult = '')
     {
         // 往日志文件写入请求日志
         Helper::WriteLog(
@@ -261,7 +262,7 @@ class RobotService
 
         // 往数据库写入请求日志，因为请求 access_token 跟实际业务不相关（不存在 jobable_id 等信息），所以插入日志表
         if (\in_array($jobType, ['orderJob', 'putawayJob'])) {
-            RobotEventLog::create([
+            $robotEventLog = RobotEventLog::create([
                 'jobable_id'    => $callbackData['JobId'],
                 'jobable_type'  => 'orderJob' == $jobType ? RobotOrderJob::class : RobotPutawayJob::class,
                 'event_name'    => $callbackData['EventType'] ?? '',
@@ -272,6 +273,7 @@ class RobotService
                 'event_result'  => $eventResult,
             ]);
         }
+        return $robotEventLog ?? null;
     }
 
     /**

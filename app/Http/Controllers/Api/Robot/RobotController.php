@@ -117,7 +117,8 @@ class RobotController extends ApiController
 
         // 写入回调日志
         $eventResult = RobotOrderJob::$callbackEventsMap[$requestData['EventType']] ?? '';
-        RobotService::callBackLog($requestData, 'orderJob', $eventResult);
+        /** @var RobotEventLog $robotEventLog */
+        $robotEventLog = RobotService::callBackLog($requestData, 'orderJob', $eventResult);
 
         // 未处理过则进行回调处理
         if (!$processed) {
@@ -125,11 +126,17 @@ class RobotController extends ApiController
             $orderJob = RobotOrderJob::query()->withTrashed()->find($requestData['JobId']);
 
             if (!$orderJob) { /** @phpstan-ignore-line */
-                Feishu::sendNotifyText("机器人 orderJobResult 回调异常：作业不存在" . $request->getContent());
+                $errorMsg = '机器人 orderJobResult 回调异常：作业不存在';
+                Feishu::sendNotifyText($errorMsg . $request->getContent());
+                $robotEventLog->is_exception = true;
+                $robotEventLog->exception_code = RobotEventLog::EXCEPTION_JOB_NOT_FOUND;
+                $robotEventLog->exception_reason = $errorMsg;
+                $robotEventLog->save();
             } else {
                 RobotOrderJobCallbackJob::dispatch([
                     'robot_order_job_id' => $orderJob->id,
                     'requestData' => $requestData,
+                    'robotEventLogId' => $robotEventLog->id,
                 ]);
             }
         }

@@ -2,19 +2,18 @@
 
 namespace App;
 
-use App\Models\Robot;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
-use App\Models\RobotTote;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
-use App\Services\BackendTask\BTaskRobotOrderJobSend;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -64,6 +63,10 @@ class BatchOutboundOrder extends Model implements Auditable
         'robotJobIds' => '机器人作业ids',
         'robotJobId' => '机器人作业',
         'robotJobs' => '机器人作业列表',
+    ];
+
+    protected $casts = [
+        'robot_completed' => 'bool',
     ];
 
     protected $appends = [
@@ -357,5 +360,28 @@ class BatchOutboundOrder extends Model implements Auditable
         );
 
         $btask->dispatch('robot');
+    }
+
+    /**
+     * 检查批次下的拣货作业是否全部完成
+     * @return bool
+     * @throws InvalidArgumentException
+     * @throws InvalidCastException
+     */
+    public function checkIsRobotCompleted()
+    {
+        // 查询未完成作业对的数量
+        $notCompleteNum = $this->robotOrderJobs()
+            ->where('state', '<>', RobotOrderJob::STATE_COMPLETED)
+            ->count();
+
+        if (0 == $notCompleteNum) {
+            $this->robot_completed = true;
+        } else {
+            $this->robot_completed = false;
+        }
+
+        $this->save();
+        return $this->robot_completed;
     }
 }

@@ -2,14 +2,16 @@
 
 namespace App\Models;
 
-use App\OutboundOrder;
+use App\BatchOutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotOrderJobService;
 use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
 use Exception;
+use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -19,6 +21,8 @@ use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Log\InvalidArgumentException as LogInvalidArgumentException;
+use Throwable;
 
 /**
  * @property \Illuminate\Database\Eloquent\Collection|\App\Models\RobotOrderJobTask[] $tasks.
@@ -359,7 +363,7 @@ class RobotOrderJob extends Model implements Auditable
      * @param array $requestData
      * @return void
      */
-    public function robotCallback(array $requestData)
+    public function robotCallback(array $requestData, RobotEventLog $robotEventLog)
     {
         // 拣货作业回调
         $orderJob = $this;
@@ -520,9 +524,12 @@ class RobotOrderJob extends Model implements Auditable
 
                 // 料箱不存在
                 if (!$tote) {
-                    throw new Exception(
-                        "机器人 orderJobResult 回调异常：料箱不存在"
-                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
+                    self::handleErrorMsg(
+                        '机器人 orderJobResult 回调异常：料箱不存在',
+                        $requestData,
+                        RobotEventLog::EXCEPTION_TOTE_NOT_FOUND,
+                        $robotEventLog,
+                        true
                     );
                 }
 
@@ -532,9 +539,12 @@ class RobotOrderJob extends Model implements Auditable
 
                 // 机器人不存在
                 if (!$robot) {
-                    throw new Exception(
-                        "机器人 orderJobResult 回调异常：机器人不存在"
-                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
+                    self::handleErrorMsg(
+                        '机器人 orderJobResult 回调异常：机器人不存在',
+                        $requestData,
+                        RobotEventLog::EXCEPTION_JOB_NOT_FOUND,
+                        $robotEventLog,
+                        true
                     );
                 }
 
@@ -574,7 +584,7 @@ class RobotOrderJob extends Model implements Auditable
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
-                DB::transaction(function () use ($tasks, $requestData) {
+                DB::transaction(function () use ($tasks, $requestData, $robotEventLog) {
                     foreach ($tasks as $task) {
                         $robotOrderJobTask = RobotOrderJobTask::query()
                             ->withTrashed()
@@ -596,10 +606,11 @@ class RobotOrderJob extends Model implements Auditable
                             !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionReason'];
                             $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
 
-                            Feishu::sendNotifyText(
-                                '机器人 orderJobResult 回调异常：'
-                                . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
-                                . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
+                            self::handleErrorMsg(
+                                $task['ExceptionReason'],
+                                $requestData,
+                                $task['ExceptionCode'],
+                                $robotEventLog,
                             );
                         // 无异常
                         } else {
@@ -616,7 +627,7 @@ class RobotOrderJob extends Model implements Auditable
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
-                $result = DB::transaction(function () use ($tasks, $orderJob, $requestData) {
+                $res = DB::transaction(function () use ($tasks, $orderJob, $requestData) {
                     $exceptionCount = 0;
                     $hasToteFullException = false;
                     foreach ($tasks as $task) {
@@ -682,6 +693,13 @@ class RobotOrderJob extends Model implements Auditable
                         'hasToteFullException'  => $hasToteFullException,
                     ];
                 });
+
+                // 全部完成时检查作业所属批次的拣货作业是否全部完成
+                if (0 == $res['exceptionCount']) {
+                    /** @var BatchOutboundOrder $batchOutboundOrder */
+                    $batchOutboundOrder = BatchOutboundOrder::query()->find($orderJob->batch_id);
+                    $batchOutboundOrder->checkIsRobotCompleted();
+                }
                 break;
             case 'TOTEMOVE':
                 // 料箱移动更新料箱当前所在的机器人
@@ -691,9 +709,12 @@ class RobotOrderJob extends Model implements Auditable
 
                 // 机器人不存在
                 if (!$robot) {
-                    throw new Exception(
-                        "机器人 orderJobResult 回调异常：机器人不存在"
-                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
+                    self::handleErrorMsg(
+                        '机器人 orderJobResult 回调异常：机器人不存在',
+                        $requestData,
+                        RobotEventLog::EXCEPTION_JOB_NOT_FOUND,
+                        $robotEventLog,
+                        true
                     );
                 }
 
@@ -705,11 +726,51 @@ class RobotOrderJob extends Model implements Auditable
                 });
                 break;
             default:
-                Feishu::sendNotifyText(
-                    "机器人 orderJobResult 回调异常：未知的 EventType - " . $requestData['EventType']
-                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
+                self::handleErrorMsg(
+                    '机器人 orderJobResult 回调异常：未知的 EventType - ' . $requestData['EventType'],
+                    $requestData,
+                    RobotEventLog::EXCEPTION_UNKNOWN_EVENT,
+                    $robotEventLog
                 );
+
                 break;
+        }
+    }
+
+    /**
+     * 处理回调错误信息
+     * @param string $errorMsg
+     * @param array $requestData
+     * @param string $exceptionCode
+     * @param RobotEventLog $robotEventLog
+     * @param bool $throw
+     * @return void
+     * @throws InvalidArgumentException
+     * @throws InvalidCastException
+     * @throws Exception
+     * @throws BindingResolutionException
+     * @throws LogInvalidArgumentException
+     * @throws Throwable
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     * @throws GuzzleException
+     */
+    public static function handleErrorMsg(string $errorMsg, array $requestData, string $exceptionCode, RobotEventLog $robotEventLog, bool $throw = false)
+    {
+        // 更新 robotEventLog
+        $robotEventLog->is_exception = true;
+        $robotEventLog->exception_code = $exceptionCode;
+        $robotEventLog->exception_reason = $errorMsg;
+        $robotEventLog->save();
+
+        $errorMsg .= \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES);
+
+        // 抛出错误
+        if ($throw) {
+            throw new Exception($errorMsg);
+        } else {
+            // 直接推送飞书
+            Feishu::sendNotifyText($errorMsg);
         }
     }
 }

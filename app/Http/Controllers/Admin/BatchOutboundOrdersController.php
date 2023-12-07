@@ -20,6 +20,7 @@ use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\BatchOutboundOrders\BatchSortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\GetRobotSortStatusRequest;
@@ -57,7 +58,7 @@ use InvalidArgumentException;
 class BatchOutboundOrdersController extends BaseController
 {
     use ImagesToPdf;
-
+    use RobotCommonTrait;
 
     /**
      * @param Request $request
@@ -386,6 +387,11 @@ class BatchOutboundOrdersController extends BaseController
     {
         /** @var BatchOutboundOrder $batchOrder */
         $batchOrder = BatchOutboundOrder::find($id);
+
+        // 拣货类型为机器人且有未完成作业时不支持完成
+        if (BatchOutboundOrder::SORT_WITH_ROBOT == $batchOrder->sort_with && !$batchOrder->robot_completed) {
+            throw new LogicException('拣货类型为机器人且有未完成的作业，不能完成批次');
+        }
 
         if ($batchOrder->batchable_type == BulkOutboundOrder::class && $batchOrder->bulk_print_state != BatchOutboundOrder::BULK_PRINT_SUCCESS) {
             throw new LogicException('Label 未合成成功，不能完成批次');
@@ -908,6 +914,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function batchSortWithRobot(BatchSortWithRobotRequest $request)
     {
+        $this->checkWarehouseSupport();
         $data = $request->all();
         $batchOutboundOrders = $data['batchOutboundOrders'];
         $isHold = $data['isHold'] ?? false;
@@ -934,6 +941,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function sortWithRobot(SortWithRobotRequest $request)
     {
+        $this->checkWarehouseSupport();
         $data = $request->all();
 
         /** @var BatchOutboundOrder $batchOutboundOrder */
@@ -961,6 +969,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function resendRobotSort(ResendRobotSortRequest $request)
     {
+        $this->checkWarehouseSupport();
         $data = $request->all();
         /** @var BatchOutboundOrder $batchOutboundOrder */
         $batchOutboundOrder = $data['batchOutboundOrder'];
@@ -996,6 +1005,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function holdRobotSort(HoldRobotSortRequest $request)
     {
+        $this->checkWarehouseSupport();
         $data = $request->all();
 
         // 更新作业为 暂停中
@@ -1035,6 +1045,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function heldRobotSortRelease(HeldRobotSortReleaseRequest $request)
     {
+        $this->checkWarehouseSupport();
         $data = $request->all();
 
         // 更新作业为 释放暂停中
@@ -1070,6 +1081,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function cancelRobotSort(CancelRobotSortRequest $request)
     {
+        $this->checkWarehouseSupport();
         $data = $request->all();
         $robotOrderJobs = $data['robotOrderJobs'];
 
@@ -1110,6 +1122,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function updateRobotSort(UpdateRobotSortRequest $request)
     {
+        $this->checkWarehouseSupport();
         $data = $request->all();
         $robotOrderJobs = $data['robotJobs'];
 
@@ -1151,6 +1164,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function removeOrderFromRobotSort(RemoveOrderFromRobotSortRequest $request)
     {
+        $this->checkWarehouseSupport();
         $data = $request->all();
         $robotOrderJobs = $data['robotOrderJobs'];
 
@@ -1180,6 +1194,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function getRobotSortStatus(GetRobotSortStatusRequest $request)
     {
+        $this->checkWarehouseSupport();
         $data = $request->all();
         $perPage = $request->input('perPage', 20);
         /** @var BatchOutboundOrder $batchOutboundOrder */
