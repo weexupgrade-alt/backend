@@ -186,7 +186,7 @@ class OrderJobResulstTest extends RobotTestCase
             $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
             $orderJob->refresh();
-            $this->assertEquals('放置料箱', $orderJob->last_callback_event);
+            $this->assertEquals('放置料箱-异常', $orderJob->last_callback_event);
         }
     }
 
@@ -352,7 +352,7 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertNotEquals(null, $task->exec_robot);
                 $this->assertEquals(RobotOrderJobTask::STATE_FAILED, $task->state);
             }
-            $this->assertEquals('拣选', $orderJob->last_callback_event);
+            $this->assertEquals('拣选-异常', $orderJob->last_callback_event);
         }
     }
 

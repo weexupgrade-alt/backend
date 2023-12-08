@@ -550,9 +550,16 @@ class RobotOrderJob extends Model implements Auditable
 
                 // 被占用且当前作业不是 single_unit 类型 则通知 locus 料箱重复
                 if ($tote->occupied && !$orderJob->single_unit) {
-                    $robotEventLog = RobotEventLog::query()->find($orderJob->dupToteEvent());
+                    self::handleErrorMsg(
+                        '机器人 orderJobResult 回调异常：料箱重复',
+                        $requestData,
+                        RobotEventLog::EXCEPTION_DUP_TOTE,
+                        $robotEventLog
+                    );
+
+                    $requestRobotEventLog = RobotEventLog::query()->find($orderJob->dupToteEvent());
                     $robotOrderJobService = new RobotOrderJobService();
-                    $robotOrderJobService->sendToRobot($robotEventLog);
+                    $robotOrderJobService->sendToRobot($requestRobotEventLog);
                 // 未占用，占用料箱
                 } else {
                     DB::transaction(function () use ($orderJob, $tote, $robot) {
@@ -607,7 +614,7 @@ class RobotOrderJob extends Model implements Auditable
                             $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
 
                             self::handleErrorMsg(
-                                $task['ExceptionReason'],
+                                $task['ExceptionReason'] ?? '',
                                 $requestData,
                                 $task['ExceptionCode'],
                                 $robotEventLog,
@@ -761,6 +768,7 @@ class RobotOrderJob extends Model implements Auditable
         $robotEventLog->is_exception = true;
         $robotEventLog->exception_code = $exceptionCode;
         $robotEventLog->exception_reason = $errorMsg;
+        $robotEventLog->event_result .= '-异常';
         $robotEventLog->save();
 
         $errorMsg .= \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES);
