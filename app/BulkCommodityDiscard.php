@@ -8,9 +8,9 @@ use OwenIt\Auditing\Contracts\Auditable;
 use App\BulkCommodityDiscardRecord;
 use Illuminate\Support\Facades\DB;
 use App\BulkCommodity;
+use App\Exceptions\LogicException;
 use App\MessageHelper;
 use App\Warehouse;
-use LogicException;
 
 /**
  * @property int $count
