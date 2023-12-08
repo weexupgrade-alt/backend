@@ -127,6 +127,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'show_state',
     ];
 
+    public const CONFIRM_IN_HTTP = 'http';
+    public const CONFIRM_IN_BTASK = 'btask';
+
+    // 这个变量记录在哪里确认的订单，以便决定何种方式执行 accounting_inventory 事件
+    private $confirmIn = self::CONFIRM_IN_HTTP;
+
+    public function setConfirmIn($value)
+    {
+        $this->confirmIn = $value;
+    }
+
     public static function tryResetOrderModel(Builder $query, $id)
     {
         $row = \DB::table('outbound_orders')->where('id', $id)->first();
@@ -192,10 +203,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'after' => function () {
                     $this->notifyShopify(); //notify shopify
                     $this->performWarehouseHandleItems();
-                    // 如果已经在队列中，直接执行 accounting_inventory 事件
-                    // 而如果不在队列中，触发 $this->fireConfirmedEvent()， 交给 inventory 队列锁库存
+                    // 如果是在 btask 中确认，直接执行 accounting_inventory 事件
+                    // 而如果不在btask中，触发 $this->fireConfirmedEvent()， 交给 inventory 队列锁库存
                     // https://github.com/zipto/backend-app/issues/1967
-                    if (app()->runningInConsole()) {
+                    if ($this->confirmIn == self::CONFIRM_IN_BTASK) {
                         Cache::lock(LockDefine::invOrderChecking($this->id), 50)->get(function () {
                             \DB::transaction(function () {
                                 $this->runEvent('accounting_inventory');
