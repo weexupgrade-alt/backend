@@ -56,6 +56,7 @@ class RobotEventLog extends Model implements Auditable
     public const EXCEPTION_UNKNOWN_EVENT    = 'UNKNOWN-EVENT';
     public const EXCEPTION_ROBOT_NOT_FOUND  = 'ROBOT-NOT-FOUND';
     public const EXCEPTION_TOTE_NOT_FOUND   = 'TOTE-NOT-FOUND';
+    public const EXCEPTION_DUP_TOTE         = 'DUP-TOTE';
     public const EXCEPTION_SHORT            = 'SHORT';
     public const EXCEPTION_TOTEFULL         = 'TOTEFULL';
 
