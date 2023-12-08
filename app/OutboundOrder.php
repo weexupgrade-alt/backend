@@ -14,6 +14,8 @@ use App\Services\BackendTask\BackendTaskService;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\IChargeable;
 use App\Services\ERP\MaBangService;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationTrait;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\UserPanel\UserPanelService;
@@ -27,6 +29,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
@@ -1751,6 +1754,26 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 if ($order) {
                     throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists. corresponding zipto order id {$order->orderId}.");
                 }
+            }
+
+            // 验证数据
+            $validatorRule = []; // 自定义验证规则
+            $validatorMessage = []; // 自定义验证信息
+            $validator = Validator::make(
+                $model->getAttributes(),
+                array_merge(
+                    $validatorRule,
+                    GeneralParameterValidationParams::$validateTrackingNo['rule'] // tracking_no 通用验证
+                ),
+                array_merge(
+                    $validatorMessage,
+                    GeneralParameterValidationParams::$validateTrackingNo['message']
+                )
+            );
+
+            // 参数验证错误
+            if ($validator->fails()) {
+                throw new LogicException($validator->errors()->first());
             }
         });
 

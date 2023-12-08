@@ -5,11 +5,13 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ReturnOrderManager;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\CurrencyStorage;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnOrder extends ShippingOrder implements Auditable
@@ -385,6 +387,26 @@ class ReturnOrder extends ShippingOrder implements Auditable
         self::creating(function (ReturnOrder $model) {
             if (Helper::isAliUser($model->user_id)) {
                 $model->source = static::SOURCE_ALI;
+            }
+            // 进行数据验证
+            // 验证数据
+            $validatorRule = []; // 自定义验证规则
+            $validatorMessage = []; // 自定义验证信息
+            $validator = Validator::make(
+                $model->getAttributes(),
+                array_merge(
+                    $validatorRule,
+                    GeneralParameterValidationParams::$validateTrackingNo['rule'] // tracking_no 通用验证
+                ),
+                array_merge(
+                    $validatorMessage,
+                    GeneralParameterValidationParams::$validateTrackingNo['message']
+                )
+            );
+
+            // 参数验证错误
+            if ($validator->fails()) {
+                throw new LogicException($validator->errors()->first());
             }
         });
 

@@ -3,11 +3,13 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -91,6 +93,26 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                         }
                     }
                 }
+            }
+
+            // 验证数据
+            $validatorRule = []; // 自定义验证规则
+            $validatorMessage = []; // 自定义验证信息
+            $validator = Validator::make(
+                $model->getAttributes(),
+                array_merge(
+                    $validatorRule,
+                    GeneralParameterValidationParams::$validateTrackingNo['rule'] // tracking_no 通用验证
+                ),
+                array_merge(
+                    $validatorMessage,
+                    GeneralParameterValidationParams::$validateTrackingNo['message']
+                )
+            );
+
+            // 参数验证错误
+            if ($validator->fails()) {
+                throw new LogicException($validator->errors()->first());
             }
         });
 
