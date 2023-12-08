@@ -591,7 +591,7 @@ class RobotOrderJob extends Model implements Auditable
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
-                DB::transaction(function () use ($tasks, $requestData, $robotEventLog) {
+                DB::transaction(function () use ($tasks) {
                     foreach ($tasks as $task) {
                         $robotOrderJobTask = RobotOrderJobTask::query()
                             ->withTrashed()
@@ -612,13 +612,8 @@ class RobotOrderJob extends Model implements Auditable
                             !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
                             !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionReason'];
                             $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
+                            // 异常已在回调中处理
 
-                            self::handleErrorMsg(
-                                $task['ExceptionReason'] ?? '',
-                                $requestData,
-                                $task['ExceptionCode'],
-                                $robotEventLog,
-                            );
                         // 无异常
                         } else {
                             $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;

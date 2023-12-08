@@ -39,7 +39,6 @@ class RobotPutawayJobCallbackTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs();
@@ -47,7 +46,6 @@ class RobotPutawayJobCallbackTest extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
-        $this->artisan('migrate');
         $this->seed(TestingSeeder::class);
     }
     public function setHeaders()
@@ -86,6 +84,32 @@ class RobotPutawayJobCallbackTest extends TestCase
             $this->setHeaders(),
             $xmlData
         )->assertStatus(200);
+    }
+    /**
+     * 测试机器人回调异常 - 类型错误
+     * @group Robots/PutawayJobs
+     */
+    public function testRobotPutawayJobWithWrongTypeFail()
+    {
+        $data = [
+            'EventType' => 'ACCEPT',
+            'JobId' => $this->faker->randomNumber(),
+            'JobStatus' => 'COMPLETED',
+            'JobDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
+            'RequestId' => $this->faker->uuid(),
+        ];
+        $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+
+        $this->call(
+            'POST',
+            route('api.robot.putawayJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        )->assertStatus(422)
+        ->assertSee('RootElement not PutawayJobResult');
     }
     /**
      * 测试机器人回调接受上架作业成功
@@ -268,9 +292,8 @@ class RobotPutawayJobCallbackTest extends TestCase
             'JobId' => $job->id,
             'JobStatus' => 'COMPLETED',
             'JobDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
-            'RequestId' => $this->faker->uuid(),
             'JobTasks' => [
-                'PutawayJobTask' => [
+                'PutawayJobResultTask' => [
                     [
                         'JobTaskId' => $task->id,
                         'TaskType' => $task->task_type,
@@ -315,9 +338,8 @@ class RobotPutawayJobCallbackTest extends TestCase
             'JobId' => $job->id,
             'JobStatus' => 'COMPLETED',
             'JobDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
-            'RequestId' => $this->faker->uuid(),
             'JobTasks' => [
-                'PutawayJobTask' => [
+                'PutawayJobResultTask' => [
                     [
                         'JobTaskId' => $task->id,
                         'TaskType' => $task->task_type,
@@ -366,7 +388,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'JobDate' => Carbon::now()->format('Y-m-d\TH:i:s'),
             'RequestId' => $this->faker->uuid(),
             'JobTasks' => [
-                'PutawayJobTask' => [
+                'PutawayJobResultTask' => [
                     [
                         'JobTaskId' => $task->id,
                         'TaskType' => $task->task_type,

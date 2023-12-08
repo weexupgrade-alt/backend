@@ -16,7 +16,7 @@ class CreateRobotTotesTable extends Migration
     {
         Schema::create('robot_totes', function (Blueprint $table) {
             $table->id();
-            $table->string('tote_sn')->index()->comment('料箱编号');
+            $table->string('tote_sn')->index()->unique()->comment('料箱编号');
             $table->unsignedBigInteger('type_id')->index()->comment('料箱类型ID');
             $table->unsignedBigInteger('warehouse_id')->index()->comment('所属仓库编号');
             $table->boolean('active')->comment('是否启用');

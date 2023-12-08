@@ -115,6 +115,14 @@ class WarehouseStorageRobotTask extends WarehouseStorageTask implements Auditabl
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public function tryOnShelf()
+    {
+        // 在上架中的任务不再次变更状态
+        if ($this->isState(static::STATUS_STOCKING)) {
+            $this->runEvent('on_shelf');
+        }
+    }
+
     public function tryFinish()
     {
         // 已完成的任务不再次完成

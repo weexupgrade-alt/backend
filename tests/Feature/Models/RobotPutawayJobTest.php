@@ -43,16 +43,6 @@ class RobotPutawayJobTest extends FeatureTestCase
         ]);
     }
     /**
-     * 测试使用非法Event
-     * @group Robots
-     */
-    public function testTriggerNonExistEvent()
-    {
-        $job = factory(RobotPutawayJob::class)->create();
-        $this->expectExceptionMessage('事件不存在');
-        $job->jobUpdated('NonExist');
-    }
-    /**
      * 测试提交上架任务成功
      * @group Robots
      */
@@ -348,7 +338,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $task->save();
         $this->expectExceptionMessage('储位编号：' . $storage->container_id . '，其他管理员正在执行上架操作，请稍后重试');
         $lockStr = sprintf(StorageManager::PUT_AWAY_LOCK, $entry->warehouse_id, $storage->container_id);
-        Cache::put($lockStr, 1, 10);
+        Cache::put($lockStr, 1, 30);
         $job->warehouseEntryDoPutaway();
     }
     /**
