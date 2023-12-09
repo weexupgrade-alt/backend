@@ -8,7 +8,7 @@ use Mockery\MockInterface;
 use GuzzleHttp\Psr7\Request;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
-use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\TestingSeeder;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -31,7 +31,7 @@ class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
         $this->mock('robotService', function (MockInterface $mock) {
             $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
         });
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
         $user = AdminUser::find(1);
         $job = factory(RobotPutawayJob::class)->create();
         $job->state = RobotPutawayJob::STATE_ACCEPT;
@@ -64,7 +64,7 @@ class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
                 new ConnectException('连接超时', new Request('GET', 'http://uri.to.locus'))
             ]);
         });
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
         $user = AdminUser::find(1);
         $job = factory(RobotPutawayJob::class)->create();
         $job->state = RobotPutawayJob::STATE_ACCEPT;
@@ -86,7 +86,7 @@ class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
         $this->mock('robotService', function (MockInterface $mock) {
             $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
         });
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
         $user = AdminUser::find(1);
         $job = factory(RobotPutawayJob::class)->create();
         $job->state = RobotPutawayJob::STATE_ACCEPT;
@@ -117,7 +117,7 @@ class BTaskRobotWarehouseEntryPutawayJobCancelTest extends FeatureTestCase
         $this->mock('robotService', function (MockInterface $mock) {
             $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
         });
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
         $user = AdminUser::find(1);
         $job = factory(RobotPutawayJob::class)->create();
         $job->state = RobotPutawayJob::STATE_ACCEPT;

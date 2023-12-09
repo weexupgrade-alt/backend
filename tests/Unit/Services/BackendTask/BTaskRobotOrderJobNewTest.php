@@ -8,7 +8,7 @@ use Tests\FeatureTestCase;
 use Mockery\MockInterface;
 use App\Models\RobotOrderJob;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
-use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;
 
@@ -37,7 +37,7 @@ class BTaskRobotOrderJobNewTest extends FeatureTestCase
      */
     public function testDoJobNotFindEventLogFail()
     {
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
         $user = AdminUser::find(1);
 
         Config::set('app.env', 'local');
@@ -65,7 +65,7 @@ class BTaskRobotOrderJobNewTest extends FeatureTestCase
             $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
         });
 
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
         $user = AdminUser::find(1);
 
         Config::set('app.env', 'local');
@@ -104,7 +104,7 @@ class BTaskRobotOrderJobNewTest extends FeatureTestCase
             $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
         });
 
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
         $user = AdminUser::find(1);
 
         Config::set('app.env', 'local');
@@ -144,7 +144,7 @@ class BTaskRobotOrderJobNewTest extends FeatureTestCase
             $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
         });
 
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
         $user = AdminUser::find(1);
 
         Config::set('app.env', 'local');

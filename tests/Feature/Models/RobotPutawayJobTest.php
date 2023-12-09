@@ -29,6 +29,21 @@ class RobotPutawayJobTest extends FeatureTestCase
         $this->mockUserPanel([]);
     }
     /**
+     * 测试创建时仓库不支持机器人
+     * @group Robots
+     */
+    public function testCreatingWithNotSupportWarehouse()
+    {
+        $warehouse = factory(Warehouse::class)->create();
+        $this->expectExceptionMessage('该仓库不支持机器人服务');
+        RobotPutawayJob::create([
+            'warehouse_id' => $warehouse->id,
+            'admin_id' => 1,
+            'tote_id' => 1,
+            'job_data' => Carbon::now()
+        ]);
+    }
+    /**
      * 测试创建时获取料箱编码
      * @group Robots
      */
