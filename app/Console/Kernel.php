@@ -110,6 +110,7 @@ use App\Console\Commands\Ones\InitCurrencyCommand;
 use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
+use App\Console\Commands\Ones\Temp\TempHandleWarehouseGmtOffset;
 use App\Console\Commands\Ones\Warehouse3\AddAdminPermissions;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckCommodityArea;
@@ -338,6 +339,7 @@ class Kernel extends ConsoleKernel
         InitWarehouseBindChannelKeyCommand::class, // 初始化 仓库绑定渠道表的数据
         CheckWarehouseStoreCurrencyErrorCommand::class, // 一次性脚本，多币种staging环境检测一下储位仓库和币种不一致的错误
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
+        TempHandleWarehouseGmtOffset::class,  // 临时修改仓库gmt_offset字段
 
 
         // 库存连续性校验

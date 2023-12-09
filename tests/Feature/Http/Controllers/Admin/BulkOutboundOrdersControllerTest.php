@@ -114,7 +114,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     public function testChangeState()
     {
         DB::enableQueryLog();// 开启日志支持
-        $this->mockDispatchService();
         $this->mockMessageServer();
         $bulkOutboundOrders = [];
         for ($a = 0; $a <= 1; $a++) {

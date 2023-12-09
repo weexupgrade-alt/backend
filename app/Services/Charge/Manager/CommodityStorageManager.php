@@ -2,7 +2,6 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\DimensionConverter;
 use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
@@ -14,7 +13,8 @@ use Illuminate\Support\Str;
 
 class CommodityStorageManager extends ChargeManager
 {
-    private $busyTime = ['2023-12-30 00:00:00', '2024-03-31 23:59:59'];
+    // TODO 2023-11-29 延期旺季附加费时间 2024-12-30
+    private $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
     private $today;
     private $startPaidAt;
 
@@ -171,9 +171,6 @@ class CommodityStorageManager extends ChargeManager
             'length' => $this->commodity->length,
             'width' => $this->commodity->width,
             'height' => $this->commodity->height,
-            'length_m' => (new DimensionConverter($this->commodity->length, 'cm'))->getDimensionInUnit('m', 4),
-            'width_m'  => (new DimensionConverter($this->commodity->width, 'cm'))->getDimensionInUnit('m', 4),
-            'height_m'  => (new DimensionConverter($this->commodity->height, 'cm'))->getDimensionInUnit('m', 4),
             'count' => $this->chargeable->mounted_count,
             'originVolume' => sprintf("%f", $originVolume),
             'volume' => $volume,

@@ -39,6 +39,10 @@ class BatchOutboundOrder extends Model implements Auditable
 
     public const CACHE_FIELD_ORDER_ITEMS_COUNT = 'cached_order_items_count';
 
+    protected $appends = [
+        'show_state',
+    ];
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -74,6 +78,11 @@ class BatchOutboundOrder extends Model implements Auditable
         } else {
             return $this->hasMany(BulkOutboundOrder::class, 'batch_id')->withTrashed();
         }
+    }
+
+    public function getShowStateAttribute()
+    {
+        return $this->state;
     }
 
     /*public static function markOrderItemsCountUpdate($orderId) {

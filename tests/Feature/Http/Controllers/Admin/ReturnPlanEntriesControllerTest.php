@@ -161,12 +161,6 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'source' => $warehouseBox->sourceFrom(),
             'user_id' => null
         ]);
-        $this->mock('dispatch_service', function (MockInterface $mock) use ($bulkWarehouseStorage) {
-            $mock->shouldReceive('getBulkStorage')->withAnyArgs()->andReturn([
-                ['container_id' => $bulkWarehouseStorage->container_id]
-            ]);
-            $mock->shouldReceive('bulkStorageHold')->withAnyArgs();
-        });
         $bodyList = array(
             0 =>
                 array(
@@ -200,7 +194,6 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'user_id' => null,
             'source' => null,
         ]);
-        $this->mockDispatch([], [$container->toArray()]);
         $returnPlanEntry = factory(ReturnPlanEntry::class)->create([
             'user_id' => 80000,
         ]);
@@ -252,7 +245,6 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'user_id' => null,
             'source' => null,
         ]);
-        $this->mockDispatch([], [$container->toArray()]);
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'barcode' => 'a_new_bulk_commodity',
             'user_id' => 80000,

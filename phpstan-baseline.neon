@@ -1730,16 +1730,6 @@ parameters:
 			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
 
 		-
-			message: "#^Call to function is_null\\(\\) with int will always evaluate to false\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$warehouse\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
@@ -2851,11 +2841,6 @@ parameters:
 			path: app/Services/BackendTask/BackendTaskService.php
 
 		-
-			message: "#^PHPDoc tag @param has invalid value \\(\\[type\\] \\$data\\)\\: Unexpected token \"\\[\", expected type at offset 66$#"
-			count: 1
-			path: app/Services/BusinessEvents/BusinessEventsContainer.php
-
-		-
 			message: "#^Method Carbon\\\\Carbon\\:\\:addSecond\\(\\) invoked with 1 parameter, 0 required\\.$#"
 			count: 1
 			path: app/Services/BusinessEvents/BusinessEventsInventory.php
@@ -2979,66 +2964,6 @@ parameters:
 			message: "#^PHPDoc tag @var has invalid value \\(\\$server ScheduleServer\\)\\: Unexpected token \"\\$server\", expected type at offset 24$#"
 			count: 1
 			path: app/Services/Charge/Schedule/ScheduleServer.php
-
-		-
-			message: "#^Method App\\\\Services\\\\DispatchService\\:\\:bulkStorageCheck\\(\\) with return type void returns mixed but should not return anything\\.$#"
-			count: 1
-			path: app/Services/DispatchService.php
-
-		-
-			message: "#^Method App\\\\Services\\\\DispatchService\\:\\:bulkStorageHold\\(\\) with return type void returns mixed but should not return anything\\.$#"
-			count: 1
-			path: app/Services/DispatchService.php
-
-		-
-			message: "#^Method App\\\\Services\\\\DispatchService\\:\\:bulkStorageRelease\\(\\) with return type void returns mixed but should not return anything\\.$#"
-			count: 1
-			path: app/Services/DispatchService.php
-
-		-
-			message: "#^Method App\\\\Services\\\\DispatchService\\:\\:commodityStorageHold\\(\\) with return type void returns mixed but should not return anything\\.$#"
-			count: 1
-			path: app/Services/DispatchService.php
-
-		-
-			message: "#^Method App\\\\Services\\\\DispatchService\\:\\:commodityStorageRelease\\(\\) with return type void returns mixed but should not return anything\\.$#"
-			count: 1
-			path: app/Services/DispatchService.php
-
-		-
-			message: "#^PHPDoc tag @param has invalid value \\(\\[type\\] \\$commodityId\\)\\: Unexpected token \"\\[\", expected type at offset 85$#"
-			count: 2
-			path: app/Services/DispatchService.php
-
-		-
-			message: "#^PHPDoc tag @param has invalid value \\(\\[type\\] \\$containerId\\)\\: Unexpected token \"\\[\", expected type at offset 119$#"
-			count: 2
-			path: app/Services/DispatchService.php
-
-		-
-			message: "#^PHPDoc tag @param has invalid value \\(\\[type\\] \\$containerId\\)\\: Unexpected token \"\\[\", expected type at offset 85$#"
-			count: 2
-			path: app/Services/DispatchService.php
-
-		-
-			message: "#^PHPDoc tag @param has invalid value \\(\\[type\\] \\$data\\)\\: Unexpected token \"\\[\", expected type at offset 51$#"
-			count: 1
-			path: app/Services/DispatchService.php
-
-		-
-			message: "#^PHPDoc tag @param has invalid value \\(\\[type\\] \\$type\\)\\: Unexpected token \"\\[\", expected type at offset 78$#"
-			count: 1
-			path: app/Services/DispatchService.php
-
-		-
-			message: "#^PHPDoc tag @param has invalid value \\(\\[type\\] \\$warehouseId\\)\\: Unexpected token \"\\[\", expected type at offset 44$#"
-			count: 1
-			path: app/Services/DispatchService.php
-
-		-
-			message: "#^PHPDoc tag @param has invalid value \\(\\[type\\] \\$warehouseId\\)\\: Unexpected token \"\\[\", expected type at offset 51$#"
-			count: 4
-			path: app/Services/DispatchService.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$warehouse\\.$#"
