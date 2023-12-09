@@ -319,8 +319,10 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
                 // 校验一下 backlog 表锁定数量是否正确
                 $backlogCount = $item->backlogs()->sum('count');
-                if (in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY, OrderItem::SKU_WAIT_SUPPLY]) &&
-                    $backlogCount > 0 && $this->isNeedCheck($order)) {
+                if (
+                    in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY, OrderItem::SKU_WAIT_SUPPLY]) &&
+                    $backlogCount > 0 && $this->isNeedCheck($order)
+                ) {
                     $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：
                         {$item->lock_status}，但 backlog 中已有下架方案，数量为：{$backlogCount}";
                     Helper::writeLog($this->logFile, $message);
@@ -340,15 +342,18 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         }
     }
 
-    public function isNeedCheck(OutboundOrder $order){
+    public function isNeedCheck(OutboundOrder $order)
+    {
         $order->refresh();
-        if ($order->deleted_at !== null || !in_array($order->state, [
+        if (
+            $order->deleted_at !== null || !in_array($order->state, [
                 OutboundOrder::STATE_SORTING,
                 OutboundOrder::STATE_SORTED,
                 OutboundOrder::STATE_UNCHARGED,
                 OutboundOrder::STATE_CHARGING,
                 OutboundOrder::STATE_WAITING_FOR_SORT
-            ])) {
+            ])
+        ) {
             return false;
         }
         return true;
