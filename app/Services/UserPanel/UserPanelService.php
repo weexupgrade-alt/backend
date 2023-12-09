@@ -11,6 +11,7 @@ use App\BulkCommodity;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Warehouse;
+use Carbon\Exceptions\InvalidTimeZoneException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
@@ -187,6 +188,9 @@ class UserPanelService
     public function requestAuthentic(string $name, string $method, string $url, mixed $data, string $key = "data", mixed $default = null): mixed
     {
         try {
+            // 转换时区为 UTC
+            $data = self::convertTimeZone($data);
+
             // 记录用户面板请求动作
             $this->recordRequestAction();
             $this->beforeRequestParamsHandle($method, $data, 'HOST');
@@ -239,6 +243,9 @@ class UserPanelService
     public function request($name, $method, $url, $data, $key = "data", $default = null)
     {
         try {
+            // 转换时区为 UTC
+            $data = self::convertTimeZone($data);
+
             // 记录用户面板请求动作
             $this->recordRequestAction();
             $this->beforeRequestParamsHandle($method, $data, 'CLIENT');
@@ -1063,5 +1070,33 @@ class UserPanelService
 
             Helper::writeLog('user-panel-request', $message);
         }
+    }
+
+    /**
+     * 转换时区
+     * @param array $data
+     * @return array
+     * @throws InvalidTimeZoneException
+     */
+    public static function convertTimeZone(array $data): array
+    {
+        $needConverts = [
+            'created_from',
+            'created_to',
+            'period_started_at',
+            'period_ended_at',
+            'billed_started_at',
+            'billed_ended_at',
+        ];
+
+        foreach ($needConverts as $needConvert) {
+            if (isset($data[$needConvert])) {
+                $data[$needConvert] = Carbon::createFromFormat('Y-m-d H:i:s', $data[$needConvert])
+                    ->timezone('UTC')
+                    ->format('Y-m-d H:i:s');
+            }
+        }
+
+        return $data;
     }
 }

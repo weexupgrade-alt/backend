@@ -742,4 +742,26 @@ class UserPanelServiceTest extends TestCase
         );
         $this->assertEquals($mockDiscount, $result);
     }
+
+    /**
+     * 测试查询时间转 utc
+     * @group Unit/Services
+     */
+    public function testConvertTimeToUtc()
+    {
+        $data = [
+            'created_from'      => '2022-03-15 13:00:00',
+            'created_to'        => '2022-03-15 13:00:00',
+            'period_started_at' => '2022-03-15 13:00:00',
+            'period_ended_at'   => '2022-03-15 13:00:00',
+            'billed_started_at' => '2022-03-15 13:00:00',
+            'billed_ended_at'   => '2022-03-15 13:00:00',
+        ];
+
+        $covertedData = UserPanelService::convertTimeZone($data);
+
+        foreach ($covertedData as $key => $value) {
+            $this->assertNotEquals($data[$key], $value);
+        }
+    }
 }

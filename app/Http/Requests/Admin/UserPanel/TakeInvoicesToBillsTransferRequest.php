@@ -19,16 +19,16 @@ class TakeInvoicesToBillsTransferRequest extends FormRequest
                 'string',
             ],
             'period_started_at' => [
-                'date',
+                'date_format:Y-m-d H:i:s',
             ],
             'period_ended_at' => [
-                'date',
+                'date_format:Y-m-d H:i:s',
             ],
             'billed_started_at' => [
-                'date',
+                'date_format:Y-m-d H:i:s',
             ],
             'billed_ended_at' => [
-                'date',
+                'date_format:Y-m-d H:i:s',
             ],
             'page' => [
                 'numeric',

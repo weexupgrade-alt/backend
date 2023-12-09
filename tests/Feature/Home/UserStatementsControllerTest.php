@@ -3,6 +3,7 @@
 namespace Tests\Feature\Home;
 
 use App\User;
+use App\Warehouse;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -33,11 +34,10 @@ class UserStatementsControllerTest extends FeatureTestCase
                 'direction'        => 'out',
                 'page'             => 1,
                 'perPage'          => 1,
-                'queryDateRange'   => '2022-03-15 - 2023-04-11',
+                'queryDateRange'   => '2022-03-15 13:00:00 - 2023-04-11 22:31:00',
             ])
         )->assertStatus(200);
     }
-
 
     /**
      * 导出金额流水成功
@@ -55,7 +55,26 @@ class UserStatementsControllerTest extends FeatureTestCase
                 'page'             => 1,
                 'perPage'          => 1,
                 'exportExcel'      => 1,
-                'queryDateRange'   => '2022-03-15 - 2023-04-11',
+                'queryDateRange'   => '2022-03-15 13:00:00 - 2023-04-11 22:31:33',
+            ])
+        )->assertStatus(200);
+    }
+
+    /**
+     * 查询 bills 成功
+     * @group UserStatements
+     */
+    public function testGetBillsSuccess()
+    {
+        $user = User::query()->first();
+        $this->signIn($user)->getJson(
+            route('home.user-statements.bill', [
+                'has_paid'          => true,
+                'period_started_at' => '2022-03-15 13:00:00',
+                'period_ended_at'   => '2023-04-11 22:31:33',
+                'billed_started_at' => '2022-03-15 13:00:00',
+                'billed_ended_at'   => '2023-04-11 22:31:33',
+                'currency'          => Warehouse::CURRENCY_USD
             ])
         )->assertStatus(200);
     }
