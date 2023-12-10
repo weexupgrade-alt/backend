@@ -5,27 +5,23 @@ namespace Payment;
 use App\AccountChargeOrder;
 use App\Http\Controllers\Home\OnlineChargeController;
 use App\Services\ExchangeRate;
-use App\Services\Payment\JoinPayBankService;
-use App\Services\Payment\JoinPayUniService;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\TestingSeeder;
-use DiDom\Document;
-use DiDom\Exceptions\InvalidSelectorException;
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Auth;
 use Tests\Traits\SignIn;
 
 class PaymentTest extends \Tests\TestCase
 {
+    use \phpmock\phpunit\PHPMock;
     // 回滚测试数据
     use DatabaseTransactions;
+
     // 方便生成fake数据
     use WithFaker;
+
     // 方便登录
     use SignIn;
 
@@ -82,9 +78,16 @@ class PaymentTest extends \Tests\TestCase
     {
 
         $user = User::query()->where(['id' => 80000])->first();
+        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+            'charge_order_id' => "230701823970001",
+            "pay_state" => 'unpaid',
+            'user_id' => $user->id,
+            'currency' => 'CAD',
+            'amount' => 100,
+        ]);
         $params = [
             'r1_MerchantNo' => '888106900005727',
-            'r2_OrderNo' => '230701823970001',
+            'r2_OrderNo' => $accountChargeOrder->charge_order_id,
             'r3_Amount' => '727.31',
             'r4_Cur' => '1',
             'r5_Mp' => '100|80000|CAD',
@@ -118,6 +121,13 @@ class PaymentTest extends \Tests\TestCase
     public function testBankCallBack()
     {
         $user = User::query()->where(['id' => 80000])->first();
+        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+            'charge_order_id' => "230626826250001",
+            "pay_state" => 'unpaid',
+            'user_id' => $user->id,
+            'currency' => 'CAD',
+            'amount' => 100,
+        ]);
         $params = [
             'biz_code' => 'JS000000',
             'biz_msg' => "\u6210\u529f",
@@ -130,7 +140,7 @@ class PaymentTest extends \Tests\TestCase
                     'currency' => 'CAD',
                 ],
                 'jp_order_no' => '100320230626556906436853014528',
-                'mch_order_no' => '230626826250001',
+                'mch_order_no' => $accountChargeOrder->charge_order_id,
                 'order_amount' => '145.08',
                 'order_status' => 'P1000',
                 'pay_success_time' => '2023-06-26 18:29:49',
@@ -154,8 +164,16 @@ class PaymentTest extends \Tests\TestCase
 //
 //        var_dump(JoinPayBankService::joinpayCallBackSignVerify([]));die();
 
+        $publickey = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_get_publickey');
+        $publickey->expects($this->any())->willReturn("eyJiaXpfY29kZSI6IkpTMDAwMDAwIg==");
+        $verify = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_verify');
+        $verify->expects($this->any())->willReturn(1);
+
         $response = $this->post(route('home.online-charge.joinpay-callback-bank'), $params);
         $response->assertStatus(200);
+        $response->assertSee('success');
+        $order = AccountChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $accountChargeOrder->charge_order_id])->first()->toArray();
+        $this->assertEquals('paid', $order['pay_state']);
     }
 
     /**

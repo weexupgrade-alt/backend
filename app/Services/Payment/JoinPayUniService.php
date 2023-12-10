@@ -3,7 +3,6 @@
 namespace App\Services\Payment;
 
 use App\Helper;
-use App\Incrementer;
 use App\Services\ExchangeRate;
 use App\Warehouse;
 use Exception;
@@ -17,10 +16,7 @@ class JoinPayUniService
     public static function params($amount, $userId, $currency = Warehouse::CURRENCY_USD)
     {
         $originAmount = $amount;
-        $today = date('ymd');
-        $namespace = 'joinpay' . $userId . $today;
-
-        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
+        $paymentService = self::paymentServiceClass();
 
         # 获取汇率
         $rateTimeBefore = microtime(true);
@@ -44,7 +40,7 @@ class JoinPayUniService
         $params = [
             'p0_Version' => '2.1',
             'p1_MerchantNo' => config('payments.joinpay.MERCHANT_NO'),
-            'p2_OrderNo' => $today . $userId . $id,
+            'p2_OrderNo' => $paymentService->getChargeOrderId($userId),
             'p3_Amount' => $amount,
             'p4_Cur' => '1',
             'p5_ProductName' => 'Zipto （' . $userId . '）, ' . $exchangeRate,
@@ -65,7 +61,7 @@ class JoinPayUniService
             'qj_DJPlan' => '',
         ];
 
-        return $params;
+        return [$paymentService, $params];
     }
 
     public static function sign($params)
@@ -86,9 +82,14 @@ class JoinPayUniService
      */
     public static function paramsWithSign($amount, $userId, $currency = Warehouse::CURRENCY_USD)
     {
-        $params = JoinPayUniService::params($amount, $userId, $currency);
+        list($paymentService, $params) = JoinPayUniService::params($amount, $userId, $currency);
         $sign = JoinPayUniService::sign($params);
         $params['hmac'] = $sign;
-        return $params;
+        return [$paymentService, $params];
+    }
+
+    private static function paymentServiceClass()
+    {
+        return new PaymentService(PaymentService::JOINPAY_NAME);
     }
 }

@@ -577,6 +577,10 @@ class OutboundOrdersController extends BaseController
             'sku_info',
             'is_package'
         ]);
+        $packageType = $request->json('package_type');
+        if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
+            throw new LogicException('包材类型提交错误');
+        }
 
         DB::transaction(function () use ($orderData, $items, $addressData, $order) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
@@ -584,6 +588,7 @@ class OutboundOrdersController extends BaseController
 
             $orderData = array_merge($orderData, [
                 'shipping_channel_meta' => $shippingChannelMeta,
+                'is_package' => isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
             ]);
 
             $order->update($orderData);
@@ -674,9 +679,12 @@ class OutboundOrdersController extends BaseController
             'is_sigcon', // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
             'remark',
             'sku_info',
-            'is_package',
         ]);
         $orderType = $request->json('orderType');
+        $packageType = $request->json('package_type');
+        if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
+            throw new LogicException('包材类型提交错误');
+        }
 
         DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
@@ -712,6 +720,7 @@ class OutboundOrdersController extends BaseController
                 'warehouse_id' => $warehouseId,
                 'shipping_channel_meta' => $shippingChannelMeta,
                 'order_type' => $orderType,
+                'is_package' => isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
             ]);
 
             if ($orderType == OutboundOrder::TYPE_DIRECT_ORDER) {
@@ -719,7 +728,6 @@ class OutboundOrdersController extends BaseController
             } else {
                 $order = new OutboundOrder($orderData);
             }
-
 
             $order->user_id = $userId;
             $order->save();
