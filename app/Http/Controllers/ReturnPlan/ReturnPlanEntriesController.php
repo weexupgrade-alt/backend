@@ -80,7 +80,7 @@ class ReturnPlanEntriesController extends BaseController
 
     public function index(Request $request)
     {
-        $state = $request->input('state', 'draft');
+        $state = $request->input('state');
         $entryId = $request->input('entryId', null);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 

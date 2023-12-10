@@ -112,7 +112,7 @@ trait CommoditiesController
 	 inner join bulk_storage_boxes b on a.id=b.container_id
 	 inner join bulk_storage_box_items c on b.id=c.box_id
      inner join bulk_commodities d on d.id=c.commodity_id
-	 where b.deleted_at is null and d.user_id= $userId
+	 where b.deleted_at is null and d.user_id= $userId and a.warehouse_id = $warehouseId
 	 GROUP BY c.commodity_id";
             $result = DB::select($baseSql);
             $needCounts = array_column($result, 'total', "commodity_id");

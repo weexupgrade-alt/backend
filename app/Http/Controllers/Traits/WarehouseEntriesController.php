@@ -137,7 +137,7 @@ trait WarehouseEntriesController
     public function index(Request $request)
     {
         $exportExcel = $request->input('exportExcel', false);
-        $state = $request->input('state', WarehouseEntry::STATE_DRAFT);
+        $state = $request->input('state');
         $resourcesQuery = $this->dealCommonQueries($request)->with('items');
 
         $countQuery = clone $resourcesQuery;

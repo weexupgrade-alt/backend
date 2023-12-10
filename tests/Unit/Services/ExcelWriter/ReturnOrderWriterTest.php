@@ -12,14 +12,14 @@ use Carbon\Carbon;
 use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\TestCase;
+use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
-class ReturnOrderWriterTest extends TestCase
+class ReturnOrderWriterTest extends FeatureTestCase
 {
     use DatabaseTransactions;
 
-    protected function setUp(): void
+    public function setUp(): void
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
@@ -111,10 +111,10 @@ class ReturnOrderWriterTest extends TestCase
 
 
         // 测试一个没有数据的导出
-        $response = $this->get('/admin/return-orders?exportExcel=true&token=' . $token . '&queryUserId=12');
+        $response = $this->get('/admin/return-orders?exportExcel=true&token=' . $token . '&queryUserId=89000');
         $response->assertStatus(200);
         $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
         $this->assertEquals("\xEF\xBB\xBF订单号,追踪号,参考号,客户ID,状态,物流渠道,产品编码,SKU,创建时间\n", $response->getContent());
-        $response->assertDontSee(12);
+        $response->assertDontSee(89000);
     }
 }

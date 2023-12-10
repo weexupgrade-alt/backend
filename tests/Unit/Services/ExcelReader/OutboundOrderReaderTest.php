@@ -3,7 +3,9 @@
 namespace Tests\Unit\Services\ExcelReader;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\OutboundOrder;
+use App\Services\ExcelReader\OutboundOrderReader;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -150,5 +152,51 @@ class OutboundOrderReaderTest extends FeatureTestCase
         );
         $order =  OutboundOrder::where(['user_id' => $this->user->id])->first();
         $this->assertEquals(['service' => 'DELCON'], $order->shipping_channel_meta);
+    }
+
+
+    public function testSetPackageType()
+    {
+        $reader = new OutboundOrderReader();
+        // 断言会抛出异常
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("Line: 1 是否添加包材必填");
+        $reader->setPackageType([], 1);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("Line: 1 是否添加包材填写错误");
+        $reader->setPackageType([
+            'package_type' => 'random'
+        ], 1);
+
+        $result = $reader->setPackageType([
+            'package_type' => '仓库自选包材'
+        ], 1);
+        $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_CUSTOM);
+        $this->assertEquals($result['is_package'], true);
+
+        $result = $reader->setPackageType([
+            'package_type' => '添加塑料袋'
+        ], 1);
+        $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_PLASTIC);
+        $this->assertEquals($result['is_package'], true);
+
+        $result = $reader->setPackageType([
+            'package_type' => '添加气泡袋'
+        ], 1);
+        $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_BUBBLE);
+        $this->assertEquals($result['is_package'], true);
+
+        $result = $reader->setPackageType([
+            'package_type' => '添加纸箱'
+        ], 1);
+        $this->assertEquals($result['package_type'], OutboundOrder::PACKAGE_TYPE_BOX);
+        $this->assertEquals($result['is_package'], true);
+
+        $result = $reader->setPackageType([
+            'package_type' => '不添加包材'
+        ], 1);
+        $this->assertEquals($result['package_type'], null);
+        $this->assertEquals($result['is_package'], false);
     }
 }
