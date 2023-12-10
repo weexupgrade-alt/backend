@@ -119,6 +119,7 @@ use App\Console\Commands\Ones\Warehouse3\Check\CheckRackStorageStatus;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckStackStorageCreateExits;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckStorageTakeData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
+use App\Console\Commands\Ones\Warehouse3\CommodityRemArea;
 use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\Warehouse3\InitOrderBacklogCheck;
@@ -334,6 +335,7 @@ class Kernel extends ConsoleKernel
         RollBackCadReturnMoney::class,
         RollBackCadCurrency::class,
         AddFedexGroundLargeChannelToWarehouseBindChannels::class,
+        CommodityRemArea::class,
         // --- ones 一次性命令 结束 ---
         LockBulkWaitShipOrderCommand::class,
         InitCurrencyCommand::class, // 多币种上线后初始化各个表里面的币种参数
