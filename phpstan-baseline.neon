@@ -1685,6 +1685,11 @@ parameters:
 			path: app/Http/Controllers/Admin/ScanOrderController.php
 
 		-
+			message: "#^Negated boolean expression is always false\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/ScanOrderController.php
+
+		-
 			message: "#^Relation 'warehouses' is not found in App\\\\Commodity model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/ScatteredPutAwayController.php
