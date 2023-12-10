@@ -38,13 +38,14 @@ class CheckContainerBackLog extends Command
         // 校验储位的最老批次对不对
         $batches = $container->storageCommodity()->cursor();
         foreach ($batches as $batch) {
+            $batch->refresh();
             $lockSum = $batch->backlogsDraft()->sum('count');
             Helper::writeLog($log, "当前批次：$batch->id, 锁定数量：$lockSum, 库存数量：$batch->mounted_count");
             if ($lockSum < $batch->mounted_count) {
                 // 如果当前批次未有全部锁定，那么储位的最老批次应当是 当前批次
                 if (
                     $container->take_batch_id != $batch->id &&
-                    $container->take_batch_time != $batch->put_on_at
+                    $container->take_batch_time != $batch->put_on_at && $container->refresh()->take_batch_time != $batch->put_on_at
                 ) { // 也许这个储位有多个批次上架时间是一样的，所以必须要判断下最老批次时间
                     Helper::writeLog($log, '储位：' . $container->id . ' ' . $container->container_id . '；批次：' . $batch->id .
                     '；锁定数量：' . $lockSum . '；批次数量：' . $batch->mounted_count);

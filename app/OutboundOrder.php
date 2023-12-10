@@ -1882,6 +1882,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $allSufficiency = $this->items->every(function ($item) {
                 return $item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY;
             });
+            Helper::writeLog('item_lock', 'before watermark');
+            Helper::writeLog('item_lock', $allSufficiency);
+            Helper::writeLog('item_lock', $this->state);
             if (
                 $allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
                     static::STATE_WAITING_FOR_SORT,
