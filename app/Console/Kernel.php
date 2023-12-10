@@ -76,6 +76,7 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
 use App\Console\Commands\Ones\AddFedexGroundLargeChannelToWarehouseBindChannels;
 use App\Console\Commands\Ones\CreateWarehouseEntry;
+use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
 use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
 use App\Console\Commands\Ones\Currency\CheckInitCadData;
 use App\Console\Commands\Ones\Currency\CheckWarehouseStoreCurrencyErrorCommand;
@@ -346,6 +347,7 @@ class Kernel extends ConsoleKernel
         InventoryCheck::class,
         InventoryCheck2::class,
         InventoryCheck3::class,
+        CalcOutboundOrderItemCountCommand::class,
 
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,
