@@ -14,20 +14,26 @@ class CommodityDiscardController extends BaseController
     {
         $this->validate($request, [
             'state' => 'integer',
-            'SKU' => 'string',
+            'multiSkuOrBarCode' => 'string',
         ]);
-        $SKU = $request->input('SKU');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $query = BulkCommodityDiscard::with('commodity')->where('warehouse_id', $warehouseId)->where('user_id', Auth::user()->id);
 
         if ($request->has('state')) {
             $query->where('state', $request->get('state'));
         }
-        if ($SKU) {
+        if ($multiSkuOrBarCode) {
             $query->whereHas(
                 'commodity',
-                function ($q) use ($SKU) {
-                    $q->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
+                function ($q) use ($multiSkuOrBarCode) {
+                    $querySkus = explode(',', $multiSkuOrBarCode);
+                    if (count($querySkus) > 1) {
+                        $q->whereIn('SKU', $querySkus)->orWhereIn('barCode', $querySkus);
+                    } else {
+                        $qSku = array_pop($querySkus);
+                        $q->where('SKU', 'like', '%' . $qSku . '%')->orWhere('barCode', 'like', '%' . $qSku . '%');
+                    }
                 }
             );
         }

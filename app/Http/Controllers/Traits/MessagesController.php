@@ -20,7 +20,7 @@ trait MessagesController
     {
         $page = $request->input('page');
         $namespace = $request->input('namespace');
-        $filterBarcode = $request->input('filter_barcode');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $filterUserId = $request->input('filter_userid');
         $filterPosition = $request->input('filter_position');
         $warehouseId = $request->input('warehouseId');
@@ -32,12 +32,12 @@ trait MessagesController
             $jsonFilterFields["json_extract(`messages`.`content`,'$.params.user_id')"] = '=' . (is_numeric($filterUserId) ? $filterUserId : "'$filterUserId'");
         }
 
-        if ($filterBarcode) {
-            $jsonFilterFields["(json_extract(`messages`.`content`,'$.params.bar_code') REGEXP '" . $filterBarcode . "' or " .
-                "json_extract(`messages`.`content`,'$.params.barcode') REGEXP '" . $filterBarcode . "' or " .
-                "json_extract(`messages`.`content`,'$.params.origin_barcode') REGEXP '" . $filterBarcode . "' or " .
-                "json_extract(`messages`.`content`,'$.params.origin_sku') REGEXP '" . $filterBarcode . "' or " .
-                "json_extract(`messages`.`content`,'$.params.sku') REGEXP '" . $filterBarcode . "' )"] = '';
+        if ($multiSkuOrBarCode) {
+            $jsonFilterFields["(json_extract(`messages`.`content`,'$.params.bar_code') REGEXP '" . $multiSkuOrBarCode . "' or " .
+                "json_extract(`messages`.`content`,'$.params.barcode') REGEXP '" . $multiSkuOrBarCode . "' or " .
+                "json_extract(`messages`.`content`,'$.params.origin_barcode') REGEXP '" . $multiSkuOrBarCode . "' or " .
+                "json_extract(`messages`.`content`,'$.params.origin_sku') REGEXP '" . $multiSkuOrBarCode . "' or " .
+                "json_extract(`messages`.`content`,'$.params.sku') REGEXP '" . $multiSkuOrBarCode . "' )"] = '';
         }
 
         if ($filterPosition) {

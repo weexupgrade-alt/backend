@@ -1438,12 +1438,6 @@ parameters:
 			count: 1
 			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
 
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkCommoditiesController.php
-
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 1
@@ -1545,11 +1539,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BulkWarehouseEntriesController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/CommoditiesController.php
-
-		-
 			message: "#^Method Carbon\\\\Carbon\\:\\:subDay\\(\\) invoked with 1 parameter, 0 required\\.$#"
 			count: 2
 			path: app/Http/Controllers/Admin/DailyOrdersController.php
@@ -1641,11 +1630,6 @@ parameters:
 
 		-
 			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
-
-		-
-			message: "#^Relation 'boxes' is not found in App\\\\ReturnPlanEntry model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
 
@@ -2374,21 +2358,6 @@ parameters:
 			message: "#^Method App\\\\Http\\\\Controllers\\\\ReturnPlan\\\\IndexController\\:\\:storageDetail\\(\\) is unused\\.$#"
 			count: 1
 			path: app/Http/Controllers/ReturnPlan/IndexController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$bulkCommodities\\.$#"
-			count: 1
-			path: app/Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php
-
-		-
-			message: "#^Class App\\\\Http\\\\Controllers\\\\Traits\\\\BulkCommodity not found\\.$#"
-			count: 1
-			path: app/Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php
 
 		-
 			message: "#^Relation 'entry' is not found in App\\\\ReturnPlanEntryBox model\\.$#"

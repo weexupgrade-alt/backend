@@ -52,7 +52,16 @@ class MessagesControllerTest extends FeatureTestCase
                     'perPage' => '50',
                     'page' => '1',
                     'namespace' => 'bulk_to_common',
-                    'filter_barcode' => null,
+                    'multiSkuOrBarCode' => null,
+                    'filter_userid' => '81567',
+                ),
+            3 =>
+                array(
+                    'g' => '1681507918249',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'namespace' => 'bulk_to_common',
+                    'multiSkuOrBarCode' => 'sku1',
                     'filter_userid' => '81567',
                 ),
         );

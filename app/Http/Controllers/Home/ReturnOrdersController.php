@@ -38,7 +38,7 @@ class ReturnOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $currentState = $request->input('state', ReturnOrder::STATE_DRAFT);
+        $state = $request->input('state');
         $queryOrderId = $request->input('queryOrderId');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
@@ -95,8 +95,8 @@ class ReturnOrdersController extends BaseController
                 });
             });
 
-        if ($currentState) {
-            switch ($currentState) {
+        if ($state) {
+            switch ($state) {
                 case 'deleted': // 已删除
                     $ordersQuery->withTrashed()->whereNotNull('deleted_at');
                     break;
@@ -109,7 +109,7 @@ class ReturnOrdersController extends BaseController
                         });
                     break;
                 default: // 正常查询
-                    $ordersQuery->where('state', $currentState);
+                    $ordersQuery->where('state', $state);
                     break;
             }
         }

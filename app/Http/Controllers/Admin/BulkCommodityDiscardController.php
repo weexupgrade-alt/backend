@@ -20,9 +20,11 @@ class BulkCommodityDiscardController extends BaseController
     {
         $this->validate($request, [
             'state' => 'integer',
-            'SKU' => 'string',
+            'multiSkuOrBarCode' => 'string',
+            'userId' => 'integer',
         ]);
-        $SKU = $request->input('SKU');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
+        $userId = $request->input('userId', null);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $query = BulkCommodityDiscard::with('commodity')->where('warehouse_id', $warehouseId)
             ->where('state', '>=', BulkCommodityDiscard::STATE_CONFIRM);
@@ -30,13 +32,23 @@ class BulkCommodityDiscardController extends BaseController
         if ($request->has('state')) {
             $query->where('state', $request->get('state'));
         }
-        if ($SKU) {
+        if ($multiSkuOrBarCode) {
+            $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
             $query->whereHas(
                 'commodity',
-                function ($q) use ($SKU) {
-                    $q->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
+                function ($q) use ($multiSkuOrBarCode) {
+                    if (count($multiSkuOrBarCode) > 1) {
+                        $q->whereIn('SKU', $multiSkuOrBarCode)->orWhereIn('barCode', $multiSkuOrBarCode);
+                    } else {
+                        $multiSkuOrBarCode = array_pop($multiSkuOrBarCode);
+                        $q->where('SKU', 'like', '%' . $multiSkuOrBarCode . '%')->orWhere('barCode', 'like', '%' . $multiSkuOrBarCode . '%');
+                    }
                 }
             );
+        }
+
+        if ($userId) {
+            $query->where('user_id', $userId);
         }
 
         $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
