@@ -14,9 +14,9 @@ class RobotRequest extends FormRequest
     public function rules()
     {
         return [
-            'warehouse_id' => 'numeric|gte:0',
-            'tote_id' => 'numeric|gte:0',
-            'name' => 'alpha_dash',
+            'warehouse_id' => 'numeric|gte:0|nullable',
+            'tote_id' => 'numeric|gte:0|nullable',
+            'name' => 'alpha_dash|nullable',
         ];
     }
 }

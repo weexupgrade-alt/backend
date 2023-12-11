@@ -28,20 +28,20 @@ class RobotEventLogsRequest extends FormRequest
                     $this->offsetSet('jobable_type', 'orderJob' == $value ? RobotOrderJob::class : RobotPutawayJob::class);
                 }
             ],
-            'event_name'    => 'string',
-            'event_info'    => 'string',
+            'event_name'    => 'string|nullable',
+            'event_info'    => 'string|nullable',
             'is_exception'      => 'boolean',
-            'exception_code'    => 'string',
-            'exception_reason'  => 'string',
-            'event_result'    => 'string',
-            'request_id'    => 'string',
+            'exception_code'    => 'string|nullable',
+            'exception_reason'  => 'string|nullable',
+            'event_result'    => 'string|nullable',
+            'request_id'    => 'string||nullable',
             'originator'    => [
                 Rule::in([
                     'ZIPTO',
                     'LOCUS',
                 ])
             ],
-            'meta'          => 'string',
+            'meta'          => 'string|nullable',
             'created_at'    => 'regex:/\d{4}-\d{2}-\d{2} \- \d{4}-\d{2}-\d{2}/',
         ];
     }
