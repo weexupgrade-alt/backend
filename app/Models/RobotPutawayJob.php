@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Helper;
 use App\AdminUser;
+use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
 use App\Traits\StateMachine;
@@ -77,6 +78,10 @@ class RobotPutawayJob extends Model implements Auditable
     {
         static::creating(
             function ($model) {
+                $warehouse = Warehouse::find($model->warehouse_id);
+                if (!$warehouse->has_robot_service) {
+                    throw new LogicException("该仓库不支持机器人服务");
+                }
                 if (empty($model->license_plate)) {
                     $tote = RobotTote::find($model->tote_id);
                     if (!$tote) {

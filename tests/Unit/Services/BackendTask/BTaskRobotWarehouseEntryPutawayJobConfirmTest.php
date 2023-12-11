@@ -9,7 +9,7 @@ use GuzzleHttp\Psr7\Request;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
 use App\Models\RobotPutawayJobTask;
-use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\TestingSeeder;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -33,7 +33,7 @@ class BTaskRobotWarehouseEntryPutawayJobConfirmTest extends FeatureTestCase
         $this->mock('robotService', function (MockInterface $mock) {
             $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
         });
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
         $user = AdminUser::find(1);
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
@@ -65,7 +65,7 @@ class BTaskRobotWarehouseEntryPutawayJobConfirmTest extends FeatureTestCase
                 new ConnectException('连接超时', new Request('GET', 'http://uri.to.locus'))
             ]);
         });
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
         $user = AdminUser::find(1);
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
@@ -86,7 +86,7 @@ class BTaskRobotWarehouseEntryPutawayJobConfirmTest extends FeatureTestCase
         $this->mock('robotService', function (MockInterface $mock) {
             $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
         });
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
         $user = AdminUser::find(1);
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;
@@ -116,7 +116,7 @@ class BTaskRobotWarehouseEntryPutawayJobConfirmTest extends FeatureTestCase
         $this->mock('robotService', function (MockInterface $mock) {
             $mock->shouldReceive('putawayJob')->withAnyArgs()->andReturn([]);
         });
-        $this->seed(AdminUserSeeder::class);
+        $this->seed(TestingSeeder::class);
         $user = AdminUser::find(1);
         $task = factory(RobotPutawayJobTask::class)->create();
         $job = $task->job;

@@ -580,7 +580,7 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         $query = static::query()
         ->where('commodity_id', $commodity->id)
-        ->whereIn('status', [static::STATUS_STARTING, static::STATUS_DRAFT]);
+        ->whereNotIn('status', [static::STATUS_FINISHED, static::STATUS_REJECTED,static::STATUS_CANCELED]);
         if ($sourceId) {
             $query->where('source_id', $sourceId);
         }

@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use App\BatchOutboundOrder;
+use App\Exceptions\LogicException;
 use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotOrderJobService;
 use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
+use App\Warehouse;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -128,6 +130,18 @@ class RobotOrderJob extends Model implements Auditable
             self::JOB_METHOD_STANDARD,
             self::JOB_METHOD_SINGLE,
         ];
+    }
+
+    protected static function booted()
+    {
+        static::creating(
+            function ($model) {
+                $warehouse = Warehouse::find($model->warehouse_id);
+                if (!$warehouse->has_robot_service) {
+                    throw new LogicException("该仓库不支持机器人服务");
+                }
+            }
+        );
     }
 
     /**
