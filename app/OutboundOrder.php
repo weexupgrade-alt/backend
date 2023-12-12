@@ -10,6 +10,7 @@ use App\Models\OrderLogistics;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
+use App\Observers\ValidationTrackingObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\IChargeable;
@@ -1747,6 +1748,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         parent::boot();
         self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        // 注册观察者，监听 creating事件，进行tracking_no的参数验证
+        self::observe(ValidationTrackingObserver::class);
 
         self::creating(function (OutboundOrder $model) {
             if ($model->erp_name) {
@@ -1754,26 +1757,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 if ($order) {
                     throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists. corresponding zipto order id {$order->orderId}.");
                 }
-            }
-
-            // 验证数据
-            $validatorRule = []; // 自定义验证规则
-            $validatorMessage = []; // 自定义验证信息
-            $validator = Validator::make(
-                $model->getAttributes(),
-                array_merge(
-                    $validatorRule,
-                    GeneralParameterValidationParams::$validateTrackingNo['rule'] // tracking_no 通用验证
-                ),
-                array_merge(
-                    $validatorMessage,
-                    GeneralParameterValidationParams::$validateTrackingNo['message']
-                )
-            );
-
-            // 参数验证错误
-            if ($validator->fails()) {
-                throw new LogicException($validator->errors()->first());
             }
         });
 

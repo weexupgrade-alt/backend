@@ -2,6 +2,7 @@
 
 namespace GenearlParameterValidation;
 
+use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -95,23 +96,6 @@ class GeneralParameterValidationTest extends TestCase
                 $this->assertEquals('跟踪号只能是数字或字母的组合', $e->getMessage());
             }
         }
-        // 测试更新
-        $outboundOrder = factory(OutboundOrder::class)->create([
-            'tracking_no' => '',
-        ]);
-        foreach ($this->testDataList['success'] as $trackingNo) {
-            $outboundOrder->tracking_no = $trackingNo;
-            $outboundOrder->save();
-            $this->assertTrue(true);
-        }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
-            try {
-                $outboundOrder->tracking_no = $trackingNo;
-                $outboundOrder->save();
-            } catch (\Exception $e) {
-                $this->assertEquals('跟踪号只能是数字或字母的组合', $e->getMessage());
-            }
-        }
 
         // ------------------- 测试BulkOutboundOrderDeliveryBox模型 -------------------
         $order = factory(BulkOutboundOrder::class)->create([
@@ -141,24 +125,6 @@ class GeneralParameterValidationTest extends TestCase
                 $this->assertEquals('跟踪号只能是数字或字母的组合', $e->getMessage());
             }
         }
-        // 测试更新
-        $bulkOutboundOrderDeliveryBox = factory(BulkOutboundOrderDeliveryBox::class)->create([
-            'tracking_no' => '',
-            'delivery_id' => $delivery->id,
-        ]);
-        foreach ($this->testDataList['success'] as $trackingNo) {
-            $bulkOutboundOrderDeliveryBox->tracking_no = $trackingNo;
-            $bulkOutboundOrderDeliveryBox->save();
-            $this->assertTrue(true);
-        }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
-            try {
-                $bulkOutboundOrderDeliveryBox->tracking_no = $trackingNo;
-                $bulkOutboundOrderDeliveryBox->save();
-            } catch (\Exception $e) {
-                $this->assertEquals('跟踪号只能是数字或字母的组合', $e->getMessage());
-            }
-        }
 
         // ------------------- 测试ReturnOrder模型 -------------------
         // 测试创建
@@ -173,23 +139,6 @@ class GeneralParameterValidationTest extends TestCase
                 factory(ReturnOrder::class)->create([
                     'tracking_no' => $trackingNo,
                 ]);
-            } catch (\Exception $e) {
-                $this->assertEquals('跟踪号只能是数字或字母的组合', $e->getMessage());
-            }
-        }
-        // 测试更新
-        $returnOrder = factory(ReturnOrder::class)->create([
-            'tracking_no' => '',
-        ]);
-        foreach ($this->testDataList['success'] as $trackingNo) {
-            $returnOrder->tracking_no = $trackingNo;
-            $returnOrder->save();
-            $this->assertTrue(true);
-        }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
-            try {
-                $returnOrder->tracking_no = $trackingNo;
-                $returnOrder->save();
             } catch (\Exception $e) {
                 $this->assertEquals('跟踪号只能是数字或字母的组合', $e->getMessage());
             }
@@ -370,6 +319,7 @@ class GeneralParameterValidationTest extends TestCase
             $this->assertEquals('跟踪号只能是数字或字母的组合', $content['message']);
         }
     }
+
     /**
      * @test
      * @group GeneralParameterValidationTest
@@ -413,6 +363,152 @@ class GeneralParameterValidationTest extends TestCase
             $response->assertStatus(400);
             $content = json_decode($response->content(), true);
             $this->assertEquals('跟踪号只能是数字或字母的组合', $content['message']);
+        }
+    }
+
+    /**
+     * @test
+     * @group GeneralParameterValidationTest
+     * @group GeneralParameterValidationTest-07
+     */
+    public function testV1BulkOutboundOrders()
+    {
+        $user = User::query()->find(80000);
+        $url = route('api.v1.bulk-OutboundOrders.store');
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        // 主要验证前半段的参数验证是否准确，后续由于没有传label_image 所以会报一个 422的错误，
+        // 报了这个错误说明前面的验证通过了
+        $success = $this->testDataList['success'];
+        // 此请求有对 为空的情况做了特殊处理，所以需要去掉
+        unset($success[0], $success[1]);
+        foreach ($success as $trackingNo) {
+            $requestData = [
+                'warehouse_id' => 1,
+                'erp_name' => 'sishun',
+                'erp_order_id' => mt_rand(100000, 999999),
+                'type' => 'wayfair',
+                'boxes' => [
+                    [
+                        'tracking_no' => $trackingNo,
+                        'label_image_base64' => null,
+                        'items' => [
+                            [
+                                'id' => $bulkCommodity->id,
+                                'count' => 1,
+                            ]
+                        ]
+                    ]
+                ],
+            ];
+            $response = $this->apiSignIn($user)->postJson($url, $requestData);
+            $response->assertStatus(422);
+        }
+        foreach ($this->testDataList['fails'] as $trackingNo) {
+            $requestData = [
+                'warehouse_id' => 1,
+                'erp_name' => 'sishun',
+                'erp_order_id' => mt_rand(100000, 999999),
+                'type' => 'wayfair',
+                'boxes' => [
+                    [
+                        'tracking_no' => $trackingNo,
+                        'label_image_base64' => null,
+                        'items' => [
+                            [
+                                'id' => $bulkCommodity->id,
+                                'count' => 1,
+                            ]
+                        ]
+                    ]
+                ],
+            ];
+            $response = $this->apiSignIn($user)->postJson($url, $requestData);
+            $response->assertStatus(400);
+        }
+    }
+
+    /**
+     * @test
+     * @group GeneralParameterValidationTest
+     * @group GeneralParameterValidationTest-08
+     */
+    public function testV2BulkOutboundOrdersStoreCustomerLabel()
+    {
+        $url = route('api.v2.bulk-OutboundOrders.storeCustomerLabel');
+        $user = User::query()->find(80000);
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $requestData = [
+            'warehouse_id' => 1,
+            'erp_name' => 'sishun',
+            'erp_order_id' => mt_rand(100000, 999999),
+            'type' => 'customer_label',
+            'boxes' => [
+                [
+                    'tracking_no' => '123123',
+                    'label_image_base64' => null,
+                    'items' => [
+                        [
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
+                        ]
+                    ]
+                ]
+            ],
+        ];
+
+        // 主要验证前半段的参数验证是否准确，后续由于没有传label_image 所以会报一个 422的错误，
+        // 报了这个错误说明前面的验证通过了
+        $success = $this->testDataList['success'];
+        // 此请求有对 为空的情况做了特殊处理，所以需要去掉
+        unset($success[0], $success[1]);
+        foreach ($success as $trackingNo) {
+            $requestData = [
+                'warehouse_id' => 1,
+                'erp_name' => 'sishun',
+                'erp_order_id' => mt_rand(100000, 999999),
+                'type' => 'customer_label',
+                'boxes' => [
+                    [
+                        'tracking_no' => $trackingNo,
+                        'label_image_base64' => null,
+                        'items' => [
+                            [
+                                'id' => $bulkCommodity->id,
+                                'count' => 1,
+                            ]
+                        ]
+                    ]
+                ],
+            ];
+            $response = $this->apiSignIn($user)->postJson($url, $requestData);
+            $response->assertStatus(422);
+        }
+        foreach ($this->testDataList['fails'] as $trackingNo) {
+            $requestData = [
+                'warehouse_id' => 1,
+                'erp_name' => 'sishun',
+                'erp_order_id' => mt_rand(100000, 999999),
+                'type' => 'customer_label',
+                'boxes' => [
+                    [
+                        'tracking_no' => $trackingNo,
+                        'label_image_base64' => null,
+                        'items' => [
+                            [
+                                'id' => $bulkCommodity->id,
+                                'count' => 1,
+                            ]
+                        ]
+                    ]
+                ],
+            ];
+            $response = $this->apiSignIn($user)->postJson($url, $requestData);
+            $response->assertStatus(400);
         }
     }
 }

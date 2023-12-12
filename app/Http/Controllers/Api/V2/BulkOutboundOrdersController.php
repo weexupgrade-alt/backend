@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V2;
 
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
@@ -11,6 +12,7 @@ use App\Helper;
 use App\Exceptions\LogicException;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use OSS\OssClient;
 
 class BulkOutboundOrdersController extends ApiController
@@ -251,6 +253,15 @@ class BulkOutboundOrdersController extends ApiController
         $warehouseId = $request->input('warehouse_id');
         $type = $request->input('type');
         $boxes = $request->json('boxes');
+
+        // 验证下箱子里面的tracking_no
+        foreach ($boxes as $box) {
+            Validator::make(
+                $box,
+                GeneralParameterValidationParams::$validateTrackingNo['rule'],
+                GeneralParameterValidationParams::$validateTrackingNo['message'],
+            )->validate();
+        }
 
         if ($type != BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
             return response()->json(['message' => '不支持的大宗订单类型'], 400);
