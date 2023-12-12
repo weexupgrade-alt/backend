@@ -171,6 +171,10 @@ class RobotOrderJob extends Model implements Auditable
         $robotEventLog = RobotEventLog::query()
             ->where('jobable_type', RobotOrderJob::class)
             ->where('jobable_id', $this->id)
+            ->where(function (Builder $query) {
+                $query->whereNull('request_id')
+                    ->orWhere('request_id', '');
+            })
             ->where('originator', 'LOCUS')
             ->orderByDesc('created_at')
             ->first();

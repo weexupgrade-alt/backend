@@ -62,7 +62,7 @@ class RetryRobotCallback extends Command
             ->where('originator', 'LOCUS')
             ->first();
 
-        if (!$robotEventLog) {
+        if (!$robotEventLog) { /** @phpstan-ignore-line */
             self::handelMsg('未找到对应的回调日志', 'error');
             return;
         }

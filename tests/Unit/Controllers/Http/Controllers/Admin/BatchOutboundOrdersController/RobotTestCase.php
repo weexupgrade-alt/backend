@@ -379,7 +379,6 @@ class RobotTestCase extends FeatureTestCase
                 'EventInfo' => '',
                 'JobId' => $orderJob->id,
                 'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'RequestId' => $this->getRequestId(),
                 'ToteId' => $tote->tote_sn,
                 'JobRobot' => $robot->robot_sn,
             ];

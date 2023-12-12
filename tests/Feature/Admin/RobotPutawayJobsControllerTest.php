@@ -106,6 +106,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'jobable_id' => $job->id,
             'jobable_type' => RobotPutawayJob::class,
             'originator' => 'LOCUS',
+            'request_id' => null,
             'event_result' => $this->faker->word()
         ]);
         $query_list = ['id','stocktake_id'];
