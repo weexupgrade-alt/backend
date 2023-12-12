@@ -142,6 +142,7 @@ use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
 use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
+use App\Console\Commands\Sys\Robot\RetryRobotCallback;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
@@ -384,6 +385,7 @@ class Kernel extends ConsoleKernel
         BulkScatterImportCommand::class,
         // 机器人重试脚本
         RetryFailedRobotPutawayJobs::class,
+        RetryRobotCallback::class,
     ];
 
     /**
