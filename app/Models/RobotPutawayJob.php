@@ -12,7 +12,6 @@ use App\WarehouseEntriesStocktake;
 use Illuminate\Support\Facades\DB;
 use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Robot\RobotPutawayService;
@@ -272,6 +271,10 @@ class RobotPutawayJob extends Model implements Auditable
         if ($order instanceof WarehouseStorageRobotTask) {
             $order->runEvent('reject');
         }
+        // 拒绝关联的清点任务
+        if ($this->stocktake->canRunEvent('reject')) {
+            $this->stocktake->runEvent('reject');
+        }
     }
     public function jobCancelRejected($reason)
     {
@@ -327,6 +330,10 @@ class RobotPutawayJob extends Model implements Auditable
         $order = $this->getTaskOrder();
         if ($order instanceof WarehouseStorageRobotTask) {
             $order->runEvent('cancel');
+        }
+        // 取消关联的清点任务
+        if ($this->stocktake->canRunEvent('cancel')) {
+            $this->stocktake->runEvent('cancel');
         }
     }
     public function afterProcessJob()

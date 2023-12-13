@@ -143,15 +143,12 @@ class WarehouseStorageTaskController extends BaseController
 
         // 有进行中的补货的商品，也需要加载出来
         $commodityIdsTransfering = WarehouseStorageTask::where(['warehouse_id' => $warehouseId])
-        ->whereIn('source_type', [
-            WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-            WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER
-        ])
+        ->whereIn('source_type', WarehouseStorageTask::transferSource())
         ->where(function ($query) use ($state) {
-            if ($state && in_array($state, [WarehouseStorageTask::STATUS_DRAFT, WarehouseStorageTask::STATUS_STARTING])) {
+            if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
                 $query->where('status', $state);
             } else {
-                $query->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT]);
+                $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
             }
         })->pluck('commodity_id')->toArray();
 
@@ -188,15 +185,12 @@ class WarehouseStorageTaskController extends BaseController
         $containers = $pagination->getCollection();
         foreach ($containers as $container) {
             $transferTask = WarehouseStorageTask::where(['commodity_id' => $container->commodity_id])
-            ->whereIn('source_type', [
-                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER
-            ])
+            ->whereIn('source_type', WarehouseStorageTask::transferSource())
             ->where(function ($query) use ($state) {
-                if ($state && in_array($state, [WarehouseStorageTask::STATUS_DRAFT, WarehouseStorageTask::STATUS_STARTING])) {
+                if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
                     $query->where('status', $state);
                 } else {
-                    $query->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT]);
+                    $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
                 }
             })->first();
             $container['transfer_status'] = $transferTask ? $transferTask->status : null;

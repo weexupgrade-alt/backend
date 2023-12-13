@@ -47,6 +47,10 @@ class WarehouseStorageTask extends Model implements Auditable
     public const STATUS_CANCELED = 'canceled';
     public const STATUS_REJECTED = 'rejected';
 
+    public const STATUS_PICKING = 'picking';   // 机器人补货一阶段，密集区拿货
+    public const STATUS_STOCKING = 'stocking'; // 机器人补货二阶段，清点
+    public const STATUS_ON_SHELF = 'on_shelf'; // 机器人补货三阶段，上架
+
     public const SOURCE_SCATTERED_PUT_AWAY = 'scattered_put_away'; // 零星下架
     public const SOURCE_COMMODITIES_CHANGE_TYPE = 'commodities_change_type'; //小转大
     public const SOURCE_BULK_COMMODITY_CHANGE_TYPE = 'bulk_commodity_change_type'; //大转小
@@ -92,6 +96,34 @@ class WarehouseStorageTask extends Model implements Auditable
         return [
             self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
             self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+        ];
+    }
+
+    /**
+     * 所有任务状态(包括机器人)
+     */
+    public static function allTaskStatus()
+    {
+        return [
+            static::STATUS_DRAFT,
+            static::STATUS_STARTING,
+            static::STATUS_PICKING,  // 机器人补货一阶段，密集区拿货
+            static::STATUS_STOCKING, // 机器人补货二阶段，清点
+            static::STATUS_ON_SHELF, // 机器人补货三阶段，上架
+            static::STATUS_FINISHED,
+            static::STATUS_CANCELED,
+            static::STATUS_REJECTED,
+        ];
+    }
+    /**
+     * 未结束的状态
+     */
+    public static function completedStatus()
+    {
+        return [
+            static::STATUS_FINISHED,
+            static::STATUS_CANCELED,
+            static::STATUS_REJECTED,
         ];
     }
 

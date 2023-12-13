@@ -175,12 +175,22 @@ class RobotPutawayJobCallbackTest extends TestCase
      */
     public function testRobotPutawayJobCancelSuccess()
     {
+        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+            'is_robot_job' => true,
+        ]);
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'stocktake_id' => $stocktake->id,
+        ]);
         $robotTask = factory(WarehouseStorageRobotTask::class)->create();
+        $job = factory(RobotPutawayJob::class)->create([
+            'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY,
+            'stocktake_id' => $stocktake->id
+        ]);
         $task = factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id,
             'orderable_id' => $robotTask->id,
             'orderable_type' => WarehouseStorageRobotTask::class
         ]);
-        $job = $task->job;
         $job->state = RobotPutawayJob::STATE_CANCELING_FROM_PROCESSING;
         $job->save();
         $data = [
@@ -204,6 +214,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJob::STATE_CANCELED, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_CANCELED, $task->refresh()->currentState());
         $this->assertEquals(WarehouseStorageRobotTask::STATUS_CANCELED, $robotTask->refresh()->currentState());
+        $this->assertEquals(WarehouseEntriesStocktake::STATUS_CANCELED, $stocktake->refresh()->currentState());
     }
     /**
      * 测试机器人回调开始上架作业成功
@@ -547,12 +558,22 @@ class RobotPutawayJobCallbackTest extends TestCase
      */
     public function testRobotPutawayJobRejectSuccess()
     {
+        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+            'is_robot_job' => true,
+        ]);
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'stocktake_id' => $stocktake->id,
+        ]);
         $robotTask = factory(WarehouseStorageRobotTask::class)->create();
+        $job = factory(RobotPutawayJob::class)->create([
+            'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY,
+            'stocktake_id' => $stocktake->id
+        ]);
         $task = factory(RobotPutawayJobTask::class)->create([
+            'job_id' => $job->id,
             'orderable_id' => $robotTask->id,
             'orderable_type' => WarehouseStorageRobotTask::class
         ]);
-        $job = $task->job;
         $data = [
             'EventType' => 'REJECT',
             'JobId' => $job->id,
@@ -576,6 +597,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJob::STATE_REJECT, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_REJECT, $task->refresh()->currentState());
         $this->assertEquals(WarehouseStorageRobotTask::STATUS_REJECTED, $robotTask->refresh()->currentState());
+        $this->assertEquals(WarehouseEntriesStocktake::STATUS_REJECTED, $stocktake->refresh()->currentState());
     }
     /**
      * 测试机器人回调完成头程上架作业成功

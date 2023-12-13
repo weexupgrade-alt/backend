@@ -22,10 +22,6 @@ class WarehouseStorageRobotTask extends WarehouseStorageTask implements Auditabl
 
     protected $table = 'warehouse_storage_tasks';
 
-    public const STATUS_PICKING = 'picking'; //机器人补货一阶段，密集区拿货
-    public const STATUS_STOCKING = 'stocking'; // 机器人补货二阶段，清点
-    public const STATUS_ON_SHELF = 'on_shelf'; // 机器人补货三阶段，上架
-
     public function stateColumn()
     {
         return 'status';
