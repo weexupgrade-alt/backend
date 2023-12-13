@@ -375,6 +375,14 @@ class BatchOutboundOrdersController extends BaseController
 
             $warehouseId = null;
             foreach ($orders as $order) {
+                // 校验：如果订单有 label ，但是未打水印，不能创建批次
+                // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
+                // 如果打过了水印，label 地址是类似：/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf
+                if ($order->getAttribute('label_image_url') && strpos($order->getAttribute('label_image_url'), $order->orderId) !== false) {
+                    $order->labelImageWatermarkByKafka();
+                    throw new LogicException("批次创建失败，订单 {$order->orderId} 正在打水印，请稍后再试");
+                }
+
                 // 校验是否库存充足
                 $order->getSortDetail();
                 foreach ($order->items as $item) {

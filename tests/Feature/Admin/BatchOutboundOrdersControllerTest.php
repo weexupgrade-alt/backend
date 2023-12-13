@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -438,5 +439,48 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $this->adminSignIn()->post(
             route("admin.batch-outbound-orders.store", ['ids' => [$order1->id, $order2->id]])
         )->assertStatus(200);
+    }
+
+
+    /**
+     * 测试在订单未打水印的情况下，应该无法创建订单，并且会分发一个打水印任务
+     */
+    public function testCreateBatchWithoutWatermark()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $order->label_image_url = "/label-of-images/2023/10/label-image-of-3197-" . $order->orderId ; //未打水印
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+        \Queue::fake();
+        $response = $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.store", ['ids' => [$order->id]])
+        );
+        $response->assertStatus(422);
+        $this->assertEquals($response->json('message'), "批次创建失败，订单 $order->orderId 正在打水印，请稍后再试");
+        // 断言分发了一个打水印的 job
+        \Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
+
+        // 假设是打了水印，则可以创建批次
+        $order->label_image_url = "/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf";
+        $order->save();
+        $response = $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.store", ['ids' => [$order->id]])
+        );
+        $response->assertStatus(200);
     }
 }
