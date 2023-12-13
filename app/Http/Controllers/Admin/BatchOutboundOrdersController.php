@@ -255,6 +255,7 @@ class BatchOutboundOrdersController extends BaseController
         $queryShippingChannel = $request->input('queryShippingChannel');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
+        $sortArea = $request->input('sortArea');
         $query = OutboundOrder::where('warehouse_id', $warehouseId)
             ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT);
 
@@ -268,6 +269,10 @@ class BatchOutboundOrdersController extends BaseController
                     $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
                 });
             });
+        }
+
+        if ($sortArea) {
+            $query->where('sort_area', $sortArea);
         }
 
         if ($queryOrderId) {

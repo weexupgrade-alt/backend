@@ -357,6 +357,12 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'barCode' => $commodity->SKU
         ])->assertOk()->assertSee($order->id);
 
+        $order->sort_area = OutboundOrder::SORT_AREA_RACK;
+        $order->save();
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'sortArea' => $order->sort_area
+        ])->assertOk()->assertSee($order->id);
+
         // 筛选一个不存在的barcode 或者 sku
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
             'barCode' => now()->timestamp

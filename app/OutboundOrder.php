@@ -80,6 +80,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public const PACKAGE_TYPE_BOX = 'box'; //添加纸箱（仓库自选）
     public const PACKAGE_TYPE_NULL = null; // 不添加包材
 
+    public const SORT_AREA_RACK     = 'rack';
+    public const SORT_AREA_STACK    = 'stack';
+    public const SORT_AREA_MIX      = 'mix';
 
     protected $with = [
         'items.commodity',
@@ -112,6 +115,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'order_type',
         'state',
         'remark',
+        'sort_area',
     ];
 
     protected $casts = [
@@ -1807,7 +1811,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
 
     /**
-     * 对于流通区发货的SKU，在确认时，就为其锁定库存(生成下架方案)
+     * 1. 对于流通区发货的SKU，在确认时，就为其锁定库存(生成下架方案)
+     * 2. 根据每个订单商品的发货区域标记订单的发货区域为：stack/密集区,rack/流通区,mix/混合区
      */
     public function tryLockItems()
     {
@@ -1819,6 +1824,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         \DB::transaction(function () {
+            $areaRack = 0; // 流通区发货 SKU 数
+            $areaStack = 0; // 密集区发货 SKU 数
             foreach ($this->items as $item) {
                 if ($item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY) {
                     Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 库存已经标记充足，跳过");
@@ -1874,6 +1881,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         );
                         $lock->forceRelease();
                     }
+
+                    // 统计发货区域
+                    $areaRack++;
                 } else {
                     // 走到这里是密集区发货，且订单整体来说是有货的情况，那么密集区是够发的，可以直接生成下架方案
                     $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
@@ -1888,8 +1898,23 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
                     );
                     $lock->forceRelease();
+
+                    // 统计发货区域
+                    $areaStack++;
                 }
             }
+
+            // 流通区拣货
+            if (0 != $areaRack && 0 == $areaStack) {
+                $this->sort_area = OutboundOrder::SORT_AREA_RACK;
+            // 密集区拣货
+            } elseif (0 != $areaStack && 0 == $areaRack) {
+                $this->sort_area = OutboundOrder::SORT_AREA_STACK;
+            // 混合拣货
+            } elseif (0 != $areaRack && 0 != $areaStack) {
+                $this->sort_area = OutboundOrder::SORT_AREA_MIX;
+            }
+            $this->save();
         });
 
         // 如果 所有 sku 都有货，则打水印
