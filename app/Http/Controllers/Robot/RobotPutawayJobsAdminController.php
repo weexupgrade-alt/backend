@@ -57,7 +57,7 @@ class RobotPutawayJobsAdminController extends Controller
     public function index(RobotPutawayJobRequest $request)
     {
         $searchList = [
-            'equals' => ['state','source_type','warehouse_id','admin_id','robot_id','tote_id','stocktack_id'],
+            'equals' => ['state','source_type','warehouse_id','admin_id','robot_id','tote_id','stocktake_id'],
             'like' => ['order_sn'],
             'between' => ['job_date'],
         ];
@@ -84,7 +84,7 @@ class RobotPutawayJobsAdminController extends Controller
     public function detail(RobotPutawayJobRequest $request)
     {
         $searchList = [
-            'equals' => ['id','stocktack_id'],
+            'equals' => ['id','stocktake_id'],
         ];
         $query = $this->chainQueryWithRequest(RobotPutawayJob::query(), $request, $searchList);
         $job = $query->with(['tasks','tote'])->get();

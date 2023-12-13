@@ -141,6 +141,7 @@ use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
+use App\Console\Commands\Sys\Robot\CheckTimeoutJobs;
 use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
 use App\Console\Commands\Sys\Robot\RetryRobotCallback;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
@@ -384,6 +385,7 @@ class Kernel extends ConsoleKernel
 
         BulkScatterImportCommand::class,
         // 机器人重试脚本
+        CheckTimeoutJobs::class,
         RetryFailedRobotPutawayJobs::class,
         RetryRobotCallback::class,
     ];
@@ -471,6 +473,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:check-warehouse3-storage-commodity')->everyThirtyMinutes();
         // 扣费完成后,机器人自动重试上架任务
         $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
+        $schedule->command(CheckTimeoutJobs::class)->dailyAt($scheduleCheckEnd);
     }
 
     /**
