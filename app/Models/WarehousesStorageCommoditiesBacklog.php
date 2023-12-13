@@ -383,7 +383,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             $this->warehouse_id,
             $this->commodity_id,
             OutboundOrder::class,
-            0
+            10
         );
     }
 
