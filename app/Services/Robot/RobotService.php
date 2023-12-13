@@ -267,7 +267,7 @@ class RobotService
                 'jobable_type'     => $jobType,
                 'event_name'       => $callbackData['EventType'] ?? '',
                 'event_info'       => $callbackData['EventInfo'] ?? '',
-                'request_id'       => $callbackData['RequestId'] ?? '',
+                'request_id'       => $callbackData['RequestId'] ?? null,
                 'originator'       => 'LOCUS',
                 'meta'             => $callbackData,
                 'event_result'     => $eventResult,

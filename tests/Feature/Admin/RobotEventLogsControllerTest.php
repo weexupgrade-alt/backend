@@ -69,4 +69,26 @@ class RobotEventLogsControllerTest extends FeatureTestCase
         )->assertStatus(200)
         ->assertSee($log->id);
     }
+
+    /**
+     * 获取机器人 eventLogs - 传 null
+     * @group Robots
+     */
+    public function testRobotEventLogsIndexWithNull()
+    {
+        $query_list = [
+            'event_name' => '',
+            'event_info' => '',
+            'meta' => '',
+            'exception_code' => '',
+            'exception_reason' => '',
+            'event_result' => '',
+        ];
+
+        $response =  $this->adminSignIn()->get(
+            route("admin.robot.event-logs.index", $query_list),
+        );
+
+        $response->assertStatus(200);
+    }
 }

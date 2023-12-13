@@ -22,12 +22,12 @@ class RobotPutawayJobTaskRequest extends FormRequest
             'task_type' => [
                 Rule::in(RobotPutawayJobTask::getTaskTypes())
             ],
-            'job_id' => 'numeric|gt:0',
-            'tote_id' => 'numeric|gt:0',
-            'container_id' => 'numeric|gt:0',
+            'job_id' => 'numeric|gt:0|nullable',
+            'tote_id' => 'numeric|gt:0|nullable',
+            'container_id' => 'numeric|gt:0|nullable',
             'storage_area' => 'in:stack,rack',
-            'item_no' => 'alpha_num',
-            'item_upc' => 'alpha_num',
+            'item_no' => 'alpha_num|nullable',
+            'item_upc' => 'alpha_num|nullable',
             'created_at' => 'regex:/\d{4}-\d{2}-\d{2} \- \d{4}-\d{2}-\d{2}/',
         ];
     }

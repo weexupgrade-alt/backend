@@ -6,7 +6,6 @@ use App\Models\Robot;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotTote;
-use App\OutboundOrder;
 use Spatie\ArrayToXml\ArrayToXml;
 
 class OrderJobResulstTest extends RobotTestCase
@@ -45,7 +44,7 @@ class OrderJobResulstTest extends RobotTestCase
             'EventInfo' => '',
             'JobId' => $orderJob->id,
             'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-            'RequestId' => $this->getRequestId(),
+            'RequestId' => null,
             'ToteId' => 'Ptote_sn_test',
             'JobRobot' => 'robot_sn_test',
         ];
@@ -81,7 +80,7 @@ class OrderJobResulstTest extends RobotTestCase
             'EventInfo' => '',
             'JobId' => $orderJob->id,
             'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-            'RequestId' => $this->getRequestId(),
+            'RequestId' => null,
             'ToteId' => 'tote_sn_test',
             'JobRobot' => 'robot_sn_test',
         ];
@@ -117,7 +116,7 @@ class OrderJobResulstTest extends RobotTestCase
             'EventInfo' => '',
             'JobId' => $orderJob->id,
             'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-            'RequestId' => $this->getRequestId(),
+            'RequestId' => null,
             'ToteId' => $tote->tote_sn,
             'JobRobot' => 'robot_sn_test',
         ];
@@ -164,7 +163,7 @@ class OrderJobResulstTest extends RobotTestCase
                 'EventInfo' => '',
                 'JobId' => $orderJob->id,
                 'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'RequestId' => $this->getRequestId(),
+                'RequestId' => null,
                 'ToteId' => $tote->tote_sn,
                 'JobRobot' => $robot->robot_sn,
             ];
@@ -214,7 +213,7 @@ class OrderJobResulstTest extends RobotTestCase
                 'ToteId' => $orderJob->tote_sn,
                 'JobRobot' => $orderJob->robot->robot_sn,
                 'JobMethod' => $orderJob->job_method,
-                'RequestId' => $this->getRequestId(),
+                'RequestId' => null,
                 'JobTasks' => [
                     'OrderJobResultTask' => []
                 ]
@@ -297,7 +296,7 @@ class OrderJobResulstTest extends RobotTestCase
                 'ToteId' => $orderJob->tote_sn,
                 'JobRobot' => $orderJob->robot->robot_sn,
                 'JobMethod' => $orderJob->job_method,
-                'RequestId' => $this->getRequestId(),
+                'RequestId' => null,
                 'JobTasks' => [
                     'OrderJobResultTask' => []
                 ]
@@ -380,7 +379,7 @@ class OrderJobResulstTest extends RobotTestCase
                 'ToteId' => $orderJob->tote_sn,
                 'JobRobot' => $orderJob->robot->robot_sn,
                 'JobMethod' => $orderJob->job_method,
-                'RequestId' => $this->getRequestId(),
+                'RequestId' => null,
                 'JobTasks' => [
                     'OrderJobResultTask' => []
                 ]
@@ -466,7 +465,7 @@ class OrderJobResulstTest extends RobotTestCase
                 'ToteId' => $orderJob->tote_sn,
                 'JobRobot' => $orderJob->robot->robot_sn,
                 'JobMethod' => $orderJob->job_method,
-                'RequestId' => $this->getRequestId(),
+                'RequestId' => null,
                 'JobTasks' => [
                     'OrderJobResultTask' => []
                 ]
@@ -553,7 +552,7 @@ class OrderJobResulstTest extends RobotTestCase
                 'ToteId' => $orderJob->tote_sn,
                 'JobRobot' => $orderJob->robot->robot_sn,
                 'JobMethod' => $orderJob->job_method,
-                'RequestId' => $this->getRequestId(),
+                'RequestId' => null,
                 'JobTasks' => [
                     'OrderJobResultTask' => []
                 ]
@@ -632,7 +631,7 @@ class OrderJobResulstTest extends RobotTestCase
                 'EventInfo' => '',
                 'JobId' => $orderJob->id,
                 'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'RequestId' => $this->getRequestId(),
+                'RequestId' => null,
                 'ToteId' => $orderJob->tote_sn,
                 'JobRobot' => $robot->robot_sn,
             ];
@@ -680,7 +679,7 @@ class OrderJobResulstTest extends RobotTestCase
                 'EventInfo' => '',
                 'JobId' => $orderJob->id,
                 'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'RequestId' => $this->getRequestId(),
+                'RequestId' => null,
                 'ToteId' => $orderJob->tote_sn,
                 'JobRobot' => 'zhegebucunzai',
             ];
@@ -722,7 +721,7 @@ class OrderJobResulstTest extends RobotTestCase
                 'EventInfo' => '',
                 'JobId' => $orderJob->id,
                 'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'RequestId' => $this->getRequestId(),
+                'RequestId' => null,
                 'ToteId' => $orderJob->tote_sn,
                 'JobRobot' => $robot->robot_sn,
             ];

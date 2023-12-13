@@ -19,6 +19,7 @@ use App\Services\Robot\RobotPutawayService;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use App\Services\Inventory\StorageManager\StorageManager;
+use Illuminate\Database\Eloquent\Builder;
 
 class RobotPutawayJob extends Model implements Auditable
 {
@@ -460,6 +461,10 @@ class RobotPutawayJob extends Model implements Auditable
     {
         $eventLog = RobotEventLog::where('jobable_id', $this->id)
             ->where('jobable_type', RobotPutawayJob::class)
+            ->where(function (Builder $query) {
+                $query->whereNull('request_id')
+                    ->orWhere('request_id', '');
+            })
             ->where('originator', 'LOCUS')
             ->orderBy('created_at', 'desc')
             ->first();

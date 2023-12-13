@@ -14,9 +14,9 @@ class RobotToteRequest extends FormRequest
     public function rules()
     {
         return [
-            'warehouse_id' => 'numeric|gt:0',
-            'type_id' => 'numeric|gt:0',
-            'tote_sn' => 'alpha_num',
+            'warehouse_id' => 'numeric|gt:0|nullable',
+            'type_id' => 'numeric|gt:0|nullable',
+            'tote_sn' => 'alpha_num|nullable',
             'active' => 'boolean',
         ];
     }
