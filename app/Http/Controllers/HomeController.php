@@ -42,7 +42,7 @@ class HomeController extends BaseController
          
                 顺颂商祺<br>
                 至美通供应链',
-                'end_at' => '2024-02-31'
+                'end_at' => '2024-03-01'
             ],
             [
                 'title' => '至美通2023年圣诞·元旦放假通知',
