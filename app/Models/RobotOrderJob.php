@@ -188,7 +188,7 @@ class RobotOrderJob extends Model implements Auditable
      */
     public function tasks()
     {
-        return $this->hasMany(RobotOrderJobTask::class, 'job_id');
+        return $this->hasMany(RobotOrderJobTask::class, 'job_id')->withTrashed();
     }
 
     public function tote()
