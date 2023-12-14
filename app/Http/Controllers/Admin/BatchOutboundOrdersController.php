@@ -425,11 +425,22 @@ class BatchOutboundOrdersController extends BaseController
         if (empty($ids)) {
             throw new LogicException('批次订单为空 无法创建');
         }
+        $this->validate($request, [
+            'sortWith' => [
+                Rule::in([
+                    BatchOutboundOrder::SORT_WITH_MANUAL,
+                    BatchOutboundOrder::SORT_WITH_ROBOT,
+                ])
+            ]
+        ]);
+
+        $sortWith = $request->input('sortWith', BatchOutboundOrder::SORT_WITH_MANUAL);
         $orders = OutboundOrder::whereIn('id', $ids)->get();
 
-        DB::transaction(function () use ($orders) {
+        DB::transaction(function () use ($orders, $sortWith) {
             $batch = new BatchOutboundOrder();
             $batch->batchable_type = OutboundOrder::class;
+            $batch->sort_with = $sortWith;
             $batch->save();
 
             $batch->orders()->saveMany($orders);
@@ -477,6 +488,10 @@ class BatchOutboundOrdersController extends BaseController
             // 混合拣货
             } elseif (0 != $areaRack && 0 != $areaStack) {
                 $batch->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
+            }
+
+            if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith && BatchOutboundOrder::SORT_AREA_RACK != $batch->sort_area) {
+                throw new LogicException('不是纯流通区拣货不支持创建机器人拣货批次');
             }
 
             $batch->warehouse_id = $warehouseId;

@@ -37,10 +37,6 @@ class SortWithRobotRequest extends Request
                         return $fail($this->attributes()[$attribute] . '不存在');
                     }
 
-                    if (BatchOutboundOrder::SORT_WITH_MANUAL != $batchOutboundOrder->sort_with) {
-                        return $fail($this->attributes()[$attribute] . '不是「人工拣货」不支持创建机器人分拣');
-                    }
-
                     if (BatchOutboundOrder::STATE_SORTING != $batchOutboundOrder->state) {
                         return $fail($this->attributes()[$attribute] . '不是「分拣中状态」不支持创建机器人分拣');
                     }
