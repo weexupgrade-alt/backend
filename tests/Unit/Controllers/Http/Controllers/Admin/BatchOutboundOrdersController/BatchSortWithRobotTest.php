@@ -89,39 +89,6 @@ class BatchSortWithRobotTest extends RobotTestCase
     }
 
     /**
-     * batchSortWithRobot - 不是「人工拣货」不支持创建机器人分拣
-     * @test
-     * @group Unit/Controllers
-     */
-    public function testBatchSortWithRobotBatchOutboundOrderNotSortWithManual()
-    {
-        $warehouseId = 1;
-        $batchIds = [];
-        for ($j = 0; $j < 4; $j++) {
-            /** @var BatchOutboundOrder $batchOutboundOrder */
-            $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
-                'warehouse_id' => $warehouseId,
-                'state' => BatchOutboundOrder::STATE_SORTING,
-                'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT,
-                'batchable_type' => OutboundOrder::class,
-            ]);
-            $batchIds[] = $batchOutboundOrder->id;
-        }
-
-        $response = $this->adminSignIn()->postJson(
-            route('admin.batch-outbound-orders.batch-sort-with-robot'),
-            [
-                'batchIds' => $batchIds
-            ]
-        );
-
-        $response->assertExactJson([
-            'message' => '拣货批次-' . $batchIds[3] . '-不是「人工拣货」不支持创建机器人分拣',
-            'code' => 400,
-        ]);
-    }
-
-    /**
      * batchSortWithRobot - 不是「分拣中状态」不支持创建机器人分拣
      * @test
      * @group Unit/Controllers

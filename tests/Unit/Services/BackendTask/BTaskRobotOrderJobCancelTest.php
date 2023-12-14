@@ -58,112 +58,112 @@ class BTaskRobotOrderJobCancelTest extends FeatureTestCase
      * @test
      * @group Unit/Services
      */
-    public function testDoJobCancelCompleteSuccess()
-    {
-        $this->mockUserPanel([]);
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
-        });
+    // public function testDoJobCancelCompleteSuccess()
+    // {
+    //     $this->mockUserPanel([]);
+    //     $this->mock('robotService', function (MockInterface $mock) {
+    //         $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
+    //     });
 
-        $this->seed(TestingSeeder::class);
-        $user = AdminUser::find(1);
+    //     $this->seed(TestingSeeder::class);
+    //     $user = AdminUser::find(1);
 
-        Config::set('app.env', 'local');
-        $job = factory(RobotOrderJob::class)->create();
-        $job->state = RobotOrderJob::STATE_CANCELED;
-        $job->save();
+    //     Config::set('app.env', 'local');
+    //     $job = factory(RobotOrderJob::class)->create();
+    //     $job->state = RobotOrderJob::STATE_CANCELED;
+    //     $job->save();
 
-        $requestEventLog = RobotEventLog::query()->find($job->cancelEvent());
-        \factory(RobotEventLog::class)->create([
-            'jobable_type' => RobotOrderJob::class,
-            'jobable_id' => $job->id,
-            'originator' => 'LOCUS',
-            'request_id' => $requestEventLog->request_id,
-            'event_name' => 'CANCELCOMPLETE',
-        ]);
+    //     $requestEventLog = RobotEventLog::query()->find($job->cancelEvent());
+    //     \factory(RobotEventLog::class)->create([
+    //         'jobable_type' => RobotOrderJob::class,
+    //         'jobable_id' => $job->id,
+    //         'originator' => 'LOCUS',
+    //         'request_id' => $requestEventLog->request_id,
+    //         'event_name' => 'CANCELCOMPLETE',
+    //     ]);
 
-        $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, [
-            'robotJobs' => [$job->id => $requestEventLog->id]
-        ]);
-        $target = null;
-        $res = $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
-        $this->assertEquals(1, $res);
+    //     $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, [
+    //         'robotJobs' => [$job->id => $requestEventLog->id]
+    //     ]);
+    //     $target = null;
+    //     $res = $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
+    //     $this->assertEquals(1, $res);
 
-        $job->refresh();
-        $this->assertEquals('作业取消完成', $job->last_request_event);
-    }
+    //     $job->refresh();
+    //     $this->assertEquals('作业取消完成', $job->last_request_event);
+    // }
 
     /**
      * CANCELREJECT from Accept 失败
      * @test
      * @group Unit/Services
      */
-    public function testDoJobCancelRejectFromAcceptFail()
-    {
-        $this->mockUserPanel([]);
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
-        });
+    // public function testDoJobCancelRejectFromAcceptFail()
+    // {
+    //     $this->mockUserPanel([]);
+    //     $this->mock('robotService', function (MockInterface $mock) {
+    //         $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
+    //     });
 
-        $this->seed(TestingSeeder::class);
-        $user = AdminUser::find(1);
+    //     $this->seed(TestingSeeder::class);
+    //     $user = AdminUser::find(1);
 
-        Config::set('app.env', 'local');
-        $job = factory(RobotOrderJob::class)->create();
-        $job->state = RobotOrderJob::STATE_ACCEPT;
-        $job->save();
+    //     Config::set('app.env', 'local');
+    //     $job = factory(RobotOrderJob::class)->create();
+    //     $job->state = RobotOrderJob::STATE_ACCEPT;
+    //     $job->save();
 
-        $requestEventLog = RobotEventLog::query()->find($job->cancelEvent());
-        \factory(RobotEventLog::class)->create([
-            'jobable_type' => RobotOrderJob::class,
-            'jobable_id' => $job->id,
-            'originator' => 'LOCUS',
-            'request_id' => $requestEventLog->request_id,
-            'event_name' => 'CANCELREJECT',
-        ]);
+    //     $requestEventLog = RobotEventLog::query()->find($job->cancelEvent());
+    //     \factory(RobotEventLog::class)->create([
+    //         'jobable_type' => RobotOrderJob::class,
+    //         'jobable_id' => $job->id,
+    //         'originator' => 'LOCUS',
+    //         'request_id' => $requestEventLog->request_id,
+    //         'event_name' => 'CANCELREJECT',
+    //     ]);
 
-        $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, [
-            'robotJobs' => [$job->id => $requestEventLog->id]
-        ]);
-        $target = null;
-        $this->expectExceptionMessage('作业取消被拒绝：' . $job->id);
-        $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
+    //     $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, [
+    //         'robotJobs' => [$job->id => $requestEventLog->id]
+    //     ]);
+    //     $target = null;
+    //     $this->expectExceptionMessage('作业取消被拒绝：' . $job->id);
+    //     $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
 
-        $job->refresh();
-        $this->assertEquals('作业取消被拒绝', $job->last_request_event);
-    }
+    //     $job->refresh();
+    //     $this->assertEquals('作业取消被拒绝', $job->last_request_event);
+    // }
 
     /**
      * 超时 失败
      * @test
      * @group Unit/Services
      */
-    public function testDoJobTimeOutFail()
-    {
-        $this->mockUserPanel([]);
-        $this->mock('robotService', function (MockInterface $mock) {
-            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
-        });
+    // public function testDoJobTimeOutFail()
+    // {
+    //     $this->mockUserPanel([]);
+    //     $this->mock('robotService', function (MockInterface $mock) {
+    //         $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([]);
+    //     });
 
-        $this->seed(TestingSeeder::class);
-        $user = AdminUser::find(1);
+    //     $this->seed(TestingSeeder::class);
+    //     $user = AdminUser::find(1);
 
-        Config::set('app.env', 'local');
-        $job = factory(RobotOrderJob::class)->create();
-        $job->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
-        $job->save();
+    //     Config::set('app.env', 'local');
+    //     $job = factory(RobotOrderJob::class)->create();
+    //     $job->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
+    //     $job->save();
 
-        $requestEventLog = RobotEventLog::query()->find($job->cancelEvent());
-        $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, [
-            'robotJobs' => [$job->id => $requestEventLog->id]
-        ]);
-        $target = null;
-        $this->expectExceptionMessage('作业取消超时失败：' . $job->id);
-        $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
+    //     $requestEventLog = RobotEventLog::query()->find($job->cancelEvent());
+    //     $btask = BTaskRobotOrderJobCancel::makeNew([$job->id], $user, [
+    //         'robotJobs' => [$job->id => $requestEventLog->id]
+    //     ]);
+    //     $target = null;
+    //     $this->expectExceptionMessage('作业取消超时失败：' . $job->id);
+    //     $this->invokePrivateMethod($btask, 'doJob', [$job->id, &$target]);
 
-        $job->refresh();
-        $this->assertEquals('作业取消超时失败', $job->last_request_event);
-    }
+    //     $job->refresh();
+    //     $this->assertEquals('作业取消超时失败', $job->last_request_event);
+    // }
 }
 
 

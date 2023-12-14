@@ -28,10 +28,6 @@ class BatchSortWithRobotRequest extends Request
                     }
 
                     foreach ($batchOutboundOrders as $batchOutboundOrder) {
-                        if (BatchOutboundOrder::SORT_WITH_MANUAL != $batchOutboundOrder->sort_with) {
-                            return $fail($this->attributes()['id'] . '-' . $batchOutboundOrder->id . '-不是「人工拣货」不支持创建机器人分拣');
-                        }
-
                         if (BatchOutboundOrder::STATE_SORTING != $batchOutboundOrder->state) {
                             return $fail($this->attributes()['id'] . '-' . $batchOutboundOrder->id . '-不是「分拣中状态」不支持机创建器人分拣');
                         }

@@ -95,7 +95,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
      * @throws ExpectationFailedException
      * @throws GlobalInvalidArgumentException
      */
-    public function storeBatchOutboundOrderSpecifySortArea($sortArea = 'rack')
+    public function storeBatchOutboundOrderSpecifySortArea($sortArea = 'rack', $sortWith = BatchOutboundOrder::SORT_WITH_MANUAL)
     {
         $orderIds = [];
         for ($i = 0; $i < 10; $i++) {
@@ -106,17 +106,27 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         $response = $this->adminSignIn()->postJson(
             route('admin.batch-outbound-orders.store'),
             [
-                'ids' => $orderIds
+                'ids' => $orderIds,
+                'sortWith' => $sortWith,
             ]
         );
-        $response->assertOk();
 
-        $this->assertEquals(
-            1,
-            BatchOutboundOrder::query()
-                ->where('sort_area', $sortArea)
-                ->count()
-        );
+        if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith) {
+            $response->assertStatus(422);
+            $response->assertExactJson([
+                'message' => '不是纯流通区拣货不支持创建机器人拣货批次',
+                'code' => 0,
+            ]);
+        } else {
+            $response->assertOk();
+
+            $this->assertEquals(
+                1,
+                BatchOutboundOrder::query()
+                    ->where('sort_area', $sortArea)
+                    ->count()
+            );
+        }
     }
 
     /**
@@ -147,5 +157,15 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     public function testStoreSortAreaMixSuccess()
     {
         $this->storeBatchOutboundOrderSpecifySortArea(BatchOutboundOrder::SORT_AREA_MIX);
+    }
+
+    /**
+     * storeBatchOutboundOrder - 非纯流通区拣货 - 拣货方式为机器人 - 失败
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testStoreSortAreaNotRackSortWithRobotFail()
+    {
+        $this->storeBatchOutboundOrderSpecifySortArea(BatchOutboundOrder::SORT_AREA_MIX, BatchOutboundOrder::SORT_WITH_ROBOT);
     }
 }
