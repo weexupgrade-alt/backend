@@ -459,6 +459,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'source' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'is_robot_job' => true
         ]);
+        $job = factory(RobotPutawayJob::class)->create([
+            'stocktake_id' => $stock->id,
+        ]);
 
         $this->adminSignIn()->getJson(
             route(
@@ -469,7 +472,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                 ]
             )
         )->assertStatus(200)
-        ->assertSee($stock->id);
+        ->assertSee($stock->id)
+        ->assertSee($job->id);
     }
     /**
      * 查询机器人上架已清点任务 - 空数据

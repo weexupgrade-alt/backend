@@ -65,7 +65,8 @@ class WarehouseStorageController extends BaseController
 
         $query = WarehouseEntriesStocktake::query()
             ->where('source', $sourceType)
-            ->where('source_id', $sourceId);
+            ->where('source_id', $sourceId)
+            ->where('is_robot_job', false);
 
         $orderId = $request->input('order_id', null);
         // 如果现在是头程清点，并且orderId 不为空，那么进行一个查询

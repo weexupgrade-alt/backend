@@ -113,10 +113,15 @@ class RobotPutawayJobsAdminController extends Controller
 
         $query = $this->chainQueryWithRequest(WarehouseEntriesStocktake::query(), $request, $searchList);
         $res = $query->where('is_robot_job', true)
-            ->orderBy('status', 'desc')
-            ->with([
-                'items.commodity'
-            ])->get();
+            ->orderByDesc('status')
+            ->orderByDesc('created_at')
+            ->with(['items.commodity'])
+            ->get();
+
+        // 添加关联的机器人任务
+        $res->each(function ($stocktake) {
+            $stocktake['job'] = RobotPutawayJob::where('stocktake_id', $stocktake['id'])->first();
+        });
 
         return $this->response($res);
     }

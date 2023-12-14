@@ -33,6 +33,8 @@ class WarehouseEntriesStocktake extends Model implements Auditable
     public const STATUS_WAIT_PRINT = 'wait_print'; // 等待打印
     public const STATUS_PRINTED = 'printed'; // 已打印清单
     public const STATUS_FINISHED = 'finished'; // 已上架
+    public const STATUS_CANCELED = 'canceled'; // 已取消
+    public const STATUS_REJECTED = 'rejected'; // 已取消
 
     public function __construct(array $attributes = [])
     {
@@ -73,6 +75,20 @@ class WarehouseEntriesStocktake extends Model implements Auditable
                     self::STATUS_FINISHED,
                 ],
                 'to' => self::STATUS_FINISHED,
+            ],
+            [
+                'name' => 'reject', // 机器人任务拒绝后，对应的清点单状态改为已拒绝
+                'from' => self::STATUS_WAIT_PUT,
+                'to' => self::STATUS_REJECTED,
+            ],
+            [
+                'name' => 'cancel', // 机器人任务取消后，对应的清点单状态改为已取消
+                'from' => [
+                    self::STATUS_WAIT_PUT,
+                    self::STATUS_PRINTED,
+                    self::STATUS_WAIT_PRINT,
+                ],
+                'to' => self::STATUS_CANCELED,
             ]
         ];
 
