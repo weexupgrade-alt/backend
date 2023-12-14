@@ -199,4 +199,21 @@ class OutboundOrderReaderTest extends FeatureTestCase
         $this->assertEquals($result['package_type'], null);
         $this->assertEquals($result['is_package'], false);
     }
+
+    public function testPackageTypeValidWithMultiSKU()
+    {
+        $response = $this->signIn($this->user)->post(
+            route('home.outbound-orders.batch-store'),
+            [
+                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+                'file' => new UploadedFile(
+                    'tests/Unit/Services/ExcelReader/resources/出库单批量导入模板-一单多件只需填写首行包材.xlsx',
+                    '出库单批量导入模板-一单多件只需填写首行包材.xlsx'
+                )
+            ]
+        );
+        $response->assertStatus(200);
+        $order =  OutboundOrder::where(['user_id' => $this->user->id])->first();
+        $this->assertEquals(OutboundOrder::PACKAGE_TYPE_PLASTIC, $order->package_type);
+    }
 }
