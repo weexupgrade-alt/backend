@@ -59,9 +59,11 @@ class CancelRobotSortRequest extends Request
                     if (0 == $robotOrderJobs->count()) {
                         /** @var BatchOutboundOrder $batchOutboundOrder */
                         $batchOutboundOrder = $this->input('batchOutboundOrder');
-                        $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
-                            ->whereIn('state', [RobotOrderJob::STATE_HOLD, RobotOrderJob::STATE_PROCESSING, RobotOrderJob::STATE_ACCEPT])
-                            ->get();
+                        if ($batchOutboundOrder) { /** @phpstan-ignore-line */
+                            $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
+                                ->whereIn('state', [RobotOrderJob::STATE_HOLD, RobotOrderJob::STATE_PROCESSING, RobotOrderJob::STATE_ACCEPT])
+                                ->get();
+                        }
                     }
                     foreach ($robotOrderJobs as $orderJob) {
                         if (

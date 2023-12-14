@@ -59,10 +59,12 @@ class HoldRobotSortRequest extends Request
                     if (0 == $robotOrderJobs->count()) {
                         /** @var BatchOutboundOrder $batchOutboundOrder */
                         $batchOutboundOrder = $this->input('batchOutboundOrder');
-                        $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
-                            ->where('state', RobotOrderJob::STATE_PROCESSING)
-                            ->orderBy('id')
-                            ->get();
+                        if ($batchOutboundOrder) { /** @phpstan-ignore-line */
+                            $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
+                                ->where('state', RobotOrderJob::STATE_PROCESSING)
+                                ->orderBy('id')
+                                ->get();
+                        }
                     }
                     foreach ($robotOrderJobs as $orderJob) {
                         if (RobotOrderJob::STATE_PROCESSING != $orderJob->state) {

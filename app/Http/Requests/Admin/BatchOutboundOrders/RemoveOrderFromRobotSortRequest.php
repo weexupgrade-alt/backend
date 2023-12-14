@@ -59,9 +59,11 @@ class RemoveOrderFromRobotSortRequest extends Request
                     if (0 == $robotOrderJobs->count()) {
                         /** @var BatchOutboundOrder $batchOutboundOrder */
                         $batchOutboundOrder = $this->input('batchOutboundOrder');
-                        $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
-                            ->whereIn('state', [RobotOrderJob::STATE_CANCELED, RobotOrderJob::STATE_FAILED])
-                            ->get();
+                        if ($batchOutboundOrder) { /** @phpstan-ignore-line */
+                            $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
+                                ->whereIn('state', [RobotOrderJob::STATE_CANCELED, RobotOrderJob::STATE_FAILED])
+                                ->get();
+                        }
                     }
 
                     if (0 == $robotOrderJobs->count()) {

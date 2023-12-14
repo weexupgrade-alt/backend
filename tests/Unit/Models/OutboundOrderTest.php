@@ -340,6 +340,7 @@ class OutboundOrderTest extends FeatureTestCase
         $order->runEvent('accounting_inventory');
         $order->refresh();
         $this->assertEquals($order->stock_sufficiency, true);
+        $this->assertEquals(OutboundOrder::SORT_AREA_RACK, $order->sort_area);
     }
 
     /**
@@ -362,6 +363,7 @@ class OutboundOrderTest extends FeatureTestCase
         $order->runEvent('accounting_inventory');
         $order->refresh();
         $this->assertEquals($order->stock_sufficiency, true);
+        $this->assertEquals(OutboundOrder::SORT_AREA_STACK, $order->sort_area);
     }
 
     /**

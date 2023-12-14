@@ -59,6 +59,8 @@ class RobotOrderJob extends Model implements Auditable
     public const JOB_METHOD_STANDARD = 'STANDARD'; // 标准拣选
     public const JOB_METHOD_SINGLE = 'SINGLE'; // 单件拣选
 
+    public const BTASK_CONCURRENCY = 50; // BTask 最大进程数
+
     protected $casts = [
         'single_unit' => 'bool',
         'is_new_hold' => 'bool',
@@ -188,7 +190,7 @@ class RobotOrderJob extends Model implements Auditable
      */
     public function tasks()
     {
-        return $this->hasMany(RobotOrderJobTask::class, 'job_id');
+        return $this->hasMany(RobotOrderJobTask::class, 'job_id')->withTrashed();
     }
 
     public function tote()
@@ -528,7 +530,7 @@ class RobotOrderJob extends Model implements Auditable
 
                 // 查询料箱是否正在使用
                 $tote = null;
-                if ('X' == $toteIdPrefix) {
+                if (\in_array($toteIdPrefix, ['X', 'T'])) {
                     $tote = RobotTote::query()
                         ->where('tote_sn', $requestData['ToteId'])
                         ->first();
@@ -556,15 +558,15 @@ class RobotOrderJob extends Model implements Auditable
                     ->first();
 
                 // 机器人不存在
-                if (!$robot) {
-                    self::handleErrorMsg(
-                        '机器人 orderJobResult 回调异常：机器人不存在',
-                        $requestData,
-                        RobotEventLog::EXCEPTION_JOB_NOT_FOUND,
-                        $robotEventLog,
-                        true
-                    );
-                }
+                // if (!$robot) {
+                //     self::handleErrorMsg(
+                //         '机器人 orderJobResult 回调异常：机器人不存在',
+                //         $requestData,
+                //         RobotEventLog::EXCEPTION_JOB_NOT_FOUND,
+                //         $robotEventLog,
+                //         true
+                //     );
+                // }
 
                 // 被占用且当前作业不是 single_unit 类型 则通知 locus 料箱重复
                 if ($tote->occupied && !$orderJob->single_unit) {
@@ -580,14 +582,14 @@ class RobotOrderJob extends Model implements Auditable
                     $robotOrderJobService->sendToRobot($requestRobotEventLog);
                 // 未占用，占用料箱
                 } else {
-                    DB::transaction(function () use ($orderJob, $tote, $robot) {
+                    DB::transaction(function () use ($orderJob, $tote, $robot, $requestData) {
                         // 占用料箱
                         $tote->occupied = true;
                         $tote->save();
 
                         // 更新作业
-                        $orderJob->robot_id = $robot->id;
-                        $orderJob->robot_sn = $robot->robot_sn;
+                        $orderJob->robot_id = $robot->id ?? null;
+                        $orderJob->robot_sn = $requestData['JobRobot'];
                         $orderJob->tote_id = $tote->id;
                         $orderJob->tote_sn = $tote->tote_sn;
                         $orderJob->state = RobotOrderJob::STATE_PROCESSING;
@@ -728,20 +730,20 @@ class RobotOrderJob extends Model implements Auditable
                     ->first();
 
                 // 机器人不存在
-                if (!$robot) {
-                    self::handleErrorMsg(
-                        '机器人 orderJobResult 回调异常：机器人不存在',
-                        $requestData,
-                        RobotEventLog::EXCEPTION_JOB_NOT_FOUND,
-                        $robotEventLog,
-                        true
-                    );
-                }
+                // if (!$robot) {
+                //     self::handleErrorMsg(
+                //         '机器人 orderJobResult 回调异常：机器人不存在',
+                //         $requestData,
+                //         RobotEventLog::EXCEPTION_JOB_NOT_FOUND,
+                //         $robotEventLog,
+                //         true
+                //     );
+                // }
 
-                DB::transaction(function () use ($orderJob, $robot) {
+                DB::transaction(function () use ($orderJob, $robot, $requestData) {
                     // 更新作业
-                    $orderJob->robot_id = $robot->id;
-                    $orderJob->robot_sn = $robot->robot_sn;
+                    $orderJob->robot_id = $robot->id ?? null;
+                    $orderJob->robot_sn = $requestData['JobRobot'];
                     $orderJob->save();
                 });
                 break;
