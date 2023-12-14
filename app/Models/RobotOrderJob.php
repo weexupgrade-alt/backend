@@ -59,6 +59,8 @@ class RobotOrderJob extends Model implements Auditable
     public const JOB_METHOD_STANDARD = 'STANDARD'; // 标准拣选
     public const JOB_METHOD_SINGLE = 'SINGLE'; // 单件拣选
 
+    public const BTASK_CONCURRENCY = 50; // BTask 最大进程数
+
     protected $casts = [
         'single_unit' => 'bool',
         'is_new_hold' => 'bool',

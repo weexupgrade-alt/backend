@@ -975,7 +975,8 @@ class BatchOutboundOrdersController extends BaseController
             $data['robotOrderJobIds'],
             \auth('admin')->user(),
             [
-                'robotJobs' => $robotJobs
+                'robotJobs' => $robotJobs,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
             ]
         );
         $btask->dispatch('robot');
@@ -1015,7 +1016,8 @@ class BatchOutboundOrdersController extends BaseController
             $data['robotOrderJobIds'],
             \auth('admin')->user(),
             [
-                'robotJobs' => $robotJobs
+                'robotJobs' => $robotJobs,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
             ]
         );
         $btask->dispatch('robot');
@@ -1055,7 +1057,8 @@ class BatchOutboundOrdersController extends BaseController
             $data['robotOrderJobIds'],
             \auth('admin')->user(),
             [
-                'robotJobs' => $robotJobs
+                'robotJobs' => $robotJobs,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
             ]
         );
         $btask->dispatch('robot');
@@ -1096,7 +1099,8 @@ class BatchOutboundOrdersController extends BaseController
             $data['robotOrderJobIds'],
             \auth('admin')->user(),
             [
-                'robotJobs' => $robotJobs
+                'robotJobs' => $robotJobs,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
             ]
         );
         $btask->dispatch('robot');
@@ -1138,7 +1142,8 @@ class BatchOutboundOrdersController extends BaseController
             \array_column($data['robotJobs'], 'id'),
             \auth('admin')->user(),
             [
-                'robotJobs' => $robotJobs
+                'robotJobs' => $robotJobs,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
             ]
         );
         $btask->dispatch('robot');

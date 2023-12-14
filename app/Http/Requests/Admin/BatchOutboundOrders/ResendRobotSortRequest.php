@@ -59,10 +59,12 @@ class ResendRobotSortRequest extends Request
                     if (0 == $robotOrderJobs->count()) {
                         /** @var BatchOutboundOrder $batchOutboundOrder */
                         $batchOutboundOrder = $this->input('batchOutboundOrder');
-                        $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
-                            ->where('state', RobotOrderJob::STATE_SENDING)
-                            ->orderBy('id')
-                            ->get();
+                        if ($batchOutboundOrder) { /** @phpstan-ignore-line */
+                            $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
+                                ->where('state', RobotOrderJob::STATE_SENDING)
+                                ->orderBy('id')
+                                ->get();
+                        }
                     }
                     foreach ($robotOrderJobs as $orderJob) {
                         if (RobotOrderJob::STATE_SENDING != $orderJob->state) {

@@ -1999,7 +1999,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         [
                             'robotJobs' => [
                                 $robotOrderJob->id => $robotOrderJob->cancelEvent()
-                            ]
+                            ],
+                            'concurrency' => RobotOrderJob::BTASK_CONCURRENCY * 10,
+                            // 每个订单一个 btask 考虑到一个批次里面订单很多，这里最大进程数乘个10
                         ]
                     );
                     $btask->dispatch('robot');
