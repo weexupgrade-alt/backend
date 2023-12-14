@@ -34,7 +34,7 @@ class WarehousesStorage extends Model implements Auditable
 
 //    use \Rennokki\QueryCache\Traits\QueryCacheable;
 
-    public $cacheFor = 3600 * 6;
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
     public const AVAILABLE_STATUS_OCCUPY = 'occupy'; // 储位被占据
