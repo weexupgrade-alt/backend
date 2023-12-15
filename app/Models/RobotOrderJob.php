@@ -32,6 +32,7 @@ use Throwable;
  * @property string $state
  * @property \App\Models\Robot $robot
  * @property \App\Models\RobotTote $tote
+ * @property \App\Models\RobotToteBin $bin
  * @package App\Models
  */
 class RobotOrderJob extends Model implements Auditable
@@ -74,6 +75,8 @@ class RobotOrderJob extends Model implements Auditable
         'batch_id',
         'tote_id',
         'tote_sn',
+        'bin_id',
+        'label_sn',
         'state',
         'is_new_hold',
         'job_date',
@@ -196,6 +199,11 @@ class RobotOrderJob extends Model implements Auditable
     public function tote()
     {
         return $this->belongsTo(RobotTote::class, 'tote_id');
+    }
+
+    public function bin()
+    {
+        return $this->belongsTo(RobotToteBin::class, 'bin_id');
     }
 
     public function robot()
@@ -524,26 +532,13 @@ class RobotOrderJob extends Model implements Auditable
                 break;
             case 'TOTEINDUCT':
                 // 料箱放置，判断料箱是否重复，是则通知 locus
+                // 查询料格是否存在
+                $toteBin = RobotToteBin::query()
+                    ->where('label_sn', $requestData['ToteId'])
+                    ->first();
 
-                // 获取 ToteId 第一个字符 X 表示料箱，P 表示料格
-                $toteIdPrefix = \substr($requestData['ToteId'], 0, 1);
-
-                // 查询料箱是否正在使用
-                $tote = null;
-                if (\in_array($toteIdPrefix, ['X', 'T'])) {
-                    $tote = RobotTote::query()
-                        ->where('tote_sn', $requestData['ToteId'])
-                        ->first();
-                } elseif ('P' == $toteIdPrefix) {
-                    $tote = RobotTote::query()
-                        ->whereHas('bins', function (Builder $query) use ($requestData) {
-                            $query->where('label_sn', $requestData['ToteId']);
-                        })
-                        ->first();
-                }
-
-                // 料箱不存在
-                if (!$tote) {
+                // 料箱-料格不存在
+                if (!$toteBin) {
                     self::handleErrorMsg(
                         '机器人 orderJobResult 回调异常：料箱不存在',
                         $requestData,
@@ -569,7 +564,7 @@ class RobotOrderJob extends Model implements Auditable
                 // }
 
                 // 被占用且当前作业不是 single_unit 类型 则通知 locus 料箱重复
-                if ($tote->occupied && !$orderJob->single_unit) {
+                if ($toteBin->occupied && !$orderJob->single_unit) {
                     self::handleErrorMsg(
                         '机器人 orderJobResult 回调异常：料箱重复',
                         $requestData,
@@ -582,16 +577,18 @@ class RobotOrderJob extends Model implements Auditable
                     $robotOrderJobService->sendToRobot($requestRobotEventLog);
                 // 未占用，占用料箱
                 } else {
-                    DB::transaction(function () use ($orderJob, $tote, $robot, $requestData) {
-                        // 占用料箱
-                        $tote->occupied = true;
-                        $tote->save();
+                    DB::transaction(function () use ($orderJob, $toteBin, $robot, $requestData) {
+                        // 占用料箱-料格
+                        $toteBin->occupied = true;
+                        $toteBin->save();
 
                         // 更新作业
                         $orderJob->robot_id = $robot->id ?? null;
                         $orderJob->robot_sn = $requestData['JobRobot'];
-                        $orderJob->tote_id = $tote->id;
-                        $orderJob->tote_sn = $tote->tote_sn;
+                        $orderJob->tote_id = $toteBin->tote->id;
+                        $orderJob->tote_sn = $toteBin->tote->tote_sn;
+                        $orderJob->bin_id = $toteBin->id;
+                        $orderJob->label_sn = $toteBin->label_sn;
                         $orderJob->state = RobotOrderJob::STATE_PROCESSING;
                         $orderJob->save();
 
@@ -704,10 +701,27 @@ class RobotOrderJob extends Model implements Auditable
                     }
                     $orderJob->save();
 
-                    // 作业结束释放 single 类型作业对应的料篮
-                    if ($orderJob->single_unit && $orderJob->tote) { /** @phpstan-ignore-line */
-                        $orderJob->tote->occupied = false;
-                        $orderJob->tote->save();
+                    // 作业结束释放 single 类型作业对应的料箱
+                    if ($orderJob->single_unit && $orderJob->bin) { /** @phpstan-ignore-line */
+                        // 使用料箱-料格的作业全部完成则释放料格
+                        if (
+                            0 == RobotOrderJob::query()
+                                ->where('label_sn', $orderJob->label_sn)
+                                ->where('id', '<>', $orderJob->id)
+                                ->whereNotIn('state', [
+                                    RobotOrderJob::STATE_CANCELED,
+                                    RobotOrderJob::STATE_FAILED,
+                                    RobotOrderJob::STATE_COMPLETED,
+                                ])
+                                ->count()
+                        ) {
+                            $orderJob->bin->occupied = false;
+                            $orderJob->bin->save();
+                        }
+                    } elseif (!$orderJob->single_unit && $orderJob->bin) { /** @phpstan-ignore-line */
+                        // standard 类型直接释放
+                        $orderJob->bin->occupied = false;
+                        $orderJob->bin->save();
                     }
 
                     return [

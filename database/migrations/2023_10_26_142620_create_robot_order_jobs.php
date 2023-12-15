@@ -28,7 +28,7 @@ class CreateRobotOrderJobs extends Migration
             $table->string('job_priority_group')->nullable()->comment('优先级组');
             $table->string('next_work_area')->nullable()->comment('下一个工作区域');
             $table->boolean('single_unit')->nullable()->comment('单个单位拣选');
-            $table->string('tote_sn')->nullable()->comment('托盘号');
+            $table->string('tote_sn')->nullable()->index()->comment('料箱编号');
             $table->timestamps();
             $table->softDeletes();
         });
