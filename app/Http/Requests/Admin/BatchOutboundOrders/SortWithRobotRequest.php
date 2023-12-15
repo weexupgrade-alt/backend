@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin\BatchOutboundOrders;
 use App\BatchOutboundOrder;
 use App\Http\Requests\Request;
 use App\OutboundOrder;
+use Illuminate\Support\Facades\Cache;
 
 class SortWithRobotRequest extends Request
 {
@@ -35,6 +36,16 @@ class SortWithRobotRequest extends Request
                             ->first()
                     ) {
                         return $fail($this->attributes()[$attribute] . '不存在');
+                    }
+
+                    // 是否存在机器人作业
+                    if ($batchOutboundOrder->robotOrderJobs()->count() > 0) {
+                        return $fail($this->attributes()[$attribute] . '已存在机器人作业，请勿重复操作');
+                    }
+
+                    // 是否上锁
+                    if (Cache::get('batch_create_robot_job_' . $batchOutboundOrder->id)) {
+                        return $fail($this->attributes()[$attribute] . '机器人作业创建中，请勿重复操作');
                     }
 
                     if (BatchOutboundOrder::STATE_SORTING != $batchOutboundOrder->state) {

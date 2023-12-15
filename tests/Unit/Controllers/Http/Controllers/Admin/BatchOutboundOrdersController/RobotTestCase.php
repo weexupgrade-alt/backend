@@ -277,6 +277,7 @@ class RobotTestCase extends FeatureTestCase
                 ->where('state', RobotOrderJob::STATE_SENDING)
                 ->count()
         );
+        $this->assertNull(Cache::get('batch_create_robot_job_' . $batchOutboundOrder->id));
 
         return $batchOutboundOrder;
     }

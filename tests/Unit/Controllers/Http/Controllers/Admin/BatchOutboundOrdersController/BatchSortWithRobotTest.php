@@ -3,8 +3,10 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
 use App\BatchOutboundOrder;
+use App\Models\RobotOrderJob;
 use App\OutboundOrder;
 use App\Warehouse;
+use Illuminate\Support\Facades\Cache;
 
 class BatchSortWithRobotTest extends RobotTestCase
 {
@@ -84,6 +86,79 @@ class BatchSortWithRobotTest extends RobotTestCase
 
         $response->assertExactJson([
             'message' => '未查询到有效的拣货批次',
+            'code' => 400,
+        ]);
+    }
+
+    /**
+     * batchSortWithRobot - 已存在机器人作业
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testBatchSortWithRobotExistRobotJob()
+    {
+        $warehouseId = 1;
+        $batchIds = [];
+        for ($j = 0; $j < 4; $j++) {
+            /** @var BatchOutboundOrder $batchOutboundOrder */
+            $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+                'warehouse_id' => $warehouseId,
+                'sort_with' => BatchOutboundOrder::SORT_WITH_MANUAL,
+                'batchable_type' => OutboundOrder::class,
+            ]);
+            $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTED;
+            $batchOutboundOrder->save();
+            \factory(RobotOrderJob::class)->create([
+                'batch_id' => $batchOutboundOrder->id
+            ]);
+            $batchIds[] = $batchOutboundOrder->id;
+        }
+
+        $response = $this->adminSignIn()->postJson(
+            route('admin.batch-outbound-orders.batch-sort-with-robot'),
+            [
+                'batchIds' => $batchIds
+            ]
+        );
+
+        $response->assertExactJson([
+            'message' => '拣货批次-' . $batchIds[3] . '-已存在机器人作业，请勿重复操作',
+            'code' => 400,
+        ]);
+    }
+
+    /**
+     * batchSortWithRobot - 正在创建机器人作业
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testBatchSortWithRobotCreatingRobotJob()
+    {
+        $warehouseId = 1;
+        $batchIds = [];
+        for ($j = 0; $j < 4; $j++) {
+            /** @var BatchOutboundOrder $batchOutboundOrder */
+            $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+                'warehouse_id' => $warehouseId,
+                'sort_with' => BatchOutboundOrder::SORT_WITH_MANUAL,
+                'batchable_type' => OutboundOrder::class,
+            ]);
+            $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTED;
+            $batchOutboundOrder->save();
+            // 模拟上锁
+            Cache::put('batch_create_robot_job_' . $batchOutboundOrder->id, 1);
+            $batchIds[] = $batchOutboundOrder->id;
+        }
+
+        $response = $this->adminSignIn()->postJson(
+            route('admin.batch-outbound-orders.batch-sort-with-robot'),
+            [
+                'batchIds' => $batchIds
+            ]
+        );
+
+        $response->assertExactJson([
+            'message' => '拣货批次-' . $batchIds[3] . '-机器人作业创建中，请勿重复操作',
             'code' => 400,
         ]);
     }
