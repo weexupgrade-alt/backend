@@ -23,7 +23,7 @@ class RobotOrderJobsAdminController extends Controller
     public function index(RobotOrderJobsRequest $request)
     {
         $searchList = [
-            'equals' => ['state','job_method', 'warehouse_id','admin_id', 'robot_id', 'robot_sn', 'tote_id', 'tote_sn', 'batch_id'],
+            'equals' => ['state','job_method', 'warehouse_id','admin_id', 'robot_id', 'robot_sn', 'tote_id', 'tote_sn', 'batch_id', 'bin_id', 'label_sn'],
             'between' => ['job_date'],
         ];
 
