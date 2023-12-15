@@ -15,7 +15,7 @@ class AddRobotSnToRobotOrderJobs extends Migration
     public function up()
     {
         Schema::table('robot_order_jobs', function (Blueprint $table) {
-            $table->string('robot_sn')->nullable()->comment('执行机器人编号');
+            $table->string('robot_sn')->nullable()->index()->comment('执行机器人编号');
         });
     }
 

@@ -5,7 +5,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 use App\Models\Robot;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
-use App\Models\RobotTote;
+use App\Models\RobotToteBin;
 use Spatie\ArrayToXml\ArrayToXml;
 
 class OrderJobResulstTest extends RobotTestCase
@@ -110,14 +110,14 @@ class OrderJobResulstTest extends RobotTestCase
         $batchOutboundOrder = $this->sortWithRobot();
         $this->newRobotCallback($batchOutboundOrder, false, true);
         $orderJob = $batchOutboundOrder->robotOrderJobs[0];
-        $tote = \factory(RobotTote::class)->create();
+        $toteBin = \factory(RobotToteBin::class)->create();
         $data = [
             'EventType' => 'TOTEINDUCT',
             'EventInfo' => '',
             'JobId' => $orderJob->id,
             'JobDate' => \now()->format('Y-m-d\TH:i:s'),
             'RequestId' => null,
-            'ToteId' => $tote->tote_sn,
+            'ToteId' => $toteBin->label_sn,
             'JobRobot' => 'robot_sn_test',
         ];
 
@@ -155,9 +155,9 @@ class OrderJobResulstTest extends RobotTestCase
             $orderJob->single_unit = false;
             $orderJob->save();
 
-            $tote = \factory(RobotTote::class)->create();
-            $tote->occupied = true;
-            $tote->save();
+            $toteBin = \factory(RobotToteBin::class)->create();
+            $toteBin->occupied = true;
+            $toteBin->save();
             $robot = \factory(Robot::class)->create();
             $data = [
                 'EventType' => 'TOTEINDUCT',
@@ -165,7 +165,7 @@ class OrderJobResulstTest extends RobotTestCase
                 'JobId' => $orderJob->id,
                 'JobDate' => \now()->format('Y-m-d\TH:i:s'),
                 'RequestId' => null,
-                'ToteId' => $tote->tote_sn,
+                'ToteId' => $toteBin->label_sn,
                 'JobRobot' => $robot->robot_sn,
             ];
 
@@ -369,7 +369,7 @@ class OrderJobResulstTest extends RobotTestCase
 
         $batchOutboundOrder->refresh();
         /** @var RobotOrderJob $orderJob */
-        foreach ($batchOutboundOrder->robotOrderJobs as $orderJob) {
+        foreach ($batchOutboundOrder->robotOrderJobs as $key => $orderJob) {
             $data = [
                 'EventType' => 'PICKCOMPLETE',
                 'EventInfo' => '',
@@ -411,6 +411,14 @@ class OrderJobResulstTest extends RobotTestCase
             $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
             $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
 
+
+            // 模拟一部分标准类型的作业
+            if (0 == $key % 3) {
+                $orderJob->single_unit = false;
+                $orderJob->job_method = RobotOrderJob::JOB_METHOD_STANDARD;
+                $orderJob->save();
+            }
+
             $response = $this->call(
                 'POST',
                 route('api.robot.orderJobResult'),
@@ -433,8 +441,10 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertNotEquals(null, $task->exec_robot);
                 $this->assertEquals(RobotOrderJobTask::STATE_COMPLETED, $task->state);
             }
+
             $this->assertEquals(RobotOrderJob::STATE_COMPLETED, $orderJob->state);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
+            $this->assertEquals(\false, $orderJob->bin->occupied);
         }
 
         // 批次下的拣货作业是否全部完成

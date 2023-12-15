@@ -9,6 +9,7 @@ use App\Models\Robot;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotTote;
+use App\Models\RobotToteBin;
 use App\Models\RobotUser;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
@@ -373,14 +374,14 @@ class RobotTestCase extends FeatureTestCase
         $batchOutboundOrder->refresh();
         /** @var RobotOrderJob $orderJob */
         foreach ($batchOutboundOrder->robotOrderJobs as $key => $orderJob) {
-            $tote = \factory(RobotTote::class)->create();
+            $toteBin = \factory(RobotToteBin::class)->create();
             $robot = \factory(Robot::class)->create();
             $data = [
                 'EventType' => 'TOTEINDUCT',
                 'EventInfo' => '',
                 'JobId' => $orderJob->id,
                 'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'ToteId' => $tote->tote_sn,
+                'ToteId' => $toteBin->label_sn,
                 'JobRobot' => $robot->robot_sn,
             ];
 
@@ -401,14 +402,16 @@ class RobotTestCase extends FeatureTestCase
             $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
             // 料箱是否占用成功
-            $tote->refresh();
-            $this->assertEquals(true, $tote->occupied);
+            $toteBin->refresh();
+            $this->assertEquals(true, $toteBin->occupied);
 
             // 作业「机器人id」、「料箱id」、「料箱编号」是否更新成功
             $orderJob->refresh();
             $this->assertEquals(RobotOrderJob::STATE_PROCESSING, $orderJob->state);
-            $this->assertEquals($tote->id, $orderJob->tote_id);
-            $this->assertEquals($tote->tote_sn, $orderJob->tote_sn);
+            $this->assertEquals($toteBin->tote->id, $orderJob->tote_id);
+            $this->assertEquals($toteBin->tote->tote_sn, $orderJob->tote_sn);
+            $this->assertEquals($toteBin->id, $orderJob->bin_id);
+            $this->assertEquals($toteBin->label_sn, $orderJob->label_sn);
             $this->assertEquals($robot->id, $orderJob->robot_id);
             $this->assertEquals('放置料箱', $orderJob->last_callback_event);
             $this->assertEquals($robot->robot_sn, $orderJob->robot_sn);
