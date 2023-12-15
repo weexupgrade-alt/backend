@@ -926,6 +926,9 @@ class BatchOutboundOrdersController extends BaseController
 
         /** @var BatchOutboundOrder $batchOutboundOrder */
         foreach ($batchOutboundOrders as $batchOutboundOrder) {
+            // 给该批次上锁，状态更新完成以后解锁
+            Cache::put('batch_create_robot_job_' . $batchOutboundOrder->id, 1);
+
             BatchOutboundOrderCreateRobotOrderJob::dispatch([
                 'admin_id'                  => \auth('admin')->id(),
                 'isHold'                    => $isHold,
@@ -952,6 +955,9 @@ class BatchOutboundOrdersController extends BaseController
         /** @var BatchOutboundOrder $batchOutboundOrder */
         $batchOutboundOrder = $data['batchOutboundOrder'];
         $isHold = $data['isHold'] ?? false;
+
+        // 给该批次上锁，状态更新完成以后解锁
+        Cache::put('batch_create_robot_job_' . $batchOutboundOrder->id, 1);
 
         BatchOutboundOrderCreateRobotOrderJob::dispatch([
             'admin_id'                  => \auth('admin')->id(),

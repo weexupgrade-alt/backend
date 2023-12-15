@@ -4,6 +4,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 
 use App\BatchOutboundOrder;
 use App\Models\RobotOrderJob;
+use Illuminate\Support\Facades\Cache;
 
 class SortWithRobotTest extends RobotTestCase
 {
@@ -81,6 +82,59 @@ class SortWithRobotTest extends RobotTestCase
 
         $response->assertExactJson([
             'message' => '拣货批次不存在',
+            'code' => 400,
+        ]);
+    }
+
+    /**
+     * sortWithRobot - 已存在机器人作业
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testSortWithRobotExistRobotJob()
+    {
+        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
+        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTED;
+        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_MANUAL;
+        $batchOutboundOrder->save();
+        \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id
+        ]);
+        $response = $this->adminSignIn()->post(
+            route('admin.batch-outbound-orders.sort-with-robot', [
+                'id' => $batchOutboundOrder->id
+            ])
+        );
+
+        $response->assertExactJson([
+            'message' => '拣货批次已存在机器人作业，请勿重复操作',
+            'code' => 400,
+        ]);
+    }
+
+    /**
+     * sortWithRobot - 正在创建机器人作业
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testSortWithRobotCreatingRobotJob()
+    {
+        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
+        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTED;
+        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_MANUAL;
+        $batchOutboundOrder->save();
+
+        // 模拟上锁
+        Cache::put('batch_create_robot_job_' . $batchOutboundOrder->id, 1);
+
+        $response = $this->adminSignIn()->post(
+            route('admin.batch-outbound-orders.sort-with-robot', [
+                'id' => $batchOutboundOrder->id
+            ])
+        );
+
+        $response->assertExactJson([
+            'message' => '拣货批次机器人作业创建中，请勿重复操作',
             'code' => 400,
         ]);
     }

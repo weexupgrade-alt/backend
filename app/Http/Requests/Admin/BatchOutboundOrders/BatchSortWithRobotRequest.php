@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin\BatchOutboundOrders;
 use App\BatchOutboundOrder;
 use App\Http\Requests\Request;
 use App\OutboundOrder;
+use Illuminate\Support\Facades\Cache;
 
 class BatchSortWithRobotRequest extends Request
 {
@@ -28,6 +29,16 @@ class BatchSortWithRobotRequest extends Request
                     }
 
                     foreach ($batchOutboundOrders as $batchOutboundOrder) {
+                        // 是否存在机器人作业
+                        if ($batchOutboundOrder->robotOrderJobs()->count() > 0) {
+                            return $fail($this->attributes()['id'] . '-' . $batchOutboundOrder->id . '-已存在机器人作业，请勿重复操作');
+                        }
+
+                        // 是否上锁
+                        if (Cache::get('batch_create_robot_job_' . $batchOutboundOrder->id)) {
+                            return $fail($this->attributes()['id'] . '-' . $batchOutboundOrder->id . '-机器人作业创建中，请勿重复操作');
+                        }
+
                         if (BatchOutboundOrder::STATE_SORTING != $batchOutboundOrder->state) {
                             return $fail($this->attributes()['id'] . '-' . $batchOutboundOrder->id . '-不是「分拣中状态」不支持机创建器人分拣');
                         }
