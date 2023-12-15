@@ -1183,6 +1183,7 @@ class BatchOutboundOrdersController extends BaseController
         $this->checkWarehouseSupport();
         $data = $request->all();
         $robotOrderJobs = $data['robotOrderJobs'];
+        $batchOutboundOrder = $data['batchOutboundOrder'];
 
         DB::transaction(function () use ($robotOrderJobs) {
             /** @var RobotOrderJob $robotOrderJob */
@@ -1197,6 +1198,9 @@ class BatchOutboundOrdersController extends BaseController
                 $robotOrderJob->delete();
             }
         });
+
+        // 移除已取消、拣货失败的订单后，检查机器人拣货是否全部完成
+        $batchOutboundOrder->checkIsRobotCompleted();
 
         return $this->response();
     }
