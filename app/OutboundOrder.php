@@ -32,6 +32,7 @@ use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 
 /**
@@ -278,6 +279,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'to' => static::STATE_SORTED,
                 'before' => function () {
                     $this->finishSort();
+                },
+                'after' => function () {
+                    // 标记关联的机器人任务已出库
+                    $this->markRobotOrderJobTasks();
                 },
             ],
             [
@@ -2118,5 +2123,18 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 return '仓库自选';
         }
         return '-';
+    }
+
+    /**
+     * 标记关联的机器人拣货任务为已完成
+     */
+    public function markRobotOrderJobTasks()
+    {
+        $query = RobotOrderJobTask::where('is_sorted', false)
+                    ->where('orderable_id', $this->id)
+                    ->where('orderable_type', self::class);
+        if ($query->count() > 0) {
+            $query->update(['is_sorted' => true]);
+        }
     }
 }

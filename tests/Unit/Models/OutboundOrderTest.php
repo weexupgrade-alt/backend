@@ -772,4 +772,19 @@ class OutboundOrderTest extends FeatureTestCase
             $this->cancelRobotOrderJobWhenDeleteOutboundOrder($testState);
         }
     }
+
+    /**
+     * 完成分拣时，标记对应机器人任务已分拣 - 成功
+     * @group Unit/Models
+     */
+    public function testMarkRobotOrderJobTaskWhenSortedOutboundOrderSuccess()
+    {
+        $robotTask = factory(RobotOrderJobTask::class)->create();
+        $outboundOrder = OutboundOrder::find($robotTask->orderable_id);
+        $this->assertFalse($robotTask->refresh()->is_sorted);
+        $outboundOrder->state = OutboundOrder::STATE_SORTING;
+        $outboundOrder->save();
+        $outboundOrder->runEvent('finish_sort');
+        $this->assertTrue($robotTask->refresh()->is_sorted);
+    }
 }

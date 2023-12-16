@@ -2,13 +2,18 @@
 
 namespace App\Http\Controllers\Robot;
 
+use App\OutboundOrder;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\Robot\RobotOrderJobsRequest;
+use App\Http\Requests\Admin\Robot\RobotScanOrderReqeust;
 use App\Http\Requests\Admin\Robot\RobotOrderJobTasksRequest;
+use App\Models\RobotTote;
+use App\Models\RobotToteBin;
 
 class RobotOrderJobsAdminController extends Controller
 {
@@ -68,5 +73,62 @@ class RobotOrderJobsAdminController extends Controller
         );
         $res = $query->paginate(request('perPage', 20));
         return $this->response($res);
+    }
+
+    public function scanOrder(RobotScanOrderReqeust $request)
+    {
+        $query = $request->input('query');
+        $searchLabelSn = RobotToteBin::where('label_sn', $query)->exists();
+
+        $taskQuery = RobotOrderJobTask::where('is_sorted', false)
+                            ->where('state', RobotOrderJobTask::STATE_COMPLETED);
+        // 优先匹配 料箱编号
+        if ($searchLabelSn) {
+            /** @phpstan-ignore-next-line */
+            $taskQuery = $taskQuery->whereHas('job', function ($sub) use ($query) {
+                return $sub->where('label_sn', $query);
+            });
+        } else {
+            $taskQuery = $taskQuery->where('item_no', $query);
+        }
+        $task = $taskQuery->first();
+        if (!$task) {
+            throw new LogicException('未找到机器人任务记录');
+        }
+        $order = OutboundOrder::where('id', $task->orderable_id)->with('items.commodity')->first();
+        if (!$order) {
+            throw new LogicException('未找到订单记录');
+        }
+        if (!$order->isState(OutboundOrder::STATE_SORTED)) {
+            $humanState = $order->humanState();
+            throw new LogicException('订单状态不正确，该订单状态为：' . $humanState);
+        }
+        // PAC_SS 渠道,未填写价格不允许执行扣费
+        if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
+            throw new LogicException("订单：" . $order->orderId . ' 为 PAC_SS 渠道，未添加费用，不能扫描出库。');
+        }
+
+        $data = $order->toArray();
+
+        $newItems = [];
+
+        foreach ($data['items'] as $item) {
+            $exists = false;
+
+            foreach ($newItems as $key => $newItem) {
+                // 存在一样的商品 需要合并
+                if ($newItem['commodity_id'] == $item['commodity_id']) {
+                    $newItems[$key]['count'] += $item['count'];
+                    $exists = true;
+                    break;
+                }
+            }
+            if (!$exists) {
+                $newItems[] = $item;
+            }
+        }
+
+        $data['items'] = $newItems;
+        return $this->response($data);
     }
 }

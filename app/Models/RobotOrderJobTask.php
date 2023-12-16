@@ -116,6 +116,10 @@ class RobotOrderJobTask extends Model implements Auditable
             self::TASK_TYPE_PACK,
         ];
     }
+    public function job()
+    {
+        return $this->belongsTo(RobotOrderJob::class, 'job_id');
+    }
 
     /**
      *

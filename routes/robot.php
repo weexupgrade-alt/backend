@@ -26,7 +26,8 @@ Route::group(['namespace' => 'Robot', 'prefix' => 'admin/robot', 'as' => 'admin.
     Route::post('robot-transfer-stocktake', 'RobotPutawayJobsAdminController@transferStocktake')->name('robot-transfer-stocktake');
     Route::put('robot-transfer-do-put-away-job', 'RobotPutawayJobsAdminController@transferDoPutawayJob')->name('robot-transfer-do-put-away-job');
     Route::put('robot-transfer-cancel-put-away-job', 'RobotPutawayJobsAdminController@transferCancelPutAwayJob')->name('robot-transfer-cancel-put-away-job');
-
+    //拣货
+    Route::get('robot-scan-order', 'RobotOrderJobsAdminController@scanOrder')->name('robot-scan-order');
     // eventLogs
     Route::get('event-logs', 'RobotEventLogsController@index')->name('event-logs.index');
 });
