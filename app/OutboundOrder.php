@@ -280,10 +280,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'before' => function () {
                     $this->finishSort();
                 },
-                'after' => function () {
-                    // 标记关联的机器人任务已出库
-                    $this->markRobotOrderJobTasks();
-                },
             ],
             [
                 //检查完成 进入到未扣费状态
@@ -324,6 +320,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->deduceInventory();
                     // 计算是否要覆盖实重
                     $this->calCommodityWeight();
+                    // 标记关联的机器人任务已出库
+                    $this->markRobotOrderJobTasks();
                 },
             ],
             [
@@ -2130,11 +2128,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function markRobotOrderJobTasks()
     {
-        $query = RobotOrderJobTask::where('is_sorted', false)
+        $query = RobotOrderJobTask::where('order_completed', false)
                     ->where('orderable_id', $this->id)
                     ->where('orderable_type', self::class);
         if ($query->count() > 0) {
-            $query->update(['is_sorted' => true]);
+            $query->update(['order_completed' => true]);
         }
     }
 }

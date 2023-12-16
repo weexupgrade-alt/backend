@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Robot;
 
 use App\OutboundOrder;
+use Illuminate\Support\Str;
+use App\Models\RobotToteBin;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Exceptions\LogicException;
@@ -12,8 +14,6 @@ use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\Robot\RobotOrderJobsRequest;
 use App\Http\Requests\Admin\Robot\RobotScanOrderReqeust;
 use App\Http\Requests\Admin\Robot\RobotOrderJobTasksRequest;
-use App\Models\RobotTote;
-use App\Models\RobotToteBin;
 
 class RobotOrderJobsAdminController extends Controller
 {
@@ -80,16 +80,22 @@ class RobotOrderJobsAdminController extends Controller
         $query = $request->input('query');
         $searchLabelSn = RobotToteBin::where('label_sn', $query)->exists();
 
-        $taskQuery = RobotOrderJobTask::where('is_sorted', false)
+        $taskQuery = RobotOrderJobTask::where('order_completed', false)
                             ->where('state', RobotOrderJobTask::STATE_COMPLETED);
         // 优先匹配 料箱编号
         if ($searchLabelSn) {
+            if (!$this->labelScanable($query)) {
+                throw new LogicException("不允许搜索输入的料箱编号");
+            }
             /** @phpstan-ignore-next-line */
             $taskQuery = $taskQuery->whereHas('job', function ($sub) use ($query) {
                 return $sub->where('label_sn', $query);
             });
         } else {
-            $taskQuery = $taskQuery->where('item_no', $query);
+            /** @phpstan-ignore-next-line */
+            $taskQuery = $taskQuery->whereHas('job', function ($sub) {
+                return $sub->where('single_unit', true);
+            })->where('item_upc', $query);
         }
         $task = $taskQuery->first();
         if (!$task) {
