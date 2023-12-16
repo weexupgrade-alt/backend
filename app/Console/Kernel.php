@@ -74,6 +74,7 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
+use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\AddFedexGroundLargeChannelToWarehouseBindChannels;
 use App\Console\Commands\Ones\CreateWarehouseEntry;
 use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
@@ -379,6 +380,7 @@ class Kernel extends ConsoleKernel
         DeleteWarehouseEntryBefore202306Command::class,
 
         BulkScatterImportCommand::class,
+        MoveBulkOutboundNewBarcodeToTableCommand::class,
     ];
 
     /**

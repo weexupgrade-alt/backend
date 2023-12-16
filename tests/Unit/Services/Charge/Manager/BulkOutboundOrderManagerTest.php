@@ -2,6 +2,11 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
+use App\BulkCommodity;
+use App\BulkOutboundOrderDeliveryItem;
+use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
 use Mockery;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
@@ -13,11 +18,14 @@ use App\Services\Charge\Manager\BulkOutboundOrderManager;
 
 class BulkOutboundOrderManagerTest extends FeatureTestCase
 {
+    use WithFaker;
+
     public function setUp(): void
     {
         parent::setUp();
         $this->mockUserPanel([]);
     }
+
     /**
      * @test
      * @group Unit/Services/Charge/Manager
@@ -75,5 +83,39 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
         $manager->chargeable = $order;
         $busyCharge = $manager->getBusySeasonCharge();
         $this->assertEquals(23.5 * 2, $busyCharge->price());
+    }
+
+    /**
+     * @test
+     * @group Unit/Services/Charge/Manager
+     * 测试 vc / transfer 订单 - 换标费
+     */
+    public function testGetChangeBarcodeCharge()
+    {
+        $this->seed(TestingSeeder::class);
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => $this->faker->randomElement([BulkOutboundOrder::TYPE_VC, BulkOutboundOrder::TYPE_TRANSFER]),
+            'user_id' => 80000
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        $count = 100;
+        $item = factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => $count,
+            'delivery_id' => $delivery->id
+        ]);
+        $item->newBarcodes()->save(new BulkOutboundOrderDeliveryItemNewBarcode([
+            'new_barcode' => 'abc',
+            'count' => $count,
+        ]));
+
+        $manager = new BulkOutboundOrderManager($bulkOutboundOrder);
+        $changeBarcodeCharge = $manager->getChangeBarcodeCharge();
+        $this->assertEquals(0.2 * $count, $changeBarcodeCharge->price());
     }
 }

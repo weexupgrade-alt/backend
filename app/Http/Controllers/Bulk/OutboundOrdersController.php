@@ -274,12 +274,13 @@ class OutboundOrdersController extends BaseController
         $order = $this->orderQuery()->withTrashed()->find($id);
 
         $order->load([
-                         'deliveries.items.storageItems.box.container',
-                         'deliveries.items.commodity.storageItems.box.container',
-                         'deliveries.boxes.items.commodity',
-                         'deliveries.boxes.packingMaterial',
-                         'deliveries.shipTo',
-                     ]);
+             'deliveries.items.newBarcodes',
+             'deliveries.items.storageItems.box.container',
+             'deliveries.items.commodity.storageItems.box.container',
+             'deliveries.boxes.items.commodity',
+             'deliveries.boxes.packingMaterial',
+             'deliveries.shipTo',
+        ]);
 
         $order->deliveries->each(function ($delivery) use ($order) {
             $delivery->current_order = $order;

@@ -277,7 +277,6 @@ class CommoditiesControllerTest extends FeatureTestCase
                     },
                 ])->tracking_no;
             },
-
         ]);
 
         $commodity = factory(BulkCommodity::class)->make([
