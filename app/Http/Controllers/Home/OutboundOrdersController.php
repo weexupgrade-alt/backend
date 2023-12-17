@@ -219,7 +219,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryRefNo) {
-            $ordersQuery->byRefNo($queryRefNo);
+            $ordersQuery->where('ref_no', $queryRefNo);
             $removeTime = true;
         }
 
