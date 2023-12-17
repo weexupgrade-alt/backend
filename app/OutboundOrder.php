@@ -269,8 +269,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'to' => static::STATE_WAITING_FOR_SORT,
                 'before' => function () {
                     $this->cancelSort();
-                    // 取消对应的机器人拣货作业
-                    $this->cancelRobotOrderJob();
                 },
             ],
             [
@@ -1968,51 +1966,24 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         // 如果订单是 Sorting 状态
         if (self::STATE_SORTING == $this->state) {
-            /** @var RobotOrderJob $robotOrderJob */
-            $robotOrderJob = RobotOrderJob::query()
-            ->whereHas('tasks', function (Builder $query) {
-                $query->where([
-                    ['orderable_id', $this->id],
-                    ['orderable_type', self::class],
-                ]);
-            })
-            ->first();
+            $robotOrderJobs = RobotOrderJob::query()
+                ->whereHas('tasks', function (Builder $query) {
+                    $query->where([
+                        ['orderable_id', $this->id],
+                        ['orderable_type', self::class],
+                    ]);
+                })
+                ->whereNotIn('state', [
+                    RobotOrderJob::STATE_COMPLETED,
+                    RobotOrderJob::STATE_FAILED,
+                    RobotOrderJob::STATE_CANCELED,
+                ])
+                ->orderByDesc('created_at')
+                ->get();
 
             // 如果存在机器人作业
-            if ($robotOrderJob) { /** @phpstan-ignore-line */
-                // 如果机器人作业未完成则取消对应的作业
-                if (
-                    !\in_array($robotOrderJob->state, [
-                        RobotOrderJob::STATE_COMPLETED,
-                        RobotOrderJob::STATE_FAILED,
-                    ])
-                ) {
-                    if (RobotOrderJob::STATE_HOLD == $robotOrderJob->state) {
-                        $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
-                    } elseif (RobotOrderJob::STATE_PROCESSING == $robotOrderJob->state) {
-                        $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
-                    } elseif (RobotOrderJob::STATE_ACCEPT == $robotOrderJob->state) {
-                        $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
-                    }
-                    $robotOrderJob->save();
-
-                    $btask = BTaskRobotOrderJobCancel::makeNew(
-                        [$robotOrderJob->id],
-                        new AdminUser(),
-                        [
-                            'robotJobs' => [
-                                $robotOrderJob->id => $robotOrderJob->cancelEvent()
-                            ],
-                            'concurrency' => RobotOrderJob::BTASK_CONCURRENCY * 10,
-                            // 每个订单一个 btask 考虑到一个批次里面订单很多，这里最大进程数乘个10
-                        ]
-                    );
-                    $btask->dispatch('robot');
-                }
-
-                // 删除订单对应的作业&下属 task
-                $robotOrderJob->tasks()->delete();
-                $robotOrderJob->delete();
+            if ($robotOrderJobs) { /** @phpstan-ignore-line */
+                BatchOutboundOrder::cancelRobotSort($robotOrderJobs, true);
             }
         }
     }

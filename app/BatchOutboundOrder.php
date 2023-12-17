@@ -5,16 +5,23 @@ namespace App;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Exception;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
+use Psr\Log\InvalidArgumentException as LogInvalidArgumentException;
+use Throwable;
 
 /**
  * @property string|null $bulk_print_state
@@ -87,6 +94,29 @@ class BatchOutboundOrder extends Model implements Auditable
                 'to' => static::STATE_SORTED,
                 'before' => function () {
                     $this->orders->each(function ($order) {
+                        // 跳过机器人拣货作业未完成的订单
+                        if (BatchOutboundOrder::SORT_WITH_ROBOT == $this->sort_with) {
+                            $robotOrderJob = $this->robotOrderJobs()
+                                ->whereHas('tasks', function (Builder $query) use ($order) {
+                                    $query->where([
+                                        ['orderable_id', $order->id],
+                                        ['orderable_type', OutboundOrder::class],
+                                    ]);
+                                })
+                                ->orderByDesc('created_at')
+                                ->first();
+
+                            if (
+                                \in_array($robotOrderJob->state, [
+                                    RobotOrderJob::STATE_CANCELED,
+                                    RobotOrderJob::STATE_REJECT,
+                                    RobotOrderJob::STATE_FAILED,
+                                ])
+                            ) {
+                                return false;
+                            }
+                        }
+
                         if (!$order->hasSorted()) {
                             $order->runEvent('finish_sort');
                         }
@@ -333,6 +363,13 @@ class BatchOutboundOrder extends Model implements Auditable
                             $tasks[] = $taskData;
                         }
                     }
+
+                    // 单个 sku 但是商品数量大于 1 时，更新为 standard 模式
+                    if ($orderJob->single_unit && $item->count > 1) {
+                        $orderJob->single_unit = false;
+                        $orderJob->job_method = RobotOrderJob::JOB_METHOD_STANDARD;
+                        $orderJob->save();
+                    }
                 }
 
                 $orderJob->tasks()->createMany($tasks);
@@ -360,6 +397,53 @@ class BatchOutboundOrder extends Model implements Auditable
             ]
         );
 
+        $btask->dispatch('robot');
+    }
+
+    /**
+     * 取消机器人分拣作业
+     * @param EloquentCollection $robotOrderJobs
+     * @param bool $deleteOrderJob 是否删除作业
+     * @return void
+     * @throws BindingResolutionException
+     * @throws Exception
+     * @throws LogInvalidArgumentException
+     * @throws Throwable
+     */
+    public static function cancelRobotSort(EloquentCollection $robotOrderJobs, bool $deleteOrderJob = false)
+    {
+        $robotJobs = DB::transaction(function () use ($robotOrderJobs, $deleteOrderJob) {
+            $robotJobs = [];
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                if (RobotOrderJob::STATE_HOLD == $robotOrderJob->state) {
+                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
+                } elseif (RobotOrderJob::STATE_PROCESSING == $robotOrderJob->state) {
+                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
+                } elseif (RobotOrderJob::STATE_ACCEPT == $robotOrderJob->state) {
+                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
+                }
+
+                // 删除订单对应的作业&下属 task
+                if ($deleteOrderJob) {
+                    $robotOrderJob->tasks()->delete();
+                    $robotOrderJob->delete();
+                }
+
+                $robotOrderJob->save();
+                $robotJobs[$robotOrderJob->id] = $robotOrderJob->cancelEvent();
+            }
+            return $robotJobs;
+        });
+
+        $btask = BTaskRobotOrderJobCancel::makeNew(
+            $robotOrderJobs->pluck('id')->toArray(),
+            \auth('admin')->user() ?? new AdminUser(),
+            [
+                'robotJobs' => $robotJobs,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY * 10,
+            ]
+        );
         $btask->dispatch('robot');
     }
 

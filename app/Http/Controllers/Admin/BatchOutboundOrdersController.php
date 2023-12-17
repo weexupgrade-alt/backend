@@ -379,8 +379,20 @@ class BatchOutboundOrdersController extends BaseController
         $batchOrder = BatchOutboundOrder::find($id);
 
         // 拣货类型为机器人且有未完成作业时不支持完成
-        if (BatchOutboundOrder::SORT_WITH_ROBOT == $batchOrder->sort_with && !$batchOrder->robot_completed) {
-            throw new LogicException('拣货类型为机器人且有未完成的作业，不能完成批次');
+        if (BatchOutboundOrder::SORT_WITH_ROBOT == $batchOrder->sort_with) {
+            // 有未完成的作业
+            if (
+                $batchOrder->robotOrderJobs()
+                ->whereNotIn('state', [
+                    RobotOrderJob::STATE_CANCELED,
+                    RobotOrderJob::STATE_REJECT,
+                    RobotOrderJob::STATE_FAILED,
+                    RobotOrderJob::STATE_COMPLETED,
+                ])
+                ->count() > 0
+            ) {
+                throw new LogicException('拣货类型为机器人且有未完成的作业，不能完成批次');
+            }
         }
 
         if ($batchOrder->batchable_type == BulkOutboundOrder::class && $batchOrder->bulk_print_state != BatchOutboundOrder::BULK_PRINT_SUCCESS) {
@@ -400,9 +412,16 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function cancel($id)
     {
+        /** @var BatchOutboundOrder $batchOrder */
         $batchOrder = BatchOutboundOrder::find($id);
 
         DB::transaction(function () use ($batchOrder) {
+
+            if (BatchOutboundOrder::SORT_WITH_ROBOT == $batchOrder->sort_with) {
+                // 取消机器人拣货
+                BatchOutboundOrder::cancelRobotSort($batchOrder->robotOrderJobs, true);
+            }
+
             $batchOrder->orders->each(function ($order) {
                 $order->runEvent('cancel_sort');
             });
@@ -1099,32 +1118,8 @@ class BatchOutboundOrdersController extends BaseController
         $data = $request->all();
         $robotOrderJobs = $data['robotOrderJobs'];
 
-        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
-            $robotJobs = [];
-            /** @var RobotOrderJob $robotOrderJob */
-            foreach ($robotOrderJobs as $robotOrderJob) {
-                if (RobotOrderJob::STATE_HOLD == $robotOrderJob->state) {
-                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
-                } elseif (RobotOrderJob::STATE_PROCESSING == $robotOrderJob->state) {
-                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
-                } elseif (RobotOrderJob::STATE_ACCEPT == $robotOrderJob->state) {
-                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
-                }
-                $robotOrderJob->save();
-                $robotJobs[$robotOrderJob->id] = $robotOrderJob->cancelEvent();
-            }
-            return $robotJobs;
-        });
-
-        $btask = BTaskRobotOrderJobCancel::makeNew(
-            $data['robotOrderJobIds'],
-            \auth('admin')->user(),
-            [
-                'robotJobs' => $robotJobs,
-                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
-            ]
-        );
-        $btask->dispatch('robot');
+        // 取消机器人拣货
+        BatchOutboundOrder::cancelRobotSort($robotOrderJobs);
 
         return $this->response();
     }
@@ -1188,7 +1183,7 @@ class BatchOutboundOrdersController extends BaseController
         DB::transaction(function () use ($robotOrderJobs) {
             /** @var RobotOrderJob $robotOrderJob */
             foreach ($robotOrderJobs as $robotOrderJob) {
-                // 失败、已取消的作业，取消对应订单的拣货
+                // 失败、被拒绝、已取消的作业，取消对应订单的拣货
                 /** @var Outboundorder $outboundOrder */
                 $outboundOrder = $robotOrderJob->tasks[0]->orderable;
                 $outboundOrder->runEvent('cancel_sort');
@@ -1199,7 +1194,7 @@ class BatchOutboundOrdersController extends BaseController
             }
         });
 
-        // 移除已取消、拣货失败的订单后，检查机器人拣货是否全部完成
+        // 移除已取消、被拒绝、拣货失败的订单后，检查机器人拣货是否全部完成
         $batchOutboundOrder->checkIsRobotCompleted();
 
         return $this->response();

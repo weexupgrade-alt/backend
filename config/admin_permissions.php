@@ -490,6 +490,10 @@ return [
                 'values' => ['admin.batch-outbound-orders.finish'],
             ],
             [
+                'name' => '出库单完成分拣',
+                'values' => ['admin.outbound-orders.finishSort'],
+            ],
+            [
                 'name' => '变更运输方式',
                 'values' => [
                     'admin.outbound-orders.change-shipping-channel',

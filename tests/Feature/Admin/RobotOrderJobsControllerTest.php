@@ -36,7 +36,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $task = factory(RobotOrderJobTask::class)->create([
             'job_id' => $job->id,
         ]);
-        $query_list = ['state','job_method','warehouse_id','admin_id','robot_id', 'robot_sn','tote_id', 'tote_sn', 'batch_id', 'orderId', 'barcodeOrSku', 'bin_id', 'label_sn'];
+        $query_list = ['state','job_method','warehouse_id','admin_id','robot_id', 'robot_sn','tote_id', 'tote_sn', 'batch_id', 'orderId', 'barcodeOrSku', 'bin_id', 'label_sn', 'withTrashed', 'filterFailed'];
         foreach ($query_list as $key) {
             $queryData = [
                 $key => (string)$job->{$key}
@@ -54,11 +54,28 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
                 ];
             }
 
-            $this->adminSignIn()->get(
+            if ('withTrashed' == $key) {
+                $queryData = [
+                    $key => false
+                ];
+            }
+
+            if ('filterFailed' == $key) {
+                $queryData = [
+                    $key => true
+                ];
+            }
+
+            $response = $this->adminSignIn()->get(
                 route("admin.robot.robot-order-jobs.index", $queryData),
-            )->assertStatus(200)
-            ->assertSee($job->id)
-            ->assertSee($task->id);
+            );
+
+            $response->assertStatus(200);
+
+            if ('filterFailed' != $key) {
+                $response->assertSee($job->id)
+                ->assertSee($task->id);
+            }
         }
         // 测试时间查询
         $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
