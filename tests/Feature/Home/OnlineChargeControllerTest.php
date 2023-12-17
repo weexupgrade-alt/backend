@@ -29,12 +29,25 @@ class OnlineChargeControllerTest extends FeatureTestCase
         $this->user = $user;
     }
 
+    private function mockPaypalPayment()
+    {
+        $this->mock('PaypalPayment', function ($mock) {
+            $mock->shouldReceive('setPayer')->withAnyArgs()->andReturnSelf();
+            $mock->shouldReceive('setIntent')->withAnyArgs()->andReturnSelf();
+            $mock->shouldReceive('setRedirectUrls')->withAnyArgs()->andReturnSelf();
+            $mock->shouldReceive('setTransactions')->withAnyArgs()->andReturnSelf();
+            $mock->shouldReceive('create')->withAnyArgs();
+            $mock->shouldReceive('getApprovalLink')->withAnyArgs()->andReturn("www.baidu.com");
+        });
+    }
+
     /**
      * @group onlinecharge
      * @return void
      */
     public function testPaypalSuccess()
     {
+        $this->mockPaypalPayment();
         $response = $this->signIn($this->user)->post(
             route('home.online-charge.create'),
             ['amount' => 100, 'payment' => 'paypal', 'currency' => Warehouse::CURRENCY_USD]
@@ -85,6 +98,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
         $storage_path = storage_path('logs/paypal.log');
         file_put_contents($storage_path, "");
         //回调通知
+        $this->mockPaypalPayment();
         $response = $this->signIn($this->user)->post(
             route('home.online-charge.create'),
             ['amount' => 100, 'payment' => 'paypal', 'currency' => Warehouse::CURRENCY_USD]
