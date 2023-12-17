@@ -55,7 +55,7 @@ class OutboundOrderTest extends FeatureTestCase
                 ]
             ]);
         });
-        $outboundOrder = factory(\App\OutboundOrder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'id' => 3,
             'warehouse_id' => 1,
         ]);
@@ -80,9 +80,9 @@ class OutboundOrderTest extends FeatureTestCase
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
 
-        \App\OutboundOrder::unsetEventDispatcher();
+        OutboundOrder::unsetEventDispatcher();
 
-        $outboundOrder = factory(\App\OutboundOrder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'id' => 3,
             'warehouse_id' => 1,
             'shipping_channel_key' => 'PAC_SS'
@@ -100,9 +100,9 @@ class OutboundOrderTest extends FeatureTestCase
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
 
-        \App\OutboundOrder::unsetEventDispatcher();
+        OutboundOrder::unsetEventDispatcher();
 
-        $outboundOrder = factory(\App\OutboundOrder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'id' => 4,
             'warehouse_id' => 1,
         ]);
@@ -121,9 +121,9 @@ class OutboundOrderTest extends FeatureTestCase
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
 
-        \App\OutboundOrder::unsetEventDispatcher();
+        OutboundOrder::unsetEventDispatcher();
 
-        $outboundOrder = factory(\App\OutboundOrder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'id' => 5,
             'warehouse_id' => 1,
         ]);
@@ -148,7 +148,7 @@ class OutboundOrderTest extends FeatureTestCase
             ]);
         });
 
-        $outboundOrder = factory(\App\OutboundOrder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'id' => 6,
             'warehouse_id' => 1,
             'shipping_channel_key' => 'ZIPTO_PS'
@@ -177,7 +177,7 @@ class OutboundOrderTest extends FeatureTestCase
             ]);
         });
 
-        $outboundOrder = factory(\App\OutboundOrder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'id' => 6,
             'warehouse_id' => 1,
             'shipping_channel_key' => 'ZIPTO_PS'
@@ -201,12 +201,12 @@ class OutboundOrderTest extends FeatureTestCase
                 ]
             ]);
         });
-        $outboundOrder = factory(\App\OutboundOrder::class)->create([
+        $outboundOrder = factory(OutboundOrder::class)->create([
             'id' => 6,
             'warehouse_id' => 1,
             'shipping_channel_key' => 'ZIPTO_PS'
         ]);
-        $outboundOrder->state = \App\OutboundOrder::STATE_CONFIRMING;
+        $outboundOrder->state = OutboundOrder::STATE_CONFIRMING;
         $humanState = $outboundOrder->humanState();
         $this->assertEquals(trans('outbound-orders.confirming'), $humanState);
     }
@@ -222,7 +222,7 @@ class OutboundOrderTest extends FeatureTestCase
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
 
-        $order = factory(\App\OutboundOrder::class)->create([
+        $order = factory(OutboundOrder::class)->create([
             'shipping_channel_key' => 'PAC_SS',
         ]);
         factory(\App\OrderAddress::class)->create([
@@ -680,6 +680,39 @@ class OutboundOrderTest extends FeatureTestCase
         ])->where('id', '!=', $existBacklog->id)
             ->exists();
         $this->assertEquals($exist, false);
+    }
+
+    public function testItemsToDescriptionPackageLabel()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'package_type' => OutboundOrder::PACKAGE_TYPE_BOX,
+            'is_package' => true,
+        ]);
+        $this->assertStringContainsString("BOX", $outboundOrder->itemsToDescription());
+
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
+            'is_package' => true,
+        ]);
+        $this->assertStringContainsString("PAK-PAD", $outboundOrder->itemsToDescription());
+
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'package_type' => OutboundOrder::PACKAGE_TYPE_PLASTIC,
+            'is_package' => true,
+        ]);
+        $this->assertStringContainsString("PAK", $outboundOrder->itemsToDescription());
+
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'package_type' => OutboundOrder::PACKAGE_TYPE_CUSTOM,
+            'is_package' => true,
+        ]);
+        $this->assertStringContainsString("PKG", $outboundOrder->itemsToDescription());
+
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'package_type' => 'package',
+            'is_package' => true,
+        ]);
+        $this->assertStringContainsString("PKG", $outboundOrder->itemsToDescription());
     }
 
     public function testConfirmInBtask()

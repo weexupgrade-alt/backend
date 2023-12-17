@@ -1,0 +1,112 @@
+<?php
+
+namespace Tests\Api\V1;
+
+use App\User;
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use Tests\FeatureTestCase;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Queue;
+use App\BulkOutboundOrderDeliveryItem;
+use Illuminate\Foundation\Testing\WithFaker;
+use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
+use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
+
+class BulkOutboundOrdersControllerTest extends FeatureTestCase
+{
+    use WithFaker;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+
+        $this->user = User::find(80000);
+        $this->user->api_token = str_random(10);
+        $this->user->save();
+    }
+    /**
+     * 测试通过V1 接口创建大宗订单时，产品COUNT错误
+     * @group BulkOutboundOrders
+     */
+    public function testCreateOutboundOrdersWithWrongItemsCount()
+    {
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            "api/v1/bulk-outbound-orders",
+            [
+                'erp_name' => User::ERP_JHERP,
+                'erp_order_id' => '247573862-C2',
+                'warehouse_id' => 1,
+                'type' => BulkOutboundOrder::SOURCE_WAYFAIR,
+                'boxes' => [
+                    [
+                        'tracking_no' => '782987105309',
+                        'label_image_url' => 'label-of-pdfs/testurl',
+                        'items' => [
+                            [
+                                'id' => $this->faker->randomNumber(),
+                                'count' => 1,
+                            ],
+                            [
+                                'id' => $this->faker->randomNumber(),
+                                'count' => 'ONE',
+                            ]
+                        ]
+                    ]
+                ],
+            ]
+        )->assertStatus(422)
+        ->assertSeeText('\u521b\u5efa\u5931\u8d25: Box1 \u8d27\u7269\u4fe1\u606f\u4e0d\u5b8c\u6574');// 创建失败: Box1 货物信息不完整
+    }
+
+    /**
+     * 测试通过V1 接口创建大宗订单时，合并相同SKU的产品
+     * @group BulkOutboundOrders
+     */
+    public function testCreateOutboundOrdersMergeSkuItems()
+    {
+        Queue::fake();
+        $commodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id
+        ]);
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            "api/v1/bulk-outbound-orders",
+            [
+                'erp_name' => User::ERP_JHERP,
+                'erp_order_id' => '247573862-C2',
+                'warehouse_id' => 1,
+                'type' => BulkOutboundOrder::SOURCE_WAYFAIR,
+                'boxes' => [
+                    [
+                        'tracking_no' => '782987105309',
+                        'label_image_url' => 'label-of-pdfs/testurl',
+                        'items' => [
+                            [
+                                'id' => $commodity->id,
+                                'count' => 1,
+                            ],
+                            [
+                                'id' => $commodity->id,
+                                'count' => 1,
+                            ]
+                        ]
+                    ]
+                ],
+            ]
+        )->assertStatus(200);
+        // 合并后只创建一个 BulkOutboundOrderDeliveryItem
+        $query = BulkOutboundOrderDeliveryItem::query()->where('commodity_id', $commodity->id);
+        $this->assertEquals(1, $query->count());
+        // 合并 items 中的 count 数量
+        $this->assertEquals(2, $query->first()->count);
+        // 打水印任务
+        Queue::assertPushed(AdminBulkOutboundOrderMarkBarcodes::class);
+        Queue::assertPushed(AdminBulkOutboundOrderMarkBarcodesTimeout::class);
+    }
+}

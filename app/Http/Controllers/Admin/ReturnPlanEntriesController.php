@@ -28,6 +28,7 @@ use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use DB;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Redis;
 use stdClass;
 
@@ -43,7 +44,7 @@ class ReturnPlanEntriesController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $queryState = $request->input('state');
         $queryDateRange = $request->input('queryDateRange');
-        $queryTrackingNo = $request->input('queryTrackingNo');
+        $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
         $exportExcel = $request->input('exportExcel', false);
@@ -56,9 +57,13 @@ class ReturnPlanEntriesController extends BaseController
             $ordersQuery->where('warehouse_id', $warehouseId);
         }
 
-        if ($queryTrackingNo) {
-            $ordersQuery->whereHas('boxes', function ($query) use ($queryTrackingNo) {
-                return $query->where('trackingNumber', $queryTrackingNo);
+        if ($multiOrderIdOrTrackingNo) {
+            $multiOrderIdOrTrackingNo = \explode(',', $multiOrderIdOrTrackingNo);
+            $ordersQuery->where(function (Builder $query) use ($multiOrderIdOrTrackingNo) {
+                $query->whereHas('boxes', function (Builder $_query) use ($multiOrderIdOrTrackingNo) {
+                    return $_query->whereIn('trackingNumber', $multiOrderIdOrTrackingNo);
+                })
+                ->orWhereIn('entryId', $multiOrderIdOrTrackingNo);
             });
         }
 
@@ -213,13 +218,15 @@ class ReturnPlanEntriesController extends BaseController
                 $manager->doInventory();
                 $container = $manager->result;
 
-                $entryBox->entry->is_inbound_first = $isInboundFirst;
-                $entryBox->entry->save();
+//                $entryBox->entry->is_inbound_first = $isInboundFirst;
+//                $entryBox->entry->save();
+                $entryBox->is_inbound_first = $isInboundFirst;
+                $entryBox->save();
                 $entryBox->performCheck($container->id);
-                $entryBox->entry->charge();
+                $entryBox->charge();
             });
         } else {
-            DB::transaction(function () use (&$container, $isTruck, $isInboundFirst, $tracking, $barcodes, $unExistBarcodes, $warehouseBox) {
+            DB::transaction(function () use (&$container, $isTruck, $isInboundFirst, $tracking, $barcodes, $warehouseBox) {
                 //先创建上架批次记录，后面再给source Id 赋值。
                 $storageBatch = $this->createStorageBatch($warehouseBox, null);
                 $warehouseBox->setMeta('storageBatch', $storageBatch);
@@ -252,8 +259,10 @@ class ReturnPlanEntriesController extends BaseController
                 $storageBatch->source_id = $entry->id;
                 $storageBatch->save();
 
-                // TODO 异常条码要在Manager里单独合并 寻找更好的办法
-                $entry->charge($unExistBarcodes);
+                $box = $entry->boxes()->first();
+                $box->is_inbound_first = $isInboundFirst;
+                $box->save();
+                $box->charge();
             });
         }
 

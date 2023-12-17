@@ -2,10 +2,8 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class AccountChargeOrder extends Model implements Auditable
@@ -25,6 +23,8 @@ class AccountChargeOrder extends Model implements Auditable
         'user_id',
         'payment_id',
         'meta',
+        'charge_order_id',
+        'charge_at',
     ];
 
     public function user()
@@ -34,20 +34,10 @@ class AccountChargeOrder extends Model implements Auditable
 
     public function pay($remark = null)
     {
-        if ($this->pay_state == 'paid') {
-            throw new LogicException('order already paid');
-        }
-
         $handleCharge = true;
-
         if ($this->payment != 'paypal') {
             $handleCharge = false;
         }
-
-        $this->pay_state = 'paid';
-        $this->paid_at = Carbon::now();
-        $this->exchange_rate = $this->getExchangeRate();
-
         $this->user->addBalance(
             $this->amountInUSD($handleCharge),
             $remark ?: $this->payment,

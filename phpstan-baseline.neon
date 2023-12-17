@@ -1438,12 +1438,6 @@ parameters:
 			count: 1
 			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
 
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkCommoditiesController.php
-
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 1
@@ -1545,11 +1539,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BulkWarehouseEntriesController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/CommoditiesController.php
-
-		-
 			message: "#^Method Carbon\\\\Carbon\\:\\:subDay\\(\\) invoked with 1 parameter, 0 required\\.$#"
 			count: 2
 			path: app/Http/Controllers/Admin/DailyOrdersController.php
@@ -1626,7 +1615,7 @@ parameters:
 
 		-
 			message: "#^Relation 'items' is not found in App\\\\OutboundOrder model\\.$#"
-			count: 3
+			count: 1
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
 
 		-
@@ -1641,11 +1630,6 @@ parameters:
 
 		-
 			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
-
-		-
-			message: "#^Relation 'boxes' is not found in App\\\\ReturnPlanEntry model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
 
@@ -1681,6 +1665,11 @@ parameters:
 
 		-
 			message: "#^Call to an undefined method Illuminate\\\\Support\\\\Collection\\:\\:makeHidden\\(\\)\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/ScanOrderController.php
+
+		-
+			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/ScanOrderController.php
 
@@ -2216,11 +2205,6 @@ parameters:
 			path: app/Http/Controllers/Home/MessagesController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 5
-			path: app/Http/Controllers/Home/OnlineChargeController.php
-
-		-
 			message: "#^Left side of && is always true\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/OutboundOrdersController.php
@@ -2374,21 +2358,6 @@ parameters:
 			message: "#^Method App\\\\Http\\\\Controllers\\\\ReturnPlan\\\\IndexController\\:\\:storageDetail\\(\\) is unused\\.$#"
 			count: 1
 			path: app/Http/Controllers/ReturnPlan/IndexController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$bulkCommodities\\.$#"
-			count: 1
-			path: app/Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php
-
-		-
-			message: "#^Class App\\\\Http\\\\Controllers\\\\Traits\\\\BulkCommodity not found\\.$#"
-			count: 1
-			path: app/Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php
 
 		-
 			message: "#^Relation 'entry' is not found in App\\\\ReturnPlanEntryBox model\\.$#"
@@ -2727,11 +2696,6 @@ parameters:
 
 		-
 			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/ReturnPlanEntryBox.php
-
-		-
-			message: "#^Property App\\\\ReturnPlanEntryBox\\:\\:\\$chargeManager is never read, only written\\.$#"
 			count: 1
 			path: app/ReturnPlanEntryBox.php
 
@@ -3335,11 +3299,6 @@ parameters:
 			message: "#^Method App\\\\Services\\\\Logistics\\\\VoidCarrier\\:\\:getLabel\\(\\) should return array but returns null\\.$#"
 			count: 1
 			path: app/Services/Logistics/VoidCarrier.php
-
-		-
-			message: "#^Anonymous function has an unused use \\$request\\.$#"
-			count: 1
-			path: app/Services/Payment/JoinPayBankService.php
 
 		-
 			message: "#^Unsafe access to private property App\\\\Services\\\\Payment\\\\JoinPaySDK\\\\utils\\\\HttpUtil\\:\\:\\$_CAINFO through static\\:\\:\\.$#"
