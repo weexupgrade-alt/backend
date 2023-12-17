@@ -9,6 +9,8 @@ use App\OutboundOrder;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Http\Request;
 
 class OutboundOrdersController extends BaseController
@@ -349,6 +351,24 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
             }
         }
+        return $this->response();
+    }
+
+    /**
+     * 手动完成分拣
+     * @param mixed $id
+     * @return JsonResponse
+     * @throws LogicException
+     * @throws BindingResolutionException
+     */
+    public function finishSort($id)
+    {
+        $order = OutboundOrder::find($id);
+        if ($order->hasSorted()) {
+            throw new LogicException('该订单已完成分拣，请勿重复操作');
+        }
+
+        $order->runEvent('finish_sort');
         return $this->response();
     }
 }

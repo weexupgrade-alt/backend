@@ -103,4 +103,38 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ->assertSee($order->id)
             ->assertSee($address->id);
     }
+
+    /**
+     * 小包出库完成分拣 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrderFinishSortSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        $order->state = OutboundOrder::STATE_SORTING;
+        $order->save();
+        $this->adminSignIn()->patch(
+            route('admin.outbound-orders.finishSort', ['id' => $order->id])
+        )->assertStatus(200);
+    }
+
+    /**
+     * 小包出库完成分拣 - fail
+     * @group OutboundOrders
+     */
+    public function testOutboundOrderFinishSortFail()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        $order->state = OutboundOrder::STATE_DRAFT;
+        $order->save();
+        $response = $this->adminSignIn()->patch(
+            route('admin.outbound-orders.finishSort', ['id' => $order->id])
+        );
+
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'message' => 'Cant run event finish_sort, Current State draft',
+            'code' => 0
+        ]);
+    }
 }
