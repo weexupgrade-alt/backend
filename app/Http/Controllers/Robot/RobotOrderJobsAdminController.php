@@ -14,6 +14,7 @@ use App\Http\Requests\Admin\Robot\RobotScanOrderReqeust;
 use App\Http\Requests\Admin\Robot\RobotOrderJobTasksRequest;
 use App\Models\RobotTote;
 use App\Models\RobotToteBin;
+use Illuminate\Database\Eloquent\Builder;
 
 class RobotOrderJobsAdminController extends Controller
 {
@@ -35,10 +36,21 @@ class RobotOrderJobsAdminController extends Controller
         // tasks 查询条件
         $orderId = $request->input('orderId');
         $barcodeOrSku = $request->input('barcodeOrSku');
+        $withTrashed = $request->input('withTrashed', true); // 是否显示已删除的作业
+        $filterFailed = $request->input('filterFailed', false); // 是否筛选已失败的作业（失败、已取消、被拒绝）
 
         $query = $this->chainQueryWithRequest(
             RobotOrderJob::query()
-                ->withTrashed()
+                ->when($withTrashed, function (Builder $query) {
+                    $query->withTrashed();
+                })
+                ->when($filterFailed, function (Builder $query) {
+                    $query->whereIn('state', [
+                        RobotOrderJob::STATE_CANCELED,
+                        RobotOrderJob::STATE_FAILED,
+                        RobotOrderJob::STATE_REJECT
+                    ]);
+                })
                 ->orderByDesc('created_at'),
             $request,
             $searchList
@@ -54,6 +66,7 @@ class RobotOrderJobsAdminController extends Controller
                 });
             }
         });
+
         $res = $query->with('tasks')->paginate(request('perPage', 20));
         return $this->response($res);
     }

@@ -339,13 +339,13 @@ class BatchOutboundOrder extends Model implements Auditable
                             $tasks[] = $taskData;
                         }
                     }
-                }
 
-                // 单个 sku 但是商品数量大于 1 时，更新为 standard 模式
-                if ($orderJob->single_unit && $item->count > 1) {
-                    $orderJob->single_unit = false;
-                    $orderJob->job_method = RobotOrderJob::JOB_METHOD_STANDARD;
-                    $orderJob->save();
+                    // 单个 sku 但是商品数量大于 1 时，更新为 standard 模式
+                    if ($orderJob->single_unit && $item->count > 1) {
+                        $orderJob->single_unit = false;
+                        $orderJob->job_method = RobotOrderJob::JOB_METHOD_STANDARD;
+                        $orderJob->save();
+                    }
                 }
 
                 $orderJob->tasks()->createMany($tasks);

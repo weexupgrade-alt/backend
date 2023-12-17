@@ -400,6 +400,7 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function cancel($id)
     {
+        /** @var BatchOutboundOrder $batchOrder */
         $batchOrder = BatchOutboundOrder::find($id);
 
         DB::transaction(function () use ($batchOrder) {

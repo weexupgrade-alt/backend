@@ -17,11 +17,15 @@ class RobotOrderJobsRequest extends FormRequest
     {
         return [
             'state' => [
+                'nullable',
                 Rule::in(RobotOrderJob::getStateLists())
             ],
             'job_method' => [
+                'nullable',
                 Rule::in(RobotOrderJob::getJobMethods())
             ],
+            'withTrashed' => 'boolean',
+            'filterFailed' => 'boolean',
             'warehouse_id' => 'numeric|gt:0|nullable',
             'admin_id' => 'numeric|gt:0|nullable',
             'robot_id' => 'numeric|gt:0|nullable',
