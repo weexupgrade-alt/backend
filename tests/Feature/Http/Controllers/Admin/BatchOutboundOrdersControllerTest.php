@@ -9,6 +9,8 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -115,6 +117,12 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'robot_completed' => false,
         ]);
 
+        // 构造进行中的拣货作业
+        \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => RobotOrderJob::STATE_PROCESSING,
+        ]);
+
         /**
          * url = /admin/batch-outbound-orders/483572253909454848/finish
          * method = PATCH
@@ -126,6 +134,34 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'message' => '拣货类型为机器人且有未完成的作业，不能完成批次',
             'code' => 0,
         ]);
+    }
+
+    /**
+     * 完成批次 - 机器人拣货且有失败、取消、被拒绝的作业
+     * @test
+     * @group feature/http
+     */
+    public function testFinishSortWithFailedRobotOrderJob()
+    {
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+            'state' => BatchOutboundOrder::STATE_SORTING,
+            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT,
+            'robot_completed' => false,
+        ]);
+
+        // 构造失败的拣货作业
+        $this->mockRobotOrderJob($batchOutboundOrder->id, RobotOrderJob::STATE_CANCELED);
+        $this->mockRobotOrderJob($batchOutboundOrder->id, RobotOrderJob::STATE_FAILED);
+        $this->mockRobotOrderJob($batchOutboundOrder->id, RobotOrderJob::STATE_REJECT);
+        $this->mockRobotOrderJob($batchOutboundOrder->id, RobotOrderJob::STATE_COMPLETED);
+
+        /**
+         * url = /admin/batch-outbound-orders/483572253909454848/finish
+         * method = PATCH
+         * body = [[]]
+         */
+        $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
+        $response->assertStatus(200);
     }
 
     public function testCancel()
@@ -504,5 +540,24 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'count' => 2,
         ]);
         return array($commodity, $order);
+    }
+
+    public function mockRobotOrderJob(int $batchOutboundOrderId, string $jobState)
+    {
+        // 构造失败的拣货作业
+        $order = \factory(OutboundOrder::class)->create([
+            'batch_id' => $batchOutboundOrderId,
+        ]);
+        $order->state = OutboundOrder::STATE_SORTING;
+        $order->save();
+
+        $orderJob = \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrderId,
+            'state' => $jobState,
+        ]);
+        \factory(RobotOrderJobTask::class)->create([
+            'job_id' => $orderJob->id,
+            'orderable_id' => $order->id
+        ]);
     }
 }

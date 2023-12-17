@@ -379,8 +379,20 @@ class BatchOutboundOrdersController extends BaseController
         $batchOrder = BatchOutboundOrder::find($id);
 
         // 拣货类型为机器人且有未完成作业时不支持完成
-        if (BatchOutboundOrder::SORT_WITH_ROBOT == $batchOrder->sort_with && !$batchOrder->robot_completed) {
-            throw new LogicException('拣货类型为机器人且有未完成的作业，不能完成批次');
+        if (BatchOutboundOrder::SORT_WITH_ROBOT == $batchOrder->sort_with) {
+            // 有未完成的作业
+            if (
+                $batchOrder->robotOrderJobs()
+                ->whereNotIn('state', [
+                    RobotOrderJob::STATE_CANCELED,
+                    RobotOrderJob::STATE_REJECT,
+                    RobotOrderJob::STATE_FAILED,
+                    RobotOrderJob::STATE_COMPLETED,
+                ])
+                ->count() > 0
+            ) {
+                throw new LogicException('拣货类型为机器人且有未完成的作业，不能完成批次');
+            }
         }
 
         if ($batchOrder->batchable_type == BulkOutboundOrder::class && $batchOrder->bulk_print_state != BatchOutboundOrder::BULK_PRINT_SUCCESS) {

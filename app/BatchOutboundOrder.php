@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Support\Collection;
@@ -93,6 +94,29 @@ class BatchOutboundOrder extends Model implements Auditable
                 'to' => static::STATE_SORTED,
                 'before' => function () {
                     $this->orders->each(function ($order) {
+                        // 跳过机器人拣货作业未完成的订单
+                        if (BatchOutboundOrder::SORT_WITH_ROBOT == $this->sort_with) {
+                            $robotOrderJob = $this->robotOrderJobs()
+                                ->whereHas('tasks', function (Builder $query) use ($order) {
+                                    $query->where([
+                                        ['orderable_id', $order->id],
+                                        ['orderable_type', OutboundOrder::class],
+                                    ]);
+                                })
+                                ->orderByDesc('created_at')
+                                ->first();
+
+                            if (
+                                \in_array($robotOrderJob->state, [
+                                    RobotOrderJob::STATE_CANCELED,
+                                    RobotOrderJob::STATE_REJECT,
+                                    RobotOrderJob::STATE_FAILED,
+                                ])
+                            ) {
+                                return false;
+                            }
+                        }
+
                         if (!$order->hasSorted()) {
                             $order->runEvent('finish_sort');
                         }
