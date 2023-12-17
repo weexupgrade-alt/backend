@@ -7,6 +7,7 @@ use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
@@ -714,6 +715,26 @@ class OutboundOrderTest extends FeatureTestCase
             'is_package' => true,
         ]);
         $this->assertStringContainsString("PKG", $outboundOrder->itemsToDescription());
+    }
+
+    public function testConfirmInBtask()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'PAC_SS',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'is_package' => true,
+            'stock_sufficiency' => false,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        // 当设置 confirmIn 为btask 时，执行 runEvent('confirm')事件 能一路同步执行，直到订单变成等待分拣
+        $order->setConfirmIn(OutboundOrder::CONFIRM_IN_BTASK);
+        $order->runEvent('confirm');
+        $this->assertEquals($order->state, OutboundOrder::STATE_WAITING_FOR_SORT);
     }
 
 
