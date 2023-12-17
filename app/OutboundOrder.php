@@ -15,6 +15,7 @@ use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\IChargeable;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\Lock\LockDefine;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
@@ -25,6 +26,7 @@ use DNS1D;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -133,6 +135,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'show_state',
     ];
 
+    public const CONFIRM_IN_HTTP = 'http';
+    public const CONFIRM_IN_BTASK = 'btask';
+
+    // 这个变量记录在哪里确认的订单，以便决定何种方式执行 accounting_inventory 事件
+    private $confirmIn = self::CONFIRM_IN_HTTP;
+
+    public function setConfirmIn($value)
+    {
+        $this->confirmIn = $value;
+    }
+
     public static function tryResetOrderModel(Builder $query, $id)
     {
         $row = \DB::table('outbound_orders')->where('id', $id)->first();
@@ -196,9 +209,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'before' => function () {
                 },
                 'after' => function () {
-                    $this->fireConfirmedEvent();
                     $this->notifyShopify(); //notify shopify
                     $this->performWarehouseHandleItems();
+                    // 如果是在 btask 中确认，直接执行 accounting_inventory 事件
+                    // 而如果不在btask中，触发 $this->fireConfirmedEvent()， 交给 inventory 队列锁库存
+                    // https://github.com/zipto/backend-app/issues/1967
+                    if ($this->confirmIn == self::CONFIRM_IN_BTASK) {
+                        Cache::lock(LockDefine::invOrderChecking($this->id), 50)->get(function () {
+                            \DB::transaction(function () {
+                                $this->runEvent('accounting_inventory');
+                            });
+                        });
+                    } else {
+                        $this->fireConfirmedEvent();
+                    }
                 },
             ],
             [
@@ -222,15 +246,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->tryLockStockSufficiency();
                 },
                 'after' => function () {
-                    try {
-                        \DB::transaction(function () {
-                            $this->tryLockItems();
-                        });
-                    } catch (\Exception $e) {
-                        Helper::writeLog('item_lock', $e->getMessage());
-                        Helper::writeLog('item_lock', $e->getTraceAsString());
-                        $this->runEvent('cancel_confirm');
-                    }
+                    \DB::transaction(function () {
+                        $this->tryLockItems();
+                    });
                 },
             ],
             [
@@ -1889,7 +1907,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $allSufficiency = $this->items->every(function ($item) {
                 return $item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY;
             });
-            Helper::writeLog('item_lock', 'before watermark');
+            Helper::writeLog('item_lock', 'before call label image watermark');
             Helper::writeLog('item_lock', $allSufficiency);
             Helper::writeLog('item_lock', $this->state);
             if (
