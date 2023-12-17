@@ -781,10 +781,8 @@ class OutboundOrderTest extends FeatureTestCase
     {
         $robotTask = factory(RobotOrderJobTask::class)->create();
         $outboundOrder = OutboundOrder::find($robotTask->orderable_id);
-        $this->assertFalse($robotTask->refresh()->is_sorted);
-        $outboundOrder->state = OutboundOrder::STATE_SORTING;
-        $outboundOrder->save();
-        $outboundOrder->runEvent('finish_sort');
-        $this->assertTrue($robotTask->refresh()->is_sorted);
+        $this->assertFalse($robotTask->refresh()->order_completed);
+        $outboundOrder->markRobotOrderJobTasks();
+        $this->assertTrue($robotTask->refresh()->order_completed);
     }
 }

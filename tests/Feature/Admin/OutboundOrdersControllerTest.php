@@ -113,9 +113,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create();
         $order->state = OutboundOrder::STATE_SORTING;
         $order->save();
-        $this->adminSignIn()->patch(
+
+
+        $response = $this->adminSignIn()->patch(
             route('admin.outbound-orders.finishSort', ['id' => $order->id])
-        )->assertStatus(200);
+        );
+
+        $response->assertStatus(200);
     }
 
     /**
@@ -125,7 +129,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testOutboundOrderFinishSortFail()
     {
         $order = factory(OutboundOrder::class)->create();
-        $order->state = OutboundOrder::STATE_DRAFT;
+        $order->state = OutboundOrder::STATE_SORTED;
         $order->save();
         $response = $this->adminSignIn()->patch(
             route('admin.outbound-orders.finishSort', ['id' => $order->id])
@@ -133,7 +137,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $response->assertStatus(422);
         $response->assertExactJson([
-            'message' => 'Cant run event finish_sort, Current State draft',
+            'message' => '该订单已完成分拣，请勿重复操作',
             'code' => 0
         ]);
     }

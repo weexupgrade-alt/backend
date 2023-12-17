@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\RobotTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Commodity extends AppModel implements PrintAble, Auditable
@@ -538,15 +539,19 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-
         self::created(function ($model) {
             if (!$model->barCode) {
                 $model->fillBarCode();
             }
-
             if ($model->warehouses() && $model->warehouses->isEmpty()) {
                 $model->fillWarehouse();
             }
+        });
+        self::creating(function ($model) {
+            RobotTrait::checkBarcodeIsReserve($model->barCode);
+        });
+        self::updating(function ($model) {
+            RobotTrait::checkBarcodeIsReserve($model->barCode);
         });
 
         Commodity::observe(UserDisableObserver::class);

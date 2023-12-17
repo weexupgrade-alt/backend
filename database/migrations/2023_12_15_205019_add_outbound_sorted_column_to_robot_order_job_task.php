@@ -15,7 +15,7 @@ class AddOutboundSortedColumnToRobotOrderJobTask extends Migration
     public function up()
     {
         Schema::table('robot_order_job_tasks', function (Blueprint $table) {
-            $table->boolean('is_sorted')->default(false)->comment('对应出库单是否已经分拣完成');
+            $table->boolean('order_completed')->default(false)->comment('对应出库单是否已经分拣完成');
         });
     }
 

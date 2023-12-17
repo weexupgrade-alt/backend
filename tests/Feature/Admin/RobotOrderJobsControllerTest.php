@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use App\OrderItem;
 use App\OutboundOrder;
 use Tests\FeatureTestCase;
+use App\Models\RobotToteBin;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use Database\Seeders\TestingSeeder;
@@ -114,13 +115,16 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
     public function testRobotSearchOutboundOrderSuccess()
     {
         $task = factory(RobotOrderJobTask::class)->create();
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
         $task->state = RobotOrderJobTask::STATE_COMPLETED;
         $task->save();
         $order = OutboundOrder::find($task->orderable_id);
         $order->state = OutboundOrder::STATE_SORTED;
         $order->save();
         $this->adminSignIn()->get(
-            route("admin.robot.robot-scan-order", ['query' => $task->item_no]),
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(200)
         ->assertSee($order->orderId);
     }
@@ -132,6 +136,12 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
     {
         $task = factory(RobotOrderJobTask::class)->create();
         $job = RobotOrderJob::find($task->job_id);
+        $bin = factory(RobotToteBin::class)->create([
+            'label_sn' => 'T001',
+        ]);
+        $job->label_sn = $bin->label_sn;
+        $job->bin_id = $bin->id;
+        $job->save();
         $order = OutboundOrder::find($task->orderable_id);
         $item = factory(OrderItem::class)->create([
             'orderable_id' => $order->id,
@@ -149,6 +159,25 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
             route("admin.robot.robot-scan-order", ['query' => $job->label_sn]),
         )->assertStatus(200)
         ->assertSee($order->orderId);
+    }
+    /**
+     * 通过料箱格编码获取对应出库单 - 料箱编码不允许搜索
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderWithLabelSnFail()
+    {
+        $task = factory(RobotOrderJobTask::class)->create();
+        $bin = factory(RobotToteBin::class)->create([
+            'label_sn' => 'X1001',
+        ]);
+        $job = RobotOrderJob::find($task->job_id);
+        $job->label_sn = $bin->label_sn;
+        $job->bin_id = $bin->id;
+        $job->save();
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => $job->label_sn]),
+        )->assertStatus(422)
+        ->assertSee('\u4e0d\u5141\u8bb8\u641c\u7d22\u8f93\u5165\u7684\u6599\u7bb1\u7f16\u53f7'); // 不允许搜索输入的料箱编号
     }
     /**
      * 通过商品条码和料箱格编码获取对应出库单 - 未找到对应任务
@@ -171,8 +200,11 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $task->state = RobotOrderJobTask::STATE_COMPLETED;
         $task->orderable_id = 0;
         $task->save();
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
         $this->adminSignIn()->get(
-            route("admin.robot.robot-scan-order", ['query' => $task->item_no]),
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(422)
         ->assertSee('\u672a\u627e\u5230\u8ba2\u5355\u8bb0\u5f55'); // 未找到订单记录
     }
@@ -185,8 +217,11 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $task = factory(RobotOrderJobTask::class)->create();
         $task->state = RobotOrderJobTask::STATE_COMPLETED;
         $task->save();
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
         $this->adminSignIn()->get(
-            route("admin.robot.robot-scan-order", ['query' => $task->item_no]),
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(422)
         ->assertSee('\u8ba2\u5355\u72b6\u6001\u4e0d\u6b63\u786e\uff0c\u8be5\u8ba2\u5355\u72b6\u6001\u4e3a\uff1a\u8349\u7a3f'); // 订单状态不正确，该订单状态为：草稿
     }
@@ -203,8 +238,11 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $order->state = OutboundOrder::STATE_SORTED;
         $order->shipping_channel_key = 'PAC_SS';
         $order->save();
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
         $this->adminSignIn()->get(
-            route("admin.robot.robot-scan-order", ['query' => $task->item_no]),
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(422)
         ->assertSee('PAC_SS \u6e20\u9053\uff0c\u672a\u6dfb\u52a0\u8d39\u7528\uff0c\u4e0d\u80fd\u626b\u63cf\u51fa\u5e93\u3002'); // PAC_SS 渠道，未添加费用，不能扫描出库。
     }
