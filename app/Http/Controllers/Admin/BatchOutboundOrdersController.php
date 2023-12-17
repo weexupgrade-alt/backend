@@ -403,6 +403,12 @@ class BatchOutboundOrdersController extends BaseController
         $batchOrder = BatchOutboundOrder::find($id);
 
         DB::transaction(function () use ($batchOrder) {
+
+            if (BatchOutboundOrder::SORT_WITH_ROBOT == $batchOrder->sort_with) {
+                // 取消机器人拣货
+                BatchOutboundOrder::cancelRobotSort($batchOrder->robotOrderJobs, true);
+            }
+
             $batchOrder->orders->each(function ($order) {
                 $order->runEvent('cancel_sort');
             });
@@ -1099,32 +1105,8 @@ class BatchOutboundOrdersController extends BaseController
         $data = $request->all();
         $robotOrderJobs = $data['robotOrderJobs'];
 
-        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
-            $robotJobs = [];
-            /** @var RobotOrderJob $robotOrderJob */
-            foreach ($robotOrderJobs as $robotOrderJob) {
-                if (RobotOrderJob::STATE_HOLD == $robotOrderJob->state) {
-                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
-                } elseif (RobotOrderJob::STATE_PROCESSING == $robotOrderJob->state) {
-                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
-                } elseif (RobotOrderJob::STATE_ACCEPT == $robotOrderJob->state) {
-                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
-                }
-                $robotOrderJob->save();
-                $robotJobs[$robotOrderJob->id] = $robotOrderJob->cancelEvent();
-            }
-            return $robotJobs;
-        });
-
-        $btask = BTaskRobotOrderJobCancel::makeNew(
-            $data['robotOrderJobIds'],
-            \auth('admin')->user(),
-            [
-                'robotJobs' => $robotJobs,
-                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
-            ]
-        );
-        $btask->dispatch('robot');
+        // 取消机器人拣货
+        BatchOutboundOrder::cancelRobotSort($robotOrderJobs);
 
         return $this->response();
     }
