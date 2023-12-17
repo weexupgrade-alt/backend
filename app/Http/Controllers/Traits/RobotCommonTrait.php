@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Warehouse;
+use App\Traits\RobotTrait;
 use App\Exceptions\LogicException;
 
 trait RobotCommonTrait
@@ -17,5 +18,11 @@ trait RobotCommonTrait
                 throw new LogicException("该仓库不支持机器人服务");
             }
         }
+    }
+
+    public function labelScanable($labelSn)
+    {
+        $scanable = config('robot_tote_label')['scanable'];
+        return RobotTrait::configMatching($scanable, $labelSn);
     }
 }

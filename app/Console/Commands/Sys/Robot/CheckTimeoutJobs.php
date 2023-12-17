@@ -68,9 +68,10 @@ class CheckTimeoutJobs extends Command
     protected function inCompleteAction($action): bool
     {
         $completeActions = [
-            'CANCELCOMPLETE',  // 取消完成
-            'PUTCOMPLETE'   ,  // putawayJob 完成
-            'PICKCOMPLETE'  ,  // orderJob 完成
+            'REJECT'        ,    // 任务被拒绝
+            'CANCELCOMPLETE',    // 取消完成
+            'PUTCOMPLETE'    ,   // putawayJob 完成
+            'PICKCOMPLETE'   ,   // orderJob 完成
         ];
         return in_array($action, $completeActions);
     }

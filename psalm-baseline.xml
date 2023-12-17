@@ -2466,5 +2466,8 @@
     <UndefinedMagicPropertyFetch occurrences="1">
       <code>$warehouse-&gt;has_robot_service</code>
     </UndefinedMagicPropertyFetch>
+    <UndefinedClass occurrences="1">
+      <code>RobotTrait</code>
+    </UndefinedClass>
   </file>
 </files>
