@@ -55,13 +55,17 @@ class RemoveOrderFromRobotSortRequest extends Request
                 'bail',
                 function ($attribute, $value, $fail) {
                     $robotOrderJobs = RobotOrderJob::query()->whereIn('id', $value)->orderBy('id')->get();
-                    // 不指定则移除所有作业（已取消、失败的作业）
+                    // 不指定则移除所有作业（已取消、失败、被拒绝的作业）
                     if (0 == $robotOrderJobs->count()) {
                         /** @var BatchOutboundOrder $batchOutboundOrder */
                         $batchOutboundOrder = $this->input('batchOutboundOrder');
                         if ($batchOutboundOrder) { /** @phpstan-ignore-line */
                             $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
-                                ->whereIn('state', [RobotOrderJob::STATE_CANCELED, RobotOrderJob::STATE_FAILED])
+                                ->whereIn('state', [
+                                    RobotOrderJob::STATE_CANCELED,
+                                    RobotOrderJob::STATE_FAILED,
+                                    RobotOrderJob::STATE_REJECT
+                                ])
                                 ->get();
                         }
                     }
@@ -74,10 +78,10 @@ class RemoveOrderFromRobotSortRequest extends Request
                         if (
                             !\in_array(
                                 $orderJob->state,
-                                [RobotOrderJob::STATE_CANCELED, RobotOrderJob::STATE_FAILED]
+                                [RobotOrderJob::STATE_CANCELED, RobotOrderJob::STATE_FAILED, RobotOrderJob::STATE_REJECT]
                             )
                         ) {
-                            return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「已取消」或「失败」状态不支持移除');
+                            return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「已取消」、「被拒绝」或「失败」状态不支持移除');
                         }
                     }
                     $this->offsetSet('robotOrderJobs', $robotOrderJobs);

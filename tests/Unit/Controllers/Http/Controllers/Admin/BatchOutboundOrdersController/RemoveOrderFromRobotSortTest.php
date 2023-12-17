@@ -29,6 +29,8 @@ class RemoveOrderFromRobotSortTest extends RobotTestCase
                 $robotOrderJob->state = RobotOrderJob::STATE_FAILED;
             } elseif (0 == $key % 3) {
                 $robotOrderJob->state = RobotOrderJob::STATE_CANCELED;
+            } elseif (0 == $key % 5) {
+                $robotOrderJob->state = RobotOrderJob::STATE_REJECT;
             }
             $robotOrderJob->save();
         }
@@ -40,15 +42,15 @@ class RemoveOrderFromRobotSortTest extends RobotTestCase
             ]),
             [
                 'robotJobIds' => $batchOutboundOrder->robotOrderJobs()
-                    ->whereIn('state', [RobotOrderJob::STATE_CANCELED, RobotOrderJob::STATE_FAILED])
+                    ->whereIn('state', [RobotOrderJob::STATE_CANCELED, RobotOrderJob::STATE_FAILED, RobotOrderJob::STATE_REJECT])
                     ->pluck('id')
             ]
         );
         $response->assertOk();
 
         $batchOutboundOrder->refresh();
-        $this->assertEquals(3, $batchOutboundOrder->orders()->count());
-        $this->assertEquals(3, $batchOutboundOrder->robotOrderJobs()->count());
+        $this->assertEquals(2, $batchOutboundOrder->orders()->count());
+        $this->assertEquals(2, $batchOutboundOrder->robotOrderJobs()->count());
     }
 
     /**
@@ -68,6 +70,8 @@ class RemoveOrderFromRobotSortTest extends RobotTestCase
                 $robotOrderJob->state = RobotOrderJob::STATE_FAILED;
             } elseif (0 == $key % 3) {
                 $robotOrderJob->state = RobotOrderJob::STATE_CANCELED;
+            } elseif (0 == $key % 5) {
+                $robotOrderJob->state = RobotOrderJob::STATE_REJECT;
             }
             $robotOrderJob->save();
         }
@@ -84,8 +88,8 @@ class RemoveOrderFromRobotSortTest extends RobotTestCase
         $response->assertOk();
 
         $batchOutboundOrder->refresh();
-        $this->assertEquals(3, $batchOutboundOrder->orders()->count());
-        $this->assertEquals(3, $batchOutboundOrder->robotOrderJobs()->count());
+        $this->assertEquals(2, $batchOutboundOrder->orders()->count());
+        $this->assertEquals(2, $batchOutboundOrder->robotOrderJobs()->count());
     }
 
     /**
@@ -203,7 +207,7 @@ class RemoveOrderFromRobotSortTest extends RobotTestCase
         );
 
         $response->assertExactJson([
-            'message' => '机器人作业-' . $orderJobIds[0] . '-不是「已取消」或「失败」状态不支持移除',
+            'message' => '机器人作业-' . $orderJobIds[0] . '-不是「已取消」、「被拒绝」或「失败」状态不支持移除',
             'code' => 400,
         ]);
     }

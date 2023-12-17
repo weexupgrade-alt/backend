@@ -1170,7 +1170,7 @@ class BatchOutboundOrdersController extends BaseController
         DB::transaction(function () use ($robotOrderJobs) {
             /** @var RobotOrderJob $robotOrderJob */
             foreach ($robotOrderJobs as $robotOrderJob) {
-                // 失败、已取消的作业，取消对应订单的拣货
+                // 失败、被拒绝、已取消的作业，取消对应订单的拣货
                 /** @var Outboundorder $outboundOrder */
                 $outboundOrder = $robotOrderJob->tasks[0]->orderable;
                 $outboundOrder->runEvent('cancel_sort');
@@ -1181,7 +1181,7 @@ class BatchOutboundOrdersController extends BaseController
             }
         });
 
-        // 移除已取消、拣货失败的订单后，检查机器人拣货是否全部完成
+        // 移除已取消、被拒绝、拣货失败的订单后，检查机器人拣货是否全部完成
         $batchOutboundOrder->checkIsRobotCompleted();
 
         return $this->response();
