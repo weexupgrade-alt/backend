@@ -5,6 +5,7 @@ namespace Tests\Unit\Models;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderAddress;
 use App\OrderItem;
@@ -15,6 +16,7 @@ use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Tests\FeatureTestCase;
 use Tests\TestCase;
@@ -733,5 +735,67 @@ class OutboundOrderTest extends FeatureTestCase
         $order->setConfirmIn(OutboundOrder::CONFIRM_IN_BTASK);
         $order->runEvent('confirm');
         $this->assertEquals($order->state, OutboundOrder::STATE_WAITING_FOR_SORT);
+    }
+
+
+    /**
+     * 测试取消订单，AvaiInventoryIncreaseJob 应当延迟10s分发
+     */
+    public function testCancelDispatchAvaiInventoryIncreaseJob()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $order->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $order->warehouse->id,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+            'source_id' => $order->id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'count' => 50,
+            'container_id' => $container->container_id,
+            'batch_id' => $batch->id,
+            'warehouses_storages_id' => $container->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        \Queue::fake();
+        $order->runEvent('cancel_confirm');
+        Queue::assertPushed(function (AvaiInventoryIncreaseJob $job) {
+            return $job->delay < now()->addSeconds(10) && $job->delay > now()->addSeconds(9);
+        });
     }
 }
