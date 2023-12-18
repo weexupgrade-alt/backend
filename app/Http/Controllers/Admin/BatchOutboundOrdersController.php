@@ -203,6 +203,8 @@ class BatchOutboundOrdersController extends BaseController
         $isDeleted = $request->input('isDeleted', false); //是否查看异常订单
         $sortWith = $request->input('sortWith'); // 拣货方式
         $sortArea = $request->input('sortArea'); // 拣货区域
+        $robotCompleted = $request->input('robotCompleted'); // 机器人拣货是否全部完成
+        $robotJobCreated = $request->input('robotJobCreated'); // 是否创建机器人拣货作业
 
         // 如果 isDeleted 为 true, 则查询已删除的 BULK_PRINT_ERR 批次； 否则查询未删除的 BULK_PRINT_SUCCESS / null  批次
         $batchQuery = $isDeleted ? BatchOutboundOrder::onlyTrashed()->where([
@@ -219,6 +221,14 @@ class BatchOutboundOrdersController extends BaseController
 
         if ($sortArea) {
             $batchQuery = $batchQuery->where('sort_area', $sortArea);
+        }
+
+        if (null !== $robotCompleted) {
+            $batchQuery = $batchQuery->where('robot_completed', $robotCompleted);
+        }
+
+        if (null !== $robotJobCreated) {
+            $batchQuery = $batchQuery->where('robot_job_created', $robotJobCreated);
         }
 
         if ($queryState) {
