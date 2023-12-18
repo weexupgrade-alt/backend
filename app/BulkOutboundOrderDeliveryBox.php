@@ -65,10 +65,10 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         parent::boot();
 
         self::creating(function (BulkOutboundOrderDeliveryBox $model) {
-            $order = $model->delivery;
+            $delivery = $model->delivery;
             $order = BulkOutboundOrder::query()->without([
                 'deliveries'
-            ])->where("id", $order->order_id)->first();
+            ])->where("id", $delivery->order_id)->first();
             if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
                 if ($order->boxes->count() > 0) {
                     throw new LogicException('该订单类型只能创建一个箱子。');
@@ -83,10 +83,10 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                         $errMsg = 'Tracking ' . $model->tracking_no . ' 已存在于以下订单: ';
                         $errCount = 0;
                         foreach ($trackingExBoxes as $_box) {
-                            $order = $_box->delivery;
+                            $delivery = $_box->delivery;
                             $order = BulkOutboundOrder::query()->without([
                                 'deliveries'
-                            ])->where("id", $order->order_id)->first();
+                            ])->where("id", $delivery->order_id)->first();
                             if ($order) {
                                 $errCount++;
                                 $errMsg .= $order->orderId . ', ';
@@ -107,10 +107,10 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             }
         });
         self::updating(function (BulkOutboundOrderDeliveryBox $model) {
-            $order = $model->delivery;
+            $delivery = $model->delivery;
             $order = BulkOutboundOrder::query()->without([
                 'deliveries'
-            ])->where("id", $order->order_id)->first();
+            ])->where("id", $delivery->order_id)->first();
             if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
                 if (!is_null($model->tracking_no) && $model->isDirty('tracking_no')) {
                     $trackingExCount = BulkOutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)
