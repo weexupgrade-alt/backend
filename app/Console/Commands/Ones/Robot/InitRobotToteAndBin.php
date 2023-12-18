@@ -86,18 +86,20 @@ class InitRobotToteAndBin extends Command
         // 初始化仓库
         $warhouse_id = 1;
         // 初始化料箱
-        // 料箱格子数 => 初始化数量
+        // 料箱类型(格子数) => 初始化数量
         $init_array = [
-            1 => 10,
-            3 => 10,
-            6 => 10,
-            9 => 10,
+            'T' => 999, // 标准料箱
+            'X1' => 999,
+            'X3' => 999,
+            'X6' => 999,
+            'X9' => 999,
         ];
-        foreach ($init_array as $bin_count => $tote_count) {
+        foreach ($init_array as $bin_type => $tote_count) {
+            $bin_count = $bin_type == 'T' ? 1 : substr($bin_type, 1);
             $type = RobotToteType::where('bin_count', $bin_count)->first();
             for ($i = 1; $i <= $tote_count; $i++) {
                 $tote_serial = str_pad((string)$i, 3, '0', STR_PAD_LEFT);
-                $tote_sn = 'X' . $bin_count . $tote_serial ;
+                $tote_sn = $bin_type . $tote_serial ;
                 $tote = RobotTote::create([
                     'tote_sn' => $tote_sn,
                     'type_id' => $type->id,
@@ -111,7 +113,7 @@ class InitRobotToteAndBin extends Command
                         'tote_id' => $tote->id,
                         'type_id' => $type->id,
                         'warehouse_id' => $warhouse_id,
-                        'label_sn' => $bin_count == 1 ? '' : $label_sn,
+                        'label_sn' => $bin_count == 1 ? $tote_sn : $label_sn,
                         'color' => 'Red',
                         'occupied' => false,
                         'inner_length' => $type->inner_length,
