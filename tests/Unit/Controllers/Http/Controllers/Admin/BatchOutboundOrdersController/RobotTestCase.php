@@ -263,6 +263,7 @@ class RobotTestCase extends FeatureTestCase
         $response->assertOk();
         $batchOutboundOrder->refresh();
         $this->assertEquals(BatchOutboundOrder::SORT_WITH_ROBOT, $batchOutboundOrder->sort_with);
+        $this->assertEquals(\true, $batchOutboundOrder->robot_job_created);
 
         foreach ($batchOutboundOrder->orders as $order) {
             $this->assertGreaterThan(
