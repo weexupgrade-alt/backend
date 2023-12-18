@@ -152,10 +152,6 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        if ($queryRefNo) {
-            $ordersQuery->byRefNo($queryRefNo);
-        }
-
         if ($queryShopName) {
             $ordersQuery->where('shop_name', 'like', '%' . $queryShopName . '%');
         }
@@ -183,7 +179,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryRefNo) {
-            $ordersQuery->byRefNo($queryRefNo);
+            $ordersQuery->where('ref_no', $queryRefNo);
         }
 
         if ($queryTrackingStatus) {

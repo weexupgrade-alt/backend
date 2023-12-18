@@ -374,6 +374,12 @@ return [
                 ],
             ],
             [
+                'name' => '查看头程产品',
+                'values' => [
+                    'admin.warehouse-entries.detail',
+                ],
+            ],
+            [
                 'name' => '小包头程单上架',
                 'values' => [
                     'admin.warehouse-entries.put-away',
@@ -764,6 +770,12 @@ return [
                 'values' => [
                     'admin.bulk-warehouse-entries.show',
                     'admin.bulk-warehouse-entry-box-items.show'
+                ],
+            ],
+            [
+                'name' => '查看头程产品',
+                'values' => [
+                    'admin.bulk-warehouse-entries.count-tail'
                 ],
             ],
             [
