@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\StateMachine;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -123,6 +124,10 @@ class RobotOrderJobTask extends Model implements Auditable
             self::TASK_TYPE_PACK,
         ];
     }
+    /**
+     * 机器人拣货作业
+     * @return BelongsTo
+     */
     public function job()
     {
         return $this->belongsTo(RobotOrderJob::class, 'job_id');

@@ -275,6 +275,8 @@ class RobotPutawayJob extends Model implements Auditable
         if ($this->stocktake->canRunEvent('reject')) {
             $this->stocktake->runEvent('reject');
         }
+        // 解除料箱占用
+        $this->tote->releaseOccupy();
     }
     public function jobCancelRejected($reason)
     {
@@ -335,6 +337,8 @@ class RobotPutawayJob extends Model implements Auditable
         if ($this->stocktake->canRunEvent('cancel')) {
             $this->stocktake->runEvent('cancel');
         }
+        // 解除料箱占用
+        $this->tote->releaseOccupy();
     }
     public function afterProcessJob()
     {
