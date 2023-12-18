@@ -74,6 +74,7 @@ class BatchOutboundOrder extends Model implements Auditable
 
     protected $casts = [
         'robot_completed' => 'bool',
+        'robot_job_created' => 'bool',
     ];
 
     protected $appends = [
@@ -375,8 +376,9 @@ class BatchOutboundOrder extends Model implements Auditable
                 $orderJob->tasks()->createMany($tasks);
             }
 
-            // 更新该批次为机器人分拣
+            // 更新该批次为机器人分拣，是否已创建机器人作业为 true
             $this->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+            $this->robot_job_created = \true;
             $this->save();
         });
 

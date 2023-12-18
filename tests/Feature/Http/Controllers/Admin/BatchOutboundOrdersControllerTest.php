@@ -236,6 +236,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                 array(
                     'sortWith' => 'robot',
                     'sortArea' => 'rack',
+                    'robotCompleted' => 0,
+                    'robotJobCreated' => 0,
                     'perPage' => '50',
                     'page' => '1',
                 ),
