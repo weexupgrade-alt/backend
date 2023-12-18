@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\BatchOutboundOrder;
 use App\Exceptions\LogicException;
+use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotOrderJobService;
 use App\Services\Robot\RobotService;
@@ -141,6 +142,7 @@ class RobotOrderJob extends Model implements Auditable
     {
         static::creating(
             function ($model) {
+                /** @var Warehouse $warehouse */
                 $warehouse = Warehouse::find($model->warehouse_id);
                 if (!$warehouse->has_robot_service) {
                     throw new LogicException("该仓库不支持机器人服务");
@@ -194,6 +196,15 @@ class RobotOrderJob extends Model implements Auditable
     public function tasks()
     {
         return $this->hasMany(RobotOrderJobTask::class, 'job_id')->withTrashed();
+    }
+
+    /**
+     * 机器人任务拣选列表
+     * @return HasMany
+     */
+    public function picks()
+    {
+        return $this->hasMany(RobotOrderJobPick::class, 'job_id')->withTrashed();
     }
 
     public function tote()
@@ -610,15 +621,38 @@ class RobotOrderJob extends Model implements Auditable
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
-                DB::transaction(function () use ($tasks) {
+                DB::transaction(function () use ($tasks, $robotEventLog, $requestData) {
                     foreach ($tasks as $task) {
                         $robotOrderJobTask = RobotOrderJobTask::query()
                             ->withTrashed()
                             ->where('id', $task['JobTaskId'])
                             ->first();
 
+                        // 查询料格是否存在
+                        $toteBin = RobotToteBin::query()
+                            ->where('label_sn', $requestData['ToteId'])
+                            ->first();
+
+                        // 插入 pick 记录
+                        $robotOrderJobTask->picks()->create([
+                            'job_id'        => $robotOrderJobTask->job_id,
+                            'eventlog_id'   => $robotEventLog->id,
+                            'tote_id'       => $toteBin->tote->id,
+                            'tote_sn'       => $toteBin->tote->tote_sn,
+                            'bin_id'        => $toteBin->id,
+                            'label_sn'      => $toteBin->label_sn,
+                            'task_qty'      => $task['TaskQty'],
+                            'exec_qty'      => $task['ExecQty'],
+                            'exec_user'     => $task['ExecUser'],
+                            'exec_date'     => $task['ExecDate'],
+                            'exec_robot'    => $task['ExecRobot'],
+                            'task_location' => $task['TaskLocation'],
+                            'execption_code'    => $task['ExceptionCode'] ?? null,
+                            'execption_reason'  => $task['ExceptionReason'] ?? null,
+                        ]);
+
                         // 更新 jobTask
-                        $robotOrderJobTask->exec_qty = $task['ExecQty'];
+                        $robotOrderJobTask->exec_qty += $task['ExecQty'];
                         $robotOrderJobTask->exec_user = $task['ExecUser'];
                         $robotOrderJobTask->exec_date = $task['ExecDate'];
                         $robotOrderJobTask->exec_robot = $task['ExecRobot'];
@@ -630,13 +664,13 @@ class RobotOrderJob extends Model implements Auditable
                         ) {
                             !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
                             !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionReason'];
-                            $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
-                            // 异常已在回调中处理
 
-                        // 无异常
-                        } else {
-                            $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
+                            // 不是 TOTEFULL 标记失败
+                            if (RobotOrderJobTask::EXCEPTION_CODE_TOTEFULL != $task['ExceptionCode']) {
+                                $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
+                            }
                         }
+
                         $robotOrderJobTask->save();
                     }
                 });
@@ -659,12 +693,6 @@ class RobotOrderJob extends Model implements Auditable
                                 ->where('id', $task['JobTaskId'])
                                 ->first();
 
-                            // 更新 jobTask
-                            $robotOrderJobTask->exec_qty = $task['ExecQty'];
-                            $robotOrderJobTask->exec_user = $task['ExecUser'];
-                            $robotOrderJobTask->exec_date = $task['ExecDate'];
-                            $robotOrderJobTask->exec_robot = $task['ExecRobot'];
-
                             // 异常标记失败
                             if (
                                 (!empty($task['ExceptionCode']) || !empty($task['ExceptionReason']))
@@ -672,7 +700,6 @@ class RobotOrderJob extends Model implements Auditable
                             ) {
                                 !empty($task['ExceptionCode']) && $robotOrderJobTask->execption_code = $task['ExceptionCode'];
                                 !empty($task['ExceptionReason']) && $robotOrderJobTask->execption_reason = $task['ExceptionReason'];
-                                $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
                                 $exceptionCount++;
 
                                 // 标记 toteFull
@@ -688,14 +715,31 @@ class RobotOrderJob extends Model implements Auditable
 
                             // 无异常
                             } else {
-                                $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
+                                // 检查 task 数量是否拣够
+                                if ($robotOrderJobTask->task_qty == $robotOrderJobTask->exec_qty) {
+                                    $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
+                                }
                             }
                             $robotOrderJobTask->save();
                         }
                     }
                     // 全部完成
                     if (0 == $exceptionCount) {
-                        $orderJob->state = RobotOrderJob::STATE_COMPLETED;
+                        // 作业下属子任务是否全部完成
+                        if (
+                            0 == $orderJob->tasks()
+                                ->where('state', '<>', RobotOrderJobTask::STATE_COMPLETED)
+                                ->count()
+                        ) {
+                            $orderJob->state = RobotOrderJob::STATE_COMPLETED;
+
+                            /** @var OutboundOrder $outboundOrder */
+                            $outboundOrder = $orderJob->tasks[0]->orderable;
+                            // 订单完成拣货
+                            if (!$outboundOrder->hasSorted()) {
+                                $outboundOrder->runEvent('finish_sort');
+                            }
+                        }
                     // 有未完成 task
                     } else {
                         // 没有 toteFull 异常时，标记作业失败
@@ -705,15 +749,17 @@ class RobotOrderJob extends Model implements Auditable
 
                     // 作业结束释放 single 类型作业对应的料箱
                     if ($orderJob->single_unit && $orderJob->bin) { /** @phpstan-ignore-line */
-                        // 使用料箱-料格的作业全部完成则释放料格
+                        // 使用料箱-料格的作业子任务全部完成则释放料格
                         if (
-                            0 == RobotOrderJob::query()
-                                ->where('label_sn', $orderJob->label_sn)
-                                ->where('id', '<>', $orderJob->id)
+                            0 == RobotOrderJobTask::query()
+                                ->whereHas('picks', function (Builder $query) use ($orderJob) {
+                                    $query->where('label_sn', $orderJob->label_sn);
+                                })
                                 ->whereNotIn('state', [
-                                    RobotOrderJob::STATE_CANCELED,
-                                    RobotOrderJob::STATE_FAILED,
-                                    RobotOrderJob::STATE_COMPLETED,
+                                    RobotOrderJobTask::STATE_CANCELED,
+                                    RobotOrderJobTask::STATE_FAILED,
+                                    RobotOrderJobTask::STATE_COMPLETED,
+                                    RobotOrderJobTask::STATE_DELETED,
                                 ])
                                 ->count()
                         ) {

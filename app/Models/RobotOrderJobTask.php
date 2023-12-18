@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\StateMachine;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -119,6 +120,15 @@ class RobotOrderJobTask extends Model implements Auditable
     public function job()
     {
         return $this->belongsTo(RobotOrderJob::class, 'job_id');
+    }
+
+    /**
+     * 机器人任务拣选列表
+     * @return HasMany
+     */
+    public function picks()
+    {
+        return $this->hasMany(RobotOrderJobPick::class, 'task_id')->withTrashed();
     }
 
     /**
