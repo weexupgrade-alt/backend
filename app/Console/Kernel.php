@@ -109,6 +109,7 @@ use App\Console\Commands\Ones\Handle82793BulkWarehouse;
 use App\Console\Commands\Ones\Handle82793BulkWarehousePutAway;
 use App\Console\Commands\Ones\InitCurrencyCommand;
 use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
+use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
@@ -314,6 +315,7 @@ class Kernel extends ConsoleKernel
         Handle81924BulkOutboundOrderChangeTrackingAndCharge::class,
         DealLockOutboundOrderErrorCommand::class,
         ExportOutboundOrderHandleData::class,
+        ClassifyWaitingForSortOutboundOrders::class,
 
         // 单次执行数据修复
         AddWIdToBatchOutboundOrders::class,
@@ -384,7 +386,7 @@ class Kernel extends ConsoleKernel
         DeleteWarehouseEntryBefore202306Command::class,
 
         BulkScatterImportCommand::class,
-        // 机器人重试脚本
+        // 机器人脚本
         CheckTimeoutJobs::class,
         RetryFailedRobotPutawayJobs::class,
         RetryRobotCallback::class,
