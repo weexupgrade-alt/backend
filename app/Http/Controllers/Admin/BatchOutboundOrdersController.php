@@ -423,20 +423,22 @@ class BatchOutboundOrdersController extends BaseController
     public function cancel($id)
     {
         /** @var BatchOutboundOrder $batchOrder */
-        $batchOrder = BatchOutboundOrder::find($id);
+        $batchOrder = BatchOutboundOrder::query()
+            ->where('state', BatchOutboundOrder::STATE_SORTING)
+            ->find($id);
 
-        DB::transaction(function () use ($batchOrder) {
-
-            if (BatchOutboundOrder::SORT_WITH_ROBOT == $batchOrder->sort_with) {
-                // 取消机器人拣货
-                BatchOutboundOrder::cancelRobotSort($batchOrder->robotOrderJobs, true);
+        if ($batchOrder) {  /** @phpstan-ignore-line */
+            if ($batchOrder->robot_job_created) {
+                throw new LogicException('该批次已创建机器人拣货作业，不支持撤销');
             }
 
-            $batchOrder->orders->each(function ($order) {
-                $order->runEvent('cancel_sort');
+            DB::transaction(function () use ($batchOrder) {
+                $batchOrder->orders->each(function ($order) {
+                    $order->runEvent('cancel_sort');
+                });
+                $batchOrder->delete();
             });
-            $batchOrder->delete();
-        });
+        }
 
         return $this->response();
     }

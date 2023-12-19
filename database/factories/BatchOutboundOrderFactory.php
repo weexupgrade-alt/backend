@@ -9,6 +9,7 @@ $factory->define(BatchOutboundOrder::class, function (Faker $faker) {
     return [
         'state' => $faker->word(),
         'robot_completed' => $faker->boolean(),
+        'robot_job_created' => $faker->boolean(),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
     ];

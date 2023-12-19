@@ -405,16 +405,15 @@ class BatchOutboundOrder extends Model implements Auditable
     /**
      * 取消机器人分拣作业
      * @param EloquentCollection $robotOrderJobs
-     * @param bool $deleteOrderJob 是否删除作业
      * @return void
      * @throws BindingResolutionException
      * @throws Exception
      * @throws LogInvalidArgumentException
      * @throws Throwable
      */
-    public static function cancelRobotSort(EloquentCollection $robotOrderJobs, bool $deleteOrderJob = false)
+    public static function cancelRobotSort(EloquentCollection $robotOrderJobs)
     {
-        $robotJobs = DB::transaction(function () use ($robotOrderJobs, $deleteOrderJob) {
+        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
             $robotJobs = [];
             /** @var RobotOrderJob $robotOrderJob */
             foreach ($robotOrderJobs as $robotOrderJob) {
@@ -426,14 +425,18 @@ class BatchOutboundOrder extends Model implements Auditable
                     $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
                 }
 
-                // 删除订单对应的作业&下属 task
-                if ($deleteOrderJob) {
-                    $robotOrderJob->tasks()->delete();
-                    $robotOrderJob->delete();
-                }
-
                 $robotOrderJob->save();
                 $robotJobs[$robotOrderJob->id] = $robotOrderJob->cancelEvent();
+
+                // 释放料箱
+                $robotOrderJob->releaseToteBin();
+
+                // 订单退回到「等待分拣」状态
+                /** @var OutboundOrder $outboundOrder */
+                $outboundOrder = $robotOrderJob->tasks[0]->orderable;
+                if (OutboundOrder::STATE_SORTING == $outboundOrder->state) {
+                    $outboundOrder->runEvent('cancel_sort');
+                }
             }
             return $robotJobs;
         });

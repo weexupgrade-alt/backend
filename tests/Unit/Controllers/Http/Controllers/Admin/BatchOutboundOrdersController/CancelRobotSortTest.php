@@ -4,7 +4,9 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 
 use App\BatchOutboundOrder;
 use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobPick;
 use App\Models\RobotOrderJobTask;
+use App\OutboundOrder;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
@@ -43,7 +45,7 @@ class CancelRobotSortTest extends RobotTestCase
     {
         $batchOutboundOrder->refresh();
         /** @var RobotOrderJob $orderJob */
-        foreach ($batchOutboundOrder->robotOrderJobs as $key => $orderJob) {
+        foreach ($batchOutboundOrder->robotOrderJobs()->withTrashed()->get() as $key => $orderJob) {
             $data = [
                 'EventType' => '',
                 'JobId' => $orderJob->id,
@@ -51,18 +53,11 @@ class CancelRobotSortTest extends RobotTestCase
                 'JobDate' => \now()->format('Y-m-d\TH:i:s'),
                 'RequestId' => $this->getRequestId(),
             ];
-
             $eventType = 'CANCELCOMPLETE';
-            $expectedState = [RobotOrderJob::STATE_CANCELED];
 
             if (0 == $key % 2) {
                 $eventType = 'CANCELREJECT';
                 $data['EventInfo'] = 'Job has already been completed';
-                $expectedState = [
-                    RobotOrderJob::STATE_HOLD,
-                    RobotOrderJob::STATE_PROCESSING,
-                    RobotOrderJob::STATE_ACCEPT
-                ];
             }
 
             $data['EventType'] = $eventType;
@@ -84,14 +79,30 @@ class CancelRobotSortTest extends RobotTestCase
 
             // 断言 orderJob 状态
             $orderJob->refresh();
-            $this->assertContains($orderJob->state, $expectedState);
+            if ('CANCELCOMPLETE' == $eventType) {
+                $this->assertContains($orderJob->state, [RobotOrderJob::STATE_DELETED]);
+            } else {
+                $this->assertContains($orderJob->state, [
+                    RobotOrderJob::STATE_HOLD,
+                    RobotOrderJob::STATE_PROCESSING,
+                    RobotOrderJob::STATE_ACCEPT
+                ]);
+            }
+
+            // 如果有料格则判断料格是否释放成功
+            if ($orderJob->label_sn) {
+                $this->assertEquals(false, $orderJob->bin->occupied);
+            }
+
+            // 订单是否退回到「等待分拣状态」
+            $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $orderJob->tasks[0]->orderable->state);
 
             // 断言 orderJObTask 状态
             if ('CANCELCOMPLETE' == $eventType) {
                 $this->assertEquals(
                     $orderJob->tasks()->count(),
                     $orderJob->tasks()
-                        ->where('state', RobotOrderJobTask::STATE_CANCELED)
+                        ->where('state', RobotOrderJobTask::STATE_DELETED)
                         ->count()
                 );
             }
@@ -297,6 +308,40 @@ class CancelRobotSortTest extends RobotTestCase
 
         $response->assertExactJson([
             'message' => '机器人作业-' . $orderJobIds[0] . '-不是「暂停」、「处理中」或「已接受」状态不支持取消',
+            'code' => 400,
+        ]);
+    }
+
+    /**
+     * cancelRobotSort - 已收到 pick,pickcomplete 回调的作业不支持取消
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testCancelRobotSortOrderJobHadPicked()
+    {
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->toteInDuctSuccess($batchOutboundOrder);
+
+        $batchOutboundOrder->refresh();
+        $orderJobIds = $batchOutboundOrder->robotOrderJobs()
+            ->orderBy('id')
+            ->pluck('id');
+
+            \factory(RobotOrderJobPick::class)->create([
+                'job_id' => $orderJobIds[0]
+            ]);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.batch-outbound-orders.cancel-robot-sort', [
+                'id' => $batchOutboundOrder->id
+            ]),
+            [
+                'robotJobIds' => $orderJobIds
+            ]
+        );
+
+        $response->assertExactJson([
+            'message' => '机器人作业-' . $orderJobIds[0] . '-已收到 PICK 回调，不支持取消',
             'code' => 400,
         ]);
     }

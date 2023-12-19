@@ -47,9 +47,7 @@ class RobotOrderJobsAdminController extends Controller
                 })
                 ->when($filterFailed, function (Builder $query) {
                     $query->whereIn('state', [
-                        RobotOrderJob::STATE_CANCELED,
                         RobotOrderJob::STATE_FAILED,
-                        RobotOrderJob::STATE_REJECT
                     ]);
                 })
                 ->orderByDesc('created_at'),
@@ -68,7 +66,9 @@ class RobotOrderJobsAdminController extends Controller
             }
         });
 
-        $res = $query->with('tasks')->paginate(request('perPage', 20));
+        $res = $query->with('tasks', function ($query) {
+            $query->with('picks');
+        })->paginate(request('perPage', 20));
         return $this->response($res);
     }
     public function task(RobotOrderJobTasksRequest $request)
@@ -81,6 +81,7 @@ class RobotOrderJobsAdminController extends Controller
         $query = $this->chainQueryWithRequest(
             RobotOrderJobTask::query()
                 ->withTrashed()
+                ->with('picks')
                 ->orderByDesc('created_at'),
             $request,
             $searchList

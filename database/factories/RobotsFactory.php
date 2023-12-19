@@ -5,13 +5,14 @@ namespace Database\Factories;
 use Carbon\Carbon;
 use Faker\Generator as Faker;
 use App\Models\Robot;
+use App\Services\Robot\RobotService;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(
     Robot::class,
     function (Faker $faker) {
         return [
-            'robot_sn' => $faker->word(),
+            'robot_sn' => RobotService::createRequestId(),
             'warehouse_id' => 1,
             'description' => $faker->sentence(),
             'active' => $faker->boolean(),
