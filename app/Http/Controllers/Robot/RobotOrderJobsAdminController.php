@@ -47,9 +47,7 @@ class RobotOrderJobsAdminController extends Controller
                 })
                 ->when($filterFailed, function (Builder $query) {
                     $query->whereIn('state', [
-                        RobotOrderJob::STATE_CANCELED,
                         RobotOrderJob::STATE_FAILED,
-                        RobotOrderJob::STATE_REJECT
                     ]);
                 })
                 ->orderByDesc('created_at'),
