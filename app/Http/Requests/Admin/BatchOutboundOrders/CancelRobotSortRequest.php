@@ -66,6 +66,7 @@ class CancelRobotSortRequest extends Request
                         }
                     }
                     foreach ($robotOrderJobs as $orderJob) {
+                        // 判断状态
                         if (
                             !\in_array(
                                 $orderJob->state,
@@ -73,6 +74,11 @@ class CancelRobotSortRequest extends Request
                             )
                         ) {
                             return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-不是「暂停」、「处理中」或「已接受」状态不支持取消');
+                        }
+
+                        // 是否收到过 pick,pickcomplete 回调
+                        if ($orderJob->picks->count() > 0) {
+                            return $fail($this->attributes()['robotJobId'] . '-' . $orderJob->id . '-已收到 PICK 回调，不支持取消');
                         }
                     }
                     $this->offsetSet('robotOrderJobs', $robotOrderJobs);

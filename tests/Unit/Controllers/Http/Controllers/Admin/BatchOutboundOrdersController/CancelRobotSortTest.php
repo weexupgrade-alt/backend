@@ -4,6 +4,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 
 use App\BatchOutboundOrder;
 use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobPick;
 use App\Models\RobotOrderJobTask;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Psr\Container\NotFoundExceptionInterface;
@@ -297,6 +298,40 @@ class CancelRobotSortTest extends RobotTestCase
 
         $response->assertExactJson([
             'message' => '机器人作业-' . $orderJobIds[0] . '-不是「暂停」、「处理中」或「已接受」状态不支持取消',
+            'code' => 400,
+        ]);
+    }
+
+    /**
+     * cancelRobotSort - 已收到 pick,pickcomplete 回调的作业不支持取消
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testCancelRobotSortOrderJobHadPicked()
+    {
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->toteInDuctSuccess($batchOutboundOrder);
+
+        $batchOutboundOrder->refresh();
+        $orderJobIds = $batchOutboundOrder->robotOrderJobs()
+            ->orderBy('id')
+            ->pluck('id');
+
+            \factory(RobotOrderJobPick::class)->create([
+                'job_id' => $orderJobIds[0]
+            ]);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.batch-outbound-orders.cancel-robot-sort', [
+                'id' => $batchOutboundOrder->id
+            ]),
+            [
+                'robotJobIds' => $orderJobIds
+            ]
+        );
+
+        $response->assertExactJson([
+            'message' => '机器人作业-' . $orderJobIds[0] . '-已收到 PICK 回调，不支持取消',
             'code' => 400,
         ]);
     }
