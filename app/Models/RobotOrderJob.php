@@ -821,26 +821,7 @@ class RobotOrderJob extends Model implements Auditable
      */
     public function releaseToteBin()
     {
-        if ($this->single_unit && $this->bin) { /** @phpstan-ignore-line */
-            // 使用料箱-料格的作业子任务全部完成则释放料格
-            if (
-                0 == RobotOrderJobTask::query()
-                    ->whereHas('picks', function (Builder $query) {
-                        $query->where('label_sn', $this->label_sn);
-                    })
-                    ->whereNotIn('state', [
-                        RobotOrderJobTask::STATE_CANCELED,
-                        RobotOrderJobTask::STATE_FAILED,
-                        RobotOrderJobTask::STATE_COMPLETED,
-                        RobotOrderJobTask::STATE_DELETED,
-                    ])
-                    ->count()
-            ) {
-                $this->bin->occupied = false;
-                $this->bin->save();
-            }
-        } elseif (!$this->single_unit && $this->bin) { /** @phpstan-ignore-line */
-            // standard 类型直接释放
+        if ($this->bin) { /** @phpstan-ignore-line */
             $this->bin->occupied = false;
             $this->bin->save();
         }
