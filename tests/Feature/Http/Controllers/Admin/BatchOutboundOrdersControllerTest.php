@@ -575,11 +575,36 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'robot_job_created' => true
         ]);
 
+        \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => RobotOrderJob::STATE_PROCESSING
+        ]);
+
         $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
         $response->assertStatus(422);
         $response->assertExactJson([
-            'message' => '该批次已创建机器人拣货作业，不支持撤销',
+            'message' => '该批次已创建机器人拣货作业，且作业未全部取消，不支持撤销',
             'code' => 0,
         ]);
+    }
+
+    /**
+     * 已创建机器人拣货作业且作业全部删除的批次的取消 - Success
+     * @test
+     * @group feature/http
+     */
+    public function testCancelBatchOutboundOrderRobotJobCreatedAndDeletedSuccess()
+    {
+        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+            'robot_job_created' => true
+        ]);
+
+        \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => RobotOrderJob::STATE_DELETED
+        ]);
+
+        $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
+        $response->assertStatus(200);
     }
 }
