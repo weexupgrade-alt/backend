@@ -15,6 +15,7 @@ use App\Console\Commands\Manuals\Charge\DeleteUnlockNotifiedKey;
 use App\Console\Commands\Manuals\Charge\ForeseeAllChargeables;
 use App\Console\Commands\Manuals\Charge\MakeSchedule;
 use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
+use App\Console\Commands\Manuals\CommodityScatterImportCommand;
 use App\Console\Commands\Manuals\ConfirmBulkOutboundOrder;
 use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
 use App\Console\Commands\Manuals\Data\DimensionsCorrect;
@@ -150,6 +151,7 @@ use App\Console\Commands\Sys\Warehouse3\CheckStorageCommodityBatchInfo;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageRack;
+use App\Imports\CommodityScatterImport;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
@@ -379,6 +381,7 @@ class Kernel extends ConsoleKernel
         DeleteWarehouseEntryBefore202306Command::class,
 
         BulkScatterImportCommand::class,
+        CommodityScatterImportCommand::class,
     ];
 
     /**
