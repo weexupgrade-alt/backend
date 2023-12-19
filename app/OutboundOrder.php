@@ -2000,7 +2000,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->get();
 
             // 如果存在机器人作业
-            if ($robotOrderJobs) { /** @phpstan-ignore-line */
+            if ($robotOrderJobs->count() > 0) {
                 BatchOutboundOrder::cancelRobotSort($robotOrderJobs);
             }
         }
