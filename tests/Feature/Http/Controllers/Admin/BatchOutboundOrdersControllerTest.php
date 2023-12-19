@@ -562,4 +562,23 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'orderable_id' => $order->id
         ]);
     }
+
+    /**
+     * 已创建机器人拣货作业的批次的取消 - fail
+     * @test
+     * @group feature/http
+     */
+    public function testCancelBatchOutboundOrderRobotJobCreatedFail()
+    {
+        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+            'robot_job_created' => true
+        ]);
+
+        $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'message' => '该批次已创建机器人拣货作业，不支持撤销',
+            'code' => 0,
+        ]);
+    }
 }
