@@ -48,6 +48,8 @@ class RobotOrderJobsAdminController extends Controller
                 ->when($filterFailed, function (Builder $query) {
                     $query->whereIn('state', [
                         RobotOrderJob::STATE_FAILED,
+                        RobotOrderJob::STATE_MANUAL_SORTED,
+                        RobotOrderJob::STATE_DESTROYED,
                     ]);
                 })
                 ->orderByDesc('created_at'),

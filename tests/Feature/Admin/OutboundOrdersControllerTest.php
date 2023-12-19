@@ -3,6 +3,8 @@
 namespace Tests\Feature\Admin;
 
 use App\Commodity;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -114,12 +116,21 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order->state = OutboundOrder::STATE_SORTING;
         $order->save();
 
+        $robotOrderJobTask = \factory(RobotOrderJobTask::class)->create([
+            'orderable_id' => $order->id
+        ]);
 
         $response = $this->adminSignIn()->patch(
             route('admin.outbound-orders.finishSort', ['id' => $order->id])
         );
 
         $response->assertStatus(200);
+
+        $order->refresh();
+        $this->assertEquals(OutboundOrder::STATE_SORTED, $order->state);
+
+        $robotOrderJobTask->refresh();
+        $this->assertEquals(RobotOrderJob::STATE_MANUAL_SORTED, $robotOrderJobTask->job->state);
     }
 
     /**
@@ -140,5 +151,55 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'message' => '该订单已完成分拣，请勿重复操作',
             'code' => 0
         ]);
+    }
+
+    /**
+     * 小包出库完成分拣 - 订单已作废 fail
+     * @group OutboundOrders
+     */
+    public function testOutboundOrderFinishSortOrderDestroy()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        $order->state = OutboundOrder::STATE_SORTED;
+        $order->save();
+        $order->delete();
+        $response = $this->adminSignIn()->patch(
+            route('admin.outbound-orders.finishSort', ['id' => $order->id])
+        );
+
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'message' => '订单已作废，不能完成分拣',
+            'code' => 0
+        ]);
+    }
+
+    /**
+     * 小包出库作废订单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrderDestroySuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        $order->state = OutboundOrder::STATE_SORTING;
+        $order->save();
+
+        $robotOrderJobTask = \factory(RobotOrderJobTask::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $robotOrderJobTask->job->state = RobotOrderJob::STATE_FAILED;
+        $robotOrderJobTask->job->save();
+
+        $response = $this->adminSignIn()->delete(
+            route('admin.outbound-orders.destroy', ['outbound_order' => $order->id])
+        );
+
+        $response->assertStatus(200);
+
+        $order->refresh();
+        $this->assertNotNull($order->deleted_at);
+
+        $robotOrderJobTask->refresh();
+        $this->assertEquals(RobotOrderJob::STATE_DESTROYED, $robotOrderJobTask->job->state);
     }
 }

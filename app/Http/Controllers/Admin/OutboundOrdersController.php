@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
+use App\Models\RobotOrderJob;
 use App\OutboundOrder;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class OutboundOrdersController extends BaseController
 {
@@ -339,10 +342,27 @@ class OutboundOrdersController extends BaseController
 
     public function destroy($id)
     {
+        /** @var Outboundorder $order */
         $order = OutboundOrder::find($id);
-        if ($order) {
+        if ($order) { /** @phpstan-ignore-line */
             if ($order->adminCanDelete()) {
-                $order->delete();
+                DB::transaction(function () use ($order) {
+                    $order->delete();
+
+                    // 有对应的作业，则把作业更新为已分拣
+                    if (
+                        $robotOrderJob = RobotOrderJob::query()
+                            ->whereHas('tasks', function (Builder $query) use ($order) {
+                                $query->where('orderable_id', $order->id)
+                                    ->where('orderable_type', OutboundOrder::class);
+                            })
+                            ->orderByDesc('created_at')
+                            ->first()
+                    ) {
+                        $robotOrderJob->state = RobotORderJob::STATE_DESTROYED;
+                        $robotOrderJob->save();
+                    }
+                });
             } else {
                 throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
             }
@@ -359,12 +379,35 @@ class OutboundOrdersController extends BaseController
      */
     public function finishSort($id)
     {
+        /** @var Outboundorder $order */
         $order = OutboundOrder::find($id);
+
+        if (!$order) { /** @phpstan-ignore-line */
+            throw new LogicException('订单已作废，不能完成分拣');
+        }
+
         if ($order->hasSorted()) {
             throw new LogicException('该订单已完成分拣，请勿重复操作');
         }
 
-        $order->runEvent('finish_sort');
+        DB::transaction(function () use ($order) {
+            $order->runEvent('finish_sort');
+
+            // 有对应的作业，则把作业更新为已分拣
+            if (
+                $robotOrderJob = RobotOrderJob::query()
+                    ->whereHas('tasks', function (Builder $query) use ($order) {
+                        $query->where('orderable_id', $order->id)
+                            ->where('orderable_type', OutboundOrder::class);
+                    })
+                    ->orderByDesc('created_at')
+                    ->first()
+            ) {
+                $robotOrderJob->state = RobotORderJob::STATE_MANUAL_SORTED;
+                $robotOrderJob->save();
+            }
+        });
+
         return $this->response();
     }
 }

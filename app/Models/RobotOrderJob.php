@@ -58,7 +58,9 @@ class RobotOrderJob extends Model implements Auditable
     public const STATE_UPDATING = 'UPDATING'; // 更新中
     public const STATE_COMPLETED = 'COMPLETED'; // 已完成
     public const STATE_FAILED = 'FAILED'; // 失败
-    public const STATE_DELETED = 'DELETED'; // 失败
+    public const STATE_DELETED = 'DELETED'; // 已删除
+    public const STATE_MANUAL_SORTED = 'MANUAL_SORTED'; // 已人工分拣
+    public const STATE_DESTROYED = 'DESTROYED'; // 已作废
 
     public const JOB_METHOD_STANDARD = 'STANDARD'; // 标准拣选
     public const JOB_METHOD_SINGLE = 'SINGLE'; // 单件拣选
