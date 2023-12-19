@@ -336,6 +336,16 @@ return [
                     'admin.scattered-put-away.update'
                 ],
             ],
+            [
+                'name' => '机器人补货',
+                'values' => [
+                    'admin.robot.robot-create-transfer',
+                    'admin.robot.robot-create-order-transfer',
+                    'admin.robot.robot-transfer-stocktake',
+                    'admin.robot.robot-transfer-do-put-away-job',
+                    'admin.robot.robot-transfer-cancel-put-away-job',
+                ],
+            ],
         ],
     ],
     [
@@ -398,6 +408,17 @@ return [
                 'name' => '删除小包头程单',
                 'values' => [
                     'admin.warehouse-entries.destroy'
+                ],
+            ],
+            [
+                'name' => '机器人上架',
+                'values' => [
+                    'admin.robot.robot-warehouse-entry-search',
+                    'admin.robot.robot-warehouse-entry-stocktake',
+                    'admin.robot.robot-warehouse-entry-get-stock-take',
+                    'admin.robot.robot-warehouse-entry-do-put-away-job',
+                    'admin.robot.robot-warehouse-entry-cancel-put-away-job',
+                    'admin.robot.robot-warehouse-entry-retry-put-away-job',
                 ],
             ],
         ],
@@ -555,8 +576,8 @@ return [
                 'values' => ['admin.batch-outbound-orders.get-robot-sort-status'],
             ],
             [
-                'name' => '查询机器人作业日志',
-                'values' => ['admin.robot.event-logs.index'],
+                'name' => '扫描机器人出库单',
+                'values' => ['admin.robot.robot-scan-order'],
             ],
         ]
     ],
@@ -1094,6 +1115,39 @@ return [
                 ],
             ],
         ],
+    ],
+    [
+        'key' => 'robot',
+        'name' => '机器人服务',
+        'children' => [
+            [
+                'name' => '查看上架作业',
+                'values' => [
+                    'admin.robot.robot-putaway-jobs.index',
+                    'admin.robot.robot-putaway-job.detail',
+                    'admin.robot.robot-putaway-job.task',
+                ],
+            ],
+            [
+                'name' => '查看拣货作业',
+                'values' => [
+                    'admin.robot.robot-order-jobs.index',
+                    'admin.robot.robot-order-jobs.task',
+                ],
+            ],
+            [
+                'name' => '查看机器人料箱',
+                'values' => [
+                    'admin.robot.robot-totes.index',
+                    'admin.robot.robot-tote-bins.index',
+                    'admin.robot.robot-tote.detail',
+                ],
+            ],
+            [
+                'name' => '查询机器人作业日志',
+                'values' => ['admin.robot.event-logs.index'],
+            ],
+        ]
     ],
     [
         'key' => 'messages',
