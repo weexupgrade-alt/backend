@@ -16,6 +16,7 @@ class RobotOrderJobsRequest extends FormRequest
     public function rules()
     {
         return [
+            'id' => 'numeric|gt:0|nullable',
             'state' => [
                 'nullable',
                 Rule::in(RobotOrderJob::getStateLists())

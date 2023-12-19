@@ -18,8 +18,10 @@ class RobotEventLogsRequest extends FormRequest
     public function rules()
     {
         return [
-            'jobable_id'    => 'numeric|gt:0',
+            'id' => 'numeric|gt:0|nullable',
+            'jobable_id'    => 'numeric|gt:0|nullable',
             'jobable_type'  => [
+                'nullable',
                 Rule::in([
                     'orderJob',
                     'putawayJob',
@@ -30,12 +32,13 @@ class RobotEventLogsRequest extends FormRequest
             ],
             'event_name'    => 'string|nullable',
             'event_info'    => 'string|nullable',
-            'is_exception'      => 'boolean',
+            'is_exception'      => 'boolean|nullable',
             'exception_code'    => 'string|nullable',
             'exception_reason'  => 'string|nullable',
             'event_result'    => 'string|nullable',
             'request_id'    => 'string||nullable',
             'originator'    => [
+                'nullable',
                 Rule::in([
                     'ZIPTO',
                     'LOCUS',
