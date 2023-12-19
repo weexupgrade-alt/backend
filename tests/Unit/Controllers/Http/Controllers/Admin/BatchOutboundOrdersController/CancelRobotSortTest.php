@@ -6,6 +6,7 @@ use App\BatchOutboundOrder;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobPick;
 use App\Models\RobotOrderJobTask;
+use App\OutboundOrder;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
@@ -86,6 +87,14 @@ class CancelRobotSortTest extends RobotTestCase
             // 断言 orderJob 状态
             $orderJob->refresh();
             $this->assertContains($orderJob->state, $expectedState);
+
+            // 如果有料格则判断料格是否释放成功
+            if ($orderJob->label_sn) {
+                $this->assertEquals(false, $orderJob->bin->occupied);
+            }
+
+            // 订单是否退回到「等待分拣状态」
+            $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $orderJob->tasks[0]->orderable->state);
 
             // 断言 orderJObTask 状态
             if ('CANCELCOMPLETE' == $eventType) {

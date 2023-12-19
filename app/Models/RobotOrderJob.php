@@ -25,6 +25,7 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Log\InvalidArgumentException as LogInvalidArgumentException;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -748,29 +749,7 @@ class RobotOrderJob extends Model implements Auditable
                     $orderJob->save();
 
                     // 作业结束释放 single 类型作业对应的料箱
-                    if ($orderJob->single_unit && $orderJob->bin) { /** @phpstan-ignore-line */
-                        // 使用料箱-料格的作业子任务全部完成则释放料格
-                        if (
-                            0 == RobotOrderJobTask::query()
-                                ->whereHas('picks', function (Builder $query) use ($orderJob) {
-                                    $query->where('label_sn', $orderJob->label_sn);
-                                })
-                                ->whereNotIn('state', [
-                                    RobotOrderJobTask::STATE_CANCELED,
-                                    RobotOrderJobTask::STATE_FAILED,
-                                    RobotOrderJobTask::STATE_COMPLETED,
-                                    RobotOrderJobTask::STATE_DELETED,
-                                ])
-                                ->count()
-                        ) {
-                            $orderJob->bin->occupied = false;
-                            $orderJob->bin->save();
-                        }
-                    } elseif (!$orderJob->single_unit && $orderJob->bin) { /** @phpstan-ignore-line */
-                        // standard 类型直接释放
-                        $orderJob->bin->occupied = false;
-                        $orderJob->bin->save();
-                    }
+                    $orderJob->releaseToteBin();
 
                     return [
                         'exceptionCount'        => $exceptionCount,
@@ -818,6 +797,39 @@ class RobotOrderJob extends Model implements Auditable
                 );
 
                 break;
+        }
+    }
+
+    /**
+     * 释放料箱-料格
+     * @return void
+     * @throws RuntimeException
+     * @throws InvalidCastException
+     */
+    public function releaseToteBin()
+    {
+        if ($this->single_unit && $this->bin) { /** @phpstan-ignore-line */
+            // 使用料箱-料格的作业子任务全部完成则释放料格
+            if (
+                0 == RobotOrderJobTask::query()
+                    ->whereHas('picks', function (Builder $query) {
+                        $query->where('label_sn', $this->label_sn);
+                    })
+                    ->whereNotIn('state', [
+                        RobotOrderJobTask::STATE_CANCELED,
+                        RobotOrderJobTask::STATE_FAILED,
+                        RobotOrderJobTask::STATE_COMPLETED,
+                        RobotOrderJobTask::STATE_DELETED,
+                    ])
+                    ->count()
+            ) {
+                $this->bin->occupied = false;
+                $this->bin->save();
+            }
+        } elseif (!$this->single_unit && $this->bin) { /** @phpstan-ignore-line */
+            // standard 类型直接释放
+            $this->bin->occupied = false;
+            $this->bin->save();
         }
     }
 
