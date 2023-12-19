@@ -219,6 +219,7 @@ class RobotTestCase extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'state' => BatchOutboundOrder::STATE_SORTING,
             'robot_completed' => false,
+            'robot_job_created' => false,
             'batchable_type' => OutboundOrder::class,
         ]);
 

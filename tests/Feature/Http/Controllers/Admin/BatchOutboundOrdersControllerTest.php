@@ -172,6 +172,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         );
         $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
             'state' => BatchOutboundOrder::STATE_SORTING,
+            'robot_job_created' => false
         ]);
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,

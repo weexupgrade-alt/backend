@@ -45,7 +45,7 @@ class CancelRobotSortTest extends RobotTestCase
     {
         $batchOutboundOrder->refresh();
         /** @var RobotOrderJob $orderJob */
-        foreach ($batchOutboundOrder->robotOrderJobs as $key => $orderJob) {
+        foreach ($batchOutboundOrder->robotOrderJobs()->withTrashed()->get() as $key => $orderJob) {
             $data = [
                 'EventType' => '',
                 'JobId' => $orderJob->id,
@@ -53,18 +53,11 @@ class CancelRobotSortTest extends RobotTestCase
                 'JobDate' => \now()->format('Y-m-d\TH:i:s'),
                 'RequestId' => $this->getRequestId(),
             ];
-
             $eventType = 'CANCELCOMPLETE';
-            $expectedState = [RobotOrderJob::STATE_CANCELED];
 
             if (0 == $key % 2) {
                 $eventType = 'CANCELREJECT';
                 $data['EventInfo'] = 'Job has already been completed';
-                $expectedState = [
-                    RobotOrderJob::STATE_HOLD,
-                    RobotOrderJob::STATE_PROCESSING,
-                    RobotOrderJob::STATE_ACCEPT
-                ];
             }
 
             $data['EventType'] = $eventType;
@@ -86,7 +79,15 @@ class CancelRobotSortTest extends RobotTestCase
 
             // 断言 orderJob 状态
             $orderJob->refresh();
-            $this->assertContains($orderJob->state, $expectedState);
+            if ('CANCELCOMPLETE' == $eventType) {
+                $this->assertContains($orderJob->state, [RobotOrderJob::STATE_DELETED]);
+            } else {
+                $this->assertContains($orderJob->state, [
+                    RobotOrderJob::STATE_HOLD,
+                    RobotOrderJob::STATE_PROCESSING,
+                    RobotOrderJob::STATE_ACCEPT
+                ]);
+            }
 
             // 如果有料格则判断料格是否释放成功
             if ($orderJob->label_sn) {
@@ -101,7 +102,7 @@ class CancelRobotSortTest extends RobotTestCase
                 $this->assertEquals(
                     $orderJob->tasks()->count(),
                     $orderJob->tasks()
-                        ->where('state', RobotOrderJobTask::STATE_CANCELED)
+                        ->where('state', RobotOrderJobTask::STATE_DELETED)
                         ->count()
                 );
             }

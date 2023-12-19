@@ -95,6 +95,12 @@ class RobotOrderJobTask extends Model implements Auditable
         self::creating(function ($model) {
             $model->order_task_id = $model->id;
         });
+
+        self::deleting(function (RobotOrderJobTask $model) {
+            // 将 task 更新已删除状态
+            $model->state = self::STATE_DELETED;
+            $model->save();
+        });
     }
 
     public static function getStateLists()

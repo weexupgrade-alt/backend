@@ -427,7 +427,7 @@ class BatchOutboundOrdersController extends BaseController
             ->where('state', BatchOutboundOrder::STATE_SORTING)
             ->find($id);
 
-        if ($batchOrder) {
+        if ($batchOrder) {  /** @phpstan-ignore-line */
             if ($batchOrder->robot_job_created) {
                 throw new LogicException('该批次已创建机器人拣货作业，不支持撤销');
             }

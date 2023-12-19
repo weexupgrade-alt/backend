@@ -58,6 +58,7 @@ class RobotOrderJob extends Model implements Auditable
     public const STATE_UPDATING = 'UPDATING'; // 更新中
     public const STATE_COMPLETED = 'COMPLETED'; // 已完成
     public const STATE_FAILED = 'FAILED'; // 失败
+    public const STATE_DELETED = 'DELETED'; // 失败
 
     public const JOB_METHOD_STANDARD = 'STANDARD'; // 标准拣选
     public const JOB_METHOD_SINGLE = 'SINGLE'; // 单件拣选
@@ -150,6 +151,12 @@ class RobotOrderJob extends Model implements Auditable
                 }
             }
         );
+
+        self::deleting(function (RobotOrderJob $model) {
+            // 将 job 更新已删除状态
+            $model->state = self::STATE_DELETED;
+            $model->save();
+        });
     }
 
     /**
@@ -507,6 +514,12 @@ class RobotOrderJob extends Model implements Auditable
                             $task->state = RobotOrderJobTask::STATE_CANCELED;
                             $task->save();
                         }
+
+                        // 删除订单对应的作业&下属 task
+                        foreach ($orderJob->tasks as $task) {
+                            $task->delete();
+                        }
+                        $orderJob->delete();
                     });
                 }
                 break;
