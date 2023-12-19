@@ -29,7 +29,7 @@ class RobotOrderJobsAdminController extends Controller
     public function index(RobotOrderJobsRequest $request)
     {
         $searchList = [
-            'equals' => ['state','job_method', 'warehouse_id','admin_id', 'robot_id', 'robot_sn', 'tote_id', 'tote_sn', 'batch_id', 'bin_id', 'label_sn'],
+            'equals' => ['id', 'state','job_method', 'warehouse_id','admin_id', 'robot_id', 'robot_sn', 'tote_id', 'tote_sn', 'batch_id', 'bin_id', 'label_sn'],
             'between' => ['job_date'],
         ];
 
@@ -37,7 +37,7 @@ class RobotOrderJobsAdminController extends Controller
         $orderId = $request->input('orderId');
         $barcodeOrSku = $request->input('barcodeOrSku');
         $withTrashed = $request->input('withTrashed', true); // 是否显示已删除的作业
-        $filterFailed = $request->input('filterFailed', false); // 是否筛选已失败的作业（失败、已取消、被拒绝）
+        $filterFailed = $request->input('filterFailed', false); // 是否筛选已失败的作业
 
         $query = $this->chainQueryWithRequest(
             RobotOrderJob::query()

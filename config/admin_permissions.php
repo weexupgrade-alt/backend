@@ -555,22 +555,22 @@ return [
                 'name' => '取消机器人分拣（终止拣货）',
                 'values' => ['admin.batch-outbound-orders.cancel-robot-sort'],
             ],
-            [
-                'name' => '暂停机器人分拣',
-                'values' => ['admin.batch-outbound-orders.hold-robot-sort'],
-            ],
-            [
-                'name' => '释放已暂停机器人分拣',
-                'values' => ['admin.batch-outbound-orders.held-robot-sort-release'],
-            ],
-            [
-                'name' => '更新机器人分拣',
-                'values' => ['admin.batch-outbound-orders.update-robot-sort'],
-            ],
-            [
-                'name' => '从机器人分拣移除订单',
-                'values' => ['admin.batch-outbound-orders.remove-order-from-robot-sort'],
-            ],
+            // [
+            //     'name' => '暂停机器人分拣',
+            //     'values' => ['admin.batch-outbound-orders.hold-robot-sort'],
+            // ],
+            // [
+            //     'name' => '释放已暂停机器人分拣',
+            //     'values' => ['admin.batch-outbound-orders.held-robot-sort-release'],
+            // ],
+            // [
+            //     'name' => '更新机器人分拣',
+            //     'values' => ['admin.batch-outbound-orders.update-robot-sort'],
+            // ],
+            // [
+            //     'name' => '从机器人分拣移除订单',
+            //     'values' => ['admin.batch-outbound-orders.remove-order-from-robot-sort'],
+            // ],
             [
                 'name' => '查询机器人分拣状态',
                 'values' => ['admin.batch-outbound-orders.get-robot-sort-status'],

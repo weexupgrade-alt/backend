@@ -428,8 +428,13 @@ class BatchOutboundOrdersController extends BaseController
             ->find($id);
 
         if ($batchOrder) {  /** @phpstan-ignore-line */
-            if ($batchOrder->robot_job_created) {
-                throw new LogicException('该批次已创建机器人拣货作业，不支持撤销');
+            if (
+                $batchOrder->robot_job_created // 已创建拣货作业
+                && 0 != $batchOrder->robotOrderJobs() // 作业未全部删除
+                    ->where('state', '<>', RobotOrderJob::STATE_DELETED)
+                    ->count()
+            ) {
+                throw new LogicException('该批次已创建机器人拣货作业，且作业未全部取消，不支持撤销');
             }
 
             DB::transaction(function () use ($batchOrder) {

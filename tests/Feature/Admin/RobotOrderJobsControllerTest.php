@@ -37,7 +37,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $task = factory(RobotOrderJobTask::class)->create([
             'job_id' => $job->id,
         ]);
-        $query_list = ['state','job_method','warehouse_id','admin_id','robot_id', 'robot_sn','tote_id', 'tote_sn', 'batch_id', 'orderId', 'barcodeOrSku', 'bin_id', 'label_sn', 'withTrashed', 'filterFailed'];
+        $query_list = ['id', 'state','job_method','warehouse_id','admin_id','robot_id', 'robot_sn','tote_id', 'tote_sn', 'batch_id', 'orderId', 'barcodeOrSku', 'bin_id', 'label_sn', 'withTrashed', 'filterFailed'];
         foreach ($query_list as $key) {
             $queryData = [
                 $key => (string)$job->{$key}
@@ -94,7 +94,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
     public function testRobotOrderJobTasksListSuccess()
     {
         $task = factory(RobotOrderJobTask::class)->create();
-        $query_list = ['state','task_type','job_id','container_id','storage_area','item_no','item_upc'];
+        $query_list = ['id', 'state','task_type','job_id','container_id','storage_area','item_no','item_upc'];
         foreach ($query_list as $key) {
             $this->adminSignIn()->get(
                 route("admin.robot.robot-order-jobs.task", [$key => (string)$task->{$key}]),

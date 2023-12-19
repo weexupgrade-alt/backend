@@ -95,6 +95,7 @@ class RobotOrderJob extends Model implements Auditable
     protected $appends = [
         'last_request_event',
         'last_callback_event',
+        'can_cancel', // 是否可以取消作业
     ];
 
     public static $callbackEventsMap = [
@@ -197,6 +198,26 @@ class RobotOrderJob extends Model implements Auditable
             ->first();
 
         return $robotEventLog->event_result ?? '';
+    }
+
+    /**
+     * 判断订单是否可以取消
+     * @return boolean
+     * @throws InvalidArgumentException
+     */
+    public function getCanCancelAttribute()
+    {
+        if (
+            !\in_array(
+                $this->state,
+                [RobotOrderJob::STATE_HOLD, RobotOrderJob::STATE_PROCESSING, RobotOrderJob::STATE_ACCEPT]
+            )
+            || $this->picks->count() > 0
+        ) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
