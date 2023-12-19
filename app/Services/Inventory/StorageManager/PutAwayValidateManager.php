@@ -186,7 +186,7 @@ class PutAwayValidateManager
                 }
 
                 $commodityId = $this->commodityId;
-                // 首次上架密集区，查看是否有发货区域， 如果发货区域是流通区 或者 没有发货区域，那么需要将流通区放满，才能上密集区
+                // 首次上架密集区，查看是否有发货区域， 如果发货区域是流通区 那么需要将流通区放满，才能上密集区
                 $isValidate = false;
                 $commodity = Commodity::find($this->commodityId);
                 if (WarehousesStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)) {
@@ -195,8 +195,6 @@ class PutAwayValidateManager
                     !empty($this->commodityStorageArea)
                     && $this->commodityStorageArea->storage_area == Warehouse::AREA_RACK
                 ) {
-                    $isValidate = true;
-                } elseif (empty($this->commodityStorageArea)) {
                     $isValidate = true;
                 }
 
