@@ -262,23 +262,58 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response();
     }
 
+    /**
+     * 分页返回箱子数据
+     * @param $id
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws LogicException
+     */
+    public function getBoxPageData($id, Request $request)
+    {
+        $order = BulkOutboundOrder::query()->without([
+            'deliveries'
+        ])->withTrashed()->find($id);
+
+        if (!$order->exists()) {
+            throw new LogicException('订单不存在');
+        }
+        $boxIds = $order->deliveries->pluck('id')->toArray();
+        $boxes = BulkOutboundOrderDeliveryBox::query()
+            ->whereIn('delivery_id', $boxIds)
+            ->with([
+                'items.commodity',
+            ])
+            ->paginate($request->input('perPage', 50));
+
+        return $this->response($boxes);
+    }
+
     public function show($id)
     {
-        $order = BulkOutboundOrder::query()->withTrashed()->find($id);
+        $order = BulkOutboundOrder::query()->without([
+            'deliveries'
+        ])->withTrashed()->find($id);
 
         if ($order) {
             $order->load(
                 [
-                    'deliveries.items.storageItems.box.container',
+//                    'deliveries.items.commodity',
+//                    'deliveries.items.storageItems.box.container',
                     'deliveries.items.commodity.storageItems.box.container',
-                    'deliveries.boxes.items.commodity',
-                    'deliveries.boxes.packingMaterial',
+//                    'deliveries.boxes.items.commodity',
+//                    'deliveries.boxes.items',
+//                    'deliveries.boxes.packingMaterial',
+                    'deliveries.boxes',
                     'deliveries.shipTo',
                 ]
             );
 
             $warehouseId = $order->warehouse_id;
+
             $order->deliveries->each(function ($delivery) use ($order, $warehouseId) {
+                // 分页拿取箱子内的 items
+                $delivery->boxesItemsBatch();
                 $delivery->current_order = $order;
 
                 $delivery->items->each(function ($item) use ($warehouseId) {
@@ -286,21 +321,19 @@ class BulkOutboundOrdersController extends BaseController
                     $item->total_mounted_count = $item->commodity->warehouseMountedCount($warehouseId);
 
                     $storageItems = "";
-                    foreach ($item->commodity->storageItems as $storageItem) {
+                    $item->commodity->storageItems->each(function ($storageItem) use (&$storageItems, $warehouseId) {
                         $box = $storageItem->box;
                         $container = $box->container;
-
                         if ($storageItem->count <= 0 || $container->warehouse_id != $warehouseId) {
-                            continue;
+                            return;
                         }
-
                         $storageItems .= $box->tracking_no . ':' . $container->container_id . ':' . $storageItem->count . '; ';
-                    }
+                    });
                     $item->storage_infos = $storageItems;
                 });
 
                 $delivery->boxes->each(function ($box) use ($order, $delivery) {
-                    $box->current_order    = $order;
+                    $box->current_order = $order;
                     $box->current_delivery = $delivery;
                 });
             });
@@ -308,6 +341,15 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
+        // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
+        $order = json_encode($order);
+        $order = json_decode($order, true);
+        // 去除delivery 里面的boxes 的数据量，boxes相关的所有数据通过另外接口分页返回给前端
+        foreach ($order['deliveries'] as $key => $delivery) {
+            unset($order['deliveries'][$key]['boxes']);
+            $order['deliveries'][$key]['boxes'] = [];
+        }
+
         return $this->response(['data' => $order, 'meta' => compact('packingMaterials')]);
     }
 
@@ -484,9 +526,10 @@ class BulkOutboundOrdersController extends BaseController
         } catch (LogicException $e) {
             $error = $e->getMessage();
         }
-        $html = view('admin.bulk.outbound-orders.print-labels', ['task' => null , 'error' => $error]);
+        $html = view('admin.bulk.outbound-orders.print-labels', ['task' => null, 'error' => $error]);
         return response($html);
     }
+
     /**
      * 批量打印大宗订单label；合并多个PDF为一个PDF
      * @throws

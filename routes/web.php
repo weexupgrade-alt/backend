@@ -476,6 +476,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('bulk-outbound-orders/{id}/get-labels', 'BulkOutboundOrdersController@getLabels')->name('admin.bulk-outbound-orders.get-labels');
     Route::get('bulk-outbound-orders/{id}/print-pick-list', 'BulkOutboundOrdersController@printPickList')->name('admin.bulk-outbound-orders.print-pick-list');
     Route::get('bulk-outbound-orders/{id}/print-subbox-list', 'BulkOutboundOrdersController@printSubBoxList')->name('admin.bulk-outbound-orders.print-subbox-list');
+    // 分页拿取大宗订单箱子数据
+    Route::get('bulk-outbound-orders/{id}/get-box-page-data', 'BulkOutboundOrdersController@getBoxPageData')->name('admin.bulk-outbound-orders.get-box-page-data');
 
     // 大宗订单 扫描出库
     Route::get('bulk-scan-order/search', 'BulkScanOrderController@search')->name('admin.bulk-scan-order.search');

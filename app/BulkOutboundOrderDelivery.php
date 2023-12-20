@@ -125,6 +125,42 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         return $this->hasMany(BulkOutboundOrderDeliveryBox::class, 'delivery_id')->orderBy('id');
     }
 
+    public function boxesItemsBatch($batchNum = 100)
+    {
+        // 拿取所有箱子id
+        $boxIds = $this->boxes->pluck('id')->toArray();
+        // 分页查找items，并且回填到箱子内的items字段
+        if (count($boxIds) <= $batchNum) {
+            $boxItems = BulkOutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxIds)->get();
+        } else {
+            // 切割 $boxIds，分为500个一组，多次查询 boxitem表
+            $boxItems = collect([]);
+            $boxIds = array_chunk($boxIds, $batchNum);
+            foreach ($boxIds as $boxId) {
+                $boxItems = $boxItems->merge(BulkOutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxId)->get());
+            }
+        }
+        $this->boxes->each(function ($box) use ($boxItems) {
+            unset($box->items);
+            // 循环 $boxItems 和 $box 进行比对
+            foreach ($boxItems as $boxItem) {
+                if ($boxItem->box_id == $box->id) {
+                    // 如果 $box->tempItems 不存在则创建一个 空的 collect 并且写入数据
+                    if (!isset($box->tempItems)) {
+                        $box->tempItems = collect([]);
+                        $box->tempItems->push($boxItem);
+                    }
+                }
+            }
+            // 刷新写入 $box->items
+            $box->items = $box->tempItems;
+        });
+        // 清楚临时数组
+        $this->boxes->each(function ($box) {
+            unset($box->tempItems);
+        });
+    }
+
     /**
      * 获取所属的订单
      * BelongsTo<BulkOutboundOrder>
