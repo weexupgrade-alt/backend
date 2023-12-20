@@ -51,6 +51,7 @@ class Warehouse extends Model implements Auditable
         'gmt_offset',
         'active',
         'has_truck_service',
+        'has_robot_service',
         'currency',
     ];
 
