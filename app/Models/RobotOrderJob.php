@@ -16,6 +16,7 @@ use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,7 @@ use Throwable;
  * @property \App\Models\Robot $robot
  * @property \App\Models\RobotTote $tote
  * @property \App\Models\RobotToteBin $bin
+ * @property \App\BatchOutboundOrder $batchOutboundOrder
  * @package App\Models
  */
 class RobotOrderJob extends Model implements Auditable
@@ -218,6 +220,15 @@ class RobotOrderJob extends Model implements Auditable
         }
 
         return true;
+    }
+
+    /**
+     * 所属拣货批次
+     * @return BelongsTo
+     */
+    public function batchOutboundOrder()
+    {
+        return $this->belongsTo(BatchOutboundOrder::class, 'batch_id');
     }
 
     /**
@@ -744,11 +755,14 @@ class RobotOrderJob extends Model implements Auditable
                                     $hasToteFullException = true;
                                 }
 
-                                Feishu::sendNotifyText(
-                                    '机器人 orderJobResult 回调异常：'
-                                    . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
-                                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
-                                );
+                                // SHORT 以外的异常推送飞书
+                                if (!empty($task['ExceptionCode']) && 'SHORT' != $task['ExceptionCode']) {
+                                    Feishu::sendNotifyText(
+                                        '机器人 orderJobResult 回调异常：'
+                                        . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
+                                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
+                                    );
+                                }
 
                             // 无异常
                             } else {
