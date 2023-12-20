@@ -297,4 +297,16 @@ class RobotControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         $response->assertSee('Supports Bearer token authentication only, please check.');
     }
+
+    /**
+     * alive 服务是否正常 - 成功
+     * @test
+     * @group Api\Robot
+     */
+    public function testRobotAliveSuccess()
+    {
+        $response = $this->get(route('api.robot.alive'));
+        $response->assertStatus(200);
+        $this->assertEquals("It's OK!", $response->getContent());
+    }
 }
