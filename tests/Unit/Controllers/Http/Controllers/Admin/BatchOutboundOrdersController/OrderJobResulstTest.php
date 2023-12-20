@@ -143,53 +143,53 @@ class OrderJobResulstTest extends RobotTestCase
      * @test
      * @group Unit/Controllers
      */
-    public function testToteInDuctDupTote()
-    {
-        $batchOutboundOrder = $this->sortWithRobot();
-        $this->newRobotCallback($batchOutboundOrder, false, true);
+    // public function testToteInDuctDupTote()
+    // {
+    //     $batchOutboundOrder = $this->sortWithRobot();
+    //     $this->newRobotCallback($batchOutboundOrder, false, true);
 
-        $batchOutboundOrder->refresh();
-        /** @var RobotOrderJob $orderJob */
-        foreach ($batchOutboundOrder->robotOrderJobs as $orderJob) {
-            // mock 不是 single_unit 的情况
-            $orderJob->job_method = RobotOrderJob::JOB_METHOD_STANDARD;
-            $orderJob->single_unit = false;
-            $orderJob->save();
+    //     $batchOutboundOrder->refresh();
+    //     /** @var RobotOrderJob $orderJob */
+    //     foreach ($batchOutboundOrder->robotOrderJobs as $orderJob) {
+    //         // mock 不是 single_unit 的情况
+    //         $orderJob->job_method = RobotOrderJob::JOB_METHOD_STANDARD;
+    //         $orderJob->single_unit = false;
+    //         $orderJob->save();
 
-            $toteBin = \factory(RobotToteBin::class)->create();
-            $toteBin->occupied = true;
-            $toteBin->save();
-            $robot = \factory(Robot::class)->create();
-            $data = [
-                'EventType' => 'TOTEINDUCT',
-                'EventInfo' => '',
-                'JobId' => $orderJob->id,
-                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'RequestId' => null,
-                'ToteId' => $toteBin->label_sn,
-                'JobRobot' => $robot->robot_sn,
-            ];
+    //         $toteBin = \factory(RobotToteBin::class)->create();
+    //         $toteBin->occupied = true;
+    //         $toteBin->save();
+    //         $robot = \factory(Robot::class)->create();
+    //         $data = [
+    //             'EventType' => 'TOTEINDUCT',
+    //             'EventInfo' => '',
+    //             'JobId' => $orderJob->id,
+    //             'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+    //             'RequestId' => null,
+    //             'ToteId' => $toteBin->label_sn,
+    //             'JobRobot' => $robot->robot_sn,
+    //         ];
 
-            $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+    //         $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
 
-            $response = $this->call(
-                'POST',
-                route('api.robot.orderJobResult'),
-                [],
-                [],
-                [],
-                $this->setHeaders(),
-                $xmlData
-            );
+    //         $response = $this->call(
+    //             'POST',
+    //             route('api.robot.orderJobResult'),
+    //             [],
+    //             [],
+    //             [],
+    //             $this->setHeaders(),
+    //             $xmlData
+    //         );
 
-            $response->assertStatus(200);
-            $result = $response->getContent();
-            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
+    //         $response->assertStatus(200);
+    //         $result = $response->getContent();
+    //         $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
-            $orderJob->refresh();
-            $this->assertEquals('放置料箱-异常', $orderJob->last_callback_event);
-        }
-    }
+    //         $orderJob->refresh();
+    //         $this->assertEquals('放置料箱-异常', $orderJob->last_callback_event);
+    //     }
+    // }
 
     /**
      * orderJobResult PICK - 成功

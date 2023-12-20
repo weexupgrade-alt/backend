@@ -624,19 +624,20 @@ class RobotOrderJob extends Model implements Auditable
                 // }
 
                 // 被占用且当前作业不是 single_unit 类型 则通知 locus 料箱重复
-                if ($toteBin->occupied && !$orderJob->single_unit) {
-                    self::handleErrorMsg(
-                        '机器人 orderJobResult 回调异常：料箱重复',
-                        $requestData,
-                        RobotEventLog::EXCEPTION_DUP_TOTE,
-                        $robotEventLog
-                    );
+                // 暂时去掉料箱重复的逻辑
+                // if ($toteBin->occupied && !$orderJob->single_unit) {
+                    // self::handleErrorMsg(
+                    //     '机器人 orderJobResult 回调异常：料箱重复',
+                    //     $requestData,
+                    //     RobotEventLog::EXCEPTION_DUP_TOTE,
+                    //     $robotEventLog
+                    // );
 
-                    $requestRobotEventLog = RobotEventLog::query()->find($orderJob->dupToteEvent());
-                    $robotOrderJobService = new RobotOrderJobService();
-                    $robotOrderJobService->sendToRobot($requestRobotEventLog);
+                    // $requestRobotEventLog = RobotEventLog::query()->find($orderJob->dupToteEvent());
+                    // $robotOrderJobService = new RobotOrderJobService();
+                    // $robotOrderJobService->sendToRobot($requestRobotEventLog);
                 // 未占用，占用料箱
-                } else {
+                // } else {
                     DB::transaction(function () use ($orderJob, $toteBin, $robot, $requestData) {
                         // 占用料箱-料格
                         $toteBin->occupied = true;
@@ -661,7 +662,7 @@ class RobotOrderJob extends Model implements Auditable
                             }
                         }
                     });
-                }
+                // }
                 break;
             case 'PICK':
                 // 拣选结果，根据 ExceptionCode 判断异常进行处理
