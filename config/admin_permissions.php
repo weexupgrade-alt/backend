@@ -567,10 +567,10 @@ return [
             //     'name' => '更新机器人分拣',
             //     'values' => ['admin.batch-outbound-orders.update-robot-sort'],
             // ],
-            // [
-            //     'name' => '从机器人分拣移除订单',
-            //     'values' => ['admin.batch-outbound-orders.remove-order-from-robot-sort'],
-            // ],
+            [
+                'name' => '从机器人分拣移除订单',
+                'values' => ['admin.batch-outbound-orders.remove-order-from-robot-sort'],
+            ],
             [
                 'name' => '查询机器人分拣状态',
                 'values' => ['admin.batch-outbound-orders.get-robot-sort-status'],

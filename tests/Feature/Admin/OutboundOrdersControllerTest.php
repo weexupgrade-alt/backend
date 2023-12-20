@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\BatchOutboundOrder;
 use App\Commodity;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
@@ -119,6 +120,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $robotOrderJobTask = \factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id
         ]);
+        $batchOutboundOrder = $robotOrderJobTask->job->batchOutboundOrder;
+        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder->save();
 
         $response = $this->adminSignIn()->patch(
             route('admin.outbound-orders.finishSort', ['id' => $order->id])
@@ -130,7 +134,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals(OutboundOrder::STATE_SORTED, $order->state);
 
         $robotOrderJobTask->refresh();
+        $batchOutboundOrder->refresh();
         $this->assertEquals(RobotOrderJob::STATE_MANUAL_SORTED, $robotOrderJobTask->job->state);
+        $this->assertEquals(true, $batchOutboundOrder->robot_completed);
     }
 
     /**
@@ -189,6 +195,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $robotOrderJobTask->job->state = RobotOrderJob::STATE_FAILED;
         $robotOrderJobTask->job->save();
+        $batchOutboundOrder = $robotOrderJobTask->job->batchOutboundOrder;
+        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder->save();
 
         $response = $this->adminSignIn()->delete(
             route('admin.outbound-orders.destroy', ['outbound_order' => $order->id])
@@ -201,5 +210,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $robotOrderJobTask->refresh();
         $this->assertEquals(RobotOrderJob::STATE_DESTROYED, $robotOrderJobTask->job->state);
+        $batchOutboundOrder->refresh();
+        $this->assertEquals(true, $batchOutboundOrder->robot_completed);
     }
 }

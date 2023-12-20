@@ -361,6 +361,9 @@ class OutboundOrdersController extends BaseController
                     ) {
                         $robotOrderJob->state = RobotORderJob::STATE_DESTROYED;
                         $robotOrderJob->save();
+
+                        // 检查对应机器人拣货批次的完成情况
+                        $robotOrderJob->batchOutboundOrder->checkIsRobotCompleted();
                     }
                 });
             } else {
@@ -405,6 +408,9 @@ class OutboundOrdersController extends BaseController
             ) {
                 $robotOrderJob->state = RobotORderJob::STATE_MANUAL_SORTED;
                 $robotOrderJob->save();
+
+                // 检查对应机器人拣货批次的完成情况
+                $robotOrderJob->batchOutboundOrder->checkIsRobotCompleted();
             }
         });
 

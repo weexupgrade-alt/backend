@@ -94,30 +94,12 @@ class BatchOutboundOrder extends Model implements Auditable
                 'from' => static::STATE_SORTING,
                 'to' => static::STATE_SORTED,
                 'before' => function () {
+                    // 机器人拣货直接跳过对订单的 finish_sort 处理，因为机器人在拣货作业完成时已自动执行了该操作
+                    if (BatchOutboundOrder::SORT_WITH_ROBOT == $this->sort_with) {
+                        return false;
+                    }
+
                     $this->orders->each(function ($order) {
-                        // 跳过机器人拣货作业未完成的订单
-                        if (BatchOutboundOrder::SORT_WITH_ROBOT == $this->sort_with) {
-                            $robotOrderJob = $this->robotOrderJobs()
-                                ->whereHas('tasks', function (Builder $query) use ($order) {
-                                    $query->where([
-                                        ['orderable_id', $order->id],
-                                        ['orderable_type', OutboundOrder::class],
-                                    ]);
-                                })
-                                ->orderByDesc('created_at')
-                                ->first();
-
-                            if (
-                                \in_array($robotOrderJob->state, [
-                                    RobotOrderJob::STATE_CANCELED,
-                                    RobotOrderJob::STATE_REJECT,
-                                    RobotOrderJob::STATE_FAILED,
-                                ])
-                            ) {
-                                return false;
-                            }
-                        }
-
                         if (!$order->hasSorted()) {
                             $order->runEvent('finish_sort');
                         }
@@ -453,25 +435,40 @@ class BatchOutboundOrder extends Model implements Auditable
     }
 
     /**
-     * 检查批次下的拣货作业是否全部完成
+     * 检查机器人拣货批次下的拣货作业是否完成
      * @return bool
      * @throws InvalidArgumentException
      * @throws InvalidCastException
      */
     public function checkIsRobotCompleted()
     {
-        // 查询未完成作业对的数量
-        $notCompleteNum = $this->robotOrderJobs()
-            ->where('state', '<>', RobotOrderJob::STATE_COMPLETED)
-            ->count();
-
-        if (0 == $notCompleteNum) {
-            $this->robot_completed = true;
-        } else {
-            $this->robot_completed = false;
+        // 如果已完成直接返回结果
+        if ($this->robot_completed) {
+            return $this->robot_completed;
         }
 
-        $this->save();
+        // 拣货类型为机器人且未完成时进行检查
+        if (self::SORT_WITH_ROBOT == $this->sort_with) {
+            // 查询未完成作业对的数量
+            $notCompleteNum = $this->robotOrderJobs()
+                ->whereNotIn('state', [
+                    RobotOrderJob::STATE_CANCELED,
+                    RobotOrderJob::STATE_REJECT,
+                    RobotOrderJob::STATE_FAILED,
+                    RobotOrderJob::STATE_COMPLETED,
+                    RobotOrderJob::STATE_MANUAL_SORTED,
+                    RobotOrderJob::STATE_DESTROYED,
+                    RobotOrderJob::STATE_DELETED,
+                ])
+                ->count();
+
+            if (0 == $notCompleteNum) {
+                $this->robot_completed = true;
+            } else {
+                $this->robot_completed = false;
+            }
+            $this->save();
+        }
         return $this->robot_completed;
     }
 }
