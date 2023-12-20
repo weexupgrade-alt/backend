@@ -47,5 +47,12 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\Robot'], function () {
                 'uses' => 'LoginController@login'
             ]
         );
+
+        Route::get(
+            'alive',
+            function () {
+                return "It's OK!";
+            }
+        )->name('api.robot.alive');
     });
 });

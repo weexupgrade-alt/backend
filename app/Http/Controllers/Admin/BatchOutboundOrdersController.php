@@ -493,6 +493,23 @@ class BatchOutboundOrdersController extends BaseController
                         throw new LogicException('订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
                     }
 
+                    // 拣货类型为机器人时，判断储位 id 是否在允许的范围之内
+                    if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith) {
+                        // 读出下架方案
+                        $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+                            'source_id'     => $item->orderable_id,
+                            'commodity_id'  => $item->commodity_id,
+                        ])->first();
+
+                        // 储位id > RobotOrderJob::MAX_CONTAINER_ID 的不能创建机器人拣货批次
+                        if ($backLog->container_id > RobotOrderJob::MAX_CONTAINER_ID) {
+                            throw new LogicException(
+                                '订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU
+                                . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_CONTAINER_ID . ' 不能创建批次'
+                            );
+                        }
+                    }
+
                     // 统计发货区域
                     $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id);
                     if (Warehouse::AREA_RACK == $storageArea) {
