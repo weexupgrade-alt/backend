@@ -48,6 +48,10 @@ class ClassifyWaitingForSortOutboundOrders extends Command
                                 ->where('warehouse_id', $warehouseId);
 
         foreach ($orderQuery->cursor() as $order) {
+            if (!empty($order->sort_area)) {
+                // 已设置的发货区域不再修改
+                continue;
+            }
             $areaRack = 0;
             $areaStack = 0;
             foreach ($order->items as $item) {

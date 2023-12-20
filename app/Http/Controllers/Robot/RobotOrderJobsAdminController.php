@@ -124,7 +124,7 @@ class RobotOrderJobsAdminController extends Controller
          * 料箱条码搜索的情况，同一个料箱条码只关联一个出库单，扫多少次都是同一个
          */
         $order = null;
-        $allLableSn = [];
+        $allLabelSn = [];
         foreach ($taskQuery->cursor() as $task) {
             $lockKey = 'ROBOT_SCAN_OUTBOUNDORDER_' . $task->orderable_id;
             try {
@@ -158,10 +158,10 @@ class RobotOrderJobsAdminController extends Controller
                 Cache::put($lockKey, true, 20);
             }
             // 所有相关的料箱编码都获取出来
-            $task->picks()->each(function ($pick) use (&$allLableSn) {
+            $task->picks()->each(function ($pick) use (&$allLabelSn) {
                 // 合并重复的料箱编码
-                if (!in_array($pick->label_sn, $allLableSn)) {
-                    $allLableSn[] = $pick->label_sn;
+                if (!in_array($pick->label_sn, $allLabelSn)) {
+                    $allLabelSn[] = $pick->label_sn;
                 }
             });
             // 符合条件，跳出搜索循环
@@ -185,7 +185,7 @@ class RobotOrderJobsAdminController extends Controller
         }
 
         $data['items'] = array_values($newItems);
-        $data['all_label_sn'] = $allLableSn;
+        $data['all_label_sn'] = $allLabelSn;
         return $this->response($data);
     }
 }
