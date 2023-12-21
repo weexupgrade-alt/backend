@@ -674,8 +674,9 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertNotEquals(null, $task->exec_robot);
                 $this->assertEquals(RobotOrderJobTask::STATE_FAILED, $task->state);
                 $this->assertEquals(1, $task->picks()->count());
+                $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $task->orderable->state);
             }
-            $this->assertEquals(RobotOrderJob::STATE_FAILED, $orderJob->state);
+            $this->assertEquals(RobotOrderJob::STATE_CANCELED, $orderJob->state);
             $this->assertEquals(false, $orderJob->bin->occupied);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
         }

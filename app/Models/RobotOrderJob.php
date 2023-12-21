@@ -753,12 +753,12 @@ class RobotOrderJob extends Model implements Auditable
                                 $exceptionCount++;
 
                                 // 标记 toteFull
-                                if (!empty($task['ExceptionCode']) && 'TOTEFULL' == $task['ExceptionCode']) {
+                                if (!empty($task['ExceptionCode']) && RobotOrderJobTask::EXCEPTION_CODE_TOTEFULL == $task['ExceptionCode']) {
                                     $hasToteFullException = true;
                                 }
 
                                 // SHORT 以外的异常推送飞书
-                                if (!empty($task['ExceptionCode']) && 'SHORT' != $task['ExceptionCode']) {
+                                if (!empty($task['ExceptionCode']) && RobotOrderJobTask::EXCEPTION_CODE_SHORT != $task['ExceptionCode']) {
                                     Feishu::sendNotifyText(
                                         '机器人 orderJobResult 回调异常：'
                                         . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
@@ -776,6 +776,10 @@ class RobotOrderJob extends Model implements Auditable
                             $robotOrderJobTask->save();
                         }
                     }
+
+                    /** @var OutboundOrder $outboundOrder */
+                    $outboundOrder = $orderJob->tasks[0]->orderable;
+
                     // 全部完成
                     if (0 == $exceptionCount) {
                         // 作业下属子任务是否全部完成
@@ -786,8 +790,6 @@ class RobotOrderJob extends Model implements Auditable
                         ) {
                             $orderJob->state = RobotOrderJob::STATE_COMPLETED;
 
-                            /** @var OutboundOrder $outboundOrder */
-                            $outboundOrder = $orderJob->tasks[0]->orderable;
                             // 订单完成拣货
                             if (!$outboundOrder->hasSorted()) {
                                 $outboundOrder->runEvent('finish_sort');
@@ -795,12 +797,28 @@ class RobotOrderJob extends Model implements Auditable
                         }
                     // 有未完成 task
                     } else {
-                        // 没有 toteFull 异常时，标记作业失败
-                        !$hasToteFullException && $orderJob->state = RobotOrderJob::STATE_FAILED;
+                        // 作业下属子任务全部失败且 picks exec_qty 总和 = 0，则标记作业因失败取消，并将作业订单退回到等待分拣状态
+                        if (
+                            0 == $orderJob->tasks()
+                                ->where('state', '<>', RobotOrderJobTask::STATE_FAILED)
+                                ->count()
+                            && 0 == $orderJob->picks()->sum('exec_qty')
+                        ) {
+                            // 标记因为缺货失败而取消
+                            // 先失败保存，再设置为取消状态，方便记录到审计日志
+                            $orderJob->state = RobotOrderJob::STATE_FAILED;
+                            $orderJob->save();
+                            $orderJob->state = RobotOrderJob::STATE_CANCELED;
+
+                            // 订单取消分拣
+                            if (OutboundOrder::STATE_SORTING == $outboundOrder->state) {
+                                $outboundOrder->runEvent('cancel_sort');
+                            }
+                        }
                     }
                     $orderJob->save();
 
-                    // 作业结束释放 single 类型作业对应的料箱
+                    // 作业结束释放料箱-料格
                     $orderJob->releaseToteBin();
 
                     return [
