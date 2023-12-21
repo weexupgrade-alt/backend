@@ -2,8 +2,6 @@
 
 namespace App;
 
-use Illuminate\Support\Facades\App;
-
 class MessageHelper
 {
     public static function createInsufficientBalanceMessage($toUser)
@@ -214,7 +212,8 @@ class MessageHelper
         $position,
         $sourcePosition,
         $warehouseId
-    ) {
+    )
+    {
         self::sendMessageToAdmin(
             'bulk_to_common',
             [
@@ -251,7 +250,8 @@ class MessageHelper
         $sourcePosition,
         $targetPosition,
         $warehouseId
-    ) {
+    )
+    {
         self::sendMessageToAdmin(
             'commodity_to_bulk',
             [
@@ -387,18 +387,18 @@ class MessageHelper
 
     public static function sendMessageToAdmin($template, $params, $warehouseId = 0)
     {
-        if (App::environment('local') or App::environment("testing")) {
+        /*if (App::environment('local') or App::environment("testing")) {
             return;
-        }
-        static::sendMessage($template, static::adminIds(), $params, $warehouseId);
+        }*/
+        static::sendMessage($template, static::getEnvAdminIds(), $params, $warehouseId);
     }
 
     public static function sendMessage($template, $userId, $params, $warehouseId = 0)
     {
-        if (App::environment('local')) {
+        /*if (App::environment('local')) {
             return;
-        }
-        \App\Jobs\SendMessage::dispatch($template, $userId, $params, $warehouseId)->onQueue('message');
+        }*/
+        \App\Jobs\SendMessage::dispatchSync($template, $userId, $params, $warehouseId);
     }
 
     public static function doSendMessage($template, $userId, $params, $warehouseId = 0)
@@ -434,5 +434,32 @@ class MessageHelper
         })->values()->toArray();
 
         return $userIds;
+    }
+
+    /**
+     * 根据环境返回需要发给哪些管理员。生产环境写死只给管理员用户2发送信息
+     * @return array
+     */
+    public static function getEnvAdminIds(): array
+    {
+        $retAdminId = [];
+        if (env('APP_ENV') == 'production') {
+            $retAdminId[] = self::getProdAdminIdentification();
+        } else {
+            $retAdminId = self::adminIds();
+        }
+        return $retAdminId;
+    }
+
+    /**
+     * 生产环境写死管理员ID为2。管理员消息只发给管理员2
+     * @return string
+     */
+    public static function getProdAdminIdentification():string
+    {
+        $adminId = 2;
+        $adminUser = new AdminUser();
+        $adminUser->id = $adminId;
+        return $adminUser->messageIdentification();
     }
 }
