@@ -194,6 +194,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const SALES_WAYFAIR = 'wayfair';
     public const SALES_WALMART = 'walmart';
 
+    protected $userFromUserpanel;
+
     /**
      * The attributes that are mass assignable.
      *
@@ -292,8 +294,11 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function getUserFromPanel()
     {
-        $panel = app('user_panel');
-        return $panel->getUser($this->id);
+        if (!$this->userFromUserpanel) {
+            $panel = app('user_panel');
+            $this->userFromUserpanel = $panel->getUser($this->id);
+        }
+        return $this->userFromUserpanel;
     }
 
     public function getNameToStringAttribute()
