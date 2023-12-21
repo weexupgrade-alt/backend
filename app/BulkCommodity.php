@@ -10,6 +10,7 @@ use App\Services\Inventory\Logger\BulkCommodityDiscardLogBuilder;
 use App\Services\Inventory\Logger\BulkReturnErrorMatchedLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\RobotTrait;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -588,6 +589,12 @@ class BulkCommodity extends Commodity implements Auditable
     public static function boot()
     {
         parent::boot();
+        self::creating(function ($model) {
+            RobotTrait::checkBarcodeIsReserve($model->barCode);
+        });
+        self::updating(function ($model) {
+            RobotTrait::checkBarcodeIsReserve($model->barCode);
+        });
         self::observe(UserDisableObserver::class);
     }
 }

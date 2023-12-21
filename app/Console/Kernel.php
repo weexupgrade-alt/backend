@@ -109,6 +109,8 @@ use App\Console\Commands\Ones\Handle82793BulkWarehouse;
 use App\Console\Commands\Ones\Handle82793BulkWarehousePutAway;
 use App\Console\Commands\Ones\InitCurrencyCommand;
 use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
+use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
+use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseGmtOffset;
@@ -140,6 +142,9 @@ use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
+use App\Console\Commands\Sys\Robot\CheckTimeoutJobs;
+use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
+use App\Console\Commands\Sys\Robot\RetryRobotCallback;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
@@ -201,6 +206,7 @@ class Kernel extends ConsoleKernel
         InitNextPaidAtCharging::class,
         InitWarehouse::class,
         InitForStrongPw::class,
+        InitRobotToteAndBin::class,
 
         // 同步
         SyncWarehouseHandleItems::class,
@@ -309,6 +315,7 @@ class Kernel extends ConsoleKernel
         Handle81924BulkOutboundOrderChangeTrackingAndCharge::class,
         DealLockOutboundOrderErrorCommand::class,
         ExportOutboundOrderHandleData::class,
+        ClassifyWaitingForSortOutboundOrders::class,
 
         // 单次执行数据修复
         AddWIdToBatchOutboundOrders::class,
@@ -379,6 +386,10 @@ class Kernel extends ConsoleKernel
         DeleteWarehouseEntryBefore202306Command::class,
 
         BulkScatterImportCommand::class,
+        // 机器人脚本
+        CheckTimeoutJobs::class,
+        RetryFailedRobotPutawayJobs::class,
+        RetryRobotCallback::class,
     ];
 
     /**
@@ -462,6 +473,9 @@ class Kernel extends ConsoleKernel
         $schedule->command('manuals:warehouse3:check-warehouses-storage-occupy-release --sendType=feiShu')->everyTwoHours();
         $schedule->command('sys:check-warehouse-storage-rack')->everyTwoHours();
         $schedule->command('sys:check-warehouse3-storage-commodity')->everyThirtyMinutes();
+        // 扣费完成后,机器人自动重试上架任务
+        $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
+        $schedule->command(CheckTimeoutJobs::class)->dailyAt($scheduleCheckEnd);
     }
 
     /**

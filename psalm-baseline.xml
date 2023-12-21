@@ -2434,4 +2434,40 @@
       <code>$this-&gt;viewNameSpace</code>
     </UndefinedThisPropertyFetch>
   </file>
+  <file src="app/Services/Inventory/StockTakeManager/RobotWarehouseEntriesStockTakeManager.php">
+    <UndefinedMagicPropertyFetch occurrences="9">
+      <code>$commodity-&gt;user_id</code>
+      <code>$commodity-&gt;id</code>
+      <code>$commodity-&gt;barCode</code>
+      <code>$commodity-&gt;SKU</code>
+      <code>$commodity-&gt;length</code>
+      <code>$commodity-&gt;width</code>
+      <code>$commodity-&gt;height</code>
+      <code>$commodity-&gt;weight</code>
+      <code>$commodity-&gt;imageUrl</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Http/Controllers/Api/Robot/RobotController.php">
+    <UndefinedMagicPropertyFetch occurrences="5">
+      <code>$job-&gt;source_type</code>
+      <code>$job-&gt;id</code>
+      <code>$job-&gt;id</code>
+      <code>$job-&gt;adminUser</code>
+      <code>$job-&gt;adminUser</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Http/Controllers/Robot/RobotPutawayJobsAdminController.php">
+    <UndefinedMagicPropertyFetch occurrences="2">
+      <code>$orderItem-&gt;commodity</code>
+      <code>$order-&gt;warehouse_id</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Http/Controllers/Traits/RobotCommonTrait.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$warehouse-&gt;has_robot_service</code>
+    </UndefinedMagicPropertyFetch>
+    <UndefinedClass occurrences="1">
+      <code>RobotTrait</code>
+    </UndefinedClass>
+  </file>
 </files>

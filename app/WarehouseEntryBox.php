@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property \Illuminate\Database\Eloquent\Collection|\App\WarehouseEntryBoxItem[]|null $items
+ * @package App
+ */
 class WarehouseEntryBox extends Model implements Auditable
 {
     use \Rennokki\QueryCache\Traits\QueryCacheable;
