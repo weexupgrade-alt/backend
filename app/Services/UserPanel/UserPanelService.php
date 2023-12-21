@@ -230,9 +230,10 @@ class UserPanelService
             // 主要处理用户面板异常报错，在这里进行捕获
             $message = $exception->getResponse()->getBody()->getContents();
             $requestBody = json_encode($exception->getRequest());
+            // 记录用户面板的异常错误
             Helper::WriteLog("user-service-api", "Authentic-Error: {$message}, Request: {$requestBody}");
-            // 返回错误
-            throw new LogicException($message, 500, $exception);
+            // 返回一个友好提示的错误，没必要使用系统级异常抛出去，用户面板异常报错是会推送到飞书的。
+            throw new LogicException('服务异常，请稍后重试', 500, $exception);
         }
     }
 

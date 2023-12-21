@@ -218,6 +218,15 @@ class PaymentTest extends \Tests\TestCase
             'payment' => OnlineChargeController::PAYPAL,
         ];
 
+        $this->mock('PaypalPayment', function ($mock) {
+            $mock->shouldReceive('setPayer')->withAnyArgs()->andReturnSelf();
+            $mock->shouldReceive('setIntent')->withAnyArgs()->andReturnSelf();
+            $mock->shouldReceive('setRedirectUrls')->withAnyArgs()->andReturnSelf();
+            $mock->shouldReceive('setTransactions')->withAnyArgs()->andReturnSelf();
+            $mock->shouldReceive('create')->withAnyArgs();
+            $mock->shouldReceive('getApprovalLink')->withAnyArgs()->andReturn("www.baidu.com");
+        });
+
         $user = User::query()->where(['id' => 80000])->first();
         $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
         $response->assertStatus(400);

@@ -367,10 +367,22 @@ return [
                 ],
             ],
             [
+                'name' => '小包头程单导出',
+                'values' => [
+                    'admin.warehouse-entries.index.export-excel'
+                ],
+            ],
+            [
                 'name' => '小包头程单详情',
                 'values' => [
                     'admin.warehouse-entries.show',
                     'admin.warehouse-entry-box-items.show'
+                ],
+            ],
+            [
+                'name' => '查看头程产品',
+                'values' => [
+                    'admin.warehouse-entries.detail',
                 ],
             ],
             [
@@ -716,10 +728,22 @@ return [
                 ],
             ],
             [
+                'name' => '大宗头程单导出',
+                'values' => [
+                    'admin.bulk-warehouse-entries.index.export-excel'
+                ],
+            ],
+            [
                 'name' => '大宗头程单详情',
                 'values' => [
                     'admin.bulk-warehouse-entries.show',
                     'admin.bulk-warehouse-entry-box-items.show'
+                ],
+            ],
+            [
+                'name' => '查看头程产品',
+                'values' => [
+                    'admin.bulk-warehouse-entries.count-tail'
                 ],
             ],
             [
