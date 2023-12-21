@@ -287,6 +287,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException('订单不存在');
         }
         $boxIds = $order->deliveries->pluck('id')->toArray();
+        /** @var mixed $boxes */
         $boxes = BulkOutboundOrderDeliveryBox::query()
             ->whereIn('delivery_id', $boxIds)
             ->with([
@@ -294,6 +295,11 @@ class OutboundOrdersController extends BaseController
             ])
             ->paginate($request->input('perPage', 50));
 
+        $boxesCollect = $boxes->getCollection();
+        $boxesCollect->each(function ($box) use ($order) {
+            $box->label_image_url = $order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
+        });
+        $boxes->setCollection($boxesCollect);
         return $this->response($boxes);
     }
 
