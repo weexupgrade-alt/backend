@@ -367,6 +367,12 @@ return [
                 ],
             ],
             [
+                'name' => '小包头程单导出',
+                'values' => [
+                    'admin.warehouse-entries.index.export-excel'
+                ],
+            ],
+            [
                 'name' => '小包头程单详情',
                 'values' => [
                     'admin.warehouse-entries.show',
@@ -719,6 +725,12 @@ return [
                 'name' => '大宗头程单列表',
                 'values' => [
                     'admin.bulk-warehouse-entries.index'
+                ],
+            ],
+            [
+                'name' => '大宗头程单导出',
+                'values' => [
+                    'admin.bulk-warehouse-entries.index.export-excel'
                 ],
             ],
             [
