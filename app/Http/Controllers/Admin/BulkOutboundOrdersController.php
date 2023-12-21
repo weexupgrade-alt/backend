@@ -298,13 +298,8 @@ class BulkOutboundOrdersController extends BaseController
         if ($order) {
             $order->load(
                 [
-//                    'deliveries.items.commodity',
-//                    'deliveries.items.storageItems.box.container',
                     'deliveries.items.commodity.storageItems.box.container',
-//                    'deliveries.boxes.items.commodity',
-//                    'deliveries.boxes.items',
-//                    'deliveries.boxes.packingMaterial',
-                    'deliveries.boxes',
+                    'deliveries.boxes.packingMaterial',
                     'deliveries.shipTo',
                 ]
             );

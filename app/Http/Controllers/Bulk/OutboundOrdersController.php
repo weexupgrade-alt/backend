@@ -305,7 +305,7 @@ class OutboundOrdersController extends BaseController
 
         $order->load([
             'deliveries.items.commodity.storageItems.box.container',
-            'deliveries.boxes',
+            'deliveries.boxes.packingMaterial',
             'deliveries.shipTo',
         ]);
 
