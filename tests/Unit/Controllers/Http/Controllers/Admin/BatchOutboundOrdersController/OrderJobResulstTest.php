@@ -680,6 +680,9 @@ class OrderJobResulstTest extends RobotTestCase
             $this->assertEquals(false, $orderJob->bin->occupied);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
         }
+
+        $batchOutboundOrder->refresh();
+        $this->assertEquals(true, $batchOutboundOrder->robot_completed);
     }
 
     /**
