@@ -2,6 +2,8 @@
 
 namespace App;
 
+use Illuminate\Support\Facades\App;
+
 class MessageHelper
 {
     public static function createInsufficientBalanceMessage($toUser)
