@@ -127,11 +127,6 @@ parameters:
 			path: app/BulkOutboundOrderDelivery.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$tempItems\\.$#"
-			count: 2
-			path: app/BulkOutboundOrderDelivery.php
-
-		-
 			message: "#^Property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$items is not writable\\.$#"
 			count: 1
 			path: app/BulkOutboundOrderDelivery.php

@@ -316,14 +316,15 @@ class BulkOutboundOrdersController extends BaseController
                     $item->total_mounted_count = $item->commodity->warehouseMountedCount($warehouseId);
 
                     $storageItems = "";
-                    $item->commodity->storageItems->each(function ($storageItem) use (&$storageItems, $warehouseId) {
+                    foreach ($item->commodity->storageItems as $storageItem) {
                         $box = $storageItem->box;
                         $container = $box->container;
+
                         if ($storageItem->count <= 0 || $container->warehouse_id != $warehouseId) {
-                            return;
+                            continue;
                         }
                         $storageItems .= $box->tracking_no . ':' . $container->container_id . ':' . $storageItem->count . '; ';
-                    });
+                    }
                     $item->storage_infos = $storageItems;
                 });
 

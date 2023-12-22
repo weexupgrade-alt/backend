@@ -125,7 +125,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         return $this->hasMany(BulkOutboundOrderDeliveryBox::class, 'delivery_id')->orderBy('id');
     }
 
-    public function boxesItemsBatch($batchNum = 100)
+    public function boxesItemsBatch($batchNum = 500)
     {
         // 拿取所有箱子id
         $boxIds = $this->boxes->pluck('id')->toArray();
@@ -140,24 +140,9 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
                 $boxItems = $boxItems->merge(BulkOutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxId)->get());
             }
         }
+        $boxItems = $boxItems->groupBy('box_id')->all();
         $this->boxes->each(function ($box) use ($boxItems) {
-            unset($box->items);
-            // 循环 $boxItems 和 $box 进行比对
-            foreach ($boxItems as $boxItem) {
-                if ($boxItem->box_id == $box->id) {
-                    // 如果 $box->tempItems 不存在则创建一个 空的 collect 并且写入数据
-                    if (!isset($box->tempItems)) {
-                        $box->tempItems = collect([]);
-                        $box->tempItems->push($boxItem);
-                    }
-                }
-            }
-            // 刷新写入 $box->items
-            $box->items = $box->tempItems;
-        });
-        // 清楚临时数组
-        $this->boxes->each(function ($box) {
-            unset($box->tempItems);
+            $box->items = $boxItems[$box->id];
         });
     }
 
