@@ -19,13 +19,22 @@ class RobotController extends ApiController
         'Content-Type' => 'text/xml'
     ];
 
-    protected function commonCheck($request, $type)
+    protected function commonCheck(Request $request, $type)
     {
-        $xmlData = simplexml_load_string($request->getContent());
+        try {
+            $xmlData = simplexml_load_string($request->getContent());
+            if (!$xmlData) {
+                throw new LogicException();
+            }
+        } catch (\Throwable $th) {
+            Feishu::sendNotifyText("机器人 {$type} 回调异常：body 不是有效的 xml 数据" . \PHP_EOL . $request->getContent());
+            throw new LogicException('Not effective XML data');
+        }
+
         $rootElementName = $xmlData->getName();
 
         if ($type != $rootElementName) {
-            Feishu::sendNotifyText("机器人 {$type} 回调异常：RootElement not {$type}。" . $request->getContent());
+            Feishu::sendNotifyText("机器人 {$type} 回调异常：RootElement not {$type}。" . \PHP_EOL . $request->getContent());
             throw new LogicException('RootElement not ' . $type);
         }
 
