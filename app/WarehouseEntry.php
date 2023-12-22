@@ -56,6 +56,8 @@ class WarehouseEntry extends AppModel implements Auditable
     public const CHARGE_UNLOADING_THIRDPARTY_PARTLY = 'unloading_thirdparty_partly';
     public const CHARGE_UNLOADING_THIRDPARTY_EXPRESS = 'unloading_thirdparty_express';
 
+    public const CACHE_KEY_WAREHOUSE_ENTRY_ATTRIBUTE = 'warehouse_entry_%s_attribute_cache_key';
+
     protected $chargeManager = null;
     protected $chargeType = null;
 
@@ -219,34 +221,63 @@ class WarehouseEntry extends AppModel implements Auditable
         return new WarehouseEntryBoxItem();
     }
 
+    /**
+     * getAttribute 一些字段需要进行缓存，在这里拿到缓存的key
+     */
+    public function getAttributeCacheKey()
+    {
+        return vsprintf(self::CACHE_KEY_WAREHOUSE_ENTRY_ATTRIBUTE, [
+            $this->id
+        ]);
+    }
+
     public function getTotalItemsCountAttribute()
     {
         $box_name = $this->getBoxInstances()->getTable();
         $item_name = $this->getBoxItemInstances()->getTable();
-        return DB::table($box_name)
-            ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-            ->where("{$box_name}.entry_id", $this->id)
-            ->sum("{$item_name}.count");
+
+        $chacheKey = $this->getAttributeCacheKey() . 'total_item_count';
+        return \Illuminate\Support\Facades\Cache::remember($chacheKey, 5 * 60, function () use (
+            $box_name,
+            $item_name
+        ) {
+            return DB::table($box_name)
+                ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
+                ->where("{$box_name}.entry_id", $this->id)
+                ->sum("{$item_name}.count");
+        });
     }
 
     public function getTotalItemsRealCountAttribute()
     {
         $box_name = $this->getBoxInstances()->getTable();
         $item_name = $this->getBoxItemInstances()->getTable();
-        return DB::table($box_name)
-            ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-            ->where("{$box_name}.entry_id", $this->id)
-            ->sum("{$item_name}.real_count");
+        $cacheKey = $this->getAttributeCacheKey() . 'total_item_real_count';
+        return \Illuminate\Support\Facades\Cache::remember($cacheKey, 5 * 60, function () use (
+            $box_name,
+            $item_name
+        ) {
+            return DB::table($box_name)
+                ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
+                ->where("{$box_name}.entry_id", $this->id)
+                ->sum("{$item_name}.real_count");
+        });
     }
 
     public function getTotalItemsMountedCountAttribute()
     {
         $box_name = $this->getBoxInstances()->getTable();
         $item_name = $this->getBoxItemInstances()->getTable();
-        return DB::table($box_name)
-            ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-            ->where("{$box_name}.entry_id", $this->id)
-            ->sum("{$item_name}.mounted_count");
+        $cacheKey = $this->getAttributeCacheKey() . 'total_item_mounted_count';
+        return \Illuminate\Support\Facades\Cache::remember($cacheKey, 5 * 60, function () use (
+            $box_name,
+            $item_name
+        ) {
+            return DB::table($box_name)
+                ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
+                ->where("{$box_name}.entry_id", $this->id)
+                ->sum("{$item_name}.mounted_count");
+        });
     }
 
     /**
