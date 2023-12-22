@@ -25,8 +25,7 @@ class Message
         $namespace,
         $page = 1,
         $per_page = 20
-    )
-    {
+    ) {
         $url = $this->buildRequestBaseUrl('/messages', [
             'page' => $page,
             'namespace' => $namespace,
@@ -42,8 +41,7 @@ class Message
         $namespace,
         $page = 1,
         $per_page = 20
-    )
-    {
+    ) {
         $url = $this->buildRequestBaseUrl('/users/{user_id}/unread_messages', [
             'user_id' => $userId,
             'namespace' => $namespace,
@@ -137,8 +135,7 @@ class Message
         $namespace,
         $page = 1,
         $per_page = 20
-    )
-    {
+    ) {
         $url = $this->buildRequestBaseUrl('/users/{user_id}/merged_messages', [
             'user_id' => $userId,
             'namespace' => $namespace,
@@ -158,8 +155,7 @@ class Message
         $per_page = 20,
         $json_filter_fields = [],
         $warehouseId = 0
-    )
-    {
+    ) {
         $url = $this->buildRequestBaseUrl('/users/{user_id}/merged_messages', [
             'user_id' => $userId,
             'namespace' => $namespace,
@@ -179,8 +175,7 @@ class Message
         $page = 1,
         $per_page = 20,
         $filterParams = [],
-    )
-    {
+    ) {
         $url = $this->buildRequestBaseUrl('/users/{user_id}/messages', [
             'user_id' => $userId,
             'namespace' => $namespace,

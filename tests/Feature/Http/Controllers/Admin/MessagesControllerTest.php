@@ -124,9 +124,9 @@ class MessagesControllerTest extends FeatureTestCase
             $testCaseObj->assertEquals('GET', $request->getMethod());
             $path = $request->getUri()->getPath();
             $query = $request->getUri()->getQuery();
-            $testCaseObj->assertStringContainsString('/users/'.$userId.'/messages', $path);
+            $testCaseObj->assertStringContainsString('/users/' . $userId . '/messages', $path);
             foreach ($messageParams as $k => $v) {
-                $testCaseObj->assertStringContainsString($k.'='.$v, $query);
+                $testCaseObj->assertStringContainsString($k . '=' . $v, $query);
             }
             return $request;
         });
@@ -146,8 +146,8 @@ class MessagesControllerTest extends FeatureTestCase
         $response = $messageService->getMessageList($userId, $warehouseId, $params['namespace'], $messageParams['page'], $messageParams['per_page'], $messageParams);
         $this->assertIsArray($response);
 
-        $this->assertEquals("2admin",MessageHelper::getProdAdminIdentification());
+        $this->assertEquals("2admin", MessageHelper::getProdAdminIdentification());
         $idAdmins = MessageHelper::getEnvAdminIds();
-        $this->assertStringContainsString('1admin',implode($idAdmins));
+        $this->assertStringContainsString('1admin', implode($idAdmins));
     }
 }

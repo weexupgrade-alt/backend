@@ -212,8 +212,7 @@ class MessageHelper
         $position,
         $sourcePosition,
         $warehouseId
-    )
-    {
+    ) {
         self::sendMessageToAdmin(
             'bulk_to_common',
             [
@@ -250,8 +249,7 @@ class MessageHelper
         $sourcePosition,
         $targetPosition,
         $warehouseId
-    )
-    {
+    ) {
         self::sendMessageToAdmin(
             'commodity_to_bulk',
             [
@@ -455,7 +453,7 @@ class MessageHelper
      * 生产环境写死管理员ID为2。管理员消息只发给管理员2
      * @return string
      */
-    public static function getProdAdminIdentification():string
+    public static function getProdAdminIdentification(): string
     {
         $adminId = 2;
         $adminUser = new AdminUser();
