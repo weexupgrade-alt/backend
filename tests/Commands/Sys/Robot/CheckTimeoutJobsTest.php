@@ -99,4 +99,29 @@ class CheckTimeoutJobsTest extends TestCase
         $this->artisan('robot:check-timeout-jobs')
         ->assertSuccessful();
     }
+    /**
+     * 测试检测时跳过已删除的Job
+     * @group Robots/Commands
+     */
+    public function testRobotCheckTimeoutSkipDeletedJobSuccess()
+    {
+        $putJob = factory(RobotPutawayJob::class)->create();
+        factory(RobotEventLog::class)->create([
+            'jobable_id' => $putJob->id,
+            'jobable_type' => RobotPutawayJob::class,
+            'event_name' => 'ACCEPT',
+            'created_at' => Carbon::now()->subDay()
+        ]);
+        $orderJob = factory(RobotOrderJob::class)->create();
+        factory(RobotEventLog::class)->create([
+            'jobable_id' => $orderJob->id,
+            'jobable_type' => RobotOrderJob::class,
+            'event_name' => 'ACCEPT',
+            'created_at' => Carbon::now()->subDay()
+        ]);
+        $putJob->delete();
+        $orderJob->delete();
+        $this->artisan('robot:check-timeout-jobs')
+        ->assertSuccessful();
+    }
 }

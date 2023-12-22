@@ -69,6 +69,12 @@ class RobotEventLog extends Model implements Auditable
         return $this->morphTo();
     }
 
+    public function getJob()
+    {
+        $jobClass = $this->getRawOriginal('jobable_type');
+        return $jobClass::withTrashed()->find($this->jobable_id);
+    }
+
     public function getJobableTypeAttribute($value)
     {
         if (RobotOrderJob::class == $value) {
