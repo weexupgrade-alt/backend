@@ -385,18 +385,18 @@ class MessageHelper
 
     public static function sendMessageToAdmin($template, $params, $warehouseId = 0)
     {
-        /*if (App::environment('local') or App::environment("testing")) {
+        if (App::environment('local') or App::environment("testing")) {
             return;
-        }*/
+        }
         static::sendMessage($template, static::getEnvAdminIds(), $params, $warehouseId);
     }
 
     public static function sendMessage($template, $userId, $params, $warehouseId = 0)
     {
-        /*if (App::environment('local')) {
+        if (App::environment('local')) {
             return;
-        }*/
-        \App\Jobs\SendMessage::dispatchSync($template, $userId, $params, $warehouseId);
+        }
+        \App\Jobs\SendMessage::dispatch($template, $userId, $params, $warehouseId)->onQueue('message');
     }
 
     public static function doSendMessage($template, $userId, $params, $warehouseId = 0)
