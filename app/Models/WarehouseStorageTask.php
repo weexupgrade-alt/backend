@@ -47,6 +47,10 @@ class WarehouseStorageTask extends Model implements Auditable
     public const STATUS_CANCELED = 'canceled';
     public const STATUS_REJECTED = 'rejected';
 
+    public const STATUS_PICKING = 'picking';   // 机器人补货一阶段，密集区拿货
+    public const STATUS_STOCKING = 'stocking'; // 机器人补货二阶段，清点
+    public const STATUS_ON_SHELF = 'on_shelf'; // 机器人补货三阶段，上架
+
     public const SOURCE_SCATTERED_PUT_AWAY = 'scattered_put_away'; // 零星下架
     public const SOURCE_COMMODITIES_CHANGE_TYPE = 'commodities_change_type'; //小转大
     public const SOURCE_BULK_COMMODITY_CHANGE_TYPE = 'bulk_commodity_change_type'; //大转小
@@ -55,6 +59,8 @@ class WarehouseStorageTask extends Model implements Auditable
     public const SOURCE_COMMODITY_CROSS_AREA_TRANSFER = 'commodity_cross_area_transfer'; //商品跨区域转移
     public const SOURCE_RACK_COMMODITIES_TRANSFER = 'rack_commodities_transfer'; // 手动补货
     public const SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'outbound_rack_commodities_transfer'; // 出库单补货
+    public const SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'robot_outbound_rack_commodities_transfer'; // 出库单机器人补货
+    public const SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER = 'robot_rack_commodities_transfer'; // 机器人补货
 
     // 大转小转移方案
     public $shelvesData = '';
@@ -70,6 +76,19 @@ class WarehouseStorageTask extends Model implements Auditable
     ];
 
     /**
+     * 需要走补货的来源
+     */
+    public static function transferSource()
+    {
+        return [
+            self::SOURCE_RACK_COMMODITIES_TRANSFER,
+            self::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            self::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER,
+            self::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+        ];
+    }
+
+    /**
      * 需要走小包上架的来源
      */
     public static function putAwaySource()
@@ -77,6 +96,34 @@ class WarehouseStorageTask extends Model implements Auditable
         return [
             self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
             self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+        ];
+    }
+
+    /**
+     * 所有任务状态(包括机器人)
+     */
+    public static function allTaskStatus()
+    {
+        return [
+            static::STATUS_DRAFT,
+            static::STATUS_STARTING,
+            static::STATUS_PICKING,  // 机器人补货一阶段，密集区拿货
+            static::STATUS_STOCKING, // 机器人补货二阶段，清点
+            static::STATUS_ON_SHELF, // 机器人补货三阶段，上架
+            static::STATUS_FINISHED,
+            static::STATUS_CANCELED,
+            static::STATUS_REJECTED,
+        ];
+    }
+    /**
+     * 未结束的状态
+     */
+    public static function completedStatus()
+    {
+        return [
+            static::STATUS_FINISHED,
+            static::STATUS_CANCELED,
+            static::STATUS_REJECTED,
         ];
     }
 
@@ -233,12 +280,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
 
                 // 如果是订单补货，则补货完成后，检查是否有订单可以从 补货状态，变为有货状态
-                if (
-                    in_array($this->source_type, [
-                        WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                        WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
-                    ])
-                ) {
+                if (in_array($this->source_type, self::transferSource())) {
                     BusinessEventsInventory::availableIncreaseEvent(
                         $this->commodity->user_id,
                         $this->warehouse_id,
@@ -563,6 +605,44 @@ class WarehouseStorageTask extends Model implements Auditable
         return $task;
     }
 
+    /**
+     * 获取已有补货任务的同时，检查是否有（机器人/人工）互斥任务
+     */
+    public static function getTaskAndCheckIfMutax($commodity, $sourceType, $sourceId = null)
+    {
+        $query = static::query()
+        ->where('commodity_id', $commodity->id)
+        ->whereNotIn('status', [static::STATUS_FINISHED, static::STATUS_REJECTED,static::STATUS_CANCELED]);
+        if ($sourceId) {
+            $query->where('source_id', $sourceId);
+        }
+        if (
+            $sourceType == static::SOURCE_RACK_COMMODITIES_TRANSFER &&
+            $query->clone()->where('source_type', static::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER)->exists()
+        ) {
+            throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的机器人补货任务，不能开始人工补货");
+        }
+        if (
+            $sourceType == static::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER &&
+            $query->clone()->where('source_type', static::SOURCE_RACK_COMMODITIES_TRANSFER)->exists()
+        ) {
+            throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
+        }
+        if (
+            $sourceType == static::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER &&
+            $query->clone()->where('source_type', static::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER)->exists()
+        ) {
+            throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的机器人补货任务，不能开始人工补货");
+        }
+        if (
+            $sourceType == static::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER &&
+            $query->clone()->where('source_type', static::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER)->exists()
+        ) {
+            throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
+        }
+        return $query->where('source_type', $sourceType)->first();
+    }
+
     public static function generate($commodityId, $count, $warehouseId, $sourceId, $source, $start = true)
     {
         // 如果创建任务的时候直接进行start操作那么查看当前是否是在扣费时段，如果是直接进行报错
@@ -574,7 +654,7 @@ class WarehouseStorageTask extends Model implements Auditable
             try {
                 $user = auth('admin')->user() ?
                     auth('admin')->user() : Auth::guard('web')->user();
-                $task = new WarehouseStorageTask([
+                $task = new static([
                     'source_type' => $source,
                     'source_id' => $sourceId,
                     'commodity_id' => $commodityId,
@@ -845,10 +925,16 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         if (
             !in_array($this->source_type, [
-                WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+                WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+                WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
                 WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
-                WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY, WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
-                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+                WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+                WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
+                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER
             ])
         ) {
             return false;
