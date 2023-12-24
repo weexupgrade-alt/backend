@@ -53,6 +53,11 @@ class CheckTimeoutJobs extends Command
         $notifyMessage = '';
         foreach ($logs as $log) {
             $lastJobLog = RobotEventLog::where('jobable_id', $log->jobable_id)->orderByDesc('created_at')->first();
+            $job = $lastJobLog->getJob();
+            if (!$job || $job->trashed()) {
+                // 已删除的作业不判断
+                continue;
+            }
             $diffHours = Carbon::now()->diffInHours(Carbon::parse($lastJobLog->created_at));
             if (!$this->inCompleteAction($lastJobLog->event_name) && $diffHours >= self::DIFF_HOUR_THRESHOLD) {
                 $notifyMessage .= "作业ID：{$lastJobLog->jobable_id},作业类型：{$lastJobLog->jobable_type},最后事件：{$lastJobLog->event_name},过去{$diffHours}小时未收到回调的机器人作业";
@@ -68,8 +73,8 @@ class CheckTimeoutJobs extends Command
     protected function inCompleteAction($action): bool
     {
         $completeActions = [
-            'REJECT'        ,    // 任务被拒绝
-            'CANCELCOMPLETE',    // 取消完成
+            'REJECT'         ,   // 任务被拒绝
+            'CANCELCOMPLETE' ,   // 取消完成
             'PUTCOMPLETE'    ,   // putawayJob 完成
             'PICKCOMPLETE'   ,   // orderJob 完成
         ];
