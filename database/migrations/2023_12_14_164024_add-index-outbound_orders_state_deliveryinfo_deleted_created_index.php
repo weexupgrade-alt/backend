@@ -22,11 +22,6 @@ return new class extends Migration {
                     ['outbound_orders', 'outbound_orders_user_id_deleted_created_at_index']
                 )
             )->first();
-            // 本条索引只在生产环境上存在，为了避免删除报错，这里要判断是否存在，如果存在就删除
-            if (!is_null($index)) {
-                // 删除原本索引
-                $table->dropIndex('outbound_orders_user_id_deleted_created_at_index');
-            }
             // outbound_orders_warehouse_id_shipping_channel_key_deleted_at_cr
             $index = collect(
                 DB::select(
