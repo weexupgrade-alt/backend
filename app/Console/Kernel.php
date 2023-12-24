@@ -76,6 +76,7 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
 use App\Console\Commands\Ones\AddFedexGroundLargeChannelToWarehouseBindChannels;
 use App\Console\Commands\Ones\CreateWarehouseEntry;
+use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
 use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
 use App\Console\Commands\Ones\Currency\CheckInitCadData;
 use App\Console\Commands\Ones\Currency\CheckWarehouseStoreCurrencyErrorCommand;
@@ -108,6 +109,8 @@ use App\Console\Commands\Ones\Handle82793BulkWarehouse;
 use App\Console\Commands\Ones\Handle82793BulkWarehousePutAway;
 use App\Console\Commands\Ones\InitCurrencyCommand;
 use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
+use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
+use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseGmtOffset;
@@ -118,6 +121,7 @@ use App\Console\Commands\Ones\Warehouse3\Check\CheckRackStorageStatus;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckStackStorageCreateExits;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckStorageTakeData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
+use App\Console\Commands\Ones\Warehouse3\CommodityRemArea;
 use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\Warehouse3\InitOrderBacklogCheck;
@@ -138,6 +142,9 @@ use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
+use App\Console\Commands\Sys\Robot\CheckTimeoutJobs;
+use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
+use App\Console\Commands\Sys\Robot\RetryRobotCallback;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
@@ -199,6 +206,7 @@ class Kernel extends ConsoleKernel
         InitNextPaidAtCharging::class,
         InitWarehouse::class,
         InitForStrongPw::class,
+        InitRobotToteAndBin::class,
 
         // 同步
         SyncWarehouseHandleItems::class,
@@ -307,6 +315,7 @@ class Kernel extends ConsoleKernel
         Handle81924BulkOutboundOrderChangeTrackingAndCharge::class,
         DealLockOutboundOrderErrorCommand::class,
         ExportOutboundOrderHandleData::class,
+        ClassifyWaitingForSortOutboundOrders::class,
 
         // 单次执行数据修复
         AddWIdToBatchOutboundOrders::class,
@@ -333,6 +342,7 @@ class Kernel extends ConsoleKernel
         RollBackCadReturnMoney::class,
         RollBackCadCurrency::class,
         AddFedexGroundLargeChannelToWarehouseBindChannels::class,
+        CommodityRemArea::class,
         // --- ones 一次性命令 结束 ---
         LockBulkWaitShipOrderCommand::class,
         InitCurrencyCommand::class, // 多币种上线后初始化各个表里面的币种参数
@@ -346,6 +356,7 @@ class Kernel extends ConsoleKernel
         InventoryCheck::class,
         InventoryCheck2::class,
         InventoryCheck3::class,
+        CalcOutboundOrderItemCountCommand::class,
 
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,
@@ -375,6 +386,10 @@ class Kernel extends ConsoleKernel
         DeleteWarehouseEntryBefore202306Command::class,
 
         BulkScatterImportCommand::class,
+        // 机器人脚本
+        CheckTimeoutJobs::class,
+        RetryFailedRobotPutawayJobs::class,
+        RetryRobotCallback::class,
     ];
 
     /**
@@ -458,6 +473,9 @@ class Kernel extends ConsoleKernel
         $schedule->command('manuals:warehouse3:check-warehouses-storage-occupy-release --sendType=feiShu')->everyTwoHours();
         $schedule->command('sys:check-warehouse-storage-rack')->everyTwoHours();
         $schedule->command('sys:check-warehouse3-storage-commodity')->everyThirtyMinutes();
+        // 扣费完成后,机器人自动重试上架任务
+        // $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
+        $schedule->command(CheckTimeoutJobs::class)->dailyAt($scheduleCheckEnd);
     }
 
     /**

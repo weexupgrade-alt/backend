@@ -119,6 +119,27 @@ class ShelvesManager
             self::SOURCE_TYPE_BULK_COMMODITY,
         ];
     }
+    /**
+     * 获取商品在对应仓库储位的可用空间
+     * 有多个密集区则获取密集区中最大可用空间
+     * 同时有流通和密集按密集区处理
+     * @return null|array
+     */
+    public function getAvailableWarehouseStorage()
+    {
+        $warehouseStorage = null;
+        if ($this->commodityStorageInfo['status'] == WarehousesStorage::AVAILABLE_STATUS_OCCUPY) {
+            $collection = collect($this->commodityStorageInfo['storageInfo']);
+            $searchArea = Warehouse::AREA_RACK;
+            if ($collection->where('storage_area', Warehouse::AREA_STACK)->count() > 0) {
+                //取密集区最大可用空间
+                $searchArea = Warehouse::AREA_STACK;
+            }
+            // 正常情况每个商品只有一个流通区储位
+            $warehouseStorage = $collection->where('storage_area', $searchArea)->sortByDesc('can_count')->first();
+        }
+        return $warehouseStorage;
+    }
 
     /**
      * 直接获取储位推荐数据

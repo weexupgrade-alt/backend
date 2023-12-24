@@ -84,7 +84,7 @@ class BulkWarehouseEntriesControllerTest extends \Tests\TestCase
         // 开始进行查询, 查询一个
         $this->adminSignIn();
         $response = $this->get('/admin/bulk-commodities-stock?' . http_build_query([
-                'barCode' => $commodity[0]->SKU,
+                'multiSkuOrBarCode' => $commodity[0]->SKU,
             ]));
 
         $response->assertOk();
@@ -93,7 +93,7 @@ class BulkWarehouseEntriesControllerTest extends \Tests\TestCase
 
         // 查询多个
         $response = $this->get('/admin/bulk-commodities-stock?' . http_build_query([
-                'barCode' => $commodity[0]->SKU . ',' . $commodity[1]->SKU,
+                'multiSkuOrBarCode' => $commodity[0]->SKU . ',' . $commodity[1]->SKU,
             ]));
 
         $response->assertOk();

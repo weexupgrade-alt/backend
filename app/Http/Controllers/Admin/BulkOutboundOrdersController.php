@@ -40,8 +40,9 @@ class BulkOutboundOrdersController extends BaseController
     {
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
-        $SKU            = $request->input('SKU');
         $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
+        $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
 
         $searchOpLimits = [
             'multiEquals' => ['orderId'],
@@ -62,11 +63,11 @@ class BulkOutboundOrdersController extends BaseController
             $query->withTrashed();
         }
 
-        if ($SKU) {
+        if ($multiSkuOrBarCode) {
             $query->whereHas(
                 'items.commodity',
-                function ($q) use ($SKU) {
-                    $querySkus = explode(',', $SKU);
+                function ($q) use ($multiSkuOrBarCode) {
+                    $querySkus = explode(',', $multiSkuOrBarCode);
                     if (count($querySkus) > 1) {
                         $q->whereIn('SKU', $querySkus)->orWhereIn('barCode', $querySkus);
                     } else {
@@ -75,6 +76,17 @@ class BulkOutboundOrdersController extends BaseController
                     }
                 }
             );
+        }
+
+        if ($multiOrderIdOrTrackingNo) {
+            $queryOrderIdsOrTrackingNos = explode(',', $multiOrderIdOrTrackingNo);
+
+            $query->where(function ($_query) use ($queryOrderIdsOrTrackingNos) {
+                $_query->whereHas('boxes', function ($__query) use ($queryOrderIdsOrTrackingNos) {
+                    $__query->whereIn('tracking_no', $queryOrderIdsOrTrackingNos);
+                })
+                ->orWhereIn('orderId', $queryOrderIdsOrTrackingNos);
+            });
         }
 
         if ($queryDateRange) {
@@ -120,7 +132,6 @@ class BulkOutboundOrdersController extends BaseController
                 $query->whereNull('last_printed_at');
             }
         }
-
         if ($exportExcel) {
             if ($ids) {
                 $query->whereIn('id', explode(',', $ids));

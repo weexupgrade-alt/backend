@@ -76,8 +76,14 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             case WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER:
                 $name = '订单补货';
                 break;
+            case WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER:
+                $name = '机器人订单补货';
+                break;
             case WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER:
                 $name = '流通区补货';
+                break;
+            case WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER:
+                $name = '机器人流通区补货';
                 break;
             case WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE:
                 $name = '退仓转小包';
@@ -109,8 +115,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             // 出库单，根据商品的出库区域来选择下架储位
             $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
             $query->where('storage_area', $storageArea);
-        } elseif (in_array($source, [WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])) {
-            // 出库单补货、手动补货，从密集区下架
+        } elseif (in_array($source, WarehouseStorageTask::transferSource())) {
+            // 出库单补货、出库单机器人补货、手动补货、机器人补货，从密集区下架
             $query->where('storage_area', Warehouse::AREA_STACK);
         }
         $containers = $query
@@ -124,7 +130,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             });
         }
         // 针对补货场景，更友好的信息提示：
-        if ($containers->isEmpty() && in_array($source, [WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])) {
+        if ($containers->isEmpty() && in_array($source, WarehouseStorageTask::transferSource())) {
             $commodity = Commodity::find($commodityId);
             $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
             $totalBacklog = WarehousesStorageCommoditiesBacklog::where([
@@ -319,9 +325,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         // 如果把所有批次都拿完了，都无法足够下架，则抛出异常
         // 但补货例外，应当有多少补多少
         if (
-            $totalDeduceCount < $totalNeedCount && !in_array($source, [
-                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER])
+            $totalDeduceCount < $totalNeedCount && !in_array($source, WarehouseStorageTask::transferSource())
         ) {
             throw new InventoryException("没有足够的库存供下架，需要：$totalNeedCount, 最多只能下架：$totalDeduceCount");
         }
@@ -337,12 +341,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         $batch->save();
         $batch->tryRelease();
         $batch->container->tryRelease($this->source);
-        if (
-            in_array($this->source, [
-                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
-            ])
-        ) {
+        if (in_array($this->source, WarehouseStorageTask::transferSource())) {
             $this->finishTransfer($batch);
         }
 
@@ -383,7 +382,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             $this->warehouse_id,
             $this->commodity_id,
             OutboundOrder::class,
-            0
+            10
         );
     }
 
@@ -479,12 +478,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     public function getTransferContainerIdAttribute()
     {
         $result = null;
-        if (
-            in_array($this->source, [
-                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER
-            ])
-        ) {
+        if (in_array($this->source, WarehouseStorageTask::transferSource())) {
             $containerRack = WarehousesStorage::where([
                 'commodity_id' => $this->commodity_id,
                 'warehouse_id' => $this->warehouse_id,

@@ -15,6 +15,7 @@ use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\IChargeable;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\Lock\LockDefine;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
@@ -25,12 +26,16 @@ use DNS1D;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
+use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 
 /**
  * App\OutboundOrder
@@ -40,6 +45,8 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
  * @property mixed|null $dhl_packing_id
  * @property mixed|null $dhl_packing_request_id
  * @property string $sufficiency
+ * @property \App\Warehouse $warehouse
+ * @protected int $item_count
  * @package App
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -69,6 +76,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public const TYPE_DIRECT_ORDER = 'direct_order';
     public const TYPE_OUTBOUND_ORDER = 'outbound_order';
     public const TYPE_RETURN_ORDER = 'return_order';
+
+    public const PACKAGE_TYPE_CUSTOM = 'custom'; //添加包材（仓库自选）
+    public const PACKAGE_TYPE_PLASTIC = 'plastic'; //添加塑料袋（仓库自选）
+    public const PACKAGE_TYPE_BUBBLE = 'bubble'; //添加气泡袋（仓库自选）
+    public const PACKAGE_TYPE_BOX = 'box'; //添加纸箱（仓库自选）
+    public const PACKAGE_TYPE_NULL = null; // 不添加包材
+
+    public const SORT_AREA_RACK     = 'rack';
+    public const SORT_AREA_STACK    = 'stack';
+    public const SORT_AREA_MIX      = 'mix';
 
     protected $with = [
         'items.commodity',
@@ -101,6 +118,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'order_type',
         'state',
         'remark',
+        'sort_area',
     ];
 
     protected $casts = [
@@ -124,6 +142,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'actions',
         'show_state',
     ];
+
+    public const CONFIRM_IN_HTTP = 'http';
+    public const CONFIRM_IN_BTASK = 'btask';
+
+    // 这个变量记录在哪里确认的订单，以便决定何种方式执行 accounting_inventory 事件
+    private $confirmIn = self::CONFIRM_IN_HTTP;
+
+    public function setConfirmIn($value)
+    {
+        $this->confirmIn = $value;
+    }
 
     public static function tryResetOrderModel(Builder $query, $id)
     {
@@ -188,9 +217,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'before' => function () {
                 },
                 'after' => function () {
-                    $this->fireConfirmedEvent();
                     $this->notifyShopify(); //notify shopify
                     $this->performWarehouseHandleItems();
+                    // 如果是在 btask 中确认，直接执行 accounting_inventory 事件
+                    // 而如果不在btask中，触发 $this->fireConfirmedEvent()， 交给 inventory 队列锁库存
+                    // https://github.com/zipto/backend-app/issues/1967
+                    if ($this->confirmIn == self::CONFIRM_IN_BTASK) {
+                        Cache::lock(LockDefine::invOrderChecking($this->id), 50)->get(function () {
+                            \DB::transaction(function () {
+                                $this->runEvent('accounting_inventory');
+                            });
+                        });
+                    } else {
+                        $this->fireConfirmedEvent();
+                    }
                 },
             ],
             [
@@ -214,15 +254,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->tryLockStockSufficiency();
                 },
                 'after' => function () {
-                    try {
-                        \DB::transaction(function () {
-                            $this->tryLockItems();
-                        });
-                    } catch (\Exception $e) {
-                        Helper::writeLog('item_lock', $e->getMessage());
-                        Helper::writeLog('item_lock', $e->getTraceAsString());
-                        $this->runEvent('cancel_confirm');
-                    }
+                    \DB::transaction(function () {
+                        $this->tryLockItems();
+                    });
                 },
             ],
             [
@@ -302,6 +336,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->deduceInventory();
                     // 计算是否要覆盖实重
                     $this->calCommodityWeight();
+                    // 标记关联的机器人任务已出库
+                    $this->markRobotOrderJobTasks();
                 },
             ],
             [
@@ -341,6 +377,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function items()
     {
         return $this->morphMany(OrderItem::class, 'orderable');
+    }
+
+    /**
+     * 统计订单下商品数量
+     * @return int
+     */
+    public function getItemCount()
+    {
+        return $this->items->sum('count');
     }
 
     public function profit()
@@ -1367,7 +1412,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         $warehouse = Warehouse::find($this->warehouse_id);
         $warehouseCode = $warehouse ? $warehouse->state : 'IL';
-        $hasPackage = $this->is_package ? ' PKG' : '';
+        $hasPackage = $this->is_package ? ' ' . $this->getPackageTypeWatermark() : '';
         $firstLine[] = $warehouseCode . $hasPackage . "\r\n";
 
         foreach ($this->items as $item) {
@@ -1765,6 +1810,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 作废订单 释放占用数量
             $model->freeStockSufficiency();
             $model->cancelBackLog();
+
+            // 取消对应的机器人拣货作业
+            $model->cancelRobotOrderJob();
         });
 
         self::saving(function (OutboundOrder $model) {
@@ -1782,7 +1830,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
 
     /**
-     * 对于流通区发货的SKU，在确认时，就为其锁定库存(生成下架方案)
+     * 1. 对于流通区发货的SKU，在确认时，就为其锁定库存(生成下架方案)
+     * 2. 根据每个订单商品的发货区域标记订单的发货区域为：stack/密集区,rack/流通区,mix/混合区
      */
     public function tryLockItems()
     {
@@ -1794,6 +1843,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         \DB::transaction(function () {
+            $areaRack = 0; // 流通区发货 SKU 数
+            $areaStack = 0; // 密集区发货 SKU 数
             foreach ($this->items as $item) {
                 if ($item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY) {
                     Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 库存已经标记充足，跳过");
@@ -1849,6 +1900,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         );
                         $lock->forceRelease();
                     }
+
+                    // 统计发货区域
+                    $areaRack++;
                 } else {
                     // 走到这里是密集区发货，且订单整体来说是有货的情况，那么密集区是够发的，可以直接生成下架方案
                     $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
@@ -1863,8 +1917,23 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
                     );
                     $lock->forceRelease();
+
+                    // 统计发货区域
+                    $areaStack++;
                 }
             }
+
+            // 流通区拣货
+            if (0 != $areaRack && 0 == $areaStack) {
+                $this->sort_area = OutboundOrder::SORT_AREA_RACK;
+            // 密集区拣货
+            } elseif (0 != $areaStack && 0 == $areaRack) {
+                $this->sort_area = OutboundOrder::SORT_AREA_STACK;
+            // 混合拣货
+            } elseif (0 != $areaRack && 0 != $areaStack) {
+                $this->sort_area = OutboundOrder::SORT_AREA_MIX;
+            }
+            $this->save();
         });
 
         // 如果 所有 sku 都有货，则打水印
@@ -1872,6 +1941,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $allSufficiency = $this->items->every(function ($item) {
                 return $item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY;
             });
+            Helper::writeLog('item_lock', 'before call label image watermark');
+            Helper::writeLog('item_lock', $allSufficiency);
+            Helper::writeLog('item_lock', $this->state);
             if (
                 $allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
                     static::STATE_WAITING_FOR_SORT,
@@ -1906,6 +1978,35 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
+     * 当订单删除时，取消对应的机器人拣货作业
+     */
+    public function cancelRobotOrderJob()
+    {
+        // 如果订单是 Sorting 状态
+        if (self::STATE_SORTING == $this->state) {
+            $robotOrderJobs = RobotOrderJob::query()
+                ->whereHas('tasks', function (Builder $query) {
+                    $query->where([
+                        ['orderable_id', $this->id],
+                        ['orderable_type', self::class],
+                    ]);
+                })
+                ->whereNotIn('state', [
+                    RobotOrderJob::STATE_COMPLETED,
+                    RobotOrderJob::STATE_FAILED,
+                    RobotOrderJob::STATE_CANCELED,
+                ])
+                ->orderByDesc('created_at')
+                ->get();
+
+            // 如果存在机器人作业
+            if ($robotOrderJobs->count() > 0) {
+                BatchOutboundOrder::cancelRobotSort($robotOrderJobs);
+            }
+        }
+    }
+
+    /**
      * 当要输出的数据有 meta 字段时
      * ResonseJson 只会输出 meta 的内容
      * 而 订单的 meta 当前只用于保存打水印前的label原始连接，无需展示给用户或者管理员
@@ -1915,5 +2016,112 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $this->meta = null;
         return parent::toArray();
+    }
+
+        /**
+     * 判断提交的包材类型，是否有效
+     */
+    public static function isValidPackageTypes($type)
+    {
+        return in_array($type, [
+            static::PACKAGE_TYPE_CUSTOM,
+            static::PACKAGE_TYPE_PLASTIC,
+            static::PACKAGE_TYPE_BUBBLE,
+            static::PACKAGE_TYPE_BOX,
+            static::PACKAGE_TYPE_NULL,
+        ]);
+    }
+
+    /**
+     * 判断管理员出库时，是否选择了客户要求的包材
+     * 校验规则：https://github.com/zipto/backend-app/issues/1928#issue-1998284953
+     */
+    public function isCorrectPackage(PackingMaterial $material)
+    {
+        // 客户未指定包材，那么可以任意选择
+        if (!$this->is_package || $this->package_type == null) {
+            return true;
+        }
+        // 此判断为了兼容未完成的订单，因为历史数据订单的 package_type 都为 package，先暂时当做任意选择，避免程序报错
+        // 如业务方有处理意见，再进行处理
+        if ($this->package_type == 'package') {
+            return true;
+        }
+
+        if ($this->package_type == static::PACKAGE_TYPE_CUSTOM) {
+            // 仓库自选，可以任意选择
+            return true;
+        }
+        //‘添加塑料袋（仓库自选）’ - 必须为’PAK_MD‘
+        if ($this->package_type == static::PACKAGE_TYPE_PLASTIC) {
+            // 因为加元的包材条码是有 _CAD后缀的，所以条码可能为： PAK_MD 或 PAK_MD_CAD ； 所以用 str_starts_with() 函数判断
+            // 后面的 PKG_PAD 和 BOX 判断同理
+            return str_starts_with($material->barcode, 'PAK_MD');
+        }
+        //‘添加气泡袋（仓库自选）‘ - 必须为'PAK_PAD'
+        if ($this->package_type == static::PACKAGE_TYPE_BUBBLE) {
+            return str_starts_with($material->barcode, 'PAK_PAD');
+        }
+        //‘添加纸箱（仓库自选）’ - 必须为'BOX_*'(四种中的一种）
+        if ($this->package_type == static::PACKAGE_TYPE_BOX) {
+            return str_starts_with($material->barcode, 'BOX_');
+        }
+        return false;
+    }
+
+    /**
+     * 获得不同包材类型的水印
+     */
+    public function getPackageTypeWatermark()
+    {
+        if ($this->package_type == static::PACKAGE_TYPE_CUSTOM) {
+            return 'PKG';
+        }
+        if ($this->package_type == static::PACKAGE_TYPE_PLASTIC) {
+            return 'PAK';
+        }
+        if ($this->package_type == static::PACKAGE_TYPE_BUBBLE) {
+            return 'PAK-PAD';
+        }
+        if ($this->package_type == static::PACKAGE_TYPE_BOX) {
+            return 'BOX';
+        }
+        // 下面这个判断是为了兼容历史数据，在is_package = true 但 package_type 未设置的情况下，返回 PKG
+        if ($this->is_package) {
+            return 'PKG';
+        }
+        return "";
+    }
+
+    /*
+     * 获得 package_type 字段的中文解释
+     * 以便错误提示能更友好
+     */
+    public function getPackageTypeName()
+    {
+        switch ($this->package_type) {
+            case static::PACKAGE_TYPE_BOX:
+                return '纸箱';
+            case static::PACKAGE_TYPE_BUBBLE:
+                return '气泡袋';
+            case static::PACKAGE_TYPE_PLASTIC:
+                return '塑料袋';
+            case static::PACKAGE_TYPE_CUSTOM:
+                return '仓库自选';
+        }
+        return '-';
+    }
+
+    /**
+     * 标记关联的机器人拣货任务为已完成
+     */
+    public function markRobotOrderJobTasks()
+    {
+        $query = RobotOrderJobTask::where('order_completed', false)
+                    ->where('orderable_id', $this->id)
+                    ->where('orderable_type', self::class);
+        if ($query->count() > 0) {
+            $query->update(['order_completed' => true]);
+        }
     }
 }
