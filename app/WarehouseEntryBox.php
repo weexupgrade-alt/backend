@@ -17,7 +17,7 @@ class WarehouseEntryBox extends Model implements Auditable
 
     use \OwenIt\Auditing\Auditable;
 
-    public $cacheFor = 3600 * 6;
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
     protected $fillable = ['boxId'];
