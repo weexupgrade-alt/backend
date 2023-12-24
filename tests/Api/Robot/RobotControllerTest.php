@@ -191,6 +191,27 @@ class RobotControllerTest extends FeatureTestCase
     }
 
     /**
+     * orderJobResult - 不是有效的 xml 格式 - 失败
+     * @test
+     * @group Api\Robot
+     */
+    public function testOrderJobResultNotXmlFail()
+    {
+        $response = $this->call(
+            'POST',
+            route('api.robot.orderJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            '[]'
+        );
+        $response->assertStatus(422);
+        $result = $response->getContent();
+        $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Fail', 'errorInfo' => 'Not effective XML data'], 'OrderJobResult'));
+    }
+
+    /**
      * orderJobResult 不传 token 鉴权失败
      * @test
      * @group Api\Robot

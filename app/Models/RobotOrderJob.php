@@ -556,6 +556,11 @@ class RobotOrderJob extends Model implements Auditable
                         }
                         $orderJob->delete();
                     });
+
+                    // 检查作业所属批次的拣货作业是否全部完成
+                    /** @var BatchOutboundOrder $batchOutboundOrder */
+                    $batchOutboundOrder = BatchOutboundOrder::query()->find($orderJob->batch_id);
+                    $batchOutboundOrder->checkIsRobotCompleted();
                 }
                 break;
             case 'CANCELREJECT':
