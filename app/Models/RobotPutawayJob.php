@@ -1,0 +1,504 @@
+<?php
+
+namespace App\Models;
+
+use App\Helper;
+use App\AdminUser;
+use App\Warehouse;
+use App\WarehouseEntry;
+use App\WarehousesStorage;
+use App\Traits\StateMachine;
+use App\WarehouseEntriesStocktake;
+use Illuminate\Support\Facades\DB;
+use App\Exceptions\LogicException;
+use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Contracts\Auditable;
+use App\Services\Robot\RobotPutawayService;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use OwenIt\Auditing\Auditable as AuditableTrait;
+use App\Services\Inventory\StorageManager\StorageManager;
+use Illuminate\Database\Eloquent\Builder;
+
+class RobotPutawayJob extends Model implements Auditable
+{
+    use SoftDeletes;
+    use StateMachine;
+    use AuditableTrait;
+    use HasSnowflakePrimary;
+
+    private $taskOrder;
+
+    public const STATE_CREATED = 'CREATED'; // 已创建
+    public const STATE_REJECT = 'REJECT'; // 已拒绝
+    public const STATE_ACCEPT = 'ACCEPT'; // 已接受
+    public const STATE_PROCESSING = 'PROCESSING'; // 处理中
+    public const STATE_CANCELING_FROM_ACCEPT = 'CANCELING_FROM_ACCEPT'; // 从 ACCEPT 状态取消中
+    public const STATE_CANCELING_FROM_PROCESSING = 'CANCELING_FROM_PROCESSING'; // 从 PROCESSING 取消中
+    public const STATE_CANCELED = 'CANCELED'; // 已取消
+    public const STATE_UPDATING = 'UPDATING'; // 更新中
+    public const STATE_COMPLETED = 'COMPLETED'; // 已完成
+    public const STATE_FAILED = 'FAILED'; // 失败
+    public const STATE_UNCHARGED = 'UNCHARGED'; // 未扣费
+
+    public const SOURCE_TYPE_WAREHOUSE_ENTRY = 'WAREHOUSE_ENTRY'; // 头程上架
+    public const SOURCE_TYPE_TRANSFER = 'TRANSFER'; // 补货上架
+
+    public static $callbackEventsMap = [
+        'ACCEPT'         => '作业已接受',
+        'REJECT'         => '作业被拒绝',
+        'CANCELCOMPLETE' => '作业取消完成',
+        'CANCELREJECT'   => '作业取消被拒绝',
+        'UPDATECOMPLETE' => '作业更新完成',
+        'UPDATEREJECT'   => '作业更新被拒绝',
+        'PUTINDUCT'      => '作业开始',
+        'PUTMOVE'        => '迁移机器人',
+        'PUT'            => '上架',
+        'PUTCOMPLETE'    => '作业完成',
+    ];
+
+    protected $appends = [
+        'item_sku',
+        'item_barcode',
+        'last_request_event',
+        'last_callback_event',
+    ];
+
+    protected $fillable = [
+        'warehouse_id',
+        'admin_id',
+        'tote_id',
+        'stocktake_id',
+        'source_type',
+        'license_plate',
+        'job_date',
+        'order_sn',
+    ];
+    protected static function booted()
+    {
+        static::creating(
+            function ($model) {
+                $warehouse = Warehouse::find($model->warehouse_id);
+                if (!$warehouse->has_robot_service) {
+                    throw new LogicException("该仓库不支持机器人服务");
+                }
+                if (empty($model->license_plate)) {
+                    $tote = RobotTote::find($model->tote_id);
+                    if (!$tote) {
+                        throw new LogicException("没有找到料箱");
+                    }
+                    $model->license_plate = $tote->tote_sn;
+                }
+            }
+        );
+    }
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+        $states = self::getStateLists();
+        $events = [
+            [
+                'name' => 'accept' ,
+                'from' => [self::STATE_CREATED,self::STATE_CANCELING_FROM_ACCEPT],
+                'to' => self::STATE_ACCEPT,
+            ],
+            [
+                'name' => 'process',
+                'from' => [self::STATE_ACCEPT,self::STATE_CANCELING_FROM_PROCESSING],
+                'to' => self::STATE_PROCESSING,
+                'after' => function () {
+                    $this->afterProcessJob();
+                }
+            ],
+            [
+                'name' => 'complete',
+                'from' => [self::STATE_PROCESSING,self::STATE_UNCHARGED,self::STATE_FAILED],
+                'to' => self::STATE_COMPLETED,
+            ],
+            [
+                'name' => 'reject',
+                'from' => [self::STATE_CANCELING_FROM_ACCEPT,self::STATE_CANCELING_FROM_PROCESSING,self::STATE_UPDATING,self::STATE_CREATED],
+                'to' => self::STATE_REJECT,
+                'after' => function () {
+                    $this->afterRejectJob();
+                }
+            ],
+            [
+                'name' => 'fail',
+                'from' => [self::STATE_PROCESSING,self::STATE_ACCEPT,self::STATE_CREATED],
+                'to' => self::STATE_FAILED,
+            ],
+            [
+                'name' => 'cancel_from_accept',
+                'from' => self::STATE_ACCEPT,
+                'to' => self::STATE_CANCELING_FROM_ACCEPT,
+            ],
+            [
+                'name' => 'cancel_from_processing',
+                'from' => self::STATE_PROCESSING,
+                'to' => self::STATE_CANCELING_FROM_PROCESSING,
+            ],
+            [
+                'name' => 'cancel',
+                'from' => [self::STATE_CANCELING_FROM_PROCESSING,self::STATE_CANCELING_FROM_ACCEPT],
+                'to' => self::STATE_CANCELED,
+                'after' => function () {
+                    $this->afterCancelJob();
+                }
+            ],
+            [
+                'name' => 'unfinish',
+                'from' => self::STATE_PROCESSING,
+                'to' => self::STATE_UNCHARGED,
+            ],
+        ];
+        $this->createMachine($states, self::STATE_CREATED, $events);
+    }
+    private function triggerEvent($eventName)
+    {
+        DB::transaction(function () use ($eventName) {
+            $this->tasks->each(function ($task) use ($eventName) {
+                if ($task->canRunEvent($eventName)) {
+                    $task->runEvent($eventName);
+                }
+            });
+            $this->runEvent($eventName);
+        });
+    }
+    private function setRobot($robotSn)
+    {
+        $robot = Robot::where('robot_sn', $robotSn)->first();
+        if ($robot) {
+            $this->robot_id = $robot->id;
+        }
+    }
+    public static function getSourceLists()
+    {
+        return [
+            self::SOURCE_TYPE_TRANSFER,
+            self::SOURCE_TYPE_WAREHOUSE_ENTRY,
+        ];
+    }
+    public static function getStateLists()
+    {
+        return [
+            self::STATE_CREATED,
+            self::STATE_ACCEPT,
+            self::STATE_PROCESSING,
+            self::STATE_CANCELING_FROM_ACCEPT,
+            self::STATE_CANCELING_FROM_PROCESSING,
+            self::STATE_CANCELED,
+            self::STATE_UPDATING,
+            self::STATE_COMPLETED,
+            self::STATE_REJECT,
+            self::STATE_FAILED,
+            self::STATE_UNCHARGED,
+        ];
+    }
+    /**
+     * Locus 回调后执行的操作
+     */
+    public function jobCallBackHandle($data)
+    {
+        switch ($data['EventType']) {
+            case 'ACCEPT':
+            case 'UPDATECOMPLETE':
+                $this->jobUpdated('accept');
+                break;
+            case 'CANCELCOMPLETE':
+                $this->jobUpdated('cancel');
+                break;
+            case 'PUTINDUCT':
+                $this->jobStarted($data['JobStation'] ?? '', $data['JobRobot']);
+                break;
+            case 'UPDATEREJECT':
+                $triggerEvent = false;
+                $this->jobRejected($data['EventInfo'], $triggerEvent);
+                break;
+            case 'CANCELREJECT':
+                $this->jobCancelRejected($data['EventInfo']);
+                break;
+            case 'REJECT':
+                $triggerEvent = true;
+                $this->jobRejected($data['EventInfo'], $triggerEvent);
+                break;
+            case 'PUTMOVE':
+                $this->jobMoved($data['JobRobot']);
+                break;
+            case 'PUT':
+                $tasks = $data['JobTasks']['PutawayJobResultTask'];
+                if (0 == count(array_filter($tasks, 'is_array'))) {
+                    $tasks = [$tasks];
+                }
+                foreach ($tasks as $task) {
+                    RobotPutawayJobTask::taskPutted($task);
+                }
+                break;
+            case 'PUTCOMPLETE':
+                $this->completeJob();
+                break;
+        }
+    }
+    public function jobUpdated($eventName)
+    {
+        $this->triggerEvent($eventName);
+    }
+    public function jobStarted($station, $robotSn)
+    {
+        $this->setRobot($robotSn);
+        $this->job_station = $station;
+        $this->job_robot = $robotSn;
+        $this->save();
+        $this->triggerEvent('process');
+    }
+    public function jobMoved($robotSn)
+    {
+        $this->setRobot($robotSn);
+        $this->job_robot = $robotSn;
+        $this->save();
+    }
+    public function jobRejected($reason, $triggerEvent = false)
+    {
+        $this->event_info = $reason;
+        $this->save();
+        if ($triggerEvent) {
+            $this->triggerEvent('reject');
+        }
+    }
+    public function afterRejectJob()
+    {
+        $order = $this->getTaskOrder();
+        if ($order instanceof WarehouseStorageRobotTask) {
+            $order->runEvent('reject');
+        }
+        // 拒绝关联的清点任务
+        if ($this->stocktake->canRunEvent('reject')) {
+            $this->stocktake->runEvent('reject');
+        }
+        // 解除料箱占用
+        $this->tote->releaseOccupy();
+    }
+    public function jobCancelRejected($reason)
+    {
+        $this->event_info = $reason;
+        if ($this->isState(self::STATE_CANCELING_FROM_ACCEPT)) {
+            $this->runEvent('accept');
+        }
+        if ($this->isState(self::STATE_CANCELING_FROM_PROCESSING)) {
+            $this->runEvent('process');
+        }
+    }
+    /**
+     * 请求 Locus 执行上架任务
+     */
+    public function confirmJob()
+    {
+        if (!$this->isState(self::STATE_CREATED)) {
+            throw new LogicException('当前任务状态不允许确认');
+        }
+        $service = new RobotPutawayService();
+        return $service->newEvent($this);
+    }
+    public function tryCancelJob()
+    {
+        if (
+            !in_array($this->currentState(), [
+                self::STATE_ACCEPT,
+                self::STATE_PROCESSING
+            ])
+        ) {
+            throw new LogicException('当前任务状态不能取消');
+        }
+        if ($this->isState(self::STATE_ACCEPT)) {
+            $this->runEvent('cancel_from_accept');
+        }
+        if ($this->isState(self::STATE_PROCESSING)) {
+            $this->tasks()->each(function ($task) {
+                if ($task->isState(RobotPutawayJobTask::STATE_COMPLETED)) {
+                    throw new LogicException('已有子任务完成，该任务不能取消');
+                }
+            });
+            $this->runEvent('cancel_from_processing');
+        }
+    }
+    public function cancelJob()
+    {
+        $this->tryCancelJob();
+        $service = new RobotPutawayService();
+        return $service->cancelEvent($this);
+    }
+    public function afterCancelJob()
+    {
+        $order = $this->getTaskOrder();
+        if ($order instanceof WarehouseStorageRobotTask) {
+            $order->runEvent('cancel');
+        }
+        // 取消关联的清点任务
+        if ($this->stocktake->canRunEvent('cancel')) {
+            $this->stocktake->runEvent('cancel');
+        }
+        // 解除料箱占用
+        $this->tote->releaseOccupy();
+    }
+    public function afterProcessJob()
+    {
+        $order = $this->getTaskOrder();
+        if ($order instanceof WarehouseStorageRobotTask) {
+            $order->tryOnShelf();
+        }
+    }
+    public function rejectJob(string $reason)
+    {
+        $service = new RobotPutawayService();
+        return $service->rejectEvent($this, $reason);
+    }
+    /**
+     * 完成上架任务,修改库存等数据
+     */
+    public function completeJob()
+    {
+        // 前置检查
+        if (!$this->stocktake || $this->stocktake->items->count() == 0) {
+            throw new LogicException('清点数据不存在');
+        }
+
+        DB::transaction(function () {
+            // 完成清点
+            $this->stocktake->runEvent('finished');
+            // 解除料箱占用
+            $this->tote->releaseOccupy();
+
+            if ($this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY) {
+                $this->warehouseEntryDoPutaway();
+            }
+            if ($this->source_type == self::SOURCE_TYPE_TRANSFER) {
+                if (!$this->getTaskOrder() instanceof WarehouseStorageRobotTask) {
+                    throw new LogicException('补货任务不存在');
+                }
+                // 单次清点任务可能无法补满库存,在补货任务中尝试完成
+                $this->getTaskOrder()->tryFinish();
+            }
+            $this->runEvent('complete');
+        });
+    }
+
+    public function warehouseEntryDoPutaway()
+    {
+        $entry = $this->getTaskOrder();
+        if (!$entry instanceof WarehouseEntry) {
+            throw new LogicException('头程订单不存在');
+        }
+        $tmpData = [];
+        $this->tasks()->each(function ($task) use (&$tmpData) {
+            // 仅操作完成的 Task
+            if ($task->currentState() == RobotPutawayJobTask::STATE_COMPLETED) {
+                if (isset($tmpData[$task->commodity_id])) {
+                    // 不同 Task 但同一个商品，数量相加
+                    $tmpData[$task->commodity_id]['count'] += $task->exec_qty;
+                } else {
+                    $tmpData[$task->commodity_id] = [
+                        'commodity_id' => $task->commodity_id,
+                        'SKU' => $task->item_no,
+                        'storage_area' => $task->storage_area,
+                        'container_id' => $task->container_id,
+                        'count' => $task->exec_qty,
+                        'maxcount' => $task->warehouseStorage()->maxcount,
+                    ];
+                }
+            }
+        });
+        $shelvesData = array_values($tmpData);
+        $storageNumberList = array_column($shelvesData, 'container_id');
+
+        if (empty($shelvesData)) {
+            throw new LogicException('没有需要上架的数据');
+        }
+
+        // 此处机器人验证上架数据和储位3.0验证不同，机器人只验证上架数量大于 0
+        $shelvesTotalCount = collect($shelvesData)->sum('count');
+        if ($shelvesTotalCount < 1) {
+            throw new LogicException('订单没有实际上架的商品');
+        }
+
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageManager = new StorageManager();
+        // 查看 是否有其他管理员正在执行上架操作
+        $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
+
+        try {
+            // 没有其他人执行，那么就开始锁定
+            $storageManager->batchStorageLock($storageNumberList, $entry->warehouse_id);
+
+            // 进行尝试占用的判断，查看这批上架是否符合规范
+            WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
+            $entry->runCharge([$shelvesData, $this->stocktake_id]);
+
+            // 解除储位锁定
+            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
+        } catch (\Exception $exception) {
+            // 解除储位锁定
+            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
+            Helper::writeLog('robot_putaway_job_error', $exception->getTraceAsString());
+            throw $exception;
+        }
+    }
+
+    public function getTaskOrder()
+    {
+        if (!$this->taskOrder) {
+            $this->taskOrder = $this->tasks()->first()->order;
+        }
+        return $this->taskOrder;
+    }
+    public function getItemSkuAttribute()
+    {
+        return $this->tasks()->first()->item_no ?? '';
+    }
+    public function getItemBarcodeAttribute()
+    {
+        return $this->tasks()->first()->item_upc ?? '';
+    }
+    public function getLastRequestEventAttribute()
+    {
+        $eventLog = RobotEventLog::where('jobable_id', $this->id)
+            ->where('jobable_type', RobotPutawayJob::class)
+            ->where('originator', 'ZIPTO')
+            ->orderBy('created_at', 'desc')
+            ->first();
+
+        return $eventLog->event_result ?? '';
+    }
+    public function getLastCallbackEventAttribute()
+    {
+        $eventLog = RobotEventLog::where('jobable_id', $this->id)
+            ->where('jobable_type', RobotPutawayJob::class)
+            ->where(function (Builder $query) {
+                $query->whereNull('request_id')
+                    ->orWhere('request_id', '');
+            })
+            ->where('originator', 'LOCUS')
+            ->orderBy('created_at', 'desc')
+            ->first();
+        return $eventLog->event_result ?? '';
+    }
+    public function tasks()
+    {
+        return $this->hasMany(RobotPutawayJobTask::class, 'job_id');
+    }
+    public function robot()
+    {
+        return $this->hasOne(Robot::class, 'id', 'robot_id');
+    }
+    public function tote()
+    {
+        return $this->hasOne(RobotTote::class, 'id', 'tote_id');
+    }
+    public function adminUser()
+    {
+        return $this->hasOne(AdminUser::class, 'id', 'admin_id');
+    }
+    public function stocktake()
+    {
+        return $this->hasOne(WarehouseEntriesStocktake::class, 'id', 'stocktake_id');
+    }
+}

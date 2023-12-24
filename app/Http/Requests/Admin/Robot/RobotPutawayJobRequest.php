@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Requests\Admin\Robot;
+
+use Illuminate\Foundation\Http\FormRequest;
+use App\Models\RobotPutawayJob;
+use Illuminate\Validation\Rule;
+
+class RobotPutawayJobRequest extends FormRequest
+{
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array
+     */
+    public function rules()
+    {
+        return [
+            'state' => [
+                Rule::in(RobotPutawayJob::getStateLists())
+            ],
+            'source_type' => [
+                Rule::in(RobotPutawayJob::getSourceLists())
+            ],
+            'id' => 'numeric|gt:0|nullable',
+            'warehouse_id' => 'numeric|gt:0|nullable',
+            'admin_id' => 'numeric|gt:0|nullable',
+            'robot_id' => 'numeric|gt:0|nullable',
+            'tote_id' => 'numeric|gt:0|nullable',
+            'stocktake_id' => 'numeric|gt:0|nullable',
+            'robot_sn' => 'alpha_num|nullable',
+            'tote_sn' => 'alpha_num|nullable',
+            'sku_or_barcode' => 'alpha_num|nullable',
+            'job_date' => 'regex:/\d{4}-\d{2}-\d{2} \- \d{4}-\d{2}-\d{2}/',
+        ];
+    }
+}

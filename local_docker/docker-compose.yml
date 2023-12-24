@@ -82,7 +82,7 @@ services:
     #      - ./xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini
     #      - ./error_reporting.ini:/usr/local/etc/php/conf.d/error_reporting.ini
     working_dir: /www/zipto
-   
+
   # user_panel 项目
   user:
     image: registry.cn-shanghai.aliyuncs.com/iannil/user-service-api:dev
@@ -232,8 +232,8 @@ services:
       - kafka2
     ports:
       - '8048:8048'
-      
-      
+
+
 volumes:
   dispatch_public:
   frontend_public:

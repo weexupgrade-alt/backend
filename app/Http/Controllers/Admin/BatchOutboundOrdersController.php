@@ -20,7 +20,16 @@ use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use DB;
+use App\Http\Controllers\Traits\RobotCommonTrait;
+use App\Http\Requests\Admin\BatchOutboundOrders\BatchSortWithRobotRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\GetRobotSortStatusRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\HeldRobotSortReleaseRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\HoldRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\RemoveOrderFromRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\ResendRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\SortWithRobotRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
 use App\Traits\ImagesToPdf;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,11 +39,26 @@ use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
+use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
+use App\Models\RobotOrderJob;
+use App\Services\BackendTask\BTaskRobotOrderJobCancel;
+use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
+use App\Services\BackendTask\BTaskRobotOrderJobHold;
+use App\Services\BackendTask\BTaskRobotOrderJobNew;
+use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
+use App\Warehouse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use GuzzleHttp\Exception\GuzzleException;
+use Illuminate\Database\Eloquent\InvalidCastException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 
 class BatchOutboundOrdersController extends BaseController
 {
     use ImagesToPdf;
-
+    use RobotCommonTrait;
 
     /**
      * @param Request $request
@@ -157,10 +181,31 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function index(Request $request)
     {
+        $this->validate($request, [
+            'sortWith' => [
+                Rule::in([
+                    BatchOutboundOrder::SORT_WITH_MANUAL,
+                    BatchOutboundOrder::SORT_WITH_ROBOT,
+                ]),
+            ],
+            'sortArea' => [
+                Rule::in([
+                    BatchOutboundOrder::SORT_AREA_MIX,
+                    BatchOutboundOrder::SORT_AREA_RACK,
+                    BatchOutboundOrder::SORT_AREA_STACK,
+                ]),
+            ],
+        ]);
+
         $warehouseId = Commodity::currentWarehouse();
         $queryState = $request->input('state', BatchOutboundOrder::STATE_SORTING);
         $type = $request->input('type', 'outbound_order');
         $isDeleted = $request->input('isDeleted', false); //是否查看异常订单
+        $sortWith = $request->input('sortWith'); // 拣货方式
+        $sortArea = $request->input('sortArea'); // 拣货区域
+        $robotCompleted = $request->input('robotCompleted'); // 机器人拣货是否全部完成
+        $robotJobCreated = $request->input('robotJobCreated'); // 是否创建机器人拣货作业
+
         // 如果 isDeleted 为 true, 则查询已删除的 BULK_PRINT_ERR 批次； 否则查询未删除的 BULK_PRINT_SUCCESS / null  批次
         $batchQuery = $isDeleted ? BatchOutboundOrder::onlyTrashed()->where([
             'bulk_print_state' => BatchOutboundOrder::BULK_PRINT_ERR,
@@ -169,6 +214,22 @@ class BatchOutboundOrdersController extends BaseController
         })->orderBy('id', 'desc');
 
         $batchQuery = $batchQuery->where('warehouse_id', $warehouseId)->orderBy('id', 'desc');
+
+        if ($sortWith) {
+            $batchQuery = $batchQuery->where('sort_with', $sortWith);
+        }
+
+        if ($sortArea) {
+            $batchQuery = $batchQuery->where('sort_area', $sortArea);
+        }
+
+        if (null !== $robotCompleted) {
+            $batchQuery = $batchQuery->where('robot_completed', $robotCompleted);
+        }
+
+        if (null !== $robotJobCreated) {
+            $batchQuery = $batchQuery->where('robot_job_created', $robotJobCreated);
+        }
 
         if ($queryState) {
             $batchQuery = $batchQuery->where('state', $queryState);
@@ -204,6 +265,7 @@ class BatchOutboundOrdersController extends BaseController
         $queryShippingChannel = $request->input('queryShippingChannel');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
+        $sortArea = $request->input('sortArea');
         $query = OutboundOrder::where('warehouse_id', $warehouseId)
             ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT);
 
@@ -217,6 +279,10 @@ class BatchOutboundOrdersController extends BaseController
                     $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
                 });
             });
+        }
+
+        if ($sortArea) {
+            $query->where('sort_area', $sortArea);
         }
 
         if ($queryOrderId) {
@@ -322,6 +388,14 @@ class BatchOutboundOrdersController extends BaseController
         /** @var BatchOutboundOrder $batchOrder */
         $batchOrder = BatchOutboundOrder::find($id);
 
+        // 拣货类型为机器人且有未完成作业时不支持完成
+        if (BatchOutboundOrder::SORT_WITH_ROBOT == $batchOrder->sort_with) {
+            // 检查是否可以点完成
+            if (!$batchOrder->checkIsRobotCompleted()) {
+                throw new LogicException('拣货类型为机器人且有未完成的作业，不能完成批次');
+            }
+        }
+
         if ($batchOrder->batchable_type == BulkOutboundOrder::class && $batchOrder->bulk_print_state != BatchOutboundOrder::BULK_PRINT_SUCCESS) {
             throw new LogicException('Label 未合成成功，不能完成批次');
         }
@@ -339,14 +413,28 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function cancel($id)
     {
-        $batchOrder = BatchOutboundOrder::find($id);
+        /** @var BatchOutboundOrder $batchOrder */
+        $batchOrder = BatchOutboundOrder::query()
+            ->where('state', BatchOutboundOrder::STATE_SORTING)
+            ->find($id);
 
-        DB::transaction(function () use ($batchOrder) {
-            $batchOrder->orders->each(function ($order) {
-                $order->runEvent('cancel_sort');
+        if ($batchOrder) {  /** @phpstan-ignore-line */
+            if (
+                $batchOrder->robot_job_created // 已创建拣货作业
+                && 0 != $batchOrder->robotOrderJobs() // 作业未全部删除
+                    ->where('state', '<>', RobotOrderJob::STATE_DELETED)
+                    ->count()
+            ) {
+                throw new LogicException('该批次已创建机器人拣货作业，且作业未全部取消，不支持撤销');
+            }
+
+            DB::transaction(function () use ($batchOrder) {
+                $batchOrder->orders->each(function ($order) {
+                    $order->runEvent('cancel_sort');
+                });
+                $batchOrder->delete();
             });
-            $batchOrder->delete();
-        });
+        }
 
         return $this->response();
     }
@@ -364,16 +452,30 @@ class BatchOutboundOrdersController extends BaseController
         if (empty($ids)) {
             throw new LogicException('批次订单为空 无法创建');
         }
+        $this->validate($request, [
+            'sortWith' => [
+                Rule::in([
+                    BatchOutboundOrder::SORT_WITH_MANUAL,
+                    BatchOutboundOrder::SORT_WITH_ROBOT,
+                ])
+            ]
+        ]);
+
+        $sortWith = $request->input('sortWith', BatchOutboundOrder::SORT_WITH_MANUAL);
         $orders = OutboundOrder::whereIn('id', $ids)->get();
 
-        DB::transaction(function () use ($orders) {
+        DB::transaction(function () use ($orders, $sortWith) {
             $batch = new BatchOutboundOrder();
             $batch->batchable_type = OutboundOrder::class;
+            $batch->sort_with = $sortWith;
             $batch->save();
 
             $batch->orders()->saveMany($orders);
 
             $warehouseId = null;
+
+            $areaRack = 0; // 流通区发货 SKU 数
+            $areaStack = 0; // 密集区发货 SKU 数
             foreach ($orders as $order) {
                 // 校验：如果订单有 label ，但是未打水印，不能创建批次
                 // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
@@ -390,6 +492,31 @@ class BatchOutboundOrdersController extends BaseController
                     if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
                         throw new LogicException('订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
                     }
+
+                    // 拣货类型为机器人时，判断储位 id 是否在允许的范围之内
+                    if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith) {
+                        // 读出下架方案
+                        $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+                            'source_id'     => $item->orderable_id,
+                            'commodity_id'  => $item->commodity_id,
+                        ])->first();
+
+                        // 储位id > RobotOrderJob::MAX_CONTAINER_ID 的不能创建机器人拣货批次
+                        if ($backLog->container_id > RobotOrderJob::MAX_CONTAINER_ID) {
+                            throw new LogicException(
+                                '订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU
+                                . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_CONTAINER_ID . ' 不能创建批次'
+                            );
+                        }
+                    }
+
+                    // 统计发货区域
+                    $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id);
+                    if (Warehouse::AREA_RACK == $storageArea) {
+                        $areaRack++;
+                    } elseif (Warehouse::AREA_STACK == $storageArea) {
+                        $areaStack++;
+                    }
                 }
                 // 删除掉多余属性
                 unset($order->items);
@@ -403,6 +530,22 @@ class BatchOutboundOrdersController extends BaseController
                 }
                 $order->runEvent('sort');
             }
+
+            // 流通区拣货
+            if (0 != $areaRack && 0 == $areaStack) {
+                $batch->sort_area = BatchOutboundOrder::SORT_AREA_RACK;
+            // 密集区拣货
+            } elseif (0 == $areaRack && 0 != $areaStack) {
+                $batch->sort_area = BatchOutboundOrder::SORT_AREA_STACK;
+            // 混合拣货
+            } elseif (0 != $areaRack && 0 != $areaStack) {
+                $batch->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
+            }
+
+            if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith && BatchOutboundOrder::SORT_AREA_RACK != $batch->sort_area) {
+                throw new LogicException('不是纯流通区拣货不支持创建机器人拣货批次');
+            }
+
             $batch->warehouse_id = $warehouseId;
             $batch->save();
 
@@ -816,5 +959,304 @@ class BatchOutboundOrdersController extends BaseController
         $html = view('admin.batch-outbound-orders.print-labels-v2', ['task' => null, 'error' => $error]);
 
         return response($html);
+    }
+
+    /**
+     * 批量为拣货批次新建机器人作业
+     * @param BatchSortWithRobotRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function batchSortWithRobot(BatchSortWithRobotRequest $request)
+    {
+        $this->checkWarehouseSupport();
+        $data = $request->all();
+        $batchOutboundOrders = $data['batchOutboundOrders'];
+        $isHold = $data['isHold'] ?? false;
+
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        foreach ($batchOutboundOrders as $batchOutboundOrder) {
+            // 给该批次上锁，状态更新完成以后解锁
+            Cache::put('batch_create_robot_job_' . $batchOutboundOrder->id, 1);
+
+            BatchOutboundOrderCreateRobotOrderJob::dispatch([
+                'admin_id'                  => \auth('admin')->id(),
+                'isHold'                    => $isHold,
+                'batch_outbound_order_id'   => $batchOutboundOrder->id,
+            ]);
+        }
+
+        return $this->response();
+    }
+
+    /**
+     * 新建机器人作业
+     * @param SortWithRobotRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public function sortWithRobot(SortWithRobotRequest $request)
+    {
+        $this->checkWarehouseSupport();
+        $data = $request->all();
+
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = $data['batchOutboundOrder'];
+        $isHold = $data['isHold'] ?? false;
+
+        // 给该批次上锁，状态更新完成以后解锁
+        Cache::put('batch_create_robot_job_' . $batchOutboundOrder->id, 1);
+
+        BatchOutboundOrderCreateRobotOrderJob::dispatch([
+            'admin_id'                  => \auth('admin')->id(),
+            'isHold'                    => $isHold,
+            'batch_outbound_order_id'   => $batchOutboundOrder->id,
+        ]);
+
+        return $this->response();
+    }
+
+    /**
+     * 重新推送机器人作业
+     * @param ResendRobotSortRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     * @throws LogicException
+     * @throws InvalidArgumentException
+     * @throws InvalidCastException
+     * @throws BindingResolutionException
+     */
+    public function resendRobotSort(ResendRobotSortRequest $request)
+    {
+        $this->checkWarehouseSupport();
+        $data = $request->all();
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = $data['batchOutboundOrder'];
+
+        // 创建新建作业 Event
+        $robotJobs = [];
+        /** @var RobotOrderJob $robotOrderJob */
+        foreach ($batchOutboundOrder->robotOrderJobs as $robotOrderJob) {
+            $robotJobs[$robotOrderJob->id] = $robotOrderJob->newEvent();
+        }
+
+        $btask = BTaskRobotOrderJobNew::makeNew(
+            $data['robotOrderJobIds'],
+            \auth('admin')->user(),
+            [
+                'robotJobs' => $robotJobs,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
+            ]
+        );
+        $btask->dispatch('robot');
+
+        return $this->response();
+    }
+
+    /**
+     * 暂停机器人作业
+     * @param HoldRobotSortRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     * @throws LogicException
+     * @throws InvalidArgumentException
+     * @throws InvalidCastException
+     * @throws BindingResolutionException
+     */
+    public function holdRobotSort(HoldRobotSortRequest $request)
+    {
+        $this->checkWarehouseSupport();
+        $data = $request->all();
+
+        // 更新作业为 暂停中
+        $robotOrderJobs = $data['robotOrderJobs'];
+        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
+            $robotJobs = [];
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                $robotOrderJob->state = RobotOrderJob::STATE_HOLDING;
+                $robotOrderJob->save();
+                $robotJobs[$robotOrderJob->id] = $robotOrderJob->holdEvent();
+            }
+            return $robotJobs;
+        });
+
+        $btask = BTaskRobotOrderJobHold::makeNew(
+            $data['robotOrderJobIds'],
+            \auth('admin')->user(),
+            [
+                'robotJobs' => $robotJobs,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
+            ]
+        );
+        $btask->dispatch('robot');
+
+        return $this->response();
+    }
+
+    /**
+     * 释放暂停机器人作业
+     * @param HeldRobotSortReleaseRequest $request
+     * @return JsonResponse
+     * @throws GuzzleException
+     * @throws LogicException
+     * @throws InvalidArgumentException
+     * @throws InvalidCastException
+     * @throws BindingResolutionException
+     */
+    public function heldRobotSortRelease(HeldRobotSortReleaseRequest $request)
+    {
+        $this->checkWarehouseSupport();
+        $data = $request->all();
+
+        // 更新作业为 释放暂停中
+        $robotOrderJobs = $data['robotOrderJobs'];
+        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
+            $robotJobs = [];
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                $robotOrderJob->state = RobotOrderJob::STATE_HELD_RELEASING;
+                $robotOrderJob->save();
+                $robotJobs[$robotOrderJob->id] = $robotOrderJob->holdReleaseEvent();
+            }
+            return $robotJobs;
+        });
+
+        $btask = BTaskRobotOrderJobHeldRelease::makeNew(
+            $data['robotOrderJobIds'],
+            \auth('admin')->user(),
+            [
+                'robotJobs' => $robotJobs,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
+            ]
+        );
+        $btask->dispatch('robot');
+
+        return $this->response();
+    }
+
+    /**
+     * 取消机器人作业
+     * @param CancelRobotSortRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     */
+    public function cancelRobotSort(CancelRobotSortRequest $request)
+    {
+        $this->checkWarehouseSupport();
+        $data = $request->all();
+        $robotOrderJobs = $data['robotOrderJobs'];
+
+        // 取消机器人拣货
+        BatchOutboundOrder::cancelRobotSort($robotOrderJobs);
+
+        return $this->response();
+    }
+
+    /**
+     * 更新机器人作业
+     * @param UpdateRobotSortRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     */
+    public function updateRobotSort(UpdateRobotSortRequest $request)
+    {
+        $this->checkWarehouseSupport();
+        $data = $request->all();
+        $robotOrderJobs = $data['robotJobs'];
+
+        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
+            $robotJobs = [];
+            foreach ($robotOrderJobs as $robotJob) {
+                /** @var RobotOrderJob $robotOrderJob */
+                $robotOrderJob = $robotJob['robotOrderJob'];
+                $robotOrderJob->state = RobotOrderJob::STATE_UPDATING;
+                $robotOrderJob->job_priority = 0;
+                // $robotOrderJob->job_priority_group = null; // 暂不启用
+                $robotOrderJob->single_unit = (bool)$robotJob['single_unit'];
+                $robotOrderJob->job_method = $robotOrderJob->single_unit
+                    ? RobotOrderJob::JOB_METHOD_SINGLE
+                    : RobotOrderJob::JOB_METHOD_STANDARD;
+                $robotOrderJob->save();
+                $robotJobs[$robotOrderJob->id] = $robotOrderJob->updateEvent();
+            }
+            return $robotJobs;
+        });
+
+        $btask = BTaskRobotOrderJobUpdate::makeNew(
+            \array_column($data['robotJobs'], 'id'),
+            \auth('admin')->user(),
+            [
+                'robotJobs' => $robotJobs,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
+            ]
+        );
+        $btask->dispatch('robot');
+
+        return $this->response();
+    }
+
+    /**
+     * 从机器人拣货批次移除拣货失败、已取消的出库单
+     * @param RemoveOrderFromRobotSortRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     */
+    public function removeOrderFromRobotSort(RemoveOrderFromRobotSortRequest $request)
+    {
+        $this->checkWarehouseSupport();
+        $data = $request->all();
+        $robotOrderJobs = $data['robotOrderJobs'];
+        $batchOutboundOrder = $data['batchOutboundOrder'];
+
+        DB::transaction(function () use ($robotOrderJobs) {
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                // 失败、被拒绝、已取消的作业，取消对应订单的拣货
+                /** @var Outboundorder $outboundOrder */
+                $outboundOrder = $robotOrderJob->tasks[0]->orderable;
+                $outboundOrder->runEvent('cancel_sort');
+
+                // 删除对应的作业、子任务
+                $robotOrderJob->tasks()->delete();
+                $robotOrderJob->delete();
+            }
+        });
+
+        // 移除已取消、被拒绝、拣货失败的订单后，检查机器人拣货是否全部完成
+        $batchOutboundOrder->checkIsRobotCompleted();
+
+        return $this->response();
+    }
+
+    /**
+     * 查询批次机器人作业状态
+     * @param GetRobotSortStatusRequest $request
+     * @return JsonResponse
+     * @throws InvalidArgumentException
+     * @throws BindingResolutionException
+     */
+    public function getRobotSortStatus(GetRobotSortStatusRequest $request)
+    {
+        $this->checkWarehouseSupport();
+        $data = $request->all();
+        $perPage = $request->input('perPage', 20);
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = $data['batchOutboundOrder'];
+
+        $robotOrderJobs = $batchOutboundOrder->robotOrderJobs()
+            ->withTrashed()
+            ->with([
+                'tasks' =>  function ($query) {
+                    $query->withTrashed();
+                }
+            ])
+            ->orderByDesc('created_at')
+            ->paginate($perPage);
+        return $this->response($robotOrderJobs);
     }
 }

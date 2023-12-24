@@ -9,6 +9,8 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -102,6 +104,66 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         }
     }
 
+    /**
+     * 机器人拣货且有未完成的拣货作业
+     * @test
+     * @group feature/http
+     */
+    public function testFinishSortWithRobotNotComplete()
+    {
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+            'state' => BatchOutboundOrder::STATE_SORTING,
+            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT,
+            'robot_completed' => false,
+        ]);
+
+        // 构造进行中的拣货作业
+        \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => RobotOrderJob::STATE_PROCESSING,
+        ]);
+
+        /**
+         * url = /admin/batch-outbound-orders/483572253909454848/finish
+         * method = PATCH
+         * body = [[]]
+         */
+        $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'message' => '拣货类型为机器人且有未完成的作业，不能完成批次',
+            'code' => 0,
+        ]);
+    }
+
+    /**
+     * 完成批次 - 机器人拣货且有失败、取消、被拒绝的作业
+     * @test
+     * @group feature/http
+     */
+    public function testFinishSortWithFailedRobotOrderJob()
+    {
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+            'state' => BatchOutboundOrder::STATE_SORTING,
+            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT,
+            'robot_completed' => false,
+        ]);
+
+        // 构造失败的拣货作业
+        $this->mockRobotOrderJob($batchOutboundOrder->id, RobotOrderJob::STATE_CANCELED);
+        $this->mockRobotOrderJob($batchOutboundOrder->id, RobotOrderJob::STATE_FAILED);
+        $this->mockRobotOrderJob($batchOutboundOrder->id, RobotOrderJob::STATE_REJECT);
+        $this->mockRobotOrderJob($batchOutboundOrder->id, RobotOrderJob::STATE_COMPLETED);
+
+        /**
+         * url = /admin/batch-outbound-orders/483572253909454848/finish
+         * method = PATCH
+         * body = [[]]
+         */
+        $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
+        $response->assertStatus(200);
+    }
+
     public function testCancel()
     {
         $bodyList = array(
@@ -110,6 +172,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         );
         $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
             'state' => BatchOutboundOrder::STATE_SORTING,
+            'robot_job_created' => false
         ]);
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
@@ -167,6 +230,15 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                 array(
                     'queryState' => 'sorted',
                     'state' => 'sorted',
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
+            2 =>
+                array(
+                    'sortWith' => 'robot',
+                    'sortArea' => 'rack',
+                    'robotCompleted' => 0,
+                    'robotJobCreated' => 0,
                     'perPage' => '50',
                     'page' => '1',
                 ),
@@ -324,6 +396,12 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'barCode' => $commodity->SKU
         ])->assertOk()->assertSee($order->id);
 
+        $order->sort_area = OutboundOrder::SORT_AREA_RACK;
+        $order->save();
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'sortArea' => $order->sort_area
+        ])->assertOk()->assertSee($order->id);
+
         // 筛选一个不存在的barcode 或者 sku
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
             'barCode' => now()->timestamp
@@ -465,5 +543,68 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'count' => 2,
         ]);
         return array($commodity, $order);
+    }
+
+    public function mockRobotOrderJob(int $batchOutboundOrderId, string $jobState)
+    {
+        // 构造失败的拣货作业
+        $order = \factory(OutboundOrder::class)->create([
+            'batch_id' => $batchOutboundOrderId,
+        ]);
+        $order->state = OutboundOrder::STATE_SORTING;
+        $order->save();
+
+        $orderJob = \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrderId,
+            'state' => $jobState,
+        ]);
+        \factory(RobotOrderJobTask::class)->create([
+            'job_id' => $orderJob->id,
+            'orderable_id' => $order->id
+        ]);
+    }
+
+    /**
+     * 已创建机器人拣货作业的批次的取消 - fail
+     * @test
+     * @group feature/http
+     */
+    public function testCancelBatchOutboundOrderRobotJobCreatedFail()
+    {
+        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+            'robot_job_created' => true
+        ]);
+
+        \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => RobotOrderJob::STATE_PROCESSING
+        ]);
+
+        $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'message' => '该批次已创建机器人拣货作业，且作业未全部取消，不支持撤销',
+            'code' => 0,
+        ]);
+    }
+
+    /**
+     * 已创建机器人拣货作业且作业全部删除的批次的取消 - Success
+     * @test
+     * @group feature/http
+     */
+    public function testCancelBatchOutboundOrderRobotJobCreatedAndDeletedSuccess()
+    {
+        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+            'robot_job_created' => true
+        ]);
+
+        \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => RobotOrderJob::STATE_DELETED
+        ]);
+
+        $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
+        $response->assertStatus(200);
     }
 }
