@@ -87,7 +87,7 @@ Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
 Route::post('/login', 'Auth\LoginController@login')->name('login');
 
-Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
+Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home', 'feature_filter']], function () {
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
     Route::get('ram/me', 'Home\EmployeeLoginController@me')->name('home.ram.me');
     Route::delete('ram/logout', 'Home\EmployeeLoginController@logout')->name('home.ram.logout');

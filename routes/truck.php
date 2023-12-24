@@ -1,6 +1,6 @@
 <?php
 
-Route::group(['namespace' => 'Truck', 'prefix' => 'truck-service', 'as' => 'truck.', 'middleware' => ['auth.guard:web', 'home']], function () {
+Route::group(['namespace' => 'Truck', 'prefix' => 'truck-service', 'as' => 'truck.', 'middleware' => ['auth.guard:web', 'home', 'feature_filter']], function () {
     Route::get('/', 'HomeController@index')->name('index');
     Route::resource('queries', 'QueryOrdersHomeController');
     Route::post('queries/batch-store', 'QueryOrdersHomeController@batchStore')->name('query-batch-store');
@@ -31,7 +31,7 @@ Route::group(['namespace' => 'External', 'prefix' => 'external', 'as' => 'extern
 });
 
 // Api V1
-Route::group(['namespace' => 'Api\V1', 'prefix' => 'api/v1','middleware' => 'auth.guard:api'], function () {
+Route::group(['namespace' => 'Api\V1', 'prefix' => 'api/v1', 'middleware' => 'auth.guard:api'], function () {
     // 卡车询价单查询
     Route::get('truck-service/queries', ['as' => 'api.v1.truckQueryOrderIndex', 'uses' => 'TruckQueryOrderController@index']);
     // 卡车创建询价单
