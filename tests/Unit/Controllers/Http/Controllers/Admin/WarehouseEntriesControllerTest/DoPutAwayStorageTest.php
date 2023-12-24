@@ -357,6 +357,7 @@ class DoPutAwayStorageTest extends TestCase
 
     /**
      * 商品首次上架，发货区域不存在，但用户配置了密集区独占，验证：1， 不能上架到流通区；2，上架到密集区，且会设置发货区域为密集区
+     * @group zpc-test
      */
     public function testFirstPutButCommodityAreaIsEmptyButUserBelongStack()
     {
@@ -712,5 +713,149 @@ class DoPutAwayStorageTest extends TestCase
             ->where('warehouse_id', 1)
             ->first();
         $this->assertEquals(Warehouse::AREA_RACK, $warehouseCommodityArea->storage_area);
+    }
+
+    /**
+     * 走清点上架流程，看下item_real_count 是否正确更新，情况1
+     * @test
+     * @group test-warehouse-entry-item-real-count-ok
+     * @group zpc-test-231227
+     */
+    public function testWarehouseEntryItemRealCount1Ok()
+    {
+        // 首先给基础数据整理一下，
+        // 拿取清点数据
+        $stockTakeId = $this->arrangeStockTakeData();
+        // 开始进行上架操作
+        // 整理测试数据
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+
+        $containerRack = WarehousesStorage::query()
+            ->where('warehouse_id', 1)
+            ->whereNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->first();
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $containerRack->container_id,
+                    'count' => 20,
+                    'maxcount' => '40',
+                ]
+            ],
+        ];
+        $url = route('admin.warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+
+        // 查看下real_count 是否成功更新
+        $entry->refresh();
+        $this->assertEquals(20, $entry->item_real_count);
+
+        // 在此上架一次，看下real_count 是否成功更新
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        factory(WarehouseEntriesStocktakeItem::class)->create([
+            'commodity_id' => $this->commodity1,
+            'count' => 20,
+            'stocktake_id' => $stockTake->id,
+        ]);
+        $requestData['stocktake_id'] = $stockTake->id;
+
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+        $entry->refresh();
+        $this->assertEquals(40, $entry->item_real_count);
+    }
+
+    /**
+     * 走清点上架流程，看下item_real_count 是否正确更新，情况2，一次清点上架多个商品
+     * @test
+     * @group test-warehouse-entry-item-real-count-ok
+     * @group zpc-test-231227
+     */
+    public function testWarehouseEntryItemRealCount2Ok()
+    {
+        // 开始进行上架操作
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        factory(WarehouseEntriesStocktakeItem::class)->createMany([
+            [
+                'commodity_id' => $commodity1->id,
+                'count' => 20,
+                'stocktake_id' => $stockTake->id,
+            ],
+            [
+                'commodity_id' => $commodity2->id,
+                'count' => 20,
+                'stocktake_id' => $stockTake->id,
+            ]
+        ]);
+
+        // 整理测试数据
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+
+        $containerRack1 = WarehousesStorage::query()
+            ->where('warehouse_id', 1)
+            ->whereNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->first();
+        $containerRack2 = WarehousesStorage::query()
+            ->where('warehouse_id', 1)
+            ->whereNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->first();
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $containerRack1->container_id,
+                    'count' => 20,
+                    'maxcount' => '40',
+                ],
+                [
+                    'commodity_id' => $commodity2->id,
+                    'SKU' => $commodity2->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $containerRack2->container_id,
+                    'count' => 20,
+                    'maxcount' => '40',
+                ]
+            ],
+        ];
+        $url = route('admin.warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+
+        // 查看下real_count 是否成功更新
+        $entry->refresh();
+        $this->assertEquals(40, $entry->item_real_count);
     }
 }
