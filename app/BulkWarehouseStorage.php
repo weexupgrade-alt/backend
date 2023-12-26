@@ -610,4 +610,42 @@ class BulkWarehouseStorage extends Model implements Auditable
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::observe(UserDisableObserver::class);
     }
+
+
+    /**
+     * @return array
+     * 统计某商品在某仓库，不同类型的库存，包含：在库总数、头程上架数、小包转存数、退仓数、转运数 和 非转运数
+     */
+    public static function getCountGroupByType($commodityId, $warehouseId)
+    {
+        $storages = self::query()
+            ->join('bulk_storage_boxes', 'bulk_storage_boxes.container_id', '=', 'bulk_warehouse_storages.id')
+            ->join('bulk_storage_box_items', 'bulk_storage_box_items.box_id', '=', 'bulk_storage_boxes.id')
+            ->join('bulk_commodity_warehouses', 'bulk_storage_box_items.commodity_id', '=', 'bulk_commodity_warehouses.commodity_id')
+            ->where('bulk_storage_boxes.deleted_at', null)
+            ->where('bulk_storage_box_items.commodity_id', $commodityId)
+            ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
+            ->where('bulk_storage_box_items.mounted_count', '>', 0)
+            ->get();
+        $total = $storages->sum('mounted_count');
+        // 获得各个来源的数量，默认为0
+        $in_stock_count_detail = array_merge([
+            'bulk_warehouse_entry' => 0,
+            'from_commodity' => 0,
+            'return_plan_entry' => 0,
+            'total' => $total,
+            'sorting_count' => $storages->first() ? $storages->first()->sorting_count : 0, /** @phpstan-ignore-line */
+        ], $storages->groupBy('source')->map(function ($item) {
+            return $item->sum('mounted_count');
+        })->toArray());
+        // 转运库存 和 非转运库存
+        $in_stock_count_detail['transport'] = $storages->filter(function ($item) {
+            return in_array($item->type, [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK]);
+        })->sum('mounted_count');
+        $in_stock_count_detail['non_transport'] = $storages->filter(function ($item) {
+            return in_array($item->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK]);
+        })->sum('mounted_count');
+        $in_stock_count_detail['non_transport_available'] = $in_stock_count_detail['non_transport'] - $in_stock_count_detail['sorting_count'];
+        return $in_stock_count_detail;
+    }
 }

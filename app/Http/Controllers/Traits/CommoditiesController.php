@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Traits;
 
 use App\BulkCommodity;
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Services\ExcelReader\MutipleSheetReader;
@@ -103,21 +104,11 @@ trait CommoditiesController
         } else {
             $commodities = $commoditiesQuery->paginate(50);
         }
-
         // 是否带库存查询
         if ($needStorage && $this->getResourceModelName() == BulkCommodity::class) {
-            $userId = Auth::user()->id;
-            $baseSql = "
-            select sum(c.mounted_count) as total,c.commodity_id from bulk_warehouse_storages a
-	 inner join bulk_storage_boxes b on a.id=b.container_id
-	 inner join bulk_storage_box_items c on b.id=c.box_id
-     inner join bulk_commodities d on d.id=c.commodity_id
-	 where b.deleted_at is null and d.user_id= $userId and a.warehouse_id = $warehouseId
-	 GROUP BY c.commodity_id";
-            $result = DB::select($baseSql);
-            $needCounts = array_column($result, 'total', "commodity_id");
             foreach ($commodities as $commodity) {
-                $commodity->in_stock_count = key_exists($commodity->id, $needCounts) ? $needCounts[$commodity->id] : 0;
+                $commodity->in_stock_count_detail = BulkWarehouseStorage::getCountGroupByType($commodity->id, $warehouseId);
+                $commodity->in_stock_count = $commodity->in_stock_count_detail['total'];
             }
         }
 

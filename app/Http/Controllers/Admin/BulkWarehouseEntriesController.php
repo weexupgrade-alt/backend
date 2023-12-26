@@ -139,15 +139,16 @@ class BulkWarehouseEntriesController extends BaseController
         $isEnabled = $request->input('isEnabled');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
-        $userId      = $request->input('userId');
+        $userId = $request->input('userId');
 
+        $orderBy = $request->input('orderBy', 'id');
+        $orderDir = $request->input('orderDir', 'asc');
 
         $commodityQuery = BulkCommodity::query()
             ->leftJoin('bulk_commodity_warehouses', function ($join) use ($warehouseId) {
                 $join->on('bulk_commodity_warehouses.commodity_id', '=', 'bulk_commodities.id')
                     ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId);
-            })
-            ->select(
+            })->select([
                 "bulk_commodities.id",
                 "bulk_commodities.SKU",
                 "bulk_commodities.declareChineseName",
@@ -155,10 +156,8 @@ class BulkWarehouseEntriesController extends BaseController
                 "bulk_commodities.barCode",
                 "bulk_commodities.user_id",
                 "bulk_commodity_warehouses.sorting_count"
-            );
+            ]);
 
-        $orderBy = $request->input('orderBy', 'id');
-        $orderDir = $request->input('orderDir', 'asc');
         // 如果 order_by 在 ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'] 中，则按照对应库存数量排序
         if (in_array($orderBy, ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'])) {
             $commodityQuery = $commodityQuery->leftJoin('bulk_storage_box_items', function ($join) use ($orderBy, $warehouseId) {
@@ -180,13 +179,10 @@ class BulkWarehouseEntriesController extends BaseController
                 ->orderByRaw($orderRaw)->orderBy('id');
         }
 
-        if ($isEnabled == 'true') {
-            $commodityQuery = $commodityQuery->where('state', 'enabled');
-        } elseif ($isEnabled == 'false') {
-            $commodityQuery = $commodityQuery->where('state', 'disabled');
-        }
-
         $commodityQuery
+            ->when($isEnabled, function ($query, $isEnabled) {
+                return $query->where('state', $isEnabled === 'true' ? 'enabled' : 'disabled');
+            })
             ->when($userId, function ($query, $userId) {
                 return $query->where('user_id', $userId);
             })
@@ -207,40 +203,15 @@ class BulkWarehouseEntriesController extends BaseController
                 });
             });
 
-        $commodityQuery = $commodityQuery->orderBy('id');
-
         if ($exportExcel) {
             $resources = $commodityQuery->get();
         } else {
-            $resources =  $commodityQuery->paginate(request('perPage', 20));
+            $resources = $commodityQuery->paginate(request('perPage', 20));
         }
 
-
         foreach ($resources as $info) {
-            $sql = 'select a."source",sum(c.mounted_count) as total,c.commodity_id from bulk_warehouse_storages a
-	 inner join bulk_storage_boxes b on a.id=b.container_id
-	 inner join bulk_storage_box_items c on b.id=c.box_id
-     inner join bulk_warehouse_storages w on b.container_id=w.id
-	 where b.deleted_at is null and commodity_id= ' . $info->id . ' and w.warehouse_id= ' . $warehouseId . '
-	 GROUP BY a."source",c.commodity_id
-	 ORDER BY c.commodity_id';
-            $res = DB::select($sql);
-            $du = array_column($res, 'total', "source");
-
-            if (!array_key_exists('bulk_warehouse_entry', $du)) {
-                $du['bulk_warehouse_entry'] = 0;
-            }
-
-            if (!array_key_exists('from_commodity', $du)) {
-                $du['from_commodity'] = 0;
-            }
-
-            if (!array_key_exists('return_plan_entry', $du)) {
-                $du['return_plan_entry'] = 0;
-            }
-
-            $info['in_stock_count'] = array_sum(array_column($res, 'total'));
-            $info['in_stock_count_detail'] = $du;
+            $info['in_stock_count_detail'] = BulkWarehouseStorage::getCountGroupByType($info->id, $warehouseId);
+            $info['in_stock_count'] = $info['in_stock_count_detail']['total'];
         }
 
         if ($exportExcel) {
@@ -255,8 +226,8 @@ class BulkWarehouseEntriesController extends BaseController
 
     /**
      * 大宗商品库存批次信息
-     * @author wuhuaji
      * @return \Illuminate\Http\JsonResponse
+     * @author wuhuaji
      */
     public function batch($id, Request $request)
     {
@@ -277,7 +248,7 @@ class BulkWarehouseEntriesController extends BaseController
 
         foreach ($resources as $item) {
             // 计算库龄
-            $item->storage_age =  $item->putOnDays();
+            $item->storage_age = $item->putOnDays();
         }
 
         return $this->response($resources);

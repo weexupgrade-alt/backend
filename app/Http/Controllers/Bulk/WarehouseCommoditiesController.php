@@ -25,11 +25,11 @@ class WarehouseCommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $userId = Auth::user()->id;
         $commodityQuery = BulkCommodity::query()->where("bulk_commodities.user_id", $userId)
-            ->join('bulk_commodity_warehouses', function ($join) use ($warehouseId) {
+            ->leftJoin('bulk_commodity_warehouses', function ($join) use ($warehouseId) {
                 $join->on('bulk_commodity_warehouses.commodity_id', '=', 'bulk_commodities.id')
                     ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId);
             })
-            ->select(
+            ->select([
                 "bulk_commodities.id",
                 "bulk_commodities.SKU",
                 "bulk_commodities.declareChineseName",
@@ -37,8 +37,7 @@ class WarehouseCommoditiesController extends BaseController
                 "bulk_commodities.barCode",
                 "bulk_commodities.user_id",
                 "bulk_commodity_warehouses.sorting_count"
-            );
-
+            ]);
         $orderBy = $request->input('orderBy', 'id');
         $orderDir = $request->input('orderDir', 'asc');
 
@@ -88,10 +87,10 @@ class WarehouseCommoditiesController extends BaseController
         if ($name) {
             $commodityQuery = $commodityQuery->where(function ($query) use ($name) {
                 $query->where('declareChineseName', 'like', '%' . $name . '%')
-                      ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+                    ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
             })
-            ->where('user_id', Auth::user()->id)
-            ->orderBy('id');
+                ->where('user_id', Auth::user()->id)
+                ->orderBy('id');
         }
 
         $commodityQuery = $commodityQuery->orderBy('id');
@@ -102,32 +101,9 @@ class WarehouseCommoditiesController extends BaseController
             $resources = $commodityQuery->paginate(request('perPage', 20));
         }
 
-        // 汇总出在库总数、头程上架数、小包转存数、退仓数
         foreach ($resources as $info) {
-            $sql = 'select a."source",sum(c.mounted_count) as total,c.commodity_id from bulk_warehouse_storages a
-	 inner join bulk_storage_boxes b on a.id=b.container_id
-	 inner join bulk_storage_box_items c on b.id=c.box_id
-	 inner join bulk_warehouse_storages w on b.container_id=w.id
-	 where b.deleted_at is null and commodity_id= ' . $info->id . ' and w.warehouse_id= ' . $warehouseId . '
-	 GROUP BY a."source",c.commodity_id
-	 ORDER BY c.commodity_id';
-            $res = DB::select($sql);
-            $du = array_column($res, 'total', "source");
-
-            if (!array_key_exists('bulk_warehouse_entry', $du)) {
-                $du['bulk_warehouse_entry'] = 0;
-            }
-
-            if (!array_key_exists('from_commodity', $du)) {
-                $du['from_commodity'] = 0;
-            }
-
-            if (!array_key_exists('return_plan_entry', $du)) {
-                $du['return_plan_entry'] = 0;
-            }
-
-            $info['in_stock_count'] = array_sum(array_column($res, 'total'));
-            $info['in_stock_count_detail'] = $du;
+            $info['in_stock_count_detail'] = BulkWarehouseStorage::getCountGroupByType($info->id, $warehouseId);
+            $info['in_stock_count'] = $info['in_stock_count_detail']['total'];
         }
 
         if ($exportExcel) {

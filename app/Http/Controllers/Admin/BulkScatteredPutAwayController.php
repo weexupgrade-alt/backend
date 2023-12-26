@@ -80,6 +80,13 @@ class BulkScatteredPutAwayController extends BaseController
                 $containers[$container_id]['source_chinese'] = $this->container_source[$batch->box->container->source];
             }
         }
+
+        // 计算出可用库存，即 mounted_count 还需要减去锁定的库存
+        foreach ($containers as $container) {
+            $bulkWarehouse = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
+            $container->mounted_count = $bulkWarehouse ? $container->mounted_count - $bulkWarehouse->sorting_count : $container->mounted_count;
+        }
+
         $data = [
             'commodity' => $commodity,
             'containers' => array_values($containers),
