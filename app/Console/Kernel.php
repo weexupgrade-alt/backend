@@ -160,7 +160,6 @@ use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
-use Tests\Console\Commands\MoveUserCommodityToStackCommandTest;
 
 class Kernel extends ConsoleKernel
 {
