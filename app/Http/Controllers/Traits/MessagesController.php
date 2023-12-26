@@ -25,6 +25,8 @@ trait MessagesController
         $filterUserId = $request->input('filter_userid');
         $filterPosition = $request->input('filter_position');
         $warehouseId = $request->input('warehouseId');
+        $status = $request->input('status');
+        $queryDateRange = $request->input("queryDateRange");
 
         $jsonFilterFields = [];
         $perPage = $request->input('perPage', 25);
@@ -39,6 +41,12 @@ trait MessagesController
 
         if ($filterPosition) {
             $jsonFilterFields['position'] = $filterPosition;
+        }
+        if ($status) {
+            $jsonFilterFields['status'] = $status == 'read' ? 'read' : 'unread';
+        }
+        if ($queryDateRange) {
+            $jsonFilterFields['createDateRange'] = $queryDateRange;
         }
         $messages = app('message_server')->getMessageList($this->currentUserIdentification(), $warehouseId, $namespace, $page, $perPage, $jsonFilterFields);
 

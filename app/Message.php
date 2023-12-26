@@ -176,12 +176,20 @@ class Message
         $per_page = 20,
         $filterParams = [],
     ) {
+        $isLastUnReadByEnd = false;
+        if (!isset($filterParams['isLastUnReadByEnd'])) {
+            if (empty($filterParams) && !$warehouseId && !$namespace) {
+                $isLastUnReadByEnd = true;
+            }
+        } else {
+            $isLastUnReadByEnd = $filterParams['isLastUnReadByEnd'];
+        }
         $url = $this->buildRequestBaseUrl('/users/{user_id}/messages', [
             'user_id' => $userId,
             'namespace' => $namespace,
             'warehouse_id' => $warehouseId,
             'multiSkuOrBarCode' => $filterParams['multiSkuOrBarCode'] ?? '',
-            'isLastUnReadByEnd' => true,
+            'isLastUnReadByEnd' => $isLastUnReadByEnd,
             'status' => $filterParams['status'] ?? '',
             'targetType' => $filterParams['targetType'] ?? '',
             'position' => $filterParams['position'] ?? '',
