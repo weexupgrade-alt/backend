@@ -626,6 +626,7 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->where('bulk_storage_box_items.commodity_id', $commodityId)
             ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
             ->where('bulk_storage_box_items.mounted_count', '>', 0)
+            ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId)
             ->get();
         $total = $storages->sum('mounted_count');
         // 获得各个来源的数量，默认为0
