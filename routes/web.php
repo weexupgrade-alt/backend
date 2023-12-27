@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
+
 Route::get('/', function () {
     return redirect('/home');
 })->name('index');
@@ -85,7 +87,7 @@ Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
 
 Route::post('/login', 'Auth\LoginController@login')->name('login');
 
-Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home']], function () {
+Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home', 'feature_filter']], function () {
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
     Route::get('ram/me', 'Home\EmployeeLoginController@me')->name('home.ram.me');
     Route::delete('ram/logout', 'Home\EmployeeLoginController@logout')->name('home.ram.logout');
@@ -322,6 +324,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('outbound-orders/{id}/change-shipping-channel', 'OutboundOrdersController@changeOrderShippingChannel')->name('admin.outbound-orders.change-order-shipping-channel');
     Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'admin']);
     Route::resource('direct-orders', 'DirectOrdersController', ['as' => 'admin']);
+    Route::patch('outbound-orders/{id}/finish-sort', 'OutboundOrdersController@finishSort')->name('admin.outbound-orders.finishSort');
 
     // 退件订单
     Route::get('return-orders/put-away', 'ReturnOrdersController@putAway')->name('admin.return-orders.put-away');
@@ -375,6 +378,17 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('batch-outbound-orders/{id}/cancel', 'BatchOutboundOrdersController@cancel')->name('admin.batch-outbound-orders.cancel');
     Route::get('batch-outbound-orders/{id}/print-pick-list', 'BatchOutboundOrdersController@printPickList')->name('admin.batch-outbound-orders.print-pick-list');
     Route::resource('batch-outbound-orders', 'BatchOutboundOrdersController', ['as' => 'admin']);
+
+    // 使用机器人对小包批次进行拣货
+    Route::post('batch-outbound-orders/{id}/sort-with-robot', 'BatchOutboundOrdersController@sortWithRobot')->name('admin.batch-outbound-orders.sort-with-robot');
+    Route::patch('batch-outbound-orders/{id}/hold-robot-sort', 'BatchOutboundOrdersController@holdRobotSort')->name('admin.batch-outbound-orders.hold-robot-sort');
+    Route::patch('batch-outbound-orders/{id}/held-robot-sort-release', 'BatchOutboundOrdersController@heldRobotSortRelease')->name('admin.batch-outbound-orders.held-robot-sort-release');
+    Route::patch('batch-outbound-orders/{id}/cancel-robot-sort', 'BatchOutboundOrdersController@cancelRobotSort')->name('admin.batch-outbound-orders.cancel-robot-sort');
+    Route::patch('batch-outbound-orders/{id}/update-robot-sort', 'BatchOutboundOrdersController@updateRobotSort')->name('admin.batch-outbound-orders.update-robot-sort');
+    Route::get('batch-outbound-orders/{id}/get-robot-sort-status', 'BatchOutboundOrdersController@getRobotSortStatus')->name('admin.batch-outbound-orders.get-robot-sort-status');
+    Route::post('batch-outbound-orders/batch-sort-with-robot', 'BatchOutboundOrdersController@batchSortWithRobot')->name('admin.batch-outbound-orders.batch-sort-with-robot');
+    Route::patch('batch-outbound-orders/{id}/resend-robot-sort', 'BatchOutboundOrdersController@resendRobotSort')->name('admin.batch-outbound-orders.resend-robot-sort');
+    Route::patch('batch-outbound-orders/{id}/remove-order-from-robot-sort', 'BatchOutboundOrdersController@removeOrderFromRobotSort')->name('admin.batch-outbound-orders.remove-order-from-robot-sort');
 
     // 下架任务相关
     Route::get('task/list', 'WarehouseStorageTaskController@index')->name('admin.storage-task.list');

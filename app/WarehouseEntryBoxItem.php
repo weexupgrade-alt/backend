@@ -13,7 +13,7 @@ class WarehouseEntryBoxItem extends Model implements Auditable
 
     use \OwenIt\Auditing\Auditable;
 
-    public $cacheFor = 3600 * 6;
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
     protected $fillable = ['commodity_id', 'is_imported_in_order', 'count'];
@@ -89,5 +89,31 @@ class WarehouseEntryBoxItem extends Model implements Auditable
         }
 
         $this->save();
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        self::updating(function ($model) {
+            // 监控几个字段，如果字段发生变化，清除对应的缓存
+            $dirty = $model->getDirty();
+            if (isset($dirty['real_count']) || isset($dirty['mounted_count']) || isset($dirty['count'])) {
+                // 对应数据有变动， 开始拿取头程id
+                $entryId = $model->box->entry_id;
+                $cacheKey = vsprintf(WarehouseEntry::CACHE_KEY_WAREHOUSE_ENTRY_ATTRIBUTE, [
+                    $entryId
+                ]);
+                // 看看具体是哪个值发生了变动
+                if (isset($dirty['real_count'])) {
+                    \Illuminate\Support\Facades\Cache::forget($cacheKey . 'total_item_real_count');
+                }
+                if (isset($dirty['mounted_count'])) {
+                    \Illuminate\Support\Facades\Cache::forget($cacheKey . 'total_item_mounted_count');
+                }
+                if (isset($dirty['count'])) {
+                    \Illuminate\Support\Facades\Cache::forget($cacheKey . 'total_item_count');
+                }
+            }
+        });
     }
 }

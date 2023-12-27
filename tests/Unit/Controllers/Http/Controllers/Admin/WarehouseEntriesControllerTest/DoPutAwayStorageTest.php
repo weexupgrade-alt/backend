@@ -129,7 +129,7 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU}；流通区未放满，本次上架流通区上架了：8个，流通区最大容量：20个，流通区没有满之前不能上架密集区");
+        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU}；流通区未放满，不可以上架密集区");
     }
 
     /**
@@ -433,6 +433,56 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(200);
         $this->assertEquals(Warehouse::AREA_STACK, Commodity::getOutboundAreaStatic($this->commodity1->id, 1));
+    }
+
+    /**
+     * 商品首次上架， 发货区域不存在，直接上架密集区，且会设置发货区域为密集区
+     * @test
+     * @group test-warehouse_entry-first-put-away-stack-test
+     */
+    public function testFirstPutAwayStack()
+    {
+        // 首先给基础数据整理一下，
+        // 拿取清点数据
+        $stockTakeId = $this->arrangeStockTakeData();
+        // 开始进行上架操作
+        // 整理测试数据
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        // 找一个空的密集区储位，直接上架密集区
+        $storage = WarehousesStorage::query()
+            ->where('warehouse_id', 1)
+            ->whereNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->first();
+
+        // 直接上架密集区
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storage->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                ]
+            ],
+        ];
+        $url = route('admin.warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertOk();
+        // 查看下商品的发货区域
+        $warehouseArea = WarehouseCommoditiesArea::query()
+            ->where([
+                'commodity_id' => $this->commodity1->id,
+                'warehouse_id' => 1,
+            ])->first();
+        $this->assertEquals(Warehouse::AREA_STACK, $warehouseArea->storage_area);
     }
 
     /**

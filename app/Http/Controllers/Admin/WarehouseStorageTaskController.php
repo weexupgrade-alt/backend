@@ -142,14 +142,13 @@ class WarehouseStorageTaskController extends BaseController
             ->pluck('commodity_id')->toArray();
 
         // 有进行中的补货的商品，也需要加载出来
-        $commodityIdsTransfering = WarehouseStorageTask::where([
-            'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-            'warehouse_id' => $warehouseId,
-        ])->where(function ($query) use ($state) {
-            if ($state && in_array($state, [WarehouseStorageTask::STATUS_DRAFT, WarehouseStorageTask::STATUS_STARTING])) {
+        $commodityIdsTransfering = WarehouseStorageTask::where(['warehouse_id' => $warehouseId])
+        ->whereIn('source_type', WarehouseStorageTask::transferSource())
+        ->where(function ($query) use ($state) {
+            if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
                 $query->where('status', $state);
             } else {
-                $query->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT]);
+                $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
             }
         })->pluck('commodity_id')->toArray();
 
@@ -185,14 +184,13 @@ class WarehouseStorageTaskController extends BaseController
         /** @psalm-suppress UndefinedInterfaceMethod */
         $containers = $pagination->getCollection();
         foreach ($containers as $container) {
-            $transferTask = WarehouseStorageTask::where([
-                'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                'commodity_id' => $container->commodity_id,
-            ])->where(function ($query) use ($state) {
-                if ($state && in_array($state, [WarehouseStorageTask::STATUS_DRAFT, WarehouseStorageTask::STATUS_STARTING])) {
+            $transferTask = WarehouseStorageTask::where(['commodity_id' => $container->commodity_id])
+            ->whereIn('source_type', WarehouseStorageTask::transferSource())
+            ->where(function ($query) use ($state) {
+                if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
                     $query->where('status', $state);
                 } else {
-                    $query->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT]);
+                    $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
                 }
             })->first();
             $container['transfer_status'] = $transferTask ? $transferTask->status : null;
@@ -219,11 +217,7 @@ class WarehouseStorageTaskController extends BaseController
         $orderItem = OrderItem::find($item_id);
         $commodity = $orderItem->commodity;
         // 先查看有无未完成的任务：
-        $task = WarehouseStorageTask::where([
-            'source_id' => $order_id,
-            'commodity_id' => $commodity->id,
-        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
-            ->first();
+        $task = WarehouseStorageTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, $order_id);
         if ($task && $task->count == 0) { //如果为0，则取消掉，使得能够重新计算最多能补满多少
             $task->runEvent('cancel');
             $task = null;
@@ -271,11 +265,7 @@ class WarehouseStorageTaskController extends BaseController
             foreach ($containers as $container) {
                 $commodity = $container->commodity;
                 // 先查看有无进行中任务：
-                $task = WarehouseStorageTask::where([
-                    'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                    'commodity_id' => $commodity->id,
-                ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
-                    ->first();
+                $task = WarehouseStorageTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER);
                 if (!$task) {
                     // 如果该储位有其他未完成的下架任务，不能发起补货
                     if ($container->backlogs()->sum('count') > 0) {

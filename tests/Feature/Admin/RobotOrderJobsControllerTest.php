@@ -1,0 +1,328 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use Carbon\Carbon;
+use App\OrderItem;
+use App\OutboundOrder;
+use Tests\FeatureTestCase;
+use App\Models\RobotToteBin;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobPick;
+use App\Models\RobotOrderJobTask;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+
+class RobotOrderJobsControllerTest extends FeatureTestCase
+{
+    use WithFaker;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+    }
+
+    /**
+     * 获取机器人拣货任务列表 - 成功
+     * @group Robots
+     */
+    public function testRobotOrderJobsListSuccess()
+    {
+        $job = factory(RobotOrderJob::class)->create();
+        $job->tote_sn = $job->tote->tote_sn;
+        $job->robot_sn = $job->robot->robot_sn;
+        $job->save();
+        $task = factory(RobotOrderJobTask::class)->create([
+            'job_id' => $job->id,
+        ]);
+        $query_list = ['id', 'state','job_method','warehouse_id','admin_id','robot_id', 'robot_sn','tote_id', 'tote_sn', 'batch_id', 'orderId', 'barcodeOrSku', 'bin_id', 'label_sn', 'withTrashed', 'filterFailed'];
+        foreach ($query_list as $key) {
+            $queryData = [
+                $key => (string)$job->{$key}
+            ];
+
+            if ('orderId' == $key) {
+                $queryData = [
+                    $key => (string)$task->order_sn
+                ];
+            }
+
+            if ('barcodeOrSku' == $key) {
+                $queryData = [
+                    $key => (string)$task->item_no
+                ];
+            }
+
+            if ('withTrashed' == $key) {
+                $queryData = [
+                    $key => false
+                ];
+            }
+
+            if ('filterFailed' == $key) {
+                $queryData = [
+                    $key => true
+                ];
+            }
+
+            $response = $this->adminSignIn()->get(
+                route("admin.robot.robot-order-jobs.index", $queryData),
+            );
+
+            $response->assertStatus(200);
+
+            if ('filterFailed' != $key) {
+                $response->assertSee($job->id)
+                ->assertSee($task->id);
+            }
+        }
+        // 测试时间查询
+        $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
+        $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-order-jobs.index", ['job_date' => $dateStart . ' - ' . $dateEnd]),
+        )->assertStatus(200)
+        ->assertSee($job->id)
+        ->assertSee($task->id);
+    }
+    /**
+     * 获取机器人拣货子任务列表 - 成功
+     * @group Robots
+     */
+    public function testRobotOrderJobTasksListSuccess()
+    {
+        $task = factory(RobotOrderJobTask::class)->create();
+        $query_list = ['id', 'state','task_type','job_id','container_id','storage_area','item_no','item_upc'];
+        foreach ($query_list as $key) {
+            $this->adminSignIn()->get(
+                route("admin.robot.robot-order-jobs.task", [$key => (string)$task->{$key}]),
+            )->assertStatus(200)
+            ->assertSee($task->id);
+        }
+        // 测试时间查询
+        $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
+        $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-order-jobs.task", ['created_at' => $dateStart . ' - ' . $dateEnd]),
+        )->assertStatus(200)
+        ->assertSee($task->id);
+    }
+    /**
+     * 通过商品条码获取对应出库单 - 成功
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderSuccess()
+    {
+        $task = factory(RobotOrderJobTask::class)->create();
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
+        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->save();
+        $order = OutboundOrder::find($task->orderable_id);
+        $order->state = OutboundOrder::STATE_SORTED;
+        $order->save();
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
+        )->assertStatus(200)
+        ->assertSee($order->orderId);
+        // 第二次扫描订单已被锁定
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
+        )->assertStatus(422)
+        ->assertSee("\u8be5\u8ba2\u5355\u5df2\u88ab\u626b\u63cf\uff0c\u8bf7\u52ff\u91cd\u590d\u626b\u63cf\u3002"); // 该订单已被扫描，请勿重复扫描。
+    }
+    /**
+     * 通过料箱格编码获取对应出库单 - 成功返回多个料箱的编码
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderReturnMultiLabelSnSuccess()
+    {
+        $task = factory(RobotOrderJobTask::class)->create();
+        factory(RobotOrderJobPick::class)->create([
+            'job_id' => $task->job_id,
+            'task_id' => $task->id,
+            'label_sn' => 'P10001'
+        ]);
+        factory(RobotOrderJobPick::class)->create([
+            'job_id' => $task->job_id,
+            'task_id' => $task->id,
+            'label_sn' => 'P10001'
+        ]);
+        factory(RobotOrderJobPick::class)->create([
+            'job_id' => $task->job_id,
+            'task_id' => $task->id,
+            'label_sn' => 'P10002'
+        ]);
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
+        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->save();
+        $order = OutboundOrder::find($task->orderable_id);
+        $order->state = OutboundOrder::STATE_SORTED;
+        $order->save();
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
+        )->assertStatus(200)
+        ->assertJsonFragment(['all_label_sn' => ['P10001','P10002']]); // 返回多个料箱编码，合并重复的
+    }
+    /**
+     * 通过料箱格编码获取对应出库单 - 成功
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderWithLabelSnSuccess()
+    {
+        $task = factory(RobotOrderJobTask::class)->create();
+        $bin = factory(RobotToteBin::class)->create([
+            'label_sn' => 'T001',
+        ]);
+        factory(RobotOrderJobPick::class)->create([
+            'job_id' => $task->job_id,
+            'task_id' => $task->id,
+            'bin_id' => $bin->id,
+            'label_sn' => $bin->label_sn,
+        ]);
+        $order = OutboundOrder::find($task->orderable_id);
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'count' => 11
+        ]);
+        // 重复产品合并
+        factory(OrderItem::class)->create([
+            'commodity_id' => $item->commodity_id,
+            'orderable_id' => $order->id,
+            'count' => 11
+        ]);
+        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->save();
+        $order->state = OutboundOrder::STATE_SORTED;
+        $order->save();
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => $bin->label_sn]),
+        )->assertStatus(200)
+        ->assertSee($order->orderId)
+        ->assertJsonFragment(['count' => 22]); // 合并后的产品数量
+        // 第二次扫描仍是同一个订单
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => $bin->label_sn]),
+        )->assertStatus(200)
+        ->assertSee($order->orderId)
+        ->assertJsonFragment(['count' => 22]); // 合并后的产品数量
+    }
+    /**
+     * 通过料箱格编码获取对应出库单 - 料箱编码不允许搜索
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderWithLabelSnFail()
+    {
+        $task = factory(RobotOrderJobTask::class)->create();
+        $bin = factory(RobotToteBin::class)->create([
+            'label_sn' => 'X1001',
+        ]);
+        $job = RobotOrderJob::find($task->job_id);
+        $job->label_sn = $bin->label_sn;
+        $job->bin_id = $bin->id;
+        $job->save();
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => $job->label_sn]),
+        )->assertStatus(422)
+        ->assertSee('\u4e0d\u5141\u8bb8\u641c\u7d22\u8f93\u5165\u7684\u6599\u7bb1\u7f16\u53f7'); // 不允许搜索输入的料箱编号
+    }
+    /**
+     * 通过商品条码和料箱格编码获取对应出库单 - 未找到对应任务
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderNotFindTaskFail()
+    {
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => 'nonexist']),
+        )->assertStatus(422)
+        ->assertSee('\u672a\u627e\u5230\u673a\u5668\u4eba\u4efb\u52a1\u8bb0\u5f55'); // 未找到机器人任务记录
+    }
+    /**
+     * 通过商品条码和料箱格编码获取对应出库单 - 未找到对应订单
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderNotFindOrderFail()
+    {
+        $task = factory(RobotOrderJobTask::class)->create();
+        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->orderable_id = 0;
+        $task->save();
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
+        )->assertStatus(422)
+        ->assertSee('\u672a\u627e\u5230\u8ba2\u5355\u8bb0\u5f55'); // 未找到订单记录
+    }
+    /**
+     * 通过商品条码和料箱格编码获取对应出库单 - 出库单状态错误
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderWrongStatusFail()
+    {
+        $task = factory(RobotOrderJobTask::class)->create();
+        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->save();
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
+        )->assertStatus(422)
+        ->assertSee('\u8ba2\u5355\u72b6\u6001\u4e0d\u6b63\u786e\uff0c\u8be5\u8ba2\u5355\u72b6\u6001\u4e3a\uff1a\u8349\u7a3f'); // 订单状态不正确，该订单状态为：草稿
+    }
+    /**
+     * 通过商品条码和料箱格编码获取对应出库单 - 出库单PAC_SS渠道未添加费用
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderWrongChannelFail()
+    {
+        $task = factory(RobotOrderJobTask::class)->create();
+        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->save();
+        $order = OutboundOrder::find($task->orderable_id);
+        $order->state = OutboundOrder::STATE_SORTED;
+        $order->shipping_channel_key = 'PAC_SS';
+        $order->save();
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
+        )->assertStatus(422)
+        ->assertSee('PAC_SS \u6e20\u9053\uff0c\u672a\u6dfb\u52a0\u8d39\u7528\uff0c\u4e0d\u80fd\u626b\u63cf\u51fa\u5e93\u3002'); // PAC_SS 渠道，未添加费用，不能扫描出库。
+    }
+    /**
+     * 通过商品条码获取对应出库单 - 所有出库单都不符合出库条件
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderNotFoundFail()
+    {
+        // 一个商品条码关联两个出库单
+        $task = factory(RobotOrderJobTask::class)->create();
+        $task2 = factory(RobotOrderJobTask::class)->create([
+            'item_upc' => $task->item_upc
+        ]);
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
+        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->save();
+        $job2 = RobotOrderJob::find($task2->job_id);
+        $job2->single_unit = true;
+        $job2->save();
+        $task2->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task2->save();
+
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
+        )->assertStatus(422)
+        ->assertSee('\u672a\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u51fa\u5e93\u5355'); // 未找到符合条件的出库单
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Models;
 
+use App\BatchOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
@@ -24,7 +25,11 @@ use Mockery\MockInterface;
 use Illuminate\Foundation\Testing\WithFaker;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use SebastianBergmann\RecursionContext\InvalidArgumentException;
+use PHPUnit\Framework\ExpectationFailedException;
 
 class OutboundOrderTest extends FeatureTestCase
 {
@@ -338,6 +343,7 @@ class OutboundOrderTest extends FeatureTestCase
         $order->runEvent('accounting_inventory');
         $order->refresh();
         $this->assertEquals($order->stock_sufficiency, true);
+        $this->assertEquals(OutboundOrder::SORT_AREA_RACK, $order->sort_area);
     }
 
     /**
@@ -360,6 +366,7 @@ class OutboundOrderTest extends FeatureTestCase
         $order->runEvent('accounting_inventory');
         $order->refresh();
         $this->assertEquals($order->stock_sufficiency, true);
+        $this->assertEquals(OutboundOrder::SORT_AREA_STACK, $order->sort_area);
     }
 
     /**
@@ -715,6 +722,71 @@ class OutboundOrderTest extends FeatureTestCase
             'is_package' => true,
         ]);
         $this->assertStringContainsString("PKG", $outboundOrder->itemsToDescription());
+    }
+
+    /**
+     * 删除小包订单时，取消对应的机器人拣货作业
+     */
+    public function cancelRobotOrderJobWhenDeleteOutboundOrder($testState)
+    {
+        $this->mock("robotService", function ($mock) {
+            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([
+                'Code' => 200,
+                'Message' => 'JobID 0887660517_KP1016 Successfully sent to Locus',
+                'RequestId' => null,
+            ]);
+        });
+
+        $robotORderJobTask = \factory(RobotOrderJobTask::class)->create();
+        $outboundOrder = OutboundOrder::query()
+            ->where('id', $robotORderJobTask->orderable_id)
+            ->first();
+        $outboundOrder->state = OutboundOrder::STATE_SORTING;
+        $outboundOrder->save();
+
+        $robotOrderJob = RobotOrderJob::query()
+            ->where('id', $robotORderJobTask->job_id)
+            ->first();
+
+        $robotOrderJob->deleted_at = null;
+        $robotOrderJob->state = $testState;
+        $robotOrderJob->save();
+
+        $outboundOrder->delete();
+        $robotOrderJob->refresh();
+
+        $this->assertEquals('CANCELING_FROM_' . $testState, $robotOrderJob->state);
+    }
+
+    /**
+     * 删除小包订单时，取消对应的机器人拣货作业 - 成功
+     * @test
+     * @group Unit/Models
+     */
+    public function cancelRobotOrderJobWhenDeleteOutboundOrderSuccess()
+    {
+        $testStates = [
+            RobotOrderJob::STATE_ACCEPT,
+            RobotOrderJob::STATE_HOLD,
+            RobotOrderJob::STATE_PROCESSING,
+        ];
+
+        foreach ($testStates as $testState) {
+            $this->cancelRobotOrderJobWhenDeleteOutboundOrder($testState);
+        }
+    }
+
+    /**
+     * 完成分拣时，标记对应机器人任务已分拣 - 成功
+     * @group Unit/Models
+     */
+    public function testMarkRobotOrderJobTaskWhenSortedOutboundOrderSuccess()
+    {
+        $robotTask = factory(RobotOrderJobTask::class)->create();
+        $outboundOrder = OutboundOrder::find($robotTask->orderable_id);
+        $this->assertFalse($robotTask->refresh()->order_completed);
+        $outboundOrder->markRobotOrderJobTasks();
+        $this->assertTrue($robotTask->refresh()->order_completed);
     }
 
     public function testConfirmInBtask()
