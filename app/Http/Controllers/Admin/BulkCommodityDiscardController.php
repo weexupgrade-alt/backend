@@ -56,8 +56,10 @@ class BulkCommodityDiscardController extends BaseController
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $userId = $request->input('userId', null);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
-        $query = BulkCommodityDiscard::with('commodity')->where('warehouse_id', $warehouseId)
-            ->where('state', '>=', BulkCommodityDiscard::STATE_CONFIRM);
+        $query = BulkCommodityDiscard::where('state', '>=', BulkCommodityDiscard::STATE_CONFIRM)
+            ->where('warehouse_id', $warehouseId)
+            ->with('commodity')
+            ->withTrashed();
 
         if ($request->has('state')) {
             $query->where('state', $request->get('state'));
