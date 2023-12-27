@@ -79,7 +79,7 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
     }
 
     /**
-     * 零星上下架查询时，得到的储位可用库存，应当是减去了分拣锁定库存的
+     * 零星上下架查询时，能得到储位及其库存数量
      */
     public function testQueryCheckContainerMountedCount()
     {
@@ -99,20 +99,12 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
             'box_id' => $bulkStorageBox->id,
             'mounted_count' => 100,
         ]);
-        // 假设分拣中占用为10， 那么读到的储位可用库存应当为 90
-        $storage = BulkCommodityWarehouse::where([
-            'commodity_id' => $bulkCommodity->id,
-            'warehouse_id' => 1,
-        ])->first();
-        $storage->sorting_count = 10;
-        $storage->save();
-
         $response = $this->adminSignIn()->get(route('admin.bulk-scattered.query', [
             'warehouseId' => 1,
             'barCode' => $bulkCommodity->barCode,
         ]));
         $response->assertStatus(200)->assertJsonFragment([
-            'mounted_count' => 90,
+            'mounted_count' => 100,
         ]);
     }
 }

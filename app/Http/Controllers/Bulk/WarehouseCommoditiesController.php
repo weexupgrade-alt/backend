@@ -101,9 +101,12 @@ class WarehouseCommoditiesController extends BaseController
             $resources = $commodityQuery->paginate(request('perPage', 20));
         }
 
+        $commodityIds = $resources->pluck('id')->toArray();
+        $countGroupByType = BulkWarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);
+        /** @var BulkCommodity $info */
         foreach ($resources as $info) {
-            $info['in_stock_count_detail'] = BulkWarehouseStorage::getCountGroupByType($info->id, $warehouseId);
-            $info['in_stock_count'] = $info['in_stock_count_detail']['total'];
+            $info['in_stock_count_detail'] = $countGroupByType[$info->id];
+            $info['in_stock_count'] = $countGroupByType[$info->id]['total'];
         }
 
         if ($exportExcel) {

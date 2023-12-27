@@ -106,8 +106,9 @@ trait CommoditiesController
         }
         // 是否带库存查询
         if ($needStorage && $this->getResourceModelName() == BulkCommodity::class) {
+            $countGroupByType = BulkWarehouseStorage::getCountGroupByType($commodities->pluck('id'), $warehouseId);
             foreach ($commodities as $commodity) {
-                $commodity->in_stock_count_detail = BulkWarehouseStorage::getCountGroupByType($commodity->id, $warehouseId);
+                $commodity->in_stock_count_detail = $countGroupByType[$commodity->id];
                 $commodity->in_stock_count = $commodity->in_stock_count_detail['total'];
             }
         }
