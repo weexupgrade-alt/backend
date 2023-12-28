@@ -115,6 +115,7 @@ class WarehouseStorageTask extends Model implements Auditable
             static::STATUS_REJECTED,
         ];
     }
+
     /**
      * 未结束的状态
      */
@@ -611,8 +612,8 @@ class WarehouseStorageTask extends Model implements Auditable
     public static function getTaskAndCheckIfMutax($commodity, $sourceType, $sourceId = null)
     {
         $query = static::query()
-        ->where('commodity_id', $commodity->id)
-        ->whereNotIn('status', [static::STATUS_FINISHED, static::STATUS_REJECTED,static::STATUS_CANCELED]);
+            ->where('commodity_id', $commodity->id)
+            ->whereNotIn('status', [static::STATUS_FINISHED, static::STATUS_REJECTED, static::STATUS_CANCELED]);
         if ($sourceId) {
             $query->where('source_id', $sourceId);
         }
@@ -845,9 +846,21 @@ class WarehouseStorageTask extends Model implements Auditable
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
             'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
         ])->get();
-        if ($existTask->isNotEmpty() || $existBackLog->isNotEmpty()) {
-            throw new LogicException('当前商品有未完成的出库或下架任务，请完成后再转移');
+        $messageArr = [];
+        if ($existTask->isNotEmpty()) {
+            $messageArr[] = ".商品：{$existTask->first()->commodity->barCode} 有未完成的待办任务，请完成后再操作";
+        }
+        if ($existBackLog->isNotEmpty()) {
+            $messageArr[] = ".商品：{$existBackLog->first()->commodity->barCode} 有已锁定库存的出库单，请完成出库后再操作";
+        }
+        if (!empty($messageArr)) {
+            $message = '';
+            foreach ($messageArr as $key => $value) {
+                $message .= ($key + 1) . $value . "\n";
+            }
+            throw new LogicException($message);
         }
     }
 

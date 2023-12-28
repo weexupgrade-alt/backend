@@ -230,7 +230,7 @@ class WarehouseStorageTaskController extends BaseController
             ])->first();
             // 如果该储位有其他未完成的下架任务，不能发起补货
             if ($container->backlogs()->sum('count') > 0) {
-                throw new LogicException($container->backlogTypeAndCountToMsg());
+                throw new LogicException($container->backlogTypeAndCountToMsg($commodity->barCode));
             }
 
             // 最大转移数量，直接补满
@@ -269,7 +269,7 @@ class WarehouseStorageTaskController extends BaseController
                 if (!$task) {
                     // 如果该储位有其他未完成的下架任务，不能发起补货
                     if ($container->backlogs()->sum('count') > 0) {
-                        throw new LogicException($container->backlogTypeAndCountToMsg());
+                        throw new LogicException($container->backlogTypeAndCountToMsg($commodity->barCode));
                     }
 
                     // 需要转移的数量 = 需求数量 - 已有数量
@@ -502,10 +502,8 @@ class WarehouseStorageTaskController extends BaseController
             $task && $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
             $task->log->meta['from_container_id'] != $fromContainer->id
         ) {
-            /** @var WarehousesStorage $prevContainer */
-            $prevContainer = WarehousesStorage::find($task->log->meta['from_container_id']);
             $lock->forceRelease();
-            throw new LogicException("请先完成{$prevContainer->storage_area} {$prevContainer->container_id}的跨区域转移任务");
+            throw new LogicException("商品：{$task->commodity->barCode} 有商品转移待办任务，请完成后再操作");
         }
 
         if (!$task) {

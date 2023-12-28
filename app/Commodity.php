@@ -656,7 +656,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $key = $commodityId . '-TRANSFER';
         $lock = Cache::lock($key, 20);
         if (!$lock->get()) {
-            throw new LogicException('当前正在操作商品库存，请稍后再试');
+            $commodity = self::find($commodityId);
+            $barcode = $commodity ? $commodity->barCode : $commodityId;
+            throw new LogicException("商品：{$barcode} 正在被操作库存，请稍后重试");
         }
         return $lock;
     }
@@ -673,7 +675,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->exists();
         if ($exist) {
-            throw new LogicException('当前商品正在转移，请完成后操作');
+            $commodity = self::find($commodityId);
+            $barcode = $commodity ? $commodity->barCode : $commodityId;
+            throw new LogicException("商品：{$barcode} 有商品转移待办任务，请完成后再操作");
         }
     }
 
@@ -710,7 +714,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             $message = "商品 {$this->barCode} 总库存为：$total, 锁定库存为 $lockCount, 需要下架: $count, 无法下架";
             Helper::writeLog('backlog', $message);
             if ($throw) {
-                throw new LogicException("库存不足，可用库存数量：{$availableCount}个，请修改数量");
+                throw new LogicException("商品：{$this->barCode} 可用库存不足（{$availableCount}）");
             }
             return false;
         }
