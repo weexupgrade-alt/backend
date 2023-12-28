@@ -54,21 +54,23 @@ class AddAdminPermissions1222 extends Command
                             // 有大宗单详情权限，那么删除此权限，给完整权限加上
                             // 删除原本权限
                             $key = array_search('bulk.outbound-orders.show', $permissionItem);
-                            unset($current_permission[$menu2][$key]);
+                            unset($permissionItem[$key]);
 
                             // 完整权限加上
-                            $current_permission[$menu2][] = 'bulk.outbound-orders.show,bulk.outbound-orders.get-box-page-data';
+                            $permissionItem[] = 'bulk.outbound-orders.show,bulk.outbound-orders.get-box-page-data';
+                            $current_permission[$menu2] = array_values($permissionItem);
                         }
                         $updatePermission = 'bulk.commodities.index,bulk.amazon-warehouses,bulk.outbound-orders.show,';
                         $updatePermission .= 'bulk.outbound-orders.update,bulk.outbound-orders.destroy,bulk.outbound-orders.edit';
                         if (in_array($updatePermission, $permissionItem)) {
                             // 删除原本权限
                             $key = array_search($updatePermission, $permissionItem);
-                            unset($current_permission[$menu2][$key]);
+                            unset($permissionItem[$key]);
 
                             // 完整权限加上
                             $newUpdatePermission = $updatePermission . ',bulk.outbound-orders.get-box-page-data';
-                            $current_permission[$menu2][] = $newUpdatePermission;
+                            $permissionItem[] = $newUpdatePermission;
+                            $current_permission[$menu2] = array_values($permissionItem);
                         }
                     }
                 }

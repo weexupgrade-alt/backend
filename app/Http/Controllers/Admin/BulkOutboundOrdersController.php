@@ -275,7 +275,7 @@ class BulkOutboundOrdersController extends BaseController
             'deliveries'
         ])->withTrashed()->find($id);
 
-        if (!$order->exists()) {
+        if (is_null($order)) {
             throw new LogicException('订单不存在');
         }
         $boxIds = $order->deliveries->pluck('id')->toArray();
@@ -284,6 +284,7 @@ class BulkOutboundOrdersController extends BaseController
             ->with([
                 'items.commodity',
             ])
+            ->orderBy('id')
             ->paginate($request->input('perPage', 50));
 
         return $this->response($boxes);
