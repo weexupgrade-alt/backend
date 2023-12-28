@@ -17,80 +17,48 @@ class TempHandleWarehouseEntryCountData extends Command
 
     public function handle(): void
     {
+        $this->normal();
+    }
+
+    public function normal()
+    {
         $this->line('开始处理小包入库单');
         // 首先处理小包入库单
         $minDataCount = WarehouseEntry::withTrashed()->count();
         $this->info('小包入库单总数：' . $minDataCount);
         $bar = $this->output->createProgressBar($minDataCount);
 
+        // 处理小包入库单
         WarehouseEntry::withTrashed()->chunkById($this->chunkNum, function ($warehouseEntryList) use ($bar) {
             foreach ($warehouseEntryList as $warehouseEntry) {
                 $box_name = $warehouseEntry->getBoxInstances()->getTable();
                 $item_name = $warehouseEntry->getBoxItemInstances()->getTable();
 
-                $count = DB::table($box_name)
-                    ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-                    ->where("{$box_name}.entry_id", $warehouseEntry->id)
-                    ->sum("{$item_name}.count");
-                $warehouseEntry->item_count = $count ?? 0;
+                try {
+                    $counts = DB::table($box_name)
+                        ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
+                        ->where("{$box_name}.entry_id", $warehouseEntry->id)
+                        ->selectRaw("
+                            SUM({$item_name}.count) as total_count,
+                            SUM({$item_name}.real_count) as total_real_count,
+                            SUM({$item_name}.mounted_count) as total_mounted_count
+                        ")
+                        ->first();
 
-                $real = DB::table($box_name)
-                    ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-                    ->where("{$box_name}.entry_id", $warehouseEntry->id)
-                    ->sum("{$item_name}.real_count");
-                $warehouseEntry->item_real_count = $real ?? 0;
+                    $warehouseEntry->item_count = $counts->total_count ?? 0;
+                    $warehouseEntry->item_real_count = $counts->total_real_count ?? 0;
+                    $warehouseEntry->item_mounted_count = $counts->total_mounted_count ?? 0;
 
-                $mounted_count = DB::table($box_name)
-                    ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-                    ->where("{$box_name}.entry_id", $warehouseEntry->id)
-                    ->sum("{$item_name}.mounted_count");
-                $warehouseEntry->item_mounted_count = $mounted_count ?? 0;
-
-                $warehouseEntry->save();
-                $bar->advance();
+                    $warehouseEntry->save();
+                    $bar->advance();
+                } catch (\Exception $e) {
+                    $this->error('小包入库单id：' . $warehouseEntry->id . '处理失败，失败原因：' . $e->getMessage());
+                    $bar->advance();
+                }
             }
         });
-
         $bar->finish();
         echo PHP_EOL;
         $this->info('小包入库单处理完成');
-
-        $this->info('--------------------------------------');
-        $this->line('开始处理大包入库单');
-        // 处理大包入库单
-        $bigDataCount = BulkWarehouseEntry::withTrashed()->count();
-        $this->info('大包入库单总数：' . $bigDataCount);
-        $bar = $this->output->createProgressBar($bigDataCount);
-
-        BulkWarehouseEntry::withTrashed()->chunkById($this->chunkNum, function ($bulkWarehouseEntryList) use ($bar) {
-            foreach ($bulkWarehouseEntryList as $bulkWarehouseEntry) {
-                $box_name = $bulkWarehouseEntry->getBoxInstances()->getTable();
-                $item_name = $bulkWarehouseEntry->getBoxItemInstances()->getTable();
-
-                $count = DB::table($box_name)
-                    ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-                    ->where("{$box_name}.entry_id", $bulkWarehouseEntry->id)
-                    ->sum("{$item_name}.count");
-                $bulkWarehouseEntry->item_count = $count ?? 0;
-
-                $real = DB::table($box_name)
-                    ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-                    ->where("{$box_name}.entry_id", $bulkWarehouseEntry->id)
-                    ->sum("{$item_name}.real_count");
-                $bulkWarehouseEntry->item_real_count = $real ?? 0;
-
-                $mounted_count = DB::table($box_name)
-                    ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-                    ->where("{$box_name}.entry_id", $bulkWarehouseEntry->id)
-                    ->sum("{$item_name}.mounted_count");
-                $bulkWarehouseEntry->item_mounted_count = $mounted_count ?? 0;
-
-                $bulkWarehouseEntry->save();
-                $bar->advance();
-            }
-        });
-        $bar->finish();
-        echo PHP_EOL;
-        $this->info('大包入库单处理完成');
     }
 }
