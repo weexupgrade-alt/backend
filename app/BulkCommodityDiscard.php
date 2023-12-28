@@ -25,6 +25,9 @@ class BulkCommodityDiscard extends AppModel implements Auditable
     public const STATE_DRAFT = 0;
     public const STATE_CONFIRM = 1;
     public const STATE_FINISHED = 2;
+    public const STATE_DELETED = 3;
+
+    protected $appends = ['show_state'];
 
     public function finish($adminUserId)
     {
@@ -81,5 +84,22 @@ class BulkCommodityDiscard extends AppModel implements Auditable
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class)->withTrashed();
+    }
+
+    /**
+     * 已删除的记录修改状态为 deleted
+     */
+    public function getShowStateAttribute()
+    {
+        $map = [
+            self::STATE_DRAFT => 'draft',
+            self::STATE_CONFIRM => 'confirmed',
+            self::STATE_DELETED => 'deleted',
+            self::STATE_FINISHED => 'finished',
+        ];
+        if ($this->trashed()) {
+            return $map[self::STATE_DELETED];
+        }
+        return $map[$this->state];
     }
 }

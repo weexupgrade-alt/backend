@@ -331,4 +331,38 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         )->assertStatus(400)
         ->assertSee('只有确认状态的弃置订单才能执行批量操作');
     }
+    /**
+     * 大宗弃置搜索订单
+     */
+    public function testDiscardSearchDeletedOnlySuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $discard = factory(BulkCommodityDiscard::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'user_id' => $bulkCommodity->user->id,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'state' => BulkCommodityDiscard::STATE_CONFIRM
+        ]);
+        $discard2 = factory(BulkCommodityDiscard::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'user_id' => $bulkCommodity->user->id,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'state' => BulkCommodityDiscard::STATE_CONFIRM
+        ]);
+        $discard->delete();
+        // 已作废
+        $this->adminSignIn()->getJson(
+            route('admin.bulk-commodity-discard.index', ['state' => BulkCommodityDiscard::STATE_DELETED])
+        )->assertStatus(200)
+        ->assertJsonFragment(['id' => $discard->id,'show_state' => 'deleted']);
+        // 已确认
+        $this->adminSignIn()->getJson(
+            route('admin.bulk-commodity-discard.index', ['state' => BulkCommodityDiscard::STATE_CONFIRM])
+        )->assertStatus(200)
+        ->assertJsonFragment(['id' => $discard2->id,'show_state' => 'confirmed']);
+    }
 }
