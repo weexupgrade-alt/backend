@@ -58,7 +58,7 @@ class PgStatStatementsCheck extends Command
         $logFileName = 'check-pg-stat-statements';
         $orderBy = $this->option('orderBy');
         $limit = $this->option("limit");
-        $limit = intval($limit) ?? 10;
+        $limit = $limit > 0 ? $limit : 10;
         //检查是否安装
         $check = DB::select('SELECT * FROM pg_available_extensions WHERE installed_version IS NOT NULL');
         $check = collect($check)->groupBy('name');
@@ -93,9 +93,7 @@ class PgStatStatementsCheck extends Command
                 $notifyText .= '|' . $val->calls . '|' . $this->toSec($val->total_exec_time) . '|' . $this->toSec($val->mean_exec_time);
                 $notifyText .= '|' . $this->toSec($val->max_exec_time) . '|' . $this->toSec($val->min_exec_time);
             }
-            if ($notifyText) {
-                Feishu::sendNotifyText($notifyText);
-            }
+            Feishu::sendNotifyText($notifyText);
             \Helper::writeLog($logFileName, ['data' => $result, 'notify_text' => $notifyText]);
         }
         //清理历史的统计信息
