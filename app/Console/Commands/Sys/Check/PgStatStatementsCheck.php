@@ -58,7 +58,7 @@ class PgStatStatementsCheck extends Command
         $logFileName = 'check-pg-stat-statements';
         $orderBy = $this->option('orderBy');
         $limit = $this->option("limit");
-        $limit = $limit > 0 ? $limit : 10;
+        $limit = intval($limit) > 0 ? $limit : 10;
         //检查是否安装
         $check = DB::select('SELECT * FROM pg_available_extensions WHERE installed_version IS NOT NULL');
         $check = collect($check)->groupBy('name');
