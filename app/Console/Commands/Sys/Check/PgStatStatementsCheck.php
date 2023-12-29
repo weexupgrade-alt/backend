@@ -96,7 +96,7 @@ class PgStatStatementsCheck extends Command
             if ($notifyText) {
                 Feishu::sendNotifyText($notifyText);
             }
-            \Helper::writeLog($logFileName, ['data' => $result, 'otify_text' => $notifyText]);
+            \Helper::writeLog($logFileName, ['data' => $result, 'notify_text' => $notifyText]);
         }
         //清理历史的统计信息
         DB::select("select pg_stat_statements_reset()");
