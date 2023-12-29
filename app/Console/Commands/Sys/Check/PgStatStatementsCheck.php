@@ -88,7 +88,7 @@ class PgStatStatementsCheck extends Command
             $notifyText = "----- {$name}每日巡检 " . $dateText . " -----";
             $notifyText .= "\n ----- 序号|SQL|总次数|总时间|平均时间|最大时间|最小时间(秒) -----";
             foreach ($result as $key => $val) {
-                $k = $key + 1;
+                $k = intval($key) + 1;
                 $notifyText .= " \n {$k}. " . preg_replace('/\s+/', ' ', str_replace("\n", " ", $val->query));
                 $notifyText .= '|' . $val->calls . '|' . $this->toSec($val->total_exec_time) . '|' . $this->toSec($val->mean_exec_time);
                 $notifyText .= '|' . $this->toSec($val->max_exec_time) . '|' . $this->toSec($val->min_exec_time);
