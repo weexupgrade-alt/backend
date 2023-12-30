@@ -78,7 +78,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkCommodityDiscard\\:\\:\\$commodity\\.$#"
-			count: 1
+			count: 2
 			path: app/BulkCommodityDiscard.php
 
 		-
@@ -2053,11 +2053,6 @@ parameters:
 			message: "#^Call to an undefined method Illuminate\\\\Auth\\\\AuthManager\\:\\:factory\\(\\)\\.$#"
 			count: 1
 			path: app/Http/Controllers/Auth/RegisterController.php
-
-		-
-			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/CommodityDiscardController.php
 
 		-
 			message: "#^Relation 'commodity' is not found in App\\\\BulkCommodityDiscard model\\.$#"

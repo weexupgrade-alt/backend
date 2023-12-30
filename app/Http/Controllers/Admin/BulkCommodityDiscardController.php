@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\Log;
 use App\Exceptions\LogicException;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
-use Exception;
 
 class BulkCommodityDiscardController extends BaseController
 {
@@ -115,7 +114,7 @@ class BulkCommodityDiscardController extends BaseController
     {
         try {
             $totalTargetNum = $this->dealBatchQuerys($request, BTaskAdminBulkCommodityDiscardCancel::class);
-        } catch (Exception $exception) {
+        } catch (LogicException $exception) {
             return $this->response([], $exception->getMessage(), 400);
         }
         return $this->response(['totalTargetNum' => $totalTargetNum]);
@@ -130,7 +129,7 @@ class BulkCommodityDiscardController extends BaseController
         }
         try {
             $commodityDiscard->finish(\Auth::user()->id);
-        } catch (Exception $exception) {
+        } catch (LogicException $exception) {
             return $this->response([], $exception->getMessage(), 400);
         }
         return $this->response();
@@ -143,7 +142,7 @@ class BulkCommodityDiscardController extends BaseController
     {
         try {
             $totalTargetNum = $this->dealBatchQuerys($request, BTaskAdminBulkCommodityDiscardFinish::class);
-        } catch (Exception $exception) {
+        } catch (LogicException $exception) {
             return $this->response([], $exception->getMessage(), 400);
         }
         return $this->response(['totalTargetNum' => $totalTargetNum]);

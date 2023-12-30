@@ -81,6 +81,13 @@ class BulkCommodityDiscard extends AppModel implements Auditable
         BulkCommodity::flushQueryCache();
         MessageHelper::notifyUserDiscardRequest($adminUserId, $commodity->barCode, $count, $warehouseId);
     }
+    public function checkAvailableCount()
+    {
+        $warehouseMountedCount = $this->commodity->availableCount($this->warehouse_id);
+        if ($this->count > $warehouseMountedCount) {
+            throw new LogicException('商品库存不足(只能从非转运储位,且未锁定部分弃置)');
+        }
+    }
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class)->withTrashed();

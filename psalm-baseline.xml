@@ -1226,7 +1226,8 @@
     </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Bulk/CommodityDiscardController.php">
-    <NoInterfaceProperties occurrences="3">
+    <NoInterfaceProperties occurrences="4">
+      <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
@@ -1874,6 +1875,19 @@
     <UndefinedMagicPropertyFetch occurrences="1">
       <code>$commodityDiscard-&gt;state</code>
     </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/BackendTask/BTaskBulkCommodityDiscardCancel.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$commodityDiscard-&gt;state</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/BackendTask/BTaskBulkCommodityDiscardConfirm.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$commodityDiscard-&gt;state</code>
+    </UndefinedMagicPropertyFetch>
+    <UndefinedPropertyAssignment occurrences="1">
+      <code>$commodityDiscard-&gt;state</code>
+    </UndefinedPropertyAssignment>
   </file>
   <file src="app/Services/BackendTask/BackendTaskService.php">
     <ImplicitToStringCast occurrences="4">
