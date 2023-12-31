@@ -2,6 +2,7 @@
 
 namespace App\Services\Lock;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use Illuminate\Support\Facades\Redis;
 
@@ -49,7 +50,7 @@ class SimpleRoughLock
             if (!$errMsg) {
                 $errMsg = '系统正在对该功能进行锁定中，请稍后再试。';
             }
-            throw new \Exception($errMsg);
+            throw new LogicException($errMsg);
         }
     }
 

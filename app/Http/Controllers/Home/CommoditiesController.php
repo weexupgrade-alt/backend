@@ -32,7 +32,7 @@ class CommoditiesController extends BaseController
 
         $commodityTotalCount = $commodity->totalCountByWarehouse($warehouseId);
         if ($changeCount > $commodityTotalCount) {
-            return $this->response([], '转换失败, 库存数量不足. 库存数量为' . $commodityTotalCount, 400);
+            throw new LogicException("可用库存不足（{$commodityTotalCount}），转换失败");
         }
 
         DB::transaction(function () use ($commodity, $changeCount, $warehouseId, $newBarCode) {
