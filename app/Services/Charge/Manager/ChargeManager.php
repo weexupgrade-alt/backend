@@ -737,8 +737,9 @@ class ChargeManager
      */
     public function isBusySeason()
     {
-        $start = Carbon::create(date('Y'), 1, 1);
-        $end = Carbon::create(date('Y'), 12, 31);
+        // 此处的时间应该 精确到秒，不然会出现 12-31 不在判断范围内
+        $start = Carbon::create(date('Y'), 1, 1, 0, 0, 0);
+        $end = Carbon::create(date('Y'), 12, 31, 23, 59, 59);
         if (!Carbon::now()->isBetween($start, $end)) {
             return false;
         }
