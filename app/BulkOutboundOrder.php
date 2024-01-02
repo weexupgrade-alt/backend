@@ -1541,11 +1541,18 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 $delivery->items()->save($deliveryItem);
 
                 if (isset($item['newBarcodes'])) {
+                    // 移除掉空的条码 和 数量
+                    $item['newBarcodes'] = array_filter($item['newBarcodes'], function ($newBarcode) {
+                        return !empty($newBarcode['new_barcode']) && !empty($newBarcode['count']);
+                    });
                     $sumNewBarcodes = array_sum(array_column($item['newBarcodes'], 'count'));
-                    if ($sumNewBarcodes != $item['count']) {
+                    if (count($item['newBarcodes']) > 0 && $sumNewBarcodes != $item['count'] ) {
                         throw new LogicException("新条码数量与商品数量不一致，新条码数量:{$sumNewBarcodes}，商品数量:{$item['count']}");
                     }
                     foreach ($item['newBarcodes'] as $newBarcode) {
+                        if ($newBarcode['count'] <= 0) {
+                            throw new LogicException("新条码数量必须大于0");
+                        }
                         $deliveryItem->newBarcodes()->save(new BulkOutboundOrderDeliveryItemNewBarcode([
                             'new_barcode' => $newBarcode['new_barcode'],
                             'count' => $newBarcode['count'],
