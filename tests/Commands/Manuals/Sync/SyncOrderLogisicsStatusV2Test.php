@@ -108,4 +108,26 @@ class SyncOrderLogisicsStatusV2Test extends FeatureTestCase
         $this->assertEquals($outboundOrder->delivery_info, null);
         $this->assertEquals($outboundOrder->delivered_time, null);
     }
+
+    /**
+     * 当状态不是送达时，应当只更新 delivery_info ; 不更新 delivered_time
+     */
+    public function testHandleShippingChannelWhenNotFinished()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1,
+            "tracking_no" => rand(1, 10000),
+            "shipping_channel_key" => "DHL_EC_MAX",
+            "created_at" => now(),
+        ]);
+        $outboundOrder->state = 'finished';
+        $outboundOrder->save();
+        $curlReturn = ['status' => "外出投递", 'status_time' => Carbon::now()->format("Y-m-d H:i:s")];
+        $curl = $this->getFunctionMock('App\Services\Logistics', 'curl_exec');
+        $curl->expects($this->any())->willReturn(json_encode($curlReturn));
+        $this->artisan("manuals:sync:orders-logistics-status-v2");
+        $outboundOrder = OutboundOrder::query()->where("id", $outboundOrder->id)->first();
+        $this->assertEquals($outboundOrder->delivery_info, $curlReturn['status']);
+        $this->assertEquals($outboundOrder->delivered_time, null);
+    }
 }
