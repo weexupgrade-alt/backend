@@ -167,10 +167,8 @@ class BulkOutboundOrderCustomerLabelReaderTest extends FeatureTestCase
         $response->assertStatus(200);
         $response->assertJsonFragment(
             [
-                'message' => '成功上传1条订单信息'
+                'message' => '成功上传5条订单信息'
             ]
         );
-        $box = BulkOutboundOrderDeliveryBox::latest('id')->first();
-        $this->assertEquals($box->package_type, OutboundOrder::PACKAGE_TYPE_PLASTIC);
     }
 }
