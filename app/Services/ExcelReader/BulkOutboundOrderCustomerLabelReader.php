@@ -3,6 +3,7 @@
 namespace App\Services\ExcelReader;
 
 use App\Helper;
+use App\OutboundOrder;
 use App\Warehouse;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
@@ -39,6 +40,7 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
                 '产品条码' => 'barCode',
                 '数量' => 'count',
                 '仓库代码' => 'warehouse_id',
+                '是否添加包材' => 'package_type',
                 '参考号' => 'reference_1',
             ];
             return $map[$value] ?? null;
@@ -97,6 +99,8 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
             $this->box = new BulkOutboundOrderDeliveryBox();
             $this->box->type = 'box';
             $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
+            $this->box->package_type = $this->setPackageType($row, $rowIndex);
+
             $this->delivery->boxes()->save($this->box);
 
             // 每次创建新订单， 清空订单商品数据
@@ -152,5 +156,34 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
     public function getRowCount(): int
     {
         return $this->rowsCount;
+    }
+
+    /**
+     * @param array $row
+     * @param int $rowIndex
+     * @throws LogicException
+     * 校验和设置包材
+     */
+    public function setPackageType(array $row, int $rowIndex)
+    {
+        if (!isset($row['package_type'])) {
+            throw new LogicException("Line: $rowIndex 是否添加包材必填");
+        }
+        if (!in_array($row['package_type'], ['仓库自选包材', '添加塑料袋', '添加气泡袋', '添加纸箱', '不添加包材'])) {
+            throw new LogicException("Line: $rowIndex 是否添加包材填写错误");
+        }
+
+        if ($row['package_type'] == "仓库自选包材") {
+            return OutboundOrder::PACKAGE_TYPE_CUSTOM;
+        } elseif ($row['package_type'] == "添加塑料袋") {
+            return OutboundOrder::PACKAGE_TYPE_PLASTIC;
+        } elseif ($row['package_type'] == "添加气泡袋") {
+            return OutboundOrder::PACKAGE_TYPE_BUBBLE;
+        } elseif ($row['package_type'] == "添加纸箱") {
+            return OutboundOrder::PACKAGE_TYPE_BOX;
+        } elseif ($row['package_type'] == "不添加包材") {
+            return null;
+        }
+        return null;
     }
 }

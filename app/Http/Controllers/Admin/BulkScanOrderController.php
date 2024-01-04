@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\Exceptions\InventoryException;
+use App\PackingMaterial;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\WeChatService;
 use App\WxUser;
@@ -159,6 +160,20 @@ class BulkScanOrderController extends BaseController
         }
 
         Helper::WriteLog('debug', "Bulk: finish order after scan:" . $order->id);
+
+        // 校验和填写包材
+        $materialId = $request->input('material_id', "");
+        $box = $order->deliveries->first()->boxes->first();
+        if (!$materialId && $box->package_type) {
+            throw new LogicException('客户要求包材');
+        } elseif ($materialId) {
+            $material = PackingMaterial::find($materialId);
+            if (!$box->isCorrectPackage($material)) {
+                throw new LogicException("包材不匹配，客户要求：{$box->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)");
+            }
+            $box->packing_material_id = $materialId;
+            $box->save();
+        }
 
         \DB::transaction(function () use (&$order) {
             $order->scan_order_at  = \Carbon\Carbon::now();

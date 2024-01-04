@@ -3,6 +3,8 @@
 namespace Tests\Unit\Services\ExcelReader;
 
 use App\BulkCommodity;
+use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -105,5 +107,70 @@ class BulkOutboundOrderCustomerLabelReaderTest extends FeatureTestCase
                 'message' => '成功上传8条订单信息'
             ]
         );
+    }
+
+    /**
+     * 不填写包材，应当导入失败
+     */
+    public function testCustomLabelImportSuccessWithoutMaterial()
+    {
+        $response = $this->signIn($this->user)->post(
+            route('bulk.outbound-orders.batch-store'),
+            [
+                'type' => 'customer_label',
+                'file' => new UploadedFile(
+                    'tests/Unit/Services/ExcelReader/resources/CustomLabel大宗订单导入-包材为空.xlsx',
+                    'CustomLabel大宗订单导入.xlsx'
+                )
+            ]
+        );
+        $response->assertStatus(422);
+        $message = $response->json('message');
+        $this->assertStringContainsString('是否添加包材必填', $message);
+    }
+
+    /**
+     * 填写错误的包材，应当导入失败
+     */
+    public function testCustomLabelImportSuccessWithErrorMaterial()
+    {
+        $response = $this->signIn($this->user)->post(
+            route('bulk.outbound-orders.batch-store'),
+            [
+                'type' => 'customer_label',
+                'file' => new UploadedFile(
+                    'tests/Unit/Services/ExcelReader/resources/CustomLabel大宗订单导入-包材错误.xlsx',
+                    'CustomLabel大宗订单导入.xlsx'
+                )
+            ]
+        );
+        $response->assertStatus(422);
+        $message = $response->json('message');
+        $this->assertStringContainsString('是否添加包材填写错误', $message);
+    }
+
+    /**
+     * 包材填写正确，应当导入成功
+     */
+    public function testCustomLabelImportSuccessWithMaterial()
+    {
+        $response = $this->signIn($this->user)->post(
+            route('bulk.outbound-orders.batch-store'),
+            [
+                'type' => 'customer_label',
+                'file' => new UploadedFile(
+                    'tests/Unit/Services/ExcelReader/resources/CustomLabel大宗订单导入-包材正确.xlsx',
+                    'CustomLabel大宗订单导入.xlsx'
+                )
+            ]
+        );
+        $response->assertStatus(200);
+        $response->assertJsonFragment(
+            [
+                'message' => '成功上传1条订单信息'
+            ]
+        );
+        $box = BulkOutboundOrderDeliveryBox::latest('id')->first();
+        $this->assertEquals($box->package_type, OutboundOrder::PACKAGE_TYPE_PLASTIC);
     }
 }
