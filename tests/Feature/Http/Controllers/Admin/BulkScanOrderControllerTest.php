@@ -24,8 +24,12 @@ class BulkScanOrderControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->user = User::query()->first();
-        $this->mockUserPanel($this->user->toArray());
+        $user = User::query()->first();
+        $user->balance = 100;
+        $user->credit = 100;
+        $user->save();
+        $this->user = $user;
+        $this->mockUserPanel($user->getAttributes());
     }
 
     public function testSearch()

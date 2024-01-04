@@ -167,6 +167,7 @@ class BulkScanOrderController extends BaseController
         if (!$materialId && $box->package_type) {
             throw new LogicException('客户要求包材');
         } elseif ($materialId) {
+            /** @var PackingMaterial $material */
             $material = PackingMaterial::find($materialId);
             if (!$box->isCorrectPackage($material)) {
                 throw new LogicException("包材不匹配，客户要求：{$box->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)");
