@@ -14,6 +14,8 @@ class UpdateRolePermissions extends Command
 
     protected $description = '更新HOST菜单权限和CLIENT子账户权限';
 
+    protected $confgDuplicates = [];
+
     /**
      * 此脚本只适用更新角色已有但权限不完整的情况，不适用新增权限
      * 更新逻辑：
@@ -71,20 +73,49 @@ class UpdateRolePermissions extends Command
                 // 此大类下的权限为空，跳过
                 continue;
             }
-            $configValues = $configCollection->firstWhere('key', $permGroup)['children'];
+            $configGroup = $configCollection->firstWhere('key', $permGroup);
+            if (!is_array($configGroup)) {
+                // 没有此大类，跳过
+                continue;
+            }
+            $duplicateRoutesArray = $this->getDuplicateRoutes($permGroup, $configCollection);
+            $configValues = $configGroup['children'];
             $existsPerm = $permItem;
-            foreach ($existsPerm as $permKey => $perm) {
+            foreach ($existsPerm as $perm) {
                 foreach ($configValues as $childKey => $childrenValue) {
-                    if (str_contains($perm, $childrenValue['values'][0])) {
-                        $hadPermission[] = join(',', $childrenValue['values']);
-                        // 取出已匹配的权限，避免多余循环
-                        unset($existsPerm[$permKey]);
-                        unset($configValues[$childKey]);
+                    $permExplode = explode(',', $perm);
+                    foreach ($permExplode as $permString) {
+                        if (in_array($permString, $duplicateRoutesArray) && count($permExplode) != 1) {
+                            // 重复出现且不唯一的路由无法判断具体权限，跳过
+                            continue;
+                        }
+                        foreach ($childrenValue['values'] as $childRouteString) {
+                            if ($permString == $childRouteString) {
+                                $hadPermission[] = join(',', $childrenValue['values']);
+                                // 取出已匹配的权限，避免多余循环
+                                unset($configValues[$childKey]);
+                                // 成功匹配权限组，跳出
+                                continue 3;
+                            }
+                        }
                     }
                 }
             }
             // 将重复的权限过滤掉
-            $permItem = collect($hadPermission)->unique()->all();
+            $permItem = collect($hadPermission)->unique()->toArray();
         }
+    }
+    /**
+     * 权限配置中包含重复的路由，将重复的找出来，不作为判断权限的依据
+     */
+    private function getDuplicateRoutes($groupKey, $configCollection)
+    {
+        if (!isset($this->confgDuplicates[$groupKey])) {
+            $children = $configCollection->map(function ($item) {
+                return array_column($item['children'], 'values');
+            });
+            $this->confgDuplicates[$groupKey] = $children->flatten()->duplicates()->toArray();
+        }
+        return $this->confgDuplicates[$groupKey];
     }
 }
