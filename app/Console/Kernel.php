@@ -140,6 +140,7 @@ use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Console\Commands\Sys\Check\InventoryCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck2;
 use App\Console\Commands\Sys\Check\InventoryCheck3;
+use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
@@ -394,6 +395,8 @@ class Kernel extends ConsoleKernel
         CheckTimeoutJobs::class,
         RetryFailedRobotPutawayJobs::class,
         RetryRobotCallback::class,
+
+        PgStatStatementsCheck::class,
     ];
 
     /**
@@ -480,6 +483,9 @@ class Kernel extends ConsoleKernel
         // 扣费完成后,机器人自动重试上架任务
         // $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
         $schedule->command(CheckTimeoutJobs::class)->dailyAt($scheduleCheckEnd);
+
+        //每天使用pg_stat_statements插件统计耗时SQL发出巡查
+        $schedule->command(PgStatStatementsCheck::class)->dailyAt('07:10');
     }
 
     /**

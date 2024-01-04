@@ -6,11 +6,15 @@ use App\Services\UserPanel\UserPanelService;
 use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Mockery;
 use Mockery\MockInterface;
+use Symfony\Component\Console\Input\ArgvInput;
+use Symfony\Component\Console\Output\ConsoleOutput;
+use Symfony\Component\Console\Style\SymfonyStyle;
 use Tests\Traits\Asserts;
 use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
-use Mockery;
+use Tests\Traits\TestHttpRequests;
 
 class FeatureTestCase extends TestCase
 {
@@ -18,6 +22,8 @@ class FeatureTestCase extends TestCase
     use Asserts;
     use RefreshDatabase;
     use MockData;
+    use TestHttpRequests;
+
 
     public function setUp(): void
     {
@@ -26,6 +32,32 @@ class FeatureTestCase extends TestCase
             define('LARAVEL_START', microtime(true));
         }
     }
+
+    /**
+     * @param \Throwable $t
+     * @return void
+     * @throws \Throwable
+     */
+    public function onNotSuccessfulTest(\Throwable $t): void
+    {
+        $input = new  ArgvInput();
+        $output = new ConsoleOutput();
+        $io = new SymfonyStyle($input, $output);
+        if (!empty($this->request)) {
+            $msg = 'Request Url:' . $this->request->getUri() . ',Request Params:' . json_encode($this->request->toArray());
+            $io->note($msg);
+            $io->newLine();
+        }
+        if (!empty($this->response)) {
+            $io->error("Error Msg:" . $t->getMessage());
+            $msg = "Response Header:" . json_encode($this->response->headers->all()) . " Response Content:" . $this->response->getContent();
+            $io->note($msg);
+            $io->newLine();
+        }
+        // 调用父类的 onNotSuccessfulTest 方法
+        parent::onNotSuccessfulTest($t);
+    }
+
 
     /**
      * mock user_panel
@@ -83,7 +115,7 @@ class FeatureTestCase extends TestCase
         });
     }
 
-        /**
+    /**
      * mock dispatch_service
      * @return void
      */

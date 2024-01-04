@@ -13,6 +13,9 @@ class UserEmployeeRole extends AppModel implements RoleContract, Auditable
     use HasSnowflakePrimary;
     use Role;
 
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     protected $fillable = ['name', 'user_id', 'permissions'];
 
     protected $casts = [
