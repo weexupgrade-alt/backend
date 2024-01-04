@@ -70,6 +70,8 @@ class ValidateSourceMiddleware
         'admin.bulk-outbound-orders.print-pick-list',
         'admin.bulk-outbound-orders.print-subbox-list',
         'admin.warehouse-entries.print',
+        'admin.user-panel.export-statements-transfer',
+
         // 批量创建
         'bulk.commodities.batch-store',
         'bulk.outbound-orders.batch-store',
