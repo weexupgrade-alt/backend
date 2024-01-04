@@ -815,4 +815,39 @@ class ChargeManager
             }
         }
     }
+
+    /**
+     * 递归检查传递给用户面板的 mate，有几个特别属性需要进行toString的处理，不然精度会丢失
+     * 暂时使用到此函数处理的 扣费任务有：
+     *
+     *      大宗商品批次储位扣费 app/Services/Charge/Manager/BulkPutCommodityBatchManager.php
+     *          'commodity_id', 'item_id', 'batch_id' 字段精度丢失
+     *      小包储位费，app/Services/Charge/Manager/CommodityStorageManager.php
+     *          'storage_id' 字段精度丢失
+     * @param $input
+     * @return mixed
+     */
+    public function convertSpecificKeysToStrings($input)
+    {
+        $specialKey = ['commodity_id', 'item_id', 'batch_id', 'storage_id'];
+        if (is_array($input)) {
+            foreach ($input as $key => &$value) {
+                // 如果扫描到的key 属于需要处理的int类型，那么转化为 string类型，以免精度丢失
+                if (in_array($key, $specialKey)) {
+                    if (is_array($value)) {
+                        // 如果是数组继续递归处理
+                        $value = $this->convertSpecificKeysToStrings($value);
+                    } elseif (is_int($value)) {
+                        // 转化为string
+                        $value = strval($value);
+                    }
+                } else {
+                    // 继续递归处理
+                    $value = $this->convertSpecificKeysToStrings($value);
+                }
+            }
+            unset($value); // 避免潜在的引用问题
+        }
+        return $input;
+    }
 }
