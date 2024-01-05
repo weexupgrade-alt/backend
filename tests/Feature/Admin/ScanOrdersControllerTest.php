@@ -71,6 +71,34 @@ class ScanOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
     }
+
+    /**
+     * 小包出库更新 - 失败，实际长宽高不是数字
+     * @group OutboundOrders
+     */
+    public function testScanOrdersUpdateFailedWithWrongDimensions()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $dimensions = [1, 2, 'a'];
+        shuffle($dimensions);
+        $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => $this->faker->numberBetween(10, 50),
+                'actual_length' => array_pop($dimensions),
+                'actual_width' => array_pop($dimensions),
+                'actual_height' => array_pop($dimensions),
+            ]
+        )->assertStatus(422)->assertSee('\u5b9e\u9645\u957f\u5bbd\u9ad8\u5fc5\u987b\u90fd\u4e3a\u6570\u5b57\uff0c\u8bf7\u68c0\u67e5\u8f93\u5165'); // 实际长宽高必须填写，请检查输入
+    }
     /**
      * 小包出库批量出库失败 - 获取的 priceTable 不正确
      * @group OutboundOrders

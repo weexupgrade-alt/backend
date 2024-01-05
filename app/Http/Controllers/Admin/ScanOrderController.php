@@ -116,7 +116,11 @@ class ScanOrderController extends BaseController
             //渠道无要求，且长宽高未填全，全部设置为null
             $actualLength = $actualWidth = $actualHeight = null;
         } else {
-            [$actualLength, $actualWidth, $actualHeight] = Helper::fixAllDimensions($actualLength, $actualWidth, $actualHeight, 'scan-order', $order);
+            if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {
+                throw new LogicException('实际长宽高必须都为数字，请检查输入');
+            }
+
+            [$actualLength, $actualWidth, $actualHeight] = Helper::fixAllDimensions((float)$actualLength, (float)$actualWidth, (float)$actualHeight, 'scan-order', $order);
             //实际长宽高都填写的情况下进行校正
             if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
                 [$actualLength, $actualWidth, $actualHeight] = \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
