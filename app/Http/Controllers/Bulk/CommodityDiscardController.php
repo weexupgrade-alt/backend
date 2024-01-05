@@ -145,6 +145,16 @@ class CommodityDiscardController extends BaseController
         ]);
         return $this->response();
     }
+    public function cancel($id)
+    {
+        $commodityDiscard = BulkCommodityDiscard::find($id);
+        if (empty($commodityDiscard) || $commodityDiscard->state != BulkCommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != Auth::user()->id) {
+            return $this->response([], '当前状态不能作废', 400);
+        }
+        $commodityDiscard->delete();
+        return $this->response();
+    }
+
     /**
      * 批量作废
      */

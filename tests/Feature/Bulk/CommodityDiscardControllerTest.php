@@ -60,6 +60,50 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         }
     }
     /**
+     * 取消大宗商品弃置列表 - 成功
+     * @group bulk-discards
+     */
+    public function testDelteBulkCommodityDiscardsSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create(
+            ['user_id' => $this->user->id]
+        );
+        $discard = factory(BulkCommodityDiscard::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'user_id' => $bulkCommodity->user_id,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'state' => BulkCommodityDiscard::STATE_DRAFT
+        ]);
+
+        $this->signIn($this->user)->delete(
+            route('bulk.commodity-discard.cancel', ['id' => $discard->id])
+        )->assertStatus(200);
+        $this->assertEquals(0, BulkCommodityDiscard::count());
+    }
+    /**
+     * 取消大宗商品弃置列表 - 成功
+     * @group bulk-discards
+     */
+    public function testDelteBulkCommodityDiscardsFail()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create(
+            ['user_id' => $this->user->id]
+        );
+        $discard = factory(BulkCommodityDiscard::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'user_id' => $bulkCommodity->user_id,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'state' => BulkCommodityDiscard::STATE_CONFIRM
+        ]);
+
+        $this->signIn($this->user)->delete(
+            route('bulk.commodity-discard.cancel', ['id' => $discard->id])
+        )->assertStatus(400)
+        ->assertSeeText('当前状态不能作废');
+    }
+    /**
      * 大宗商品弃置确认失败 - 库存被锁定
      * @group bulk-discards
      */
