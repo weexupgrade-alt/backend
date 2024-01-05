@@ -51,11 +51,15 @@ class CommodityDiscardController extends BaseController
                 throw new LogicException('ids 参数格式不正确');
             }
             $query = BulkCommodityDiscard::with('commodity')->where('user_id', Auth::user()->id)->whereIn('id', $ids);
-        } else {
+        }
+        if ($request->has('state') || $request->has('multiSkuOrBarCode')) {
             if ($request->has('state') && $request->get('state') != BulkCommodityDiscard::STATE_DRAFT) {
                 throw new LogicException('只有草稿状态的弃置订单才能执行批量操作');
             }
             $query = $this->getQueries($request);
+        }
+        if (!$query) {
+            throw new LogicException('指定的批量操作参数不正确');
         }
 
         $totalTargetNum = $query->count();

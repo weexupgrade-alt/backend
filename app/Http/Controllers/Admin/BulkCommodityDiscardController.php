@@ -35,6 +35,10 @@ class BulkCommodityDiscardController extends BaseController
                 throw new LogicException('只有确认状态的弃置订单才能执行批量操作');
             }
             $query->where('warehouse_id', $warehouseId)->where('state', $state);
+            $userId = $request->input('userId', null);
+            if ($userId) {
+                $query->where('user_id', $userId);
+            }
         }
         $totalTargetNum = $query->count();
         if ($totalTargetNum > $serviceClass::$maxTargetsNum) {

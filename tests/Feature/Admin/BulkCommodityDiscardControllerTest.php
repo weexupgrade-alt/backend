@@ -245,7 +245,8 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             route('admin.bulk-commodity-discard.batch-cancel'),
             [
                 'warehouseId' => 1,
-                'state' => BulkCommodityDiscard::STATE_CONFIRM
+                'state' => BulkCommodityDiscard::STATE_CONFIRM,
+                'userId' => $bulkCommodity->user->id,
             ]
         )->assertStatus(200)
         ->assertJsonFragment(['totalTargetNum' => 10]);

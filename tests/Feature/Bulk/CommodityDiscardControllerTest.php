@@ -193,6 +193,17 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         ->assertSee('参数格式不正确');
     }
     /**
+     * 大宗弃置批量确认参数不正确
+     * @group bulk-discards
+     */
+    public function testDiscardBatchConfirmNullParamFail()
+    {
+        $this->signIn($this->user)->putJson(
+            route('bulk.commodity-discard.batch-confirm'),
+        )->assertStatus(400)
+        ->assertSee('指定的批量操作参数不正确');
+    }
+    /**
      * 大宗商品弃置批量取消 - 成功
      * @group bulk-discards
      */
