@@ -878,7 +878,8 @@ return [
             [
                 'name' => '大宗订单详情',
                 'values' => [
-                    'admin.bulk-outbound-orders.show'
+                    'admin.bulk-outbound-orders.show',
+                    'admin.bulk-outbound-orders.get-box-page-data'
                 ],
             ],
             [

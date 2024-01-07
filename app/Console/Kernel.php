@@ -165,6 +165,7 @@ use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Tests\Console\Commands\MoveUserCommodityToStackCommandTest;
+use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 
 class Kernel extends ConsoleKernel
 {
@@ -357,6 +358,7 @@ class Kernel extends ConsoleKernel
         CheckWarehouseStoreCurrencyErrorCommand::class, // 一次性脚本，多币种staging环境检测一下储位仓库和币种不一致的错误
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         TempHandleWarehouseGmtOffset::class,  // 临时修改仓库gmt_offset字段
+        AddAdminPermissions1222::class,  // 临时处理新增菜单的权限
         TempHandleWarehouseEntryCountData::class, // 临时处理仓库入库单新增字段数据
         TempHandleBulkWarehouseEntryCountData::class, // 临时处理大宗 仓库入库单新增字段数据
 
