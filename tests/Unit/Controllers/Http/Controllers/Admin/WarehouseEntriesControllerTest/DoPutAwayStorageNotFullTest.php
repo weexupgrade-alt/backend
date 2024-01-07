@@ -107,7 +107,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
         // ok 正常报错，捕获一下错误
         $response->assertStatus(422);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('商品：' . $commodity1->SKU . '；流通区未放满，不能存放到密集区', $content['message']);
+        $this->assertEquals('商品：' . $commodity1->SKU . ' 发货区域为流通区首次上架流通区储位时必须放满', $content['message']);
         // 再试一下， 极端情况，上架的有流通和密集，加起来流通区方面，看下这种情况能否上架
         $stockTake = factory(WarehouseEntriesStocktake::class)->create([
             'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
@@ -217,7 +217,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
         // ok 正常报出来了错误, 验证下错误
         $response->assertStatus(422);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('商品：' . $commodity1->SKU . '；流通区未放满，不可以上架密集区', $content['message']);
+        $this->assertEquals('商品：' . $commodity1->SKU . ' 发货区域为流通区首次上架流通区储位时必须放满', $content['message']);
 
         // 再试下正确上架情况，看下是否影响到了 正常的上架流程
         $requestData['shelves_data'] = [

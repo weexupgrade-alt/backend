@@ -129,7 +129,7 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU}；流通区未放满，不可以上架密集区");
+        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU} 发货区域为流通区首次上架流通区储位时必须放满");
     }
 
     /**
@@ -184,7 +184,7 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU}，此商品已经有流通区储位，不能开通新的流通区");
+        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU} 单个商品只能占用一个流通区储位");
 
         // 继续尝试一种新的情况，继续往已上架的流通区上， 正常来说是能上上去的，
         // 只要容量不超就没事，
@@ -213,7 +213,7 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU}，此商品发货区域为密集区，不可以上架流通区");
+        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU} 发货区域为密集区只能上架密集区储位");
     }
 
     /**
@@ -322,7 +322,7 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU}，此商品发货区域为密集区，不可以上架流通区");
+        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU} 发货区域为密集区只能上架密集区储位");
 
         // 测试另外一种情况， 如果首次上架要上架密集区， 但是发货区域是流通区，查看是否会报错
         $commodityArea->storage_area = Warehouse::AREA_RACK;
@@ -352,7 +352,7 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU}；流通区未放满，不能存放到密集区");
+        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU} 发货区域为流通区首次上架流通区储位时必须放满");
     }
 
     /**
@@ -519,7 +519,7 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals('提交的储位：10000000，不存在于系统内', $content['message']);
+        $this->assertEquals('储位：10000000 不存在', $content['message']);
 
         // 如果要上架的储位已经有其他商品了， 那么查看会怎么报错
         // 查找一个流通区储位
@@ -548,7 +548,7 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals('储位编号：' . $storage->container_id . '，此储位已经有其他商品了', $content['message']);
+        $this->assertEquals('储位：' . $storage->container_id . ' 已被其它商品占用', $content['message']);
 
         // 首次上架，上架数量超过储位最大容量，查看怎么报错
         // 查找一个流通区储位
@@ -577,7 +577,7 @@ class DoPutAwayStorageTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals('储位编号：' . $storage->container_id . '，上架数量不能大于最大存放数量', $content['message']);
+        $this->assertEquals('储位：' . $storage->container_id . ' 当前容量已超最大容量', $content['message']);
 
         // 正式上架
         // 查找一个流通区储位
