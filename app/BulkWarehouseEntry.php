@@ -399,6 +399,12 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $item->check($boxItem['count']);
             }
 
+            // 拿取上架数量，更新入库单参数
+            $itemMountedCount = collect($boxItems)->map(function ($item) {
+                return $item['count'];
+            })->sum();
+            $this->item_mounted_count += $itemMountedCount;
+
             $this->container_standard = $containerStandard;
             $this->is_transport = $isTransport;
             $this->save();
@@ -485,16 +491,5 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     public function getBoxItemInstances()
     {
         return new BulkWarehouseEntryBoxItem();
-    }
-
-    /**
-     * getAttribute 一些字段需要进行缓存，在这里拿到缓存的key
-     */
-    public function getAttributeCacheKey()
-    {
-        $cacheKey = vsprintf(self::CACHE_KEY_WAREHOUSE_ENTRY_ATTRIBUTE, [
-            $this->id
-        ]);
-        return 'bulk_' . $cacheKey;
     }
 }

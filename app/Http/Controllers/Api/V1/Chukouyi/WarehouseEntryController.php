@@ -37,7 +37,7 @@ class WarehouseEntryController extends ApiController
                     $commodity = Commodity::where('SKU', $content['Sku']['Number'])->first();
                     if ($commodity) {
                         $row['items'][] = ['id' => $commodity->id,
-                                           'count' => $content['Quantity']];
+                            'count' => $content['Quantity']];
                     }
                 }
                 $i++;
@@ -60,7 +60,7 @@ class WarehouseEntryController extends ApiController
 
             $res = null;
             DB::transaction(function () use ($data, $boxes, $type, $directOrderIds, &$res) {
-                $warehouseEntry          = new WarehouseEntry($data);
+                $warehouseEntry = new WarehouseEntry($data);
                 $warehouseEntry->user_id = Auth::user()->id;
                 $warehouseEntry->save();
 
@@ -68,10 +68,11 @@ class WarehouseEntryController extends ApiController
                     $warehouseEntry->orders()->saveMany(\App\OutboundOrder::whereIn('id', $directOrderIds)->get());
                 }
 
+                $itemCount = 0;
                 foreach ($boxes as $index => $value) {
                     $boxData = ['boxId' => $value['box_id']];
 
-                    $box           = new WarehouseEntryBox($boxData);
+                    $box = new WarehouseEntryBox($boxData);
                     $box->entry_id = $warehouseEntry->id;
                     $box->save();
                     if (!$value['items']) {
@@ -79,13 +80,15 @@ class WarehouseEntryController extends ApiController
                     }
                     foreach ($value['items'] as $item) {
                         $boxItem = new WarehouseEntryBoxItem(['commodity_id' => $item['id'],
-                                                                        'count' => $item['count']]);
+                            'count' => $item['count']]);
+                        $itemCount += $item['count'];
                         $box->items()->save($boxItem);
                     }
 
                     $warehouseEntry->boxes()->save($box);
                 }
-
+                $warehouseEntry->item_count = $itemCount;
+                $warehouseEntry->save();
                 $res[] = ['orderId' => $warehouseEntry->entryId];
             });
         }

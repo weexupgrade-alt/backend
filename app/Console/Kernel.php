@@ -114,6 +114,8 @@ use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
+use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
+use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseGmtOffset;
 use App\Console\Commands\Ones\Warehouse3\AddAdminPermissions;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
@@ -352,6 +354,8 @@ class Kernel extends ConsoleKernel
         CheckWarehouseStoreCurrencyErrorCommand::class, // 一次性脚本，多币种staging环境检测一下储位仓库和币种不一致的错误
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         TempHandleWarehouseGmtOffset::class,  // 临时修改仓库gmt_offset字段
+        TempHandleWarehouseEntryCountData::class, // 临时处理仓库入库单新增字段数据
+        TempHandleBulkWarehouseEntryCountData::class, // 临时处理大宗 仓库入库单新增字段数据
 
 
         // 库存连续性校验
