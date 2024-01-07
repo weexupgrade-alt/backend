@@ -722,6 +722,8 @@ return [
                     'admin.bulk-commodity-discard.index',
                     'admin.bulk-commodity-discard.finish',
                     'admin.bulk-commodity-discard.cancel',
+                    'admin.bulk-commodity-discard.batch-cancel',
+                    'admin.bulk-commodity-discard.batch-finish',
                 ],
             ],
             [

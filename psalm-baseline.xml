@@ -1226,21 +1226,25 @@
     </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Bulk/CommodityDiscardController.php">
-    <NoInterfaceProperties occurrences="3">
+    <NoInterfaceProperties occurrences="5">
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
     </NoInterfaceProperties>
-    <UndefinedMagicPropertyFetch occurrences="5">
+    <UndefinedMagicPropertyFetch occurrences="7">
       <code>$commodityDiscard-&gt;commodity_id</code>
       <code>$commodityDiscard-&gt;state</code>
       <code>$commodityDiscard-&gt;state</code>
+      <code>$commodityDiscard-&gt;state</code>
+      <code>$commodityDiscard-&gt;user_id</code>
       <code>$commodityDiscard-&gt;user_id</code>
       <code>$commodityDiscard-&gt;user_id</code>
     </UndefinedMagicPropertyFetch>
     <UndefinedPropertyAssignment occurrences="2">
-      <code>$commodityDiscard-&gt;count</code>
       <code>$commodityDiscard-&gt;state</code>
+      <code>$commodityDiscard-&gt;count</code>
     </UndefinedPropertyAssignment>
   </file>
   <file src="app/Http/Controllers/Bulk/IndexController.php">
@@ -1869,6 +1873,24 @@
     <UndefinedMagicPropertyFetch occurrences="1">
       <code>$entry-&gt;state</code>
     </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/BackendTask/BTaskAdminBulkCommodityDiscardCancel.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$commodityDiscard-&gt;state</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/BackendTask/BTaskBulkCommodityDiscardCancel.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$commodityDiscard-&gt;state</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/BackendTask/BTaskBulkCommodityDiscardConfirm.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$commodityDiscard-&gt;state</code>
+    </UndefinedMagicPropertyFetch>
+    <UndefinedPropertyAssignment occurrences="1">
+      <code>$commodityDiscard-&gt;state</code>
+    </UndefinedPropertyAssignment>
   </file>
   <file src="app/Services/BackendTask/BackendTaskService.php">
     <ImplicitToStringCast occurrences="4">

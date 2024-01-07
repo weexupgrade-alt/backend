@@ -12,6 +12,9 @@ class InventoryLog extends AppModel
 {
     use HasSnowflakePrimary;
 
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     // 小包头程上架
     public const CHANGE_METHOD_WARE_HOUSE_ENTRY = 'warehouse-entry';
     // 小包出库

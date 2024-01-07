@@ -945,6 +945,18 @@ return [
                 'values' => [
                     'bulk.commodity-discard.confirm'
                 ],
+            ],
+            [
+                'name' => '批量确认',
+                'values' => [
+                    'bulk.commodity-discard.batch-confirm'
+                ],
+            ],
+            [
+                'name' => '批量作废',
+                'values' => [
+                    'bulk.commodity-discard.batch-cancel'
+                ],
             ]
         ]
     ],
