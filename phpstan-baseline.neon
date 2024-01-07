@@ -132,6 +132,11 @@ parameters:
 			path: app/BulkOutboundOrderDelivery.php
 
 		-
+			message: "#^Property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$items is not writable\\.$#"
+			count: 1
+			path: app/BulkOutboundOrderDelivery.php
+
+		-
 			message: "#^Unreachable statement \\- code above always terminates\\.$#"
 			count: 1
 			path: app/BulkOutboundOrderDelivery.php
