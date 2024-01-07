@@ -56,6 +56,7 @@ use App\Console\Commands\Manuals\MountedCount\OutputMountedGtStorageCount;
 use App\Console\Commands\Manuals\MountedCount\OutputStorageCountDiff;
 use App\Console\Commands\Manuals\MountedCount\ScanStorageCountDiff;
 use App\Console\Commands\Manuals\MountedCount\Transport2NotTransport;
+use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\PutAwayWarehouseEntry;
 use App\Console\Commands\Manuals\Scan\ScanBulkWarehousesPutStorageBatch;
 use App\Console\Commands\Manuals\Scan\ScanOutboundOrder;
@@ -308,6 +309,8 @@ class Kernel extends ConsoleKernel
         DimensionsCorrect::class,
         BulkOutboundOrderDeliveryBoxWeightIdentify::class, // 大宗出库单箱子重量单位识别
         MoveUserCommodityToStackCommand::class,
+        // 更新角色权限
+        UpdateRolePermissions::class,
         // --- manual 手动命令 结束 ---
         PutAwayWarehouseEntry::class,
 
