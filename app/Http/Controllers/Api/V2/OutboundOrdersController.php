@@ -2,24 +2,21 @@
 
 namespace App\Http\Controllers\Api\V2;
 
-use App\Commodity;
-use App\Models\OrderLogistics;
-use App\Services\Logistics\LogisticsService;
-use Illuminate\Http\Request;
-use App\DirectOrder;
-use App\OrderAddress;
-use App\OrderItem;
-use App\ShippingChannel;
-use App\Warehouse;
-use App\User;
-use App\OutboundOrder;
 use App\CommodityWarehouse;
+use App\DirectOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
-use DB;
+use App\OrderAddress;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\Services\Logistics\LogisticsService;
+use App\ShippingChannel;
+use App\User;
+use App\Warehouse;
 use Auth;
 use Carbon\Carbon;
-use Cache;
+use DB;
+use Illuminate\Http\Request;
 
 class OutboundOrdersController extends ApiController
 {
@@ -33,7 +30,7 @@ class OutboundOrdersController extends ApiController
 
     public const ENDPOINTS = [
         'get_token' => 'https://api.dhlglobalmail.com/v2/auth/access_token',
-        'get_tack'  => 'https://api.dhlglobalmail.com/v2/mailitems/track'
+        'get_tack' => 'https://api.dhlglobalmail.com/v2/mailitems/track'
     ];
 
     public function __construct()
@@ -48,7 +45,7 @@ class OutboundOrdersController extends ApiController
     {
         $warehouseId = $request->input('warehouse_id');
         $startDate = $request->input('from');
-        $endDate   = $request->input('to');
+        $endDate = $request->input('to');
         $orderIds = $request->input('orderIds');
 
         $erpName = request('erp_name');
@@ -168,8 +165,22 @@ class OutboundOrdersController extends ApiController
     {
         $addressData = $request->json('consigneeAddress');
         $items = $request->json('items');
-        $orderData = $request->only(['ref_no', 'is_package', 'erp_name', 'erp_order_id', 'shop_name', 'shipping_channel_key', 'remark']);
+        $orderData = $request->only([
+            'ref_no',
+            'is_package',
+            'erp_name',
+            'erp_order_id',
+            'shop_name',
+            'shipping_channel_key',
+            'remark',
+            'package_type',
+        ]);
         $warehouseId = $request->input('warehouse_id');
+
+        $packageType = $request->json('package_type');
+        if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
+            return response()->json(['message' => '包材类型提交错误'], 400);
+        }
 
         $shippingChannel = ShippingChannel::get(
             $request->json('shipping_channel_key'),
@@ -234,7 +245,10 @@ class OutboundOrdersController extends ApiController
 
         DB::transaction(function () use ($orderData, $items, $addressData, $warehouseId, &$res) {
             try {
-                $order = new OutboundOrder(array_merge($orderData, ['warehouse_id' => $warehouseId]));
+                $order = new OutboundOrder(array_merge($orderData, [
+                    'warehouse_id' => $warehouseId,
+                    'is_package' => isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
+                ]));
                 $order->user_id = Auth::user()->id;
                 $order->save();
 
@@ -314,7 +328,7 @@ class OutboundOrdersController extends ApiController
             return response()->json(['message' => 'warehouse_id required.'], 400);
         }
 
-        $channels =  ShippingChannel::channelsByKeys(
+        $channels = ShippingChannel::channelsByKeys(
             DirectOrder::channelKeys(),
             Auth::user()->id,
             $warehouseId
@@ -427,7 +441,7 @@ class OutboundOrdersController extends ApiController
 
     public function getTrackStatus(Request $request)
     {
-        $shippingChannelkey  = $request->json('shipping_channel_key');
+        $shippingChannelkey = $request->json('shipping_channel_key');
         $trackId = $request->json('track_id');
 
         $order = OutboundOrder::where('tracking_no', $trackId)->first();
@@ -435,8 +449,9 @@ class OutboundOrdersController extends ApiController
             throw new LogicException('订单不存在');
         }
 
-        $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'ZIPTO_EXP_PLUS', 'ZIPTO_EXP', 'USPS_PM'];
+        $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'];
         $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX'];
+        $osmChannelKeys = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
         if (in_array($shippingChannelkey, $uspsChannelkeys)) {
             $trackId = $order->tracking_no;
             $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';
@@ -456,9 +471,9 @@ class OutboundOrdersController extends ApiController
 
             $res = [];
             if (isset($xml->TrackInfo->TrackDetail)) {
-                $res =  (array) $xml->TrackInfo->TrackDetail;
+                $res = (array)$xml->TrackInfo->TrackDetail;
             }
-            $summary = (array) $xml->TrackInfo->TrackSummary;
+            $summary = (array)$xml->TrackInfo->TrackSummary;
             if (isset($summary[0])) {
                 array_unshift($res, $summary[0]);
             }
@@ -468,8 +483,14 @@ class OutboundOrdersController extends ApiController
             return response()->json($data, 200);
         }
 
-        if (in_array($shippingChannelkey, $dhlChannelKeys)) {
-            $result = LogisticsService::getTrackingStatusV2('dhl', $order->warehouse_id, $order->tracking_no);
+        if (in_array($shippingChannelkey, array_merge($dhlChannelKeys, $osmChannelKeys))) {
+            $company = "dhl";
+            if (in_array($shippingChannelkey, $dhlChannelKeys)) {
+                $company = 'dhl';
+            } elseif (in_array($shippingChannelkey, $osmChannelKeys)) {
+                $company = "osm";
+            }
+            $result = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
             $data = [];
             if (isset($result['status']) && isset($result['status_time'])) {
                 $data['delivery_description'] = $result['status_time'];

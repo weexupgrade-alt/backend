@@ -58,6 +58,7 @@ class ValidateSourceMiddleware
         'admin.return-plan-entries.print-label',
         'admin.bulk-outbound-orders.get-labels',
         'bulk.outbound-orders.export-sub-boxes',
+        'admin.user-panel.export-invoices-transfer',
         'admin.bulk-warehouse-entries.print',
         'bulk.warehouse-entries.print',
         'bulk.commodities.print',
@@ -69,6 +70,8 @@ class ValidateSourceMiddleware
         'admin.bulk-outbound-orders.print-pick-list',
         'admin.bulk-outbound-orders.print-subbox-list',
         'admin.warehouse-entries.print',
+        'admin.user-panel.export-statements-transfer',
+
         // 批量创建
         'bulk.commodities.batch-store',
         'bulk.outbound-orders.batch-store',
@@ -117,11 +120,6 @@ class ValidateSourceMiddleware
         'horizon.stats.index',
         'horizon.workload.index',
         'horizon.index',
-
-        'bulk.warehouse-commodities',
-        'home.warehouse-commodities.indexs',
-        'admin.user-panel.export-invoices-transfer',
-        'bulk.commodities.storage-records',
     ];
     // 白名单，不受限制
     private $whiteList = [];
@@ -161,7 +159,13 @@ class ValidateSourceMiddleware
                 $forbidden = true;
             }
         } else {
-            $msg = '路由：' . $request->getMethod() . ' - ' . $request->path() . '[' . $routeName . '] - 未传签名 - ' . $userId;
+            $msg = '路由未传签名：' . \PHP_EOL . \json_encode([
+                'method' => $request->getMethod(),
+                'uri' => $request->path(),
+                'routeName' => $routeName,
+                'userId' => $userId,
+                'userAgent' => $request->header('User-Agent'),
+            ], JSON_UNESCAPED_SLASHES | \JSON_PRETTY_PRINT);
             Helper::writeLog('validate_source', $msg);
             \App\Services\Notify\Feishu::sendNotifyText($msg);
             \array_unshift($this->tempList, $routeName);

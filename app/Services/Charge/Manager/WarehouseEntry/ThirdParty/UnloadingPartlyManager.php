@@ -34,14 +34,16 @@ class UnloadingPartlyManager extends UnloadingFullManager
     public function getUnloadingCharge()
     {
         $name = static::getChargeName('CHARGE_NAME_UNLOADING');
-        $perBoxCharge = Helper::getCurrencyData([
-            Warehouse::CURRENCY_USD => 0,
-            Warehouse::CURRENCY_CAD => 5,
-        ], $this->chargeable->currency);
+//        $perBoxCharge = Helper::getCurrencyData([
+//            Warehouse::CURRENCY_USD => 0,
+//            Warehouse::CURRENCY_CAD => 5,
+//        ], $this->chargeable->currency);
 
-        $count = $this->chargeable->boxes()->count();
-
-        $charge = $perBoxCharge * $count;
+        // 小包头程 没有卡板字段，但是散托的费用里面有这个逻辑，所以写在了这里，正常来说小包是收不到这个费用的。
+        // 所以此处直接返回 0，后续如果小包 新增了 卡板字段，那么这段逻辑应对要启用，前提是沟通好
+//        $arrivedTruckCount = !empty($this->chargeable->arrivedTruckCount) ? intval($this->chargeable->arrivedTruckCount) : 0;
+//        $charge = $perBoxCharge * $arrivedTruckCount;
+        $charge = 0;
 
         return new ChargeItem($name, $charge);
     }

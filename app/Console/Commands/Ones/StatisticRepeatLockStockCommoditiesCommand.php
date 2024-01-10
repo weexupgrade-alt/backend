@@ -6,12 +6,14 @@ use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\CommodityWarehouse;
 use App\Helper;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\SortableOrder;
 use App\Warehouse;
+use App\WarehousesStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
@@ -75,6 +77,9 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
         $this->checkNotLockWhileSuffiency(BulkOutboundOrder::class);
         $this->checkNotLockWhileSuffiency(OutboundOrder::class);
+
+        // 检测订单的下架锁定的情况
+        $this->checkOrderBackLog();
     }
 
     /**
@@ -91,8 +96,8 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         if ('bulk' == $type) {
             $stockLink = 'https://portal.zipto.cn/admin/bulk-commodity-stocks?perPage=50&page=1&barCode=';
             $ordersLink = 'https://portal.zipto.cn/admin/bulk-outbound-orders?perPage=20&page=1&SKU=';
-            $lackStockOrders = BulkOutboundOrder::query() /** @phpstan-ignore-line */
-                ->where('stock_sufficiency', true)
+            $lackStockOrders = BulkOutboundOrder::query()/** @phpstan-ignore-line */
+            ->where('stock_sufficiency', true)
                 ->where('warehouse_id', $warehouseId)
                 ->whereIn(
                     'state',
@@ -112,8 +117,8 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         } else {
             $stockLink = 'https://portal.zipto.cn/admin/warehouse-commodities?perPage=50&page=1&barCode=';
             $ordersLink = 'https://portal.zipto.cn/admin/outbound-orders?perPage=50&page=1&SKU=';
-            $lackStockOrders = OutboundOrder::query() /** @phpstan-ignore-line */
-                ->where('stock_sufficiency', true)
+            $lackStockOrders = OutboundOrder::query()/** @phpstan-ignore-line */
+            ->where('stock_sufficiency', true)
                 ->where('warehouse_id', $warehouseId)
                 ->whereIn(
                     'state',
@@ -169,9 +174,9 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
                 // 对缺货订单进行重新锁库
                 if ('bulk' == $type) {
-                    BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id, $warehouseId, $commodityWarehouse->commodity_id, BulkOutboundOrder::class);
+                    BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id, $warehouseId, $commodityWarehouse->commodity_id, BulkOutboundOrder::class, 0);
                 } else {
-                    BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id, $warehouseId, $commodityWarehouse->commodity_id);
+                    BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id, $warehouseId, $commodityWarehouse->commodity_id, OutboundOrder::class, 0);
                 }
             }
 
@@ -198,8 +203,8 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         Helper::writeLog($this->logFile, '排查是否有库存充足，但未有锁库存的情况' . $type);
         $query = $type == BulkOutboundOrder::class ? BulkOutboundOrder::query() : OutboundOrder::query();
         $orders = $query->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
-                ->where('stock_sufficiency', false)
-                ->orderBy('confirm_at', 'asc')->get();
+            ->where('stock_sufficiency', false)
+            ->orderBy('confirm_at', 'asc')->get();
 
         foreach ($orders as $order) {
             $orderItems = $order->items()->get();
@@ -212,6 +217,12 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 if ($item->count > $itemTotalCount - $itemSortingCount) {
                     $isSufficiency = false;
                     break;
+                }
+                if ($type == OutboundOrder::class) {
+                    if (!$item->commodity->canDeduceCount($item->count, $order->warehouse_id, false)) {
+                        $isSufficiency = false;
+                        break;
+                    }
                 }
             }
 
@@ -227,7 +238,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         Helper::writeLog($this->logFile, '订单' . $type . $order->id . '库存充足，但未锁定库存，由当前脚本进行锁定');
                         Cache::forget($cacheKey);
                     } else {
-                        NotifyServer::sendError('订单' . $type . $order->id .  '库存充足,但未有锁定库存,请检查');
+                        NotifyServer::sendError('订单' . $type . $order->id . '库存充足,但未有锁定库存,请检查');
                     }
                 } else {
                     Helper::writeLog($this->logFile, '订单' . $type . $order->id . '库存充足，但未锁定库存，第一次发现');
@@ -235,5 +246,116 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 }
             }
         }
+    }
+
+    public function checkOrderBackLog()
+    {
+        Helper::writeLog($this->logFile, "开始检测订单的锁定状态");
+
+        $orders = OutboundOrder::whereIn('state', [
+            OutboundOrder::STATE_SORTING,
+            OutboundOrder::STATE_SORTED,
+            OutboundOrder::STATE_UNCHARGED,
+            OutboundOrder::STATE_CHARGING,
+            OutboundOrder::STATE_WAITING_FOR_SORT
+        ])->whereNull('deleted_at')
+            ->where('stock_sufficiency', true)
+            ->where('created_at', '>=', '2023-01-01')
+            ->orderBy('confirm_at', 'asc')->cursor();
+
+        $messages = [];
+
+        foreach ($orders as $order) {
+            foreach ($order->items as $item) {
+                // 如果 sku 为缺货，或者未有标记锁定状态，那么是异常情况
+                if (($item->lock_status == null || $item->lock_status == OrderItem::SKU_INSUFFINCIENCY) && $this->isNeedCheck($order)) {
+                    $message = "订单：{$order->id},{$order->orderId}，订单库存充足，但商品：{$item->commodity->id}, {$item->commodity->barCode}，标记为缺货";
+                    Helper::writeLog($this->logFile, $message);
+                    $messages[] = $message;
+                } elseif ($item->lock_status == OrderItem::SKU_CONTAINER_INSUFFINCIENCY) {
+                    // 如果sku为超过储位上限，一定是流通区发货，且发货数量一定要大于储位最大容量
+                    $area = $item->commodity->getOutboundArea($order->warehouse_id);
+                    if ($area !== Warehouse::AREA_RACK) {
+                        $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：超过储位上限，但发货区域不是流通区";
+                        Helper::writeLog($this->logFile, $message);
+                        $messages[] = $message;
+                    }
+                    $container = WarehousesStorage::where([
+                        'warehouse_id' => $order->warehouse_id,
+                        'commodity_id' => $item->commodity->id,
+                        'storage_area' => Warehouse::AREA_RACK,
+                    ])->first();
+                    if (empty($container)) {
+                        $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：超过储位上限，但流通区没有占据储位";
+                        Helper::writeLog($this->logFile, $message);
+                        $messages[] = $message;
+                    } elseif ($container->maxcount >= $item->count) {
+                        $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：超过储位上限，但发货数量为：{$item->count}，储位最大容量为：{$container->maxcount}";
+                        Helper::writeLog($this->logFile, $message);
+                        $messages[] = $message;
+                    }
+                } elseif ($item->lock_status == OrderItem::SKU_WAIT_SUPPLY) {
+                    $container = WarehousesStorage::where([
+                        'warehouse_id' => $order->warehouse_id,
+                        'commodity_id' => $item->commodity->id,
+                        'storage_area' => Warehouse::AREA_RACK,
+                    ])->first();
+                    if (empty($container)) {
+                        $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：等待补货，但没有占据流通区储位";
+                        Helper::writeLog($this->logFile, $message);
+                        $messages[] = $message;
+                    } else {
+                        $countRackFree = $container->countFree(); // 流通区未锁定数量
+                        $countStack = $item->commodity->totalCountByWarehouse($order->warehouse_id, Warehouse::AREA_STACK);
+
+                        if ($item->count < $countRackFree || $item->count > $countRackFree + $countStack) {
+                            $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：
+                        等待补货，但发货数量为：{$item->count}，流通区未锁定数量为：{$countRackFree}，密集区数量为：{$countStack}";
+                            Helper::writeLog($this->logFile, $message);
+                            $messages[] = $message;
+                        }
+                    }
+                }
+
+                // 校验一下 backlog 表锁定数量是否正确
+                $backlogCount = $item->backlogs()->sum('count');
+                if (
+                    in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY, OrderItem::SKU_WAIT_SUPPLY]) &&
+                    $backlogCount > 0 && $this->isNeedCheck($order)
+                ) {
+                    $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：
+                        {$item->lock_status}，但 backlog 中已有下架方案，数量为：{$backlogCount}";
+                    Helper::writeLog($this->logFile, $message);
+                    $messages[] = $message;
+                } elseif ($item->lock_status == OrderItem::SKU_SUFFINCIENCY && $backlogCount != $item->count && $this->isNeedCheck($order)) {
+                    $message = "订单：{$order->id},{$order->orderId}，中的商品: {$item->commodity->id}, {$item->commodity->barCode} 数量为：{$item->count},
+                    但backlog 中下架方案，锁定数量为：{$backlogCount}";
+                    Helper::writeLog($this->logFile, $message);
+                    $messages[] = $message;
+                }
+            }
+        }
+
+        Helper::writeLog($this->logFile, "检查订单锁定状态完成");
+        if (!empty($messages)) {
+            NotifyServer::sendError("检查订单锁定状态异常\n" . implode("\n", $messages));
+        }
+    }
+
+    public function isNeedCheck(OutboundOrder $order)
+    {
+        $order->refresh();
+        if (
+            $order->deleted_at !== null || !in_array($order->state, [
+                OutboundOrder::STATE_SORTING,
+                OutboundOrder::STATE_SORTED,
+                OutboundOrder::STATE_UNCHARGED,
+                OutboundOrder::STATE_CHARGING,
+                OutboundOrder::STATE_WAITING_FOR_SORT
+            ])
+        ) {
+            return false;
+        }
+        return true;
     }
 }

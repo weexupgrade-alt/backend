@@ -10,6 +10,7 @@ use App\Services\Inventory\Logger\BulkCommodityDiscardLogBuilder;
 use App\Services\Inventory\Logger\BulkReturnErrorMatchedLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\RobotTrait;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -244,7 +245,7 @@ class BulkCommodity extends Commodity implements Auditable
      * @return \Illuminate\Database\Eloquent\HigherOrderBuilderProxy|int|mixed
      * alias for warehouseMountedCount
      */
-    public function totalCountByWarehouse($warehouseId)
+    public function totalCountByWarehouse($warehouseId, $area = null)
     {
         return $this->warehouseMountedCount($warehouseId);
     }
@@ -347,9 +348,9 @@ class BulkCommodity extends Commodity implements Auditable
     }
 
     // 大转小
-    public function toCommodity($changeCount, $warehouseId, $commonCommodity)
+    public function toCommodity($changeCount, $warehouseId, $commonCommodity, $shelvesData)
     {
-        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity) {
+        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData) {
             $this->transferCount = $changeCount;
 
             // 转移库存，扣减大宗库存，增加一般库存
@@ -359,6 +360,7 @@ class BulkCommodity extends Commodity implements Auditable
             $inventoryManager->setCommodity($commonCommodity);
             $inventoryManager->setExternalData([
                 'warehouse_id' => $warehouseId,
+                'shelvesData' => $shelvesData,
                 // warehouse total_mounted_count 大于 change_count，则忽略mounted_count的值
                 // 'ignore_mounted_count' => ($changeCount <= $this->warehouseMountedCountRealTime($warehouseId))
             ]);
@@ -624,6 +626,12 @@ class BulkCommodity extends Commodity implements Auditable
     public static function boot()
     {
         parent::boot();
+        self::creating(function ($model) {
+            RobotTrait::checkBarcodeIsReserve($model->barCode);
+        });
+        self::updating(function ($model) {
+            RobotTrait::checkBarcodeIsReserve($model->barCode);
+        });
         self::observe(UserDisableObserver::class);
     }
 }

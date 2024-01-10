@@ -4,13 +4,14 @@ namespace App\Console\Commands\Manuals\Sync;
 
 use App\Helper;
 use App\Models\OrderLogistics;
+use App\OutboundOrder;
 use App\Services\Logistics\LogisticsService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 class SyncOrdersLogisticsStatusV2 extends Command
 {
-    protected $signature = 'manuals:sync:orders-logistics-status-v2';
+    protected $signature = 'manuals:sync:orders-logistics-status-v2 {--shipping_channel=} ';
 
     protected $description = '更新物流状态';
 
@@ -19,6 +20,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
         'us_fedex',
         'us_osm',
         'us_ups',
+        //'us_exp',
         'us_asendia',
     ];
 
@@ -32,6 +34,10 @@ class SyncOrdersLogisticsStatusV2 extends Command
                 if (isset($channel['disabled']) && $channel['disabled']) {
                     continue; // 被禁用的渠道不查询
                 }
+                //如果配置为void则跳出
+                if ($channel['api'] == 'void') {
+                    continue;
+                }
                 $apiClass = config('shipping.api.' . $channel['api'])['class'];
                 $channel_keys[$channel_key] = $apiClass::CHANNEL_NAME;
             }
@@ -41,7 +47,16 @@ class SyncOrdersLogisticsStatusV2 extends Command
 
     public function handle()
     {
-
+        //增加可选参数，可手动传入指定渠道配置文件
+        $shippingChannel = $this->option('shipping_channel');
+        if ($shippingChannel) {
+            $this->config_files = [];
+            /** @psalm-suppress InvalidScalarArgument */
+            $shippingChannels = explode(",", $shippingChannel);
+            foreach ($shippingChannels as $val) {
+                $this->config_files[] = $val;
+            }
+        }
         $channelKeys = $this->getChannelKeys();
         $today = date('Y-m-d');
         //要读取的订单，应是：channel_keys 在所属的物流公司的 channel 中； 其次是未有送达的订单
@@ -54,6 +69,9 @@ class SyncOrdersLogisticsStatusV2 extends Command
                     $diff_time = 0;
                     try {
                         $company = $channelKeys[$order->shipping_channel_key];
+                        if ($this->specialContinueOrder($order, $company)) {
+                            continue;
+                        }
 
                         $start_time = microtime(true);
                         $result = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
@@ -61,11 +79,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                         $diff_time = floor(($end_time - $start_time) * 1000);
 
                         if (isset($result['status']) && isset($result['status_time'])) {
-                            DB::table('outbound_orders')->where('id', $order->id)->update([
-                                'delivery_info' => $result['status'],
-                                'delivered_time' => $result['status_time'],
-                            ]);
-
+                            $this->updateLogistics($order->id, $result);
                             if (empty($result['status'])) { //有的可能正常响应（dhl），但是状态为空，记录该情况，然后跳过
                                 $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
                                 Helper::writeLog("tracking/{$company}_success", $message);
@@ -80,7 +94,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                                 'channel' => $company,
                                 'channel_key' => $order->shipping_channel_key,
                                 'status' => $result['status'],
-                                'status_time' => $result['status_time']
+                                'status_time' => substr($result['status_time'], 0, 19) //vendor返回的时间，可能有时区，类似于：2023-08-02 00:10:00 CT，会造成写入失败，去掉时区
                             ]);
 
                             $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
@@ -103,13 +117,10 @@ class SyncOrdersLogisticsStatusV2 extends Command
     // 如果之前没获取过，并且是超过9个月了，那么更新为已送达状态
     private function updateFinished9Month($order, $company)
     {
-        if (strtotime($order->created_at) < strtotime('-9 months') && $order->delivery_info ==  null) {
+        if (strtotime($order->created_at) < strtotime('-9 months') && $order->delivery_info == null) {
             //送达时间设置为订单创建时间的五天后
             $date = date('Y-m-d', strtotime($order->created_at) + 5 * 24 * 60 * 60);
-            DB::table('outbound_orders')->where('id', $order->id)->update([
-                'delivery_info' => '送达',
-                'delivered_time' => $date,
-            ]);
+            $this->updateLogistics($order->id, ['status' => '送达', 'status_time' => $date]);
             OrderLogistics::create([
                 'orderable_id' => $order->id,
                 'orderable_type' => 'App\OutboundOrder',
@@ -121,5 +132,39 @@ class SyncOrdersLogisticsStatusV2 extends Command
             $message = "$order->id, $order->created_at, $company,$order->shipping_channel_key, $order->tracking_no, 状态更新为送达";
             Helper::writeLog('track_update_finished', $message);
         }
+    }
+
+    /**
+     * 处理特殊跳过不需要处理的订单
+     * @param $order
+     * @param $company
+     * @return bool
+     */
+    private function specialContinueOrder($order, $company): bool
+    {
+        //osm超过4个月（120天）就无法获取到物流信息，所以4个月（120天）前的订单跳过。
+        if ($company == 'osm' && strtotime($order->created_at) < strtotime('-120 days')) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * @param $id
+     * @param array $result
+     * @return void
+     */
+    private function updateLogistics($id, $result)
+    {
+        /** @var OutboundOrder $order */
+        $order = OutboundOrder::find($id);
+        if ($order->delivery_info == $result['status']) { // 避免多一次无用数据库更新
+            return;
+        }
+        $order->delivery_info = $result['status'];
+        if ($result['status'] == '送达') { // 送达才记录送达时间
+            $order->delivered_time = $result['status_time'];
+        }
+        $order->save();
     }
 }

@@ -20,10 +20,6 @@ class EmptyBulkCommodityStorageTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
-        $this->mock("dispatch_service", function ($mock) {
-            $mock->shouldReceive('bulkStorageTouch')->withAnyArgs();
-        });
-
         $userId = 100;
         $warehouse = factory(Warehouse::class)->create();
         $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([

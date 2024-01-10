@@ -47,7 +47,7 @@ class Kernel extends HttpKernel
 
         'api' => [
             'api.token',
-            'throttle:300,1',
+            'throttle:1000,1',
             'bindings',
         ],
     ];
@@ -70,5 +70,7 @@ class Kernel extends HttpKernel
         'throttle' => \App\Http\Middleware\ThrottleMiddleware::class,
         'admin' => \App\Http\Middleware\AdminMiddleware::class,
         'home' => \App\Http\Middleware\HomeMiddleware::class,
+        'robot.api.token' => \App\Http\Middleware\ApiForRobotTokenMiddleware::class,
+        'feature_filter' => \App\Http\Middleware\FeatureFilterMiddleware::class,
     ];
 }

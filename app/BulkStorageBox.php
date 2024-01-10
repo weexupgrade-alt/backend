@@ -12,7 +12,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkStorageBox extends Model implements Auditable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
     use \OwenIt\Auditing\Auditable;

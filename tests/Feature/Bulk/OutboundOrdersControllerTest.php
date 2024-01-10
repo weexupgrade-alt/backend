@@ -75,7 +75,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                             'count' => $this->faker->numberBetween(1, 100)
                         ]
                     ],
-                    'label_image_url' => $this->faker->word(),
+                    'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/11/label-of-pdfs-7295-B800002311150002.pdf',
                     'tracking_no' => $this->faker->word()
                 ]
             ],
@@ -201,7 +201,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                                 'count' => $this->faker->numberBetween(1, 100)
                             ]
                         ],
-                        'label_image_url' => $this->faker->word(),
+                        'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/11/label-of-pdfs-7295-B800002311150002.pdf',
                         'tracking_no' => $this->faker->word()
                     ]
                 ],
@@ -211,6 +211,23 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'warehouseId' => $this->warehouse->id,
                 'refNo' => $this->faker->word()
             ]
+        )->assertStatus(200);
+    }
+
+    /**
+     * 大宗出库查看列表 - barCode sku orderId tracking_no 筛选 - 成功
+     * @group feature/bulk/OutboundOrders
+     */
+    public function testBulkOutboundOrdersListBarcodeSkuFilterSuccess()
+    {
+        $res = $this->signIn($this->user)->get(
+            route(
+                'bulk.outbound-orders.index',
+                [
+                    'multiSkuOrBarCode' => 'tetfsdfs,3243243',
+                    'multiOrderIdOrTrackingNo' => 'abcd,efg',
+                ]
+            )
         )->assertStatus(200);
     }
 }

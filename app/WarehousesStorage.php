@@ -3,35 +3,171 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
-use App\Services\BusinessEvents\BusinessEventsContainer;
+use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageTask;
+use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Inventory\StorageManager\PutAwayValidateManager;
+use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use LogicException;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property int $maxcount 最大存放数量
+ * @property string $storage_area 储位区域：流通区|密集区
+ * @property bool $for_shipping
+ * @property Commodity $commodity
+ * @property Collection $storageCommodity
+ * @property int|null $count
+ * @property int|null $take_batch_id
+ * @property string|null $take_batch_time
+ * @property Collection $backlogs
+ */
 class WarehousesStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
 
-    public $cacheFor = 3600 * 6;
+//    use \Rennokki\QueryCache\Traits\QueryCacheable;
+
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
+
+    public const AVAILABLE_STATUS_OCCUPY = 'occupy'; // 储位被占据
+    public const AVAILABLE_STATUS_NOT_OCCUPY = 'not_occupy'; // 储位未被占据
+
+    public const CAPACITY_STATUS_FULL = 'full'; // 储位已满
+    public const CAPACITY_STATUS_NOT_FULL = 'not_full'; // 没有装满
+    public const CAPACITY_STATUS_EMPTY = 'empty'; // 储位为空
+    public const CAPACITY_STATUS_OVERSHOOT = 'overshoot'; // 储位超放
+
+    public const REDIS_LOCK_OCCUPY_RELEASE_NAME = 'redis_lock_occupy_release_storage_id_%s';
+
+    public static function lockStorageOccupyRelease($id)
+    {
+        $key = vsprintf(self::REDIS_LOCK_OCCUPY_RELEASE_NAME, [$id]);
+        $lock = Cache::get($key);
+        if ($lock) {
+            throw new LogicException('此储位正在被占据，请5秒钟后在进行操作');
+        }
+        Cache::put($lock, 1, 5);
+    }
 
     protected $fillable = [
         'container_id',
         'commodity_id',
         'release_at',
         'warehouse_id',
+        'maxcount',
+        'is_full'
     ];
 
-    protected $appends = ['total_mounted_count'];
+    protected $appends = [
+        'total_mounted_count',
+        'can_count',
+    ];
+
+    public function getAvailableStatusName()
+    {
+        return [
+            self::AVAILABLE_STATUS_OCCUPY => '储位被占据',
+            self::AVAILABLE_STATUS_NOT_OCCUPY => '储位未被占据',
+        ];
+    }
+
+    public function getCapacityStatusName()
+    {
+        return [
+            self::CAPACITY_STATUS_FULL => '储位已满',
+            self::CAPACITY_STATUS_NOT_FULL => '储位未满',
+            self::CAPACITY_STATUS_EMPTY => '储位为空',
+            self::CAPACITY_STATUS_OVERSHOOT => '储位超放',
+        ];
+    }
+
+    /**
+     * 储位当前容量状态
+     * @return string 容量状态：full 储位已满， not_full 储位未满， empty 储位为空
+     */
+    public function getCapacityStatus(): string
+    {
+        // 拿取自身最大容量
+        $maxcount = $this->maxcount;
+        // 获取对应批次占据的数量
+        $totalMountedCount = $this->total_mounted_count;
+        $residue = $maxcount - $totalMountedCount;
+
+        if ($totalMountedCount == 0 && $maxcount == 0) {
+            // 同时都为0，这返回储位为空
+            return self::CAPACITY_STATUS_EMPTY;
+        }
+        if ($residue > 0) {
+            // 未满
+            return self::CAPACITY_STATUS_NOT_FULL;
+        }
+        if ($residue == 0) {
+            // 已满
+            return self::CAPACITY_STATUS_FULL;
+        }
+        return self::CAPACITY_STATUS_OVERSHOOT;
+    }
+
+    /**
+     * 获取储位可继续存放数量
+     * @return int
+     */
+    public function getStashCount(): int
+    {
+        // 拿取自身最大容量
+        $maxcount = $this->maxcount;
+        // 获取对应批次占据的数量
+        $totalMountedCount = $this->total_mounted_count;
+        return $maxcount - $totalMountedCount >= 0 ? $maxcount - $totalMountedCount : 0;
+    }
+
+    /**
+     * 查看储位是否未满
+     * @return bool true 储位未满，  false 储位已满
+     */
+    public function isNotFull(): bool
+    {
+        return in_array($this->getCapacityStatus(), [
+            self::CAPACITY_STATUS_NOT_FULL,
+            self::CAPACITY_STATUS_EMPTY,
+        ]);
+    }
+
+    /**
+     * 设置储位为可发货储位
+     * @param bool $isForShipping true：设置当前储位为可发货储位， false：设置当前储位是不可发货储位
+     * @return void
+     */
+    public function setForShippingValue(bool $isForShipping): void
+    {
+        $this->for_shipping = $isForShipping;
+        $this->save();
+    }
+
+    /**
+     * 设置储位最大发货数量
+     * @param int $count
+     * @return void
+     */
+    public function setMaxCount(int $count): void
+    {
+        $this->maxcount = $count;
+        $this->save();
+    }
 
     public function storageCommodity()
     {
         return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
             ->where('warehouse_id', $this->warehouse_id)
+            ->where('storage_area', $this->storage_area)
             ->orderBy("put_on_at", "asc");
     }
 
@@ -45,14 +181,22 @@ class WarehousesStorage extends Model implements Auditable
         return $this->belongsTo(Commodity::class, 'commodity_id');
     }
 
+    public function getCanCountAttribute()
+    {
+        return $this->getStashCount();
+    }
+
     public function getTotalMountedCountAttribute()
     {
         return $this->storageCommodity()->sum('mounted_count');
     }
 
-    public static function currentTotalCount($containerId, $warehouseId = null)
+    public static function currentTotalCount($commodityId, $warehouseId = null)
     {
-        $query = WarehousesStorageCommodity::query()->where('container_id', $containerId);
+        $query = WarehousesStorageCommodity::query()
+            ->where('commodity_id', $commodityId);
+//            ->where('container_id', $containerId)
+//            ->where('storage_area', $storageArea);
 
         if ($warehouseId) {
             $query = $query->where('warehouse_id', $warehouseId);
@@ -69,90 +213,118 @@ class WarehousesStorage extends Model implements Auditable
             ->first();
     }
 
-    public static function tryHold($commodityId, $warehouseId, $count = 0)
+    /**
+     * 仓库管理人员传递的储位上架数据，进行一个数据合理性的判断
+     * @param $shelvesData
+     * @param $warehouseId
+     * @return void
+     * @throws InventoryException
+     */
+    public static function tryHoldJudge($shelvesData, $warehouseId)
+    {
+        $validataManager = new PutAwayValidateManager($shelvesData, $warehouseId);
+        $validataManager->validateMain();
+    }
+
+    /**
+     * @param $commodityId
+     * @param $warehouseId
+     * @param $count
+     * @param $containerId
+     * @param $storageArea
+     * @return WarehousesStorage
+     * @throws InventoryException
+     * @throws LogicException
+     */
+    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null)
     {
         if ($count == 0) {
             throw new InventoryException('货物数量为0, 不占用储位');
         }
 
-        $commodity = Commodity::find($commodityId);
-
-        if (!$commodity) {
-            throw new InventoryException('找不到产品' . $commodityId);
+        if (is_null($storageArea)) {
+            throw new InventoryException('上架中，缺少上架区域字段');
         }
 
-        $service = app('dispatch_service');
-        // 判断该产品在该仓库是否已经占据了储位
-        $container = self::where('commodity_id', $commodity->id)
+        // 拿取需要上架的储位
+        $container = self::query()
+            ->where('container_id', $containerId)
+            ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->first();
 
-        // 该产品在该仓库已占储位；直接返回已占储位
-        if ($container) {
-            return $container;
+        if (empty($container->commodity_id)) {
+            // 占据储位， 检查锁
+            self::lockStorageOccupyRelease($container->id);
         }
 
-        // 该产品在该仓库还未占据储位；需向dispatch-service申请新的可用储位
-        $commodityStorage = $service->getCommodityStorage($warehouseId);
-
-        if (empty($commodityStorage)) {
-            throw new InventoryException('没有更多的容器了');
-        }
-
-
-        $commmodityStorageIds = array_column($commodityStorage, 'container_id');
-        $container = self::whereNull('commodity_id')
-            ->where('warehouse_id', $warehouseId)
-            ->whereIn('container_id', $commmodityStorageIds)
-            ->orderBy('id', 'asc')
-            ->first();
-
-        // dispatch-service也没有可用储位了
-        if (is_null($container)) {
-            throw new InventoryException('没有更多的容器了');
-        }
-
-        // 记录占用储位信息待复检请求使用
-        BusinessEventsContainer::addCommodityHold([
-            'id' => $container->id,
-        ]);
-
-        // 通知dispatch-service储位已占用
-        $service->commodityStorageHold($warehouseId, $commodityId, $container->container_id);
-        // 先在dispatch-service占用后，再在本地占用
         $container->commodity_id = $commodityId;
         $container->save();
 
         return $container;
     }
 
-    public function tryRelease()
+    public function tryRelease($from = null)
     {
         if ($this->storageCommodity()->sum('mounted_count') > 0) {
             return;
         }
 
+        $commodityId = $this->commodity_id;
+        // 如果是流通区，且存在未释放的密集区储位，不释放
+        // 但是在转移的情况下，即使存在密集区储位，也应当释放
+        if ($this->storage_area == Warehouse::AREA_RACK && $from !== WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER) {
+            $exists = WarehousesStorage::where('warehouse_id', $this->warehouse_id)
+                ->where('storage_area', Warehouse::AREA_STACK)
+                ->where('commodity_id', $this->commodity_id)
+                ->exists();
+            if ($exists) {
+                return;
+            }
+        }
+
+        // 是否可以释放，检查锁
+        self::lockStorageOccupyRelease($this->id);
+
         $this->commodity_id = null;
+        $this->maxcount = 0;
+        $this->take_batch_id = null;
+        $this->take_batch_time = null;
         $this->save();
 
-        // 记录释放储位信息待复检请求使用
-        BusinessEventsContainer::addCommodityReleases([
-            'id' => $this->id,
-        ]);
-
-        // 通知dispatch-service释放储位
-        $service = app('dispatch_service');
-        $service->commodityStorageTouch($this->id, $this->warehouse_id, $this->container_id);
+        // 反过来，如果当前为释放密集区，释放完成后，要看一下，对应的流通区空了，那么释放掉
+        // 但是需要例外： 补货的情况下，也许流通区是空的了，然后补货可能会把密集区库存释放掉，从而释放密集区储位。
+        // 如果这时候再释放流通区储位，则库存无法安放，抛出异常。 所以下面需要排除补货的情况
+        // 从密集区跨区域转移到流通区，也不能释放，否则库存无法安放
+        if (
+            $this->storage_area == Warehouse::AREA_STACK && !in_array($from, [
+                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
+            ])
+        ) {
+            $containerRack = WarehousesStorage::where('warehouse_id', $this->warehouse_id)
+                ->where('storage_area', Warehouse::AREA_RACK)
+                ->where('commodity_id', $commodityId)
+                ->first();
+            Helper::writeLog('debug', $containerRack);
+            if ($containerRack && $containerRack->getTotalMountedCountAttribute() == 0) {
+                $containerRack->tryRelease();
+            }
+        }
     }
 
-    public function createWarehouseStorageCommodity($count, $changeMethod, $putOnAt = null)
+    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $putOnAt = null)
     {
         if ($count == 0) {
             throw new LogicException("try to add zero items in warehouse storage.");
         }
 
         return WarehousesStorageCommodity::create([
+            'storage_area' => $storageArea,
             'container_id' => $this->container_id,
             'mounted_count' => $count,
             'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,
@@ -164,6 +336,46 @@ class WarehousesStorage extends Model implements Auditable
         ]);
     }
 
+
+    public function backlogs()
+    {
+        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'warehouses_storages_id')
+            ->where('commodity_id', $this->commodity_id)
+            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+    }
+
+    /**
+     * 统计出该储位下，商品有哪些类型的下架任务，以及数量
+     * 整理组合成字符串，供补货时抛出异常使用
+     */
+    public function backlogTypeAndCountToMsg($barCode)
+    {
+        $backlogBySource = $this->backlogs->groupBy(['source','source_id']);
+        $messageArr = [];
+        if (isset($backlogBySource[WarehousesStorageCommoditiesBacklog::SOURCE_ORDER])) {
+            $messageArr[] = ".商品：{$barCode} 有已锁定库存的出库单，请完成出库后再操作";
+        }
+        // 看是否有订单之外的 其他下架任务
+        unset($backlogBySource[WarehousesStorageCommoditiesBacklog::SOURCE_ORDER]);
+        if (count($backlogBySource) > 0) {
+            $messageArr[] = ".商品：{$barCode} 有未完成的待办任务，请完成后再操作";
+        }
+        $message = '';
+        foreach ($messageArr as $key => $value) {
+            $message .= ($key + 1) . $value . "\n";
+        }
+        return $message;
+    }
+
+    /**
+     * 统计当前仓库，待下架的数量
+     */
+    public function updateLockCount()
+    {
+        $this->lock_count = $this->backlogs()->sum('count');
+        $this->save();
+    }
+
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can("admin.warehouse-storages.full-access", $currentWarehouse);
@@ -172,5 +384,169 @@ class WarehousesStorage extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+
+        self::updating(function (WarehousesStorage $container) {
+            if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
+                $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,
+                库存:{$container->getTotalMountedCountAttribute()}, 最大容量: {$container->maxcount}";
+                Helper::writeLog('container', $message);
+                Feishu::sendNotifyText($message);
+                throw new InventoryException("储位：{$container->container_id} 当前容量已超最大容量 ");
+            }
+        });
+    }
+
+
+    /**
+     * 获得商品转移推荐储位
+     * 返回数组
+     */
+    public static function getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer, $type)
+    {
+        Helper::writeLog('transfer', "start:");
+        Helper::writeLog('transfer', "commodity: $commodityId,
+            warehouse: $warehouseId, storageArea: $storageArea ");
+        Helper::writeLog('transfer', $fromContainer);
+        $count = $fromContainer->total_mounted_count;
+        if ($count == 0) {
+            Helper::writeLog('transfer', "count is 0");
+            $commodity = Commodity::find($commodityId);
+            throw new InventoryException("商品：{$commodity->barCode} 可用库存已为0，无法转移");
+        }
+        $recommendContainers = [];
+        // 流通区推荐一个，可以放下当前库存的储位
+        if ($storageArea == Warehouse::AREA_RACK) {
+            $container = null;
+            // 如果是跨区域转移到流通区，那么先看该商品有无占据流通区储位
+            if ($type == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
+                $container = self::where('warehouse_id', $warehouseId)
+                    ->where('storage_area', Warehouse::AREA_RACK)
+                    ->where('commodity_id', $commodityId)
+                    ->orderBy('container_id', 'asc')
+                    ->first();
+            }
+            if (!$container) {
+                $container = self::where('warehouse_id', $warehouseId)
+                    ->where('storage_area', Warehouse::AREA_RACK)
+                    ->where('commodity_id', null)
+                    ->orderBy('container_id', 'asc')
+                    ->first();
+            }
+            Helper::writeLog('transfer', "get container");
+            Helper::writeLog('transfer', $container);
+            if (!$container) {
+                throw new LogicException("系统内无可用的储位");
+            }
+            $recommendContainers[] = $container;
+        } elseif ($storageArea == Warehouse::AREA_STACK) {
+            // 先找这个商品当前占据的密集区储位，把能够放下的储位都找出来
+            $stackContainers = self::where('warehouse_id', $warehouseId)
+                ->where('storage_area', Warehouse::AREA_STACK)
+                ->where('commodity_id', $commodityId)
+                ->where('id', '!=', $fromContainer->id) //排除自身
+                ->orderBy('maxcount', 'desc') // 按照容量排序
+                ->get();
+            // 只需要能放下库存的储位
+            foreach ($stackContainers as $container) {
+                if ($container->maxcount >= (int)$container->total_mounted_count + (int)$count) {
+                    $recommendContainers[] = $container;
+                }
+            }
+            Helper::writeLog('transfer', "get containers");
+            Helper::writeLog('transfer', $recommendContainers);
+            if (count($recommendContainers) == 0) { // 如果已有储位放不下，则推荐一个空储位
+                $container = self::where('warehouse_id', $warehouseId)
+                    ->where('storage_area', Warehouse::AREA_STACK)
+                    ->where('commodity_id', null)
+                    ->orderBy('id', 'asc')
+                    ->first();
+                if (!$container) {
+                    throw new LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
+                }
+                $recommendContainers[] = $container;
+            }
+        }
+        return $recommendContainers;
+    }
+
+    /**
+     * 获得当前储位，有多少库存被下架方案锁定了
+     * @return int
+     */
+    public function countLocked()
+    {
+        // 拿到所有批次
+        $batches = $this->storageCommodity()
+            ->where('mounted_count', '>', 0)
+            ->get();
+        $lockedCount = 0;
+        // 依次统计每个批次的锁定数量
+        foreach ($batches as $batch) {
+            $lockedCount += $batch->backlogsDraft()->sum('count');
+        }
+        return $lockedCount;
+    }
+
+    /**
+     * 获得当前储位，有多少库存未被锁定
+     * @return int
+     */
+    public function countFree()
+    {
+        return $this->getTotalMountedCountAttribute() - $this->countLocked();
+    }
+
+
+    /**
+     * @param $userId
+     * 判断一个用户，是否能上架到一个密集区储位
+     * 如果不能上到某个区域，那么抛出异常，并告知原因
+     */
+    public function canPutAwayToStackContainer($userId)
+    {
+        // 如果是流通区，那么不需要判断
+        if ($this->storage_area == Warehouse::AREA_RACK) {
+            return true;
+        }
+
+        $allUserConfig = config('stack_storage');
+        if (!$allUserConfig['open']) { //是否启用了配置
+            return true;
+        }
+        // 如果存在配置，则判断是否在配置范围内
+        if (isset($allUserConfig[$userId]) && isset($allUserConfig[$userId][$this->warehouse_id])) {
+            if (
+                $this->container_id < $allUserConfig[$userId][$this->warehouse_id]['start']
+                || $this->container_id > $allUserConfig[$userId][$this->warehouse_id]['end']
+            ) {
+                throw new LogicException("用户：{$userId} 只能上架到密集区{$allUserConfig[$userId][$this->warehouse_id]['start']}-{$allUserConfig[$userId][$this->warehouse_id]['end']}储位");
+            }
+        } else {
+            // 该用户没有配置，但却准备上架任意一个配置了的区间
+            foreach ($allUserConfig as $configedUserId => $config) {
+                if (isset($config[$this->warehouse_id])) {
+                    if (
+                        $this->container_id >= $config[$this->warehouse_id]['start']
+                        && $this->container_id <= $config[$this->warehouse_id]['end']
+                    ) {
+                        throw new LogicException("密集区{$config[$this->warehouse_id]['start']}-{$config[$this->warehouse_id]['end']}储位为用户{$configedUserId}专用");
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 如果一个用户配置了密集区独占储位，那么只能上架到密集区
+     */
+    public static function canOnlyPutAwayToStackContainer($userId, $warehouseId)
+    {
+        $allUserConfig = config('stack_storage');
+        if ($allUserConfig['open'] && isset($allUserConfig[$userId]) && isset($allUserConfig[$userId][$warehouseId])) {
+            return true;
+        }
+
+        return false;
     }
 }

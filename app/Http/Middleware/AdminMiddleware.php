@@ -19,6 +19,11 @@ class AdminMiddleware
         'admin.backend-task.active-num',
     ];
 
+    // 新增一个静默权限列表， 如果此列表中的路由没有权限， 则不会返回错误信息， 也不会跳转到首页
+    protected $silentExcept = [
+        'admin.reminder-sorting.index',
+    ];
+
     public function handle($request, Closure $next)
     {
         if (Auth::guard('admin')->guest()) {
@@ -59,6 +64,10 @@ class AdminMiddleware
         }
 
         if (!$currentAdmin->can($route, $currentWarehouse)) {
+            // 如果没有权限，那么查看下当前路由是否处于权限静默列表，如果在的话 返回409 不做任何处理
+            if (in_array($route, $this->silentExcept)) {
+                return $this->response([], '', 409);
+            }
             return $this->response(['redirect' => 'admin.dashboard', 'err' => 'denied'], '无权限，操作被拒绝，请联系管理员。', 422);
         }
 

@@ -69,6 +69,12 @@ class Warehouse extends Model implements Auditable
     public const CURRENCY_USD = 'USD';
     public const CURRENCY_CAD = 'CAD';
 
+    /**
+     * 仓库对应的区域
+     */
+    public const AREA_RACK = 'rack'; // 流通区
+    public const AREA_STACK = 'stack'; // 密集区
+
     public const CACHE_GET_WAREHOUSE_CURRENCY_FOR_ID_KEY = 'cache_get_warehouse_currency_key_for_%s';
 
     protected $fillable = [
@@ -85,8 +91,32 @@ class Warehouse extends Model implements Auditable
         'gmt_offset',
         'active',
         'has_truck_service',
+        'has_robot_service',
         'currency',
     ];
+
+    /**
+     * 返回区域列表，多用于参数验证
+     */
+    public static function getAreaList()
+    {
+        return [
+            Warehouse::AREA_RACK,
+            Warehouse::AREA_STACK,
+        ];
+    }
+
+    /**
+     * 获取区域名称
+     * @return string[]
+     */
+    public static function getAreaName()
+    {
+        return [
+            Warehouse::AREA_RACK => '流通区',
+            Warehouse::AREA_STACK => '密集区',
+        ];
+    }
 
     /**
      *  返回多币种列表，多用于参数验证
@@ -168,6 +198,9 @@ class Warehouse extends Model implements Auditable
             ->toArray();
     }
 
+    /**
+     * 此函数弃用，后续删除
+     */
     public function getUTCOffset($date)
     {
         // 夏令时UTC的日期范围
@@ -195,7 +228,6 @@ class Warehouse extends Model implements Auditable
     }
 
     /**
-     * @return
      * 缓存禁用的仓库
      */
     public static function cacheDisabledWarehouse()

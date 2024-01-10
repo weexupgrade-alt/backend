@@ -2,9 +2,13 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 
+use App\Commodity;
 use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -14,6 +18,7 @@ class WareHouseEntriesControllerTest extends TestCase
     use DatabaseTransactions;
     // 方便登陆
     use SignIn;
+    use WithFaker;
 
     public function setUp(): void
     {
@@ -76,5 +81,42 @@ class WareHouseEntriesControllerTest extends TestCase
         ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
+    }
+
+
+    public function testEntryDetail()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+        ]);
+        $box1 = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $box2 = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $item1 = factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $box1->id,
+            'real_count' => 100,
+            'unqualified_count' => 200,
+        ]);
+        $item2 = factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $box2->id,
+            'real_count' => 100,
+            'unqualified_count' => 200,
+        ]);
+        $response = $this->adminSignIn()->json('GET', 'admin/warehouse-entries/' . $entry->id . '/detail');
+        $response->assertStatus(200);
+        // 实到数量、不合格数量 应该是按照 item 累加起来的
+        $data = $response->json()['data'];
+        $this->assertEquals($data[$commodity->barCode]['real_count'], 200);
+        $this->assertEquals($data[$commodity->barCode]['unqualified_count'], 400);
     }
 }

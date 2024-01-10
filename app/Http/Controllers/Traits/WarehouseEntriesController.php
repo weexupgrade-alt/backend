@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Traits;
 
 use App\Helper;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use App\Commodity;
@@ -135,19 +137,31 @@ trait WarehouseEntriesController
     public function index(Request $request)
     {
         $exportExcel = $request->input('exportExcel', false);
-        $state = $request->input('state', WarehouseEntry::STATE_DRAFT);
+        $state = $request->input('state');
         $resourcesQuery = $this->dealCommonQueries($request)->with('items');
 
         $countQuery = clone $resourcesQuery;
 
-        if ($state == 'deleted') {
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->withTrashed()->whereNotNull('deleted_at');
-        } elseif ($state == 'user_shipping') {
-            // 用户看到的 在途状态
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->shipping();
-        } else {
-            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
+        if ($state) {
+            switch ($state) {
+                case WarehouseEntry::SHOW_STATE_DELETED: // 已删除
+                    $resourcesQuery = $resourcesQuery->withTrashed()->whereNotNull('deleted_at');
+                    break;
+                case WarehouseEntry::SHOW_STATE_STOCKING: // 已清点
+                    $resourcesQuery = $resourcesQuery->whereIn('state', WarehouseEntry::ofStockTakeState())
+                        ->whereHas('stockTake', function ($query) {
+                            $query->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                        });
+                    break;
+                case 'user_shipping':
+                    $resourcesQuery = $resourcesQuery->shipping(); // 2022-12-29 21:12 导出优化 这个状态分支是化吉之前加的在此改动保留的下来
+                    break;
+                default:
+                    $resourcesQuery = $resourcesQuery->where('state', $state);
+                    break;
+            }
         }
+        $resourcesQuery = $resourcesQuery->orderBy('id', 'desc');
 
         if ($exportExcel) {
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
@@ -165,6 +179,11 @@ trait WarehouseEntriesController
         $onShelvesCount = $onShelvesCountQuery->where('state', WarehouseEntry::STATE_ON_SHELVES)->count();
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
+        $stockingCountQuery = clone $countQuery;
+        $stockingCount = $stockingCountQuery->whereIn('state', WarehouseEntry::ofStockTakeState())
+            ->whereHas('stockTake', function ($query) {
+                $query->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+            })->count();
 
         foreach ($resources as $info) {
             $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
@@ -182,7 +201,7 @@ trait WarehouseEntriesController
             }
         }
 
-        return $this->response(['data' => $resources, 'meta' => compact('draftCount', 'userShippingCount', 'onShelvesCount', 'deletedCount')]);
+        return $this->response(['data' => $resources, 'meta' => compact('draftCount', 'userShippingCount', 'onShelvesCount', 'deletedCount', 'stockingCount')]);
     }
 
     /**
@@ -362,6 +381,8 @@ trait WarehouseEntriesController
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
+            // 记录item 总数
+            $itemCount = 0;
             foreach ($data['boxes'] as $index => $value) {
                 $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
                 $box->entry_id = $warehouseEntry->id;
@@ -372,11 +393,15 @@ trait WarehouseEntriesController
                         'commodity_id' => $item['id'],
                         'count' => $item['count']
                     ]);
+                    $itemCount += $item['count'];
                     $box->items()->save($boxItem);
                 }
 
                 $warehouseEntry->boxes()->save($box);
             }
+            // 保存 item 总数
+            $warehouseEntry->item_count = $itemCount;
+            $warehouseEntry->save();
         });
 
         return $this->response();
@@ -404,6 +429,8 @@ trait WarehouseEntriesController
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
+            // 记录 item 总数
+            $itemCount = 0;
             foreach ($data['boxes'] as $index => $value) {
                 $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
                 $box->entry_id = $warehouseEntry->id;
@@ -414,11 +441,14 @@ trait WarehouseEntriesController
                         'commodity_id' => $item['id'],
                         'count' => $item['count']
                     ]);
+                    $itemCount += $item['count'];
                     $box->items()->save($boxItem);
                 }
 
                 $warehouseEntry->boxes()->save($box);
             }
+            $warehouseEntry->item_count = $itemCount;
+            $warehouseEntry->save();
         });
 
         return $this->response();
@@ -481,6 +511,8 @@ trait WarehouseEntriesController
                 $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
                 $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
+                // 记录商品总数
+                $itemCount = 0;
                 foreach ($data['boxes'] as $index => $value) {
                     $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
                     $box->entry_id = $warehouseEntry->id;
@@ -491,11 +523,14 @@ trait WarehouseEntriesController
                             'commodity_id' => $item['id'],
                             'count' => $item['count']
                         ]);
+                        $itemCount += $item['count'];
                         $box->items()->save($boxItem);
                     }
 
                     $warehouseEntry->boxes()->save($box);
                 }
+                $warehouseEntry->item_count = $itemCount;
+                $warehouseEntry->save();
             }
         });
 
@@ -594,7 +629,8 @@ trait WarehouseEntriesController
 
     public function entryDetail($id)
     {
-        $res   = WarehouseEntry::with('items')->find($id);
+        /** @var WarehouseEntry $res */
+        $res = WarehouseEntry::with('items')->find($id);
         $data = [];
 
         if (isset($res->items)) {
@@ -630,8 +666,6 @@ trait WarehouseEntriesController
                 }
             }
         }
-
-
         return $this->response($data);
     }
 

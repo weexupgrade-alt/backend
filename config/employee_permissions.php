@@ -674,6 +674,12 @@ return [
                 'values' => [
                     'bulk.commodities.storage-records'
                 ],
+            ],
+            [
+                'name' => '待转为小包产品任务',
+                'values' => [
+                    'home.storage-task.list'
+                ],
             ]
         ]
     ],
@@ -781,9 +787,22 @@ return [
                 ],
             ],
             [
+                'name' => '订单未上传Label列表',
+                'values' => [
+                    'bulk.outbound-orders.lack-label-orders'
+                ],
+            ],
+            [
+                'name' => '批量上传匹配Label',
+                'values' => [
+                    'bulk.outbound-order-delivery-boxes.batch-labels'
+                ],
+            ],
+            [
                 'name' => '查看',
                 'values' => [
-                    'bulk.outbound-orders.show'
+                    'bulk.outbound-orders.show',
+                    'bulk.outbound-orders.get-box-page-data'
                 ],
             ],
             [
@@ -794,7 +813,8 @@ return [
                     'bulk.outbound-orders.show',
                     'bulk.outbound-orders.update',
                     'bulk.outbound-orders.destroy',
-                    'bulk.outbound-orders.edit'
+                    'bulk.outbound-orders.edit',
+                    'bulk.outbound-orders.get-box-page-data',
                 ],
             ],
             [
@@ -808,7 +828,7 @@ return [
                 'name' => '修改状态（确认订单）',
                 'values' => [
                     'bulk.outbound-orders.change-state',
-                    'bulk.outbound-orders.spread-batch-confir'
+                    'bulk.outbound-orders.spread-batch-confirm'
                 ],
             ],
             [
@@ -924,6 +944,18 @@ return [
                 'name' => '确认订单',
                 'values' => [
                     'bulk.commodity-discard.confirm'
+                ],
+            ],
+            [
+                'name' => '批量确认',
+                'values' => [
+                    'bulk.commodity-discard.batch-confirm'
+                ],
+            ],
+            [
+                'name' => '批量作废',
+                'values' => [
+                    'bulk.commodity-discard.batch-cancel'
                 ],
             ]
         ]

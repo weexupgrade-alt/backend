@@ -16,3 +16,6 @@ parameters:
         - ./*/*/FileToBeExcluded.php
 
     checkMissingIterableValueType: false
+
+rules:
+	- App\Services\Phpstan\CheckModelToArrayRule

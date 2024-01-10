@@ -8,9 +8,17 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
 use App\Commodity;
+use App\CommodityWarehouse;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
@@ -96,6 +104,66 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         }
     }
 
+    /**
+     * 机器人拣货且有未完成的拣货作业
+     * @test
+     * @group feature/http
+     */
+    public function testFinishSortWithRobotNotComplete()
+    {
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+            'state' => BatchOutboundOrder::STATE_SORTING,
+            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT,
+            'robot_completed' => false,
+        ]);
+
+        // 构造进行中的拣货作业
+        \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => RobotOrderJob::STATE_PROCESSING,
+        ]);
+
+        /**
+         * url = /admin/batch-outbound-orders/483572253909454848/finish
+         * method = PATCH
+         * body = [[]]
+         */
+        $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'message' => '拣货类型为机器人且有未完成的作业，不能完成批次',
+            'code' => 0,
+        ]);
+    }
+
+    /**
+     * 完成批次 - 机器人拣货且有失败、取消、被拒绝的作业
+     * @test
+     * @group feature/http
+     */
+    public function testFinishSortWithFailedRobotOrderJob()
+    {
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+            'state' => BatchOutboundOrder::STATE_SORTING,
+            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT,
+            'robot_completed' => false,
+        ]);
+
+        // 构造失败的拣货作业
+        $this->mockRobotOrderJob($batchOutboundOrder->id, RobotOrderJob::STATE_CANCELED);
+        $this->mockRobotOrderJob($batchOutboundOrder->id, RobotOrderJob::STATE_FAILED);
+        $this->mockRobotOrderJob($batchOutboundOrder->id, RobotOrderJob::STATE_REJECT);
+        $this->mockRobotOrderJob($batchOutboundOrder->id, RobotOrderJob::STATE_COMPLETED);
+
+        /**
+         * url = /admin/batch-outbound-orders/483572253909454848/finish
+         * method = PATCH
+         * body = [[]]
+         */
+        $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
+        $response->assertStatus(200);
+    }
+
     public function testCancel()
     {
         $bodyList = array(
@@ -104,6 +172,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         );
         $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
             'state' => BatchOutboundOrder::STATE_SORTING,
+            'robot_job_created' => false
         ]);
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
@@ -164,6 +233,15 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                     'perPage' => '50',
                     'page' => '1',
                 ),
+            2 =>
+                array(
+                    'sortWith' => 'robot',
+                    'sortArea' => 'rack',
+                    'robotCompleted' => 0,
+                    'robotJobCreated' => 0,
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
         );
         foreach ($bodyList as $body) {
             /**
@@ -176,68 +254,21 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         }
     }
 
-    public function testCreate()
+    /**
+     * 测试小包待分拣列表页
+     */
+    public function testOutboundOrderWaitSort()
     {
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
-            'state' => BatchOutboundOrder::STATE_SORTING,
-        ]);
-        $outboundOrder = factory(OutboundOrder::class)->create([
-            'batch_id' => $batchOutboundOrder->id,
-        ]);
-        $orderItem = factory(OrderItem::class)->create([
-            'orderable_id' => $outboundOrder->id,
-        ]);
-        $bodyList = array(
-            0 =>
-                array(
-                    'perPage' => '100',
-                    'page' => '1',
-                ),
-            1 =>
-                array(
-                    'perPage' => '100',
-                    'page' => '1',
-                    'queryOrderId' => 'O810012304030001',
-                ),
-            2 =>
-                array(
-                    'state' => 'create',
-                    'perPage' => '100',
-                    'page' => '1',
-                ),
-            3 =>
-                array(
-                    'state' => 'create',
-                    'perPage' => '100',
-                    'page' => '1',
-                    'queryUserId' => '82688',
-                ),
-            4 =>
-                array(
-                    'state' => 'create',
-                    'perPage' => '100',
-                    'page' => '1',
-                    'queryUserId' => '80050',
-                    'queryIsMultiOrder' => 'true',
-                ),
-            5 =>
-                array(
-                    'state' => 'create',
-                    'perPage' => '300',
-                    'page' => '1',
-                    'queryIsMultiOrder' => null,
-                    'queryShippingChannel' => 'UPS_GRD',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/batch-outbound-orders/create
-             * method = GET
-             * body = [{"perPage":"100","page":"1"},{"perPage":"100","page":"1","queryOrderId":"O810012304030001"},{"state":"create","perPage":"100","page":"1"},{"state":"create","perPage":"100","page":"1","queryUserId":"82688"},{"state":"create","perPage":"100","page":"1","queryUserId":"80050","queryIsMultiOrder":"true"},{"state":"create","perPage":"300","page":"1","queryUserId":null,"queryIsMultiOrder":null,"queryShippingChannel":"UPS_GRD"}]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders/create', $body);
-            $response->assertStatus(200);
-        }
+        $this->withoutExceptionHandling();
+        list($commodity, $order) = $this->createOrder();
+        $response = $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create');
+        $response->assertOk();
+        $response->assertSee($order->id);
+        // 断言有流通区库存、密集区库存、发货区域
+        $this->assertArrayHasKey('storage_rack', $response->json('data.data.0.items.0'));
+        $this->assertArrayHasKey('storage_stack', $response->json('data.data.0.items.0'));
+        $this->assertArrayHasKey('status', $response->json('data.data.0.items.0'));
+        $this->assertArrayHasKey('area', $response->json('data.data.0.items.0'));
     }
 
     public function testStore()
@@ -354,24 +385,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrderWaitSortWithFilter()
     {
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
-        $order = factory(OutboundOrder::class)->create([
-            'user_id' => $this->user->id,
-            'state' => 'draft',
-            'shipping_channel_key' => 'ZIPTO_EXP',
-            'warehouse_id' => 1,
-            'label_image_url' => '',
-            'is_package' => true,
-        ]);
-        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $order['id'],
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 2,
-        ]);
+        list($commodity, $order) = $this->createOrder();
         // 测试按照barcode筛选
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
             'barCode' => $commodity->barCode
@@ -380,6 +394,12 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         // 测试按照sku筛选
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
             'barCode' => $commodity->SKU
+        ])->assertOk()->assertSee($order->id);
+
+        $order->sort_area = OutboundOrder::SORT_AREA_RACK;
+        $order->save();
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+            'sortArea' => $order->sort_area
         ])->assertOk()->assertSee($order->id);
 
         // 筛选一个不存在的barcode 或者 sku
@@ -426,5 +446,165 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
             'queryHasPackage' => 'false'
         ])->assertOk()->assertDontSee($order->id);
+    }
+
+
+    /**
+     * 测试创建小包分拣批次
+     */
+    public function testCreateOutboundBatch()
+    {
+        list($commodity, $order) = $this->createOrder();
+        $this->withoutExceptionHandling();
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $this->withoutEvents();
+        // 如果触发事件，会触发补货，然后会报异常没有可用储位，因为此时 $container 还没设置最老批次
+        $batch = WarehousesStorageCommodity::withoutEvents(function () use ($container, $commodity, $order) {
+            return factory(WarehousesStorageCommodity::class)->create([
+                'count' => 100,
+                'mounted_count' => 100,
+                'user_id' => $order->user->id,
+                'commodity_id' => $commodity->id,
+                'container_id' => $container->container_id,
+                'warehouse_id' => $order->warehouse->id,
+                'released_at' => null,
+                'storage_area' => Warehouse::AREA_RACK,
+            ]);
+        });
+
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+        $order->tryLockItems();
+
+        $this->adminSignIn()->post('/admin/batch-outbound-orders', [
+            'ids' => [$order->id]
+        ])->assertOk();
+
+        // 断言 backlog 记录
+        $backlog = WarehousesStorageCommoditiesBacklog::first();
+        $this->assertEquals($backlog->count, 2);
+        $this->assertEquals($backlog->source_id, $order->id);
+        $this->assertEquals($backlog->batch_id, $batch->id);
+        $this->assertEquals($backlog->warehouses_storages_id, $container->id);
+
+        $orderBatch = BatchOutboundOrder::first();
+        $this->cancelOutboundBatch($orderBatch, $backlog);
+    }
+
+    /**
+     * @param $orderBatch
+     */
+    public function cancelOutboundBatch($orderBatch)
+    {
+        $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $orderBatch->id . '/cancel')->assertOk();
+        // update: 取消批次不再解除下架方案锁定，所以下面的代码失效了
+        //  $backlog->refresh();
+        //  $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+    }
+
+    /**
+     * @return array
+     */
+    private function createOrder(): array
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'is_package' => true,
+            'stock_sufficiency' => true,
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+        ]);
+        return array($commodity, $order);
+    }
+
+    public function mockRobotOrderJob(int $batchOutboundOrderId, string $jobState)
+    {
+        // 构造失败的拣货作业
+        $order = \factory(OutboundOrder::class)->create([
+            'batch_id' => $batchOutboundOrderId,
+        ]);
+        $order->state = OutboundOrder::STATE_SORTING;
+        $order->save();
+
+        $orderJob = \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrderId,
+            'state' => $jobState,
+        ]);
+        \factory(RobotOrderJobTask::class)->create([
+            'job_id' => $orderJob->id,
+            'orderable_id' => $order->id
+        ]);
+    }
+
+    /**
+     * 已创建机器人拣货作业的批次的取消 - fail
+     * @test
+     * @group feature/http
+     */
+    public function testCancelBatchOutboundOrderRobotJobCreatedFail()
+    {
+        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+            'robot_job_created' => true
+        ]);
+
+        \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => RobotOrderJob::STATE_PROCESSING
+        ]);
+
+        $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'message' => '该批次已创建机器人拣货作业，且作业未全部取消，不支持撤销',
+            'code' => 0,
+        ]);
+    }
+
+    /**
+     * 已创建机器人拣货作业且作业全部删除的批次的取消 - Success
+     * @test
+     * @group feature/http
+     */
+    public function testCancelBatchOutboundOrderRobotJobCreatedAndDeletedSuccess()
+    {
+        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+            'robot_job_created' => true
+        ]);
+
+        \factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+            'state' => RobotOrderJob::STATE_DELETED
+        ]);
+
+        $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
+        $response->assertStatus(200);
     }
 }

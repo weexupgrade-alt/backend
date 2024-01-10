@@ -12,6 +12,9 @@ class UserStatement extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     protected $fillable = ['remark', 'in', 'out'];
 
     protected $casts = [

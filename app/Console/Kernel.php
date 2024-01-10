@@ -2,21 +2,13 @@
 
 namespace App\Console;
 
+use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\LockBulkWaitShipOrderCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
-use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
-use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
-use App\Console\Commands\Manuals\MountedCount\AdjustTotalMountedCount;
-use App\Console\Commands\Manuals\MountedCount\BatchSpecScatPutAway;
-use App\Console\Commands\Manuals\MountedCount\OutputMountedGtStorageCount;
-use App\Console\Commands\Manuals\MountedCount\OutputStorageCountDiff;
-use App\Console\Commands\Manuals\MountedCount\ScanStorageCountDiff;
-use App\Console\Commands\Manuals\MountedCount\Transport2NotTransport;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
-use App\Console\Commands\Manuals\Charge\BulkStorageBoxItemMakeSchedules;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
 use App\Console\Commands\Manuals\Charge\CompareNoSchedules;
 use App\Console\Commands\Manuals\Charge\DeleteLockForSchedulesMaking;
@@ -24,7 +16,11 @@ use App\Console\Commands\Manuals\Charge\DeleteUnlockNotifiedKey;
 use App\Console\Commands\Manuals\Charge\ForeseeAllChargeables;
 use App\Console\Commands\Manuals\Charge\MakeSchedule;
 use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
+use App\Console\Commands\Manuals\CommodityScatterImportCommand;
 use App\Console\Commands\Manuals\ConfirmBulkOutboundOrder;
+use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
+use App\Console\Commands\Manuals\Data\DimensionsCorrect;
+use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\ClearBulkOutboundOrderBoxData;
 use App\Console\Commands\Manuals\Empty\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
@@ -38,6 +34,7 @@ use App\Console\Commands\Manuals\Export\ExportBulkOrder;
 use App\Console\Commands\Manuals\Export\ExportCode;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Export\OutboundOrders;
+use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitForStrongPw;
 use App\Console\Commands\Manuals\Init\InitNextPaidAtCharging;
@@ -45,6 +42,7 @@ use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Init\InitWarehouseHandleItems;
 use App\Console\Commands\Manuals\Inventory\AccountingOldWaitForSort;
 use App\Console\Commands\Manuals\Inventory\CompletOldCommodityWarehouses;
+use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Inventory\ScanMountedVsSorting;
 use App\Console\Commands\Manuals\Inventory\ScanOldSortingCount;
 use App\Console\Commands\Manuals\Inventory\UpdateOldSortingCount;
@@ -53,6 +51,13 @@ use App\Console\Commands\Manuals\Match\MatchBulkStorageTruckToNormal;
 use App\Console\Commands\Manuals\Match\MatchBulkWarehouseStorage;
 use App\Console\Commands\Manuals\Match\MatchCommoditySortingCount;
 use App\Console\Commands\Manuals\Match\MatchOutboundOrderWarehouseID;
+use App\Console\Commands\Manuals\MountedCount\AdjustTotalMountedCount;
+use App\Console\Commands\Manuals\MountedCount\BatchSpecScatPutAway;
+use App\Console\Commands\Manuals\MountedCount\OutputMountedGtStorageCount;
+use App\Console\Commands\Manuals\MountedCount\OutputStorageCountDiff;
+use App\Console\Commands\Manuals\MountedCount\ScanStorageCountDiff;
+use App\Console\Commands\Manuals\MountedCount\Transport2NotTransport;
+use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\PutAwayWarehouseEntry;
 use App\Console\Commands\Manuals\Scan\ScanBulkWarehousesPutStorageBatch;
 use App\Console\Commands\Manuals\Scan\ScanOutboundOrder;
@@ -72,12 +77,12 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
-use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
-use App\Console\Commands\Manuals\Data\DimensionsCorrect;
 use App\Console\Commands\Ones\AddFedexGroundLargeChannelToWarehouseBindChannels;
 use App\Console\Commands\Ones\CreateWarehouseEntry;
+use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
 use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
 use App\Console\Commands\Ones\Currency\CheckInitCadData;
+use App\Console\Commands\Ones\Currency\CheckWarehouseStoreCurrencyErrorCommand;
 use App\Console\Commands\Ones\Currency\InitCadCurrencyData;
 use App\Console\Commands\Ones\Currency\InitCadCurrencyReturnMoney;
 use App\Console\Commands\Ones\Currency\InitCadCurrencyWarehouse;
@@ -87,8 +92,12 @@ use App\Console\Commands\Ones\Currency\InitWarehouseBindChannelKeyCommand;
 use App\Console\Commands\Ones\Currency\RollBackCadCurrency;
 use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DealLockOutboundOrderErrorCommand;
+use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
+use App\Console\Commands\Ones\FillPutOnCountBackToEntryItemsTableCommand;
 use App\Console\Commands\Ones\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
+use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
+use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\Ones\Fixtures\MismatchBox\DealVoidEntryBox;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\ProcessBulkStorageRecord;
@@ -103,35 +112,61 @@ use App\Console\Commands\Ones\Handle82793BulkWarehouse;
 use App\Console\Commands\Ones\Handle82793BulkWarehousePutAway;
 use App\Console\Commands\Ones\InitCurrencyCommand;
 use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
-use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
-use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
+use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
+use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
+use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
+use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
+use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
+use App\Console\Commands\Ones\Temp\TempHandleWarehouseGmtOffset;
+use App\Console\Commands\Ones\Warehouse3\AddAdminPermissions;
+use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
+use App\Console\Commands\Ones\Warehouse3\Check\CheckCommodityArea;
+use App\Console\Commands\Ones\Warehouse3\Check\CheckRackStorageStatus;
+use App\Console\Commands\Ones\Warehouse3\Check\CheckStackStorageCreateExits;
+use App\Console\Commands\Ones\Warehouse3\Check\CheckStorageTakeData;
+use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
+use App\Console\Commands\Ones\Warehouse3\CommodityRemArea;
+use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
+use App\Console\Commands\Ones\Warehouse3\InitOrderBacklog;
+use App\Console\Commands\Ones\Warehouse3\InitOrderBacklogCheck;
+use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageAreaRack;
+use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageTakeBatch;
+use App\Console\Commands\Ones\Warehouse3\RollBack\RollBackStackStorage;
+use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
-use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
-use App\Console\Commands\Sys\Check\InventoryCheck2;
+use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Console\Commands\Sys\Check\InventoryCheck;
+use App\Console\Commands\Sys\Check\InventoryCheck2;
 use App\Console\Commands\Sys\Check\InventoryCheck3;
+use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
+use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
+use App\Console\Commands\Sys\PollAndCheckOrderInventory;
+use App\Console\Commands\Sys\PollAndUpdateTasks;
+use App\Console\Commands\Sys\Robot\CheckTimeoutJobs;
+use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
+use App\Console\Commands\Sys\Robot\RetryRobotCallback;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
 use App\Console\Commands\Sys\Sync\SyncUserState;
-use App\Console\Commands\Sys\PollAndCheckOrderInventory;
-use App\Console\Commands\Sys\PollAndUpdateTasks;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\Console\Commands\Sys\TimingTask;
-use App\Console\Commands\Sys\CalculateUserUncharged;
-use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
-use App\Jobs\Charge\UnpaidOrderJob;
-use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use App\Console\Commands\Sys\Warehouse3\CheckStorageCommodityBatchInfo;
+use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
+use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
+use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageRack;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
-use App\Console\Commands\Ones\Currency\CheckWarehouseStoreCurrencyErrorCommand;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use Tests\Console\Commands\MoveUserCommodityToStackCommandTest;
+use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 
 class Kernel extends ConsoleKernel
 {
@@ -178,6 +213,7 @@ class Kernel extends ConsoleKernel
         InitNextPaidAtCharging::class,
         InitWarehouse::class,
         InitForStrongPw::class,
+        InitRobotToteAndBin::class,
 
         // 同步
         SyncWarehouseHandleItems::class,
@@ -274,7 +310,9 @@ class Kernel extends ConsoleKernel
         // 尺寸校正
         DimensionsCorrect::class,
         BulkOutboundOrderDeliveryBoxWeightIdentify::class, // 大宗出库单箱子重量单位识别
-
+        MoveUserCommodityToStackCommand::class,
+        // 更新角色权限
+        UpdateRolePermissions::class,
         // --- manual 手动命令 结束 ---
         PutAwayWarehouseEntry::class,
 
@@ -286,6 +324,8 @@ class Kernel extends ConsoleKernel
         Handle81924BulkOutboundOrderChangeTrackingAndCharge::class,
         DealLockOutboundOrderErrorCommand::class,
         ConvertHostPermissionsToNewType::class,
+        ExportOutboundOrderHandleData::class,
+        ClassifyWaitingForSortOutboundOrders::class,
 
         // 单次执行数据修复
         AddWIdToBatchOutboundOrders::class,
@@ -312,21 +352,60 @@ class Kernel extends ConsoleKernel
         RollBackCadReturnMoney::class,
         RollBackCadCurrency::class,
         AddFedexGroundLargeChannelToWarehouseBindChannels::class,
+        CommodityRemArea::class,
         // --- ones 一次性命令 结束 ---
         LockBulkWaitShipOrderCommand::class,
         InitCurrencyCommand::class, // 多币种上线后初始化各个表里面的币种参数
         InitWarehouseBindChannelKeyCommand::class, // 初始化 仓库绑定渠道表的数据
         CheckWarehouseStoreCurrencyErrorCommand::class, // 一次性脚本，多币种staging环境检测一下储位仓库和币种不一致的错误
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
+        TempHandleWarehouseGmtOffset::class,  // 临时修改仓库gmt_offset字段
+        AddAdminPermissions1222::class,  // 临时处理新增菜单的权限
+        TempHandleWarehouseEntryCountData::class, // 临时处理仓库入库单新增字段数据
+        TempHandleBulkWarehouseEntryCountData::class, // 临时处理大宗 仓库入库单新增字段数据
 
 
         // 库存连续性校验
         InventoryCheck::class,
         InventoryCheck2::class,
         InventoryCheck3::class,
+        CalcOutboundOrderItemCountCommand::class,
 
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,
+
+        // 储位3.0初始化脚本
+        InitWarehouseStorageAreaRack::class,
+        InitCommodityArea::class,
+        InitWarehouseStorageTakeBatch::class,
+        AddStackStorage1::class,
+        InitOrderBacklog::class,
+        AddAdminPermissions::class, // 权限相关
+        // 储位3.0 回滚脚本
+        RollBackStackStorage::class,
+        // 储位3.0 检测脚本
+        CheckContainerBackLog::class,
+        CheckRackStorageStatus::class,
+        CheckStackStorageCreateExits::class,
+        CheckCommodityArea::class,
+        CheckStorageTakeData::class,
+        AddAdminPermissions::class, // 权限相关
+        InitOrderBacklogCheck::class,
+        CheckStorageCommodityBatchInfo::class,
+        CheckWarehouseStorageOccupyRelease::class,
+        CheckWarehouseStorageRack::class,
+        CheckWarehouseStorageCommodity::class,
+        FillPutOnCountBackToEntryItemsTableCommand::class,
+        DeleteWarehouseEntryBefore202306Command::class,
+
+        BulkScatterImportCommand::class,
+        CommodityScatterImportCommand::class,
+        // 机器人脚本
+        CheckTimeoutJobs::class,
+        RetryFailedRobotPutawayJobs::class,
+        RetryRobotCallback::class,
+
+        PgStatStatementsCheck::class,
     ];
 
     /**
@@ -402,6 +481,20 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');
         $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
         $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
+
+        $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
+
+        // 储位3.0 的几个检查项
+//        $schedule->command('manuals:warehouse3:check-storage-commodity-batch-info --sendType=feiShu')->everyTwoHours();
+        $schedule->command('manuals:warehouse3:check-warehouses-storage-occupy-release --sendType=feiShu')->everyTwoHours();
+        $schedule->command('sys:check-warehouse-storage-rack')->everyTwoHours();
+        $schedule->command('sys:check-warehouse3-storage-commodity')->everyThirtyMinutes();
+        // 扣费完成后,机器人自动重试上架任务
+        // $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
+        $schedule->command(CheckTimeoutJobs::class)->dailyAt($scheduleCheckEnd);
+
+        //每天使用pg_stat_statements插件统计耗时SQL发出巡查
+        $schedule->command(PgStatStatementsCheck::class)->dailyAt('07:10');
     }
 
     /**

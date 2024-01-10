@@ -13,10 +13,14 @@ use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
@@ -196,6 +200,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $storage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
         factory(WarehousesStorageCommodity::class)->create([
@@ -205,7 +210,8 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'container_id' => $storage->container_id,
             'warehouse_id' => 1,
-            'released_at' => null
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,
@@ -299,5 +305,162 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $this->artisan('ones:statistic-repeat-lock-stock-commodities')->assertSuccessful();
         $this->assertEquals(true, $orderSufficiency->refresh()->stock_sufficiency);
         $this->assertEquals(true, $bulkOrderSufficiency->refresh()->stock_sufficiency);
+    }
+
+    /**
+     * 订单标记库存充足，但item标记为不足，应当能检测出来
+     **/
+    public function testCheckOrderBackLogWhenOrderSuffiencyButItemNotSuffiency()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'stock_sufficiency' => true,
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
+        ]);
+
+        $command = new StatisticRepeatLockStockCommoditiesCommand();
+        $command->checkOrderBackLog();
+
+        $logPath = storage_path('logs/statistic-repeat-lock-stock-commodities.log');
+        $this->assertFileExists($logPath);
+        $this->assertStringContainsString($order->id, file_get_contents($logPath));
+    }
+
+    /**
+     * item 标记超过最大容量，但发货数量小于流通区最大容量，应当能检测出来
+     */
+    public function testCheckOrderBackLogWhenContainerInsuffiency()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'stock_sufficiency' => true,
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_CONTAINER_INSUFFINCIENCY,
+        ]);
+        factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            // 最大容量为1k
+        ]);
+        $command = new StatisticRepeatLockStockCommoditiesCommand();
+        $command->checkOrderBackLog();
+
+        $logPath = storage_path('logs/statistic-repeat-lock-stock-commodities.log');
+        $this->assertFileExists($logPath);
+        $this->assertStringContainsString($order->id, file_get_contents($logPath));
+    }
+
+    /**
+     * 等待补货，但实际库存不足，应当能检测出来
+     */
+    public function testCheckOrderBackLogWhenWaitSupply()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'stock_sufficiency' => true,
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_WAIT_SUPPLY,
+        ]);
+        factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            // 最大容量为1k
+        ]);
+        $command = new StatisticRepeatLockStockCommoditiesCommand();
+        $command->checkOrderBackLog();
+
+        $logPath = storage_path('logs/statistic-repeat-lock-stock-commodities.log');
+        $this->assertFileExists($logPath);
+        $this->assertStringContainsString($order->id, file_get_contents($logPath));
+    }
+
+    /**
+     * 锁定数量与订单数量不一致，应当能检测出来
+     */
+    public function testCheckOrderBackLogWhenLockCountNotEqaulOrderCount()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'stock_sufficiency' => true,
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+            'source_id' => $order->id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'count' => 888,
+            'container_id' => 1,
+            'batch_id' => 1,
+            'warehouses_storages_id' => $container->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $command = new StatisticRepeatLockStockCommoditiesCommand();
+        $command->checkOrderBackLog();
+
+        $logPath = storage_path('logs/statistic-repeat-lock-stock-commodities.log');
+        $this->assertFileExists($logPath);
+        $this->assertStringContainsString($order->id, file_get_contents($logPath));
     }
 }

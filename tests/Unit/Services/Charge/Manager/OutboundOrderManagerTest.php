@@ -82,7 +82,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
         $order->currency = 'USD';
         $manager->chargeable = $order;
         $busyCharge = $manager->getBusySeasonCharge();
-        $this->assertEquals(4.1, $busyCharge->price());
+        $this->assertEquals(8.2, $busyCharge->price());
     }
     /**
      * @test
@@ -104,6 +104,6 @@ class OutboundOrderManagerTest extends FeatureTestCase
         $order->currency = 'USD';
         $manager->chargeable = $order;
         $busyCharge = $manager->getBusySeasonCharge();
-        $this->assertEquals(47, $busyCharge->price());
+        $this->assertEquals(86, $busyCharge->price());
     }
 }

@@ -11,8 +11,14 @@ trait CurrentWarehouse
         // host有可能登录client，client不能登录host
         // host与client都有账号在线，以host的仓库归属为准
         if (Auth::guard('admin')->check()) {
+            /**
+             * @psalm-suppress NoInterfaceProperties
+             */
             return Auth::guard('admin')->user()->default_warehouse;
         } elseif (Auth::check()) {
+            /**
+             * @psalm-suppress NoInterfaceProperties
+             */
             return Auth::user()->default_warehouse;
         }
 

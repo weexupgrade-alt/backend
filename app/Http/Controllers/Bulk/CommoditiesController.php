@@ -15,13 +15,17 @@ use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
+use App\Models\WarehouseStorageTask;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
+use App\Services\Inventory\StorageManager\StorageManager;
+use App\User;
 use App\UserBill;
 use App\Warehouse;
 use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class CommoditiesController extends BaseController
 {
@@ -40,8 +44,30 @@ class CommoditiesController extends BaseController
     // 大转小
     public function changeType($id, Request $request)
     {
+        Validator::make(
+            $request->all(),
+            [
+                'count' => [
+                    'required',
+                    'numeric',
+                    'min:1',
+                    'max:100000'
+                ],
+            ],
+            [
+                'count.required' => '转移数量必须填写',
+                'count.numeric' => '转移数量格式错误，请重新检查',
+                'count.min' => '最少转移一个商品',
+                'count.max' => '商品最多不能超过10万个',
+            ]
+        )->validate();
+
         $changeCount = $request->input('count');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $type = $request->input('type', null);
+        if (!in_array($type, WarehouseStorageTask::putAwaySource())) {
+            return $this->response([], '请传入转换类型', 400);
+        }
 
         $bulkCommodity = $this->findResourceById($id);
 
@@ -51,37 +77,49 @@ class CommoditiesController extends BaseController
 
         $commodityTotalCount = $bulkCommodity->availableCount($warehouseId);
         if ($changeCount > $commodityTotalCount) {
-            return $this->response([], '转换失败 数量不足(只能从非转运储位,且未锁定部分扣减库存)，库存数量为' . $commodityTotalCount, 400);
+            throw new LogicException("非转运储位中未锁定库存数量不足（{$commodityTotalCount}），转换失败", 422);
         }
 
-        DB::transaction(function () use ($bulkCommodity, $changeCount, $warehouseId) {
-            $commonCommodity = Commodity::where('SKU', $bulkCommodity->SKU)->first();
+        // 如果同样的 SKU有商品，那么看下现有小包商品的归属是否正确
+        $commonCommodity = Commodity::where('SKU', $bulkCommodity->SKU)->first();
 
-            if ($commonCommodity && $commonCommodity->user_id != \auth()->id()) {
-                throw new LogicException("SKU is exists, please choose new one.");
-            }
+        if ($commonCommodity && $commonCommodity->user_id != \auth()->id()) {
+            throw new LogicException("SKU is exists, please choose new one.");
+        }
 
-            $data = $bulkCommodity->toArray();
-            $attributes = BulkCommodity::changeAbleColumns();
+        // 到这里就行，创建一个任务就结束
+        // 2. 找一个地方，任务开始执行，给个推荐储位，去查找商品，如果能找到商品，那么走后续上架的推荐， 如果是新商品，那么走新商品首次上架的推荐，在这一步创建商品
+        // 2. 在这里要再次判断库存是否充足。
+        $task = WarehouseStorageTask::generate($id, $changeCount, $warehouseId, $id, $type, false);
+        MessageHelper::notifyCreateCommodityChangeType(WarehouseStorageTask::getChangeTypeName($type), $bulkCommodity->user_id, $warehouseId);
+        return $this->response($task);
 
-            // 筛选能够作为转化参数的数据
-            $data = array_filter($data, function ($v, $key) use ($attributes) {
-                return in_array($key, $attributes);
-            }, ARRAY_FILTER_USE_BOTH);
+        // 开始上架， 拿到任务id，可以获取商品数量，根据接口获取参数，还是上架的那套参数，走上架逻辑，
 
-            if (!$commonCommodity) {
-                $commonCommodity = new Commodity($data);
-                $commonCommodity->save();
-            }
+//        DB::transaction(function () use ($bulkCommodity, $changeCount, $warehouseId) {
+//
+//
+//            $data = $bulkCommodity->toArray();
+//            $attributes = BulkCommodity::changeAbleColumns();
+//
+//            // 筛选能够作为转化参数的数据
+//            $data = array_filter($data, function ($v, $key) use ($attributes) {
+//                return in_array($key, $attributes);
+//            }, ARRAY_FILTER_USE_BOTH);
+//
+//            if (!$commonCommodity) {
+//                $commonCommodity = new Commodity($data);
+//                $commonCommodity->save();
+//            }
+//
+//            try {
+//                $bulkCommodity->toCommodity($changeCount, $warehouseId, $commonCommodity);
+//            } catch (UserStatementException | \Exception $exception) {
+//                throw new LogicException($exception->getMessage());
+//            }
+//        });
 
-            try {
-                $bulkCommodity->toCommodity($changeCount, $warehouseId, $commonCommodity);
-            } catch (UserStatementException | \Exception $exception) {
-                throw new LogicException($exception->getMessage());
-            }
-        });
-
-        return $this->response();
+//        return $this->response();
     }
 
     public function addBarcodes(Request $request)
@@ -120,7 +158,7 @@ class CommoditiesController extends BaseController
      * @apiHeader {string} Authorization Bearer Token
      *
      * @apiQuery {integer}  [warehouseId]           仓库ID
-     * @apiQuery {string}   [queryCommodityName]    条码
+     * @apiQuery {string}   [multiSkuOrBarCode]    条码:多个用英文逗号分隔
      * @apiQuery {string}   [queryType]             类型
      * @apiQuery {string}   [queryDateRange]        时间范围：`2023-02-01 - 2023-02-28`
      * @apiQuery {string}   [exportExcel]           是否导出 excel
@@ -210,7 +248,7 @@ class CommoditiesController extends BaseController
      */
     public function storageRecords(Request $request)
     {
-        $queryCommodityName = $request->input('queryCommodityName');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $queryType = $request->input('queryType', '');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
@@ -220,8 +258,9 @@ class CommoditiesController extends BaseController
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE
         ])->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
 
-        if ($queryCommodityName) {
-            $query->where('commodity_barcode', $queryCommodityName);
+        if ($multiSkuOrBarCode) {
+            $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
+            $query->whereIn('commodity_barcode', $multiSkuOrBarCode);
         }
 
         if ($queryType) {

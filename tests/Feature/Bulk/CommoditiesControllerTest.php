@@ -104,6 +104,22 @@ class CommoditiesControllerTest extends FeatureTestCase
     }
 
     /**
+     * 查询大宗商品列表 - 大宗商品 multiSkuOrBarCode 筛选 - 成功
+     * @test
+     * @group feature/bulk
+     */
+    public function testGetBulkCommoditiesMultiSkuOrBarCodeFilterSuccess()
+    {
+        $response = $this->signIn($this->user)->get(
+            route('bulk.commodities.index', [
+                'multiSkuOrBarCode' => 'rem,testss',
+            ])
+        );
+
+        $response->assertStatus(200);
+    }
+
+    /**
      * 测试库存被锁住，应当无法转换为小包
      */
     public function testToCommodityWhileLockStorage()
@@ -113,24 +129,12 @@ class CommoditiesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
         //构建一个空储位
-        $container = factory(BulkWarehouseStorage::class)->create([
+        factory(BulkWarehouseStorage::class)->create([
             'type' => 'box',
             'warehouse_id' => 1,
             'user_id' => null,
             'source' => null,
         ]);
-
-        $this->mock("dispatch_service", function ($mock) use ($container) {
-            $mock->shouldReceive('getBulkStorage')->withAnyArgs()->andReturn([
-                [
-                    'id' => 1,
-                    'type' => 'box',
-                    'warehouse_id' => 1,
-                    'container_id' => $container->container_id
-                ]
-            ]);
-            $mock->shouldReceive('bulkStorageHold')->withAnyArgs();
-        });
 
         BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
             'commodity_id' => $bulkCommodity->id,
@@ -149,13 +153,15 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->patchJson(
             route('bulk.commodities.change-type', [
                 'id' => $bulkCommodity->id,
+                'type' => 'bulk_commodity_change_type',
             ]),
             [
                 'warehouseId' => 1,
                 'count' => 1,
             ]
         );
-        $response->assertStatus(400)->assertSee('只能从非转运储位,且未锁定部分扣减库存');
+        $response->assertStatus(422);
+        $this->assertStringContainsString('非转运储位中未锁定库存数量不足', $response->json('message'));
     }
 
     /**

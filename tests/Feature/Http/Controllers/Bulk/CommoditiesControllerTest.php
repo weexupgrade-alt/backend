@@ -7,7 +7,9 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
+use App\Models\WarehouseStorageTask;
 use App\User;
+use App\Warehouse;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -59,21 +61,11 @@ class CommoditiesControllerTest extends FeatureTestCase
             'released_at' => null,
             'user_id' => $userId
         ]);
-        $warehouseStorage = factory(WarehousesStorage::class)->create([
-            'warehouse_id' => $warehouseId,
-            'commodity_id' => null,
-        ]);
-        $this->mock('dispatch_service', function (MockInterface $mock) use ($warehouseStorage) {
-            $mock->shouldReceive('getCommodityStorage')->withAnyArgs()->andReturn([
-                ['container_id' => $warehouseStorage->container_id],
-            ]);
-            $mock->shouldReceive('commodityStorageHold')->withAnyArgs();
-            $mock->shouldReceive('bulkStorageTouch')->withAnyArgs();
-        });
         $bodyList = array(
             0 =>
                 array(
                     'count' => '1',
+                    'type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
                 ),
         );
         foreach ($bodyList as $body) {
@@ -460,14 +452,14 @@ class CommoditiesControllerTest extends FeatureTestCase
                     'g' => '1680311204346',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryCommodityName' => '2410B',
+                    'multiSkuOrBarCode' => '2410B',
                 ),
             2 =>
                 array(
                     'g' => '1680316130541',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryCommodityName' => '742686554643',
+                    'multiSkuOrBarCode' => '742686554643',
                     'warehouseId' => '1',
                 ),
             3 =>
@@ -475,7 +467,7 @@ class CommoditiesControllerTest extends FeatureTestCase
                     'g' => '1680509249947',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryCommodityName' => '736519185586',
+                    'multiSkuOrBarCode' => '736519185586',
                     'warehouseId' => '1',
                     'queryType' => 'return-plan-entry',
                 ),

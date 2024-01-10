@@ -41,6 +41,7 @@ class WarehouseAddressController extends BaseController
             'contact_name' => 'required',
             'code' => 'required',
             'active' => 'required',
+            'gmt_offset' => 'required',
             'currency' => [
                 Rule::in(Warehouse::getCurrencyList()),
             ],
@@ -48,7 +49,7 @@ class WarehouseAddressController extends BaseController
             'state.required' => '州必须填写'
         ]);
 
-        $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code', 'active','has_truck_service', 'currency']);
+        $data = $request->only(['phone', 'postal_code', 'state', 'city', 'street1', 'street2', 'contact_name', 'code', 'active','has_truck_service', 'currency', 'gmt_offset','has_robot_service']);
 
         // 这里要额外判断一下，如果currency 币种字段已经存在，那么则不进行修改
         $warehouse = Warehouse::query()->find($id);

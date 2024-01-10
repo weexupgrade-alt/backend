@@ -16,11 +16,43 @@ class WarehouseInventoryLogger extends Logger
     protected int $beforeQuantity;
     protected int $addQuantity = 0;
     protected int $deduceQuantity = 0;
+    protected string $storageArea;
     protected WarehousesStorageCommodity $storageCommodity;
 
     protected $remark = '';
 
+    protected $beforeMaxCount = 0;
+    protected $afterMaxCount = 0;
 
+    public function setStorageArea(string $storageArea): void
+    {
+        $this->storageArea = $storageArea;
+    }
+
+    public function getStorageArea(): string
+    {
+        return $this->storageArea;
+    }
+
+    public function setBeforeMaxCount(int $beforeMaxCount): void
+    {
+        $this->beforeMaxCount = $beforeMaxCount;
+    }
+
+    public function getBeforeMaxCount(): int
+    {
+        return $this->beforeMaxCount;
+    }
+
+    public function setAfterMaxCount(int $afterMaxCount): void
+    {
+        $this->afterMaxCount = $afterMaxCount;
+    }
+
+    public function getAfterMaxCount(): int
+    {
+        return $this->afterMaxCount;
+    }
     /**
      * @return string
      */
@@ -117,19 +149,21 @@ class WarehouseInventoryLogger extends Logger
     public function buildLog()
     {
         return [
-            'storage_area' => $this->storageCommodity->id,
+//            'storage_area' => $this->storageCommodity->id,
+            'storage_area' => $this->getStorageArea(),
             'container_id' => $this->storageCommodity->container_id,
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,
-
             'change_method' => $this->getChangeMethod(),
             'before_quantity' => $this->getBeforeQuantity(),
             'after_quantity' => $this->getAfterQuantity(),
             'add_quantity' => $this->getAddQuantity(),
             'deduce_quantity' => $this->getDeduceQuantity(),
             'remark' => $this->getRemark(),
-            'total_quantity' => $this->getAfterQuantity()
+            'total_quantity' => $this->getAfterQuantity(),
+            'before_maxcount' => $this->getBeforeMaxCount(),
+            'after_maxcount' => $this->getAfterMaxCount(),
         ];
     }
 }

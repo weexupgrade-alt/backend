@@ -1226,21 +1226,25 @@
     </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Bulk/CommodityDiscardController.php">
-    <NoInterfaceProperties occurrences="3">
+    <NoInterfaceProperties occurrences="5">
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
     </NoInterfaceProperties>
-    <UndefinedMagicPropertyFetch occurrences="5">
+    <UndefinedMagicPropertyFetch occurrences="7">
       <code>$commodityDiscard-&gt;commodity_id</code>
       <code>$commodityDiscard-&gt;state</code>
       <code>$commodityDiscard-&gt;state</code>
+      <code>$commodityDiscard-&gt;state</code>
+      <code>$commodityDiscard-&gt;user_id</code>
       <code>$commodityDiscard-&gt;user_id</code>
       <code>$commodityDiscard-&gt;user_id</code>
     </UndefinedMagicPropertyFetch>
     <UndefinedPropertyAssignment occurrences="2">
-      <code>$commodityDiscard-&gt;count</code>
       <code>$commodityDiscard-&gt;state</code>
+      <code>$commodityDiscard-&gt;count</code>
     </UndefinedPropertyAssignment>
   </file>
   <file src="app/Http/Controllers/Bulk/IndexController.php">
@@ -1870,6 +1874,24 @@
       <code>$entry-&gt;state</code>
     </UndefinedMagicPropertyFetch>
   </file>
+  <file src="app/Services/BackendTask/BTaskAdminBulkCommodityDiscardCancel.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$commodityDiscard-&gt;state</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/BackendTask/BTaskBulkCommodityDiscardCancel.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$commodityDiscard-&gt;state</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/BackendTask/BTaskBulkCommodityDiscardConfirm.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$commodityDiscard-&gt;state</code>
+    </UndefinedMagicPropertyFetch>
+    <UndefinedPropertyAssignment occurrences="1">
+      <code>$commodityDiscard-&gt;state</code>
+    </UndefinedPropertyAssignment>
+  </file>
   <file src="app/Services/BackendTask/BackendTaskService.php">
     <ImplicitToStringCast occurrences="4">
       <code>$now</code>
@@ -1883,22 +1905,6 @@
     <UndefinedMagicPropertyFetch occurrences="2">
       <code>$model-&gt;id</code>
       <code>$this-&gt;model-&gt;taskId</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/Services/BusinessEvents/BusinessEventsContainer.php">
-    <InvalidDocblock occurrences="1">
-      <code>[type]</code>
-    </InvalidDocblock>
-    <UndefinedMagicPropertyFetch occurrences="9">
-      <code>$_container-&gt;commodity_id</code>
-      <code>$_container-&gt;container_id</code>
-      <code>$_container-&gt;container_id</code>
-      <code>$_container-&gt;id</code>
-      <code>$_container-&gt;id</code>
-      <code>$_container-&gt;type</code>
-      <code>$_container-&gt;user_id</code>
-      <code>$_container-&gt;warehouse_id</code>
-      <code>$_container-&gt;warehouse_id</code>
     </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Services/Charge/Manager/BulkCommodityManager.php">
@@ -2449,5 +2455,41 @@
       <code>$this-&gt;resourceModelName</code>
       <code>$this-&gt;viewNameSpace</code>
     </UndefinedThisPropertyFetch>
+  </file>
+  <file src="app/Services/Inventory/StockTakeManager/RobotWarehouseEntriesStockTakeManager.php">
+    <UndefinedMagicPropertyFetch occurrences="9">
+      <code>$commodity-&gt;user_id</code>
+      <code>$commodity-&gt;id</code>
+      <code>$commodity-&gt;barCode</code>
+      <code>$commodity-&gt;SKU</code>
+      <code>$commodity-&gt;length</code>
+      <code>$commodity-&gt;width</code>
+      <code>$commodity-&gt;height</code>
+      <code>$commodity-&gt;weight</code>
+      <code>$commodity-&gt;imageUrl</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Http/Controllers/Api/Robot/RobotController.php">
+    <UndefinedMagicPropertyFetch occurrences="5">
+      <code>$job-&gt;source_type</code>
+      <code>$job-&gt;id</code>
+      <code>$job-&gt;id</code>
+      <code>$job-&gt;adminUser</code>
+      <code>$job-&gt;adminUser</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Http/Controllers/Robot/RobotPutawayJobsAdminController.php">
+    <UndefinedMagicPropertyFetch occurrences="2">
+      <code>$orderItem-&gt;commodity</code>
+      <code>$order-&gt;warehouse_id</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Http/Controllers/Traits/RobotCommonTrait.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$warehouse-&gt;has_robot_service</code>
+    </UndefinedMagicPropertyFetch>
+    <UndefinedClass occurrences="1">
+      <code>RobotTrait</code>
+    </UndefinedClass>
   </file>
 </files>

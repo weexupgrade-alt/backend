@@ -29,6 +29,8 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
     public const STATE_CHECKING = 'checking';
     public const STATE_CHECKED = 'checked';
 
+    public const SHOW_STATE_DELETED = 'deleted';
+
     protected $casts = [
         'price_table' => 'array',
     ];
@@ -56,6 +58,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         'tracking_urls',
         'total_items_count',
         'total_items_real_count',
+        'show_state',
     ];
 
     public static function getFilters()
@@ -182,6 +185,18 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         return 'draft';
     }
 
+    /**
+     * 对前端返回可展示的状态
+     */
+    public function getShowStateAttribute()
+    {
+        $showState = $this->state;
+        if (!empty($this->deleted_at)) {
+            return self::SHOW_STATE_DELETED;
+        }
+        return $showState;
+    }
+
     public function getScanOrderAtAttribute()
     {
         // 2020-02-27 不再考虑夏令时
@@ -256,7 +271,11 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         }
     }
 
-    // 执行退仓计划的扣费以及其下的所有箱子的扣费
+    /**
+     * @param $unExistsBarCode
+     * @return void
+     * @deprecated 已经修改为对单个 box 进行计费
+     */
     public function charge($unExistsBarCode = [])
     {
         \DB::transaction(function () use ($unExistsBarCode) {
@@ -297,7 +316,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
     public function chargeItems()
     {
-        return $this->getChargeManager()->chargeItemsSelected();
+        return [];
     }
 
     // IChargeable implements
@@ -455,7 +474,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
                 }
 
                 $entryBox = $entry->boxes()->create($boxAttributes);
-                $entryBox->performCheck();
+//                $entryBox->performCheck();
 
                 $userId = null;
                 foreach ($boxItems as $item) {

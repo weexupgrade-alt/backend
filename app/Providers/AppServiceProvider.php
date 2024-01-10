@@ -7,8 +7,8 @@ use App\DataCaches;
 use App\Helper;
 use App\Message;
 use App\Services\AliLog;
-use App\Services\BusinessEvents\BusinessEventsContainer;
 use App\Services\DispatchService;
+use App\Services\Robot\RobotService;
 use App\Services\SingletonPool\SingletonPoolService;
 use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
@@ -31,12 +31,6 @@ class AppServiceProvider extends ServiceProvider
 
     public static function appBusinessEnd()
     {
-        try {
-            //如果有exception，由里面来发飞书，这里不发
-            BusinessEventsContainer::appEnd();
-        } catch (\Exception $e) {
-        }
-
         try {
             DataCaches::doubleMarkAndClear();
         } catch (\Exception $e) {
@@ -126,6 +120,10 @@ class AppServiceProvider extends ServiceProvider
         });
         $this->app->singleton('dispatch_service', function () {
             return new DispatchService();
+        });
+
+        $this->app->singleton('robotService', function () {
+            return new RobotService();
         });
 
         $this->app->singleton(SnowflakeService::class, function () {

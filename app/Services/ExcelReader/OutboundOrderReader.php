@@ -38,9 +38,10 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
                 '收货省州' => 'state',
                 '收货城市' => 'city',
                 '联系电话' => 'phone',
-                '是否添加包材' => 'is_package',
+                '是否添加包材' => 'package_type',
                 '物流渠道' => 'shipping_channel_key',
                 'SKU信息' => 'sku_info',
+                '是否需要签名' => 'is_sigcon',
             ];
             return $map[$value] ?? null;
         });
@@ -83,6 +84,8 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
                 throw new LogicException("Line: $rowIndex 仓库编号必填，如IL1");
             }
 
+            $row = $this->setPackageType($row, $rowIndex);
+
             if (!empty($row['shipping_channel_key'])) {
                 $shippingChannel = ShippingChannel::get(
                     $row['shipping_channel_key'],
@@ -93,6 +96,19 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
 
                 if (!$shippingChannel) {
                     throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $rowIndex]));
+                }
+
+                // 如果渠道没有配置签收费，是否签收填了是也会被忽略
+                if ($shippingChannel->getSigconPrice() == null) {
+                    unset($row['is_sigcon']);
+                } else {
+                    if (isset($row['is_sigcon']) && $row['is_sigcon'] == '是') {
+                        $row['is_sigcon'] = true;
+                        $row['shipping_channel_meta'] = ['service' => ShippingChannel::SERVICE_SIGCON];
+                    } else {
+                        $row['is_sigcon'] = false;
+                        $row['shipping_channel_meta'] = ['service' => ShippingChannel::SERVICE_DELCON];
+                    }
                 }
             }
 
@@ -164,5 +180,37 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
     public function getRowCount(): int
     {
         return $this->rowsCount;
+    }
+
+    /**
+     * @param array $row
+     * @param int $rowIndex
+     * @return array
+     * @throws LogicException
+     * 校验和设置包材
+     */
+    public function setPackageType(array $row, int $rowIndex): array
+    {
+        if (!isset($row['package_type'])) {
+            throw new LogicException("Line: $rowIndex 是否添加包材必填");
+        }
+        if (!in_array($row['package_type'], ['仓库自选包材', '添加塑料袋', '添加气泡袋', '添加纸箱', '不添加包材'])) {
+            throw new LogicException("Line: $rowIndex 是否添加包材填写错误");
+        }
+
+        $row['is_package'] = true;
+        if ($row['package_type'] == "仓库自选包材") {
+            $row['package_type'] = OutboundOrder::PACKAGE_TYPE_CUSTOM;
+        } elseif ($row['package_type'] == "添加塑料袋") {
+            $row['package_type'] = OutboundOrder::PACKAGE_TYPE_PLASTIC;
+        } elseif ($row['package_type'] == "添加气泡袋") {
+            $row['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
+        } elseif ($row['package_type'] == "添加纸箱") {
+            $row['package_type'] = OutboundOrder::PACKAGE_TYPE_BOX;
+        } elseif ($row['package_type'] == "不添加包材") {
+            $row['package_type'] = null;
+            $row['is_package'] = false;
+        }
+        return $row;
     }
 }
