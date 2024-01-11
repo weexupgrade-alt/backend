@@ -13,6 +13,7 @@ use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use SebastianBergmann\CodeCoverage\Report\PHP;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -27,7 +28,7 @@ class GeneralParameterValidationTest extends TestCase
 
     public $testDataList = [
         'success' => [
-            null, // 某些情况下需要清楚 tracking_no，所有为null也可以通过校验
+            null, // 某些情况下需要清除 tracking_no，所有为null也可以通过校验
             '', // 空的不验证
             '123456', // 纯数字
             'abcdef', // 纯字母
@@ -142,6 +143,265 @@ class GeneralParameterValidationTest extends TestCase
             } catch (\Exception $e) {
                 $this->assertEquals('跟踪号只能是数字或字母的组合', $e->getMessage());
             }
+        }
+    }
+
+    /**
+     * 单独给某个箱子更新tracking_no的时候，验证是否能够正常触发
+     * @test
+     * @group GeneralParameterValidationTest
+     * @group GeneralParameterValidationTest-09
+     */
+    public function testBulkOutboundDeliveryBoxes()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+        ]);
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $url = route('admin.bulk-outbound-order-delivery-boxes.upload-tracking', [
+            'id' => $box->id,
+        ]);
+        foreach ($this->testDataList['success'] as $trackingNo) {
+            $response = $this->adminSignIn()->patchJson(
+                $url,
+                [
+                    'tracking_no' => $trackingNo,
+                ]
+            );
+            $response->assertOk();
+        }
+        foreach ($this->testDataList['fails'] as $trackingNo) {
+            $response = $this->adminSignIn()->patchJson(
+                $url,
+                [
+                    'tracking_no' => $trackingNo,
+                ]
+            );
+            $response->assertStatus(400);
+            $content = json_decode($response->content(), true);
+            $this->assertEquals('跟踪号只能是数字或字母的组合', $content['message']);
+        }
+    }
+
+    /**
+     * v1 接口通过tracking修改订单信息
+     * @test
+     * @group GeneralParameterValidationTest
+     * @group GeneralParameterValidationTest-10
+     */
+    public function testV1UpdateTracking()
+    {
+        $user = User::query()->find(80000);
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+        ]);
+
+        $url = route('api.v1.bulk-OutboundOrders.updateTracking');
+        $success = $this->testDataList['success'];
+        // 此请求有对 为空的情况做了特殊处理，所以需要去掉
+        unset($success[0], $success[1]);
+        foreach ($success as $trackingNo) {
+            factory(BulkOutboundOrderDeliveryBox::class)->create([
+                'delivery_id' => $delivery->id,
+                'tracking_no' => $trackingNo,
+            ]);
+            $response = $this->apiSignIn($user)->post(
+                $url,
+                [
+                    'tracking_no' => $trackingNo,
+                ]
+            );
+            $response->assertOk();
+        }
+        foreach ($this->testDataList['fails'] as $trackingNo) {
+            $response = $this->apiSignIn($user)->post(
+                $url,
+                [
+                    'tracking_no' => $trackingNo,
+                ]
+            );
+            $response->assertStatus(400);
+            $content = json_decode($response->content(), true);
+            $this->assertEquals('跟踪号只能是数字或字母的组合', $content['message']);
+        }
+    }
+
+    /**
+     * bulk-service 修改订单信息
+     * @test
+     * @group GeneralParameterValidationTest
+     * @group GeneralParameterValidationTest-12
+     */
+    public function testBulkServiceUpdateOrder()
+    {
+        $user = User::query()->find(80000);
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'type' => 'customer_label',
+            'warehouse_id' => 1,
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'tracking_no' => '123',
+        ]);
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $url = route('bulk.outbound-orders.update', [
+            'outbound_order' => $order->id,
+        ]);
+        $success = $this->testDataList['success'];
+        // 此请求有对 为空的情况做了特殊处理，所以需要去掉
+        unset($success[0], $success[1]);
+        foreach ($success as $trackingNo) {
+            $request = [
+                'warehouse_id' => 1,
+                'type' => 'customer_label',
+                'boxes' => [
+                    [
+                        'tracking_no' => $trackingNo,
+                        'label_image_base64' => 'zxczxc',
+                        'items' => [
+                            [
+                                'id' => $bulkCommodity->id,
+                                'count' => 1,
+                            ]
+                        ]
+                    ]
+                ],
+            ];
+            $response = $this->signIn($user)->patchJson(
+                $url,
+                $request
+            );
+            $content = json_decode($response->content(), true);
+            $response->assertOk();
+        }
+        foreach ($this->testDataList['fails'] as $trackingNo) {
+            $request = [
+                'warehouse_id' => 1,
+                'type' => 'customer_label',
+                'boxes' => [
+                    [
+                        'tracking_no' => $trackingNo,
+                        'label_image_base64' => 'zxczxc',
+                        'items' => [
+                            [
+                                'id' => $bulkCommodity->id,
+                                'count' => 1,
+                            ]
+                        ]
+                    ]
+                ],
+            ];
+            $response = $this->signIn($user)->patchJson(
+                $url,
+                $request
+            );
+            $response->assertStatus(400);
+            $content = json_decode($response->content(), true);
+            $this->assertEquals('跟踪号只能是数字或字母的组合', $content['message']);
+        }
+    }
+
+    /**
+     * v2 接口通过tracking修改订单信息
+     * @test
+     * @group GeneralParameterValidationTest
+     * @group GeneralParameterValidationTest-11
+     */
+    public function testV2UpdateTracking()
+    {
+        $user = User::query()->find(80000);
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+        ]);
+
+        $url = route('api.v2.bulk-OutboundOrders.updateTracking');
+        $success = $this->testDataList['success'];
+        // 此请求有对 为空的情况做了特殊处理，所以需要去掉
+        unset($success[0], $success[1]);
+        foreach ($success as $trackingNo) {
+            factory(BulkOutboundOrderDeliveryBox::class)->create([
+                'delivery_id' => $delivery->id,
+                'tracking_no' => $trackingNo,
+            ]);
+            $response = $this->apiSignIn($user)->post(
+                $url,
+                [
+                    'tracking_no' => $trackingNo,
+                ]
+            );
+            $response->assertOk();
+        }
+        foreach ($this->testDataList['fails'] as $trackingNo) {
+            $response = $this->apiSignIn($user)->post(
+                $url,
+                [
+                    'tracking_no' => $trackingNo,
+                ]
+            );
+            $response->assertStatus(400);
+            $content = json_decode($response->content(), true);
+            $this->assertEquals('跟踪号只能是数字或字母的组合', $content['message']);
+        }
+    }
+
+    /**
+     * 工单管理的时候，创建工单的时候，验证追踪号是否能够正常验证
+     * @test
+     * @group GeneralParameterValidationTest
+     * @group GeneralParameterValidationTest-13
+     */
+    public function testSupportTickets()
+    {
+        $user = User::query()->find(80000);
+
+        $url = route('home.support-tickets.store');
+        foreach ($this->testDataList['success'] as $trackingNo) {
+            $response = $this->signIn($user)->postJson(
+                $url,
+                [
+                    'title' => 'title',
+                    'content' => 'content',
+                    'images' => [],
+                    'tracking_number' => $trackingNo,
+                ]
+            );
+            $content = json_decode($response->content(), true);
+            $response->assertStatus(200);
+        }
+        foreach ($this->testDataList['fails'] as $trackingNo) {
+            $response = $this->signIn($user)->postJson(
+                $url,
+                [
+                    'title' => 'title',
+                    'content' => 'content',
+                    'images' => [],
+                    'tracking_number' => $trackingNo,
+                ]
+            );
+            $response->assertStatus(400);
+            $content = json_decode($response->content(), true);
+            $this->assertEquals('跟踪号只能是数字或字母的组合', $content['message']);
         }
     }
 
