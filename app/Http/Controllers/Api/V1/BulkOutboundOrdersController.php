@@ -88,6 +88,12 @@ class BulkOutboundOrdersController extends ApiController
 
     public function updateTracking(Request $request)
     {
+        // 验证下箱子里面的tracking_no参数是否合法
+        $request->validate(
+            GeneralParameterValidationParams::$validateTrackingNo['rule'],
+            GeneralParameterValidationParams::$validateTrackingNo['message'],
+        );
+
         $tracking = $request->input('tracking_no');
         if (strlen($tracking) < 1) {
             return response()->json(['message' => '请输入Tracking'], 400);
