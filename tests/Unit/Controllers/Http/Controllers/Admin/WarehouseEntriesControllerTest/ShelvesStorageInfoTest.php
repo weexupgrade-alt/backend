@@ -160,14 +160,30 @@ class ShelvesStorageInfoTest extends TestCase
      */
     public function testShelvesStorageNewStorageTime()
     {
+        $warehouse = factory(Warehouse::class)->create();
+        $warehouseId = $warehouse->id;
+
+        for ($i = 1; $i < 30; $i++) {
+            WarehousesStorage::withoutEvents(function () use ($warehouseId, $i) {
+                $b = WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
+                $b->storage_area = Warehouse::AREA_RACK;
+                $b->save();
+            });
+            WarehousesStorage::withoutEvents(function () use ($warehouseId, $i) {
+                $a = WarehousesStorage::create(['container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
+                $a->storage_area = Warehouse::AREA_STACK;
+                $a->save();
+            });
+        }
+
         $url = route('admin.warehouse-entries.recommend');
 
         $commodity1 = factory(Commodity::class)->create();
         $redisKey = vsprintf(ShelvesManager::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID, [
-            $commodity1->id, 1
+            $commodity1->id, $warehouseId
         ]);
         $requestData = [
-            'warehouse_id' => 1,
+            'warehouse_id' => $warehouseId,
             'barCode' => $commodity1->barCode,
             'count' => 6,
             'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
@@ -245,15 +261,15 @@ class ShelvesStorageInfoTest extends TestCase
         $storage = WarehousesStorage::query()
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_RACK)
-            ->where('warehouse_id', 1)
+            ->where('warehouse_id', $warehouseId)
             ->orderBy('id')
-            ->first();
+            ->firstOrCreate();
         $storage->commodity_id = $commodity2->id;
         $storage->maxcount = 100;
         $storage->save();
 
         $requestData = [
-            'warehouse_id' => 1,
+            'warehouse_id' => $warehouseId,
             'barCode' => $commodity2->barCode,
             'count' => 6,
             'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
