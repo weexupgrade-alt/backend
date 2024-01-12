@@ -12,6 +12,7 @@ use App\Services\Charge\ChargeItem;
 use App\Services\Charge\IChargeable;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\Notify\Feishu;
 use App\Services\Sales\WayfairService;
 use App\Services\SnowflakeService;
 use App\Services\Lock\SimpleRoughLock;
@@ -1363,7 +1364,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                     // 请求文件内容
                     $base64Data = Helper::curl($labelImageUrl, false, false, true);
                     if ($base64Data === false) {
-                        \App\Services\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $labelImageUrl);
+                        \App\Services\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $labelImageUrl, Feishu::LEVEL_INFO, [
+                            Feishu::TAG_TIMEOUT
+                        ]);
                         throw new LogicException('label_image_url 下载失败，原地址' . $labelImageUrl);
                     }
                     $base64Data = base64_encode($base64Data);
@@ -1390,11 +1393,15 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                             Helper::writeLog('debug', $boxData['label_image_url']);
                         }
                     } catch (LogicException $e) {
-                        \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000));
+                        \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                            Feishu::TAG_EXCEPTION
+                        ]);
                         throw new LogicException($e->getMessage());
                     } catch (\Exception $e) {
                         Log::info("图片转PDF失败:", [$e->getMessage()]);
-                        \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000));
+                        \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                            Feishu::TAG_EXCEPTION
+                        ]);
                         throw new LogicException('PDF 处理异常，请重新检查提交');
                     }
                 }
@@ -1416,11 +1423,15 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                         Helper::writeLog('debug', $boxData['label_image_url']);
                     }
                 } catch (LogicException $e) {
-                    \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000));
+                    \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                        Feishu::TAG_EXCEPTION
+                    ]);
                     throw new LogicException($e->getMessage());
                 } catch (\Exception $e) {
                     Log::info("图片转PDF失败:$key", [$e->getMessage()]);
-                    \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000));
+                    \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                        Feishu::TAG_EXCEPTION
+                    ]);
                 }
             }
 

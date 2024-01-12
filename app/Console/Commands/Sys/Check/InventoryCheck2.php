@@ -160,6 +160,8 @@ class InventoryCheck2 extends Command
         $message = "$yesterday 商品出入库校验：\n";
         $message .= "大宗商品，共：$bulkTotalCount 个商品库存变化, 其中当前库存与变动不匹配：$bulkErrCount 条\n";
         $message .= "小包商品，共：$commodityTotalCount 个商品库存变化, 其中当前库存与变动不匹配：$commodityErrCount 条\n";
-        Feishu::sendNotifyText($message);
+        Feishu::sendNotifyText($message, Feishu::LEVEL_INFO, [
+            Feishu::TAG_STORAGE,
+        ]);
     }
 }

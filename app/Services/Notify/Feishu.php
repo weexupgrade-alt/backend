@@ -16,6 +16,29 @@ class Feishu
 
     public const FEISHU_TOKEN_KEY = "feishu_access_token";
 
+    public const LEVEL_DEBUG = "debug";
+    public const LEVEL_INFO = "info";
+    public const LEVEL_WARN = "warn";
+    public const LEVEL_ERROR = "error";
+    public const LEVEL_CRITICAL = "critical";
+
+    public const TAG_TIMEOUT = "timeout";
+    public const TAG_EXCEPTION = "exception";
+    public const TAG_CHARGE = 'charge';
+    public const TAG_USER = 'user';
+    public const TAG_OUTBOUND_ORDER = 'outbound_order';
+    public const TAG_WATERMARK = 'watermark';
+    public const TAG_BULK_OUTBOUND_ORDER = 'bulk_outbound_order';
+    public const TAG_STORAGE = 'storage';
+    public const TAG_ALIYUN = 'aliyun';
+    public const TAG_RECHARGE = 'recharge';
+    public const TAG_SIGN = 'sign';
+    public const TAG_AUTH = 'auth';
+    public const TAG_ROUTE = 'route';
+    public const TAG_ROBOT = 'robot';
+    public const TAG_SYSTEM = 'system';
+
+
     public static function getTokenHeader()
     {
         if (Cache::has(static::FEISHU_TOKEN_KEY)) {
@@ -48,6 +71,7 @@ class Feishu
             'Authorization' => "Bearer {$token}"
         ];
     }
+
 
 
     public static function sendNotifyText($content, $level = 'info', $tags = [])

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Notify\Feishu;
 use App\WarehousesStorage;
 use App\Traits\StateMachine;
 use App\Traits\HasSnowflakePrimary;
@@ -112,7 +113,9 @@ class RobotPutawayJobTask extends Model implements Auditable
                 $task->exception_reason = $taskData['ExceptionReason'] ?? '';
             }
             if ($task->task_qty != $taskData['ExecQty']) {
-                NotifyServer::sendInfo("RobotPutaway任务上架数量与实际上架数量不符,任务ID:{$task->id},订单号:{$task->order_sn},计划上架数量:{$task->task_qty},实际上架数量:{$taskData['ExecQty']}");
+                NotifyServer::sendInfo("RobotPutaway任务上架数量与实际上架数量不符,任务ID:{$task->id},订单号:{$task->order_sn},计划上架数量:{$task->task_qty},实际上架数量:{$taskData['ExecQty']}", [
+                    Feishu::TAG_ROBOT,
+                ], Feishu::LEVEL_WARN);
             }
             $task->setStockTakePutItemCount($taskData['ExecQty']);
             // 实际执行数量为0，子任务失败
@@ -180,7 +183,9 @@ class RobotPutawayJobTask extends Model implements Auditable
             $stocktakeItem->save();
         } else {
             NotifyServer::sendError(
-                "RobotPutawayTask任务未找到清点商品，任务ID:{$this->id},订单号:{$this->order_sn},商品ID:{$this->commodity_id},仓库ID:{$this->warehouse_id},计划上架数量:{$this->task_qty},实际上架数量:{$putItemCount}"
+                "RobotPutawayTask任务未找到清点商品，任务ID:{$this->id},订单号:{$this->order_sn},商品ID:{$this->commodity_id},仓库ID:{$this->warehouse_id},计划上架数量:{$this->task_qty},实际上架数量:{$putItemCount}",
+                [Feishu::TAG_ROBOT],
+                Feishu::LEVEL_ERROR
             );
         }
     }

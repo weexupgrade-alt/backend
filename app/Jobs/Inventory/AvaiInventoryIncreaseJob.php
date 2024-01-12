@@ -10,6 +10,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\SortableOrder;
 use App\Warehouse;
@@ -144,7 +145,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                     $errorCount++;
                     //如果是DB上锁或Cache上锁失败，或提示性错误，就跳过；否则就发飞书通知
                     if (!$e instanceof QueryException && !$e instanceof LogicException && !$e instanceof InventoryException) {
-                        NotifyServer::sendError($e);
+                        NotifyServer::sendError($e, [Feishu::TAG_STORAGE], Feishu::LEVEL_ERROR);
                     }
                     if ($e instanceof QueryException) {
                         sleep(2);

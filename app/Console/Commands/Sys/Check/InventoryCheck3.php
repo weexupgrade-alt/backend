@@ -41,7 +41,9 @@ class InventoryCheck3 extends Command
         $message = "$yesterday 出入库来源校验：\n";
         $message .= "大宗商品，共产生：$bulkTotalCount 条出入库记录, 其中：$bulkErrCount 条来源不匹配\n";
         $message .= "小包商品，共产生：$commodityTotalCount 条出入库记录, 其中：$commodityErrCount 条来源不匹配\n";
-        Feishu::sendNotifyText($message);
+        Feishu::sendNotifyText($message, Feishu::LEVEL_INFO, [
+            Feishu::TAG_STORAGE,
+        ]);
     }
 
     private function check(string $type)

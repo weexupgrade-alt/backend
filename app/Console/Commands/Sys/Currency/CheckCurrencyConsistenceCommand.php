@@ -379,7 +379,9 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
             $title = "检测系统扣费币种是否一致，检测结果：" . "\n";
             $title .= "---------------------------" . "\n";
             $msg = $title . $msg;
-            Feishu::sendNotifyText($msg);
+            Feishu::sendNotifyText($msg, Feishu::LEVEL_INFO, [
+                Feishu::TAG_CHARGE,
+            ]);
         }
         $this->errorsMsg = [];
     }

@@ -10,6 +10,7 @@ use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
 use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Services\Notify\ChargeScheduleNotify;
 use App\Helper;
+use App\Services\Notify\Feishu;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
 
@@ -45,13 +46,13 @@ class ScheduleDealer
                     $jobCount++;
                 } catch (\Exception $ex) {
                     Helper::WriteLog('charge_schedule', $logHead . ' JOB ERROR: ' . $record->id . '|' . $scheduleSymbol . '|' . Helper::exceptionMsg($ex));
-                    ChargeScheduleNotify::sendError($type . ' | 单个计划job分发失败：' . Helper::exceptionMsg($ex));
+                    ChargeScheduleNotify::sendError($type . ' | 单个计划job分发失败：' . Helper::exceptionMsg($ex), [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
                 }
             }
             ChargeScheduleNotify::jobsDone($type, $recordsCount, $jobCount, $existedScheCount);
         } catch (\Exception $ex) {
             Helper::WriteLog('charge_schedule', $logHead . ' FAILED' . '|' . $type . '|' . $scheduleSymbol . '|' . Helper::exceptionMsg($ex));
-            ChargeScheduleNotify::sendError($type . ' | 整个计划Queue生成失败：' . Helper::exceptionMsg($ex));
+            ChargeScheduleNotify::sendError($type . ' | 整个计划Queue生成失败：' . Helper::exceptionMsg($ex), [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
             return;
         }
         try {

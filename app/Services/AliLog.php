@@ -121,7 +121,9 @@ class AliLog
             if (env('APP_ENV') == 'testing') { // 测试的异常，不发飞书
                 return ;
             }
-            Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage());
+            Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage(), Feishu::LEVEL_ERROR, [
+                Feishu::TAG_ALIYUN
+            ]);
         }
     }
     /**
@@ -154,7 +156,9 @@ class AliLog
             $log->setContents($contents);
             $client->log([$log]);
         } catch (Exception $e) {
-            Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage());
+            Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage(), Feishu::LEVEL_ERROR, [
+                Feishu::TAG_ALIYUN
+            ]);
         }
     }
 }

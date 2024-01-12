@@ -89,6 +89,8 @@ class InventoryCheck extends Command
         $message = "$yesterday 出入库日志连续性检验：\n";
         $message .= "大宗出入库日志，共：$bulkTotalCount 条, 其中不连续：$bulkErrorCount 条\n";
         $message .= "小包出入库日志，共：$commodityTotalCount 条, 其中不连续：$commodityErrorCount 条\n";
-        Feishu::sendNotifyText($message);
+        Feishu::sendNotifyText($message, Feishu::LEVEL_INFO, [
+            Feishu::TAG_STORAGE,
+        ]);
     }
 }
