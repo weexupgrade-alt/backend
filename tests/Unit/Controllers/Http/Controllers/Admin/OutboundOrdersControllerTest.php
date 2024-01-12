@@ -170,7 +170,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->postJson(
             route('admin.outbound-orders.parcel-img-archive', ['id' => $outboundOrder->id]),
-            $queryData
+            $queryData,
+            [
+                'ziptoSource' => 'pda'
+            ]
         );
         $response->assertStatus(200);
 
