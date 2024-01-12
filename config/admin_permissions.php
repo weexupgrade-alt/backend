@@ -492,6 +492,12 @@ return [
                     'admin.scan-order.revert',
                 ],
             ],
+            [
+                'name' => '小包订单包裹照片存档',
+                'values' => [
+                    'admin.outbound-orders.parcel-img-archive'
+                ],
+            ]
         ],
     ],
     [

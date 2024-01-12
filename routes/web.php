@@ -326,6 +326,9 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('direct-orders', 'DirectOrdersController', ['as' => 'admin']);
     Route::patch('outbound-orders/{id}/finish-sort', 'OutboundOrdersController@finishSort')->name('admin.outbound-orders.finishSort');
 
+    // 小包出库单 包裹照、尺寸照片、尺寸数据存档
+    Route::post('outbound-orders/{id}/parcel-img-archive', 'OutboundOrdersController@parcelImgArchive')->name('admin.outbound-orders.parcel-img-archive');
+
     // 退件订单
     Route::get('return-orders/put-away', 'ReturnOrdersController@putAway')->name('admin.return-orders.put-away');
     Route::get('return-orders/get-claim', 'ReturnOrdersController@getClaim')->name('admin.return-orders.claim');
