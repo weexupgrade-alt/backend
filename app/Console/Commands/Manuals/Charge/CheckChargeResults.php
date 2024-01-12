@@ -103,7 +103,7 @@ class CheckChargeResults extends Command
         ChargeScheduleNotify::sendInfo($msg, [Feishu::TAG_CHARGE], Feishu::LEVEL_INFO);
 
         $bulkItemNoBatchIds = [];
-        foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::BulkStorageBoxItemNoBatch) as $_itemId) {
+        foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::BULKSTORAGEBOXITEMNOBATCH) as $_itemId) {
             try {
                 $boxItem = BulkStorageBoxItem::find($_itemId);
                 if ($boxItem->storage_batch_id) {

@@ -42,7 +42,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
             if (!$v->storage_batch_id) {
                 try {
                     //NotifyServer::sendError('该BulkStorageBoxItem找不到所属 storage_batch 记录, 无法扣费：id='.$v->id);
-                    ScheduleDealer::setNeedForCheckId(ScheduleDealer::BulkStorageBoxItemNoBatch, $v->id);
+                    ScheduleDealer::setNeedForCheckId(ScheduleDealer::BULKSTORAGEBOXITEMNOBATCH, $v->id);
                 } catch (\Exception $e) {
                 }
                 continue;

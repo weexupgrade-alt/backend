@@ -79,7 +79,7 @@ class ScheduleDealer
         //if ($jobCount>1) break; //测试用代码
     }
 
-    public const BulkStorageBoxItemNoBatch = 'BulkStorageBoxItemNoBatch';
+    public const BULKSTORAGEBOXITEMNOBATCH = 'BulkStorageBoxItemNoBatch';
 
     public static function setNeedForCheckId($checkType, $id)
     {
