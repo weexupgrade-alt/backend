@@ -26,6 +26,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\BackendTask;
+use App\Http\Requests\Admin\BulkOutboundOrders\ParcelImgArchiveRequest;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Contracts\Container\BindingResolutionException;
 
 class BulkOutboundOrdersController extends BaseController
 {
@@ -784,6 +787,33 @@ class BulkOutboundOrdersController extends BaseController
         if ($order && $order->canAdminDelete()) {
             $order->delete();
         }
+
+        return $this->response();
+    }
+
+    /**
+     * 包裹照、尺寸照片、尺寸数据存档
+     * @param ParcelImgArchiveRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     */
+    public function parcelImgArchive(ParcelImgArchiveRequest $request)
+    {
+        $data = $request->all();
+
+        DB::transaction(function () use ($data) {
+            /** @var BulkOutboundOrderDeliveryBox $box */
+            $box = $data['box'];
+            $box->dimension_info = [
+                'length'            => $data['length'],
+                'width'             => $data['width'],
+                'height'            => $data['height'],
+                'unit'              => $data['unit'],
+                'dimensionImageSrc' => $data['dimensionImageSrc'],
+                'parcelImageSrc'    => $data['parcelImageSrc'],
+            ];
+            $box->save();
+        });
 
         return $this->response();
     }

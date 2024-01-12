@@ -153,6 +153,21 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public $cached_trackings = null;
     private $cached_commodities = null;
 
+    /**
+     * 表单验证字段中文对照表
+     * @var string[]
+     */
+    public static $validationAttributes = [
+        'id'                => '大宗出库单',
+        'trackingNo'        => 'trackingNo',
+        'length'            => '长',
+        'width'             => '宽',
+        'height'            => '高',
+        'unit'              => '尺寸单位',
+        'dimensionImageSrc' => '尺寸照片',
+        'parcelImageSrc'    => '包裹照片',
+    ];
+
     protected $casts = [
         'meta' => 'array',
         'price_table' => 'array',
