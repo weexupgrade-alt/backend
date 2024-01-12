@@ -40,10 +40,9 @@ class ParcelImgArchiveRequest extends Request
                 'string',
                 'bail',
                 function ($attribute, $value, $fail) {
-                    if ($outboundOrder = $this->input('outboundOrder')) {
-                        if ($value != $outboundOrder->tracking_no) {
-                            return $fail($this->attributes()[$attribute] . '-和订单不匹配');
-                        }
+                    $outboundOrder = $this->input('outboundOrder');
+                    if ($outboundOrder && $value != $outboundOrder->tracking_no) {
+                        return $fail($this->attributes()[$attribute] . '-和订单不匹配');
                     }
                 }
             ],

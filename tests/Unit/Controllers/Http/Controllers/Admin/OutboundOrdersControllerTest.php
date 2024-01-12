@@ -156,7 +156,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testParcelImgArchiveSuccess()
     {
         $outboundOrder = \factory(OutboundOrder::class)->create([
-            'tracking_no' => 'tracking_no_' . \random_int(0, 100),
+            'tracking_no' => 'trackingno' . \random_int(0, 100),
         ]);
 
         $queryData = [
@@ -191,7 +191,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testParcelImgArchiveValidateError()
     {
         $outboundOrder = \factory(OutboundOrder::class)->create([
-            'tracking_no' => 'tracking_no_' . \random_int(0, 100),
+            'tracking_no' => 'trackingno' . \random_int(0, 100),
         ]);
 
         $queryDatas = [
