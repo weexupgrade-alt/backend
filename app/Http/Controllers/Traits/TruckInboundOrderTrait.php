@@ -163,14 +163,22 @@ trait TruckInboundOrderTrait
                         throw new LogicException("填写的柜号/运单号在系统中重复");
                     }
 
-                    TruckOutboundOrder::where('inbound_id', $order->id)->update(['container_number' => $order->container_number]);
+                    TruckOutboundOrder::where('inbound_id', $order->id)
+                        ->each(function ($item) use ($order) {
+                            $item->container_number = $order->container_number;
+                            $item->save();
+                        });
                 }
                 if ($order->isDirty('warehouse_id')) {
                     $warehouse = Warehouse::find($order->warehouse_id);
                     if (!$warehouse || $warehouse->has_truck_service === false) {
                         throw new LogicException('未找到填写的仓库,或该仓库没有卡车业务');
                     }
-                    TruckOutboundOrder::where('inbound_id', $order->id)->update(['warehouse_id' => $warehouse->id]);
+                    TruckOutboundOrder::where('inbound_id')
+                        ->each(function ($item) use ($warehouse) {
+                            $item->warehouse_id = $warehouse->id;
+                            $item->save();
+                        });
                 }
                 $order->save();
             });

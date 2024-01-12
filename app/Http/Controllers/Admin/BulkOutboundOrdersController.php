@@ -496,7 +496,10 @@ class BulkOutboundOrdersController extends BaseController
 
         // 更新 last_printed_at
         BulkOutboundOrder::whereIn('id', $currentPrintOrderId)
-            ->update(['last_printed_at' => Carbon::now()]);
+            ->each(function ($item) {
+                $item->last_printed_at = Carbon::now();
+                $item->save();
+            });
 
         $error = '';
         try {

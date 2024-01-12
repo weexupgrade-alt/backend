@@ -49,12 +49,18 @@ class ExternalShortLink extends Model implements Auditable
     {
         return self::where('linkable_type', $linkableType)
             ->where('linkable_id', $linkableId)
-            ->update(['valid' => false]);
+            ->each(function ($item) {
+                $item->valid = false;
+                $item->save();
+            });
     }
     public static function setOutdatedInvalid()
     {
         return self::where('valid_before', '<=', Carbon::now())
-            ->update(['valid' => false]);
+            ->each(function ($item) {
+                $item->valid = false;
+                $item->save();
+            });
     }
     public static function genCode()
     {
