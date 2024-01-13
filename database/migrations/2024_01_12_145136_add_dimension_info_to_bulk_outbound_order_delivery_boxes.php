@@ -27,7 +27,7 @@ class AddDimensionInfoToBulkOutboundOrderDeliveryBoxes extends Migration
     public function down()
     {
         Schema::table('bulk_outbound_order_delivery_boxes', function (Blueprint $table) {
-            //
+            $table->dropColumn('dimension_info');
         });
     }
 }

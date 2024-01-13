@@ -27,7 +27,7 @@ class AddDimensionInfoToOutboundOrders extends Migration
     public function down()
     {
         Schema::table('outbound_orders', function (Blueprint $table) {
-            //
+            $table->dropColumn('dimension_info');
         });
     }
 }
