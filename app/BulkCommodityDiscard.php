@@ -5,6 +5,12 @@ namespace App;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
+use App\BulkCommodityDiscardRecord;
+use Illuminate\Support\Facades\DB;
+use App\BulkCommodity;
+use App\Exceptions\LogicException;
+use App\MessageHelper;
+use App\Warehouse;
 
 /**
  * @property int $count
@@ -19,9 +25,88 @@ class BulkCommodityDiscard extends AppModel implements Auditable
     public const STATE_DRAFT = 0;
     public const STATE_CONFIRM = 1;
     public const STATE_FINISHED = 2;
+    public const STATE_DELETED = 3;
 
+    protected $appends = ['show_state'];
+
+    public function finish($adminUserId)
+    {
+        if ($this->state != self::STATE_CONFIRM) {
+            throw new LogicException('当前订单状态无法确认完成');
+        }
+
+        $discardId = $this->id;
+        $count = $this->count;
+        $warehouseId = $this->warehouse_id;
+        $commodity = $this->commodity;
+        $warehouseMountedCount = $commodity->availableCount($warehouseId);
+        Helper::writeLog('debug', 'DISCARD start: comId=' . $commodity->id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
+        if ($count > $warehouseMountedCount) {
+            throw new LogicException('商品库存不足(只能从非转运储位,且未锁定部分弃置)');
+        }
+
+        DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount, $discardId) {
+            $commodity->transferCount = $count;
+            $deduceCount = 0;
+
+            if ($warehouseMountedCount > 0) {
+                $deduceCount = $count;
+                if ($deduceCount > $warehouseMountedCount) {
+                    $deduceCount = $warehouseMountedCount;
+                }
+                BulkCommodity::discard($commodity->id, $warehouseId, $deduceCount, $discardId);
+            }
+
+            Helper::writeLog('debug', 'DISCARD ' . sprintf("count: %d, deduceCount: %d, warehouseMountedCount: %d", $count, $deduceCount, $warehouseMountedCount));
+
+            if ($count > $deduceCount) {
+                BulkCommodityDiscardRecord::create([
+                    'entry_id' => BulkCommodityDiscardRecord::createEntryId($commodity->user_id),
+                    'user_id' => $commodity->user_id,
+                    'barCode' => $commodity->barCode,
+                    'warehouse_id' => $warehouseId,
+                    'container' => '',
+                    'tracking' => '',
+                    'number' => $count - $deduceCount,
+                ]);
+            }
+            $commodity->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
+            $chargeManager = $commodity->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $warehouseId]);
+            $chargeManager->doCharge();
+        });
+        $this->state = self::STATE_FINISHED;
+        $this->save();
+        //清除大宗商品查询缓存
+        BulkCommodity::flushQueryCache();
+        MessageHelper::notifyUserDiscardRequest($adminUserId, $commodity->barCode, $count, $warehouseId);
+    }
+    public function checkAvailableCount()
+    {
+        $warehouseMountedCount = $this->commodity->availableCount($this->warehouse_id);
+        if ($this->count > $warehouseMountedCount) {
+            throw new LogicException('商品库存不足(只能从非转运储位,且未锁定部分弃置)');
+        }
+    }
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class)->withTrashed();
+    }
+
+    /**
+     * 已删除的记录修改状态为 deleted
+     */
+    public function getShowStateAttribute()
+    {
+        $map = [
+            self::STATE_DRAFT => 'draft',
+            self::STATE_CONFIRM => 'confirmed',
+            self::STATE_DELETED => 'deleted',
+            self::STATE_FINISHED => 'finished',
+        ];
+        if ($this->trashed()) {
+            return $map[self::STATE_DELETED];
+        }
+        return $map[$this->state];
     }
 }

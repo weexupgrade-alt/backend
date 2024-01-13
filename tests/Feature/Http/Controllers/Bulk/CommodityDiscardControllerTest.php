@@ -130,8 +130,27 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $bulkCommodityDiscard = factory(BulkCommodityDiscard::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'user_id' => 80000,
+            'count' => 1,
             'warehouse_id' => 1,
         ]);
+        //构建一个空储位
+        factory(BulkWarehouseStorage::class)->create([
+            'type' => 'box',
+            'warehouse_id' => 1,
+            'user_id' => null,
+            'source' => null,
+        ]);
+        BulkWarehouseStorage::scatterPutawayWithNewContainer(
+            $bulkCommodity->id,
+            1,
+            1,
+            [
+                'commodity_id' => $bulkCommodity->id,
+                'warehouse_id' => 1,
+                'count' => 1,
+                'from' => 'special_admin_scatter_putaway',
+            ]
+        );
         $bodyList = array(
             0 =>
                 array(),

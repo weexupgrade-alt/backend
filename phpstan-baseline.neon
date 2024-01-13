@@ -77,6 +77,11 @@ parameters:
 			path: app/BulkCommodity.php
 
 		-
+			message: "#^Access to an undefined property App\\\\BulkCommodityDiscard\\:\\:\\$commodity\\.$#"
+			count: 2
+			path: app/BulkCommodityDiscard.php
+
+		-
 			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$commodity\\.$#"
 			count: 4
 			path: app/BulkOutboundOrder.php
@@ -124,6 +129,11 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$commodity\\.$#"
 			count: 2
+			path: app/BulkOutboundOrderDelivery.php
+
+		-
+			message: "#^Property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$items is not writable\\.$#"
+			count: 1
 			path: app/BulkOutboundOrderDelivery.php
 
 		-
@@ -210,11 +220,6 @@ parameters:
 			message: "#^Unreachable statement \\- code above always terminates\\.$#"
 			count: 1
 			path: app/BulkStorageHistory.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkWarehouseEntry\\:\\:\\$boxes\\.$#"
-			count: 2
-			path: app/BulkWarehouseEntry.php
 
 		-
 			message: "#^Method App\\\\BulkWarehouseEntry\\:\\:getFirstPutOnTime\\(\\) with return type void returns null but should not return anything\\.$#"
@@ -1214,11 +1219,6 @@ parameters:
 			path: app/Console/Commands/Ones/Fixtures/RestoreSourceIdToWarehouseStorageCommodities.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkWarehouseEntry\\:\\:\\$boxes\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/RevertTransportBulkWarehouseEntry.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkWarehouseStorage\\:\\:\\$histories\\.$#"
 			count: 1
 			path: app/Console/Commands/Ones/Fixtures/RevertTransportBulkWarehouseEntry.php
@@ -1429,11 +1429,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$warehouse\\.$#"
-			count: 2
-			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
-
-		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
@@ -1569,11 +1564,6 @@ parameters:
 			path: app/Http/Controllers/Admin/MessagesController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\OrderItem\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\OrderItem\\>\\:\\:\\$commodity\\.$#"
-			count: 2
-			path: app/Http/Controllers/Admin/OrderItemsController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\OrderItem\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\OrderItem\\>\\:\\:\\$orderable\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/OrderItemsController.php
@@ -1581,11 +1571,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable\\.$#"
 			count: 1
-			path: app/Http/Controllers/Admin/OrderItemsController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$commodity\\.$#"
-			count: 2
 			path: app/Http/Controllers/Admin/OrderItemsController.php
 
 		-
@@ -1621,11 +1606,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$entryBox\\.$#"
 			count: 1
-			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\ReturnPlanEntry\\>\\:\\:\\$boxes\\.$#"
-			count: 2
 			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
 
 		-
@@ -2078,11 +2058,6 @@ parameters:
 			message: "#^Call to an undefined method Illuminate\\\\Auth\\\\AuthManager\\:\\:factory\\(\\)\\.$#"
 			count: 1
 			path: app/Http/Controllers/Auth/RegisterController.php
-
-		-
-			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/CommodityDiscardController.php
 
 		-
 			message: "#^Relation 'commodity' is not found in App\\\\BulkCommodityDiscard model\\.$#"
@@ -2595,11 +2570,6 @@ parameters:
 			path: app/Models/TruckOutboundOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$commodity\\.$#"
-			count: 2
-			path: app/OrderItem.php
-
-		-
 			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable\\.$#"
 			count: 2
 			path: app/OrderItem.php
@@ -2680,19 +2650,9 @@ parameters:
 			path: app/ReturnPlanEntry.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$boxes\\.$#"
-			count: 5
-			path: app/ReturnPlanEntry.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$label_image_url\\.$#"
 			count: 1
 			path: app/ReturnPlanEntry.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntryBox\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/ReturnPlanEntryBox.php
 
 		-
 			message: "#^Left side of && is always true\\.$#"
@@ -2923,11 +2883,6 @@ parameters:
 			message: "#^PHPDoc tag @var has invalid value \\(\\$server ScheduleServer\\)\\: Unexpected token \"\\$server\", expected type at offset 24$#"
 			count: 1
 			path: app/Services/Charge/Schedule/ScheduleServer.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$warehouse\\.$#"
-			count: 2
-			path: app/Services/EBay/EBayService.php
 
 		-
 			message: "#^Variable \\$params might not be defined\\.$#"
@@ -3504,11 +3459,6 @@ parameters:
 			path: app/Jobs/Kafka/AdminBatchOutboundOrderBulkPrintLabels.php
 
 		-
-			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseStorageTaskController.php
-
-		-
 			message: "#^Access to an undefined property object\\:\\:\\$container_id\\.$#"
 			count: 1
 			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
@@ -3524,6 +3474,26 @@ parameters:
 			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
 
 		-
-			message: "#^Relation 'items' is not found in App\\\\WarehouseEntriesStocktake model\\.$#"
+			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$tasks.$#"
 			count: 1
-			path: app/Http/Controllers/Admin/WarehouseStorageController.php
+			path: app/Models/RobotPutawayJob.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$stocktake.$#"
+			count: 6
+			path: app/Models/RobotPutawayJob.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$tote.$#"
+			count: 3
+			path: app/Models/RobotPutawayJob.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJobTask\\:\\:\\$job.$#"
+			count: 1
+			path: app/Models/RobotPutawayJobTask.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJobTask\\:\\:\\$job.$#"
+			count: 2
+			path: app/Services/Robot/RobotPutawayService.php

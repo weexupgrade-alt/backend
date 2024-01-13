@@ -99,6 +99,7 @@ trait WarehouseEntriesController
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
+            $itemCount = 0;
             foreach ($data['boxes'] as $index => $value) {
                 $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
                 $box->entry_id = $warehouseEntry->id;
@@ -109,11 +110,14 @@ trait WarehouseEntriesController
                         'commodity_id' => $item['id'],
                         'count' => $item['count']
                     ]);
+                    $itemCount += $item['count'];
                     $box->items()->save($boxItem);
                 }
 
                 $warehouseEntry->boxes()->save($box);
             }
+            $warehouseEntry->item_count = $itemCount;
+            $warehouseEntry->save();
             $res = ["entryId" => $warehouseEntry->entryId];
         });
 

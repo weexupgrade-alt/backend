@@ -79,11 +79,12 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
         $userId = \Auth::user()->id;
         $warehouseId = \Auth::user()->default_warehouse;
 
-        $row = $this->setPackageType($row, $rowIndex);
         if (!empty($row['street1'])) {
             if (!isset($row['warehouse_id'])) {
                 throw new LogicException("Line: $rowIndex 仓库编号必填，如IL1");
             }
+
+            $row = $this->setPackageType($row, $rowIndex);
 
             if (!empty($row['shipping_channel_key'])) {
                 $shippingChannel = ShippingChannel::get(

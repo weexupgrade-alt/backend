@@ -2,10 +2,13 @@
 
 namespace Tests\Unit\Models;
 
+use App\BatchOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
@@ -14,6 +17,7 @@ use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Tests\FeatureTestCase;
 use Tests\TestCase;
@@ -21,7 +25,11 @@ use Mockery\MockInterface;
 use Illuminate\Foundation\Testing\WithFaker;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use SebastianBergmann\RecursionContext\InvalidArgumentException;
+use PHPUnit\Framework\ExpectationFailedException;
 
 class OutboundOrderTest extends FeatureTestCase
 {
@@ -335,6 +343,7 @@ class OutboundOrderTest extends FeatureTestCase
         $order->runEvent('accounting_inventory');
         $order->refresh();
         $this->assertEquals($order->stock_sufficiency, true);
+        $this->assertEquals(OutboundOrder::SORT_AREA_RACK, $order->sort_area);
     }
 
     /**
@@ -357,6 +366,7 @@ class OutboundOrderTest extends FeatureTestCase
         $order->runEvent('accounting_inventory');
         $order->refresh();
         $this->assertEquals($order->stock_sufficiency, true);
+        $this->assertEquals(OutboundOrder::SORT_AREA_STACK, $order->sort_area);
     }
 
     /**
@@ -712,5 +722,152 @@ class OutboundOrderTest extends FeatureTestCase
             'is_package' => true,
         ]);
         $this->assertStringContainsString("PKG", $outboundOrder->itemsToDescription());
+    }
+
+    /**
+     * 删除小包订单时，取消对应的机器人拣货作业
+     */
+    public function cancelRobotOrderJobWhenDeleteOutboundOrder($testState)
+    {
+        $this->mock("robotService", function ($mock) {
+            $mock->shouldReceive('orderJob')->withAnyArgs()->andReturn([
+                'Code' => 200,
+                'Message' => 'JobID 0887660517_KP1016 Successfully sent to Locus',
+                'RequestId' => null,
+            ]);
+        });
+
+        $robotORderJobTask = \factory(RobotOrderJobTask::class)->create();
+        $outboundOrder = OutboundOrder::query()
+            ->where('id', $robotORderJobTask->orderable_id)
+            ->first();
+        $outboundOrder->state = OutboundOrder::STATE_SORTING;
+        $outboundOrder->save();
+
+        $robotOrderJob = RobotOrderJob::query()
+            ->where('id', $robotORderJobTask->job_id)
+            ->first();
+
+        $robotOrderJob->deleted_at = null;
+        $robotOrderJob->state = $testState;
+        $robotOrderJob->save();
+
+        $outboundOrder->delete();
+        $robotOrderJob->refresh();
+
+        $this->assertEquals('CANCELING_FROM_' . $testState, $robotOrderJob->state);
+    }
+
+    /**
+     * 删除小包订单时，取消对应的机器人拣货作业 - 成功
+     * @test
+     * @group Unit/Models
+     */
+    public function cancelRobotOrderJobWhenDeleteOutboundOrderSuccess()
+    {
+        $testStates = [
+            RobotOrderJob::STATE_ACCEPT,
+            RobotOrderJob::STATE_HOLD,
+            RobotOrderJob::STATE_PROCESSING,
+        ];
+
+        foreach ($testStates as $testState) {
+            $this->cancelRobotOrderJobWhenDeleteOutboundOrder($testState);
+        }
+    }
+
+    /**
+     * 完成分拣时，标记对应机器人任务已分拣 - 成功
+     * @group Unit/Models
+     */
+    public function testMarkRobotOrderJobTaskWhenSortedOutboundOrderSuccess()
+    {
+        $robotTask = factory(RobotOrderJobTask::class)->create();
+        $outboundOrder = OutboundOrder::find($robotTask->orderable_id);
+        $this->assertFalse($robotTask->refresh()->order_completed);
+        $outboundOrder->markRobotOrderJobTasks();
+        $this->assertTrue($robotTask->refresh()->order_completed);
+    }
+
+    public function testConfirmInBtask()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'PAC_SS',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'is_package' => true,
+            'stock_sufficiency' => false,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        // 当设置 confirmIn 为btask 时，执行 runEvent('confirm')事件 能一路同步执行，直到订单变成等待分拣
+        $order->setConfirmIn(OutboundOrder::CONFIRM_IN_BTASK);
+        $order->runEvent('confirm');
+        $this->assertEquals($order->state, OutboundOrder::STATE_WAITING_FOR_SORT);
+    }
+
+
+    /**
+     * 测试取消订单，AvaiInventoryIncreaseJob 应当延迟10s分发
+     */
+    public function testCancelDispatchAvaiInventoryIncreaseJob()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $order->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $order->warehouse->id,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+            'source_id' => $order->id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'count' => 50,
+            'container_id' => $container->container_id,
+            'batch_id' => $batch->id,
+            'warehouses_storages_id' => $container->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        \Queue::fake();
+        $order->runEvent('cancel_confirm');
+        Queue::assertPushed(function (AvaiInventoryIncreaseJob $job) {
+            return $job->delay < now()->addSeconds(10) && $job->delay > now()->addSeconds(9);
+        });
     }
 }

@@ -134,6 +134,10 @@ class WarehouseEntryReader extends DefaultValueBinder implements OnEachRow, With
             'commodity_id' => $commodity->id,
             'count' => $row['count']
         ]);
+
+        // 每次更新入库单商品的总数量
+        $this->warehouseEntry->item_count += $row['count'];
+        $this->warehouseEntry->save();
     }
 
     public function getRowCount(): int

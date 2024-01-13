@@ -14,6 +14,7 @@ $factory->define(WarehouseEntriesStocktake::class, function (Faker $faker) {
             WarehouseEntriesStocktake::STATUS_PRINTED,
             WarehouseEntriesStocktake::STATUS_FINISHED,
         ]),
+        'is_robot_job' => false,
         'source_id' => $faker->randomNumber(),
         'source' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
         'user_id' => function () {

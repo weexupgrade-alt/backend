@@ -801,7 +801,8 @@ return [
             [
                 'name' => '查看',
                 'values' => [
-                    'bulk.outbound-orders.show'
+                    'bulk.outbound-orders.show',
+                    'bulk.outbound-orders.get-box-page-data'
                 ],
             ],
             [
@@ -812,7 +813,8 @@ return [
                     'bulk.outbound-orders.show',
                     'bulk.outbound-orders.update',
                     'bulk.outbound-orders.destroy',
-                    'bulk.outbound-orders.edit'
+                    'bulk.outbound-orders.edit',
+                    'bulk.outbound-orders.get-box-page-data',
                 ],
             ],
             [
@@ -942,6 +944,18 @@ return [
                 'name' => '确认订单',
                 'values' => [
                     'bulk.commodity-discard.confirm'
+                ],
+            ],
+            [
+                'name' => '批量确认',
+                'values' => [
+                    'bulk.commodity-discard.batch-confirm'
+                ],
+            ],
+            [
+                'name' => '批量作废',
+                'values' => [
+                    'bulk.commodity-discard.batch-cancel'
                 ],
             ]
         ]

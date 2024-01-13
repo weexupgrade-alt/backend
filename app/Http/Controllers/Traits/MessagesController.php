@@ -9,6 +9,7 @@ use App\Helper;
 use App\BulkStorageBoxItem;
 use App\BulkCommodity;
 use App\InventoryLog;
+use App\MessageHelper;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -24,44 +25,30 @@ trait MessagesController
         $filterUserId = $request->input('filter_userid');
         $filterPosition = $request->input('filter_position');
         $warehouseId = $request->input('warehouseId');
+        $status = $request->input('status');
+        $queryDateRange = $request->input("queryDateRange");
 
         $jsonFilterFields = [];
         $perPage = $request->input('perPage', 25);
 
         if ($filterUserId) {
-            $jsonFilterFields["json_extract(`messages`.`content`,'$.params.user_id')"] = '=' . (is_numeric($filterUserId) ? $filterUserId : "'$filterUserId'");
+            $jsonFilterFields['params_user_id'] = $filterUserId;
         }
 
         if ($multiSkuOrBarCode) {
-            $jsonFilterFields["(json_extract(`messages`.`content`,'$.params.bar_code') REGEXP '" . $multiSkuOrBarCode . "' or " .
-                "json_extract(`messages`.`content`,'$.params.barcode') REGEXP '" . $multiSkuOrBarCode . "' or " .
-                "json_extract(`messages`.`content`,'$.params.origin_barcode') REGEXP '" . $multiSkuOrBarCode . "' or " .
-                "json_extract(`messages`.`content`,'$.params.origin_sku') REGEXP '" . $multiSkuOrBarCode . "' or " .
-                "json_extract(`messages`.`content`,'$.params.sku') REGEXP '" . $multiSkuOrBarCode . "' )"] = '';
+            $jsonFilterFields['multiSkuOrBarCode'] = $multiSkuOrBarCode;
         }
 
         if ($filterPosition) {
-            $jsonFilterFields["json_extract(`messages`.`content`,'$.params.position')"] = '=' . (is_numeric($filterPosition) ? $filterPosition : "'$filterPosition'");
+            $jsonFilterFields['position'] = $filterPosition;
         }
-
-        if (count($jsonFilterFields) > 0) {
-            $messages = app('message_server')->getMergedMessageJsonFilter(
-                $this->currentUserIdentification(),
-                $namespace,
-                $page,
-                $perPage,
-                $jsonFilterFields,
-                $warehouseId
-            );
-        } else {
-            $messages = app('message_server')->getMergedMessage(
-                $this->currentUserIdentification(),
-                $warehouseId,
-                $namespace,
-                $page,
-                $perPage
-            );
+        if ($status) {
+            $jsonFilterFields['status'] = $status == 'read' ? 'read' : 'unread';
         }
+        if ($queryDateRange) {
+            $jsonFilterFields['createDateRange'] = $queryDateRange;
+        }
+        $messages = app('message_server')->getMessageList($this->currentUserIdentification(), $warehouseId, $namespace, $page, $perPage, $jsonFilterFields);
 
         foreach ($messages['data'] as $key => $message) {
             $content = json_decode($message['content']);

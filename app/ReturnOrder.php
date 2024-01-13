@@ -22,6 +22,9 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     use CurrencyStorage;
 
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     private $chargeManager = null;
 
     public const STATE_DRAFT = 'draft';

@@ -3,10 +3,12 @@
 namespace App;
 
 use App\Services\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
+use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
 use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -24,12 +26,15 @@ class WarehouseEntriesStocktake extends Model implements Auditable
     // 来源
     public const SOURCE_TYPE_WAREHOUSE_ENTRIES = 'entries';
     public const SOURCE_TYPE_RETURN_ORDER = 'return';
+    public const SOURCE_TYPE_ROBOTTRANSFER = 'robottransfer';
 
     // 状态
     public const STATUS_WAIT_PUT = 'wait_put'; // 等待上架
     public const STATUS_WAIT_PRINT = 'wait_print'; // 等待打印
     public const STATUS_PRINTED = 'printed'; // 已打印清单
     public const STATUS_FINISHED = 'finished'; // 已上架
+    public const STATUS_CANCELED = 'canceled'; // 已取消
+    public const STATUS_REJECTED = 'rejected'; // 已取消
 
     public function __construct(array $attributes = [])
     {
@@ -70,6 +75,20 @@ class WarehouseEntriesStocktake extends Model implements Auditable
                     self::STATUS_FINISHED,
                 ],
                 'to' => self::STATUS_FINISHED,
+            ],
+            [
+                'name' => 'reject', // 机器人任务拒绝后，对应的清点单状态改为已拒绝
+                'from' => self::STATUS_WAIT_PUT,
+                'to' => self::STATUS_REJECTED,
+            ],
+            [
+                'name' => 'cancel', // 机器人任务取消后，对应的清点单状态改为已取消
+                'from' => [
+                    self::STATUS_WAIT_PUT,
+                    self::STATUS_PRINTED,
+                    self::STATUS_WAIT_PRINT,
+                ],
+                'to' => self::STATUS_CANCELED,
             ]
         ];
 
@@ -94,6 +113,7 @@ class WarehouseEntriesStocktake extends Model implements Auditable
         return [
             self::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             self::SOURCE_TYPE_RETURN_ORDER,
+            self::SOURCE_TYPE_ROBOTTRANSFER,
         ];
     }
 
@@ -107,8 +127,10 @@ class WarehouseEntriesStocktake extends Model implements Auditable
         switch ($sourceType) {
             case self::SOURCE_TYPE_RETURN_ORDER:
                 return ReturnOrderStockTakeManager::class;
-            default:
+            case self::SOURCE_TYPE_WAREHOUSE_ENTRIES:
                 return WarehouseEntriesStockTakeManager::class;
+            case self::SOURCE_TYPE_ROBOTTRANSFER:
+                return RobotTransferStockTakeManager::class;
         }
     }
 
@@ -119,8 +141,9 @@ class WarehouseEntriesStocktake extends Model implements Auditable
 
     /**
      * 清点单明细
+     * HasMany<BulkOutboundOrderDeliveryItem>
      */
-    public function items()
+    public function items(): HasMany
     {
         return $this->hasMany(WarehouseEntriesStocktakeItem::class, 'stocktake_id');
     }

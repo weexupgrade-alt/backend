@@ -133,7 +133,7 @@ class BulkWarehouseEntriesController extends BaseController
         $this->validate($request, [
             'userId' => 'integer',
         ]);
-        $barCode = $request->input('barCode');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
@@ -190,12 +190,12 @@ class BulkWarehouseEntriesController extends BaseController
             ->when($userId, function ($query, $userId) {
                 return $query->where('user_id', $userId);
             })
-            ->when($barCode, function ($query, $barCode) {
-                $queryBarCode = explode(',', $barCode);
-                if (count($queryBarCode) > 1) {
-                    return $query->bySKU($queryBarCode);
+            ->when($multiSkuOrBarCode, function ($query, $multiSkuOrBarCode) {
+                $queryMultiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
+                if (count($queryMultiSkuOrBarCode) > 1) {
+                    return $query->bySKU($queryMultiSkuOrBarCode);
                 }
-                return $query->bySKU(array_pop($queryBarCode));
+                return $query->bySKU(array_pop($queryMultiSkuOrBarCode));
             })
             ->when($categoryId, function ($query, $categoryId) {
                 return $query->where('category_id', $categoryId);

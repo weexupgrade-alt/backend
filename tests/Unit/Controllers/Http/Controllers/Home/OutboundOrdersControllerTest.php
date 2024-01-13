@@ -38,6 +38,46 @@ class OutboundOrdersControllerTest extends \Tests\TestCase
     }
 
     /**
+     * 参考号由模糊查询改为正常查询，测试一下
+     * @test
+     * @group zpc-0604-zpc
+     */
+    public function testIndexRefNoQuery(): void
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'ref_no' => 'zzz123zzz',
+            'package_type' => 'package',
+            'user_id' => 80000,
+        ]);
+        $order->ref_no = 'zzz123zzz';
+        $order->save();
+
+        $user = User::query()->where(['id' => 80000])->first();
+
+        // 查询一下
+        $url = route('home.outbound-orders.index', [
+            'queryRefNo' => 'zzz123zzz',
+        ]);
+        $response = $this->signIn($user)->get($url);
+        $response->assertStatus(200);
+        $content = json_decode($response->content(), true);
+        // 可以查询出来
+        $this->assertEquals(1, $content['data']['total']);
+        $this->assertEquals('zzz123zzz', $content['data']['data'][0]['ref_no']);
+
+        // 在来个按照之前的模糊查询，应该是查不出来的
+        $url = route('home.outbound-orders.index', [
+            'queryRefNo' => 'zzz123',
+        ]);
+        $response = $this->signIn($user)->get($url);
+        $response->assertStatus(200);
+        $content = json_decode($response->content(), true);
+        // 查不出来
+        $this->assertEquals(0, $content['data']['total']);
+    }
+
+    /**
      * @test
      * @group zpc-0604
      * @return void

@@ -262,13 +262,12 @@ class WarehousesStorageCommodity extends Model implements Auditable
 
         self::saved(function (WarehousesStorageCommodity $batch) {
             $container = $batch->container;
-
             if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
                 $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,
                 库存:{$container->getTotalMountedCountAttribute()}, 最大容量: {$container->maxcount}";
                 Helper::writeLog('container', $message);
                 Feishu::sendNotifyText($message);
-                throw new InventoryException("当前储位库存大于最大容量");
+                throw new InventoryException("储位：{$container->container_id} 当前容量已超最大容量 ");
             }
 
             if ($container->total_mounted_count >= $container->maxcount) {

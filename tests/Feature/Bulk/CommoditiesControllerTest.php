@@ -160,7 +160,8 @@ class CommoditiesControllerTest extends FeatureTestCase
                 'count' => 1,
             ]
         );
-        $response->assertStatus(400)->assertSee('只能从非转运储位,且未锁定部分扣减库存');
+        $response->assertStatus(422);
+        $this->assertStringContainsString('非转运储位中未锁定库存数量不足', $response->json('message'));
     }
 
     /**

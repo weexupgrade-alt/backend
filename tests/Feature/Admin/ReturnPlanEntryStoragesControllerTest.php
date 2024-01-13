@@ -256,11 +256,13 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         // 扣费时的大锁
         $this->artisan("sys:charge:lock-for-schedules-making --lockSeconds=100 --lockType='Bulk'")->assertSuccessful();
         $box = factory(BulkStorageBox::class)->create();
-        $this->adminSignIn()->get(
+        $response = $this->adminSignIn()->get(
             route('admin.return-plan-entry-tracking.delete', [
                 'ids' => $box->id,
             ])
-        )->assertStatus(500)->assertSeeText('系统正在对该功能进行锁定中，请稍后再试。');
+        );
+        $response->assertStatus(422);
+        $this->assertStringContainsString('系统正在对该功能进行锁定中，请稍后再试。', $response->json('message'));
         // 解锁
         $this->artisan("manuals:charge:delete-lock-for-schedules-making --lockType='Bulk'")->assertSuccessful();
     }

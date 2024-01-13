@@ -171,6 +171,9 @@ class BulkPutCommodityBatchManager extends ChargeManager
         }
         //}}}
 
+        // 递归处理 某些字段精度损失问题，函数有详细说明
+        $meta = $this->convertSpecificKeysToStrings($meta);
+
         $totalPrice = $this->totalPrice();
         if (count($this->newMessage) > 0) {
             $message = implode(";", array_unique($this->newMessage));

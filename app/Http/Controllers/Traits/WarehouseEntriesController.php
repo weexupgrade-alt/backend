@@ -381,6 +381,8 @@ trait WarehouseEntriesController
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
+            // 记录item 总数
+            $itemCount = 0;
             foreach ($data['boxes'] as $index => $value) {
                 $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
                 $box->entry_id = $warehouseEntry->id;
@@ -391,11 +393,15 @@ trait WarehouseEntriesController
                         'commodity_id' => $item['id'],
                         'count' => $item['count']
                     ]);
+                    $itemCount += $item['count'];
                     $box->items()->save($boxItem);
                 }
 
                 $warehouseEntry->boxes()->save($box);
             }
+            // 保存 item 总数
+            $warehouseEntry->item_count = $itemCount;
+            $warehouseEntry->save();
         });
 
         return $this->response();
@@ -423,6 +429,8 @@ trait WarehouseEntriesController
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
+            // 记录 item 总数
+            $itemCount = 0;
             foreach ($data['boxes'] as $index => $value) {
                 $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
                 $box->entry_id = $warehouseEntry->id;
@@ -433,11 +441,14 @@ trait WarehouseEntriesController
                         'commodity_id' => $item['id'],
                         'count' => $item['count']
                     ]);
+                    $itemCount += $item['count'];
                     $box->items()->save($boxItem);
                 }
 
                 $warehouseEntry->boxes()->save($box);
             }
+            $warehouseEntry->item_count = $itemCount;
+            $warehouseEntry->save();
         });
 
         return $this->response();
@@ -500,6 +511,8 @@ trait WarehouseEntriesController
                 $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
                 $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
+                // 记录商品总数
+                $itemCount = 0;
                 foreach ($data['boxes'] as $index => $value) {
                     $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
                     $box->entry_id = $warehouseEntry->id;
@@ -510,11 +523,14 @@ trait WarehouseEntriesController
                             'commodity_id' => $item['id'],
                             'count' => $item['count']
                         ]);
+                        $itemCount += $item['count'];
                         $box->items()->save($boxItem);
                     }
 
                     $warehouseEntry->boxes()->save($box);
                 }
+                $warehouseEntry->item_count = $itemCount;
+                $warehouseEntry->save();
             }
         });
 

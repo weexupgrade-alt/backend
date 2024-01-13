@@ -125,6 +125,27 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         return $this->hasMany(BulkOutboundOrderDeliveryBox::class, 'delivery_id')->orderBy('id');
     }
 
+    public function boxesItemsBatch($batchNum = 500)
+    {
+        // 拿取所有箱子id
+        $boxIds = $this->boxes->pluck('id')->toArray();
+        // 分页查找items，并且回填到箱子内的items字段
+        if (count($boxIds) <= $batchNum) {
+            $boxItems = BulkOutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxIds)->get();
+        } else {
+            // 切割 $boxIds，分为500个一组，多次查询 boxitem表
+            $boxItems = collect([]);
+            $boxIds = array_chunk($boxIds, $batchNum);
+            foreach ($boxIds as $boxId) {
+                $boxItems = $boxItems->merge(BulkOutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxId)->get());
+            }
+        }
+        $boxItems = $boxItems->groupBy('box_id')->all();
+        $this->boxes->each(function ($box) use ($boxItems) {
+            $box->items = $boxItems[$box->id];
+        });
+    }
+
     /**
      * 获取所属的订单
      * BelongsTo<BulkOutboundOrder>

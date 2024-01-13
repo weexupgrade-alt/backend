@@ -4,6 +4,7 @@ namespace App\Console\Commands\Manuals\Sync;
 
 use App\Helper;
 use App\Models\OrderLogistics;
+use App\OutboundOrder;
 use App\Services\Logistics\LogisticsService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -78,11 +79,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                         $diff_time = floor(($end_time - $start_time) * 1000);
 
                         if (isset($result['status']) && isset($result['status_time'])) {
-                            DB::table('outbound_orders')->where('id', $order->id)->update([
-                                'delivery_info' => $result['status'],
-                                'delivered_time' => $result['status_time'],
-                            ]);
-
+                            $this->updateLogistics($order->id, $result);
                             if (empty($result['status'])) { //有的可能正常响应（dhl），但是状态为空，记录该情况，然后跳过
                                 $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
                                 Helper::writeLog("tracking/{$company}_success", $message);
@@ -97,7 +94,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                                 'channel' => $company,
                                 'channel_key' => $order->shipping_channel_key,
                                 'status' => $result['status'],
-                                'status_time' => $result['status_time']
+                                'status_time' => substr($result['status_time'], 0, 19) //vendor返回的时间，可能有时区，类似于：2023-08-02 00:10:00 CT，会造成写入失败，去掉时区
                             ]);
 
                             $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
@@ -123,10 +120,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
         if (strtotime($order->created_at) < strtotime('-9 months') && $order->delivery_info == null) {
             //送达时间设置为订单创建时间的五天后
             $date = date('Y-m-d', strtotime($order->created_at) + 5 * 24 * 60 * 60);
-            DB::table('outbound_orders')->where('id', $order->id)->update([
-                'delivery_info' => '送达',
-                'delivered_time' => $date,
-            ]);
+            $this->updateLogistics($order->id, ['status' => '送达', 'status_time' => $date]);
             OrderLogistics::create([
                 'orderable_id' => $order->id,
                 'orderable_type' => 'App\OutboundOrder',
@@ -153,5 +147,24 @@ class SyncOrdersLogisticsStatusV2 extends Command
             return true;
         }
         return false;
+    }
+
+    /**
+     * @param $id
+     * @param array $result
+     * @return void
+     */
+    private function updateLogistics($id, $result)
+    {
+        /** @var OutboundOrder $order */
+        $order = OutboundOrder::find($id);
+        if ($order->delivery_info == $result['status']) { // 避免多一次无用数据库更新
+            return;
+        }
+        $order->delivery_info = $result['status'];
+        if ($result['status'] == '送达') { // 送达才记录送达时间
+            $order->delivered_time = $result['status_time'];
+        }
+        $order->save();
     }
 }
