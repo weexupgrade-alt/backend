@@ -25,6 +25,16 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
     protected $shipping_channel;
     protected $dimensions = null;
 
+    /**
+     * 在一些情况下会提前查出来了渠道配置，那么在这里进行更换
+     * @param $shippingChannel
+     * @return void
+     */
+    public function setShippingChannel($shippingChannel): void
+    {
+        $this->shipping_channel = $shippingChannel;
+    }
+
     public static function calcOrderId($user_id)
     {
         $today = date('ymd');

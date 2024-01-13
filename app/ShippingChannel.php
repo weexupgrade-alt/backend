@@ -1038,6 +1038,30 @@ class ShippingChannel
         return $this->getAttribute('busy_season_price');
     }
 
+    /**
+     * 旺季附加费收费时间段
+     */
+    public function getBusySeasonTimeSlot()
+    {
+        return $this->getAttribute('busy_season_time_slot');
+    }
+
+    /**
+     * 住宅地址旺季附加费收费时间段
+     */
+    public function getResidentialExtraTime()
+    {
+        return $this->getAttribute('residential_extra_time');
+    }
+
+    /**
+     * 获取住宅地址旺季附加费收费金额
+     */
+    public function getResidentialExtraPrice()
+    {
+        return $this->getAttribute('residential_extra_price');
+    }
+
     public function getSigconPrice()
     {
         $apiParams = $this->getAttribute('api_params');

@@ -39,6 +39,23 @@ return [
             'sigconPrice' => 3.25,
             'requiredMeta' => ['service'],
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'weight_limit' => '0-450)',
         'weight_limit_unit' => 'g',
         'longest_side' => '0-50)',
@@ -66,6 +83,23 @@ return [
             'sigconPrice' => 3.25,
             'requiredMeta' => ['service'],
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'weight_limit' => '450-11250)',
         'weight_limit_unit' => 'g',
         'longest_side' => '0-50)',
@@ -93,6 +127,23 @@ return [
             'sigconPrice' => 3.25,
             'requiredMeta' => ['service'],
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'weight_limit' => '0-11250)',
         'weight_limit_unit' => 'g',
         'longest_side' => '0-50)',
@@ -120,6 +171,23 @@ return [
             'orderedProduct' => 'PKT',
             'requiredMeta' => [],
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'international_channel' => true,
         'weight_limit' => '28.349-1995.806',
         'weight_limit_unit' => 'g',
@@ -143,6 +211,23 @@ return [
             'orderedProduct' => 'PLY',
             'requiredMeta' => [],
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'international_channel' => true,
         'weight_limit' => '0-19958.064',
         'weight_limit_unit' => 'g',
@@ -166,6 +251,23 @@ return [
             'orderedProduct' => 'PKY',
             'requiredMeta' => [],
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'international_channel' => true,
         'weight_limit' => '0-1995.806',
         'weight_limit_unit' => 'g',

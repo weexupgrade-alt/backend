@@ -107,10 +107,23 @@ return [
             'alaska' => 38,
             'hawaii' => 16.5,
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => '2024-01-01 00:00:00',
+            'end_at' => '2024-01-13 23:59:59',
+        ],
+        // 旺季附加费的配置
         'busy_season_price' => [
             'large' => 88,  //超大旺季附加费
             'long_weight' => 8.2, //超长超重旺季附加费
         ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 2.2,
         'label_image_params' => [
             'rotate' => '90'
         ],
@@ -203,6 +216,23 @@ return [
         'use_warehouse_zone' => 'true',
         // 'use_remote_zone' => 'true',
         // 'remote_zone_table' => 'ups_ground',
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => '2024-01-01 00:00:00',
+            'end_at' => '2024-01-13 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 2.2,
         'price_table' => 'ups_2nd',
         'price_table_weight_unit' => 'g',
         'weight_limit' => '0-67500',
@@ -279,6 +309,23 @@ return [
                 return $price;
             },
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => '2024-01-01 00:00:00',
+            'end_at' => '2024-01-13 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 2.2,
         'vol_weight_parameter' => 10000,
         'zone_table' => 'ups_mail_return',
         'use_warehouse_zone' => 'true',
