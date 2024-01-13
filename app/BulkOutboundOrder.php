@@ -1546,7 +1546,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                         return !empty($newBarcode['new_barcode']) && !empty($newBarcode['count']);
                     });
                     $sumNewBarcodes = array_sum(array_column($item['newBarcodes'], 'count'));
-                    if (count($item['newBarcodes']) > 0 && $sumNewBarcodes != $item['count'] ) {
+                    if (count($item['newBarcodes']) > 0 && $sumNewBarcodes != $item['count']) {
                         throw new LogicException("新条码数量与商品数量不一致，新条码数量:{$sumNewBarcodes}，商品数量:{$item['count']}");
                     }
                     foreach ($item['newBarcodes'] as $newBarcode) {
