@@ -190,11 +190,6 @@
       <code>$warehouseId</code>
     </InvalidPropertyAssignmentValue>
   </file>
-  <file src="app/Console/Commands/Manuals/Init/InitForStrongPw.php">
-    <MissingDocblockType occurrences="1">
-      <code>public function handle()</code>
-    </MissingDocblockType>
-  </file>
   <file src="app/Console/Commands/Manuals/Init/InitNextPaidAtCharging.php">
     <InvalidReturnType occurrences="1">
       <code>mixed</code>
@@ -257,15 +252,6 @@
     </UndefinedPropertyAssignment>
   </file>
   <file src="app/Console/Commands/Manuals/Match/MatchBulkOutboundOrderWatermark.php">
-    <InvalidReturnType occurrences="1">
-      <code>mixed</code>
-    </InvalidReturnType>
-  </file>
-  <file src="app/Console/Commands/Manuals/Match/MatchCommoditySortingCount.php">
-    <InvalidArgument occurrences="2">
-      <code>$this-&gt;option('limit')</code>
-      <code>$this-&gt;option('skip')</code>
-    </InvalidArgument>
     <InvalidReturnType occurrences="1">
       <code>mixed</code>
     </InvalidReturnType>
