@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\OrderAddress;
+use App\OutboundOrder;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
@@ -32,22 +33,22 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $this->warehouse = factory(Warehouse::class)->create();
         $packingMaterialSmall = new PackingMaterial([
-            'name'      => '小箱子',
-            'charge'    => 5,
-            'length'    => 8,
-            'width'     => 6,
-            'height'    => 5,
-            'weight'    => 20,
+            'name' => '小箱子',
+            'charge' => 5,
+            'length' => 8,
+            'width' => 6,
+            'height' => 5,
+            'weight' => 20,
         ]);
         $packingMaterialSmall->save();
 
         $packingMaterialMiddle = new PackingMaterial([
-            'name'      => '中等箱子',
-            'charge'    => 7,
-            'length'    => 9,
-            'width'     => 8,
-            'height'    => 6,
-            'weight'    => 25,
+            'name' => '中等箱子',
+            'charge' => 7,
+            'length' => 9,
+            'width' => 8,
+            'height' => 6,
+            'weight' => 25,
         ]);
         $packingMaterialMiddle->save();
 
@@ -58,11 +59,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->user = $user;
 
         $this->bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id'   => $user->id,
-            'width'     => $this->faker->numberBetween(1, 10),
-            'height'    => $this->faker->numberBetween(1, 10),
-            'length'    => $this->faker->numberBetween(1, 10),
-            'weight'    => $this->faker->numberBetween(1, 10),
+            'user_id' => $user->id,
+            'width' => $this->faker->numberBetween(1, 10),
+            'height' => $this->faker->numberBetween(1, 10),
+            'length' => $this->faker->numberBetween(1, 10),
+            'weight' => $this->faker->numberBetween(1, 10),
         ]);
 
         $this->customLabelFormData = [
@@ -90,8 +91,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * 大宗出库单创建 - customer_label - 成功
-      * @test
- * @group feature/bulk
+     * @test
+     * @group feature/bulk
      */
     public function testCreateCustomerLabelBulkOutboundOrdersSuccess()
     {
@@ -128,35 +129,35 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testConfirmBulkOutboundOrdersSuccess()
     {
         $formData = [
-                'type' => 'transfer',
-                'isTransport' => false,
-                'deliveries' => [
-                    [
-                        '_id' => '6hDflq',
-                        'commodities' => [
-                            [
-                                'count' => $this->faker->numberBetween(1, 100),
-                                'id' => $this->bulkCommodity->id
-                            ]
-                        ],
-                        'boxes' => [],
-                        'formData' => [
-                            'consigneeAddress' => [
-                                'company_name' => '123213',
-                                'street1' => '123123',
-                                'street2' => '123123',
-                                'state' => '123123',
-                                'city' => '123123',
-                                'postal_code' => '1231'
-                            ],
-                            'sub_box_type' => false,
-                            'warehouse_code' => '123123',
-                            'third_part_order_id' => $this->faker->numberBetween(1, 10000),
-                            'reference_1' => $this->faker->word()
+            'type' => 'transfer',
+            'isTransport' => false,
+            'deliveries' => [
+                [
+                    '_id' => '6hDflq',
+                    'commodities' => [
+                        [
+                            'count' => $this->faker->numberBetween(1, 100),
+                            'id' => $this->bulkCommodity->id
                         ]
+                    ],
+                    'boxes' => [],
+                    'formData' => [
+                        'consigneeAddress' => [
+                            'company_name' => '123213',
+                            'street1' => '123123',
+                            'street2' => '123123',
+                            'state' => '123123',
+                            'city' => '123123',
+                            'postal_code' => '1231'
+                        ],
+                        'sub_box_type' => false,
+                        'warehouse_code' => '123123',
+                        'third_part_order_id' => $this->faker->numberBetween(1, 10000),
+                        'reference_1' => $this->faker->word()
                     ]
-                ],
-                "warehouseId"  => $this->warehouse->id
+                ]
+            ],
+            "warehouseId" => $this->warehouse->id
         ];
         $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData);
         $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
@@ -178,8 +179,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testCustomerLabelBulkOutboundOrdersUpdateSuccess()
     {
         $order = factory(BulkOutboundOrder::class)->create([
-            'type'      => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
-            'user_id'   => $this->user->id
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'user_id' => $this->user->id
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -229,5 +230,116 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ]
             )
         )->assertStatus(200);
+    }
+
+
+    /**
+     * 大宗出库单创建 - customer_label + 包材选择
+     * @test
+     * @group feature/bulk
+     */
+    public function testCreateCustomerLabelBulkOutboundOrdersWithMaterial()
+    {
+        // 传一个错误的包材，应该会校验出来
+        $this->customLabelFormData['boxes'][0]['package_type'] = 'abc';
+        $this->signIn($this->user)
+            ->postJson(route('bulk.outbound-orders.store'), $this->customLabelFormData)
+            ->assertStatus(422);
+
+        // 不传递包材，能正常创建
+        $this->customLabelFormData['boxes'][0]['package_type'] = null;
+        $this->signIn($this->user)
+            ->postJson(route('bulk.outbound-orders.store'), $this->customLabelFormData)
+            ->assertStatus(200);
+        $order = BulkOutboundOrder::latest('id')->first();
+        $this->assertEquals($order->deliveries->first()->boxes()->first()->package_type, null);
+
+        // 传递一个正确的包材，能正常创建
+        $this->customLabelFormData['boxes'][0]['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
+        $this->customLabelFormData['boxes'][0]['tracking_no'] = date('YmdHis') . rand(1, 1000);
+        $this->signIn($this->user)
+            ->postJson(route('bulk.outbound-orders.store'), $this->customLabelFormData)
+            ->assertStatus(200);
+        $order = BulkOutboundOrder::latest('id')->first();
+        $this->assertEquals($order->deliveries->first()->boxes()->first()->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+    }
+
+    /**
+     * 大宗出库单创建 - bill_to_third + 包材选择
+     * @test
+     * @group feature/bulk
+     */
+    public function testCreateBillToThirdBulkOutboundOrdersWithMaterial()
+    {
+        $data = [
+            'deliveries' => [
+                [
+                    'boxes' => [
+                        [
+                            '_id' => '484911874228490240',
+                            'items' => [
+                                [
+                                    'id' => $this->bulkCommodity->id,
+                                    'count' => 1,
+                                ],
+                            ],
+                            'label_image_url' => null,
+                            'tracking_no' => null,
+                        ],
+                    ],
+                    'formData' => [
+                        'ship_from' => [
+                            'phone' => null,
+                            'contact_name' => null,
+                        ],
+                        'reference_1' => '1843373',
+                        'reference_2' => '20230407_82793_BILL_TO_THIRD_7',
+                        'shipping_channel_key' => 'UPS_GRD',
+                        'billThirdParty' => [
+                            'bill_third_party_account' => 'R863V3',
+                            'bill_third_party_postal_code' => '29180',
+                        ],
+                        'ship_to' => [
+                            'contact_name' => 'Verol Simon',
+                            'phone' => '(214) 668-8076',
+                            'email' => null,
+                            'street1' => '3128 Crest Ridge Dr',
+                            'street2' => null,
+                            'country' => 'US',
+                            'state' => 'TX',
+                            'city' => 'Dallas',
+                            'postal_code' => '75228',
+                        ],
+                    ],
+                ],
+            ],
+            'billThirdParty' => [
+                'bill_third_party_account' => 'R863V3',
+                'bill_third_party_postal_code' => '29180',
+            ],
+            'type' => 'bill_to_third',
+        ];
+
+        // 发一个错误的包材，应该会校验出来
+        $data['deliveries'][0]['boxes'][0]['package_type'] = 'abc';
+        $this->signIn($this->user)
+            ->postJson(route('bulk.outbound-orders.store'), $data)
+            ->assertStatus(422);
+
+        // 不传递包材，能正常创建
+        $data['deliveries'][0]['boxes'][0]['package_type'] = null;
+        $this->signIn($this->user)
+            ->postJson(route('bulk.outbound-orders.store'), $data)
+            ->assertStatus(200);
+        $order = BulkOutboundOrder::latest('id')->first();
+        $this->assertEquals($order->deliveries->first()->boxes()->first()->package_type, null);
+
+        // 不传递包材，能正常创建
+        $data['deliveries'][0]['boxes'][0]['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
+        $this->signIn($this->user)
+            ->postJson(route('bulk.outbound-orders.store'), $data)
+            ->assertStatus(200);
+        $order = BulkOutboundOrder::latest('id')->first();
+        $this->assertEquals($order->deliveries->first()->boxes()->first()->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
 }
