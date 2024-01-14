@@ -37,7 +37,7 @@ class FeishuTest extends TestCase
 
     public function testSendError()
     {
-        NotifyServer::sendInfo("world", [], Feishu::LEVEL_INFO, false);
+        NotifyServer::sendError("world", [], Feishu::LEVEL_INFO, false);
         // 读取日志文件, 断言能在日志中找到推送的信息
         $log = file_get_contents(storage_path('logs/feishu_notify.log'));
         $this->assertStringContainsString('world', $log);
