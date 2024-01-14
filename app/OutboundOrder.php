@@ -10,10 +10,13 @@ use App\Models\OrderLogistics;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
+use App\Observers\ValidationTrackingObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\IChargeable;
 use App\Services\ERP\MaBangService;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationTrait;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Lock\LockDefine;
 use App\Services\Lock\SimpleRoughLock;
@@ -30,6 +33,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
@@ -1791,6 +1795,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         parent::boot();
         self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        // 注册观察者，监听 creating事件，进行tracking_no的参数验证
+        self::observe(ValidationTrackingObserver::class);
 
         self::creating(function (OutboundOrder $model) {
             if ($model->erp_name) {
