@@ -311,6 +311,7 @@ class OutboundOrdersController extends BaseController
         ])->withTrashed()->find($id);
 
         $order->load([
+            'deliveries.items.newBarcodes',
             'deliveries.items.commodity.storageItems.box.container',
             'deliveries.boxes.packingMaterial',
             'deliveries.shipTo',
