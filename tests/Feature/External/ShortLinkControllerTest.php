@@ -45,4 +45,17 @@ class ShortLinkControllerTest extends FeatureTestCase
         ->assertStatus(422)
         ->assertSeeText('\u94fe\u63a5\u65e0\u6548\u6216\u5df2\u8fc7\u671f'); // 链接无效或已过期
     }
+
+    public function testSetOutdatedInvalid()
+    {
+        $link = ExternalShortLink::create([
+            'code' => 'abc',
+            'linkable_id' => $this->faker()->numerify('####'),
+            'linkable_type' => TruckDeliveryOrder::class,
+            'redirect_to' => $this->faker()->word(),
+            'valid_before' => now()->subDay(),
+        ]);
+        $this->assertTrue(ExternalShortLink::setOutdatedInvalid());
+        $this->assertTrue($link->refresh()->valid, false);
+    }
 }

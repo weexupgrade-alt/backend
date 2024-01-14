@@ -3,11 +3,15 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Observers\ValidationTrackingObserver;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\OrderMaterial;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -35,6 +39,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use OrderMaterial;
 
     public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
@@ -63,6 +68,8 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
     public static function boot()
     {
         parent::boot();
+        // 注册观察者，监听 creating事件，进行tracking_no的参数验证
+        self::observe(ValidationTrackingObserver::class);
 
         self::creating(function (BulkOutboundOrderDeliveryBox $model) {
             $delivery = $model->delivery;

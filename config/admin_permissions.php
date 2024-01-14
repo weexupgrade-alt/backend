@@ -1311,6 +1311,7 @@ return [
             [
                 'name' => '导出用户账单',
                 'values' => [
+                    'admin.user-panel.export-invoices-transfer',
                     'admin.user-panel.export-invoices-transfer.export-excel',
                 ],
             ],
@@ -1323,6 +1324,7 @@ return [
             [
                 'name' => '导出用户流水',
                 'values' => [
+                    'admin.user-panel.export-statements-transfer',
                     'admin.user-panel.export-statements-transfer.export-excel',
                 ],
             ],

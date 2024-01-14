@@ -26,7 +26,10 @@ class EmailCode extends Model
     {
         $code = rand(100000, 999999);
         $now = Carbon::now();
-        EmailCode::where('email', $email)->update(['status' => 1]);
+        EmailCode::where('email', $email)->each(function ($item) {
+            $item->status = 1;
+            $item->save();
+        });
 
         $data = [
             'code' => $code,

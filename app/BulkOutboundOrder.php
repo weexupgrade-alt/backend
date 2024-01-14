@@ -1220,6 +1220,14 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             // 发货信息分箱
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
+
+            // 包材选项：
+            if (isset($boxData['package_type']) && !BulkOutboundOrderDeliveryBox::isValidPackageTypes($boxData['package_type'])) {
+                throw new LogicException("不支持的包材选项" . $boxData['package_type']);
+            } elseif (isset($boxData['package_type']) && BulkOutboundOrderDeliveryBox::isValidPackageTypes($boxData['package_type'])) {
+                $newBox->package_type = $boxData['package_type'];
+            }
+
             $delivery->boxes()->save($newBox);
 
             // 发货信息分箱包含的货物
@@ -1322,7 +1330,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             }
             //            }
 
-
             // 发货信息中包含的货物
             foreach ($items as $item) {
                 $commodity = BulkCommodity::query()
@@ -1350,6 +1357,14 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             if (isset($boxData['tracking_no'])) {
                 $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
             }
+
+            // 包材选项：
+            if (isset($boxData['package_type']) && !BulkOutboundOrderDeliveryBox::isValidPackageTypes($boxData['package_type'])) {
+                throw new LogicException("不支持的包材选项" . $boxData['package_type']);
+            } elseif (isset($boxData['package_type']) && BulkOutboundOrderDeliveryBox::isValidPackageTypes($boxData['package_type'])) {
+                $newBox->package_type = $boxData['package_type'];
+            }
+
 
             if (!isset($boxData['label_image_url'])) {
                 $boxData['label_image_url'] = null;

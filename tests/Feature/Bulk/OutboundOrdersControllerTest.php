@@ -8,6 +8,7 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\OrderAddress;
+use App\OutboundOrder;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
@@ -232,6 +233,117 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ]
             )
         )->assertStatus(200);
+    }
+
+
+    /**
+     * 大宗出库单创建 - customer_label + 包材选择
+     * @test
+     * @group feature/bulk
+     */
+    public function testCreateCustomerLabelBulkOutboundOrdersWithMaterial()
+    {
+        // 传一个错误的包材，应该会校验出来
+        $this->customLabelFormData['boxes'][0]['package_type'] = 'abc';
+        $this->signIn($this->user)
+            ->postJson(route('bulk.outbound-orders.store'), $this->customLabelFormData)
+            ->assertStatus(422);
+
+        // 不传递包材，能正常创建
+        $this->customLabelFormData['boxes'][0]['package_type'] = null;
+        $this->signIn($this->user)
+            ->postJson(route('bulk.outbound-orders.store'), $this->customLabelFormData)
+            ->assertStatus(200);
+        $order = BulkOutboundOrder::latest('id')->first();
+        $this->assertEquals($order->deliveries->first()->boxes()->first()->package_type, null);
+
+        // 传递一个正确的包材，能正常创建
+        $this->customLabelFormData['boxes'][0]['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
+        $this->customLabelFormData['boxes'][0]['tracking_no'] = date('YmdHis') . rand(1, 1000);
+        $this->signIn($this->user)
+            ->postJson(route('bulk.outbound-orders.store'), $this->customLabelFormData)
+            ->assertStatus(200);
+        $order = BulkOutboundOrder::latest('id')->first();
+        $this->assertEquals($order->deliveries->first()->boxes()->first()->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+    }
+
+    /**
+     * 大宗出库单创建 - bill_to_third + 包材选择
+     * @test
+     * @group feature/bulk
+     */
+    public function testCreateBillToThirdBulkOutboundOrdersWithMaterial()
+    {
+        $data = [
+            'deliveries' => [
+                [
+                    'boxes' => [
+                        [
+                            '_id' => '484911874228490240',
+                            'items' => [
+                                [
+                                    'id' => $this->bulkCommodity->id,
+                                    'count' => 1,
+                                ],
+                            ],
+                            'label_image_url' => null,
+                            'tracking_no' => null,
+                        ],
+                    ],
+                    'formData' => [
+                        'ship_from' => [
+                            'phone' => null,
+                            'contact_name' => null,
+                        ],
+                        'reference_1' => '1843373',
+                        'reference_2' => '20230407_82793_BILL_TO_THIRD_7',
+                        'shipping_channel_key' => 'UPS_GRD',
+                        'billThirdParty' => [
+                            'bill_third_party_account' => 'R863V3',
+                            'bill_third_party_postal_code' => '29180',
+                        ],
+                        'ship_to' => [
+                            'contact_name' => 'Verol Simon',
+                            'phone' => '(214) 668-8076',
+                            'email' => null,
+                            'street1' => '3128 Crest Ridge Dr',
+                            'street2' => null,
+                            'country' => 'US',
+                            'state' => 'TX',
+                            'city' => 'Dallas',
+                            'postal_code' => '75228',
+                        ],
+                    ],
+                ],
+            ],
+            'billThirdParty' => [
+                'bill_third_party_account' => 'R863V3',
+                'bill_third_party_postal_code' => '29180',
+            ],
+            'type' => 'bill_to_third',
+        ];
+
+        // 发一个错误的包材，应该会校验出来
+        $data['deliveries'][0]['boxes'][0]['package_type'] = 'abc';
+        $this->signIn($this->user)
+            ->postJson(route('bulk.outbound-orders.store'), $data)
+            ->assertStatus(422);
+
+        // 不传递包材，能正常创建
+        $data['deliveries'][0]['boxes'][0]['package_type'] = null;
+        $this->signIn($this->user)
+            ->postJson(route('bulk.outbound-orders.store'), $data)
+            ->assertStatus(200);
+        $order = BulkOutboundOrder::latest('id')->first();
+        $this->assertEquals($order->deliveries->first()->boxes()->first()->package_type, null);
+
+        // 不传递包材，能正常创建
+        $data['deliveries'][0]['boxes'][0]['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
+        $this->signIn($this->user)
+            ->postJson(route('bulk.outbound-orders.store'), $data)
+            ->assertStatus(200);
+        $order = BulkOutboundOrder::latest('id')->first();
+        $this->assertEquals($order->deliveries->first()->boxes()->first()->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
 
     /**
