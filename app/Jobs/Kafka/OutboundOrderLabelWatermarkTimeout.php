@@ -24,6 +24,9 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
     use SerializesModels;
 
     public $data;
+    private $retyrTimesLimit = 5;
+    private $delaySeconds = 5 * 60;
+    private $retryBufferTime = 60;
 
     /**
      * Create a new job instance.
@@ -33,7 +36,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
     public function __construct($data)
     {
         $this->data = $data;
-        $this->delay(Carbon::now()->addSeconds(60 * 5));
+        $this->delay(Carbon::now()->addSeconds($this->delaySeconds));
     }
 
     /**
@@ -66,19 +69,49 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     is_array($order->meta) && isset($order->meta['origin_label'])
                     && $order->getAttributes()['label_image_url'] == $order->meta['origin_label']
                 ) {
-                    \App\Services\Notify\Feishu::sendNotifyText("小包出库单打水印超时，回滚为草稿，订单号：{$order->orderId}");
-                    \DB::transaction(function () use ($order) {
-                        $order->runEvent('cancel_confirm');
-                    });
-                    $log .= ", error : order confirm timeout , reset order state to draft";
+                    $retryKey = 'outbound_order_watermark_timeout_retry_times_' . $order->orderId;
+                    $retry = false;
+                    $rollback  = false;
+                    $retryTimes = cache::get($retryKey, 0);
+                    if ($retryTimes < $this->retyrTimesLimit) {
+                        // 累计重试次数，设置过期时间为下一次超时检查后 60 秒
+                        $expireTime =  now()->addSeconds($this->delaySeconds + $this->retryBufferTime);
+                        Cache::put(
+                            $retryKey,
+                            ++$retryTimes,
+                            $expireTime
+                        );
+                        $retry = true;
+                    } else {
+                        // 达到重试上限，回滚为草稿
+                        $rollback = true;
+                    }
+
+                    if ($retry) {
+                        \DB::transaction(function () use ($order) {
+                            $order->labelImageWatermarkByKafka();
+                        });
+                    }
+                    if ($rollback) {
+                        \DB::transaction(function () use ($order) {
+                            $order->runEvent('cancel_confirm');
+                        });
+                    }
+
+                    $retryText = ($retry ? '，重新发送打水印请求' : '，到达重试上限，回滚为草稿') . '，已重试次数' . $retryTimes;
+                    $notifyText = "小包出库单 {$order->orderId} 打水印超时" . $retryText;
+                    \App\Services\Notify\Feishu::sendNotifyText($notifyText);
+
+                    $log .= $notifyText;
                     \App\Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
                     $lock->release();
                     return -2;
+                } else {
+                    $log .= ", label already watermarked , abort";
+                    \App\Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
+                    $lock->release();
+                    return -3;
                 }
-
-                $log .= ", order state not confirming";
-                \App\Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
-                $lock->release();
             } else {
                 $log .= 'error : can not get lock ';
                 \App\Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
@@ -91,9 +124,8 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                 "小包订单打水印超时检查出错，ID {$dataId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000)
             );
             $log .= "exception : " . $message . " trace : " . $traceText;
-            \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $log);
+            \App\Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
             return -6;
         }
-        return 0;
     }
 }
