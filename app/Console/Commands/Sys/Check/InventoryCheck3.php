@@ -63,6 +63,10 @@ class InventoryCheck3 extends Command
             ->get()->each(function ($log) use (&$data) {
                 $key = $log->commodity_id . '-' . $log->warehouse_id . '-' . $log->change_method . '-' . $log->request_id
                     . $log->entry_id . $log->order_id . $log->remark; /** @phpstan-ignore-line */
+                // 大宗批量弃置，还需要按照 discard_id 来区分 key
+                if (isset($log->meta) && isset($log->meta['discard_id'])) {
+                    $key .= $log->meta['discard_id'];
+                }
                 if (!isset($data[$key])) {
                     $data[$key] = [
                         'count' => $log->add_quantity - $log->deduce_quantity,

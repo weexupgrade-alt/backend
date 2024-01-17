@@ -435,7 +435,7 @@ class WarehousesStorage extends Model implements Auditable
             Helper::writeLog('transfer', "get container");
             Helper::writeLog('transfer', $container);
             if (!$container) {
-                throw new LogicException("系统内无可用的储位");
+                throw new LogicException("库存不足");
             }
             $recommendContainers[] = $container;
         } elseif ($storageArea == Warehouse::AREA_STACK) {

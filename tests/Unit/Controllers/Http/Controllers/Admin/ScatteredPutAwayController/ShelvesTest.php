@@ -55,16 +55,28 @@ class ShelvesTest extends TestCase
      */
     public function testFirstPutAway()
     {
+        $warehouse = factory(Warehouse::class)->create();
+        $warehouseId = $warehouse->id;
+
+        $url = route('admin.scattered-put-away.shelves');
+
         // 整理测试数据
         $commodity1 = factory(Commodity::class)->create();
+        factory(WarehousesStorage::class)->create([
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => $warehouseId,
+            'commodity_id' => null
+        ]);
         // 查找一个流通区储位
         $storage = WarehousesStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
-            ->where('warehouse_id', 1)
+            ->where('warehouse_id', $warehouseId)
             ->first();
         // 整理需要上架的商品数据
-        $requestData = [];
+        $requestData = [
+            'warehouse_id' => $warehouseId,
+        ];
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
@@ -77,7 +89,7 @@ class ShelvesTest extends TestCase
         ];
         $requestData['shelves_data'] = $shelvesData;
 
-        $url = route('admin.scattered-put-away.shelves');
+
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
 
@@ -89,8 +101,11 @@ class ShelvesTest extends TestCase
         $this->assertEquals(20, $storage->total_mounted_count);
         // 批次是否成功被创建
         $warehouseStorageCommodity = WarehousesStorageCommodity::query()
-            ->where('container_id', $storage->container_id)
-            ->where('commodity_id', $commodity1->id)
+            ->where([
+                'container_id' => $storage->container_id,
+                'commodity_id' => $commodity1->id,
+                'warehouse_id' => $warehouseId,
+            ])
             ->first();
 
         if (empty($warehouseStorageCommodity)) {
@@ -107,7 +122,7 @@ class ShelvesTest extends TestCase
         // 查看发货区域表是否正常创建
         $warehouseCommodityArea = WarehouseCommoditiesArea::query()
             ->where('commodity_id', $commodity1->id)
-            ->where('warehouse_id', 1)
+            ->where('warehouse_id', $warehouseId)
             ->first();
         if (empty($warehouseCommodityArea)) {
             throw new \Exception('生成发货区域失败');
@@ -119,7 +134,7 @@ class ShelvesTest extends TestCase
          */
         // 整理新的头程数据
         $entry = factory(WarehouseEntry::class)->create([
-            'warehouse_id' => 1,
+            'warehouse_id' => $warehouseId,
         ]);
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
@@ -129,15 +144,25 @@ class ShelvesTest extends TestCase
             'commodity_id' => $commodity1->id,
         ]);
 
+        factory(WarehousesStorage::class)->create([
+           'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+            'warehouse_id' => $warehouseId,
+            'container_id' => 11,
+        ]);
+
         // 查找一个密集区储位
         $storage = WarehousesStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
-            ->where('warehouse_id', 1)
+            ->where('warehouse_id', $warehouseId)
             ->orderBy('id')
             ->first();
+
         // 整理需要上架的商品数据
-        $requestData = [];
+        $requestData = [
+            'warehouse_id' => $warehouseId,
+        ];
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
@@ -161,6 +186,7 @@ class ShelvesTest extends TestCase
         $warehouseStorageCommodity = WarehousesStorageCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $commodity1->id)
+            ->where('warehouse_id', $warehouseId)
             ->first();
 
         if (empty($warehouseStorageCommodity)) {
@@ -174,7 +200,7 @@ class ShelvesTest extends TestCase
         // 查看发货区域表是否正常创建
         $warehouseCommodityArea = WarehouseCommoditiesArea::query()
             ->where('commodity_id', $commodity1->id)
-            ->where('warehouse_id', 1)
+            ->where('warehouse_id', $warehouseId)
             ->first();
         $this->assertEquals(Warehouse::AREA_RACK, $warehouseCommodityArea->storage_area);
 
@@ -184,7 +210,9 @@ class ShelvesTest extends TestCase
         // 整理新的头程数据
         // 沿用之前密集区储位
         // 整理需要上架的商品数据
-        $requestData = [];
+        $requestData = [
+            'warehouse_id' => $warehouseId,
+        ];
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
@@ -197,6 +225,8 @@ class ShelvesTest extends TestCase
         ];
         $requestData['shelves_data'] = $shelvesData;
 
+        // 创建太快，put_on_at会相同，所以这里等待一秒
+        sleep(1);
         $this->adminSignIn()->post($url, $requestData)->assertOk();
         // 首先查看储位是否被占用
         $storage->refresh();
@@ -207,6 +237,7 @@ class ShelvesTest extends TestCase
         $warehouseStorageCommodity = WarehousesStorageCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $commodity1->id)
+            ->where('warehouse_id', $warehouseId)
             ->orderBy('put_on_at', 'desc')
             ->first();
 
@@ -221,7 +252,7 @@ class ShelvesTest extends TestCase
         // 查看发货区域表是否正常创建
         $warehouseCommodityArea = WarehouseCommoditiesArea::query()
             ->where('commodity_id', $commodity1->id)
-            ->where('warehouse_id', 1)
+            ->where('warehouse_id', $warehouseId)
             ->first();
         $this->assertEquals(Warehouse::AREA_RACK, $warehouseCommodityArea->storage_area);
 
@@ -229,18 +260,20 @@ class ShelvesTest extends TestCase
         Config::set('stack_storage', [
             'open' => true,
             $commodity1->user_id => [
-                1 => [
+                $warehouseId => [
                     'start' => 80,
                     'end' => 90,
                 ]
             ],
         ]);
-        $requestData = [];
+        $requestData = [
+            'warehouse_id' => $warehouseId,
+        ];
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
                 'SKU' => $commodity1->SKU,
-                'storage_area' => $storage->storage_area, //因为是顺序取的，这里应当是密集区51号储位
+                'storage_area' => $storage->storage_area,
                 'container_id' => $storage->container_id,
                 'count' => 5,
                 'maxcount' => '40',
@@ -250,8 +283,16 @@ class ShelvesTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(422);
 
+        factory(WarehousesStorage::class)->create([
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+            'warehouse_id' => $warehouseId,
+            'container_id' => 80,
+        ]);
         // 但是上架到归属其的配置，应当成功
-        $requestData = [];
+        $requestData = [
+            'warehouse_id' => $warehouseId,
+        ];
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
@@ -270,18 +311,27 @@ class ShelvesTest extends TestCase
         Config::set('stack_storage', [
             'open' => true,
             80000 => [
-                1 => [
+                $warehouseId => [
                     'start' => 51,
                     'end' => 90,
                 ]
             ],
         ]);
-        $requestData = [];
+
+        factory(WarehousesStorage::class)->create([
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+            'warehouse_id' => $warehouseId,
+            'container_id' => 51,
+        ]);
+        $requestData = [
+            'warehouse_id' => $warehouseId,
+        ];
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
                 'SKU' => $commodity1->SKU,
-                'storage_area' => Warehouse::AREA_STACK, //因为是顺序取的，这里应当是密集区50号储位
+                'storage_area' => Warehouse::AREA_STACK,
                 'container_id' => 51,
                 'count' => 5,
                 'maxcount' => '40',
@@ -292,12 +342,21 @@ class ShelvesTest extends TestCase
         $response->assertStatus(422);
 
         // 但是上架到一个未分配给别人的储位，应当能成功
-        $requestData = [];
+        $requestData = [
+            'warehouse_id' => $warehouseId,
+        ];
+
+        factory(WarehousesStorage::class)->create([
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+            'warehouse_id' => $warehouseId,
+            'container_id' => 91,
+        ]);
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,
                 'SKU' => $commodity1->SKU,
-                'storage_area' => Warehouse::AREA_STACK, //因为是顺序取的，这里应当是密集区50号储位
+                'storage_area' => Warehouse::AREA_STACK,
                 'container_id' => 91,
                 'count' => 5,
                 'maxcount' => '40',
@@ -311,13 +370,15 @@ class ShelvesTest extends TestCase
         Config::set('stack_storage', [
             'open' => false,
             80000 => [
-                1 => [
+                $warehouseId => [
                     'start' => 51,
                     'end' => 90,
                 ]
             ],
         ]);
-        $requestData = [];
+        $requestData = [
+            'warehouse_id' => $warehouseId,
+        ];
         $shelvesData = [
             [
                 'commodity_id' => $commodity1->id,

@@ -5,6 +5,9 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrder;
+use App\PackingMaterial;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -21,7 +24,12 @@ class BulkScanOrderControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $user = User::query()->first();
+        $user->balance = 100;
+        $user->credit = 100;
+        $user->save();
+        $this->user = $user;
+        $this->mockUserPanel($user->getAttributes());
     }
 
     public function testSearch()
@@ -168,5 +176,50 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-scan-order/' . $order->id . '/revert', $body);
             $response->assertStatus(200);
         }
+    }
+
+    /**
+     * 测试在有包材的情况下，扫描订单
+     */
+    public function testUpdateWithMaterial()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $order->save();
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+        ]);
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
+        ]);
+
+        // 客户要求包材，但未填写包材： 422
+        $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-scan-order/' . $order->id, []);
+        $response->assertStatus(422);
+
+        // 客户要求包材，但是选择了错误的包材，422
+        $material = factory(PackingMaterial::class)->create(['barcode' => 'random']);
+        $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-scan-order/' . $order->id, [
+            'material_id' => $material->id,
+        ]);
+        $response->assertStatus(422);
+
+        // 客户要求包材，选择了正确的包材，200
+        $material = factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD_ABC']);
+        $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-scan-order/' . $order->id, [
+            'material_id' => $material->id,
+        ]);
+        $response->assertStatus(200);
+        // 断言包材写入了 box
+        $box->refresh();
+        $this->assertEquals($box->packing_material_id, $material->id);
+
+        // 断言有包材费：
+        $order->refresh();
+        $this->assertEquals("包材费", $order->price_table['items'][1]['name']);
+        $this->assertEquals($material->charge, $order->price_table['items'][1]['base']);
     }
 }

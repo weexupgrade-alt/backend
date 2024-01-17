@@ -740,6 +740,21 @@ class ChargeManager
         // 此处的时间应该 精确到秒，不然会出现 12-31 不在判断范围内
         $start = Carbon::create(date('Y'), 1, 1, 0, 0, 0);
         $end = Carbon::create(date('Y'), 12, 31, 23, 59, 59);
+
+        $channel = $this->chargeable->getShippingChannel();
+
+        if (!is_null($channel)) {
+            // 几个单独的渠道需要特殊处理
+            if ($channel->isUPS()) {
+                $start = Carbon::create(2024, 1, 1, 0, 0, 0);
+                $end = Carbon::create(2024, 1, 13, 23, 59, 59);
+            }
+            if ($channel->isFEDEX() || $channel->isFEDEXLARGE()) {
+                $start = Carbon::create(2024, 1, 1, 0, 0, 0);
+                $end = Carbon::create(2024, 1, 14, 23, 59, 59);
+            }
+        }
+
         if (!Carbon::now()->isBetween($start, $end)) {
             return false;
         }

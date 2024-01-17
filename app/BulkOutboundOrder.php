@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
+use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\OrderLogistics;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
@@ -1276,6 +1277,14 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             // 发货信息分箱
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
+
+            // 包材选项：
+            if (isset($boxData['package_type']) && !BulkOutboundOrderDeliveryBox::isValidPackageTypes($boxData['package_type'])) {
+                throw new LogicException("不支持的包材选项" . $boxData['package_type']);
+            } elseif (isset($boxData['package_type']) && BulkOutboundOrderDeliveryBox::isValidPackageTypes($boxData['package_type'])) {
+                $newBox->package_type = $boxData['package_type'];
+            }
+
             $delivery->boxes()->save($newBox);
 
             // 发货信息分箱包含的货物
@@ -1378,7 +1387,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             }
             //            }
 
-
             // 发货信息中包含的货物
             foreach ($items as $item) {
                 $commodity = BulkCommodity::query()
@@ -1406,6 +1414,14 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             if (isset($boxData['tracking_no'])) {
                 $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
             }
+
+            // 包材选项：
+            if (isset($boxData['package_type']) && !BulkOutboundOrderDeliveryBox::isValidPackageTypes($boxData['package_type'])) {
+                throw new LogicException("不支持的包材选项" . $boxData['package_type']);
+            } elseif (isset($boxData['package_type']) && BulkOutboundOrderDeliveryBox::isValidPackageTypes($boxData['package_type'])) {
+                $newBox->package_type = $boxData['package_type'];
+            }
+
 
             if (!isset($boxData['label_image_url'])) {
                 $boxData['label_image_url'] = null;
@@ -1591,12 +1607,30 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 $deliveryItem = new BulkOutboundOrderDeliveryItem(
                     [
                         'commodity_id' => $item['id'],
-                        'new_barcode' => isset($item['newBarcode']) ? $item['newBarcode'] : null,
                         'count' => $item['count']
                     ]
                 );
-
                 $delivery->items()->save($deliveryItem);
+
+                if (isset($item['newBarcodes'])) {
+                    // 移除掉空的条码 和 数量
+                    $item['newBarcodes'] = array_filter($item['newBarcodes'], function ($newBarcode) {
+                        return !empty($newBarcode['new_barcode']) && !empty($newBarcode['count']);
+                    });
+                    $sumNewBarcodes = array_sum(array_column($item['newBarcodes'], 'count'));
+                    if (count($item['newBarcodes']) > 0 && $sumNewBarcodes != $item['count']) {
+                        throw new LogicException("新条码数量与商品数量不一致，新条码数量:{$sumNewBarcodes}，商品数量:{$item['count']}");
+                    }
+                    foreach ($item['newBarcodes'] as $newBarcode) {
+                        if ($newBarcode['count'] <= 0) {
+                            throw new LogicException("新条码数量必须大于0");
+                        }
+                        $deliveryItem->newBarcodes()->save(new BulkOutboundOrderDeliveryItemNewBarcode([
+                            'new_barcode' => $newBarcode['new_barcode'],
+                            'count' => $newBarcode['count'],
+                        ]));
+                    }
+                }
             }
 
             if ($isTransport) {
@@ -2834,7 +2868,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 if (!isset($boxItem[$item->commodity_id])) {
                     $boxItem[$item->commodity_id] = [
                         "commodity" => $item->commodity,
-                        "new_barcode" => ($deliveryItem ? $deliveryItem->new_barcode : "N/A"),
+                        "new_barcodes" => $deliveryItem && $deliveryItem->newBarcodes ? $deliveryItem->newBarcodes : [],
                         "sum" => $item->count,
                     ];
                     continue;
