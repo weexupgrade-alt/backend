@@ -7,6 +7,7 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
 use App\Exceptions\LogicException;
+use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
 use App\Warehouse;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,7 @@ class BulkOutboundOrderVcReader implements ToCollection, WithHeadingRow
                 '参考号1'           => 'reference_1',
                 '产品条码'          => 'barCode',
                 '数量'              => 'count',
-                '产品新条码'        => 'newBarCode',
+                '产品新条码'        => 'newBarCodes',
             ];
 
             return $map[$value] ?? null;
@@ -68,7 +69,7 @@ class BulkOutboundOrderVcReader implements ToCollection, WithHeadingRow
                 $ordersData[\array_key_last($ordersData)]['commodities'][] = [
                     'barCode'       => $v['barCode'],
                     'count'         => $v['count'],
-                    'newBarCode'    => $v['newBarCode'],
+                    'newBarCodes'    => $v['newBarCodes'],
                 ];
             }
         }
@@ -138,13 +139,45 @@ class BulkOutboundOrderVcReader implements ToCollection, WithHeadingRow
                 throw new LogicException("条码为「" . $row['barCode'] . "」的数量无效, 请检查后重新上传");
             }
 
+            // 校验多条码是按照 条码*数量，多条码之前按照逗号来区分的
+            $newBarCodeDatas = [];
+            if (isset($row['newBarCodes'])) {
+                $newBarCodes = explode(',', $row['newBarCodes']);
+                foreach ($newBarCodes as $newBarCode) {
+                    $newBarCode = trim($newBarCode);
+                    $newBarCodeData = explode('*', $newBarCode);
+                    if (count($newBarCodeData) != 2 || !is_numeric($newBarCodeData[1])) {
+                        DB::rollBack();
+                        throw new LogicException("条码为「" . $row['barCode'] . "」的新条码无效, 格式为【条码*数量,多条码用英文逗号区分】，请参考模板重新上传");
+                    }
+                    $newBarCodeDatas [] = [
+                        'new_barcode' => $newBarCodeData[0],
+                        'count' => $newBarCodeData[1],
+                    ];
+                }
+            }
+
+            // 校验新条码数量需要和商品数量一致
+            $newBarCodeCount = array_sum(array_column($newBarCodeDatas, 'count'));
+            if ($newBarCodeCount != $itemCount) {
+                DB::rollBack();
+                throw new LogicException("条码为「" . $row['barCode'] . "」的新条码数量和商品数量不一致, 请检查后重新上传");
+            }
+
             $deliveryItem = new BulkOutboundOrderDeliveryItem([
                 'commodity_id' => $commodity->id,
                 'count' => $row['count'],
-                'new_barcode' => isset($row['newBarCode']) ? $row['newBarCode'] : null,
             ]);
             /** @psalm-suppress InvalidArgument */
             $delivery->items()->save($deliveryItem);
+
+            // 保存新条码
+            foreach ($newBarCodeDatas as $newBarcode) {
+                $deliveryItem->newBarcodes()->save(new BulkOutboundOrderDeliveryItemNewBarcode([
+                    'new_barcode' => $newBarcode['new_barcode'],
+                    'count' => $newBarcode['count'],
+                ]));
+            }
         }
     }
 

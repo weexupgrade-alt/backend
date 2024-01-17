@@ -132,6 +132,11 @@ parameters:
 			path: app/BulkOutboundOrderDelivery.php
 
 		-
+			message: "#^Property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$items is not writable\\.$#"
+			count: 1
+			path: app/BulkOutboundOrderDelivery.php
+
+		-
 			message: "#^Unreachable statement \\- code above always terminates\\.$#"
 			count: 1
 			path: app/BulkOutboundOrderDelivery.php
@@ -432,11 +437,6 @@ parameters:
 			path: app/Console/Commands/Manuals/ConfirmBulkOutboundOrder.php
 
 		-
-			message: "#^Static method Illuminate\\\\Filesystem\\\\Filesystem\\:\\:append\\(\\) invoked with 3 parameters, 2 required\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Data/DimensionsCorrect.php
-
-		-
 			message: "#^Method App\\\\Console\\\\Commands\\\\Manuals\\\\Empty\\\\ClearBulkOutboundOrderBoxData\\:\\:handle\\(\\) should return int but empty return statement found\\.$#"
 			count: 2
 			path: app/Console/Commands/Manuals/Empty/ClearBulkOutboundOrderBoxData.php
@@ -600,12 +600,6 @@ parameters:
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Import/ImportOSMOrder.php
-
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 74$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Init/InitForStrongPw.php
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageHistory\\:\\:\\$container\\.$#"
@@ -806,21 +800,6 @@ parameters:
 			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Match/MatchBulkWarehouseStorage.php
-
-		-
-			message: "#^Comparison operation \"\\!\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 4
-			path: app/Console/Commands/Manuals/Match/MatchCommoditySortingCount.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchCommoditySortingCount.php
-
-		-
-			message: "#^Relation 'commodity' is not found in App\\\\CommodityWarehouse model\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchCommoditySortingCount.php
 
 		-
 			message: "#^Comparison operation \"\\!\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"

@@ -878,7 +878,8 @@ return [
             [
                 'name' => '大宗订单详情',
                 'values' => [
-                    'admin.bulk-outbound-orders.show'
+                    'admin.bulk-outbound-orders.show',
+                    'admin.bulk-outbound-orders.get-box-page-data'
                 ],
             ],
             [
@@ -1310,6 +1311,7 @@ return [
             [
                 'name' => '导出用户账单',
                 'values' => [
+                    'admin.user-panel.export-invoices-transfer',
                     'admin.user-panel.export-invoices-transfer.export-excel',
                 ],
             ],
@@ -1322,6 +1324,7 @@ return [
             [
                 'name' => '导出用户流水',
                 'values' => [
+                    'admin.user-panel.export-statements-transfer',
                     'admin.user-panel.export-statements-transfer.export-excel',
                 ],
             ],

@@ -124,6 +124,10 @@ class BulkScatterImportCommand extends Command
                     continue;
                 }
                 $batches = $this->batches($bulkCommodity, $warehouse->id);
+                if ($item[4] == '清零') {
+                    $item[4] = $batches->sum('mounted_count');
+                    Helper::writeLog('bulk-scatter', "条码为" . trim($item[2]) . "的商品需要清零，将下架掉所有非转运库存，总数量为:" . $item[4]);
+                }
                 if ($batches->count() == 0 || $batches->sum('mounted_count') < $item[4]) {
                     $this->error('条码为' . trim($item[2]) . '的商品不足以下架，库存为' . $batches->sum('mounted_count') . "，需下架数量为{$item[4]}");
                     $result = false;
@@ -160,6 +164,10 @@ class BulkScatterImportCommand extends Command
                         $this->add($bulkCommodity->id, $batches->first()->box->container->id, $item[4]);
                     }
                 } elseif ($item[3] == '下架') {
+                    if ($item[4] == '清零') {
+                        $item[4] = $batches->sum('mounted_count');
+                        Helper::writeLog('bulk-scatter', "条码为" . trim($item[2]) . "的商品需要清零，将下架掉所有非转运库存，总数量为:" . $item[4]);
+                    }
                     $this->deduce($bulkCommodity->id, $item[4], $warehouse->id);
                 }
             }

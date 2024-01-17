@@ -2,6 +2,7 @@
 
 namespace App\Services\ExcelReader;
 
+use App\OutboundOrder;
 use App\Warehouse;
 use App\BulkCommodity;
 use App\ShippingChannel;
@@ -44,6 +45,7 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
                 '收件州' => 'shipto|state',
                 '收件国家' => 'shipto|country',
                 '收件邮编' => 'shipto|postal_code',
+                '是否添加包材' => 'package_type',
                 '产品条码' => 'barCode',
                 '数量' => 'count',
                 '渠道' => 'shipping_channel_key',
@@ -115,7 +117,7 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
 
             $this->delivery = $this->createDelivery($row);
             // 创建箱子
-            $this->box = $this->createBoxes($this->delivery);
+            $this->box = $this->createBoxes($this->delivery, $row, $rowIndex);
             // 每次创建新订单， 清空订单商品数据
             $this->commodity = [];
         }
@@ -143,10 +145,12 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
     }
 
     // 创建箱子
-    private function createBoxes($delivery)
+    private function createBoxes($delivery, $row, $rowIndex)
     {
         $newBox = new BulkOutboundOrderDeliveryBox();
         $newBox->type = 'box';
+        $newBox->package_type = $this->setPackageType($row, $rowIndex);
+
         $delivery->boxes()->save($newBox);
 
         return $newBox;
@@ -220,5 +224,34 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements O
     public function getRowCount(): int
     {
         return $this->rowsCount;
+    }
+
+    /**
+     * @param array $row
+     * @param int $rowIndex
+     * @throws LogicException
+     * 校验和设置包材
+     */
+    public function setPackageType(array $row, int $rowIndex)
+    {
+        if (!isset($row['package_type'])) {
+            throw new LogicException("Line: $rowIndex 是否添加包材必填");
+        }
+        if (!in_array($row['package_type'], ['仓库自选包材', '添加塑料袋', '添加气泡袋', '添加纸箱', '不添加包材'])) {
+            throw new LogicException("Line: $rowIndex 是否添加包材填写错误");
+        }
+
+        if ($row['package_type'] == "仓库自选包材") {
+            return OutboundOrder::PACKAGE_TYPE_CUSTOM;
+        } elseif ($row['package_type'] == "添加塑料袋") {
+            return OutboundOrder::PACKAGE_TYPE_PLASTIC;
+        } elseif ($row['package_type'] == "添加气泡袋") {
+            return OutboundOrder::PACKAGE_TYPE_BUBBLE;
+        } elseif ($row['package_type'] == "添加纸箱") {
+            return OutboundOrder::PACKAGE_TYPE_BOX;
+        } elseif ($row['package_type'] == "不添加包材") {
+            return null;
+        }
+        return null;
     }
 }

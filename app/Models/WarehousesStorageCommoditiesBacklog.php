@@ -253,7 +253,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ])->get();
             Helper::writeLog('backlog', "没有可用储位");
             Helper::writeLog('backlog', $allContainers);
-            throw new InventoryException('系统内无可用的储位');
+            throw new InventoryException('库存不足');
         }
         $totalDeduceCount = 0;
         $totalNeedCount = $count;

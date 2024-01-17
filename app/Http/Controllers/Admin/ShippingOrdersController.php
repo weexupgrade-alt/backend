@@ -6,6 +6,7 @@ use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 use App\Services\Charge\Manager\ChargeManager;
 
@@ -21,6 +22,13 @@ class ShippingOrdersController extends BaseController
 
     public function updateOrderManually(Request $request, $id)
     {
+        if ($request->input('updateType') == 'tracking') {
+            // 验证下tacking_number参数
+            $request->validate(
+                GeneralParameterValidationParams::$validateTrackingNumber['rule'],
+                GeneralParameterValidationParams::$validateTrackingNumber['message'],
+            );
+        }
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);
 
