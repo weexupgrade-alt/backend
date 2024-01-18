@@ -273,6 +273,7 @@ class OutboundOrdersController extends BaseController
     {
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
+        $currentState = $request->input('currentState');
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
@@ -281,7 +282,7 @@ class OutboundOrdersController extends BaseController
 
         if ($exportExcel) {
             // 导出范围与查询范围统一为3个月内
-            return (new OutboundOrderWriter($ordersQuery->get(), \auth()->id() . '订单列表.csv'))->download();
+            return (new OutboundOrderWriter($ordersQuery->get(), \auth()->id() . '订单列表.csv', 'deleted' == $currentState ? true : false))->download();
         }
 
         $pagination = $this->paginate(
