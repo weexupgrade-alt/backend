@@ -51,7 +51,7 @@ class BulkOrderBillToThirdManager extends BulkOutboundOrderManager
         foreach ($this->chargeable->deliveryBoxes() as $box) {
             $weight = $box->calculateBoxTotalWeight();
             if ($box->packingMaterial) {
-                $weight = $box->packingMaterial->weight;
+                $weight += $box->packingMaterial->weight;
             }
 
             // TODO: 加币费用未确认
