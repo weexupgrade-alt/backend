@@ -12,7 +12,6 @@ use Carbon\Carbon;
 
 class OutboundOrderManager extends ChargeManager
 {
-
     public function __construct(OutboundOrder $shippingOrder)
     {
         $this->chargeable = $shippingOrder;
@@ -331,9 +330,9 @@ class OutboundOrderManager extends ChargeManager
          * 如果后续其他渠道也需要收住宅地址附加费，需要在配置文件里面改写，并且删除下面的判断
          */
         if (
-            !$shippingChannel->isUPS() ||
-            !$shippingChannel->isFEDEX() ||
-            !$shippingChannel->isFEDEXLARGE() ||
+            !$shippingChannel->isUPS() &&
+            !$shippingChannel->isFEDEX() &&
+            !$shippingChannel->isFEDEXLARGE() &&
             !$shippingChannel->isUPSCAD()
         ) {
             throw new LogicException("住宅地址附加费：不是UPS或者Fedex");

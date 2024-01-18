@@ -736,19 +736,15 @@ class ChargeManager
      */
     public function isResidentialExtraTime()
     {
-        // 默认之前收取的时间段，新的时间段在配置文件里面配置
-        $start = Carbon::parse('2022-10-31 00:00:00');
-        $end = Carbon::parse('2023-01-15 23:59:59');
-
         // 拿取渠道配置的住宅地址附加费时间段
         $channel = $this->chargeable->getShippingChannel();
         if (is_null($channel)) {
             throw new LogicException("住宅地址附加费：找不到物流渠道");
-        } else {
-            $channelResidentialExtraTime = $channel->getResidentialExtraTime();
-            $start = Carbon::parse($channelResidentialExtraTime['start_at']);
-            $end = Carbon::parse($channelResidentialExtraTime['end_at']);
         }
+
+        $channelResidentialExtraTime = $channel->getResidentialExtraTime();
+        $start = Carbon::parse($channelResidentialExtraTime['start_at']);
+        $end = Carbon::parse($channelResidentialExtraTime['end_at']);
 
         if (!Carbon::now()->isBetween($start, $end)) {
             return false;

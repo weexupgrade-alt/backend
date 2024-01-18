@@ -2,6 +2,7 @@
 
 namespace ShippingOrder;
 
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\Services\Charge\Manager\OutboundOrderManager;
 use App\ShippingChannel;
@@ -59,6 +60,10 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                     'chinese_name' => '测试包材费用',
                 ],
                 [
+                    'key' => 'CHARGE_NAME_RESIDENCE',
+                    'chinese_name' => '测试旺季住宅地址附加费费用',
+                ],
+                [
                     'key' => 'CHARGE_NAME_SERVICE',
                     'chinese_name' => '测试服务费用',
                 ],
@@ -92,6 +97,121 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ]
             ]);
         });
+    }
+
+    /**
+     * 测试住宅地址旺季附加费收取情况是否正确
+     * @test
+     * @group test-busy-season-test
+     * @group test-residential-extra-price
+     */
+    public function testResidentialExtraPrice(): void
+    {
+        // 设置下系统时间，如果时间处在之前的住宅地址旺季附加费收取时间段的话，查看金额是否准确
+        $channels = [
+            'UPS_GRD' => [
+                'file_name' => 'channel_us_ups',
+                'residential_extra_time' => '2023-01-01 00:00:00',
+                'residential_extra_price' => 2.2,
+            ],
+            'FedEx_GRD' => [
+                'file_name' => 'channel_us_fedex',
+                'residential_extra_time' => '2023-01-01 00:00:00',
+                'residential_extra_price' => 2.2,
+            ],
+            'FedEx_GRD_LARGE' => [
+                'file_name' => 'channel_us_fedex',
+                'residential_extra_time' => '2023-01-01 00:00:00',
+                'residential_extra_price' => 0.6,
+            ],
+            'UPS_CAD_GRD' => [
+                'file_name' => 'channel_ca_ups',
+                'residential_extra_time' => '2023-01-01 00:00:00',
+                'residential_extra_price' => 0,
+            ],
+        ];
+
+        foreach ($channels as $channelName => $channel) {
+            $outbound = factory(OutboundOrder::class)->create([
+                'shipping_channel_key' => $channelName,
+            ]);
+            factory(OrderAddress::class)->create([
+                'is_residence' => 1,
+                'orderable_id' => $outbound->id,
+                'orderable_type' => OutboundOrder::class,
+            ]);
+            // 获取chargeManager
+            $chargeManager = $outbound->getChargeManager();
+            // 设置当前系统时间
+            Carbon::setTestNow($channel['residential_extra_time']);
+            // 获取旺季住宅地址附加费
+            $residentialExtraPrice = $chargeManager->getResidentialExtraPrice();
+            $this->assertEquals($channel['residential_extra_price'], $residentialExtraPrice->base());
+            // 清除当前系统时间
+            Carbon::setTestNow();
+        }
+
+        // 测试一个没有渠道的出库单，捕获一下报错信息
+        $outbound = factory(OutboundOrder::class)->create();
+        $outbound->shipping_channel_key = null;
+        $outbound->save();
+        factory(OrderAddress::class)->create([
+            'is_residence' => 1,
+            'orderable_id' => $outbound->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+        // 获取chargeManager
+        $chargeManager = $outbound->getChargeManager();
+        // 设置当前系统时间
+        Carbon::setTestNow('2023-01-01 00:00:00');
+        try {
+            $residentialExtraPrice = $chargeManager->getResidentialExtraPrice();
+        } catch (\Exception $e) {
+            $this->assertEquals('住宅地址附加费：找不到物流渠道', $e->getMessage());
+        }
+        try {
+            $residentialExtraTime = $chargeManager->isResidentialExtraTime();
+        } catch (\Exception $e) {
+            $this->assertEquals('住宅地址附加费：找不到物流渠道', $e->getMessage());
+        }
+        Carbon::setTestNow();
+
+        // 测试一个 UPS，FEDEX 渠道之外的渠道，看下能否获取 住宅地址附加费
+        $outbound = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'ZIPTO_EXP_PLUS',
+        ]);
+        factory(OrderAddress::class)->create([
+            'is_residence' => 1,
+            'orderable_id' => $outbound->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+        // 获取chargeManager
+        $chargeManager = $outbound->getChargeManager();
+        // 设置当前系统时间
+        Carbon::setTestNow('2023-01-01 00:00:00');
+        try {
+            $residentialExtraPrice = $chargeManager->getResidentialExtraPrice();
+        } catch (\Exception $e) {
+            $this->assertEquals('住宅地址附加费：不是UPS或者Fedex', $e->getMessage());
+        }
+        Carbon::setTestNow();
+
+        // 如果没有住宅地址，不收费
+        $outbound = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'ZIPTO_EXP_PLUS',
+        ]);
+        factory(OrderAddress::class)->create([
+            'is_residence' => 0,
+            'orderable_id' => $outbound->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+        // 获取chargeManager
+        $chargeManager = $outbound->getChargeManager();
+        // 设置当前系统时间
+        Carbon::setTestNow('2023-01-01 00:00:00');
+        $residentialExtraPrice = $chargeManager->getResidentialExtraPrice();
+        $this->assertNull($residentialExtraPrice);
+        Carbon::setTestNow();
     }
 
     /**
