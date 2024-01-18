@@ -9,6 +9,7 @@ use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\Logger\BulkCommodityDiscardLogBuilder;
 use App\Services\Inventory\Logger\BulkReturnErrorMatchedLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
+use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Carbon\Carbon;
@@ -596,5 +597,22 @@ class BulkCommodity extends Commodity implements Auditable
             RobotTrait::checkBarcodeIsReserve($model->barCode);
         });
         self::observe(UserDisableObserver::class);
+    }
+    /**
+     * 获取换标费（大转小）折扣
+     */
+    public function getChangeBarcodeDiscount($warehouseId)
+    {
+        return $this->user->getDiscount(
+            $warehouseId,
+            UserPanelService::NAME_CHANGE_BARCODE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 }

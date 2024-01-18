@@ -37,7 +37,14 @@ class CommodityManager extends ChargeManager
             Warehouse::CURRENCY_CAD => 0.4,
         ], $this->chargeable->currency);
 
+        $discount = $this->chargeable->getChangeBarcodeDiscount($this->getMetaWithKey('warehouse_id'));
         $charge = $currencyMoney * $this->chargeable->transferCount;
-        return new ChargeItem(static::getChargeName('CHARGE_NAME_CHANGE_BARCODE'), $charge);
+
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_CHANGE_BARCODE'), $charge, [
+            'discount' => [
+                'value' => $discount,
+                'operator' => "*"
+            ]
+        ]);
     }
 }
