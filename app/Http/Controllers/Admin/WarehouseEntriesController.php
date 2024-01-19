@@ -160,7 +160,7 @@ class WarehouseEntriesController extends BaseController
                     $row['put_on_at'] = '';
 
                     // 获取上架情况
-                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user->id)
+                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user_id)
                         ->where("commodity_id", $item->commodity_id)->first();
 
                     if ($info) {

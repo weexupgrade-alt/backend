@@ -109,8 +109,10 @@ class BulkOutboundOrderManager extends ChargeManager
 
         foreach ($this->chargeable->deliveries as $delivery) {
             foreach ($delivery->items as $item) {
-                if ($item->new_barcode) {
-                    $charge += $perTagCharge * $item->count;
+                if ($item->newBarcodes) {
+                    foreach ($item->newBarcodes as $newBarcode) {
+                        $charge += $perTagCharge * $newBarcode->count;
+                    }
                 }
             }
         }

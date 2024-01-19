@@ -268,7 +268,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         foreach ($orders as $order) {
             foreach ($order->items as $item) {
                 // 如果 sku 为缺货，或者未有标记锁定状态，那么是异常情况
-                if ($item->lock_status == null || $item->lock_status == OrderItem::SKU_INSUFFINCIENCY) {
+                if (($item->lock_status == null || $item->lock_status == OrderItem::SKU_INSUFFINCIENCY) && $this->isNeedCheck($order)) {
                     $message = "订单：{$order->id},{$order->orderId}，订单库存充足，但商品：{$item->commodity->id}, {$item->commodity->barCode}，标记为缺货";
                     Helper::writeLog($this->logFile, $message);
                     $messages[] = $message;
@@ -319,12 +319,15 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
                 // 校验一下 backlog 表锁定数量是否正确
                 $backlogCount = $item->backlogs()->sum('count');
-                if (in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY, OrderItem::SKU_WAIT_SUPPLY]) && $backlogCount > 0) {
+                if (
+                    in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY, OrderItem::SKU_WAIT_SUPPLY]) &&
+                    $backlogCount > 0 && $this->isNeedCheck($order)
+                ) {
                     $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：
                         {$item->lock_status}，但 backlog 中已有下架方案，数量为：{$backlogCount}";
                     Helper::writeLog($this->logFile, $message);
                     $messages[] = $message;
-                } elseif ($item->lock_status == OrderItem::SKU_SUFFINCIENCY && $backlogCount != $item->count) {
+                } elseif ($item->lock_status == OrderItem::SKU_SUFFINCIENCY && $backlogCount != $item->count && $this->isNeedCheck($order)) {
                     $message = "订单：{$order->id},{$order->orderId}，中的商品: {$item->commodity->id}, {$item->commodity->barCode} 数量为：{$item->count},
                     但backlog 中下架方案，锁定数量为：{$backlogCount}";
                     Helper::writeLog($this->logFile, $message);
@@ -337,5 +340,22 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         if (!empty($messages)) {
             NotifyServer::sendError("检查订单锁定状态异常\n" . implode("\n", $messages));
         }
+    }
+
+    public function isNeedCheck(OutboundOrder $order)
+    {
+        $order->refresh();
+        if (
+            $order->deleted_at !== null || !in_array($order->state, [
+                OutboundOrder::STATE_SORTING,
+                OutboundOrder::STATE_SORTED,
+                OutboundOrder::STATE_UNCHARGED,
+                OutboundOrder::STATE_CHARGING,
+                OutboundOrder::STATE_WAITING_FOR_SORT
+            ])
+        ) {
+            return false;
+        }
+        return true;
     }
 }

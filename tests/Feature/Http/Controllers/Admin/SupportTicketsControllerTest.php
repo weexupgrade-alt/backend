@@ -41,7 +41,7 @@ class SupportTicketsControllerTest extends FeatureTestCase
                     'g' => '1680492887525',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryUserId' => '82837',
+                    'userId' => '82837',
                 ),
             2 =>
                 array(
@@ -68,7 +68,7 @@ class SupportTicketsControllerTest extends FeatureTestCase
                     'queryTicketId' => null,
                     'queryStatus' => null,
                     'queryCatgory' => '财务问题',
-                    'queryUserId' => '82480',
+                    'userId' => '82480',
                 ),
         );
         foreach ($bodyList as $body) {

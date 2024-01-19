@@ -68,6 +68,7 @@ class BatchStoreTest extends TestCase
         $this->headers = [
             '运单号',
             '仓库代码',
+            '是否添加包材',
             '产品条码',
             '数量',
             '参考号',
@@ -221,6 +222,7 @@ class BatchStoreTest extends TestCase
                 [
                     'abc1',
                     'IL1',
+                    '添加塑料袋',
                     '1',
                     '',
                     ''
@@ -248,6 +250,7 @@ class BatchStoreTest extends TestCase
                 [
                     'abc1',
                     'IL1',
+                    '添加塑料袋',
                     $commodity1->barCode,
                     '',
                     ''
@@ -274,6 +277,7 @@ class BatchStoreTest extends TestCase
                 [
                     'abc1',
                     'IL1',
+                    '添加塑料袋',
                     $commodity1->barCode,
                     '',
                     ''
@@ -297,6 +301,7 @@ class BatchStoreTest extends TestCase
                 [
                     '',
                     '',
+                    '添加塑料袋',
                     $commodity1->barCode,
                     '',
                     ''
@@ -351,6 +356,7 @@ class BatchStoreTest extends TestCase
                 [
                     'abc1',
                     'IL1',
+                    '添加塑料袋',
                     'test1',
                     '1',
                     'cankao1',
@@ -358,6 +364,7 @@ class BatchStoreTest extends TestCase
                 [
                     'abc2',
                     'IL1',
+                    '添加塑料袋',
                     'test1',
                     '1',
                     'cankao2'
@@ -365,6 +372,7 @@ class BatchStoreTest extends TestCase
                 [
                     '',
                     '',
+                    '添加塑料袋',
                     'test1',
                     '1',
                     ''
@@ -392,6 +400,7 @@ class BatchStoreTest extends TestCase
                 [
                     'abc1',
                     'IL1',
+                    '添加塑料袋',
                     'test1',
                     '1',
                     'cankao1',
@@ -399,6 +408,7 @@ class BatchStoreTest extends TestCase
                 [
                     '',
                     '',
+                    '添加塑料袋',
                     'test2',
                     '2',
                     '',
@@ -406,6 +416,7 @@ class BatchStoreTest extends TestCase
                 [
                     '',
                     '',
+                    '添加塑料袋',
                     'test3',
                     '3',
                     '',
@@ -413,6 +424,7 @@ class BatchStoreTest extends TestCase
                 [
                     'abc2',
                     'IL1',
+                    '添加塑料袋',
                     'test1',
                     '2',
                     'cankao2'
@@ -498,6 +510,7 @@ class BatchStoreTest extends TestCase
             '收件州',
             '收件国家',
             '收件邮编',
+            '是否添加包材',
             '产品条码',
             '数量',
             '渠道',
@@ -522,6 +535,7 @@ class BatchStoreTest extends TestCase
                 'TX',
                 '75974',
                 'US',
+                '添加塑料袋',
                 $commodity1->barCode,
                 '1',
                 'UPS_GRD',
@@ -569,6 +583,7 @@ class BatchStoreTest extends TestCase
                     'TX',
                     '75974',
                     'US',
+                    '添加塑料袋',
                     $commodity1->barCode,
                     '1',
                     'UPS_GRD',
@@ -590,6 +605,7 @@ class BatchStoreTest extends TestCase
                     'TX',
                     '75974',
                     'US',
+                    '添加塑料袋',
                     $commodity1->barCode,
                     '1',
                     'UPS_GRD',
@@ -611,6 +627,7 @@ class BatchStoreTest extends TestCase
                     '',
                     '',
                     '',
+                    '添加塑料袋',
                     $commodity1->barCode,
                     '1',
                     '',
@@ -647,6 +664,7 @@ class BatchStoreTest extends TestCase
                 'TX',
                 '75974',
                 'US',
+                '添加塑料袋',
                 $commodity1->barCode,
                 '1',
                 'UPS_GRD',
@@ -689,6 +707,7 @@ class BatchStoreTest extends TestCase
                 '',
                 '',
                 '',
+                '添加塑料袋',
                 $commodity2->barCode,
                 '1',
                 '',
@@ -712,6 +731,7 @@ class BatchStoreTest extends TestCase
                 '',
                 '',
                 '',
+                '添加塑料袋',
                 $commodity3->barCode,
                 '1',
                 '',
@@ -763,6 +783,7 @@ class BatchStoreTest extends TestCase
             'TX',
             '75974',
             'US',
+            '添加塑料袋',
             $commodity1->barCode,
             '1',
             'UPS_GRD',

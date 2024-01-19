@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\OrderMaterial;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -38,6 +39,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use OrderMaterial;
 
     public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
@@ -70,7 +72,10 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         self::observe(ValidationTrackingObserver::class);
 
         self::creating(function (BulkOutboundOrderDeliveryBox $model) {
-            $order = $model->delivery->order;
+            $delivery = $model->delivery;
+            $order = BulkOutboundOrder::query()->without([
+                'deliveries'
+            ])->where("id", $delivery->order_id)->first();
             if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
                 if ($order->boxes->count() > 0) {
                     throw new LogicException('该订单类型只能创建一个箱子。');
@@ -79,13 +84,17 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                     $trackingExBoxes = BulkOutboundOrderDeliveryBox::dontCache()
                         ->where('tracking_no', $model->tracking_no)
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
-                        ->whereHas('delivery.order')
+                        ->whereHas('delivery')
                         ->get();
                     if ($trackingExBoxes->count() > 0) {
                         $errMsg = 'Tracking ' . $model->tracking_no . ' 已存在于以下订单: ';
                         $errCount = 0;
                         foreach ($trackingExBoxes as $_box) {
-                            if ($order = $_box->delivery->order) {
+                            $delivery = $_box->delivery;
+                            $order = BulkOutboundOrder::query()->without([
+                                'deliveries'
+                            ])->where("id", $delivery->order_id)->first();
+                            if ($order) {
                                 $errCount++;
                                 $errMsg .= $order->orderId . ', ';
                             }
@@ -105,7 +114,10 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             }
         });
         self::updating(function (BulkOutboundOrderDeliveryBox $model) {
-            $order = $model->delivery->order;
+            $delivery = $model->delivery;
+            $order = BulkOutboundOrder::query()->without([
+                'deliveries'
+            ])->where("id", $delivery->order_id)->first();
             if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
                 if (!is_null($model->tracking_no) && $model->isDirty('tracking_no')) {
                     $trackingExCount = BulkOutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)

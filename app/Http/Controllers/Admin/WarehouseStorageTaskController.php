@@ -11,17 +11,45 @@ use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
 use App\Warehouse;
 use App\WarehousesStorage;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class WarehouseStorageTaskController extends BaseController
 {
-    public function index()
+    public function index(Request $request)
     {
-        $sourceType = request('source_type', null);
-        $status = request('status', null);
-        $warehouseId = request('warehouseId', Commodity::currentWarehouse());
-        $barCode = request('barCode', null);
+        // 进行参数验证
+        Validator::make(
+            $request->all(),
+            [
+                'queryUserId' => [
+                    'numeric',
+                    'min:80000',
+                    'max:90000',
+                ],
+                'queryDateRange' => [
+                    'string',
+                ],
+            ],
+            [
+                'queryUserId.numeric' => '用户id必须是数字',
+                'queryUserId.min' => '用户id必须大于80000',
+                'queryUserId.max' => '用户id必须小于90000',
+            ],
+        )->validate();
+
+        // 任务类型
+        $sourceType = $request->input('source_type', null);
+        $status = $request->input('status', null);
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $barCode = $request->input('barCode', null);
+        $userId = $request->input('queryUserId', null);
+        // 创建时间搜索
+        $queryDateRange = $request->input('queryDateRange');
         $query = WarehouseStorageTask::query();
         if ($sourceType) {
             $bulkToCommoditySource = [
@@ -34,8 +62,19 @@ class WarehouseStorageTaskController extends BaseController
                 $query->where('source_type', $sourceType);
             }
         }
+        if ($userId) {
+            $query->where('user_id', $userId);
+        }
         if ($status) {
             $query->where('status', $status);
+        }
+        // 创建时间搜索
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+
+            $query->whereBetween('created_at', [$from, $to]);
         }
         if ($warehouseId) {
             $query->where('warehouse_id', $warehouseId);
@@ -69,11 +108,25 @@ class WarehouseStorageTaskController extends BaseController
     /**
      * 可补货商品列表
      */
-    public function canTransferList()
+    public function canTransferList(Request $request)
     {
-        $barCode = request('barCode', null);
-        $containerId = request('container_id', null);
-        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        Validator::make(
+            $request->all(),
+            [
+                // 这里查看有三种状态，未开始，草稿，进行中
+                'status' => [
+                    Rule::in(['draft', 'starting', 'unstart']),
+                ],
+            ],
+            [
+                'status.in' => '状态必须是 draft, starting, unstart 之一',
+            ],
+        )->validate();
+        $barCode = $request->input('barCode', null);
+        $containerId = $request->input('container_id', null);
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        // 接收状态
+        $state = $request->input('status', null);
         $query = WarehousesStorage::with('commodity')->where([
             'is_full' => false,
             'warehouse_id' => $warehouseId,
@@ -89,13 +142,31 @@ class WarehouseStorageTaskController extends BaseController
             ->pluck('commodity_id')->toArray();
 
         // 有进行中的补货的商品，也需要加载出来
-        $commodityIdsTransfering = WarehouseStorageTask::where([
-            'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-            'warehouse_id' => $warehouseId,
-        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
-            ->pluck('commodity_id')->toArray();
+        $commodityIdsTransfering = WarehouseStorageTask::where(['warehouse_id' => $warehouseId])
+        ->whereIn('source_type', WarehouseStorageTask::transferSource())
+        ->where(function ($query) use ($state) {
+            if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
+                $query->where('status', $state);
+            } else {
+                $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
+            }
+        })->pluck('commodity_id')->toArray();
 
-        $query->whereIn('commodity_id', array_merge($commodityIdsHasStack, $commodityIdsTransfering));
+        // 提前合并下，现在加入了状态筛选， 后面这里的数据会变动
+        $arrayMergeData = array_merge($commodityIdsHasStack, $commodityIdsTransfering);
+        // 从这一步开始，就要看下是否进行状态筛选了
+        if ($state) {
+            if ($state == 'unstart') {
+                // 查出来密集区可以补货的储位商品id，那么还要减去已经有任务的商品ID
+                $arrayMergeData = array_diff($arrayMergeData, $commodityIdsTransfering);
+            } else {
+                // 草稿 和 进行中都是要去查任务列表，所以这两个放在一起
+                // 更详细的状态筛选，在查询任务的时候会筛选
+                $arrayMergeData = array_merge($commodityIdsTransfering, []);
+            }
+        }
+
+        $query->whereIn('commodity_id', $arrayMergeData);
         if ($barCode) {
             $commodity = Commodity::where('SKU', 'like', "$barCode")
                 ->orWhere('barCode', 'like', "%$barCode%")
@@ -113,11 +184,15 @@ class WarehouseStorageTaskController extends BaseController
         /** @psalm-suppress UndefinedInterfaceMethod */
         $containers = $pagination->getCollection();
         foreach ($containers as $container) {
-            $transferTask = WarehouseStorageTask::where([
-                'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                'commodity_id' => $container->commodity_id,
-            ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
-                ->first();
+            $transferTask = WarehouseStorageTask::where(['commodity_id' => $container->commodity_id])
+            ->whereIn('source_type', WarehouseStorageTask::transferSource())
+            ->where(function ($query) use ($state) {
+                if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
+                    $query->where('status', $state);
+                } else {
+                    $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
+                }
+            })->first();
             $container['transfer_status'] = $transferTask ? $transferTask->status : null;
         }
         /** @psalm-suppress UndefinedInterfaceMethod */
@@ -142,11 +217,7 @@ class WarehouseStorageTaskController extends BaseController
         $orderItem = OrderItem::find($item_id);
         $commodity = $orderItem->commodity;
         // 先查看有无未完成的任务：
-        $task = WarehouseStorageTask::where([
-            'source_id' => $order_id,
-            'commodity_id' => $commodity->id,
-        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
-            ->first();
+        $task = WarehouseStorageTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, $order_id);
         if ($task && $task->count == 0) { //如果为0，则取消掉，使得能够重新计算最多能补满多少
             $task->runEvent('cancel');
             $task = null;
@@ -159,7 +230,7 @@ class WarehouseStorageTaskController extends BaseController
             ])->first();
             // 如果该储位有其他未完成的下架任务，不能发起补货
             if ($container->backlogs()->sum('count') > 0) {
-                throw new LogicException($container->backlogTypeAndCountToMsg());
+                throw new LogicException($container->backlogTypeAndCountToMsg($commodity->barCode));
             }
 
             // 最大转移数量，直接补满
@@ -194,15 +265,11 @@ class WarehouseStorageTaskController extends BaseController
             foreach ($containers as $container) {
                 $commodity = $container->commodity;
                 // 先查看有无进行中任务：
-                $task = WarehouseStorageTask::where([
-                    'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                    'commodity_id' => $commodity->id,
-                ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
-                    ->first();
+                $task = WarehouseStorageTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER);
                 if (!$task) {
                     // 如果该储位有其他未完成的下架任务，不能发起补货
                     if ($container->backlogs()->sum('count') > 0) {
-                        throw new LogicException($container->backlogTypeAndCountToMsg());
+                        throw new LogicException($container->backlogTypeAndCountToMsg($commodity->barCode));
                     }
 
                     // 需要转移的数量 = 需求数量 - 已有数量
@@ -435,10 +502,8 @@ class WarehouseStorageTaskController extends BaseController
             $task && $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
             $task->log->meta['from_container_id'] != $fromContainer->id
         ) {
-            /** @var WarehousesStorage $prevContainer */
-            $prevContainer = WarehousesStorage::find($task->log->meta['from_container_id']);
             $lock->forceRelease();
-            throw new LogicException("请先完成{$prevContainer->storage_area} {$prevContainer->container_id}的跨区域转移任务");
+            throw new LogicException("商品：{$task->commodity->barCode} 有商品转移待办任务，请完成后再操作");
         }
 
         if (!$task) {
@@ -449,11 +514,12 @@ class WarehouseStorageTaskController extends BaseController
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
             $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
             // 也许是转另一个储位，这里要更新
-            $task->log()->update([
+            $task->log->update([
                 'meta' => [
                     'from_container_id' => $fromContainer->id,
                 ],
             ]);
+
             $task->updateRecommendContainer($recommendContainers);
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;

@@ -399,6 +399,12 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $item->check($boxItem['count']);
             }
 
+            // 拿取上架数量，更新入库单参数
+            $itemMountedCount = collect($boxItems)->map(function ($item) {
+                return $item['count'];
+            })->sum();
+            $this->item_mounted_count += $itemMountedCount;
+
             $this->container_standard = $containerStandard;
             $this->is_transport = $isTransport;
             $this->save();

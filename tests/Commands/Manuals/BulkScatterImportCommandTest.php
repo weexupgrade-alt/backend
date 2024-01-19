@@ -125,6 +125,9 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'mounted_count' => 9,
         ]);
         $this->assertTrue($command->check($data));
+
+        $data[0][4] = "清零";
+        $this->assertTrue($command->check($data));
     }
 
 
@@ -182,5 +185,20 @@ class BulkScatterImportCommandTest extends FeatureTestCase
         $inventoryLogs = BulkWarehouseInventoryLog::where(['commodity_id' => $bulkCommodity->id, 'deduce_quantity' => 10])
             ->get();
         $this->assertEquals(1, $inventoryLogs->count());
+
+
+        // 测试清零
+        $data = [
+            [
+                80000,
+                'IL1',
+                $bulkCommodity->barCode,
+                '下架',
+                '清零',
+            ]
+        ];
+        $command->save($data);
+        // 此时应当库存为 0
+        $this->assertEquals(0, $bulkCommodity->warehouseMountedCountRealTime(1));
     }
 }

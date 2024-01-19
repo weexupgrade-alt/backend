@@ -129,6 +129,8 @@ class OutboundOrdersController extends BaseController
         $queryChannel = $request->input('queryChannel');
         $queryDateRange = $request->input('queryDateRange');
         $queryRefNo = $request->input('queryRefNo');
+        $queryTrackingStatus = $request->input('queryTrackingStatus', null);
+        $queryIsMultiOrder = $request->input('queryIsMultiOrder');
         $queryContactName = $request->input('queryContactName');
         $SKU = $request->input('SKU');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
@@ -185,6 +187,16 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
 
+        // 订单的 items 中，只要 count 数量相加大于 1，就表示该订单是多订单
+        if ($queryIsMultiOrder != null) {
+            $ordersQuery->where('item_count', $queryIsMultiOrder == 'true' ? '>' : '=', 1);
+        }
+
+        if ($queryTrackingStatus) {
+            $ordersQuery->where('state', 'finished')
+                ->where('delivery_info', $queryTrackingStatus);
+        }
+
         // 默认时间查询范围
         $from = Carbon::now()->subMonths(3)->startOfDay();
         $to = Carbon::now()->endOfDay();
@@ -207,7 +219,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryRefNo) {
-            $ordersQuery->byRefNo($queryRefNo);
+            $ordersQuery->where('ref_no', $queryRefNo);
             $removeTime = true;
         }
 
@@ -551,6 +563,10 @@ class OutboundOrdersController extends BaseController
             'sku_info',
             'is_package'
         ]);
+        $packageType = $request->json('package_type');
+        if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
+            throw new LogicException('包材类型提交错误');
+        }
 
         DB::transaction(function () use ($orderData, $items, $addressData, $order) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
@@ -558,6 +574,7 @@ class OutboundOrdersController extends BaseController
 
             $orderData = array_merge($orderData, [
                 'shipping_channel_meta' => $shippingChannelMeta,
+                'is_package' => isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
             ]);
 
             $order->update($orderData);
@@ -648,9 +665,12 @@ class OutboundOrdersController extends BaseController
             'is_sigcon', // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
             'remark',
             'sku_info',
-            'is_package',
         ]);
         $orderType = $request->json('orderType');
+        $packageType = $request->json('package_type');
+        if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
+            throw new LogicException('包材类型提交错误');
+        }
 
         DB::transaction(function () use ($orderData, $items, $addressData, $orderType) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
@@ -686,6 +706,7 @@ class OutboundOrdersController extends BaseController
                 'warehouse_id' => $warehouseId,
                 'shipping_channel_meta' => $shippingChannelMeta,
                 'order_type' => $orderType,
+                'is_package' => isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
             ]);
 
             if ($orderType == OutboundOrder::TYPE_DIRECT_ORDER) {
@@ -693,7 +714,6 @@ class OutboundOrdersController extends BaseController
             } else {
                 $order = new OutboundOrder($orderData);
             }
-
 
             $order->user_id = $userId;
             $order->save();

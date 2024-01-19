@@ -104,6 +104,22 @@ class CommoditiesControllerTest extends FeatureTestCase
     }
 
     /**
+     * 查询大宗商品列表 - 大宗商品 multiSkuOrBarCode 筛选 - 成功
+     * @test
+     * @group feature/bulk
+     */
+    public function testGetBulkCommoditiesMultiSkuOrBarCodeFilterSuccess()
+    {
+        $response = $this->signIn($this->user)->get(
+            route('bulk.commodities.index', [
+                'multiSkuOrBarCode' => 'rem,testss',
+            ])
+        );
+
+        $response->assertStatus(200);
+    }
+
+    /**
      * 测试库存被锁住，应当无法转换为小包
      */
     public function testToCommodityWhileLockStorage()
@@ -144,7 +160,8 @@ class CommoditiesControllerTest extends FeatureTestCase
                 'count' => 1,
             ]
         );
-        $response->assertStatus(400)->assertSee('只能从非转运储位,且未锁定部分扣减库存');
+        $response->assertStatus(422);
+        $this->assertStringContainsString('非转运储位中未锁定库存数量不足', $response->json('message'));
     }
 
     /**
@@ -261,7 +278,6 @@ class CommoditiesControllerTest extends FeatureTestCase
                     },
                 ])->tracking_no;
             },
-
         ]);
 
         $commodity = factory(BulkCommodity::class)->make([

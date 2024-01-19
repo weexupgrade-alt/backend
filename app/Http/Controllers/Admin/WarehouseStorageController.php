@@ -44,11 +44,13 @@ class WarehouseStorageController extends BaseController
         $sourceType = $request->input('source_type', null);
         $containerStandard = $request->input('container_standard', null);
         $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge', null);
+        // 机器人清点任务部分在机器人上架中处理，此处为人工（非机器人）清点部分
+        $isRobotJob = false;
         try {
             /** @var StockTakeManager $managerClass */
             $managerClass = WarehouseEntriesStocktake::getStockTakeManager($sourceType);
             /** @var WarehouseEntriesStockTakeManager $manager */
-            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge);
+            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob);
             $res = $manager->stockTake();
         } catch (\LogicException $e) {
             return $this->response([], $e->getMessage(), 400);
@@ -63,7 +65,8 @@ class WarehouseStorageController extends BaseController
 
         $query = WarehouseEntriesStocktake::query()
             ->where('source', $sourceType)
-            ->where('source_id', $sourceId);
+            ->where('source_id', $sourceId)
+            ->where('is_robot_job', false);
 
         $orderId = $request->input('order_id', null);
         // 如果现在是头程清点，并且orderId 不为空，那么进行一个查询

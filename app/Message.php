@@ -115,9 +115,9 @@ class Message
 
     /**
      * 标记所有消息为已读
-     * @since 2022-07-07 12:00:57
      * @param int|string $userId
      * @return mixed
+     * @since 2022-07-07 12:00:57
      */
     public function readAllMessageBatch($userId)
     {
@@ -163,6 +163,41 @@ class Message
             'per_page' => $per_page,
             'json_filter_fields' => json_encode($json_filter_fields),
             'warehouse_id' => $warehouseId
+        ]);
+
+        return $this->sendGetRequest($url);
+    }
+
+    public function getMessageList(
+        $userId,
+        $warehouseId,
+        $namespace,
+        $page = 1,
+        $per_page = 20,
+        $filterParams = [],
+    ) {
+        $isLastUnReadByEnd = false;
+        if (!isset($filterParams['isLastUnReadByEnd'])) {
+            if (empty($filterParams) && !$warehouseId && !$namespace) {
+                $isLastUnReadByEnd = true;
+            }
+        } else {
+            $isLastUnReadByEnd = $filterParams['isLastUnReadByEnd'];
+        }
+        $url = $this->buildRequestBaseUrl('/users/{user_id}/messages', [
+            'user_id' => $userId,
+            'namespace' => $namespace,
+            'warehouse_id' => $warehouseId,
+            'multiSkuOrBarCode' => $filterParams['multiSkuOrBarCode'] ?? '',
+            'isLastUnReadByEnd' => $isLastUnReadByEnd,
+            'status' => $filterParams['status'] ?? '',
+            'targetType' => $filterParams['targetType'] ?? '',
+            'position' => $filterParams['position'] ?? '',
+            'createDateRange' => $filterParams['createDateRange'] ?? '',
+            'readDateRange' => $filterParams['readDateRange'] ?? '',
+            'params_user_id' => $filterParams['params_user_id'] ?? '',
+            'page' => $page,
+            'per_page' => $per_page,
         ]);
 
         return $this->sendGetRequest($url);
@@ -217,7 +252,7 @@ class Message
 
     private function buildRequestBaseUrl($url, $params = [])
     {
-        if ((bool) $params) {
+        if ((bool)$params) {
             $queryString = [];
 
             foreach ($params as $key => $value) {
@@ -232,7 +267,7 @@ class Message
                 }
             }
 
-            if ((bool) $queryString) {
+            if ((bool)$queryString) {
                 $url .= '?' . implode('&', $queryString);
             }
         }

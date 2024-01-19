@@ -40,8 +40,9 @@ class BulkOutboundOrdersController extends BaseController
     {
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
-        $SKU            = $request->input('SKU');
         $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
+        $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
 
         $searchOpLimits = [
             'multiEquals' => ['orderId'],
@@ -62,11 +63,11 @@ class BulkOutboundOrdersController extends BaseController
             $query->withTrashed();
         }
 
-        if ($SKU) {
+        if ($multiSkuOrBarCode) {
             $query->whereHas(
                 'items.commodity',
-                function ($q) use ($SKU) {
-                    $querySkus = explode(',', $SKU);
+                function ($q) use ($multiSkuOrBarCode) {
+                    $querySkus = explode(',', $multiSkuOrBarCode);
                     if (count($querySkus) > 1) {
                         $q->whereIn('SKU', $querySkus)->orWhereIn('barCode', $querySkus);
                     } else {
@@ -75,6 +76,17 @@ class BulkOutboundOrdersController extends BaseController
                     }
                 }
             );
+        }
+
+        if ($multiOrderIdOrTrackingNo) {
+            $queryOrderIdsOrTrackingNos = explode(',', $multiOrderIdOrTrackingNo);
+
+            $query->where(function ($_query) use ($queryOrderIdsOrTrackingNos) {
+                $_query->whereHas('boxes', function ($__query) use ($queryOrderIdsOrTrackingNos) {
+                    $__query->whereIn('tracking_no', $queryOrderIdsOrTrackingNos);
+                })
+                ->orWhereIn('orderId', $queryOrderIdsOrTrackingNos);
+            });
         }
 
         if ($queryDateRange) {
@@ -120,7 +132,6 @@ class BulkOutboundOrdersController extends BaseController
                 $query->whereNull('last_printed_at');
             }
         }
-
         if ($exportExcel) {
             if ($ids) {
                 $query->whereIn('id', explode(',', $ids));
@@ -251,23 +262,55 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response();
     }
 
+    /**
+     * 分页返回箱子数据
+     * @param $id
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws LogicException
+     */
+    public function getBoxPageData($id, Request $request)
+    {
+        $order = BulkOutboundOrder::query()->without([
+            'deliveries'
+        ])->withTrashed()->find($id);
+
+        if (is_null($order)) {
+            throw new LogicException('订单不存在');
+        }
+        $boxIds = $order->deliveries->pluck('id')->toArray();
+        $boxes = BulkOutboundOrderDeliveryBox::query()
+            ->whereIn('delivery_id', $boxIds)
+            ->with([
+                'items.commodity',
+            ])
+            ->orderBy('id')
+            ->paginate($request->input('perPage', 50));
+
+        return $this->response($boxes);
+    }
+
     public function show($id)
     {
-        $order = BulkOutboundOrder::query()->withTrashed()->find($id);
+        $order = BulkOutboundOrder::query()->without([
+            'deliveries'
+        ])->withTrashed()->find($id);
 
         if ($order) {
             $order->load(
                 [
-                    'deliveries.items.storageItems.box.container',
+                    'deliveries.items.newBarcodes',
                     'deliveries.items.commodity.storageItems.box.container',
-                    'deliveries.boxes.items.commodity',
                     'deliveries.boxes.packingMaterial',
                     'deliveries.shipTo',
                 ]
             );
 
             $warehouseId = $order->warehouse_id;
+
             $order->deliveries->each(function ($delivery) use ($order, $warehouseId) {
+                // 分页拿取箱子内的 items
+                $delivery->boxesItemsBatch();
                 $delivery->current_order = $order;
 
                 $delivery->items->each(function ($item) use ($warehouseId) {
@@ -282,14 +325,13 @@ class BulkOutboundOrdersController extends BaseController
                         if ($storageItem->count <= 0 || $container->warehouse_id != $warehouseId) {
                             continue;
                         }
-
                         $storageItems .= $box->tracking_no . ':' . $container->container_id . ':' . $storageItem->count . '; ';
                     }
                     $item->storage_infos = $storageItems;
                 });
 
                 $delivery->boxes->each(function ($box) use ($order, $delivery) {
-                    $box->current_order    = $order;
+                    $box->current_order = $order;
                     $box->current_delivery = $delivery;
                 });
             });
@@ -297,6 +339,15 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
+        // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
+        $order = json_encode($order);
+        $order = json_decode($order, true);
+        // 去除delivery 里面的boxes 的数据量，boxes相关的所有数据通过另外接口分页返回给前端
+        foreach ($order['deliveries'] as $key => $delivery) {
+            unset($order['deliveries'][$key]['boxes']);
+            $order['deliveries'][$key]['boxes'] = [];
+        }
+
         return $this->response(['data' => $order, 'meta' => compact('packingMaterials')]);
     }
 
@@ -446,7 +497,10 @@ class BulkOutboundOrdersController extends BaseController
 
         // 更新 last_printed_at
         BulkOutboundOrder::whereIn('id', $currentPrintOrderId)
-            ->update(['last_printed_at' => Carbon::now()]);
+            ->each(function ($item) {
+                $item->last_printed_at = Carbon::now();
+                $item->save();
+            });
 
         $error = '';
         try {
@@ -473,9 +527,10 @@ class BulkOutboundOrdersController extends BaseController
         } catch (LogicException $e) {
             $error = $e->getMessage();
         }
-        $html = view('admin.bulk.outbound-orders.print-labels', ['task' => null , 'error' => $error]);
+        $html = view('admin.bulk.outbound-orders.print-labels', ['task' => null, 'error' => $error]);
         return response($html);
     }
+
     /**
      * 批量打印大宗订单label；合并多个PDF为一个PDF
      * @throws

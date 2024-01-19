@@ -16,6 +16,7 @@ use App\Models\TruckOutboundOrder;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
@@ -35,6 +36,9 @@ trait CurrencyStorage
             case OutboundOrder::class:        // 小包出库单
             case WarehousesStorageCommodity::class:  // 小宗储位
                 $currency = Warehouse::getCurrencyForWarehouseId($model->warehouse_id);
+                break;
+            case ReturnPlanEntryBox::class:
+                $currency = Warehouse::getCurrencyForWarehouseId($model->entry->warehouse_id);
                 break;
             case BulkStorageHistory::class:   // 大宗储位
                 $storage = BulkWarehouseStorage::query()->findOrFail($model->container_id);

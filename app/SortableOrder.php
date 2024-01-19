@@ -22,6 +22,9 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class SortableOrder extends AppModel
 {
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     //订单状态
     const STATE_CONFIRMING = 'confirming'; //确认中，用于打印水印。 打印成功，则进入下一状态，否则还原为上一状态
     const STATE_ACCOUNTING_INVENTORY = 'accounting_inventory';

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Bulk;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
@@ -45,6 +46,8 @@ class OutboundOrdersController extends BaseController
     {
         $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
+        $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
         $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
 
         $searchOpLimits = [
@@ -72,6 +75,32 @@ class OutboundOrdersController extends BaseController
             $to   = Carbon::parse($endDate)->endOfDay();
 
             $query->whereBetween('created_at', [$from, $to]);
+        }
+
+        if ($multiOrderIdOrTrackingNo) {
+            $queryOrderIdsOrTrackingNos = explode(',', $multiOrderIdOrTrackingNo);
+
+            $query->where(function ($_query) use ($queryOrderIdsOrTrackingNos) {
+                $_query->whereHas('boxes', function ($__query) use ($queryOrderIdsOrTrackingNos) {
+                    $__query->whereIn('tracking_no', $queryOrderIdsOrTrackingNos);
+                })
+                ->orWhereIn('orderId', $queryOrderIdsOrTrackingNos);
+            });
+        }
+
+        if ($multiSkuOrBarCode) {
+            $query->whereHas(
+                'items.commodity',
+                function ($q) use ($multiSkuOrBarCode) {
+                    $querySkus = explode(',', $multiSkuOrBarCode);
+                    if (count($querySkus) > 1) {
+                        $q->whereIn('SKU', $querySkus)->orWhereIn('barCode', $querySkus);
+                    } else {
+                        $qSku = array_pop($querySkus);
+                        $q->where('SKU', 'like', '%' . $qSku . '%')->orWhere('barCode', 'like', '%' . $qSku . '%');
+                    }
+                }
+            );
         }
 
         $query->setEagerLoads([]);
@@ -241,19 +270,56 @@ class OutboundOrdersController extends BaseController
         return $this->response();
     }
 
+    /**
+     * 分页返回箱子数据
+     * @param $id
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws LogicException
+     */
+    public function getBoxPageData($id, Request $request)
+    {
+        $order = $this->orderQuery()->without([
+            'deliveries'
+        ])->withTrashed()->find($id);
+
+        if (is_null($order)) {
+            throw new LogicException('订单不存在');
+        }
+        $boxIds = $order->deliveries->pluck('id')->toArray();
+        /** @var mixed $boxes */
+        $boxes = BulkOutboundOrderDeliveryBox::query()
+            ->whereIn('delivery_id', $boxIds)
+            ->with([
+                'items.commodity',
+            ])
+            ->orderBy('id')
+            ->paginate($request->input('perPage', 50));
+
+        $boxesCollect = $boxes->getCollection();
+        $boxesCollect->each(function ($box) use ($order) {
+            $box->label_image_url = $order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
+        });
+        $boxes->setCollection($boxesCollect);
+        return $this->response($boxes);
+    }
+
     public function show($id)
     {
-        $order = $this->orderQuery()->withTrashed()->find($id);
+        $order = $this->orderQuery()->without([
+            'deliveries'
+        ])->withTrashed()->find($id);
 
         $order->load([
-                         'deliveries.items.storageItems.box.container',
-                         'deliveries.items.commodity.storageItems.box.container',
-                         'deliveries.boxes.items.commodity',
-                         'deliveries.boxes.packingMaterial',
-                         'deliveries.shipTo',
-                     ]);
+            'deliveries.items.newBarcodes',
+            'deliveries.items.commodity.storageItems.box.container',
+            'deliveries.boxes.packingMaterial',
+            'deliveries.shipTo',
+        ]);
 
         $order->deliveries->each(function ($delivery) use ($order) {
+            // 分页拿取箱子内的 items
+            $delivery->boxesItemsBatch();
             $delivery->current_order = $order;
 
             $delivery->boxes->each(function ($box) use ($order, $delivery) {
@@ -274,6 +340,14 @@ class OutboundOrdersController extends BaseController
         }
 
         $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
+        // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
+        $order = json_encode($order);
+        $order = json_decode($order, true);
+        // 去除delivery 里面的boxes 的数据量，boxes相关的所有数据通过另外接口分页返回给前端
+        foreach ($order['deliveries'] as $key => $delivery) {
+            unset($order['deliveries'][$key]['boxes']);
+            $order['deliveries'][$key]['boxes'] = [];
+        }
         return $this->response(['data' => ['order' => $order], 'meta' => compact('packingMaterials')]);
     }
 

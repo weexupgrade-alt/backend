@@ -13,7 +13,6 @@ use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use SebastianBergmann\CodeCoverage\Report\PHP;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 

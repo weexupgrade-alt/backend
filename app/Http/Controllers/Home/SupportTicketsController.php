@@ -144,9 +144,11 @@ class SupportTicketsController extends BaseController
     public function close(Request $request)
     {
         $last_ticket = SupportTicket::where('user_id', \Auth::user()->id)->find($request->input('id'));
-        SupportTicket::ticketGroup($last_ticket->ticket_id)->update([
-            'status' => SupportTicket::TICKET_CLOSED
-        ]);
+
+        SupportTicket::ticketGroup($last_ticket->ticket_id)->each(function ($item) {
+            $item->status = SupportTicket::TICKET_CLOSED;
+            $item->save();
+        });
 
         return $this->response();
     }

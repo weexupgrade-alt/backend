@@ -12,6 +12,7 @@ use App\BulkOutboundOrderDeliveryTempItem;
 use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Traits\SignIn;
@@ -29,17 +30,173 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
+            $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
             $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getOneDiscount')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
                     'chinese_name' => 'CHARGE_NAME_SHIPPING',
                     'name' => 'CHARGE_NAME_SHIPPING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_HANDLE',
+                    'chinese_name' => 'CHARGE_NAME_HANDLE',
+                    'name' => 'CHARGE_NAME_HANDLE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CATEGORY',
+                    'chinese_name' => 'CHARGE_NAME_CATEGORY',
+                    'name' => 'CHARGE_NAME_CATEGORY',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_INBOUND_FIRST',
+                    'chinese_name' => 'CHARGE_NAME_INBOUND_FIRST',
+                    'name' => 'CHARGE_NAME_INBOUND_FIRST',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_LONG',
+                    'chinese_name' => 'CHARGE_NAME_OVER_LONG',
+                    'name' => 'CHARGE_NAME_OVER_LONG',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CHECK',
+                    'chinese_name' => 'CHARGE_NAME_CHECK',
+                    'name' => 'CHARGE_NAME_CHECK',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_WEIGHT',
+                    'chinese_name' => 'CHARGE_NAME_OVER_WEIGHT',
+                    'name' => 'CHARGE_NAME_OVER_WEIGHT',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_LARGE',
+                    'chinese_name' => 'CHARGE_NAME_OVER_LARGE',
+                    'name' => 'CHARGE_NAME_OVER_LARGE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_BUSY_SEASON',
+                    'chinese_name' => 'CHARGE_NAME_BUSY_SEASON',
+                    'name' => 'CHARGE_NAME_BUSY_SEASON',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_PACKING',
+                    'chinese_name' => 'CHARGE_NAME_PACKING',
+                    'name' => 'CHARGE_NAME_PACKING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CHANGE_BARCODE',
+                    'chinese_name' => 'CHARGE_NAME_CHANGE_BARCODE',
+                    'name' => 'CHARGE_NAME_CHANGE_BARCODE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_PICKUP_SELF',
+                    'chinese_name' => 'CHARGE_NAME_PICKUP_SELF',
+                    'name' => 'CHARGE_NAME_PICKUP_SELF',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_ADDRESS_REMOTE',
+                    'chinese_name' => 'CHARGE_NAME_ADDRESS_REMOTE',
+                    'name' => 'CHARGE_NAME_ADDRESS_REMOTE',
                 ]
             ]);
         });
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
+    }
+
+    /**
+     * 大宗出库单，获取大宗出库单详情
+     * @test
+     * @group test-admin-bulk-outbound-order-show-query
+     */
+    public function testShowQuery(): void
+    {
+        // 整理数据
+        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'type' => 'transfer',
+            'user_id' => 80000,
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutbound->id,
+        ]);
+        // 两个箱子
+        $box1 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $box2 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $box1->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $box2->id,
+        ]);
+
+        // 查询大宗出库单
+        $url = '/admin/bulk-outbound-orders/' . $bulkOutbound->id;
+        $response = $this->adminSignIn()->get($url);
+        $content = json_decode($response->content(), true);
+        $response->assertOk();
+        // 查一下数据，看看 deliveries 里面 boxes 数据是不是空的， 是空的就对了
+        $this->assertEmpty($content['data']['deliveries'][0]['boxes']);
+    }
+
+    /**
+     * 大宗分箱查询
+     * @test
+     * @group test-admin-bulk-outbound-order-get-box-page-data
+     */
+    public function testGetBoxPageData()
+    {
+        // 整理数据
+        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'type' => 'transfer',
+            'user_id' => 80000,
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutbound->id,
+        ]);
+        // 两个箱子
+        $box1 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $box2 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $box1->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $box2->id,
+        ]);
+
+        $url = "/admin/bulk-outbound-orders/{$bulkOutbound->id}/get-box-page-data?page=1&perPage=1";
+        $response = $this->adminSignIn()->get($url);
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        // 2个箱子
+        $this->assertEquals(2, $content['data']['total']);
     }
 
     /**
@@ -158,28 +315,28 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
 
         // 查询一个sku
         $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'SKU' => $arrData['commodity1']->SKU,
+                'multiSkuOrBarCode' => $arrData['commodity1']->SKU,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         // 批量查询SKU
         $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'SKU' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU,
+                'multiSkuOrBarCode' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
 
         // 查询一个barCode
         $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'SKU' => $arrData['commodity1']->barCode,
+                'multiSkuOrBarCode' => $arrData['commodity1']->barCode,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         // 批量查询barCode
         $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'SKU' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
+                'multiSkuOrBarCode' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);

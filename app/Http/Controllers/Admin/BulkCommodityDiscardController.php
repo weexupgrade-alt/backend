@@ -13,30 +13,85 @@ use App\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Exceptions\LogicException;
+use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
+use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 
 class BulkCommodityDiscardController extends BaseController
 {
+    private function dealBatchQuerys(Request $request, $serviceClass)
+    {
+        $query = BulkCommodityDiscard::query();
+        if ($request->has('ids')) {
+            $ids = $request->json('ids');
+            if (!is_array($ids)) {
+                throw new LogicException('ids 参数格式不正确');
+            }
+            $query->whereIn('id', $ids);
+        } else {
+            $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+            $state = $request->input('state');
+            if ($state != BulkCommodityDiscard::STATE_CONFIRM) {
+                throw new LogicException('只有确认状态的弃置订单才能执行批量操作');
+            }
+            $query->where('warehouse_id', $warehouseId)->where('state', $state);
+            $userId = $request->input('userId', null);
+            if ($userId) {
+                $query->where('user_id', $userId);
+            }
+        }
+        $totalTargetNum = $query->count();
+        if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
+            throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');
+        }
+        $targetIds = $query->pluck('id')->all();
+        $service = $serviceClass::makeNew($targetIds, \Auth::user());
+        $service->dispatch();
+        return $service->getTotalTargetNum();
+    }
     public function index(Request $request)
     {
         $this->validate($request, [
             'state' => 'integer',
-            'SKU' => 'string',
+            'multiSkuOrBarCode' => 'string',
+            'userId' => 'integer',
         ]);
-        $SKU = $request->input('SKU');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
+        $userId = $request->input('userId', null);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
-        $query = BulkCommodityDiscard::with('commodity')->where('warehouse_id', $warehouseId)
-            ->where('state', '>=', BulkCommodityDiscard::STATE_CONFIRM);
+        $query = BulkCommodityDiscard::where('state', '>=', BulkCommodityDiscard::STATE_CONFIRM)
+            ->where('warehouse_id', $warehouseId)
+            ->with('commodity');
 
         if ($request->has('state')) {
-            $query->where('state', $request->get('state'));
+            if ($request->get('state') == BulkCommodityDiscard::STATE_DELETED) {
+                // 只搜索已作废的弃置单
+                $query->onlyTrashed();
+            } else {
+                $query->where('state', $request->get('state'));
+            }
+        } else {
+            // 搜索所有状态的弃置单
+            $query->withTrashed();
         }
-        if ($SKU) {
+
+        if ($multiSkuOrBarCode) {
+            $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
             $query->whereHas(
                 'commodity',
-                function ($q) use ($SKU) {
-                    $q->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
+                function ($q) use ($multiSkuOrBarCode) {
+                    if (count($multiSkuOrBarCode) > 1) {
+                        $q->whereIn('SKU', $multiSkuOrBarCode)->orWhereIn('barCode', $multiSkuOrBarCode);
+                    } else {
+                        $multiSkuOrBarCode = array_pop($multiSkuOrBarCode);
+                        $q->where('SKU', 'like', '%' . $multiSkuOrBarCode . '%')->orWhere('barCode', 'like', '%' . $multiSkuOrBarCode . '%');
+                    }
                 }
             );
+        }
+
+        if ($userId) {
+            $query->where('user_id', $userId);
         }
 
         $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
@@ -56,69 +111,44 @@ class BulkCommodityDiscardController extends BaseController
         return $this->response();
     }
 
+    /**
+     * 批量作废
+     */
+    public function batchCancel(Request $request)
+    {
+        try {
+            $totalTargetNum = $this->dealBatchQuerys($request, BTaskAdminBulkCommodityDiscardCancel::class);
+        } catch (LogicException $exception) {
+            return $this->response([], $exception->getMessage(), 400);
+        }
+        return $this->response(['totalTargetNum' => $totalTargetNum]);
+    }
+
     // 完成，执行弃置操作
     public function finish(Request $request, $id)
     {
         $commodityDiscard = BulkCommodityDiscard::find($id);
-        if (empty($commodityDiscard) || $commodityDiscard->state != BulkCommodityDiscard::STATE_CONFIRM) {
-            return $this->response([], '当前订单状态无法确认完成', 400);
+        if (empty($commodityDiscard)) {
+            return $this->response([], '未找到弃置订单', 400);
         }
-        $count = $commodityDiscard->count;
-        $warehouseId = $commodityDiscard->warehouse_id;
-
-        $commodity = BulkCommodity::find($commodityDiscard->commodity_id);
-        $warehouseMountedCount = $commodity->availableCount($warehouseId);
-        Helper::writeLog('debug', 'DISCARD start: comId=' . $commodity->id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
-        if ($count > $warehouseMountedCount) {
-            return $this->response([], '商品库存不足(只能从非转运储位,且未锁定部分弃置)', 400);
+        try {
+            $commodityDiscard->finish(\Auth::user()->id);
+        } catch (LogicException $exception) {
+            return $this->response([], $exception->getMessage(), 400);
         }
-        DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount, $id) {
-            $commodity->transferCount = $count;
-
-            try {
-                $deduceCount = 0;
-                if ($warehouseMountedCount > 0) {
-                    $deduceCount = $count;
-                    if ($deduceCount > $warehouseMountedCount) {
-                        $deduceCount = $warehouseMountedCount;
-                    }
-
-                    BulkCommodity::discard($commodity->id, $warehouseId, $deduceCount, $id);
-                }
-
-                Log::error(sprintf("count: %d, deduceCount: %d, warehouseMountedCount: %d", $count, $deduceCount, $warehouseMountedCount));
-
-                if ($count > $deduceCount) {
-                    BulkCommodityDiscardRecord::create([
-                        'entry_id' => BulkCommodityDiscardRecord::createEntryId($commodity->user_id),
-                        'user_id' => $commodity->user_id,
-                        'barCode' => $commodity->barCode,
-                        'warehouse_id' => $warehouseId,
-                        'container' => '',
-                        'tracking' => '',
-                        'number' => $count - $deduceCount,
-                    ]);
-                }
-            } catch (InventoryException $exception) {
-                return $this->response([], $exception->getMessage(), 400);
-            }
-
-            try {
-                $commodity->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
-                $chargeManager = $commodity->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $warehouseId]);
-                $chargeManager->doCharge();
-            } catch (UserStatementException $exception) {
-                return $this->response([], $exception->getMessage(), 400);
-            }
-        });
-        $commodityDiscard->state = BulkCommodityDiscard::STATE_FINISHED;
-        $commodityDiscard->save();
-        //清除大宗商品查询缓存
-        BulkCommodity::flushQueryCache();
-
-        MessageHelper::notifyUserDiscardRequest(\Auth::user()->id, $commodity->barCode, $count, $warehouseId);
-
         return $this->response();
+    }
+
+    /**
+     * 批量完成
+     */
+    public function batchFinish(Request $request)
+    {
+        try {
+            $totalTargetNum = $this->dealBatchQuerys($request, BTaskAdminBulkCommodityDiscardFinish::class);
+        } catch (LogicException $exception) {
+            return $this->response([], $exception->getMessage(), 400);
+        }
+        return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 }
