@@ -14,7 +14,7 @@ class OrderAddress extends Model implements Auditable
 
     use \OwenIt\Auditing\Auditable;
 
-    public $cacheFor = 3600 * 6;
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
     private $sourceEncode = 'UTF-8,GBK,GB2312,BIG5,ISO-8859-1,SJIS';
