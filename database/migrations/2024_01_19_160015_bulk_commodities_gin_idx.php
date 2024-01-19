@@ -1,11 +1,9 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
-class BulkCommoditiesGinIdx extends Migration
-{
+return new class extends Migration {
     /**
      * Run the migrations.
      *
@@ -35,4 +33,4 @@ class BulkCommoditiesGinIdx extends Migration
         DB::statement('CREATE INDEX bulk_commodities_sku_index ON bulk_commodities  USING btree("SKU")');
         DB::statement('CREATE INDEX bulk_commodities_barcode_index ON bulk_commodities  USING btree("barCode")');
     }
-}
+};
