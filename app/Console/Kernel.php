@@ -25,7 +25,6 @@ use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
-use App\Console\Commands\Manuals\Match\MatchBulkOutboundOrderWatermark;
 use App\Console\Commands\Manuals\Match\MatchBulkStorageTruckToNormal;
 use App\Console\Commands\Manuals\Match\MatchBulkWarehouseStorage;
 use App\Console\Commands\Manuals\Match\MatchOutboundOrderWarehouseID;
@@ -241,7 +240,6 @@ class Kernel extends ConsoleKernel
         // 修复校正
         MatchBulkWarehouseStorage::class,
         MatchBulkStorageTruckToNormal::class,
-        MatchBulkOutboundOrderWatermark::class,
         MatchOutboundOrderWarehouseID::class,
 
         // 已上架库存
