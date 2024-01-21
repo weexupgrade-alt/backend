@@ -3,7 +3,6 @@
 namespace App\Console;
 
 use App\Console\Commands\BulkScatterImportCommand;
-use App\Console\Commands\LockBulkWaitShipOrderCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
@@ -343,7 +342,6 @@ class Kernel extends ConsoleKernel
         AddFedexGroundLargeChannelToWarehouseBindChannels::class,
         CommodityRemArea::class,
         // --- ones 一次性命令 结束 ---
-        LockBulkWaitShipOrderCommand::class,
         InitWarehouseBindChannelKeyCommand::class, // 初始化 仓库绑定渠道表的数据
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         TempHandleWarehouseGmtOffset::class,  // 临时修改仓库gmt_offset字段
