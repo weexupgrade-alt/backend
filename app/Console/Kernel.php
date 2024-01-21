@@ -25,7 +25,6 @@ use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
-use App\Console\Commands\Manuals\MountedCount\BatchSpecScatPutAway;
 use App\Console\Commands\Manuals\MountedCount\OutputMountedGtStorageCount;
 use App\Console\Commands\Manuals\MountedCount\OutputStorageCountDiff;
 use App\Console\Commands\Manuals\MountedCount\ScanStorageCountDiff;
@@ -240,7 +239,6 @@ class Kernel extends ConsoleKernel
         OutputStorageCountDiff::class,
         OutputMountedGtStorageCount::class,
         Transport2NotTransport::class,
-        BatchSpecScatPutAway::class,
 
         // 手动发送请求
         SendShippingRequest::class,
