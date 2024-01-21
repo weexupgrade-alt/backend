@@ -38,7 +38,6 @@ use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\ProcessBulkStorageRecord;
-use App\Console\Commands\Ones\Fixtures\ReplaceOutboundTransportBoxes;
 use App\Console\Commands\Ones\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
@@ -197,7 +196,6 @@ class Kernel extends ConsoleKernel
         // 单次执行数据修复
         ProcessBulkStorageRecord::class,
         ProcessAliOrdersCharge::class,
-        ReplaceOutboundTransportBoxes::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
         RollBackCadReturnMoney::class,
         // --- ones 一次性命令 结束 ---
