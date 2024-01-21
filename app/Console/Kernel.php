@@ -26,7 +26,6 @@ use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
-use App\Console\Commands\Manuals\Sync\SyncCommodityStockCount;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatus;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV2;
@@ -176,7 +175,6 @@ class Kernel extends ConsoleKernel
 
         // 同步
         SyncWarehouseHandleItems::class,
-        SyncCommodityStockCount::class,
         SyncOrdersLogisticsStatus::class,
         SyncOrdersLogisticsStatusV2::class,
         SyncProductsMabang::class,
