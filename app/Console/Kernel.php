@@ -27,7 +27,6 @@ use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
-use App\Console\Commands\Manuals\Sync\SyncWarehouseHandleItems;
 use App\Console\Commands\Manuals\User\ChangeContactInfo;
 use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
@@ -127,7 +126,6 @@ class Kernel extends ConsoleKernel
         InitRobotToteAndBin::class,
 
         // 同步
-        SyncWarehouseHandleItems::class,
         SyncEbayOrderByExcel::class,
 
         // 微信
