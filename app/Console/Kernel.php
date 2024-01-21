@@ -46,7 +46,6 @@ use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\FillPutOnCountBackToEntryItemsTableCommand;
 use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
-use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
 use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\Ones\Fixtures\MismatchBox\DealVoidEntryBox;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
@@ -245,7 +244,6 @@ class Kernel extends ConsoleKernel
         DealVoidEntryBox::class,
         MigrateLogisticsToNewTableCommand::class,
         FixPutOnAtWhenCommodityToBulk20230215::class,
-        FixOutboundActualDImensions::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
         InitCadPackingMaterials::class,
         InitCadCurrencyReturnMoney::class,
