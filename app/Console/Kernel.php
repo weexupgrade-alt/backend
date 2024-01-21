@@ -65,7 +65,6 @@ use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckRackStorageStatus;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckStorageTakeData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
-use App\Console\Commands\Ones\Warehouse3\CommodityRemArea;
 use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\Warehouse3\InitOrderBacklogCheck;
@@ -233,7 +232,6 @@ class Kernel extends ConsoleKernel
         InitCadCurrencyReturnMoney::class,
         ChangeCadWarehouseChannel::class,
         RollBackCadReturnMoney::class,
-        CommodityRemArea::class,
         // --- ones 一次性命令 结束 ---
         InitWarehouseBindChannelKeyCommand::class, // 初始化 仓库绑定渠道表的数据
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
