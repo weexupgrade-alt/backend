@@ -246,7 +246,6 @@ class Kernel extends ConsoleKernel
         // 一般扣费相关
         MakeSchedule::class,
         ScheduleDoCharge::class,
-        // BulkStorageBoxItemMakeSchedules::class,
         DeleteLockForSchedulesMaking::class,
         DeleteUnlockNotifiedKey::class,
         CompareNoSchedules::class,
