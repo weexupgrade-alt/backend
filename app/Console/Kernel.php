@@ -66,7 +66,6 @@ use App\Console\Commands\Ones\Warehouse3\Check\CheckRackStorageStatus;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckStorageTakeData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
-use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageAreaRack;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageTakeBatch;
 use App\Console\Commands\Ones\Warehouse3\RollBack\RollBackStackStorage;
 use App\Console\Commands\Sys\CalculateUserUncharged;
@@ -248,7 +247,6 @@ class Kernel extends ConsoleKernel
         UnpaidOrderSchedules::class,
 
         // 储位3.0初始化脚本
-        InitWarehouseStorageAreaRack::class,
         InitCommodityArea::class,
         InitWarehouseStorageTakeBatch::class,
         AddStackStorage1::class,
