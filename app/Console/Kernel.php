@@ -45,7 +45,6 @@ use App\Console\Commands\Ones\Currency\InitWarehouseBindChannelKeyCommand;
 use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\FillPutOnCountBackToEntryItemsTableCommand;
-use App\Console\Commands\Ones\Fixtures\AddWIdToBatchOutboundOrders;
 use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
 use App\Console\Commands\Ones\Fixtures\FixOutboundActualDImensions;
 use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
@@ -235,7 +234,6 @@ class Kernel extends ConsoleKernel
         ClassifyWaitingForSortOutboundOrders::class,
 
         // 单次执行数据修复
-        AddWIdToBatchOutboundOrders::class,
         CombineOrderTypes::class,
         RevertTransportBulkWarehouseEntry::class,
         ProcessImageUrl::class,
