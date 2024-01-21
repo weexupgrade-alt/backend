@@ -25,7 +25,6 @@ use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
-use App\Console\Commands\Manuals\Inventory\UpdateOldSortingCount;
 use App\Console\Commands\Manuals\Match\MatchBulkOutboundOrderWatermark;
 use App\Console\Commands\Manuals\Match\MatchBulkStorageTruckToNormal;
 use App\Console\Commands\Manuals\Match\MatchBulkWarehouseStorage;
@@ -231,7 +230,6 @@ class Kernel extends ConsoleKernel
         CheckChargeResults::class,
 
         // 库存相关
-        UpdateOldSortingCount::class,
         ReLockStockOutboundOrder::class,
 
 
