@@ -26,7 +26,6 @@ use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
-use App\Console\Commands\Manuals\PutAwayWarehouseEntry;
 use App\Console\Commands\Manuals\Scan\ScanBulkWarehousesPutStorageBatch;
 use App\Console\Commands\Manuals\Scan\ScanOutboundOrder;
 use App\Console\Commands\Manuals\Send\SendShippingRequest;
@@ -250,7 +249,6 @@ class Kernel extends ConsoleKernel
         // 更新角色权限
         UpdateRolePermissions::class,
         // --- manual 手动命令 结束 ---
-        PutAwayWarehouseEntry::class,
 
         // --- ones 一次性命令 开始 ---
         CreateWarehouseEntry::class,
