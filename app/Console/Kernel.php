@@ -33,7 +33,6 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
-use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\ProcessBulkStorageRecord;
@@ -194,7 +193,6 @@ class Kernel extends ConsoleKernel
         ProcessBulkStorageRecord::class,
         ProcessAliOrdersCharge::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
-        RollBackCadReturnMoney::class,
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         TempHandleWarehouseEntryCountData::class, // 临时处理仓库入库单新增字段数据
