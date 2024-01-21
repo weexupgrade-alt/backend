@@ -36,7 +36,6 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
-use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\ProcessBulkStorageRecord;
 use App\Console\Commands\Ones\Fixtures\ReplaceOutboundTransportBoxes;
@@ -196,7 +195,6 @@ class Kernel extends ConsoleKernel
         ClassifyWaitingForSortOutboundOrders::class,
 
         // 单次执行数据修复
-        CombineOrderTypes::class,
         ProcessBulkStorageRecord::class,
         ProcessAliOrdersCharge::class,
         ReplaceOutboundTransportBoxes::class,
