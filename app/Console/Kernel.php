@@ -37,7 +37,6 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
-use App\Console\Commands\Ones\AddFedexGroundLargeChannelToWarehouseBindChannels;
 use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
 use App\Console\Commands\Ones\CreateWarehouseEntry;
 use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
@@ -268,7 +267,6 @@ class Kernel extends ConsoleKernel
         CheckInitCadData::class,
         RollBackCadReturnMoney::class,
         RollBackCadCurrency::class,
-        AddFedexGroundLargeChannelToWarehouseBindChannels::class,
         CommodityRemArea::class,
         // --- ones 一次性命令 结束 ---
         InitWarehouseBindChannelKeyCommand::class, // 初始化 仓库绑定渠道表的数据
