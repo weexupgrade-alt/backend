@@ -23,7 +23,6 @@ use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
 use App\Console\Commands\Manuals\Export\ExportBulkCommodityStorage;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
-use App\Console\Commands\Manuals\Init\InitNextPaidAtCharging;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Init\InitWarehouseHandleItems;
 use App\Console\Commands\Manuals\Inventory\AccountingOldWaitForSort;
@@ -194,7 +193,6 @@ class Kernel extends ConsoleKernel
         // --- manual 手动命令 开始 ---
         // 初始化
         InitWarehouseHandleItems::class,
-        InitNextPaidAtCharging::class,
         InitWarehouse::class,
         InitRobotToteAndBin::class,
 
