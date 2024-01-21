@@ -34,7 +34,6 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
-use App\Console\Commands\Ones\Currency\InitCadPackingMaterials;
 use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
@@ -202,7 +201,6 @@ class Kernel extends ConsoleKernel
         ProcessAliOrdersCharge::class,
         ReplaceOutboundTransportBoxes::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
-        InitCadPackingMaterials::class,
         RollBackCadReturnMoney::class,
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
