@@ -34,7 +34,6 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
-use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
 use App\Console\Commands\Ones\Currency\InitCadPackingMaterials;
 use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
@@ -215,7 +214,6 @@ class Kernel extends ConsoleKernel
         InventoryCheck::class,
         InventoryCheck2::class,
         InventoryCheck3::class,
-        CalcOutboundOrderItemCountCommand::class,
 
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,
