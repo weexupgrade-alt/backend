@@ -25,7 +25,6 @@ use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
-use App\Console\Commands\Manuals\MountedCount\OutputMountedGtStorageCount;
 use App\Console\Commands\Manuals\MountedCount\OutputStorageCountDiff;
 use App\Console\Commands\Manuals\MountedCount\ScanStorageCountDiff;
 use App\Console\Commands\Manuals\MountedCount\Transport2NotTransport;
@@ -237,7 +236,6 @@ class Kernel extends ConsoleKernel
         // 已上架库存
         ScanStorageCountDiff::class,
         OutputStorageCountDiff::class,
-        OutputMountedGtStorageCount::class,
         Transport2NotTransport::class,
 
         // 手动发送请求
