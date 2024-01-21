@@ -24,7 +24,6 @@ use App\Console\Commands\Manuals\Export\ExportBulkCommodityStorage;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
-use App\Console\Commands\Manuals\Init\InitWarehouseHandleItems;
 use App\Console\Commands\Manuals\Inventory\AccountingOldWaitForSort;
 use App\Console\Commands\Manuals\Inventory\CompletOldCommodityWarehouses;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
@@ -192,7 +191,6 @@ class Kernel extends ConsoleKernel
 
         // --- manual 手动命令 开始 ---
         // 初始化
-        InitWarehouseHandleItems::class,
         InitWarehouse::class,
         InitRobotToteAndBin::class,
 
