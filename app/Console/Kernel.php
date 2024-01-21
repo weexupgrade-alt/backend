@@ -63,7 +63,6 @@ use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseGmtOffset;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckRackStorageStatus;
-use App\Console\Commands\Ones\Warehouse3\Check\CheckStackStorageCreateExits;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckStorageTakeData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Warehouse3\CommodityRemArea;
@@ -263,7 +262,6 @@ class Kernel extends ConsoleKernel
         // 储位3.0 检测脚本
         CheckContainerBackLog::class,
         CheckRackStorageStatus::class,
-        CheckStackStorageCreateExits::class,
         CheckStorageTakeData::class,
         InitOrderBacklogCheck::class,
         CheckStorageCommodityBatchInfo::class,
