@@ -41,7 +41,6 @@ use App\Console\Commands\Ones\Currency\InitCadPackingMaterials;
 use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
-use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\ProcessBulkStorageRecord;
 use App\Console\Commands\Ones\Fixtures\PutStorageBatch\RestoreBulkWarehousesPutStorageBatch;
@@ -216,7 +215,6 @@ class Kernel extends ConsoleKernel
         ProcessAliOrdersCharge::class,
         ReplaceOutboundTransportBoxes::class,
         RestoreBulkWarehousesPutStorageBatch::class,
-        FixPutOnAtWhenCommodityToBulk20230215::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
         InitCadPackingMaterials::class,
         RollBackCadReturnMoney::class,
