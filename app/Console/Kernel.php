@@ -27,8 +27,6 @@ use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
-use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatus;
-use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV2;
 use App\Console\Commands\Manuals\Sync\SyncWarehouseHandleItems;
 use App\Console\Commands\Manuals\User\ChangeContactInfo;
 use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
@@ -135,8 +133,6 @@ class Kernel extends ConsoleKernel
 
         // 同步
         SyncWarehouseHandleItems::class,
-        SyncOrdersLogisticsStatus::class,
-        SyncOrdersLogisticsStatusV2::class,
         SyncEbayOrderByExcel::class,
 
         // 微信
