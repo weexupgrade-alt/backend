@@ -25,7 +25,6 @@ use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
-use App\Console\Commands\Manuals\Match\MatchOutboundOrderWarehouseID;
 use App\Console\Commands\Manuals\MountedCount\AdjustTotalMountedCount;
 use App\Console\Commands\Manuals\MountedCount\BatchSpecScatPutAway;
 use App\Console\Commands\Manuals\MountedCount\OutputMountedGtStorageCount;
@@ -54,8 +53,8 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\AddFedexGroundLargeChannelToWarehouseBindChannels;
-use App\Console\Commands\Ones\CreateWarehouseEntry;
 use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
+use App\Console\Commands\Ones\CreateWarehouseEntry;
 use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
 use App\Console\Commands\Ones\Currency\CheckInitCadData;
 use App\Console\Commands\Ones\Currency\InitCadCurrencyData;
@@ -90,6 +89,7 @@ use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
+use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseGmtOffset;
@@ -140,7 +140,6 @@ use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Tests\Console\Commands\MoveUserCommodityToStackCommandTest;
-use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 
 class Kernel extends ConsoleKernel
 {
@@ -236,7 +235,6 @@ class Kernel extends ConsoleKernel
         RemoveLabelsCommand::class,
 
         // 修复校正
-        MatchOutboundOrderWarehouseID::class,
 
         // 已上架库存
         ScanStorageCountDiff::class,
