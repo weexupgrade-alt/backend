@@ -53,7 +53,6 @@ use App\Console\Commands\Ones\Fixtures\PutStorageBatch\RestoreBulkWarehousesPutS
 use App\Console\Commands\Ones\Fixtures\ReplaceOutboundTransportBoxes;
 use App\Console\Commands\Ones\Fixtures\RevertTransportBulkWarehouseEntry;
 use App\Console\Commands\Ones\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
-use App\Console\Commands\Ones\Handle82793BulkOrderOut;
 use App\Console\Commands\Ones\Handle82793BulkWarehouse;
 use App\Console\Commands\Ones\Handle82793BulkWarehousePutAway;
 use App\Console\Commands\Ones\MigrateLogisticsToNewTableCommand;
@@ -224,7 +223,6 @@ class Kernel extends ConsoleKernel
         // --- ones 一次性命令 开始 ---
         Handle82793BulkWarehousePutAway::class,
         Handle82793BulkWarehouse::class,
-        Handle82793BulkOrderOut::class,
         Handle81924BulkOutboundOrderChangeTrackingAndCharge::class,
         ExportOutboundOrderHandleData::class,
         ClassifyWaitingForSortOutboundOrders::class,
