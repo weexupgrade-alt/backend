@@ -39,7 +39,6 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
 use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
-use App\Console\Commands\Ones\Currency\InitCadCurrencyData;
 use App\Console\Commands\Ones\Currency\InitCadCurrencyReturnMoney;
 use App\Console\Commands\Ones\Currency\InitCadCurrencyWarehouse;
 use App\Console\Commands\Ones\Currency\InitCadPackingMaterials;
@@ -255,7 +254,6 @@ class Kernel extends ConsoleKernel
         FixPutOnAtWhenCommodityToBulk20230215::class,
         FixOutboundActualDImensions::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
-        InitCadCurrencyData::class,
         InitCadPackingMaterials::class,
         InitCadCurrencyReturnMoney::class,
         InitCadCurrencyWarehouse::class,
