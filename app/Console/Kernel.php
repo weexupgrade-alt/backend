@@ -20,7 +20,6 @@ use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
-use App\Console\Commands\Manuals\Export\CommodityStorageRecords;
 use App\Console\Commands\Manuals\Export\ExportBulkCommodityStorage;
 use App\Console\Commands\Manuals\Export\ExportBulkOrder;
 use App\Console\Commands\Manuals\Export\ExportCode;
@@ -227,7 +226,6 @@ class Kernel extends ConsoleKernel
         ExportCode::class,
         ExportBulkOrder::class,
         OutboundOrders::class,
-        CommodityStorageRecords::class,
         ExportCommodityStorage::class,
         ExportBulkCommodityStorage::class,
 
