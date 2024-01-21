@@ -43,7 +43,6 @@ use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\ProcessBulkStorageRecord;
-use App\Console\Commands\Ones\Fixtures\PutStorageBatch\RestoreBulkWarehousesPutStorageBatch;
 use App\Console\Commands\Ones\Fixtures\ReplaceOutboundTransportBoxes;
 use App\Console\Commands\Ones\Fixtures\RevertTransportBulkWarehouseEntry;
 use App\Console\Commands\Ones\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
@@ -214,7 +213,6 @@ class Kernel extends ConsoleKernel
         ProcessBulkStorageRecord::class,
         ProcessAliOrdersCharge::class,
         ReplaceOutboundTransportBoxes::class,
-        RestoreBulkWarehousesPutStorageBatch::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
         InitCadPackingMaterials::class,
         RollBackCadReturnMoney::class,
