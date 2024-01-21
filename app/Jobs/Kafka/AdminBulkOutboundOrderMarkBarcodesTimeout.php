@@ -97,7 +97,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
 
                     $retryText = ($retry ? '，重新发送打水印请求' : '，到达重试上限，回滚为草稿') . '，已重试次数' . $retryTimes;
                     $notifyText = "大宗订单 {$orderId} 打水印超时" . $retryText;
-                    \App\Services\Notify\Feishu::sendNotifyText($notifyText, Feishu::LEVEL_ERROR, [
+                    \App\Services\Notify\Feishu::sendNotifyText($notifyText, Feishu::LEVEL_WARN, [
                         Feishu::TAG_BULK_OUTBOUND_ORDER,
                     ]);
                     $log .= $notifyText;
