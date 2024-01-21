@@ -40,7 +40,6 @@ use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
 use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
 use App\Console\Commands\Ones\Currency\InitCadCurrencyReturnMoney;
-use App\Console\Commands\Ones\Currency\InitCadCurrencyWarehouse;
 use App\Console\Commands\Ones\Currency\InitCadPackingMaterials;
 use App\Console\Commands\Ones\Currency\InitUpdateOrderCurrency;
 use App\Console\Commands\Ones\Currency\InitWarehouseBindChannelKeyCommand;
@@ -256,7 +255,6 @@ class Kernel extends ConsoleKernel
         StatisticRepeatLockStockCommoditiesCommand::class,
         InitCadPackingMaterials::class,
         InitCadCurrencyReturnMoney::class,
-        InitCadCurrencyWarehouse::class,
         ChangeCadWarehouseChannel::class,
         InitUpdateOrderCurrency::class,
         RollBackCadReturnMoney::class,
