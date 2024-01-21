@@ -41,7 +41,6 @@ use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
 use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
 use App\Console\Commands\Ones\Currency\InitCadCurrencyReturnMoney;
 use App\Console\Commands\Ones\Currency\InitCadPackingMaterials;
-use App\Console\Commands\Ones\Currency\InitUpdateOrderCurrency;
 use App\Console\Commands\Ones\Currency\InitWarehouseBindChannelKeyCommand;
 use App\Console\Commands\Ones\Currency\RollBackCadCurrency;
 use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
@@ -256,7 +255,6 @@ class Kernel extends ConsoleKernel
         InitCadPackingMaterials::class,
         InitCadCurrencyReturnMoney::class,
         ChangeCadWarehouseChannel::class,
-        InitUpdateOrderCurrency::class,
         RollBackCadReturnMoney::class,
         RollBackCadCurrency::class,
         CommodityRemArea::class,
