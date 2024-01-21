@@ -12,6 +12,7 @@ use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\IChargeable;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Notify\Feishu;
 use App\Services\Sales\WayfairService;
@@ -30,6 +31,7 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Validator;
 use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Support\Str;
@@ -1356,6 +1358,12 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
             if (isset($boxData['tracking_no'])) {
+                // 检验下 tracking_no 的格式
+                Validator::make(
+                    ['tracking_number' => $boxData['tracking_no']],
+                    GeneralParameterValidationParams::$validateTrackingNumber['rule'],
+                    GeneralParameterValidationParams::$validateTrackingNumber['message']
+                )->validate();
                 $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
             }
 
