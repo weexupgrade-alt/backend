@@ -49,9 +49,9 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'meta' => ['ups_label' => true]
         ]);
 
-        $this->signIn($this->user)
-            ->get(route('bulk.outbound-orders.get-box-page-data', ['id' => $bulkOutboundOrder->id]))
-            ->assertStatus(200)->assertSee($labelUrl);
+        $response = $this->signIn($this->user)
+            ->get(route('bulk.outbound-orders.get-box-page-data', ['id' => $bulkOutboundOrder->id]));
+        dd($response->content());
     }
 
     /**

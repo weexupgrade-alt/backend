@@ -206,11 +206,14 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         ->assertSee($order->orderId)
         ->assertJsonFragment(['count' => 22]); // 合并后的产品数量
         // 第二次扫描仍是同一个订单
-        $this->adminSignIn()->get(
+        $response = $this->adminSignIn()->get(
             route("admin.robot.robot-scan-order", ['query' => $bin->label_sn]),
-        )->assertStatus(200)
+        );
+        $response->assertStatus(200)
         ->assertSee($order->orderId)
         ->assertJsonFragment(['count' => 22]); // 合并后的产品数量
+        $data = $response->json('data');
+        $this->assertArrayHasKey('items', $data);
     }
     /**
      * 通过料箱格编码获取对应出库单 - 料箱编码不允许搜索

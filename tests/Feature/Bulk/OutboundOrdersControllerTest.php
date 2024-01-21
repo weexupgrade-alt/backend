@@ -447,4 +447,45 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response->assertSee('789');
         $response->assertSee('101112');
     }
+
+    /**
+     * 查看详情
+     */
+    public function testShow()
+    {
+        $formData = [
+            // 随机 transfer 或者 vc
+            'type' => $this->faker->randomElement(['transfer', 'vc']),
+            'isTransport' => false,
+            'deliveries' => [
+                [
+                    '_id' => 'kXRsdr',
+                    'commodities' => [
+                        [
+                            'count' => 2,
+                            'id' => $this->bulkCommodity->id,
+                        ]
+                    ],
+                    'boxes' => [],
+                    'formData' => [
+                        'consigneeAddress' => [
+                            'street1' => '4898 Forest Avenue',
+                            'country' => '中国',
+                            'city' => 'New York',
+                            'postal_code' => '10011'
+                        ],
+                        'sub_box_type' => false
+                    ]
+                ]
+            ],
+            "warehouseId" => $this->warehouse->id
+        ];
+        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData);
+        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+        $response = $this->signIn($this->user)->getJson(route('bulk.outbound-orders.show', ['outbound_order' => $order->id]));
+        $delivery = $response->json('data.order.deliveries.0');
+        $this->assertArrayHasKey('ship_to', $delivery);
+        $this->assertArrayHasKey('items', $delivery);
+        $this->assertArrayHasKey('boxes', $delivery);
+    }
 }

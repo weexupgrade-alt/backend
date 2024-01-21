@@ -58,11 +58,16 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ];
         foreach ($states as $state) {
             $order->changeState($state);
-            $this->signIn($order->user)->get(
+            $response = $this->signIn($order->user)->get(
                 route('home.outbound-orders.show', ['outbound_order' => $order->id])
-            )->assertStatus(200)
+            );
+            $response->assertStatus(200)
                 ->assertSee($order->id)
                 ->assertSee($address->id);
+            $json = $response->json('data');
+            // 断言有 ship_to 和 items
+            $this->assertArrayHasKey('ship_to', $json);
+            $this->assertArrayHasKey('items', $json);
         }
     }
     /**
@@ -71,13 +76,21 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrdersListSuccess()
     {
-        $order = factory(OutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+        ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        $this->signIn($order->user)->get(
+        $response = $this->signIn($order->user)->get(
             route('home.outbound-orders.index')
-        )->assertStatus(200);
+        );
+        $response->assertStatus(200);
+        $data = $response->json('data.data.0');
+        // 应当有 ship_to 和 items
+        $this->assertArrayHasKey('ship_to', $data);
+        $this->assertArrayHasKey('items', $data);
     }
 
     /**

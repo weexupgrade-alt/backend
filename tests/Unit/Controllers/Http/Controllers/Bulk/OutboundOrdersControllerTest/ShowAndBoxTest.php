@@ -200,5 +200,7 @@ class ShowAndBoxTest extends TestCase
         $content = json_decode($response->content(), true);
         // 2个箱子
         $this->assertEquals(2, $content['data']['total']);
+
+        $this->assertArrayHasKey('items', $content['data']['data'][0]);
     }
 }

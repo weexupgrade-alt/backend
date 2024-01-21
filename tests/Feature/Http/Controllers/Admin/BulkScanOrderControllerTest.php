@@ -72,6 +72,8 @@ class BulkScanOrderControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('GET', 'admin/bulk-scan-order/search', $body);
             $response->assertStatus(200);
+            $order = $response->json('data.order');
+            $this->assertArrayHasKey('items', $order);
         }
     }
 
