@@ -47,7 +47,6 @@ use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\FillPutOnCountBackToEntryItemsTableCommand;
 use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
 use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
-use App\Console\Commands\Ones\Fixtures\MismatchBox\DealVoidEntryBox;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\ProcessBulkStorageRecord;
 use App\Console\Commands\Ones\Fixtures\ProcessImageUrl;
@@ -241,7 +240,6 @@ class Kernel extends ConsoleKernel
         ReplaceOutboundTransportBoxes::class,
         RestoreBulkWarehousesPutStorageBatch::class,
         RestoreSourceIdToWarehouseStorageCommodities::class,
-        DealVoidEntryBox::class,
         MigrateLogisticsToNewTableCommand::class,
         FixPutOnAtWhenCommodityToBulk20230215::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
