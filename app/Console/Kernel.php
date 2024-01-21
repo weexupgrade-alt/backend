@@ -38,7 +38,6 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
 use App\Console\Commands\Ones\Currency\InitCadPackingMaterials;
-use App\Console\Commands\Ones\Currency\InitWarehouseBindChannelKeyCommand;
 use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\FillPutOnCountBackToEntryItemsTableCommand;
@@ -223,7 +222,6 @@ class Kernel extends ConsoleKernel
         InitCadPackingMaterials::class,
         RollBackCadReturnMoney::class,
         // --- ones 一次性命令 结束 ---
-        InitWarehouseBindChannelKeyCommand::class, // 初始化 仓库绑定渠道表的数据
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         TempHandleWarehouseGmtOffset::class,  // 临时修改仓库gmt_offset字段
         TempHandleWarehouseEntryCountData::class, // 临时处理仓库入库单新增字段数据
