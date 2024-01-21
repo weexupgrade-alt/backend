@@ -66,7 +66,6 @@ use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
 use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\Console\Commands\Sys\TimingTask;
-use App\Console\Commands\Sys\Warehouse3\CheckStorageCommodityBatchInfo;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageRack;
@@ -205,7 +204,6 @@ class Kernel extends ConsoleKernel
         // 储位3.0 回滚脚本
         // 储位3.0 检测脚本
         CheckContainerBackLog::class,
-        CheckStorageCommodityBatchInfo::class,
         CheckWarehouseStorageOccupyRelease::class,
         CheckWarehouseStorageRack::class,
         CheckWarehouseStorageCommodity::class,
