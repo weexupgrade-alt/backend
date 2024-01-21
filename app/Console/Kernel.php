@@ -21,7 +21,6 @@ use App\Console\Commands\Manuals\Empty\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
 use App\Console\Commands\Manuals\Export\ExportBulkCommodityStorage;
-use App\Console\Commands\Manuals\Export\ExportBulkOrder;
 use App\Console\Commands\Manuals\Export\ExportCode;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Export\OutboundOrders;
@@ -224,7 +223,6 @@ class Kernel extends ConsoleKernel
 
         // 导出
         ExportCode::class,
-        ExportBulkOrder::class,
         OutboundOrders::class,
         ExportCommodityStorage::class,
         ExportBulkCommodityStorage::class,
