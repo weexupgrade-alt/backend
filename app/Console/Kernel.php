@@ -40,7 +40,6 @@ use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
 use App\Console\Commands\Ones\Currency\InitCadPackingMaterials;
 use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
-use App\Console\Commands\Ones\FillPutOnCountBackToEntryItemsTableCommand;
 use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
 use App\Console\Commands\Ones\Fixtures\FixPutOnAtWhenCommodityToBulk20230215;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
@@ -250,7 +249,6 @@ class Kernel extends ConsoleKernel
         CheckWarehouseStorageOccupyRelease::class,
         CheckWarehouseStorageRack::class,
         CheckWarehouseStorageCommodity::class,
-        FillPutOnCountBackToEntryItemsTableCommand::class,
         DeleteWarehouseEntryBefore202306Command::class,
 
         BulkScatterImportCommand::class,
