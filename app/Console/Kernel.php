@@ -38,7 +38,6 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
-use App\Console\Commands\Ones\CreateWarehouseEntry;
 use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
 use App\Console\Commands\Ones\Currency\CheckInitCadData;
 use App\Console\Commands\Ones\Currency\InitCadCurrencyData;
@@ -234,7 +233,6 @@ class Kernel extends ConsoleKernel
         // --- manual 手动命令 结束 ---
 
         // --- ones 一次性命令 开始 ---
-        CreateWarehouseEntry::class,
         Handle82793BulkWarehousePutAway::class,
         Handle82793BulkWarehouse::class,
         Handle82793BulkOrderOut::class,
