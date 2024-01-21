@@ -26,7 +26,6 @@ use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
-use App\Console\Commands\Manuals\Scan\ScanBulkWarehousesPutStorageBatch;
 use App\Console\Commands\Manuals\Scan\ScanOutboundOrder;
 use App\Console\Commands\Manuals\Send\SendShippingRequest;
 use App\Console\Commands\Manuals\Send\SendZFilesRequest;
@@ -236,7 +235,6 @@ class Kernel extends ConsoleKernel
         SendZFilesRequest::class,
 
         // 检测扫描
-        ScanBulkWarehousesPutStorageBatch::class,
         ScanOutboundOrder::class,
 
         // 其他
