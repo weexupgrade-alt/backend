@@ -29,7 +29,6 @@ use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatus;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV2;
-use App\Console\Commands\Manuals\Sync\SyncOrdersWayfair;
 use App\Console\Commands\Manuals\Sync\SyncWarehouseHandleItems;
 use App\Console\Commands\Manuals\User\ChangeContactInfo;
 use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
@@ -149,7 +148,6 @@ class Kernel extends ConsoleKernel
         SyncWarehouseHandleItems::class,
         SyncOrdersLogisticsStatus::class,
         SyncOrdersLogisticsStatusV2::class,
-        SyncOrdersWayfair::class,
         SyncEbayOrderByExcel::class,
 
         // 微信
