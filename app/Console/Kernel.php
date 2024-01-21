@@ -67,7 +67,6 @@ use App\Console\Commands\Ones\Warehouse3\Check\CheckStorageTakeData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageTakeBatch;
-use App\Console\Commands\Ones\Warehouse3\RollBack\RollBackStackStorage;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
@@ -251,7 +250,6 @@ class Kernel extends ConsoleKernel
         InitWarehouseStorageTakeBatch::class,
         AddStackStorage1::class,
         // 储位3.0 回滚脚本
-        RollBackStackStorage::class,
         // 储位3.0 检测脚本
         CheckContainerBackLog::class,
         CheckRackStorageStatus::class,
