@@ -24,7 +24,6 @@ use App\Console\Commands\Manuals\Export\ExportBulkCommodityStorage;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
-use App\Console\Commands\Manuals\Inventory\CompletOldCommodityWarehouses;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Inventory\ScanMountedVsSorting;
 use App\Console\Commands\Manuals\Inventory\ScanOldSortingCount;
@@ -237,7 +236,6 @@ class Kernel extends ConsoleKernel
         ScanOldSortingCount::class,
         ScanMountedVsSorting::class,
         UpdateOldSortingCount::class,
-        CompletOldCommodityWarehouses::class,
         ReLockStockOutboundOrder::class,
 
 
