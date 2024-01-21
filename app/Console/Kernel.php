@@ -45,7 +45,6 @@ use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\ProcessBulkStorageRecord;
 use App\Console\Commands\Ones\Fixtures\ReplaceOutboundTransportBoxes;
 use App\Console\Commands\Ones\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
-use App\Console\Commands\Ones\Handle82793BulkWarehouse;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
@@ -201,7 +200,6 @@ class Kernel extends ConsoleKernel
         // --- manual 手动命令 结束 ---
 
         // --- ones 一次性命令 开始 ---
-        Handle82793BulkWarehouse::class,
         Handle81924BulkOutboundOrderChangeTrackingAndCharge::class,
         ExportOutboundOrderHandleData::class,
         ClassifyWaitingForSortOutboundOrders::class,
