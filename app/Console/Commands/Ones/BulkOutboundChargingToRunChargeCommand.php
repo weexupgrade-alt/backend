@@ -21,6 +21,7 @@ class BulkOutboundChargingToRunChargeCommand extends Command
         //$orderIds = ["B829382312180001"];
         $orderIds = $this->option('order_ids');
         if ($orderIds) {
+            /** @psalm-suppress InvalidScalarArgument */
             $orderIds = explode(",", $orderIds);
         }
         foreach ($orderIds as $orderId) {
