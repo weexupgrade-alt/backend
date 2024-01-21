@@ -25,7 +25,6 @@ use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
-use App\Console\Commands\Manuals\Match\MatchBulkWarehouseStorage;
 use App\Console\Commands\Manuals\Match\MatchOutboundOrderWarehouseID;
 use App\Console\Commands\Manuals\MountedCount\AdjustTotalMountedCount;
 use App\Console\Commands\Manuals\MountedCount\BatchSpecScatPutAway;
@@ -237,7 +236,6 @@ class Kernel extends ConsoleKernel
         RemoveLabelsCommand::class,
 
         // 修复校正
-        MatchBulkWarehouseStorage::class,
         MatchOutboundOrderWarehouseID::class,
 
         // 已上架库存
