@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Sys\Warehouse3;
 
 use App\Helper;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -99,7 +100,9 @@ class CheckWarehouseStorageRack extends Command
         $message = $message . $containerMessage . $areasMessage;
         //有异常才发送飞书告警
         if ($isCommodityError || $isContainerError || $isRackError || $isStackError) {
-            NotifyServer::sendInfo($message);
+            NotifyServer::sendInfo($message, [
+                Feishu::TAG_STORAGE
+            ], Feishu::LEVEL_WARN);
         }
         $this->info($message);
         Helper::writeLog('check-warehouse-storage-rack', $message);

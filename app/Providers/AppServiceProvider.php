@@ -34,13 +34,13 @@ class AppServiceProvider extends ServiceProvider
         try {
             DataCaches::doubleMarkAndClear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), false);
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Notify\Feishu::TAG_SYSTEM], App\Services\Notify\Feishu::LEVEL_ERROR, false);
         }
 
         try {
             app(SingletonPoolService::class)->clear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), false);
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Notify\Feishu::TAG_SYSTEM], App\Services\Notify\Feishu::LEVEL_ERROR, false);
         }
     }
     /**

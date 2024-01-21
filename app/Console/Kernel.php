@@ -74,6 +74,7 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Manuals\Wechat\UpdateWechatOfficalMenu;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\AddFedexGroundLargeChannelToWarehouseBindChannels;
+use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\CreateWarehouseEntry;
 use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
 use App\Console\Commands\Ones\Currency\ChangeCadWarehouseChannel;
@@ -394,6 +395,8 @@ class Kernel extends ConsoleKernel
 
         PgStatStatementsCheck::class,
         MoveBulkOutboundNewBarcodeToTableCommand::class,
+
+        BulkOutboundChargingToRunChargeCommand::class,
     ];
 
     /**

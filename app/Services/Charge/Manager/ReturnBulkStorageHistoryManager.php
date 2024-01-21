@@ -115,7 +115,9 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
 
         $releasedAt = $this->chargeable->released_at;
         if ($releasedAt) {
-            Feishu::sendNotifyText("released_at bulk storage found. " . json_encode([$this->chargeable->id, $releasedAt]));
+            Feishu::sendNotifyText("released_at bulk storage found. " . json_encode([$this->chargeable->id, $releasedAt]), Feishu::LEVEL_WARN, [
+                Feishu::TAG_STORAGE,
+            ]);
         }
 
         // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期

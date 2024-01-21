@@ -5,6 +5,7 @@ namespace App\Services\Payment;
 use App\AccountChargeOrder;
 use App\Helper;
 use App\Services\ExchangeRate;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Services\Payment\JoinPaySDK\entity\Request;
 use App\Services\Payment\JoinPaySDK\entity\SecretKey;
@@ -93,7 +94,9 @@ class JoinPayBankService
         Helper::writeLog('payment', 'joinpay-callback-bank: 签名校验' . ($verify ? '成功' : '失败'));
 
         if (!$verify) {
-            NotifyServer::sendError('joinpay callback sign verify error' . json_encode($data));
+            NotifyServer::sendError('joinpay callback sign verify error' . json_encode($data), [
+                Feishu::TAG_RECHARGE
+            ], Feishu::LEVEL_CRITICAL);
             return 'error';
         }
         if (!is_array($data['data'])) {
@@ -111,7 +114,9 @@ class JoinPayBankService
             $message = $e->getMessage();
             \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
             Helper::writeLog('payment', 'joinpay-callback-bank-error: ' . json_encode($data) . ' message : ' . $message);
-            NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message);
+            NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message, [
+                Feishu::TAG_RECHARGE,
+            ], Feishu::LEVEL_CRITICAL);
             return 'error';
         }
         return 'success';

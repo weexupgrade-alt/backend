@@ -7,6 +7,22 @@ use League\Csv\Writer;
 
 class OutboundOrderWriter extends DefaultWriter
 {
+    protected $hasDeleted;
+
+    /**
+     * 构造函数
+     * @param mixed $data 数据
+     * @param mixed $filename 文件名
+     * @param bool $hasDeleted 是否包含已删除订单
+     * @return void
+     */
+    public function __construct($data, $filename, $hasDeleted = false)
+    {
+        $this->data = $data;
+        $this->filename = $filename;
+        $this->hasDeleted = $hasDeleted;
+    }
+
     protected function header(): array
     {
         return [
@@ -122,7 +138,7 @@ class OutboundOrderWriter extends DefaultWriter
         $res = [];
 
         foreach ($this->data as $item) {
-            if ($item->deleted_at) {
+            if ($item->deleted_at && !$this->hasDeleted) {
                 continue;
             }
             $commodityProps = $this->getCommodityProps($item);

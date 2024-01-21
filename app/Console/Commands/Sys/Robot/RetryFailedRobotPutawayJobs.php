@@ -5,6 +5,7 @@ namespace App\Console\Commands\Sys\Robot;
 use App\Helper;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -64,7 +65,7 @@ class RetryFailedRobotPutawayJobs extends Command
             } catch (\Throwable $th) {
                 $message = $th->getMessage() . PHP_EOL . $th->getTraceAsString();
                 Helper::writeLog('robot_retry', 'retry_fail:'  . $message);
-                NotifyServer::sendError('重试机器人上架任务失败:' . $message);
+                NotifyServer::sendError('重试机器人上架任务失败:' . $message, [Feishu::TAG_ROBOT], Feishu::LEVEL_ERROR);
             }
         }
     }

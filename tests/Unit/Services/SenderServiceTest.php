@@ -85,4 +85,17 @@ class SenderServiceTest extends TestCase
         $result = $senderService->email('test@example.com', 'template_id', 'reciever_Name', 'subject', $emailData);
         $this->assertEquals($resData, $result);
     }
+
+    public function testFeishu()
+    {
+        $resData = [
+            'code' => 200,
+            'message' => '调用成功'
+        ];
+        $senderService = $this->mockSenderServiceWithResponse([
+            new Response(200, [], json_encode(['data' => $resData])),
+        ]);
+        $result = $senderService->feishu([]);
+        $this->assertEquals($resData, $result);
+    }
 }

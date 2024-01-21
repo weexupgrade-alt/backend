@@ -6,6 +6,7 @@ use App\AccountChargeOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Services\Payment\JoinPayBankService;
 use App\Services\Payment\JoinPayUniService;
@@ -115,7 +116,9 @@ class OnlineChargeController extends Controller
         $sign = JoinPayUniService::sign($params);
 
         if (strtolower($sign) != strtolower($hmac)) {
-            NotifyServer::sendError('joinpayCallback sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
+            NotifyServer::sendError('joinpayCallback sign exception, sign: ' . $sign . ', hmac: ' . $hmac, [
+                Feishu::TAG_RECHARGE
+            ], Feishu::LEVEL_ERROR);
             Helper::writeLog('payment', 'joinpay-callback-wechat-sign-error: ' . $sign . ', hmac: ' . $hmac);
             return response('false');
         }
@@ -132,7 +135,9 @@ class OnlineChargeController extends Controller
             $message = $exception->getMessage();
             \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
             Helper::writeLog('payment', 'joinpay-callback-wechat-error: ' . json_encode($params) . ' message : ' . $message);
-            NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message);
+            NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message, [
+                Feishu::TAG_RECHARGE
+            ], Feishu::LEVEL_ERROR);
             return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
         }
 
@@ -188,7 +193,9 @@ class OnlineChargeController extends Controller
             $message = $exception->getMessage();
             $data = $exception instanceof PayPalConnectionException ? $exception->getData() : "";
             Helper::writeLog('paypal', 'paypal exception: data: ' . $data . 'message:' . $message . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
-            NotifyServer::sendError('paypalCallback exception: ' . $data . 'message:' . $message . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
+            NotifyServer::sendError('paypalCallback exception: ' . $data . 'message:' . $message . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId, [
+                Feishu::TAG_RECHARGE
+            ], Feishu::LEVEL_CRITICAL);
 
             return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
         }
@@ -225,7 +232,9 @@ class OnlineChargeController extends Controller
             $sign = JoinPayUniService::sign($params);
 
             if (strtolower($sign) != strtolower($hmac)) { // hmac 可能为大写，而 sign 为小写， 所以都转为小写比较
-                NotifyServer::sendError('requestJoinpayPayment sign exception, sign: ' . $sign . ', hmac: ' . $hmac);
+                NotifyServer::sendError('requestJoinpayPayment sign exception, sign: ' . $sign . ', hmac: ' . $hmac, [
+                    Feishu::TAG_RECHARGE
+                ], Feishu::LEVEL_CRITICAL);
                 Helper::writeLog('payment', 'joinpay-wechat-response-sign-err, sign:' . $sign . ', hmac: ' . $hmac);
                 return response()->json(['message' => '签名验证失败，请重新提交'], 400);
             }
@@ -238,7 +247,9 @@ class OnlineChargeController extends Controller
                 'message' => '请求成功'
             ]);
         } catch (ClientException  $exception) {
-            NotifyServer::sendError('joinpay WEIXIN_NATIVE exception: ' . $exception->getMessage());
+            NotifyServer::sendError('joinpay WEIXIN_NATIVE exception: ' . $exception->getMessage(), [
+                Feishu::TAG_RECHARGE
+            ], Feishu::LEVEL_CRITICAL);
             Helper::writeLog('payment', 'joinpay-wechat-exception' . $exception->getMessage());
             return response()->json(['message' => $exception->getMessage()], 400);
         }
@@ -254,7 +265,9 @@ class OnlineChargeController extends Controller
         if (Helper::is_json($html)) {
             $data = json_decode($html, true);
             Helper::writeLog('payment', 'joinpay-bank-error: ' . json_encode($data));
-            NotifyServer::sendError('joinpay bank error: ' . json_encode($data));
+            NotifyServer::sendError('joinpay bank error: ' . json_encode($data), [
+                Feishu::TAG_RECHARGE
+            ], Feishu::LEVEL_CRITICAL);
             return response()->json(['message' => $data['biz_msg']], 400);
         }
         $paymentService->saveUnpaidChargeData($user->id, $amount, $currency);
@@ -326,7 +339,9 @@ class OnlineChargeController extends Controller
                 'message' => $exception->getMessage(),
             ];
             Helper::writeLog('paypal', 'paypal exception: ' . json_encode($info));
-            NotifyServer::sendError('paypal exception: ' . json_encode($info));
+            NotifyServer::sendError('paypal exception: ' . json_encode($info), [
+                Feishu::TAG_RECHARGE
+            ], Feishu::LEVEL_CRITICAL);
             throw new LogicException('PayPalConnectionException ' . $exception->getMessage());
         }
     }

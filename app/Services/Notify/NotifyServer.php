@@ -6,27 +6,27 @@ class NotifyServer
 {
     protected static $title = '';
 
-    public static function sendInfo($message, $async = true)
+    public static function sendInfo($message, $tags, $level = 'info', $async = true)
     {
         $message = static::$title . "\n" . $message;
-        static::send($message, $async);
+        static::send($message, $async, $level, $tags);
     }
 
-    public static function sendError($message, $async = true)
+    public static function sendError($message, $tags, $level = 'error', $async = true)
     {
         $message = str_limit($message, 3300);
         $message = static::$title . "<<----- ERROR! ----->> \n" . $message;
-        static::send($message, $async);
+        static::send($message, $async, $level, $tags);
     }
 
-    protected static function send($message, $async)
+    protected static function send($message, $async, $level, $tags)
     {
         if ($async) {
-            dispatch(function () use ($message) {
-                Feishu::sendNotifyText($message);
+            dispatch(function () use ($tags, $level, $message) {
+                Feishu::sendNotifyText($message, $level, $tags);
             });
         } else {
-            Feishu::sendNotifyText($message);
+            Feishu::sendNotifyText($message, $level, $tags);
         }
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Kafka;
 
+use App\Services\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Queue\SerializesModels;
@@ -100,7 +101,10 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
 
                     $retryText = ($retry ? '，重新发送打水印请求' : '，到达重试上限，回滚为草稿') . '，已重试次数' . $retryTimes;
                     $notifyText = "小包出库单 {$order->orderId} 打水印超时" . $retryText;
-                    \App\Services\Notify\Feishu::sendNotifyText($notifyText);
+                    \App\Services\Notify\Feishu::sendNotifyText($notifyText, Feishu::LEVEL_WARN, [
+                        Feishu::TAG_WATERMARK,
+                        Feishu::TAG_OUTBOUND_ORDER
+                    ]);
 
                     $log .= $notifyText;
                     \App\Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
@@ -120,8 +124,13 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
         } catch (\Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
-            \App\Services\Notify\Feishu::sendNotifyText(
-                "小包订单打水印超时检查出错，ID {$dataId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+            Feishu::sendNotifyText(
+                "小包订单打水印超时检查出错，ID {$dataId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                Feishu::LEVEL_WARN,
+                [
+                    Feishu::TAG_WATERMARK,
+                    Feishu::TAG_OUTBOUND_ORDER
+                ]
             );
             $log .= "exception : " . $message . " trace : " . $traceText;
             \App\Helper::writeLog("kafka_outbound_order_watermark_timeout", $log);
