@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 
 class BulkOutboundChargingToRunChargeCommand extends Command
 {
-    protected $signature = 'one:bulk-outBound:charging-to-run-charge';
+    protected $signature = 'one:bulk-outBound:charging-to-run-charge {--order_ids=}';
 
     protected $description = '针对扣费超时，对大宗订单从等待发货或扣费中进行重新扣费';
 
@@ -17,8 +17,12 @@ class BulkOutboundChargingToRunChargeCommand extends Command
 
     public function handle(): void
     {
-        //对其它订单处理，请修改以下订单号
-        $orderIds = ["B829382312180001"];
+        //order_ids通过参数order_ids传入订单号，多个以逗号分隔开
+        //$orderIds = ["B829382312180001"];
+        $orderIds = $this->option('order_ids');
+        if ($orderIds) {
+            $orderIds = explode(",", $orderIds);
+        }
         foreach ($orderIds as $orderId) {
             $order = BulkOutboundOrder::query()->where("orderId", $orderId)->first();
             if (!is_null($order)) {
