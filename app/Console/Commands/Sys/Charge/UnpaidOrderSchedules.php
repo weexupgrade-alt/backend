@@ -5,6 +5,7 @@ namespace App\Console\Commands\Sys\Charge;
 use App\OutboundOrder;
 use App\BulkOutboundOrder;
 use App\Helper;
+use App\Services\Notify\Feishu;
 use Illuminate\Console\Command;
 use App\Services\Notify\NotifyServer;
 use Illuminate\Support\Facades\Redis;
@@ -160,6 +161,10 @@ class UnpaidOrderSchedules extends Command
         $msg .= "已分发的任务总数：" . $this->jobTotal . ";\n";
         $this->writeLog("feishu notify：\n{$msg}");
         $notify = new NotifyServer();
-        $notify->sendInfo($msg, true);
+        $notify->sendInfo($msg, [
+            Feishu::TAG_CHARGE,
+            Feishu::TAG_USER,
+            Feishu::TAG_OUTBOUND_ORDER,
+        ], Feishu::LEVEL_INFO, true);
     }
 }

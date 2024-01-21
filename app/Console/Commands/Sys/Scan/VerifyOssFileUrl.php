@@ -71,9 +71,11 @@ class VerifyOssFileUrl extends Command
                 $message .= "并已置空，";
             }
             $message .= "请到日志中查看";
-            Feishu::sendNotifyText($message);
+            Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_BULK_OUTBOUND_ORDER, Feishu::TAG_OUTBOUND_ORDER]);
         } else {
-            Feishu::sendNotifyText('大宗、小包产品图片OSS文件未检测到无效地址');
+            Feishu::sendNotifyText('大宗、小包产品图片OSS文件未检测到无效地址', Feishu::LEVEL_INFO, [
+                Feishu::TAG_OUTBOUND_ORDER, Feishu::TAG_BULK_OUTBOUND_ORDER
+            ]);
         }
     }
 

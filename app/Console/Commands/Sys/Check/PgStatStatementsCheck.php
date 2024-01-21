@@ -93,7 +93,9 @@ class PgStatStatementsCheck extends Command
                 $notifyText .= '|' . $val->calls . '|' . $this->toSec($val->total_exec_time) . '|' . $this->toSec($val->mean_exec_time);
                 $notifyText .= '|' . $this->toSec($val->max_exec_time) . '|' . $this->toSec($val->min_exec_time);
             }
-            Feishu::sendNotifyText($notifyText);
+            Feishu::sendNotifyText($notifyText, Feishu::LEVEL_INFO, [
+                Feishu::TAG_SYSTEM
+            ]);
             \Helper::writeLog($logFileName, ['data' => $result, 'notify_text' => $notifyText]);
         }
         //清理历史的统计信息

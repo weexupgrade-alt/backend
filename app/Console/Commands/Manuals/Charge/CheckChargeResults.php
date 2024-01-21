@@ -9,6 +9,7 @@ use App\Helper;
 use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Notify\ChargeScheduleNotify;
+use App\Services\Notify\Feishu;
 use App\User;
 use Illuminate\Console\Command;
 
@@ -99,10 +100,10 @@ class CheckChargeResults extends Command
             $msg .= "\n";
         }
         Helper::WriteLog('charge_schedule', $msg);
-        ChargeScheduleNotify::sendInfo($msg);
+        ChargeScheduleNotify::sendInfo($msg, [Feishu::TAG_CHARGE], Feishu::LEVEL_INFO);
 
         $bulkItemNoBatchIds = [];
-        foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::BulkStorageBoxItemNoBatch) as $_itemId) {
+        foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::BULKSTORAGEBOXITEMNOBATCH) as $_itemId) {
             try {
                 $boxItem = BulkStorageBoxItem::find($_itemId);
                 if ($boxItem->storage_batch_id) {
@@ -118,7 +119,10 @@ class CheckChargeResults extends Command
             }
         }
         if (!empty($bulkItemNoBatchIds)) {
-            ChargeScheduleNotify::sendError('这些BulkStorageBoxItem疑似因找不到所属 storage_batch 记录, 无法扣费。id列表: ' . json_encode($bulkItemNoBatchIds));
+            ChargeScheduleNotify::sendError('这些BulkStorageBoxItem疑似因找不到所属 storage_batch 记录, 无法扣费。id列表: ' . json_encode($bulkItemNoBatchIds), [
+                Feishu::TAG_CHARGE,
+                Feishu::TAG_STORAGE,
+            ], Feishu::LEVEL_WARN);
         }
     }
 }

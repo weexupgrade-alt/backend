@@ -16,6 +16,8 @@ class ChargeScheduleNotify extends NotifyServer
         if ($jobCount < $recordsCount) {
             $msg .= ' | job失败(or跳过)数：' . ($recordsCount - $jobCount);
         }
-        ChargeScheduleNotify::sendInfo($msg);
+        ChargeScheduleNotify::sendInfo($msg, [
+            Feishu::TAG_CHARGE
+        ], Feishu::LEVEL_INFO);
     }
 }

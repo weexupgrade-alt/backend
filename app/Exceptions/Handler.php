@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Services\Notify\Feishu;
 use Exception;
 use Throwable;
 use App\Helper;
@@ -42,7 +43,9 @@ class Handler extends ExceptionHandler
         parent::report($exception);
 
         if (!app()->environment('local') && $this->shouldReport($exception)) {
-            \App\Services\Notify\Feishu::sendNotifyText(str_limit($exception, 3000));
+            \App\Services\Notify\Feishu::sendNotifyText(str_limit($exception, 3000), Feishu::LEVEL_ERROR, [
+                Feishu::TAG_EXCEPTION
+            ]);
         }
     }
 

@@ -4,6 +4,7 @@ namespace App\Jobs\Kafka;
 
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\KafkaJob;
+use App\Services\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
@@ -123,7 +124,11 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             \App\Services\Notify\Feishu::sendNotifyText(
-                "大宗订单打水印出错，订单ID {$orderId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                "大宗订单打水印出错，订单ID {$orderId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                Feishu::LEVEL_ERROR,
+                [
+                    Feishu::TAG_BULK_OUTBOUND_ORDER,
+                ]
             );
             $log .= "exception : " . $message . " trace : " . $traceText;
             \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);

@@ -51,17 +51,17 @@ class CheckContainerBackLog extends Command
                     '；锁定数量：' . $lockSum . '；批次数量：' . $batch->mounted_count);
                     $message = "储位： $container->id  $container->container_id ；最老批次应该为：{$batch->id} ( {$batch->put_on_at} ) ；但记录为 {$container->take_batch_id} ({$container->take_batch_time})";
                     Helper::writeLog($log, $message);
-                    Feishu::sendNotifyText($message);
-                    // note: 先不修改数据，前期人工核查
-                    // $container->take_batch_id = $batch->id;
-                    // $container->take_batch_time = $batch->put_on_at;
-                    // $container->save();
+                    Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR, [
+                        Feishu::TAG_STORAGE
+                    ]);
                 }
                 break;
             } elseif ($lockSum > $batch->mounted_count) {
                 $message = "储位： $container->id  $container->container_id 的批次 $batch->id, 锁定数量：$lockSum , 超过批次数量: $batch->mounted_count ";
                 Helper::writeLog($log, $message);
-                Feishu::sendNotifyText($message);
+                Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR, [
+                    Feishu::TAG_STORAGE
+                ]);
             }
         }
 
@@ -74,7 +74,9 @@ class CheckContainerBackLog extends Command
             if ($lockCount !== $container->getTotalMountedCountAttribute()) {
                 $message = '储位：' . $container->id . ' ' . $container->container_id . ' 最老批次为 null，但当前锁定数量：' . $lockCount . ' 库存数量：' . $container->getTotalMountedCountAttribute();
                 Helper::writeLog($log, $message);
-                Feishu::sendNotifyText($message);
+                Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR, [
+                    Feishu::TAG_STORAGE
+                ]);
             }
         }
     }

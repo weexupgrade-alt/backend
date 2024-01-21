@@ -69,7 +69,9 @@ class CheckStorageCommodityBatchInfo extends Command
                 $title = "检测到储位最早批次数据有问题，请及时处理：" . "\n";
                 $title .= "---------------------------" . "\n";
                 $msg = $title . $msg;
-                Feishu::sendNotifyText($msg);
+                Feishu::sendNotifyText($msg, Feishu::LEVEL_WARN, [
+                    Feishu::TAG_STORAGE
+                ]);
             }
         }
     }

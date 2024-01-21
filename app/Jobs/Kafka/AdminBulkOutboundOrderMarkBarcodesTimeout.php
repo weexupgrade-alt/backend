@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Kafka;
 
+use App\Services\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Queue\SerializesModels;
@@ -60,7 +61,9 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
 
 
                 if ($order->fresh()->state == \App\BulkOutboundOrder::STATE_CONFIRMING) {
-                    \App\Services\Notify\Feishu::sendNotifyText("大宗订单打水印超时，回滚为草稿，订单号：{$orderId}");
+                    Feishu::sendNotifyText("大宗订单打水印超时，回滚为草稿，订单号：{$orderId}", Feishu::LEVEL_ERROR, [
+                        Feishu::TAG_BULK_OUTBOUND_ORDER,
+                    ]);
                     \DB::transaction(function () use ($order) {
                         $order->runEvent('cancel_confirm');
                     });
@@ -80,9 +83,11 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
         } catch (\Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
-            \App\Services\Notify\Feishu::sendNotifyText(
-                "大宗订单打水印超时检查出错，订单ID {$orderId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000)
-            );
+            Feishu::sendNotifyText("大宗订单打水印超时检查出错，订单ID {$orderId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000), Feishu::LEVEL_WARN, [
+                Feishu::TAG_WATERMARK,
+                Feishu::TAG_TIMEOUT,
+                Feishu::TAG_BULK_OUTBOUND_ORDER
+            ]);
             $log .= ", exception : " . $message . " trace : " . $traceText;
             \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_timeout", $log);
             return -4;

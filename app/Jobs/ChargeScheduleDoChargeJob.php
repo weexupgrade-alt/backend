@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Helper;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Notify\ChargeScheduleNotify;
+use App\Services\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
@@ -85,6 +86,6 @@ class ChargeScheduleDoChargeJob implements ShouldQueue
         }
         $errMsg .= Helper::exceptionMsg($exception);
         Helper::WriteLog('charge_schedule', $errMsg);
-        ChargeScheduleNotify::sendError('单个计划执行扣费失败：' . $errMsg);
+        ChargeScheduleNotify::sendError('单个计划执行扣费失败：' . $errMsg, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
     }
 }

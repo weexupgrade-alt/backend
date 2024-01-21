@@ -27,14 +27,18 @@ class RobotController extends ApiController
                 throw new LogicException();
             }
         } catch (\Throwable $th) {
-            Feishu::sendNotifyText("机器人 {$type} 回调异常：body 不是有效的 xml 数据" . \PHP_EOL . $request->getContent());
+            Feishu::sendNotifyText("机器人 {$type} 回调异常：body 不是有效的 xml 数据" . \PHP_EOL . $request->getContent(), Feishu::LEVEL_ERROR, [
+                Feishu::TAG_ROBOT
+            ]);
             throw new LogicException('Not effective XML data');
         }
 
         $rootElementName = $xmlData->getName();
 
         if ($type != $rootElementName) {
-            Feishu::sendNotifyText("机器人 {$type} 回调异常：RootElement not {$type}。" . \PHP_EOL . $request->getContent());
+            Feishu::sendNotifyText("机器人 {$type} 回调异常：RootElement not {$type}。" . \PHP_EOL . $request->getContent(), Feishu::LEVEL_ERROR, [
+                Feishu::TAG_ROBOT
+            ]);
             throw new LogicException('RootElement not ' . $type);
         }
 
@@ -123,7 +127,9 @@ class RobotController extends ApiController
                 if (RobotPutawayJob::where('id', $requestData['JobId'])->withTrashed()->exists()) {
                     RobotPutawayJobCallbackJob::dispatch($requestData)->onQueue('robot');
                 } else {
-                    Feishu::sendNotifyText("机器人 putawayJobResult 回调异常：作业不存在" . $request->getContent());
+                    Feishu::sendNotifyText("机器人 putawayJobResult 回调异常：作业不存在" . $request->getContent(), Feishu::LEVEL_ERROR, [
+                        Feishu::TAG_ROBOT
+                    ]);
                 }
             }
         } catch (LogicException $e) {
@@ -160,7 +166,9 @@ class RobotController extends ApiController
 
                 if (!$orderJob) { /** @phpstan-ignore-line */
                     $errorMsg = '机器人 orderJobResult 回调异常：作业不存在';
-                    Feishu::sendNotifyText($errorMsg . $request->getContent());
+                    Feishu::sendNotifyText($errorMsg . $request->getContent(), Feishu::LEVEL_ERROR, [
+                        Feishu::TAG_ROBOT
+                    ]);
                     $robotEventLog->is_exception = true;
                     $robotEventLog->exception_code = RobotEventLog::EXCEPTION_JOB_NOT_FOUND;
                     $robotEventLog->exception_reason = $errorMsg;
