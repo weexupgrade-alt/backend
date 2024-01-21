@@ -44,7 +44,6 @@ use App\Console\Commands\Ones\Fixtures\BulkOrder\CombineOrderTypes;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\ProcessBulkStorageRecord;
 use App\Console\Commands\Ones\Fixtures\ReplaceOutboundTransportBoxes;
-use App\Console\Commands\Ones\Fixtures\RevertTransportBulkWarehouseEntry;
 use App\Console\Commands\Ones\Handle81924BulkOutboundOrderChangeTrackingAndCharge;
 use App\Console\Commands\Ones\Handle82793BulkWarehouse;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
@@ -209,7 +208,6 @@ class Kernel extends ConsoleKernel
 
         // 单次执行数据修复
         CombineOrderTypes::class,
-        RevertTransportBulkWarehouseEntry::class,
         ProcessBulkStorageRecord::class,
         ProcessAliOrdersCharge::class,
         ReplaceOutboundTransportBoxes::class,
