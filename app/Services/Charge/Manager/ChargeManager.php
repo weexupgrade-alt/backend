@@ -145,6 +145,14 @@ class ChargeManager
         return $this->meta;
     }
 
+    public function getMetaWithKey($key)
+    {
+        if (isset($this->meta[$key]) && !is_null($this->meta[$key])) {
+            return $this->meta[$key];
+        }
+        throw new ChargeException(get_class($this) . '在Meta中没有找到key：' . $key);
+    }
+
     public function setMeta($newArray)
     {
         if (empty($this->meta)) {

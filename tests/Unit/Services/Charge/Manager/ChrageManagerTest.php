@@ -173,4 +173,23 @@ class ChrageManagerTest extends UserPanelServiceTest
         $this->expectExceptionMessage("渠道不存在");
         $manager->getBusySeasonPrice('long_weight');
     }
+    /**
+     * 测试获取Meta数据
+     * @test
+     * @group Unit/Services
+     */
+    public function testGetMetaByKey()
+    {
+        $shippingOrder = Mockery::mock(ShippingOrder::class)->makePartial();
+        $manager = new ChargeManager($shippingOrder);
+        $this->expectExceptionMessage("App\Services\Charge\Manager\ChargeManager在Meta中没有找到key：nonexist");
+        $manager->getMetaWithKey('nonexist');
+        $manager->setMeta(['nullvalue' => null]);
+        $this->expectExceptionMessage("App\Services\Charge\Manager\ChargeManager在Meta中没有找到key：nullvalue");
+        $manager->getMetaWithKey('nullvalue');
+        $manager->setMeta(['falsevalue' => false]);
+        $this->assertFalse($manager->getMetaWithKey('falusevalue'));
+        $manager->setMeta(['zerovalue' => 0]);
+        $this->assertEquals(0, $manager->getMetaWithKey('zerovalue'));
+    }
 }
