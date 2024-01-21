@@ -29,7 +29,6 @@ use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatus;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV2;
-use App\Console\Commands\Manuals\Sync\SyncOrdersMaBang;
 use App\Console\Commands\Manuals\Sync\SyncOrdersWayfair;
 use App\Console\Commands\Manuals\Sync\SyncProductsMabang;
 use App\Console\Commands\Manuals\Sync\SyncWarehouseHandleItems;
@@ -178,7 +177,6 @@ class Kernel extends ConsoleKernel
         SyncOrdersLogisticsStatus::class,
         SyncOrdersLogisticsStatusV2::class,
         SyncProductsMabang::class,
-        SyncOrdersMaBang::class,
         SyncOrdersWayfair::class,
         SyncEbayOrderByExcel::class,
 
