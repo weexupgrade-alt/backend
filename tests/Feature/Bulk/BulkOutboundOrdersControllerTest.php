@@ -22,7 +22,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $user = factory(User::class)->make(['balance' => 100, 'credit' => 100, 'confirmed_clause' =>  true, 'email_verify' => 1]);
+        $user = factory(User::class)->make(['balance' => 100, 'credit' => 100, 'confirmed_clause' => true, 'email_verify' => 1]);
         $this->mockUserPanel($user->getAttributes());
         $user->save();
         $this->user = $user;
@@ -49,9 +49,9 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'meta' => ['ups_label' => true]
         ]);
 
-        $response = $this->signIn($this->user)
-            ->get(route('bulk.outbound-orders.get-box-page-data', ['id' => $bulkOutboundOrder->id]));
-        dd($response->content());
+        $this->signIn($this->user)
+            ->get(route('bulk.outbound-orders.get-box-page-data', ['id' => $bulkOutboundOrder->id]))
+            ->assertStatus(200)->assertSee($labelUrl);
     }
 
     /**

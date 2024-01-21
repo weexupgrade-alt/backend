@@ -133,37 +133,4 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         ]));
         $response->assertDontSee($entry->entryId);
     }
-
-    /**
-     * 测试大宗详情
-     */
-    public function testBulkWarehouseEntriesShow()
-    {
-        $entry = factory(BulkWarehouseEntry::class)->create([
-            'user_id' => $this->user->id,
-            'is_transport' => true,
-            'warehouse_id' => 1,
-        ]);
-
-        $box = factory(BulkWarehouseEntryBox::class)->create([
-            'entry_id' => $entry->id,
-        ]);
-
-        $entryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'commodity_id' => factory(BulkCommodity::class)->create([
-                'user_id' => $this->user->id,
-            ])->id,
-            'count' => 20,
-            'mounted_count' => 0,
-        ]);
-
-
-
-        // 当没有过滤条件时，应当能看到这个头程
-        $response = $this->signIn($this->user)->get(route('bulk.warehouse-entries.show', [
-            'warehouse_entry' => $entry->id,
-        ]));
-        dd($response->json());
-    }
 }
