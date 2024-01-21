@@ -107,6 +107,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testIndex()
     {
+        $order = \factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $order->delete();
+
         $bodyList = array(
             0 =>
                 array(
@@ -170,6 +176,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'queryState' => 'sorted',
                     'search-multiEquals-orderId' => null,
                     'search-equals-type' => null,
+                ),
+            7 =>
+                array(
+                    'queryState' => 'deleted',
+                    'exportExcel' => 1,
+                    'queryUserId' => 80000,
+                    'warehouseId' => 1,
                 ),
         );
         foreach ($bodyList as $body) {

@@ -212,6 +212,7 @@ class OutboundOrdersController extends BaseController
     {
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
+        $queryState = $request->input('queryState');
 
         $isQueryWarehouse = false;
 
@@ -226,7 +227,7 @@ class OutboundOrdersController extends BaseController
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
 
-            return (new OutboundOrderWriter($ordersQuery->get(), '订单列表.csv'))->download();
+            return (new OutboundOrderWriter($ordersQuery->get(), '订单列表.csv', 'deleted' == $queryState ? true : false))->download();
         }
 
         $pagination = $this->paginate(
