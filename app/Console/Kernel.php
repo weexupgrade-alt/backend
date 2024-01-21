@@ -22,7 +22,6 @@ use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
 use App\Console\Commands\Manuals\Export\ExportBulkCommodityStorage;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
-use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitNextPaidAtCharging;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
@@ -277,7 +276,6 @@ class Kernel extends ConsoleKernel
 
         // 其他
         BulkOrderToNotTransport::class,
-        FindBulkCommodityLog::class,
         AddPermissionToRole::class,
 
         // 尺寸校正
