@@ -54,7 +54,6 @@ use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckStorageTakeData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
-use App\Console\Commands\Ones\Warehouse3\InitCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\InitWarehouseStorageTakeBatch;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
@@ -226,7 +225,6 @@ class Kernel extends ConsoleKernel
         UnpaidOrderSchedules::class,
 
         // 储位3.0初始化脚本
-        InitCommodityArea::class,
         InitWarehouseStorageTakeBatch::class,
         AddStackStorage1::class,
         // 储位3.0 回滚脚本
