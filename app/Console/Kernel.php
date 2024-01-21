@@ -19,7 +19,6 @@ use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify
 use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
-use App\Console\Commands\Manuals\Empty\EmptyUserData;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
 use App\Console\Commands\Manuals\Export\BulkCommodityStorageRecords;
 use App\Console\Commands\Manuals\Export\CommodityStorageRecords;
@@ -262,7 +261,6 @@ class Kernel extends ConsoleKernel
         // 清空数据
         EmptyCommodityStorage::class,
         EmptyBulkCommodityStorage::class,
-        EmptyUserData::class,
         RemoveLabelsCommand::class,
 
         // 修复校正
