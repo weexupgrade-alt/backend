@@ -22,7 +22,6 @@ use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
 use App\Console\Commands\Manuals\Export\ExportBulkCommodityStorage;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
-use App\Console\Commands\Manuals\Export\OutboundOrders;
 use App\Console\Commands\Manuals\FindBulkCommodityLog;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitNextPaidAtCharging;
@@ -221,7 +220,6 @@ class Kernel extends ConsoleKernel
         EmailForStrongPw::class,
 
         // 导出
-        OutboundOrders::class,
         ExportCommodityStorage::class,
         ExportBulkCommodityStorage::class,
 
