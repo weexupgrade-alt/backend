@@ -43,7 +43,6 @@ use App\Console\Commands\Ones\Currency\InitCadCurrencyReturnMoney;
 use App\Console\Commands\Ones\Currency\InitCadPackingMaterials;
 use App\Console\Commands\Ones\Currency\InitWarehouseBindChannelKeyCommand;
 use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
-use App\Console\Commands\Ones\DealLockOutboundOrderErrorCommand;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\FillPutOnCountBackToEntryItemsTableCommand;
 use App\Console\Commands\Ones\Fixtures\AddWIdToBatchOutboundOrders;
@@ -232,7 +231,6 @@ class Kernel extends ConsoleKernel
         Handle82793BulkWarehouse::class,
         Handle82793BulkOrderOut::class,
         Handle81924BulkOutboundOrderChangeTrackingAndCharge::class,
-        DealLockOutboundOrderErrorCommand::class,
         ExportOutboundOrderHandleData::class,
         ClassifyWaitingForSortOutboundOrders::class,
 
