@@ -58,11 +58,9 @@ use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
-use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseGmtOffset;
-use App\Console\Commands\Ones\Warehouse3\AddAdminPermissions;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckCommodityArea;
 use App\Console\Commands\Ones\Warehouse3\Check\CheckRackStorageStatus;
@@ -242,7 +240,6 @@ class Kernel extends ConsoleKernel
         InitWarehouseBindChannelKeyCommand::class, // 初始化 仓库绑定渠道表的数据
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         TempHandleWarehouseGmtOffset::class,  // 临时修改仓库gmt_offset字段
-        AddAdminPermissions1222::class,  // 临时处理新增菜单的权限
         TempHandleWarehouseEntryCountData::class, // 临时处理仓库入库单新增字段数据
         TempHandleBulkWarehouseEntryCountData::class, // 临时处理大宗 仓库入库单新增字段数据
 
@@ -262,7 +259,6 @@ class Kernel extends ConsoleKernel
         InitWarehouseStorageTakeBatch::class,
         AddStackStorage1::class,
         InitOrderBacklog::class,
-        AddAdminPermissions::class, // 权限相关
         // 储位3.0 回滚脚本
         RollBackStackStorage::class,
         // 储位3.0 检测脚本
@@ -271,7 +267,6 @@ class Kernel extends ConsoleKernel
         CheckStackStorageCreateExits::class,
         CheckCommodityArea::class,
         CheckStorageTakeData::class,
-        AddAdminPermissions::class, // 权限相关
         InitOrderBacklogCheck::class,
         CheckStorageCommodityBatchInfo::class,
         CheckWarehouseStorageOccupyRelease::class,
