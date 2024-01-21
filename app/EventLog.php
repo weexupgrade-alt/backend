@@ -13,7 +13,7 @@ class EventLog extends Model
 
     use SoftDeletes;
 
-    public $cacheFor = 3600 * 6;
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
     /**
