@@ -17,7 +17,6 @@ use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
 use App\Console\Commands\Manuals\CommodityScatterImportCommand;
 use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
 use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
-use App\Console\Commands\Manuals\Empty\ClearBulkOutboundOrderBoxData;
 use App\Console\Commands\Manuals\Empty\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\EmptyUserData;
@@ -265,7 +264,6 @@ class Kernel extends ConsoleKernel
         EmptyBulkCommodityStorage::class,
         EmptyUserData::class,
         RemoveLabelsCommand::class,
-        ClearBulkOutboundOrderBoxData::class,
 
         // 修复校正
         MatchBulkWarehouseStorage::class,
