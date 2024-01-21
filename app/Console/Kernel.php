@@ -30,7 +30,6 @@ use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatus;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV2;
 use App\Console\Commands\Manuals\Sync\SyncOrdersWayfair;
-use App\Console\Commands\Manuals\Sync\SyncProductsMabang;
 use App\Console\Commands\Manuals\Sync\SyncWarehouseHandleItems;
 use App\Console\Commands\Manuals\User\ChangeContactInfo;
 use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
@@ -176,7 +175,6 @@ class Kernel extends ConsoleKernel
         SyncWarehouseHandleItems::class,
         SyncOrdersLogisticsStatus::class,
         SyncOrdersLogisticsStatusV2::class,
-        SyncProductsMabang::class,
         SyncOrdersWayfair::class,
         SyncEbayOrderByExcel::class,
 
