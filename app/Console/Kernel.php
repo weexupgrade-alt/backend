@@ -15,7 +15,6 @@ use App\Console\Commands\Manuals\Charge\ForeseeAllChargeables;
 use App\Console\Commands\Manuals\Charge\MakeSchedule;
 use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
 use App\Console\Commands\Manuals\CommodityScatterImportCommand;
-use App\Console\Commands\Manuals\ConfirmBulkOutboundOrder;
 use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
 use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\ClearBulkOutboundOrderBoxData;
@@ -294,7 +293,6 @@ class Kernel extends ConsoleKernel
         BulkOrderToNotTransport::class,
         FindBulkCommodityLog::class,
         AddPermissionToRole::class,
-        ConfirmBulkOutboundOrder::class,
 
         // 尺寸校正
         BulkOutboundOrderDeliveryBoxWeightIdentify::class, // 大宗出库单箱子重量单位识别
