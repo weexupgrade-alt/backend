@@ -37,7 +37,6 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\CalcOutboundOrderItemCountCommand;
-use App\Console\Commands\Ones\Currency\InitCadCurrencyReturnMoney;
 use App\Console\Commands\Ones\Currency\InitCadPackingMaterials;
 use App\Console\Commands\Ones\Currency\InitWarehouseBindChannelKeyCommand;
 use App\Console\Commands\Ones\Currency\RollBackCadReturnMoney;
@@ -222,7 +221,6 @@ class Kernel extends ConsoleKernel
         FixPutOnAtWhenCommodityToBulk20230215::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
         InitCadPackingMaterials::class,
-        InitCadCurrencyReturnMoney::class,
         RollBackCadReturnMoney::class,
         // --- ones 一次性命令 结束 ---
         InitWarehouseBindChannelKeyCommand::class, // 初始化 仓库绑定渠道表的数据
