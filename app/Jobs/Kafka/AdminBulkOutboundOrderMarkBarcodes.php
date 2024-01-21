@@ -58,6 +58,7 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                 if ($order == null) {
                     $log .= "error : order not found ";
                     \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
+                    $lock->release();
                     return -3;
                 }
 
@@ -65,6 +66,7 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                 if ($order->state != \App\BulkOutboundOrder::STATE_CONFIRMING) {
                     $log .= "error : order state not confirming , abort ";
                     \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
+                    $lock->release();
                     return -4;
                 }
 
