@@ -11,6 +11,10 @@ class KafkaQueue extends Queue implements QueueContract
     protected $consumer;
     protected $producer;
 
+    // 每次消费1000个kafka消息，然后重启 queue worker
+    private $limit = 1000;
+    private $current = 0;
+
     public function __construct($producer, $consumer)
     {
         $this->producer = $producer;
@@ -46,16 +50,21 @@ class KafkaQueue extends Queue implements QueueContract
         return null;
     }
 
+    /**
+     * @psalm-suppress InvalidReturnType
+     */
     public function pop($queue = null)
     {
 
         $this->consumer->subscribe([$queue]);
-        while (true) { /** @phpstan-ignore-line */
+        while ($this->current < $this->limit) {
             try {
                 $message = $this->consumer->consume(120 * 1000);
                 switch ($message->err) {
                     case RD_KAFKA_RESP_ERR_NO_ERROR:
                         //处理任务
+                        $this->current++;
+                        \App\Helper::writeLog("kafka_queue", $this->current . "/" . $this->limit . "|" . $message->offset);
                         $payload = json_decode($message->payload);
 
                         if (isset($payload->job)) {
@@ -65,6 +74,7 @@ class KafkaQueue extends Queue implements QueueContract
                                 $job->data = $payload->data;
                             }
                             $job->handle();
+                            \App\Helper::writeLog("kafka_queue", "job handled");
                         }
                         break;
                     case RD_KAFKA_RESP_ERR__PARTITION_EOF:
@@ -81,5 +91,7 @@ class KafkaQueue extends Queue implements QueueContract
                 \App\Helper::writeLog("kafka_queue", "exception:" . $e->getMessage());
             }
         }
+        \App\Helper::writeLog("kafka_queue", "queue worker exited");
+        exit(0);
     }
 }
