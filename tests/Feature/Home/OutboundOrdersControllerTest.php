@@ -287,7 +287,67 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
     }
-
+    /**
+     * 小包更新出库单失败 - 请求参数错误
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersUpdateFail()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $user = $order->user;
+        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        $updateData = [
+            'ref_no' => $this->faker->word(),
+            'shop_name' => $this->faker->word(),
+            'shipping_channel_key' => 'FedEx_GRD',
+            'package_type' => null,
+            'is_sigcon' => false,
+            'sku_info' => $this->faker->word(),
+            'remark' => $this->faker->sentence(),
+            'is_package' => false,
+            'orderType' => 'outbound_order',
+            'consigneeAddress' => [
+                'country' => 'US',
+                'contact_name' => 'TEST NAME',
+                'street1' => '4101 W 42nd Pl, Chicago',
+                'city' => 'Chicago',
+                'state' => 'IL',
+                'postal_code' => '60632',
+            ],
+            'items' => [
+                [
+                    'key' => $commodity->id ,
+                    'count' => $this->faker->numberBetween(1, 100)
+                ],
+            ],
+        ];
+        $unsetList = [
+            'shipping_channel_key',
+            'consigneeAddress.postal_code',
+            'consigneeAddress.country',
+            'consigneeAddress.city',
+            'consigneeAddress.state',
+            'consigneeAddress.street1',
+            'consigneeAddress.contact_name',
+            'items.0.key',
+            'items.0.count'
+        ];
+        foreach ($unsetList as $key) {
+            $data = $updateData;
+            array_set($data, $key, null);
+            $this->signIn($user)->patchJson(
+                route('home.outbound-orders.update', ['outbound_order' => $order->id]),
+                $data
+            )->assertStatus(400);
+        }
+    }
+    /**
+     * 小包更新出库单
+     * @group OutboundOrders
+     */
     public function testOutboundOrdersUpdateWithPackageType()
     {
         $order = factory(OutboundOrder::class)->create();
