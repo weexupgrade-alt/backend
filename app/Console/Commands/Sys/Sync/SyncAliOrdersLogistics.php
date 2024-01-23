@@ -59,73 +59,74 @@ class SyncAliOrdersLogistics extends Command
         $aliService = new AliExpressService();
 
         // 获取ali 未上架订单，更新获取物流信息
-        $orders = ReturnOrder::dontCache()->where('source', ReturnOrder::SOURCE_ALI)
+        ReturnOrder::dontCache()->where('source', ReturnOrder::SOURCE_ALI)
             ->where('state', ReturnOrder::STATE_CONFIRMED)
+            ->where('created_at', '>=', date('Y-m-d H:i:s', strtotime('-6 month')))
             ->orderBy('id')
-            ->get();
+            ->chunkById(500, function ($orders) use ($aliService) {
+                foreach ($orders as $order) {
+                    $this->info("\n");
+                    $this->info("[" . date('Y-m-d H:i:s') . "] " . "order: id:{$order->id},tracking:{$order->tracking_no}");
 
-        foreach ($orders as $order) {
-            $this->info("\n");
-            $this->info("[" . date('Y-m-d H:i:s') . "] " . "order: id:{$order->id},tracking:{$order->tracking_no}");
+                    // 获取物流信息
+                    $response = $this->getLogistics($order);
 
-            // 获取物流信息
-            $response = $this->getLogistics($order);
+                    $responseBody = $response->json();
+                    $this->info("[" . date('Y-m-d H:i:s') . "] " . "get logistics success: " . json_encode($responseBody));
+                    if (!$response->ok()) {
+                        $this->error("[" . date('Y-m-d H:i:s') . "] " . "error: 获取物流信息异常: status:" . $response->status() . ",error:" . json_encode($responseBody));
+                        continue;
+                    }
 
-            $responseBody = $response->json();
-            $this->info("[" . date('Y-m-d H:i:s') . "] " . "get logistics success: " . json_encode($responseBody));
-            if (!$response->ok()) {
-                $this->error("[" . date('Y-m-d H:i:s') . "] " . "error: 获取物流信息异常: status:" . $response->status() . ",error:" . json_encode($responseBody));
-                continue;
-            }
+                    if (!key_exists('status', $responseBody)) {
+                        $this->error("[" . date('Y-m-d H:i:s') . "] " . "error2: 获取物流信息异常: undefined status error:" . json_encode($responseBody));
+                        continue;
+                    }
 
-            if (!key_exists('status', $responseBody)) {
-                $this->error("[" . date('Y-m-d H:i:s') . "] " . "error2: 获取物流信息异常: undefined status error:" . json_encode($responseBody));
-                continue;
-            }
+                    $logisticsStatus = $responseBody['status'];
+                    $logisticsStatusTime = $responseBody['status_time'];
 
-            $logisticsStatus = $responseBody['status'];
-            $logisticsStatusTime = $responseBody['status_time'];
+                    // 保存物流信息
+                    $this->updateOrderLogistics($logisticsStatus, $logisticsStatusTime, $order);
 
-            // 保存物流信息
-            $this->updateOrderLogistics($logisticsStatus, $logisticsStatusTime, $order);
+                    // 转换至ali的物流状态
+                    $info = $order->extend_info;
+                    $aliLogisticsStatus = $this->getAliLogisticsStatus($logisticsStatus, $order->shipping_channel_key);
+                    $traceList = [];
 
-            // 转换至ali的物流状态
-            $info = $order->extend_info;
-            $aliLogisticsStatus = $this->getAliLogisticsStatus($logisticsStatus, $order->shipping_channel_key);
-            $traceList = [];
+                    // TODO 2022-03-03 不再发送所有轨迹信息，只发最新的一条
+                    // foreach ($info['logistics'] as $item) {
+                    //     $traceList[] = [
+                    //         "logisticsDate" => $item['updated_at'], // Y
+                    //         "traceStatus" => $this->getAliLogisticsStatus($item['status'], $order->shipping_channel_key),
+                    //     ];
+                    // }
 
-            // TODO 2022-03-03 不再发送所有轨迹信息，只发最新的一条
-            // foreach ($info['logistics'] as $item) {
-            //     $traceList[] = [
-            //         "logisticsDate" => $item['updated_at'], // Y
-            //         "traceStatus" => $this->getAliLogisticsStatus($item['status'], $order->shipping_channel_key),
-            //     ];
-            // }
+                    if (isset($info['logistics'])) {
+                        $last = collect($info['logistics'])->sortByDesc('updated_at')->first();
+                        $traceList[] = [
+                            "logisticsDate" => $last['updated_at'],
+                            "traceStatus" => $this->getAliLogisticsStatus($last['status'], $order->shipping_channel_key),
+                        ];
+                    }
 
-            if (isset($info['logistics'])) {
-                $last = collect($info['logistics'])->sortByDesc('updated_at')->first();
-                $traceList[] = [
-                    "logisticsDate" => $last['updated_at'],
-                    "traceStatus" => $this->getAliLogisticsStatus($last['status'], $order->shipping_channel_key),
-                ];
-            }
+                    // 推送物流信息给ali
+                    if ($aliLogisticsStatus) {
+                        $params = [[
+                            "waybillNo" => $order->tracking_no, // tracking
+                            "Orderflag" => "1",
+                            "storeCode" => "WMWHSE15", //
+                            "logisticsStatus" => $aliLogisticsStatus, // Y
+                            "weight" => "1", // Y
+                            "ReceivedDate" => date("Y-m-d H:i:s"), // Y
+                            "traceList" => $traceList,
+                        ]];
+                        $response = $aliService->getLogistics($params);
 
-            // 推送物流信息给ali
-            if ($aliLogisticsStatus) {
-                $params   = [[
-                    "waybillNo" => $order->tracking_no, // tracking
-                    "Orderflag" => "1",
-                    "storeCode" => "WMWHSE15", //
-                    "logisticsStatus" => $aliLogisticsStatus, // Y
-                    "weight" => "1", // Y
-                    "ReceivedDate" => date("Y-m-d H:i:s"), // Y
-                    "traceList" => $traceList,
-                ]];
-                $response = $aliService->getLogistics($params);
-
-                $this->info("[" . date('Y-m-d H:i:s') . "] " . "sync ali logistics: " . json_encode($response));
-            }
-        }
+                        $this->info("[" . date('Y-m-d H:i:s') . "] " . "sync ali logistics: " . json_encode($response));
+                    }
+                }
+            });
     }
 
     protected function getLogistics($order)
@@ -139,7 +140,7 @@ class SyncAliOrdersLogistics extends Command
         return Http::withHeaders(['Content-Type: application/json'])
             ->post(config('services.logistics.server_uri') . "/v1/{$channel}/track", [
                 'tracking' => $order->tracking_no,
-                'meta'     => [
+                'meta' => [
                     'warehouse_id' => $order->warehouse_id,
                 ],
             ]);
@@ -154,7 +155,7 @@ class SyncAliOrdersLogistics extends Command
             'status_time' => $logisticsStatusTime,
             'updated_at' => date('Y-m-d H:i:s'),
         ];
-        $order->extend_info  = $info;
+        $order->extend_info = $info;
         $order->save();
     }
 
