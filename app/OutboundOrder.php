@@ -65,7 +65,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     use CurrencyStorage;
     use OrderMaterial;
 
-    public $cacheFor = 3600;
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
     private $chargeManager = null;

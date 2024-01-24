@@ -8,6 +8,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\Lock\LockDefine;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\SortableOrder;
 use Carbon\Carbon;
@@ -64,7 +65,9 @@ class PollAndCheckOrderInventory extends Command
 
             //如果是DB上锁或Cache上锁失败，或提示性错误，就跳过；否则就发飞书通知
             if (!$e instanceof QueryException && !$e instanceof LogicException && !$e instanceof InventoryException) {
-                NotifyServer::sendError($e);
+                NotifyServer::sendError($e, [
+                    Feishu::TAG_STORAGE
+                ]);
             }
 
             $_error = $e;
@@ -75,7 +78,9 @@ class PollAndCheckOrderInventory extends Command
             if ($_error) {
                 $msg .= '最后错误信息为：' . Helper::exceptionSimpleMsg($_error);
             }
-            NotifyServer::sendError($msg);
+            NotifyServer::sendError($msg, [
+                Feishu::TAG_STORAGE
+            ]);
         }
     }
 

@@ -182,7 +182,9 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         if ($warehouseEntryId) {
             $warehouseEntryId = $warehouseEntryId . ', ';
         } else {
-            \App\Services\Notify\Feishu::sendNotifyText('BulkWarehouseStorage ID ' . $this->containerId . ' 当前关联的箱子未查到头程号...');
+            \App\Services\Notify\Feishu::sendNotifyText('BulkWarehouseStorage ID ' . $this->containerId . ' 当前关联的箱子未查到头程号...', Feishu::LEVEL_WARN, [
+                Feishu::TAG_BULK_OUTBOUND_ORDER, Feishu::TAG_STORAGE
+            ]);
         }
         $this->newMessage[] = "储位:{$this->chargeable->container->container_id}, 在{$this->getWarehouseCode()}, {$warehouseEntryId}数量:" . count($this->boxIds) . ", 仓租:{$charge}";
 

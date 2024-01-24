@@ -8,6 +8,7 @@ use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -117,12 +118,16 @@ class BulkWarehouseStorage extends Model implements Auditable
         $histories = $this->histories()->whereNull('released_at')->get();
 
         if (count($histories) == 0) {
-            \App\Services\Notify\Feishu::sendNotifyText('[' . $this->id . ']找不到该储位历史记录');
+            \App\Services\Notify\Feishu::sendNotifyText('[' . $this->id . ']找不到该储位历史记录', Feishu::LEVEL_WARN, [
+                Feishu::TAG_STORAGE,
+            ]);
             throw new InventoryException('[' . $this->id . ']找不到该储位历史记录');
         }
 
         if (count($histories) > 1) {
-            \App\Services\Notify\Feishu::sendNotifyText('[' . $this->id . ']未释放的储位历史记录不止1条');
+            \App\Services\Notify\Feishu::sendNotifyText('[' . $this->id . ']未释放的储位历史记录不止1条', Feishu::LEVEL_WARN, [
+                Feishu::TAG_STORAGE,
+            ]);
             throw new InventoryException('[' . $this->id . ']未释放的储位历史记录不止1条');
         }
 

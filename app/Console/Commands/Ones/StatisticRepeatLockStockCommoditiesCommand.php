@@ -191,7 +191,9 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             }
 
             Feishu::sendNotifyText("发现需要重复释放的库存: " . 'sorting_count:' . $sortingCount . '-commodity_id:' .
-                $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId . "-need_count: $needCount");
+                $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId . "-need_count: $needCount", Feishu::LEVEL_WARN, [
+                    Feishu::TAG_STORAGE
+            ]);
             Helper::WriteLog($this->logFile, '需要释放重复锁定的库存:' . $releaseCount);
         }
     }
@@ -238,7 +240,9 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         Helper::writeLog($this->logFile, '订单' . $type . $order->id . '库存充足，但未锁定库存，由当前脚本进行锁定');
                         Cache::forget($cacheKey);
                     } else {
-                        NotifyServer::sendError('订单' . $type . $order->id . '库存充足,但未有锁定库存,请检查');
+                        NotifyServer::sendError('订单' . $type . $order->id . '库存充足,但未有锁定库存,请检查', [
+                            Feishu::TAG_STORAGE
+                        ]);
                     }
                 } else {
                     Helper::writeLog($this->logFile, '订单' . $type . $order->id . '库存充足，但未锁定库存，第一次发现');
@@ -338,7 +342,9 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
         Helper::writeLog($this->logFile, "检查订单锁定状态完成");
         if (!empty($messages)) {
-            NotifyServer::sendError("检查订单锁定状态异常\n" . implode("\n", $messages));
+            NotifyServer::sendError("检查订单锁定状态异常\n" . implode("\n", $messages), [
+                Feishu::TAG_STORAGE,
+            ]);
         }
     }
 

@@ -159,7 +159,7 @@ class BulkOutboundOrderTransferReader implements ToCollection, WithHeadingRow
 
             // 校验新条码数量需要和商品数量一致
             $newBarCodeCount = array_sum(array_column($newBarCodeDatas, 'count'));
-            if ($newBarCodeCount != $itemCount) {
+            if (isset($row['newBarCodes']) && $newBarCodeCount != $itemCount) {
                 DB::rollBack();
                 throw new LogicException("条码为「" . $row['barCode'] . "」的新条码数量和商品数量不一致, 请检查后重新上传");
             }

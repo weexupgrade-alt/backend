@@ -5,6 +5,7 @@ namespace App\Jobs\Kafka;
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\KafkaJob;
 use App\OutboundOrder;
+use App\Services\Notify\Feishu;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Queue\SerializesModels;
@@ -118,7 +119,9 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             \App\Services\Notify\Feishu::sendNotifyText(
-                "小包订单打水印出错，场景: {$scene} , 订单ID: {$orderId}, 异常信息 {$message}，数据: " . json_encode($this->data) . "，trace：" . str_limit($traceText, 1000)
+                "小包订单打水印出错，场景: {$scene} , 订单ID: {$orderId}, 异常信息 {$message}，数据: " . json_encode($this->data) . "，trace：" . str_limit($traceText, 1000),
+                Feishu::LEVEL_ERROR,
+                [Feishu::TAG_OUTBOUND_ORDER]
             );
             $logText .= "exception : " . $message . " trace : " . $traceText;
             \App\Helper::writeLog("kafka_outbound_order_watermark_handle", $logText);

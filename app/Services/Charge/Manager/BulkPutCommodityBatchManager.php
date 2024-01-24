@@ -9,6 +9,7 @@ use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Schedule\ScheduleDealer;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
 use Carbon\Carbon;
@@ -41,7 +42,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
             if (!$v->storage_batch_id) {
                 try {
                     //NotifyServer::sendError('该BulkStorageBoxItem找不到所属 storage_batch 记录, 无法扣费：id='.$v->id);
-                    ScheduleDealer::setNeedForCheckId(ScheduleDealer::BulkStorageBoxItemNoBatch, $v->id);
+                    ScheduleDealer::setNeedForCheckId(ScheduleDealer::BULKSTORAGEBOXITEMNOBATCH, $v->id);
                 } catch (\Exception $e) {
                 }
                 continue;
@@ -56,7 +57,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
                     ->first();
                 if (!$commodityBatch) {
                     try {
-                        NotifyServer::sendError('该BulkStorageBoxItem找不到所属 commodity_batch 记录, 无法扣费：id=' . $v->id);
+                        NotifyServer::sendError('该BulkStorageBoxItem找不到所属 commodity_batch 记录, 无法扣费：id=' . $v->id, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
                     } catch (\Exception $e) {
                     }
                     continue;
