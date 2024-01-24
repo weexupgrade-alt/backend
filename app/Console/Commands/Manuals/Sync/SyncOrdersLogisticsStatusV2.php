@@ -62,6 +62,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
         //要读取的订单，应是：channel_keys 在所属的物流公司的 channel 中； 其次是未有送达的订单
         DB::table('outbound_orders')->where('state', 'finished')
             ->whereNotNull('tracking_no')
+            ->where('created_at', '>=', date('Y-m-d H:i:s', strtotime('-6 month'))) // 只读取半年内的订单
             ->whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
                 $query->whereNull('delivery_info')->orWhere('delivery_info', "<>", "送达");
             })->chunkById(300, function ($orders) use ($today, $channelKeys) {
