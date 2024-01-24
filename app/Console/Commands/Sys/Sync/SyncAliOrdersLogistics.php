@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Sys\Sync;
 
+use App\Helper;
 use App\ReturnOrder;
 use App\Services\Sales\AliExpressService;
 use Illuminate\Console\Command;
@@ -57,13 +58,24 @@ class SyncAliOrdersLogistics extends Command
         $this->info("[" . date('Y-m-d H:i:s') . "] " . "start script time : " . date('Y-m-d H:i:s'));
 
         $aliService = new AliExpressService();
+        $logfile = "ali_order_logistics";
 
         // 获取ali 未上架订单，更新获取物流信息
-        ReturnOrder::dontCache()->where('source', ReturnOrder::SOURCE_ALI)
+        ReturnOrder::dontCache()->select([
+            'id',
+            'warehouse_id',
+            'tracking_no',
+            'shipping_channel_key',
+            'extend_info',
+        ])->where('source', ReturnOrder::SOURCE_ALI)
             ->where('state', ReturnOrder::STATE_CONFIRMED)
             ->where('created_at', '>=', date('Y-m-d H:i:s', strtotime('-6 month')))
             ->orderBy('id')
-            ->chunkById(500, function ($orders) use ($aliService) {
+            ->chunkById(500, function ($orders) use ($logfile, $aliService) {
+                // 获得当前内存使用情况
+                $memory = "[" . date('Y-m-d H:i:s') . "] " . "memory_get_usage: " . memory_get_usage(true) / 1024 / 1024 . " MB";
+                Helper::writeLog($logfile, $memory);
+
                 foreach ($orders as $order) {
                     $this->info("\n");
                     $this->info("[" . date('Y-m-d H:i:s') . "] " . "order: id:{$order->id},tracking:{$order->tracking_no}");
