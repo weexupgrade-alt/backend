@@ -271,9 +271,7 @@ class BulkOutboundOrdersController extends BaseController
      */
     public function getBoxPageData($id, Request $request)
     {
-        $order = BulkOutboundOrder::query()->without([
-            'deliveries'
-        ])->withTrashed()->find($id);
+        $order = BulkOutboundOrder::query()->withTrashed()->find($id);
 
         if (is_null($order)) {
             throw new LogicException('订单不存在');
@@ -292,9 +290,7 @@ class BulkOutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = BulkOutboundOrder::query()->without([
-            'deliveries'
-        ])->withTrashed()->find($id);
+        $order = BulkOutboundOrder::query()->withTrashed()->find($id);
 
         if ($order) {
             $order->load(

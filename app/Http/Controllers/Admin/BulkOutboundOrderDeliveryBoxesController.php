@@ -69,9 +69,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
         $deliveryId = $request->input('delivery_id');
 
         $delivery = BulkOutboundOrderDelivery::find($deliveryId);
-        $order = BulkOutboundOrder::query()->without([
-            'deliveries'
-        ])->where("id", $delivery->order_id)->first();
+        $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
         if (!$delivery || !$order) {
             return $this->response([], '不存在的大宗订单', 422);
         }
