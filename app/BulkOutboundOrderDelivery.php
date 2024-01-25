@@ -106,6 +106,16 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     protected $hidden = ['current_order'];
 
+    /**
+     * 在一些情况下会提前查出来了渠道配置，那么在这里进行更换
+     * @param $shippingChannel
+     * @return void
+     */
+    public function setShippingChannel($shippingChannel): void
+    {
+        $this->shipping_channel = $shippingChannel;
+    }
+
     public function shipTo()
     {
         return $this->morphOne(OrderAddress::class, 'orderable');

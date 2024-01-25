@@ -2,8 +2,12 @@
 
 namespace ShippingOrder;
 
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\DirectOrder;
 use App\OrderAddress;
 use App\OutboundOrder;
+use App\ReturnOrder;
 use App\Services\Charge\Manager\OutboundOrderManager;
 use App\ShippingChannel;
 use App\User;
@@ -641,85 +645,125 @@ class ShippingChannelConfigTest extends \Tests\TestCase
 
         foreach ($channels as $fileName => $chs) {
             foreach ($chs as $channelName => $channel) {
+                // 拿取渠道配置
                 $channelConfig = config("shipping.{$fileName}.{$channelName}");
                 $channelConfig['key'] = $channelName;
                 $shippingChannel = new ShippingChannel($channelConfig);
+
+                // 模拟小包数据
                 $outbound = factory(OutboundOrder::class)->create([
                     'shipping_channel_key' => $channelName,
                 ]);
+                // 模拟退件订单数据
+                $returnOrder = factory(ReturnOrder::class)->create([
+                   'shipping_channel_key' => $channelName,
+                ]);
+                // 模拟虚拟仓订单数据
+                $directOrder = new DirectOrder();
+                $directOrder->shipping_channel_key = $channelName;
+                $directOrder->user_id = 80000;
+                $directOrder->save();
+                $directOrder->refresh();
+                // 模拟大宗订单数据
+                $bulkOrder = factory(BulkOutboundOrder::class)->create([
+                   'user_id' => 80000,
+                   'type' => BulkOutboundOrder::TYPE_TRANSFER,
+                ]);
+                $bulkOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+                   'order_id' => $bulkOrder->id,
+                    'shipping_channel_key' => $channelName,
+                ]);
+
                 $outbound->setShippingChannel($shippingChannel);
+                $returnOrder->setShippingChannel($shippingChannel);
+                $directOrder->setShippingChannel($shippingChannel);
+                $bulkOrderDelivery->setShippingChannel($shippingChannel);
+
                 // 获取chargeManager
-                $chargeManager = $outbound->getChargeManager();
-                /**
-                 * 去判断是否在旺季时间段内
-                 * 判断标准
-                 * 1. 旺季配置的起始时间是否符合，
-                 * 2. 找一个旺季区间内的时间，看下是否符合
-                 * 3. 找一个旺季区间之外的时间，看下是否符合
-                 */
-                // 开始时间
-                $startAt = Carbon::parse($channel['time_slot']['start_at']);
-                // 结束时间
-                $endAt = Carbon::parse($channel['time_slot']['end_at']);
-                // 居中时间
-                $centerAt = clone $startAt; // 处理变量污染问题
-                $centerAt->addDays(1);
-                // 区间外时间
-                $sectionAt = clone $endAt; // 处理变量污染问题
-                $sectionAt->addDays(1);
+                $chargeManageList = collect();
+                $outboundChargeManager = $outbound->getChargeManager();
+                $returnOrderChargeManager = $returnOrder->getChargeManager();
+                $directOrderChargeManger = $directOrder->getChargeManager();
+                $bulkOrderChargeManger = $bulkOrder->getChargeManager();
 
-                // 测试时间
-                Carbon::setTestNow($startAt);
-                $boolStartAt = $chargeManager->isBusySeason();
-                if (!$boolStartAt) {
-                    $this->fail("渠道：{$channelName} 旺季时间段测试失败，【开始时间】测试数据和配置数据不符合");
-                } else {
-                    $this->assertTrue(true);
-                }
+                // 整理到一起，一起过一遍
+                $chargeManageList->push($outboundChargeManager);
+                $chargeManageList->push($returnOrderChargeManager);
+                $chargeManageList->push($directOrderChargeManger);
+                $chargeManageList->push($bulkOrderChargeManger);
 
-                Carbon::setTestNow($endAt);
-                $boolEndAt = $chargeManager->isBusySeason();
-                if (!$boolEndAt) {
-                    $this->fail("渠道：{$channelName} 旺季时间段测试失败，【结束时间】测试数据和配置数据不符合");
-                } else {
-                    $this->assertTrue(true);
-                }
+                foreach ($chargeManageList->toArray() as $chargeManager) {
+                    /**
+                     * 去判断是否在旺季时间段内
+                     * 判断标准
+                     * 1. 旺季配置的起始时间是否符合，
+                     * 2. 找一个旺季区间内的时间，看下是否符合
+                     * 3. 找一个旺季区间之外的时间，看下是否符合
+                     */
+                    // 开始时间
+                    $startAt = Carbon::parse($channel['time_slot']['start_at']);
+                    // 结束时间
+                    $endAt = Carbon::parse($channel['time_slot']['end_at']);
+                    // 居中时间
+                    $centerAt = clone $startAt; // 处理变量污染问题
+                    $centerAt->addDays(1);
+                    // 区间外时间
+                    $sectionAt = clone $endAt; // 处理变量污染问题
+                    $sectionAt->addDays(1);
 
-                Carbon::setTestNow($centerAt);
-                $boolCenterAt = $chargeManager->isBusySeason();
-                if (!$boolCenterAt) {
-                    $this->fail("渠道：{$channelName} 旺季时间段测试失败，【居中时间】测试数据和配置数据不符合");
-                } else {
-                    $this->assertTrue(true);
-                }
+                    // 测试时间
+                    Carbon::setTestNow($startAt);
+                    $boolStartAt = $chargeManager->isBusySeason();
+                    if (!$boolStartAt) {
+                        $this->fail("渠道：{$channelName} 旺季时间段测试失败，【开始时间】测试数据和配置数据不符合");
+                    } else {
+                        $this->assertTrue(true);
+                    }
 
-                Carbon::setTestNow($sectionAt);
-                $boolSectionAt = $chargeManager->isBusySeason();
-                if ($boolSectionAt) {
-                    $this->fail("渠道：{$channelName} 旺季时间段测试失败，【区间外时间】测试数据和配置数据不符合");
-                } else {
-                    $this->assertTrue(true);
-                }
+                    Carbon::setTestNow($endAt);
+                    $boolEndAt = $chargeManager->isBusySeason();
+                    if (!$boolEndAt) {
+                        $this->fail("渠道：{$channelName} 旺季时间段测试失败，【结束时间】测试数据和配置数据不符合");
+                    } else {
+                        $this->assertTrue(true);
+                    }
 
-                // 清理测试时间
-                Carbon::setTestNow();
+                    Carbon::setTestNow($centerAt);
+                    $boolCenterAt = $chargeManager->isBusySeason();
+                    if (!$boolCenterAt) {
+                        $this->fail("渠道：{$channelName} 旺季时间段测试失败，【居中时间】测试数据和配置数据不符合");
+                    } else {
+                        $this->assertTrue(true);
+                    }
 
-                // 测试旺季附加费的价格是否准确
-                // 拿取配置里面的旺季附加费
-                // 超长超重
-                $busySeasonPriceLongWeight = $chargeManager->getBusySeasonPrice('long_weight');
-                // 超大件
-                $busySeasonPriceLarge = $chargeManager->getBusySeasonPrice('large');
+                    Carbon::setTestNow($sectionAt);
+                    $boolSectionAt = $chargeManager->isBusySeason();
+                    if ($boolSectionAt) {
+                        $this->fail("渠道：{$channelName} 旺季时间段测试失败，【区间外时间】测试数据和配置数据不符合");
+                    } else {
+                        $this->assertTrue(true);
+                    }
 
-                if ($busySeasonPriceLongWeight != $channel['busy_season_price']['long_weight']) {
-                    $this->fail("渠道：{$channelName} 旺季附加费超长超重测试失败，测试费用：{$channel['busy_season_price']['long_weight']}，配置费用：{$busySeasonPriceLongWeight}");
-                } else {
-                    $this->assertTrue(true);
-                }
-                if ($busySeasonPriceLarge != $channel['busy_season_price']['large']) {
-                    $this->fail("渠道：{$channelName} 旺季附加费超大件测试失败，测试费用：{$channel['busy_season_price']['large']}，配置费用：{$busySeasonPriceLarge}");
-                } else {
-                    $this->assertTrue(true);
+                    // 清理测试时间
+                    Carbon::setTestNow();
+
+                    // 测试旺季附加费的价格是否准确
+                    // 拿取配置里面的旺季附加费
+                    // 超长超重
+                    $busySeasonPriceLongWeight = $chargeManager->getBusySeasonPrice('long_weight');
+                    // 超大件
+                    $busySeasonPriceLarge = $chargeManager->getBusySeasonPrice('large');
+
+                    if ($busySeasonPriceLongWeight != $channel['busy_season_price']['long_weight']) {
+                        $this->fail("渠道：{$channelName} 旺季附加费超长超重测试失败，测试费用：{$channel['busy_season_price']['long_weight']}，配置费用：{$busySeasonPriceLongWeight}");
+                    } else {
+                        $this->assertTrue(true);
+                    }
+                    if ($busySeasonPriceLarge != $channel['busy_season_price']['large']) {
+                        $this->fail("渠道：{$channelName} 旺季附加费超大件测试失败，测试费用：{$channel['busy_season_price']['large']}，配置费用：{$busySeasonPriceLarge}");
+                    } else {
+                        $this->assertTrue(true);
+                    }
                 }
 
                 /**
@@ -742,7 +786,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
 
                 // 测试时间
                 Carbon::setTestNow($startAt);
-                $boolStartAt = $chargeManager->isResidentialExtraTime();
+                $boolStartAt = $outboundChargeManager->isResidentialExtraTime();
                 if (!$boolStartAt) {
                     $this->fail("渠道：{$channelName} 旺季时间段测试失败，【开始时间】测试数据和配置数据不符合");
                 } else {
@@ -750,7 +794,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 }
 
                 Carbon::setTestNow($endAt);
-                $boolEndAt = $chargeManager->isResidentialExtraTime();
+                $boolEndAt = $outboundChargeManager->isResidentialExtraTime();
                 if (!$boolEndAt) {
                     $this->fail("渠道：{$channelName} 旺季时间段测试失败，【结束时间】测试数据和配置数据不符合");
                 } else {
@@ -758,7 +802,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 }
 
                 Carbon::setTestNow($centerAt);
-                $boolCenterAt = $chargeManager->isResidentialExtraTime();
+                $boolCenterAt = $outboundChargeManager->isResidentialExtraTime();
                 if (!$boolCenterAt) {
                     $this->fail("渠道：{$channelName} 旺季时间段测试失败，【居中时间】测试数据和配置数据不符合");
                 } else {
@@ -766,7 +810,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 }
 
                 Carbon::setTestNow($sectionAt);
-                $boolSectionAt = $chargeManager->isResidentialExtraTime();
+                $boolSectionAt = $outboundChargeManager->isResidentialExtraTime();
                 if ($boolSectionAt) {
                     $this->fail("渠道：{$channelName} 旺季时间段测试失败，【区间外时间】测试数据和配置数据不符合");
                 } else {
