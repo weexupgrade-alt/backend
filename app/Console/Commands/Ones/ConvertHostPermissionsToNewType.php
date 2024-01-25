@@ -11,6 +11,7 @@ namespace App\Console\Commands\Ones;
 use App\AdminRole;
 use App\AdminRolePermission;
 use App\AdminUser;
+use App\Helper;
 use App\Warehouse;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -55,14 +56,22 @@ class ConvertHostPermissionsToNewType extends Command
     public function handle()
     {
         ini_set('memory_limit', '4G');
+        $this->handelMsg('start convert');
 
         try {
             DB::beginTransaction();
+            $this->handelMsg('start convert roles permissions to new table');
 
             // 转换角色 permissions 到新表
             AdminRolePermission::query()->truncate();
             $roles = AdminRole::query()->get();
+
+            // 设置进度条
+            $this->handelMsg('has ' . count($roles) . ' roles');
+            $progressBar = $this->output->createProgressBar(count($roles));
+
             foreach ($roles as $role) {
+                $progressBar->advance();
                 $wareHouses = Warehouse::query()->whereIn('code', \array_keys($role->permissions))->get();
                 foreach ($wareHouses as $wareHouse) {
                     $groups = $role->permissions[$wareHouse->code];
@@ -103,10 +112,16 @@ class ConvertHostPermissionsToNewType extends Command
                 }
             }
 
+            $progressBar->finish();
+            $this->handelMsg(PHP_EOL . 'convert roles permissions to new table complete');
+
             // 插入权限策略
             Rule::query()->truncate();
             $roles = AdminRole::query()->get();
+
+            $insertRulesprogressBar = $this->output->createProgressBar(count($roles));
             foreach ($roles as $role) {
+                $insertRulesprogressBar->advance();
                 $adminUsers = AdminUser::query()->where('role_id', $role->id)->get();
                 foreach ($adminUsers as $adminUser) {
                     Enforcer::addRoleForUser((string)$adminUser->id, 'r_' . $role->id);
@@ -124,6 +139,9 @@ class ConvertHostPermissionsToNewType extends Command
                     }
                 });
             }
+            $insertRulesprogressBar->finish();
+            $this->handelMsg('insert rules complete');
+
             DB::commit();
         } catch (\Exception $exception) {
             DB::rollBack();
@@ -131,5 +149,11 @@ class ConvertHostPermissionsToNewType extends Command
             $this->error($exception->getTraceAsString());
             throw $exception;
         }
+    }
+
+    private function handelMsg(string $msg)
+    {
+        $this->info(PHP_EOL . $msg);
+        Helper::WriteLog('convert-host-permissions-to-new-type', $msg);
     }
 }
