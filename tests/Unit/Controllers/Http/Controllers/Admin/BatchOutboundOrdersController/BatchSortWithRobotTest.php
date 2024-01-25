@@ -32,6 +32,14 @@ class BatchSortWithRobotTest extends RobotTestCase
                 'batchable_type' => OutboundOrder::class,
             ]);
 
+            // mock 一个类型为「手动」的
+            if (0 == $j) {
+                $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_MANUAL;
+            } else {
+                $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+            }
+            $batchOutboundOrder->save();
+
             for ($i = 0; $i < 10; $i++) {
                 // 流通区
                 if ($i % 2 == 0) {
@@ -41,6 +49,7 @@ class BatchSortWithRobotTest extends RobotTestCase
                     $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_STACK);
                 }
             }
+
             $batchIds[] = $batchOutboundOrder->id;
         }
 
