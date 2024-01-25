@@ -3,6 +3,8 @@
 namespace Tests\Api\V1;
 
 use App\Commodity;
+use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
 use Carbon\Carbon;
@@ -120,5 +122,59 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order = OutboundOrder::latest('id')->first();
         $this->assertEquals($order->is_package, true);
         $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+    }
+
+
+    public function testIndex()
+    {
+        $this->prepareData();
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v1.outboundOrders.index', [
+            'erp_name' => User::ERP_MABANG
+        ]));
+        $response->assertStatus(200);
+        $data = $response->json('0');
+        $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
+        $this->assertArrayHasKey('ship_to', $data);
+    }
+
+    public function testShow()
+    {
+        $order = $this->prepareData();
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v1.outboundOrders.show', [
+            'orderId' => $order->orderId,
+            'erp_name' => User::ERP_MABANG
+        ]));
+        $response->assertStatus(200);
+        $data = $response->json();
+        $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
+        $this->assertArrayHasKey('ship_to', $data);
+    }
+
+    public function prepareData(): mixed
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+        ]);
+        return $order;
     }
 }

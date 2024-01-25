@@ -36,7 +36,10 @@ class OutboundOrdersController extends ApiController
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
-            $this->baseQuery = OutboundOrder::where('user_id', Auth::user()->id);
+            $this->baseQuery = OutboundOrder::with([
+                'items.commodity',
+                'shipTo',
+            ])->where('user_id', Auth::user()->id);
             return $next($request);
         });
     }
