@@ -99,6 +99,15 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testOutboundOrdersShowSuccess()
     {
         $order = factory(OutboundOrder::class)->create();
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $order->user_id,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
         $address = factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
@@ -108,10 +117,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(200)
             ->assertSee($order->id)
             ->assertSee($address->id);
-        $json = $response->json('data');
+        $data = $response->json('data');
         // 断言有 ship_to 和 items
-        $this->assertArrayHasKey('ship_to', $json);
-        $this->assertArrayHasKey('items', $json);
+        $this->assertArrayHasKey('ship_to', $data);
+        $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
     }
 
     /**
@@ -231,8 +241,17 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $order->user_id,
+        ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
         ]);
         $response = $this->adminSignIn()->get(
             route('admin.outbound-orders.index')
@@ -242,5 +261,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         // 应当有 ship_to 和 items
         $this->assertArrayHasKey('ship_to', $data);
         $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
     }
 }

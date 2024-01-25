@@ -7,6 +7,7 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
+use App\BulkOutboundOrderDeliveryItem;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\PackingMaterial;
@@ -453,39 +454,44 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testShow()
     {
-        $formData = [
-            // 随机 transfer 或者 vc
-            'type' => $this->faker->randomElement(['transfer', 'vc']),
-            'isTransport' => false,
-            'deliveries' => [
-                [
-                    '_id' => 'kXRsdr',
-                    'commodities' => [
-                        [
-                            'count' => 2,
-                            'id' => $this->bulkCommodity->id,
-                        ]
-                    ],
-                    'boxes' => [],
-                    'formData' => [
-                        'consigneeAddress' => [
-                            'street1' => '4898 Forest Avenue',
-                            'country' => '中国',
-                            'city' => 'New York',
-                            'postal_code' => '10011'
-                        ],
-                        'sub_box_type' => false
-                    ]
-                ]
-            ],
-            "warehouseId" => $this->warehouse->id
-        ];
-        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData);
-        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'type' => BulkOutboundOrder::TYPE_TRANSFER,
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $material = factory(PackingMaterial::class)->create();
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'packing_material_id' => $material->id,
+        ]);
+
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $delivery->id,
+            'orderable_type' => BulkOutboundOrderDelivery::class,
+        ]);
+
         $response = $this->signIn($this->user)->getJson(route('bulk.outbound-orders.show', ['outbound_order' => $order->id]));
         $delivery = $response->json('data.order.deliveries.0');
-        $this->assertArrayHasKey('ship_to', $delivery);
         $this->assertArrayHasKey('items', $delivery);
-        $this->assertArrayHasKey('boxes', $delivery);
+        $this->assertArrayHasKey('commodity', $delivery['items'][0]);
+        $this->assertArrayHasKey('ship_to', $delivery);
     }
 }

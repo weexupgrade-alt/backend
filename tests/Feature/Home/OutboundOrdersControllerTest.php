@@ -46,6 +46,15 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $address = factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
         $states = [
             OutboundOrder::STATE_DRAFT,
             OutboundOrder::STATE_ACCOUNTING_INVENTORY,
@@ -64,12 +73,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $response->assertStatus(200)
                 ->assertSee($order->id)
                 ->assertSee($address->id);
-            $json = $response->json('data');
-            // 断言有 ship_to 和 items
-            $this->assertArrayHasKey('ship_to', $json);
-            $this->assertArrayHasKey('items', $json);
+            $data = $response->json('data');
+            // 断言有 ship_to 和 items.commodity
+            $this->assertArrayHasKey('items', $data);
+            $this->assertArrayHasKey('commodity', $data['items'][0]);
+            $this->assertArrayHasKey('ship_to', $data);
         }
     }
+
     /**
      * 小包出库查看列表 - 成功
      * @group OutboundOrders
@@ -83,14 +94,24 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
         $response = $this->signIn($order->user)->get(
             route('home.outbound-orders.index')
         );
         $response->assertStatus(200);
         $data = $response->json('data.data.0');
-        // 应当有 ship_to 和 items
-        $this->assertArrayHasKey('ship_to', $data);
+        // 应当有 ship_to 和 items.commodity
         $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
+        $this->assertArrayHasKey('ship_to', $data);
     }
 
     /**
@@ -259,6 +280,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals($order->is_package, true);
         $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
+
     /**
      * 小包更新出库单 - 成功
      * @group OutboundOrders
@@ -293,7 +315,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ],
                 'items' => [
                     [
-                        'key' => $commodity->id ,
+                        'key' => $commodity->id,
                         'count' => $this->faker->numberBetween(1, 100)
                     ],
                 ],
@@ -376,6 +398,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             route('home.outbound-orders.duplicate', ['id' => $order->id])
         )->assertStatus(200);
     }
+
     /**
      * 小包出库批量作废订单 - 成功
      * @group OutboundOrders
@@ -388,6 +411,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ['ids' => [$order->id]]
         )->assertStatus(200);
     }
+
     /**
      * 小包出库确认订单 - 成功
      * @group OutboundOrders
@@ -403,6 +427,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             route('home.outbound-orders.confirm', ['id' => $order->id])
         )->assertStatus(200);
     }
+
     /**
      * 小包出库确认订单后台执行 - 成功
      * @group OutboundOrders
@@ -410,7 +435,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testOutboundOrdersBackendConfirmSuccess()
     {
         $order = factory(OutboundOrder::class)->create([
-                'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'UPS_GRD',
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -425,6 +450,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order->runEvent('confirm');
         $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
     }
+
     /**
      * 小包出库确认后核算库存 - 成功
      * @group OutboundOrders
@@ -478,6 +504,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order->runEvent('accounting_inventory');
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
     }
+
     /**
      * 小包出库确认后核算库存 - 已满足不继续核算
      * @group OutboundOrders
@@ -491,6 +518,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order->runEvent('accounting_inventory');
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
     }
+
     /**
      * 小包出库确认后核算库存 - 库存不足
      * @group OutboundOrders
@@ -513,6 +541,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order->runEvent('accounting_inventory');
         $this->assertFalse($order->stock_sufficiency);
     }
+
     /**
      * 小包出库批量取消确认订单 - 成功
      * @group OutboundOrders
@@ -529,6 +558,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ['ids' => [$order->id]]
         )->assertStatus(200);
     }
+
     /**
      * 小包出库分批确认订单 - 成功
      * @group OutboundOrders
@@ -547,6 +577,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
     }
+
     /**
      * 小包出库分批作废订单 - 成功
      * @group OutboundOrders
@@ -565,6 +596,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
     }
+
     /**
      * 小包出库查询特定Filter移除时间限制 - 成功
      * @group OutboundOrders
@@ -596,9 +628,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     ]
                 ),
             )->assertStatus(200)
-            ->assertSee($order->id);
+                ->assertSee($order->id);
         }
     }
+
     /**
      * 小包出库导出特定订单 - 成功
      * @group OutboundOrders
@@ -622,6 +655,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ]
             ),
         )->assertStatus(200)
-        ->assertSee($order->orderId);
+            ->assertSee($order->orderId);
     }
 }

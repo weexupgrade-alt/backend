@@ -214,6 +214,8 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         ->assertJsonFragment(['count' => 22]); // 合并后的产品数量
         $data = $response->json('data');
         $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
+        $this->assertArrayHasKey('ship_to', $data);
     }
     /**
      * 通过料箱格编码获取对应出库单 - 料箱编码不允许搜索

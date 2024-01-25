@@ -65,10 +65,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
             ->whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
                 $query->whereNull('delivery_info')->orWhere('delivery_info', "<>", "送达");
             })->chunkById(300, function ($orders) use ($today, $channelKeys) {
-                Helper::writeLog('memory-sync-logistics', "读取到新一批300个订单");
                 foreach ($orders as $order) {
-                    $memory = "[" . date('Y-m-d H:i:s') . "] " . "memory_get_usage: " . memory_get_usage(true) / 1024 / 1024 . " MB";
-                    Helper::writeLog('memory-sync-logistics', $memory);
                     $diff_time = 0;
                     try {
                         $company = $channelKeys[$order->shipping_channel_key];
