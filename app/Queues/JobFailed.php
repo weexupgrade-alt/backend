@@ -25,7 +25,7 @@ class JobFailed
      * @param \Illuminate\Queue\Events\JobFailed $event
      * @return void
      */
-    private static function waringNotify(\Illuminate\Queue\Events\JobFailed $event): void
+    private static function warningNotify(\Illuminate\Queue\Events\JobFailed $event): void
     {
         $payload = $event->job->payload();
         $msg = [
@@ -47,7 +47,7 @@ class JobFailed
             return;
         }
         //发送通知
-        self::waringNotify($event);
+        self::warningNotify($event);
         //主动在触发一次fail，fail方法里有判断$this->isDeleted()为true才会调用成功，所以就算重复调用fail也没问题
         $event->job->fail($event->exception);
 
