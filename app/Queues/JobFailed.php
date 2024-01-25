@@ -48,7 +48,7 @@ class JobFailed
         }
         //发送通知
         self::waringNotify($event);
-        //触发队列失败回滚
+        //主动在触发一次fail，fail方法里有判断$this->isDeleted()为true才会调用成功，所以就算重复调用fail也没问题
         $event->job->fail($event->exception);
 
         return true;
