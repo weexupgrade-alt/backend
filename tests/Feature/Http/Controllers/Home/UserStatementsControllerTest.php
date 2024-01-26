@@ -67,20 +67,20 @@ class UserStatementsControllerTest extends FeatureTestCase
                     'perPage' => '50',
                     'page' => '1',
                     'has_paid' => 'true',
-                    'queryDateRange' => '2023-03-23 13:00:00 - 2023-04-17 14:00:00',
+                    'queryDateRange' => '2023-03-23 - 2023-04-17',
                     'user_id' => '81866',
-                    'billed_started_at' => '2023-03-23 13:00:00',
-                    'billed_ended_at' => '2023-04-17 14:00:00',
+                    'billed_started_at' => '2023-03-23',
+                    'billed_ended_at' => '2023-04-17',
                 ),
             2 =>
                 array(
                     'g' => '1681982759328',
                     'perPage' => '50',
                     'page' => '1',
-                    'queryDateRange' => '2023-01-01 13:00:00 - 2023-04-20 14:00:00',
+                    'queryDateRange' => '2023-01-01 - 2023-04-20',
                     'user_id' => '82775',
-                    'billed_started_at' => '2023-01-01 13:00:00',
-                    'billed_ended_at' => '2023-04-20 14:00:00',
+                    'billed_started_at' => '2023-01-01',
+                    'billed_ended_at' => '2023-04-20',
                 ),
             3 =>
                 array(

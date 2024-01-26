@@ -70,10 +70,10 @@ class UserStatementsControllerTest extends FeatureTestCase
         $this->signIn($user)->getJson(
             route('home.user-statements.bill', [
                 'has_paid'          => true,
-                'period_started_at' => '2022-03-15 13:00:00',
-                'period_ended_at'   => '2023-04-11 22:31:33',
-                'billed_started_at' => '2022-03-15 13:00:00',
-                'billed_ended_at'   => '2023-04-11 22:31:33',
+                'period_started_at' => '2022-03-15',
+                'period_ended_at'   => '2023-04-11',
+                'billed_started_at' => '2022-03-15',
+                'billed_ended_at'   => '2023-04-11',
                 'currency'          => Warehouse::CURRENCY_USD
             ])
         )->assertStatus(200);

@@ -817,10 +817,10 @@ class UserPanelControllerTest extends FeatureTestCase
         $data = [
             'user_id' => 80000,
             'has_paid' => true,
-            'period_started_at' => '2019-01-01 13:00:00',
-            'period_ended_at' => '2019-01-01 14:00:00',
-            'billed_started_at' => '2019-01-01 13:00:00',
-            'billed_ended_at' => '2019-01-01 14:00:00',
+            'period_started_at' => '2019-01-01',
+            'period_ended_at' => '2019-01-01',
+            'billed_started_at' => '2019-01-01',
+            'billed_ended_at' => '2019-01-01',
             'page' => 1,
             'per_page' => 10,
             'currency' => Warehouse::CURRENCY_USD
