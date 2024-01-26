@@ -336,6 +336,16 @@ return [
                     'admin.scattered-put-away.update'
                 ],
             ],
+            [
+                'name' => '机器人补货',
+                'values' => [
+                    'admin.robot.robot-create-transfer',
+                    'admin.robot.robot-create-order-transfer',
+                    'admin.robot.robot-transfer-stocktake',
+                    'admin.robot.robot-transfer-do-put-away-job',
+                    'admin.robot.robot-transfer-cancel-put-away-job',
+                ],
+            ],
         ],
     ],
     [
@@ -367,10 +377,22 @@ return [
                 ],
             ],
             [
+                'name' => '小包头程单导出',
+                'values' => [
+                    'admin.warehouse-entries.index.export-excel'
+                ],
+            ],
+            [
                 'name' => '小包头程单详情',
                 'values' => [
                     'admin.warehouse-entries.show',
                     'admin.warehouse-entry-box-items.show'
+                ],
+            ],
+            [
+                'name' => '查看头程产品',
+                'values' => [
+                    'admin.warehouse-entries.detail',
                 ],
             ],
             [
@@ -392,6 +414,17 @@ return [
                 'name' => '删除小包头程单',
                 'values' => [
                     'admin.warehouse-entries.destroy'
+                ],
+            ],
+            [
+                'name' => '机器人上架',
+                'values' => [
+                    'admin.robot.robot-warehouse-entry-search',
+                    'admin.robot.robot-warehouse-entry-stocktake',
+                    'admin.robot.robot-warehouse-entry-get-stock-take',
+                    'admin.robot.robot-warehouse-entry-do-put-away-job',
+                    'admin.robot.robot-warehouse-entry-cancel-put-away-job',
+                    'admin.robot.robot-warehouse-entry-retry-put-away-job',
                 ],
             ],
         ],
@@ -490,6 +523,10 @@ return [
                 'values' => ['admin.batch-outbound-orders.finish'],
             ],
             [
+                'name' => '出库单完成分拣',
+                'values' => ['admin.outbound-orders.finishSort'],
+            ],
+            [
                 'name' => '变更运输方式',
                 'values' => [
                     'admin.outbound-orders.change-shipping-channel',
@@ -507,6 +544,46 @@ return [
                     'admin.scan-order.apply-packing-material',
                     'admin.scan-order.update'
                 ],
+            ],
+            [
+                'name' => '批量提交机器人分拣',
+                'values' => ['batch-sort-with-robot'],
+            ],
+            [
+                'name' => '提交机器人分拣',
+                'values' => ['admin.batch-outbound-orders.sort-with-robot'],
+            ],
+            [
+                'name' => '重新推送拣货作业到机器人',
+                'values' => ['admin.batch-outbound-orders.resend-robot-sort'],
+            ],
+            [
+                'name' => '取消机器人分拣（终止拣货）',
+                'values' => ['admin.batch-outbound-orders.cancel-robot-sort'],
+            ],
+            // [
+            //     'name' => '暂停机器人分拣',
+            //     'values' => ['admin.batch-outbound-orders.hold-robot-sort'],
+            // ],
+            // [
+            //     'name' => '释放已暂停机器人分拣',
+            //     'values' => ['admin.batch-outbound-orders.held-robot-sort-release'],
+            // ],
+            // [
+            //     'name' => '更新机器人分拣',
+            //     'values' => ['admin.batch-outbound-orders.update-robot-sort'],
+            // ],
+            [
+                'name' => '从机器人分拣移除订单',
+                'values' => ['admin.batch-outbound-orders.remove-order-from-robot-sort'],
+            ],
+            [
+                'name' => '查询机器人分拣状态',
+                'values' => ['admin.batch-outbound-orders.get-robot-sort-status'],
+            ],
+            [
+                'name' => '扫描机器人出库单',
+                'values' => ['admin.robot.robot-scan-order'],
             ],
         ]
     ],
@@ -645,6 +722,8 @@ return [
                     'admin.bulk-commodity-discard.index',
                     'admin.bulk-commodity-discard.finish',
                     'admin.bulk-commodity-discard.cancel',
+                    'admin.bulk-commodity-discard.batch-cancel',
+                    'admin.bulk-commodity-discard.batch-finish',
                 ],
             ],
             [
@@ -716,10 +795,22 @@ return [
                 ],
             ],
             [
+                'name' => '大宗头程单导出',
+                'values' => [
+                    'admin.bulk-warehouse-entries.index.export-excel'
+                ],
+            ],
+            [
                 'name' => '大宗头程单详情',
                 'values' => [
                     'admin.bulk-warehouse-entries.show',
                     'admin.bulk-warehouse-entry-box-items.show'
+                ],
+            ],
+            [
+                'name' => '查看头程产品',
+                'values' => [
+                    'admin.bulk-warehouse-entries.count-tail'
                 ],
             ],
             [
@@ -787,7 +878,8 @@ return [
             [
                 'name' => '大宗订单详情',
                 'values' => [
-                    'admin.bulk-outbound-orders.show'
+                    'admin.bulk-outbound-orders.show',
+                    'admin.bulk-outbound-orders.get-box-page-data'
                 ],
             ],
             [
@@ -1040,6 +1132,39 @@ return [
         ],
     ],
     [
+        'key' => 'robot',
+        'name' => '机器人服务',
+        'children' => [
+            [
+                'name' => '查看上架作业',
+                'values' => [
+                    'admin.robot.robot-putaway-jobs.index',
+                    'admin.robot.robot-putaway-job.detail',
+                    'admin.robot.robot-putaway-job.task',
+                ],
+            ],
+            [
+                'name' => '查看拣货作业',
+                'values' => [
+                    'admin.robot.robot-order-jobs.index',
+                    'admin.robot.robot-order-jobs.task',
+                ],
+            ],
+            [
+                'name' => '查看机器人料箱',
+                'values' => [
+                    'admin.robot.robot-totes.index',
+                    'admin.robot.robot-tote-bins.index',
+                    'admin.robot.robot-tote.detail',
+                ],
+            ],
+            [
+                'name' => '查询机器人作业日志',
+                'values' => ['admin.robot.event-logs.index'],
+            ],
+        ]
+    ],
+    [
         'key' => 'messages',
         'name' => '站内消息',
         'children' => [
@@ -1186,6 +1311,7 @@ return [
             [
                 'name' => '导出用户账单',
                 'values' => [
+                    'admin.user-panel.export-invoices-transfer',
                     'admin.user-panel.export-invoices-transfer.export-excel',
                 ],
             ],
@@ -1198,6 +1324,7 @@ return [
             [
                 'name' => '导出用户流水',
                 'values' => [
+                    'admin.user-panel.export-statements-transfer',
                     'admin.user-panel.export-statements-transfer.export-excel',
                 ],
             ],

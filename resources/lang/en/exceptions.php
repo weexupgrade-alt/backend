@@ -58,4 +58,7 @@ return [
     'delivery-shipto-error' => 'Shipment info :index , address information reqiured',
     'delivery-items-error' => 'Shipment info :index , item information required',
     'country-code-error' => 'Invalid country code',
+
+    //权限不足
+    'permission_denied' => 'permission denied',
 ];

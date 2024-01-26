@@ -61,4 +61,9 @@ class SenderService
             ],
         ]);
     }
+
+    public function feishu($data)
+    {
+        return $this->request("Send Feishu", "POST", "/message/feishu", $data);
+    }
 }

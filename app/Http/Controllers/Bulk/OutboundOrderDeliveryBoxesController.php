@@ -6,6 +6,7 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 
 class OutboundOrderDeliveryBoxesController extends BaseController
@@ -30,6 +31,11 @@ class OutboundOrderDeliveryBoxesController extends BaseController
 
     public function update($id, Request $request)
     {
+        // 验证一下 tracking_number 参数格式
+        $request->validate(
+            GeneralParameterValidationParams::$validateTrackingNumber['rule'],
+            GeneralParameterValidationParams::$validateTrackingNumber['message']
+        );
         $box = $this->findResource($id);
 
         $label = $request->input('label');

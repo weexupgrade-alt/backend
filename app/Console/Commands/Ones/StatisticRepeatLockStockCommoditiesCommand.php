@@ -191,7 +191,9 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             }
 
             Feishu::sendNotifyText("发现需要重复释放的库存: " . 'sorting_count:' . $sortingCount . '-commodity_id:' .
-                $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId . "-need_count: $needCount");
+                $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId . "-need_count: $needCount", Feishu::LEVEL_WARN, [
+                    Feishu::TAG_STORAGE
+            ]);
             Helper::WriteLog($this->logFile, '需要释放重复锁定的库存:' . $releaseCount);
         }
     }
@@ -238,7 +240,9 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         Helper::writeLog($this->logFile, '订单' . $type . $order->id . '库存充足，但未锁定库存，由当前脚本进行锁定');
                         Cache::forget($cacheKey);
                     } else {
-                        NotifyServer::sendError('订单' . $type . $order->id . '库存充足,但未有锁定库存,请检查');
+                        NotifyServer::sendError('订单' . $type . $order->id . '库存充足,但未有锁定库存,请检查', [
+                            Feishu::TAG_STORAGE
+                        ]);
                     }
                 } else {
                     Helper::writeLog($this->logFile, '订单' . $type . $order->id . '库存充足，但未锁定库存，第一次发现');
@@ -268,7 +272,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         foreach ($orders as $order) {
             foreach ($order->items as $item) {
                 // 如果 sku 为缺货，或者未有标记锁定状态，那么是异常情况
-                if ($item->lock_status == null || $item->lock_status == OrderItem::SKU_INSUFFINCIENCY) {
+                if (($item->lock_status == null || $item->lock_status == OrderItem::SKU_INSUFFINCIENCY) && $this->isNeedCheck($order)) {
                     $message = "订单：{$order->id},{$order->orderId}，订单库存充足，但商品：{$item->commodity->id}, {$item->commodity->barCode}，标记为缺货";
                     Helper::writeLog($this->logFile, $message);
                     $messages[] = $message;
@@ -319,12 +323,15 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
                 // 校验一下 backlog 表锁定数量是否正确
                 $backlogCount = $item->backlogs()->sum('count');
-                if (in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY, OrderItem::SKU_WAIT_SUPPLY]) && $backlogCount > 0) {
+                if (
+                    in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY, OrderItem::SKU_WAIT_SUPPLY]) &&
+                    $backlogCount > 0 && $this->isNeedCheck($order)
+                ) {
                     $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：
                         {$item->lock_status}，但 backlog 中已有下架方案，数量为：{$backlogCount}";
                     Helper::writeLog($this->logFile, $message);
                     $messages[] = $message;
-                } elseif ($item->lock_status == OrderItem::SKU_SUFFINCIENCY && $backlogCount != $item->count) {
+                } elseif ($item->lock_status == OrderItem::SKU_SUFFINCIENCY && $backlogCount != $item->count && $this->isNeedCheck($order)) {
                     $message = "订单：{$order->id},{$order->orderId}，中的商品: {$item->commodity->id}, {$item->commodity->barCode} 数量为：{$item->count},
                     但backlog 中下架方案，锁定数量为：{$backlogCount}";
                     Helper::writeLog($this->logFile, $message);
@@ -335,7 +342,26 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
         Helper::writeLog($this->logFile, "检查订单锁定状态完成");
         if (!empty($messages)) {
-            NotifyServer::sendError("检查订单锁定状态异常\n" . implode("\n", $messages));
+            NotifyServer::sendError("检查订单锁定状态异常\n" . implode("\n", $messages), [
+                Feishu::TAG_STORAGE,
+            ]);
         }
+    }
+
+    public function isNeedCheck(OutboundOrder $order)
+    {
+        $order->refresh();
+        if (
+            $order->deleted_at !== null || !in_array($order->state, [
+                OutboundOrder::STATE_SORTING,
+                OutboundOrder::STATE_SORTED,
+                OutboundOrder::STATE_UNCHARGED,
+                OutboundOrder::STATE_CHARGING,
+                OutboundOrder::STATE_WAITING_FOR_SORT
+            ])
+        ) {
+            return false;
+        }
+        return true;
     }
 }

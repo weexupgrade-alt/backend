@@ -4,12 +4,15 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
+use App\Observers\ValidationTrackingObserver;
 use App\Services\Charge\Manager\ReturnOrderManager;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\CurrencyStorage;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ReturnOrder extends ShippingOrder implements Auditable
@@ -21,6 +24,9 @@ class ReturnOrder extends ShippingOrder implements Auditable
     use AssignWarehouse;
 
     use CurrencyStorage;
+
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
 
     private $chargeManager = null;
 
@@ -381,6 +387,8 @@ class ReturnOrder extends ShippingOrder implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::currencyBoot();
+        // 注册观察者，监听 creating事件，进行tracking_no的参数验证
+        self::observe(ValidationTrackingObserver::class);
 
         self::creating(function (ReturnOrder $model) {
             if (Helper::isAliUser($model->user_id)) {

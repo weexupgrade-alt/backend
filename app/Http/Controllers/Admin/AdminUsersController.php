@@ -40,23 +40,24 @@ class AdminUsersController extends BaseController
     {
         //要设置的用户
         $admin = AdminUser::find($id);
-
         if ($request->input('batchAssign', false)) {
             $checkedIds = $request->input('checkedIds', null);
             $uncheckedIds = $request->input('unckeckedIds', null);
 
             if ($checkedIds) {
                 $checkedIds = explode(',', $checkedIds);
-                User::whereIn('id', $checkedIds)->update([
-                    'admin_user_id' => $id
-                ]);
+                User::whereIn('id', $checkedIds)->each(function ($item) use ($id) {
+                    $item->admin_user_id = $id;
+                    $item->save();
+                });
             }
 
             if ($uncheckedIds) {
                 $uncheckedIds = explode(',', $uncheckedIds);
-                User::whereIn('id', $uncheckedIds)->update([
-                    'admin_user_id' => null
-                ]);
+                User::whereIn('id', $uncheckedIds)->each(function ($item) {
+                    $item->admin_user_id = null;
+                    $item->save();
+                });
             }
 
             return $this->response();

@@ -4,8 +4,8 @@ namespace App\Services\Payment;
 
 use App\AccountChargeOrder;
 use App\Helper;
-use App\Incrementer;
 use App\Services\ExchangeRate;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Services\Payment\JoinPaySDK\entity\Request;
 use App\Services\Payment\JoinPaySDK\entity\SecretKey;
@@ -24,10 +24,8 @@ class JoinPayBankService
      */
     public static function requestJoinPay($amount, $userId, $bank, $currency)
     {
+        $paymentService = self::paymentServiceClass();
         $originAmount = $amount;
-        $today = date('ymd');
-        $namespace = 'joinpay' . $userId . $today;
-        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
         # 获取汇率
         $rateTimeBefore = microtime(true);
         $exchangeRate = ExchangeRate::getRate($currency);
@@ -47,7 +45,7 @@ class JoinPayBankService
         $amount = number_format($amount, 2, '.', '');
 
         $data = [
-            'mch_order_no' => $today . $userId . $id,
+            'mch_order_no' => $paymentService->getChargeOrderId($userId),
             "mch_req_time" => now('Asia/Shanghai')->format("Y-m-d H:i:s"), # 时区一定要设置为北京时间
             "order_amount" => $amount,
             "callback_url" => route('home.online-charge.joinpay-callback-bank'),
@@ -56,7 +54,7 @@ class JoinPayBankService
             'callback_param' => json_encode([
                 'user_id' => $userId,
                 'amount' => $originAmount,
-                'currency' => $currency
+                'currency' => $currency,
             ]),
             "order_desc" => 'Zipto （' . $userId . '）, ' . $exchangeRate,
         ];
@@ -80,7 +78,7 @@ class JoinPayBankService
         $secretKey->setRespVerifyKey($platPublicKey);//验签：使用平台公钥
         $secretKey->setSecKeyEncryptKey($platPublicKey);//sec_key加密：使用平台公钥
         $secretKey->setSecKeyDecryptKey($mchPrivateKey);//sec_key解密：使用商户私钥
-        return RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey, true);
+        return [$paymentService, RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey, true)];
     }
 
     /**
@@ -92,11 +90,13 @@ class JoinPayBankService
 
         $sortedString = SignUtil::getSortedStringByArr($data);
 
-        $verify =  RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
-        Helper::writeLog('payment', 'joinpay-callback-bank: 签名校验' .  ($verify ? '成功' : '失败'));
+        $verify = RSAUtil::verify($sortedString, $data['sign'], config('payments.joinpay.plat_public_key'));
+        Helper::writeLog('payment', 'joinpay-callback-bank: 签名校验' . ($verify ? '成功' : '失败'));
 
         if (!$verify) {
-            NotifyServer::sendError('joinpay callback sign verify error' . json_encode($data));
+            NotifyServer::sendError('joinpay callback sign verify error' . json_encode($data), [
+                Feishu::TAG_RECHARGE
+            ], Feishu::LEVEL_CRITICAL);
             return 'error';
         }
         if (!is_array($data['data'])) {
@@ -104,36 +104,19 @@ class JoinPayBankService
         }
 
         try {
-            \DB::transaction(function () use ($data, $request) {
-                $orderNumber = $data['data']['mch_order_no'];
-
-                $order = AccountChargeOrder::query()
-                    ->where('payment_id', $orderNumber)
-                    ->lockForUpdate()
-                    ->first();
-                $callback_para = json_decode($data['data']['callback_param'], true);
-
-                if (is_null($order)) {
-                    $order = new AccountChargeOrder([
-                        'amount' => $callback_para['amount'],
-                        'currency' => $callback_para['currency'],
-                        'payment' => 'joinpay',
-                        'user_id' => $callback_para['user_id'],
-                        'payment_id' => $orderNumber,
-                        'meta' => $data
-                    ]);
-
-                    $bank_code = $data['data']['bank_code'] . '_' . $data['data']['product_type'];
-                    $bank_name = self::getBankName($bank_code);
-
-                    $order->save();
-                    $order->pay("joinpay: 网银支付，银行：{$bank_name}，订单号：{$orderNumber}");
-                }
-            });
+            $orderNumber = $data['data']['mch_order_no'];
+            $bank_code = $data['data']['bank_code'] . '_' . $data['data']['product_type'];
+            $bankName = self::getBankName($bank_code);
+            $remark = "joinpay: 网银支付，银行：{$bankName}，订单号：{$orderNumber}";
+            $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
+            $paymentService->callbackChargeSuccess($orderNumber, $orderNumber, $data, $remark);
         } catch (Exception $e) {
             $message = $e->getMessage();
             \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
-            NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message);
+            Helper::writeLog('payment', 'joinpay-callback-bank-error: ' . json_encode($data) . ' message : ' . $message);
+            NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message, [
+                Feishu::TAG_RECHARGE,
+            ], Feishu::LEVEL_CRITICAL);
             return 'error';
         }
         return 'success';
@@ -150,5 +133,10 @@ class JoinPayBankService
             }
         }
         return $name;
+    }
+
+    private static function paymentServiceClass()
+    {
+        return new PaymentService(PaymentService::JOINPAY_NAME);
     }
 }

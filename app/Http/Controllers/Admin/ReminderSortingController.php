@@ -78,7 +78,7 @@ class ReminderSortingController extends BaseController
         $utcTimezone = $warehouse->gmt_offset;
         if (empty($utcTimezone)) {
             // 仓库未设置时区推送条消息
-            Feishu::sendNotifyText('仓库id为：' . $adminWarehouseId . ' 的仓库没有设置GMT时间偏移，请立即处理！！');
+            Feishu::sendNotifyText('仓库id为：' . $adminWarehouseId . ' 的仓库没有设置GMT时间偏移，请立即处理！！', Feishu::LEVEL_ERROR, []);
             return $this->response($returnData);
         }
         // 数据没变更过来之前，先做个兼容
@@ -96,7 +96,7 @@ class ReminderSortingController extends BaseController
         // 判断小时如果不是处于 13点 到 19点之间，那么不提醒
         // 特殊管理员不受限制
         if (!in_array($adminId, $superAdminIds)) {
-            if ($nowH < 13 || $nowH > 19) {
+            if ($nowH < 13 || $nowH >= 19) {
                 return $this->response($returnData);
             }
         }

@@ -10,6 +10,9 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::post('commodity-discard', 'CommodityDiscardController@create')->name('commodity-discard.create');
     Route::put('commodity-discard/confirm/{id}', 'CommodityDiscardController@confirm')->name('commodity-discard.confirm');
     Route::patch('commodity-discard/{id}', 'CommodityDiscardController@update')->name('commodity-discard.update');
+    Route::delete('commodity-discard/{id}', 'CommodityDiscardController@cancel')->name('commodity-discard.cancel');
+    Route::put('commodity-discard-batch-confirm', 'CommodityDiscardController@batchConfirm')->name('commodity-discard.batch-confirm');
+    Route::delete('commodity-discard-batch-cancel', 'CommodityDiscardController@batchCancel')->name('commodity-discard.batch-cancel');
 
     Route::post('commodities/add-barcodes', 'CommoditiesController@addBarcodes')->name('commodities.add-barcodes');
     Route::post('commodities/batch-create', 'CommoditiesController@batchStore')->name('commodities.batch-store');
@@ -42,6 +45,8 @@ Route::group(['namespace' => 'Bulk', 'prefix' => 'bulk-service', 'as' => 'bulk.'
     Route::patch('outbound-orders/{id}/remark-save', 'OutboundOrdersController@remarkSave')->name('outbound-orders.remark-save');
     Route::get('outbound-orders/{id}/upload-packing-slip', 'OutboundOrdersController@uploadPackingSlip')->name('outbound-orders.upload-packing-slip');
     Route::get('outbound-orders/lack-label-orders', 'OutboundOrdersController@lackLabelOrders')->name('outbound-orders.lack-label-orders');
+    // 分页拿取大宗订单箱子数据
+    Route::get('outbound-orders/{id}/get-box-page-data', 'OutboundOrdersController@getBoxPageData')->name('outbound-orders.get-box-page-data');
     Route::resource('outbound-orders', 'OutboundOrdersController');
 
     Route::get('outbound-orders/{id}/export-sub-boxes', 'OutboundOrdersController@exportSubBoxes')->name('outbound-orders.export-sub-boxes');

@@ -104,8 +104,14 @@ class AccountControllerTest extends FeatureTestCase
              * method = POST
              * body = [{"email":"3077524864@qq.com","mobile_country_code":"86","mobile":"13927410423","mobileCode":"511663"},{"mobile":"13071377568","email":"scwl02@iflytech.com.cn","emailCode":"scwl02@iflytech.com.cn"},{"mobile":"13826500314","email":"13826500314@163.com"}]
              */
+            $emailCode = factory(EmailCode::class)->create([
+                'email' => $body['email'],
+                'code' => 'abc',
+            ]);
             $response = $this->json('POST', 'home/account/send-email-code', $body);
             $response->assertStatus(200);
+
+            $this->assertEquals(1, $emailCode->refresh()->status);
         }
     }
 

@@ -9,7 +9,9 @@ use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\Logger\BulkCommodityDiscardLogBuilder;
 use App\Services\Inventory\Logger\BulkReturnErrorMatchedLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
+use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\RobotTrait;
 use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -51,7 +53,7 @@ class BulkCommodity extends Commodity implements Auditable
 
     public static $rules = [
         'barCode' => 'required|letters|unique:bulk_commodities',
-        'SKU' => 'required|letters|max:20',
+        'SKU' => 'required|letters|max:35',
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
@@ -588,6 +590,29 @@ class BulkCommodity extends Commodity implements Auditable
     public static function boot()
     {
         parent::boot();
+        self::creating(function ($model) {
+            RobotTrait::checkBarcodeIsReserve($model->barCode);
+        });
+        self::updating(function ($model) {
+            RobotTrait::checkBarcodeIsReserve($model->barCode);
+        });
         self::observe(UserDisableObserver::class);
+    }
+    /**
+     * 获取换标费（大转小）折扣
+     */
+    public function getChangeBarcodeDiscount($warehouseId)
+    {
+        return $this->user->getDiscount(
+            $warehouseId,
+            UserPanelService::NAME_CHANGE_BARCODE,
+            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 }

@@ -5,11 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
+use App\Models\RobotOrderJob;
 use App\OutboundOrder;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class OutboundOrdersController extends BaseController
 {
@@ -150,10 +155,6 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        if ($queryRefNo) {
-            $ordersQuery->byRefNo($queryRefNo);
-        }
-
         if ($queryShopName) {
             $ordersQuery->where('shop_name', 'like', '%' . $queryShopName . '%');
         }
@@ -176,16 +177,12 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
 
-        if ($queryIsMultiOrder == 'true') {
-            $ordersQuery->has('items', '>', 1);
-        }
-
-        if ($queryIsMultiOrder == 'false') {
-            $ordersQuery->has('items', '=', 1);
+        if ($queryIsMultiOrder != null) {
+            $ordersQuery->where('item_count', $queryIsMultiOrder == 'true' ? '>' : '=', 1);
         }
 
         if ($queryRefNo) {
-            $ordersQuery->byRefNo($queryRefNo);
+            $ordersQuery->where('ref_no', $queryRefNo);
         }
 
         if ($queryTrackingStatus) {
@@ -215,6 +212,7 @@ class OutboundOrdersController extends BaseController
     {
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
+        $queryState = $request->input('queryState');
 
         $isQueryWarehouse = false;
 
@@ -229,7 +227,7 @@ class OutboundOrdersController extends BaseController
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
 
-            return (new OutboundOrderWriter($ordersQuery->get(), '订单列表.csv'))->download();
+            return (new OutboundOrderWriter($ordersQuery->get(), '订单列表.csv', 'deleted' == $queryState ? true : false))->download();
         }
 
         $pagination = $this->paginate(
@@ -345,14 +343,78 @@ class OutboundOrdersController extends BaseController
 
     public function destroy($id)
     {
+        /** @var Outboundorder $order */
         $order = OutboundOrder::find($id);
-        if ($order) {
+        if ($order) { /** @phpstan-ignore-line */
             if ($order->adminCanDelete()) {
-                $order->delete();
+                DB::transaction(function () use ($order) {
+                    $order->delete();
+
+                    // 有对应的作业，则把作业更新为已分拣
+                    if (
+                        $robotOrderJob = RobotOrderJob::query()
+                            ->whereHas('tasks', function (Builder $query) use ($order) {
+                                $query->where('orderable_id', $order->id)
+                                    ->where('orderable_type', OutboundOrder::class);
+                            })
+                            ->orderByDesc('created_at')
+                            ->first()
+                    ) {
+                        $robotOrderJob->state = RobotORderJob::STATE_DESTROYED;
+                        $robotOrderJob->save();
+
+                        // 检查对应机器人拣货批次的完成情况
+                        $robotOrderJob->batchOutboundOrder->checkIsRobotCompleted();
+                    }
+                });
             } else {
                 throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
             }
         }
+        return $this->response();
+    }
+
+    /**
+     * 手动完成分拣
+     * @param mixed $id
+     * @return JsonResponse
+     * @throws LogicException
+     * @throws BindingResolutionException
+     */
+    public function finishSort($id)
+    {
+        /** @var Outboundorder $order */
+        $order = OutboundOrder::find($id);
+
+        if (!$order) { /** @phpstan-ignore-line */
+            throw new LogicException('订单已作废，不能完成分拣');
+        }
+
+        if ($order->hasSorted()) {
+            throw new LogicException('该订单已完成分拣，请勿重复操作');
+        }
+
+        DB::transaction(function () use ($order) {
+            $order->runEvent('finish_sort');
+
+            // 有对应的作业，则把作业更新为已分拣
+            if (
+                $robotOrderJob = RobotOrderJob::query()
+                    ->whereHas('tasks', function (Builder $query) use ($order) {
+                        $query->where('orderable_id', $order->id)
+                            ->where('orderable_type', OutboundOrder::class);
+                    })
+                    ->orderByDesc('created_at')
+                    ->first()
+            ) {
+                $robotOrderJob->state = RobotORderJob::STATE_MANUAL_SORTED;
+                $robotOrderJob->save();
+
+                // 检查对应机器人拣货批次的完成情况
+                $robotOrderJob->batchOutboundOrder->checkIsRobotCompleted();
+            }
+        });
+
         return $this->response();
     }
 }

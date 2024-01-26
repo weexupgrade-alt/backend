@@ -18,9 +18,13 @@ use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * @property int $item_count
+ * @property int $item_real_count
+ * @property int $item_mounted_count
  * @property string $created_at
  * @property User $user
  * @property Collection|null $items
+ * @property \Illuminate\Database\Eloquent\Collection|\App\WarehouseEntry|\App\WarehouseEntryBox[] $boxes
  */
 class WarehouseEntry extends AppModel implements Auditable
 {
@@ -221,32 +225,17 @@ class WarehouseEntry extends AppModel implements Auditable
 
     public function getTotalItemsCountAttribute()
     {
-        $box_name = $this->getBoxInstances()->getTable();
-        $item_name = $this->getBoxItemInstances()->getTable();
-        return DB::table($box_name)
-            ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-            ->where("{$box_name}.entry_id", $this->id)
-            ->sum("{$item_name}.count");
+        return $this->item_count;
     }
 
     public function getTotalItemsRealCountAttribute()
     {
-        $box_name = $this->getBoxInstances()->getTable();
-        $item_name = $this->getBoxItemInstances()->getTable();
-        return DB::table($box_name)
-            ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-            ->where("{$box_name}.entry_id", $this->id)
-            ->sum("{$item_name}.real_count");
+        return $this->item_real_count;
     }
 
     public function getTotalItemsMountedCountAttribute()
     {
-        $box_name = $this->getBoxInstances()->getTable();
-        $item_name = $this->getBoxItemInstances()->getTable();
-        return DB::table($box_name)
-            ->join($item_name, "{$box_name}.id", '=', "{$item_name}.box_id")
-            ->where("{$box_name}.entry_id", $this->id)
-            ->sum("{$item_name}.mounted_count");
+        return $this->item_mounted_count;
     }
 
     /**

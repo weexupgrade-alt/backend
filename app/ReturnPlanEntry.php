@@ -244,7 +244,11 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         }
     }
 
-    // 执行退仓计划的扣费以及其下的所有箱子的扣费
+    /**
+     * @param $unExistsBarCode
+     * @return void
+     * @deprecated 已经修改为对单个 box 进行计费
+     */
     public function charge($unExistsBarCode = [])
     {
         \DB::transaction(function () use ($unExistsBarCode) {
@@ -285,7 +289,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
     public function chargeItems()
     {
-        return $this->getChargeManager()->chargeItemsSelected();
+        return [];
     }
 
     // IChargeable implements
@@ -443,7 +447,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
                 }
 
                 $entryBox = $entry->boxes()->create($boxAttributes);
-                $entryBox->performCheck();
+//                $entryBox->performCheck();
 
                 $userId = null;
                 foreach ($boxItems as $item) {

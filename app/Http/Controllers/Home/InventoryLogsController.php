@@ -10,17 +10,17 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Auth;
 use Excel;
+use Illuminate\Database\Eloquent\Builder;
 
 class InventoryLogsController extends BaseController
 {
     public function index(Request $request)
     {
-        $queryBarcode = $request->input('queryBarcode');
-        $querySKU = $request->input('querySKU');
         $queryType = $request->input('queryType');
         $queryDateRange = $request->input('queryDateRange');
         $exportExcel = $request->input('exportExcel', false);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
 
         $startDate = null;
         $endDate = null;
@@ -29,15 +29,14 @@ class InventoryLogsController extends BaseController
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->hideAutoOperation()
-            ->whereHas('commodity', function ($query) use ($queryBarcode, $querySKU) {
+            ->whereHas('commodity', function (Builder $query) use ($multiSkuOrBarCode) {
                 $query->where('user_id', Auth::user()->id);
-
-                if ($queryBarcode) {
-                    $query->where('barCode', $queryBarcode);
-                }
-
-                if ($querySKU) {
-                    $query->where('SKU', $querySKU);
+                if ($multiSkuOrBarCode) {
+                    $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
+                    $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
+                        $query->whereIn('barCode', $multiSkuOrBarCode)
+                              ->orWhereIn('SKU', $multiSkuOrBarCode);
+                    });
                 }
             });
 

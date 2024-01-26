@@ -3,6 +3,7 @@
 namespace App\Services\Notify;
 
 use App\Helper;
+use App\Services\Sender\SenderService;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Facades\App;
@@ -14,6 +15,29 @@ class Feishu
     public const APP_SECRET = "WlNzJE0jEL0QULbaUyRdhb1zEUmh77r8";
 
     public const FEISHU_TOKEN_KEY = "feishu_access_token";
+
+    public const LEVEL_DEBUG = "debug";
+    public const LEVEL_INFO = "info";
+    public const LEVEL_WARN = "warn";
+    public const LEVEL_ERROR = "error";
+    public const LEVEL_CRITICAL = "critical";
+
+    public const TAG_TIMEOUT = "timeout";
+    public const TAG_EXCEPTION = "exception";
+    public const TAG_CHARGE = 'charge';
+    public const TAG_USER = 'user';
+    public const TAG_OUTBOUND_ORDER = 'outbound_order';
+    public const TAG_WATERMARK = 'watermark';
+    public const TAG_BULK_OUTBOUND_ORDER = 'bulk_outbound_order';
+    public const TAG_STORAGE = 'storage';
+    public const TAG_ALIYUN = 'aliyun';
+    public const TAG_RECHARGE = 'recharge';
+    public const TAG_SIGN = 'sign';
+    public const TAG_AUTH = 'auth';
+    public const TAG_ROUTE = 'route';
+    public const TAG_ROBOT = 'robot';
+    public const TAG_SYSTEM = 'system';
+
 
     public static function getTokenHeader()
     {
@@ -49,7 +73,8 @@ class Feishu
     }
 
 
-    public static function sendNotifyText($content)
+
+    public static function sendNotifyText($content, $level = 'info', $tags = [])
     {
         if (App::environment("local") || App::environment("testing")) {
             Helper::writeLog('debug', 'feishu |' . $content);
@@ -70,34 +95,42 @@ class Feishu
                 return;
             }
 
-            $client->request(
-                'POST',
-                'im/v1/messages',
-                [
-                    'json' => [
-                        "receive_id" => $group_id,
-                        "msg_type" => "post",
-                        "content" => json_encode([
-                            "zh_cn" => [
-                                "title" => "{$workId}-{$datacenterId}" . $from . " Server Message",
-                                "content" => [
+            $data = [
+                'json' => [
+                    "receive_id" => $group_id,
+                    "msg_type" => "post",
+                    "level" => $level,
+                    "tags" => $tags,
+                    "content" => json_encode([
+                        "zh_cn" => [
+                            "title" => "{$workId}-{$datacenterId}" . $from . " Server Message",
+                            "content" => [
+                                [
                                     [
-                                        [
-                                            "tag" => "text",
-                                            "text" => $content,
-                                        ]
+                                        "tag" => "text",
+                                        "text" => $content,
                                     ]
                                 ]
                             ]
-                        ])
-                    ],
-                    'query' => [
-                        'receive_id_type' => 'chat_id'
-                    ],
-                    'headers' => static::getTokenHeader()
-                ]
+                        ]
+                    ])
+                ],
+                'query' => [
+                    'receive_id_type' => 'chat_id'
+                ],
+                'headers' => static::getTokenHeader()
+            ];
+
+            $sender = app(SenderService::class);
+            $sender->feishu($data);
+            Helper::writeLog('feishu_notify', "sender-service : " . json_encode($data));
+
+
+            $client->request(
+                'POST',
+                'im/v1/messages',
+                $data
             );
-            Helper::writeLog('feishu_notify', 'feishu |' . $content);
         } catch (ClientException $exception) {
             $message = $exception->getMessage();
             $requestBody = json_encode($exception->getRequest());

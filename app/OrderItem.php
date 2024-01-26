@@ -10,6 +10,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property string $lock_status
+ * @property \App\Commodity|\App\BulkCommodity $commodity
  */
 class OrderItem extends Model implements Auditable
 {
@@ -18,7 +19,7 @@ class OrderItem extends Model implements Auditable
 
     use \OwenIt\Auditing\Auditable;
 
-    public $cacheFor = 3600 * 6;
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
     /**
@@ -159,5 +160,26 @@ class OrderItem extends Model implements Auditable
             $containers[$backlog['warehouses_storages_id']] = $backlog->container->storage_area . '-' . $backlog->container->container_id;
         }
         return implode(',', $containers);
+    }
+
+
+    public static function boot()
+    {
+        parent::boot();
+
+        self::saved(
+            function (OrderItem $model) {
+                $order = $model->getOrder();
+                if (!$order) {
+                    return ;
+                }
+                // 也可能是退货单，所以必须是出库单才能触发
+                if (! ($order instanceof OutboundOrder)) {
+                    return ;
+                }
+                $order->item_count = $order->getItemCount();
+                $order->save();
+            }
+        );
     }
 }

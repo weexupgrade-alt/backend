@@ -8,6 +8,7 @@ use App\Helper;
 use App\Message;
 use App\Services\AliLog;
 use App\Services\DispatchService;
+use App\Services\Robot\RobotService;
 use App\Services\SingletonPool\SingletonPoolService;
 use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
@@ -33,13 +34,13 @@ class AppServiceProvider extends ServiceProvider
         try {
             DataCaches::doubleMarkAndClear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), false);
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Notify\Feishu::TAG_SYSTEM], App\Services\Notify\Feishu::LEVEL_ERROR, false);
         }
 
         try {
             app(SingletonPoolService::class)->clear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), false);
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Notify\Feishu::TAG_SYSTEM], App\Services\Notify\Feishu::LEVEL_ERROR, false);
         }
     }
     /**
@@ -119,6 +120,10 @@ class AppServiceProvider extends ServiceProvider
         });
         $this->app->singleton('dispatch_service', function () {
             return new DispatchService();
+        });
+
+        $this->app->singleton('robotService', function () {
+            return new RobotService();
         });
 
         $this->app->singleton(SnowflakeService::class, function () {

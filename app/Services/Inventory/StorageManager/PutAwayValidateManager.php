@@ -104,18 +104,18 @@ class PutAwayValidateManager
             {
                 // 查询提交的储位是否在系统内
                 if (empty($this->container)) {
-                    throw new InventoryException('提交的储位：' . $this->containerId . '，不存在于系统内');
+                    throw new InventoryException('储位：' . $this->containerId . ' 不存在');
                 }
                 // 上架，如果商品数量大于最大容量进行报错
                 if ($this->count > $this->maxcount) {
-                    throw new InventoryException('储位编号：' . $this->containerId . '，上架数量不能大于最大存放数量');
+                    throw new InventoryException('储位：' . $this->containerId . ' 当前容量已超最大容量');
                 }
                 if (!empty($this->container->commodity_id)) {
                     if ($this->container->commodity_id != $this->commodityId) {
-                        throw new InventoryException('储位编号：' . $this->containerId . '，此储位已经有其他商品了');
+                        throw new InventoryException('储位：' . $this->containerId . ' 已被其它商品占用');
                     }
                     if (($this->container->total_mounted_count + $this->count) > $this->maxcount) {
-                        throw new InventoryException('储位编号：' . $this->containerId . '，储位容量不足，储位已有数量：' . $this->container->total_mounted_count . '，请增大储位容量');
+                        throw new InventoryException('储位：' . $this->containerId . ' 当前容量已超最大容量 ');
                     }
                 }
             }
@@ -150,7 +150,7 @@ class PutAwayValidateManager
                         return ($row['commodity_id'] == $commodityId && $row['storage_area'] == Warehouse::AREA_STACK);
                     })->isNotEmpty();
                     if ($exits) {
-                        throw new InventoryException('商品：' . $this->sku . '；流通区未放满，不可以上架密集区');
+                        throw new InventoryException('商品：' . $this->sku . ' 发货区域为流通区首次上架流通区储位时必须放满');
                     }
                 }
 
@@ -160,7 +160,7 @@ class PutAwayValidateManager
                     && $this->commodityStorageArea->storage_area == Warehouse::AREA_STACK
                 ) {
                     // 如果发货区域密集区存在，那么任何情况 流通区都不能在上架了
-                    throw new InventoryException('SKU：' . $this->sku . '，此商品发货区域为密集区，不可以上架流通区');
+                    throw new InventoryException('SKU：' . $this->sku . ' 发货区域为密集区只能上架密集区储位');
                 }
 
                 // 如果未有发货区域，但是用户配置独占密集区，那么也不能上架流通区
@@ -186,7 +186,7 @@ class PutAwayValidateManager
                 }
 
                 $commodityId = $this->commodityId;
-                // 首次上架密集区，查看是否有发货区域， 如果发货区域是流通区 或者 没有发货区域，那么需要将流通区放满，才能上密集区
+                // 首次上架密集区，查看是否有发货区域， 如果发货区域是流通区 那么需要将流通区放满，才能上密集区
                 $isValidate = false;
                 $commodity = Commodity::find($this->commodityId);
                 if (WarehousesStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)) {
@@ -195,8 +195,6 @@ class PutAwayValidateManager
                     !empty($this->commodityStorageArea)
                     && $this->commodityStorageArea->storage_area == Warehouse::AREA_RACK
                 ) {
-                    $isValidate = true;
-                } elseif (empty($this->commodityStorageArea)) {
                     $isValidate = true;
                 }
 
@@ -207,7 +205,7 @@ class PutAwayValidateManager
                     })->isNotEmpty();
                     // 本次上架没有上到流通区
                     if (!$exits) {
-                        throw new LogicException('商品：' . $this->sku . '；流通区未放满，不能存放到密集区');
+                        throw new LogicException('商品：' . $this->sku . ' 发货区域为流通区首次上架流通区储位时必须放满');
                     }
                     // 如果有往流通区上，那么判断流通区放满了没有
                     $shelvesCount = collect($this->shelvesData)->filter(function ($row) use ($commodityId) {
@@ -219,7 +217,7 @@ class PutAwayValidateManager
                     })->first();
                     $shelvesMaxCount = $shelvesMaxCount['maxcount'];
                     if ($shelvesCount < $shelvesMaxCount) {
-                        throw new LogicException('商品：' . $this->sku . '；流通区未放满，本次上架流通区上架了：' . $shelvesCount . '个，流通区最大容量：' . $shelvesMaxCount . '个，流通区没有满之前不能上架密集区');
+                        throw new LogicException('商品：' . $this->sku . ' 发货区域为流通区首次上架流通区储位时必须放满');
                     }
                 }
             }
@@ -250,7 +248,7 @@ class PutAwayValidateManager
                     ->where('container_id', '!=', $this->containerId)
                     ->exists();
                 if ($containerRack) {
-                    throw new InventoryException('SKU：' . $this->sku . '，此商品已经有流通区储位，不能开通新的流通区');
+                    throw new InventoryException('SKU：' . $this->sku . ' 单个商品只能占用一个流通区储位');
                 }
 
                 // 查看下 发货区域，如果发货区域是密集区，那么流通区是不能上的
@@ -259,7 +257,7 @@ class PutAwayValidateManager
                     && $this->commodityStorageArea->storage_area == Warehouse::AREA_STACK
                 ) {
                     // 如果发货区域密集区存在，那么任何情况 流通区都不能在上架了
-                    throw new InventoryException('SKU：' . $this->sku . '，此商品发货区域为密集区，不可以上架流通区');
+                    throw new InventoryException('商品：' . $this->sku . ' 发货区域为密集区只能上架密集区储位');
                 }
             }
 
@@ -300,7 +298,7 @@ class PutAwayValidateManager
                             })->sum('count');
                             // 如果本次还准备上架此储位的商品数量 还是没有放满，那么进行报错
                             if ($sumCount + intval($containerRack->total_mounted_count) < intval($containerRack->maxcount)) {
-                                throw new LogicException('商品：' . $this->sku . '；流通区未放满，不能存放到密集区');
+                                throw new LogicException('商品：' . $this->sku . ' 发货区域为流通区首次上架流通区储位时必须放满');
                             }
                         }
                     }
@@ -390,7 +388,7 @@ class PutAwayValidateManager
         foreach ($commodityAndArea as $item) {
             $counted = array_count_values($item);
             if (isset($counted[Warehouse::AREA_RACK]) && $counted[Warehouse::AREA_RACK] > 1) {
-                throw new InventoryException('一个SKU不可以上架多个流通区');
+                throw new InventoryException('单个商品只能占用一个流通区储位');
             }
         }
 

@@ -4,6 +4,7 @@ namespace App\Jobs\Charge;
 
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Helper;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -163,7 +164,7 @@ class UnpaidOrderJob implements ShouldQueue
         }
         $this->writeLog("feishu notify : {$msg}");
         $notify = new NotifyServer();
-        $notify->sendInfo($msg, true);
+        $notify->sendInfo($msg, [Feishu::TAG_CHARGE, Feishu::TAG_OUTBOUND_ORDER], Feishu::LEVEL_WARN, true);
         return $msg;
     }
 }

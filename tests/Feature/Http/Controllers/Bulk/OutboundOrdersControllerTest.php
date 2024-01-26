@@ -339,6 +339,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'page' => '1',
                     'search-equals-type' => 'customer_label',
                     'search-equals-state' => 'draft',
+                    'multiSkuOrBarCode' => 'tetfsdfs',
                     'id' => '483558770790764544',
                     'type' => 'customer_label',
                 ),
@@ -374,6 +375,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * @group zpc-test-00001
      */
     public function testStore()
     {
@@ -397,7 +399,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                                         ),
                                 ),
                             'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/04/8c7d1ef3-f5c3-427e-8eb5-a95b174bd097',
-                            'tracking_no' => '3964 8526 9264',
+                            'tracking_no' => '396485269264',
                         ),
                 ),
             'type' => 'customer_label',

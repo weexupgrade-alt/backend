@@ -63,5 +63,6 @@
         <server name="AUDIT_CONSOLE" value="false"/>
         <server name="PUSH_LOG_TO_ALIYUN" value="false"/>
         <server name="CURL_HTTP_REQUEST_TIMEOUT" value="1"/>
+        <server name="FEISHU_GROUP_ID" value="abc"/>
     </php>
 </phpunit>

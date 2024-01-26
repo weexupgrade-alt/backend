@@ -77,7 +77,7 @@ class CommoditiesController extends BaseController
 
         $commodityTotalCount = $bulkCommodity->availableCount($warehouseId);
         if ($changeCount > $commodityTotalCount) {
-            return $this->response([], '转换失败 数量不足(只能从非转运储位,且未锁定部分扣减库存)，库存数量为' . $commodityTotalCount, 400);
+            throw new LogicException("非转运储位中未锁定库存数量不足（{$commodityTotalCount}），转换失败", 422);
         }
 
         // 如果同样的 SKU有商品，那么看下现有小包商品的归属是否正确
@@ -158,7 +158,7 @@ class CommoditiesController extends BaseController
      * @apiHeader {string} Authorization Bearer Token
      *
      * @apiQuery {integer}  [warehouseId]           仓库ID
-     * @apiQuery {string}   [queryCommodityName]    条码
+     * @apiQuery {string}   [multiSkuOrBarCode]    条码:多个用英文逗号分隔
      * @apiQuery {string}   [queryType]             类型
      * @apiQuery {string}   [queryDateRange]        时间范围：`2023-02-01 - 2023-02-28`
      * @apiQuery {string}   [exportExcel]           是否导出 excel
@@ -248,7 +248,7 @@ class CommoditiesController extends BaseController
      */
     public function storageRecords(Request $request)
     {
-        $queryCommodityName = $request->input('queryCommodityName');
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $queryType = $request->input('queryType', '');
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
@@ -258,8 +258,9 @@ class CommoditiesController extends BaseController
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE
         ])->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
 
-        if ($queryCommodityName) {
-            $query->where('commodity_barcode', $queryCommodityName);
+        if ($multiSkuOrBarCode) {
+            $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
+            $query->whereIn('commodity_barcode', $multiSkuOrBarCode);
         }
 
         if ($queryType) {

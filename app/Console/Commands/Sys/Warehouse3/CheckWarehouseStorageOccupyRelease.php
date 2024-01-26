@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Sys\Warehouse3;
 
+use App\Helper;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -34,7 +35,9 @@ class CheckWarehouseStorageOccupyRelease extends Command
                 $title = "检测储位、批次数据时发现以下问题，请及时处理：" . "\n";
                 $title .= "---------------------------" . "\n";
                 $msg = $title . $msg;
-                Feishu::sendNotifyText($msg);
+                Feishu::sendNotifyText($msg, Feishu::LEVEL_CRITICAL, [
+                    Feishu::TAG_STORAGE
+                ]);
             }
         }
         $this->info('检测完毕');
@@ -97,6 +100,24 @@ class CheckWarehouseStorageOccupyRelease extends Command
                             if ($stackExists && $areaCheck) {
                                 continue;
                             }
+
+                            // 走到这一步 肯定要报错了, 记录下查询到的数据
+                            $helpMsg = "原始错误：商品ID：" . $row->commodity_id . '；在储位：' . $row->id . '；中占据了储位，但是没有查询的还有库存的批次数据！请检查 | ';
+                            $helpMsg .= "密集区是否存在：" . ($stackExists ? '是' : '否') . ' | ';
+                            $helpMsg .= "流通区发货是否存在：" . ($areaCheck ? '是' : '否') . ' | ';
+                            $data = WarehousesStorage::query()
+                                ->where('warehouse_id', $row->warehouse_id)
+                                ->where('storage_area', Warehouse::AREA_STACK)
+                                ->where('commodity_id', $row->commodity_id)
+                                ->first()->toArray();
+                            $helpMsg .= "密集区数据：" . ($data ? json_encode($data) : '无') . ' | ';
+                            $data = WarehouseCommoditiesArea::query()
+                                ->where('warehouse_id', $row->warehouse_id)
+                                ->where('commodity_id', $row->commodity_id)
+                                ->where('storage_area', Warehouse::AREA_RACK)
+                                ->first()->toArray();
+                            $helpMsg .= "流通区发货数据：" . ($data ? json_encode($data) : '无') . ' | ';
+                            Helper::writeLog('warehouse_3_0_error_info', $helpMsg);
                         }
 
                         $msg = "商品ID：" . $row->commodity_id . '；在储位：' . $row->id . '；中占据了储位，但是没有查询的还有库存的批次数据！请检查';

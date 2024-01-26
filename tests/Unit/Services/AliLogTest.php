@@ -3,14 +3,26 @@
 namespace Tests\Unit\Services;
 
 use App\Services\AliLog;
+use App\Services\Sender\SenderService;
 use App\Services\UserPanel\UserPanelService;
 use GuzzleHttp\Psr7\Response;
+use Mockery;
 use Tests\TestCase;
 use Zipto\AliyunLogSdk\Client;
 use Zipto\AliyunLogSdk\ProtoBuf\Log;
 
 class AliLogTest extends TestCase
 {
+    public function setUp(): void
+    {
+        parent::setUp();
+        $mock = Mockery::mock(SenderService::class)->makePartial();
+        $mock->shouldReceive('feishu')->withAnyArgs()->andReturn(new Response(200, [], json_encode([
+            'code' => 200,
+            'message' => '调用成功'
+        ])));
+        $this->instance(SenderService::class, $mock);
+    }
     private function setCanPush()
     {
         $this->app['env'] = 'production';

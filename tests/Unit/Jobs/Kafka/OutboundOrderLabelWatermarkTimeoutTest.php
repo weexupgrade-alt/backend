@@ -98,7 +98,194 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
 
         $this->assertEquals($code, -2);
         $order->refresh();
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+    }
+
+    /**
+     * 测试重试
+     */
+    public function testRetry()
+    {
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->once()->andReturn([
+                'labelUrl' => $this->faker->word(),
+                'trackingNumber' => $this->faker->word(),
+            ]);
+        });
+        $this->setPrivateValue($order, 'api', $shippingChannel);
+
+
+        $order->runEvent('confirm');
+
+        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
+
+
+        $data = [
+            'ids' => $order->id,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        $order->meta = [
+            'origin_label' => $order->getAttributes()['label_image_url']
+        ];
+        $order->save();
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $code = $job->handle();
+
+        $this->assertEquals($code, -2);
+        $this->assertStringContainsString(
+            '重新发送打水印请求',
+            file_get_contents(storage_path('logs/kafka_outbound_order_watermark_timeout.log'))
+        );
+        $retryTimes = Cache::get('outbound_order_watermark_timeout_retry_times_' . $order->orderId);
+        $this->assertEquals(1, $retryTimes);
+
+        $order->refresh();
+        //重试打水印时，订单状态不变
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+    }
+
+    /**
+     * 测试回滚为草稿
+     */
+    public function testRollback()
+    {
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->once()->andReturn([
+                'labelUrl' => $this->faker->word(),
+                'trackingNumber' => $this->faker->word(),
+            ]);
+        });
+        $this->setPrivateValue($order, 'api', $shippingChannel);
+
+
+        $order->runEvent('confirm');
+
+        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->currentState());
+
+
+        $data = [
+            'ids' => $order->id,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        $order->meta = [
+            'origin_label' => $order->getAttributes()['label_image_url']
+        ];
+        $order->save();
+
+        Cache::put('outbound_order_watermark_timeout_retry_times_' . $order->orderId, 5, 10);
+
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $code = $job->handle();
+
+        $this->assertEquals($code, -2);
+        $this->assertStringContainsString(
+            '回滚为草稿',
+            file_get_contents(storage_path('logs/kafka_outbound_order_watermark_timeout.log'))
+        );
+
+        $order->refresh();
+        // 检查订单回滚为草稿
         $this->assertEquals(OutboundOrder::STATE_DRAFT, $order->currentState());
+    }
+
+    /**
+     * 测试已经打过水印了
+     */
+    public function testAlreadyWatermarked()
+    {
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+
+        $data = [
+            'ids' => $order->id,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        $order->meta = [
+            'origin_label' => 'already_watermarked'
+        ];
+        $order->save();
+
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $code = $job->handle();
+
+        $this->assertEquals($code, -3);
     }
 
 

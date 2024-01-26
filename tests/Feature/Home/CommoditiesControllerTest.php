@@ -46,11 +46,11 @@ class CommoditiesControllerTest extends FeatureTestCase
             'declareEnglishName' => $this->faker->realText(20),
             'declareChineseName' => $this->faker->realText(20),
             'declareValue' => $this->faker->numerify('##'),
-            'weight' => $this->faker->numerify('##'),
-            'length' => $this->faker->numerify('##'),
-            'height' => $this->faker->numerify('###'),
-            'width' => $this->faker->numerify('####'),
-            'category_id' => $this->faker->numerify('##'),
+            'weight' => $this->faker->numberBetween(1, 100),
+            'length' => $this->faker->numberBetween(1, 100),
+            'height' => $this->faker->numberBetween(1, 1000),
+            'width' => $this->faker->numberBetween(1, 1000),
+            'category_id' => $this->faker->numberBetween(1, 100),
         ];
         $response = $this->signIn($this->user)->postJson("home/commodities", $params);
         $response->assertStatus(200)->assertJson(['code' => 200]);
@@ -74,10 +74,10 @@ class CommoditiesControllerTest extends FeatureTestCase
                 'declareEnglishName' => $this->faker->realText(20),
                 'declareChineseName' => $this->faker->realText(20),
                 'declareValue' => $this->faker->randomNumber(),
-                'weight' => $this->faker->numerify('##'),
-                'length' => $this->faker->numerify('##'),
-                'height' => $this->faker->numerify('###'),
-                'width' => $this->faker->numerify('####'),
+                'weight' => $this->faker->numberBetween(1, 100),
+                'length' => $this->faker->numberBetween(1, 100),
+                'height' => $this->faker->numberBetween(1, 1000),
+                'width' => $this->faker->numberBetween(1, 1000),
                 'category_id' => $this->faker->numerify('##'),
             ];
             $response = $this->signIn($this->user)->postJson("home/commodities", $params);

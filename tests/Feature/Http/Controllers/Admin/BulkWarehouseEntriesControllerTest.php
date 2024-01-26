@@ -303,7 +303,8 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
             'mounted_count' => 1,
-            'real_count' => 1
+            'real_count' => 1,
+            'count' => 2,
         ]);
 
         $box = BulkWarehouseBox::putAwayBuild(
@@ -365,7 +366,8 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
             'mounted_count' => 1,
-            'real_count' => 1
+            'real_count' => 1,
+            'count' => 2,
         ]);
 
         $box = BulkWarehouseBox::putAwayBuild(
@@ -432,7 +434,8 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
             'mounted_count' => 1,
-            'real_count' => 1
+            'real_count' => 1,
+            'count' => 2,
         ]);
 
         $box = BulkWarehouseBox::putAwayBuild(

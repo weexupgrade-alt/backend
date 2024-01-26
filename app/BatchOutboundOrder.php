@@ -2,13 +2,26 @@
 
 namespace App;
 
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Services\BackendTask\BTaskRobotOrderJobCancel;
+use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Exception;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
+use Psr\Log\InvalidArgumentException as LogInvalidArgumentException;
+use Throwable;
 
 /**
  * @property string|null $bulk_print_state
@@ -26,7 +39,7 @@ class BatchOutboundOrder extends Model implements Auditable
     use StateMachine;
     use SoftDeletes;
 
-    public $cacheFor = 3600 * 6;
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
     public const STATE_SORTING = 'sorting';
@@ -38,6 +51,31 @@ class BatchOutboundOrder extends Model implements Auditable
 
 
     public const CACHE_FIELD_ORDER_ITEMS_COUNT = 'cached_order_items_count';
+
+    public const SORT_WITH_MANUAL   = 'manual';
+    public const SORT_WITH_ROBOT    = 'robot';
+
+    public const SORT_AREA_RACK     = 'rack';
+    public const SORT_AREA_STACK    = 'stack';
+    public const SORT_AREA_MIX      = 'mix';
+
+    /**
+     * 表单验证字段中文对照表
+     * @var string[]
+     */
+    public static $validationAttributes = [
+        'id'     => '拣货批次',
+        'isHold' => '是否暂停',
+        'batchIds' => '拣货批次ids',
+        'robotJobIds' => '机器人作业ids',
+        'robotJobId' => '机器人作业',
+        'robotJobs' => '机器人作业列表',
+    ];
+
+    protected $casts = [
+        'robot_completed' => 'bool',
+        'robot_job_created' => 'bool',
+    ];
 
     protected $appends = [
         'show_state',
@@ -56,6 +94,11 @@ class BatchOutboundOrder extends Model implements Auditable
                 'from' => static::STATE_SORTING,
                 'to' => static::STATE_SORTED,
                 'before' => function () {
+                    // 机器人拣货直接跳过对订单的 finish_sort 处理，因为机器人在拣货作业完成时已自动执行了该操作
+                    if (BatchOutboundOrder::SORT_WITH_ROBOT == $this->sort_with) {
+                        return false;
+                    }
+
                     $this->orders->each(function ($order) {
                         if (!$order->hasSorted()) {
                             $order->runEvent('finish_sort');
@@ -78,6 +121,14 @@ class BatchOutboundOrder extends Model implements Auditable
         } else {
             return $this->hasMany(BulkOutboundOrder::class, 'batch_id')->withTrashed();
         }
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function robotOrderJobs()
+    {
+        return $this->hasMany(RobotOrderJob::class, 'batch_id');
     }
 
     public function getShowStateAttribute()
@@ -183,5 +234,241 @@ class BatchOutboundOrder extends Model implements Auditable
             $this->save();
             $this->delete();
         });
+    }
+
+    public function createRobotOrderJob($adminId, bool $isHold)
+    {
+        DB::transaction(function () use ($adminId, $isHold) {
+            /** @var OutboundOrder $order */
+            foreach ($this->orders as $order) {
+                $singleUnit = 1 == $order->items->count() ? true : false;
+                // 创建 orderJob
+                /** @var RobotOrderJob $orderJob */
+                $orderJob = RobotOrderJob::create([
+                    'warehouse_id'  => $this->warehouse_id,
+                    'batch_id'  => $this->id,
+                    'admin_id'      => $adminId,
+                    'state'         => RobotOrderJob::STATE_SENDING,
+                    'is_new_hold'   => $isHold,
+                    'job_date'      => \now(),
+                    'job_method'    =>  $singleUnit ? RobotOrderJob::JOB_METHOD_SINGLE : RobotOrderJob::JOB_METHOD_STANDARD,
+                    'job_priority'  => 0,
+                    // 'job_priority_group'  => null,
+                    'single_unit'   => $singleUnit,
+                ]);
+
+                // 构造 task 数据
+                $tasks = [];
+                /** @var OrderItem $item */
+                foreach ($order->items as $item) {
+                    // 考虑密集区发货区分-密集区可能有多个储位-建多个task
+                    // 查询商品发货区域
+                    $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $this->warehouse_id);
+
+                    $taskData = [
+                        'warehouse_id'          => $this->warehouse_id,   // 仓库id
+                        'container_id'          => '',                                  // 储位id,根据不同发货区域的下架方案取值
+                        'storage_area'          => '',                                  // 储位区域 - 英文编号,根据不同发货区域的下架方案取值
+                        'user_id'               => $adminId,                            // 用户（管理员）id
+                        'commodity_id'          => $item->commodity_id,                 // 商品id
+                        'orderable_id'          => $order->id,                          // 订单id
+                        'orderable_type'        => OutboundOrder::class,                // 订单类型
+                        'order_sn'              => $order->orderId,
+                        // 'order_line_id'         => '',                           // 任务相关的订单行号 sku 顺序
+                        // 'order_task_id'         =>  '生成规则',                  // 与任务相关的订单任务标识符 - 自己生成 - 唯一 直接用 task 表主键id
+                        'state'                 => RobotOrderJobTask::STATE_CREATED,    // 任务状态
+                        'cust_owner'            => 'ZIPTO',                             // 客户或客户标识符，固定值 ZIPTO
+                        'site_id'               => $order->warehouse->code,             // 上架作业的站点标识 - 仓库英文编号
+                        // 'task_status'           => '',                               // task 状态，回调时处理
+                        'task_type'             => RobotOrderJobTask::TASK_TYPE_PICK,   // 正在执行的任务类型
+                        // 'task_sequence'         => 0,                                   // 目前未使用
+                        // 'task_sub_sequence'     => 0,                                   // 目前未使用
+                        // 'task_travel_priority'  => 0,                                   // 目前未使用
+                        'task_location'         => '',                                     // 仓库位置，区域-储位编号，根据不同发货区域的下架方案取值
+                        // 'task_zone'             => '待确定',                            // 仓库区域
+                        // 'task_work_area'        => '待确定',                            // 仓库工作区域
+                        // 'task_qty'              => $item->count,                        // 任务数量
+                        // 'exec_qty'              => 0,                                    // 拣选数量-回调时更新
+                        // 'exec_user'             => '',                                   // 完成任务的用户-完成回调时处理
+                        // 'exec_date'             => '',                                   // 完成的日期-完成回调时处理
+                        // 'exec_robot'            => '',                                   // 完成任务的机器人-回调时处理
+                        // 'execption_code'        => '',                                   // 拣选异常代码-回调时处理
+                        // 'execption_reason'      => '',                                   // CODE为SHORT时额外参数-回调时处理
+                        'item_no'                  => $item->commodity->SKU,            // 商品编码SKU
+                        'item_upc'                 => $item->commodity->barCode,        // 商品barcode
+                        'item_desc'                => $item->commodity->description,    // 物品描述
+                        // 'item_style'               => '待定',                   // 物品的款式
+                        // 'item_color'               => '待定',                   // 物品的颜色
+                        // 'item_size'                => '待定',                   // 物品的尺寸，
+                        'item_length'              => $item->commodity->length,         // 物品长
+                        'item_width'               => $item->commodity->width,          // 物品宽
+                        'item_height'              => $item->commodity->height,         // 物品高
+                        'item_weight'              => $item->commodity->weight,         // 物品重
+                        'item_image_url'           => $item->commodity->imageUrl,       // 物品图片 url
+                        // 'lot_no'                   => '',                               // 物品的批号
+                        // 'capture_lot_no'           => '',                               // 是否在拣选过程中捕获批号
+                        // 'serial_no'                => '',                               // 物品的序列号
+                        // 'capture_serial_no'        => '',                               // 是否在拣选过程中捕获序列号
+                        // 'capture_serial_no_qty'    => 0,                                // 需要捕获的序列号数量
+                        // 'exec_barcode'             => '',                               // 用于确认拣选的物品的条形码的值
+                    ];
+
+                    // 流通区一个储位下架方案
+                    if (Warehouse::AREA_RACK == $storageArea) {
+                        // 读出下架方案
+                        $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+                            'source_id'     => $item->orderable_id,
+                            'commodity_id'  => $item->commodity_id,
+                        ])->first();
+
+                        $taskData['task_qty']       = $backLog->count;
+                        $taskData['order_line_id']  = count($tasks) + 1;
+                        $taskData['container_id']   = $backLog->container_id;
+                        $taskData['storage_area']   = $backLog->storage_area;
+                        $taskData['task_location']  = $backLog->storage_area . '-' . $backLog->container_id;
+
+                        $tasks[] = $taskData;
+                    // 密集区可能有多个储位的下架方案
+                    } elseif (Warehouse::AREA_STACK == $storageArea) {
+                        // 读出下架方案
+                        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+                            'source_id' => $item->orderable_id,
+                            'commodity_id' => $item->commodity_id,
+                        ])->get();
+
+                        // 一个储位一个task
+                        foreach ($backLogs as $backLog) {
+                            $taskData['task_qty']       = $backLog->count;
+                            $taskData['order_line_id']  = count($tasks) + 1;
+                            $taskData['container_id']   = $backLog->container_id;
+                            $taskData['storage_area']   = $backLog->storage_area;
+                            $taskData['task_location']  = $backLog->storage_area . '-' . $backLog->container_id;
+                            $tasks[] = $taskData;
+                        }
+                    }
+
+                    // 单个 sku 但是商品数量大于 1 时，更新为 standard 模式
+                    if ($orderJob->single_unit && $item->count > 1) {
+                        $orderJob->single_unit = false;
+                        $orderJob->job_method = RobotOrderJob::JOB_METHOD_STANDARD;
+                        $orderJob->save();
+                    }
+                }
+
+                $orderJob->tasks()->createMany($tasks);
+            }
+
+            // 更新该批次为机器人分拣，是否已创建机器人作业为 true
+            $this->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+            $this->robot_job_created = \true;
+            $this->save();
+        });
+
+        // 创建新建作业 Event
+        $robotJobs = [];
+        /** @var RobotOrderJob $robotOrderJob */
+        foreach ($this->robotOrderJobs as $robotOrderJob) {
+            $robotJobs[$robotOrderJob->id] = $robotOrderJob->newEvent();
+        }
+
+        // 推送机器人作业
+        $btask = BTaskRobotOrderJobNew::makeNew(
+            $this->robotOrderJobs()->pluck('id')->toArray(),
+            AdminUser::query()->find($adminId),
+            [
+                'robotJobs' => $robotJobs,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
+            ]
+        );
+
+        $btask->dispatch('robot');
+    }
+
+    /**
+     * 取消机器人分拣作业
+     * @param EloquentCollection $robotOrderJobs
+     * @return void
+     * @throws BindingResolutionException
+     * @throws Exception
+     * @throws LogInvalidArgumentException
+     * @throws Throwable
+     */
+    public static function cancelRobotSort(EloquentCollection $robotOrderJobs)
+    {
+        $robotJobs = DB::transaction(function () use ($robotOrderJobs) {
+            $robotJobs = [];
+            /** @var RobotOrderJob $robotOrderJob */
+            foreach ($robotOrderJobs as $robotOrderJob) {
+                if (RobotOrderJob::STATE_HOLD == $robotOrderJob->state) {
+                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_HOLD;
+                } elseif (RobotOrderJob::STATE_PROCESSING == $robotOrderJob->state) {
+                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_PROCESSING;
+                } elseif (RobotOrderJob::STATE_ACCEPT == $robotOrderJob->state) {
+                    $robotOrderJob->state = RobotOrderJob::STATE_CANCELING_FROM_ACCEPT;
+                }
+
+                $robotOrderJob->save();
+                $robotJobs[$robotOrderJob->id] = $robotOrderJob->cancelEvent();
+
+                // 释放料箱
+                $robotOrderJob->releaseToteBin();
+
+                // 订单退回到「等待分拣」状态
+                /** @var OutboundOrder $outboundOrder */
+                $outboundOrder = $robotOrderJob->tasks[0]->orderable;
+                if (OutboundOrder::STATE_SORTING == $outboundOrder->state) {
+                    $outboundOrder->runEvent('cancel_sort');
+                }
+            }
+            return $robotJobs;
+        });
+
+        $btask = BTaskRobotOrderJobCancel::makeNew(
+            $robotOrderJobs->pluck('id')->toArray(),
+            \auth('admin')->user() ?? new AdminUser(),
+            [
+                'robotJobs' => $robotJobs,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY * 10,
+            ]
+        );
+        $btask->dispatch('robot');
+    }
+
+    /**
+     * 检查机器人拣货批次下的拣货作业是否完成
+     * @return bool
+     * @throws InvalidArgumentException
+     * @throws InvalidCastException
+     */
+    public function checkIsRobotCompleted()
+    {
+        // 如果已完成直接返回结果
+        if ($this->robot_completed) {
+            return $this->robot_completed;
+        }
+
+        // 拣货类型为机器人且未完成时进行检查
+        if (self::SORT_WITH_ROBOT == $this->sort_with) {
+            // 查询未完成作业对的数量
+            $notCompleteNum = $this->robotOrderJobs()
+                ->whereNotIn('state', [
+                    RobotOrderJob::STATE_CANCELED,
+                    RobotOrderJob::STATE_REJECT,
+                    RobotOrderJob::STATE_FAILED,
+                    RobotOrderJob::STATE_COMPLETED,
+                    RobotOrderJob::STATE_MANUAL_SORTED,
+                    RobotOrderJob::STATE_DESTROYED,
+                    RobotOrderJob::STATE_DELETED,
+                ])
+                ->count();
+
+            if (0 == $notCompleteNum) {
+                $this->robot_completed = true;
+            } else {
+                $this->robot_completed = false;
+            }
+            $this->save();
+        }
+        return $this->robot_completed;
     }
 }
