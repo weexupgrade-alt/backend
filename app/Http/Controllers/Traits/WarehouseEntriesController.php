@@ -45,7 +45,7 @@ trait WarehouseEntriesController
                 },
                 'boxes.items.commodity'
             ])
-            ->find($id);
+            ->findOrFail($id);
         $is_bulk = $this->getResourceModelName() . "" == "App\\BulkWarehouseEntry";
 
         return view('home.warehouse-entries.print', compact('warehouse_entry', 'is_bulk'));

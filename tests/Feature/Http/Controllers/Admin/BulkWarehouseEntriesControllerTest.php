@@ -89,6 +89,11 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
+    public function testPrintWithErrorId()
+    {
+        $response = $this->adminSignIn()->json('GET', 'admin/bulk-warehouse-entries/' . $this->faker->randomNumber() . '/print');
+        $response->assertStatus(404);
+    }
 
     /**
      * @return void

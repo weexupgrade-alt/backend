@@ -307,8 +307,7 @@ trait AdminWarehouseEntriesController
                 'boxes.items',
                 'boxes.items.commodity'
             ])
-            ->where(['id' => $id])
-            ->first();
+            ->findOrFail($id);
         return view('admin.warehouse-entries.print', compact('warehouseEntry'));
     }
 
