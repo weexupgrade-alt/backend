@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Helper;
 use App\Http\Controllers\Traits\ResponseJSON;
+use App\Services\Notify\Feishu;
 use App\User;
 use Carbon\Carbon;
 use Closure;
@@ -70,6 +71,8 @@ class ValidateSourceMiddleware
         'admin.bulk-outbound-orders.print-pick-list',
         'admin.bulk-outbound-orders.print-subbox-list',
         'admin.warehouse-entries.print',
+        'admin.user-panel.export-statements-transfer',
+
         // 批量创建
         'bulk.commodities.batch-store',
         'bulk.outbound-orders.batch-store',
@@ -165,7 +168,11 @@ class ValidateSourceMiddleware
                 'userAgent' => $request->header('User-Agent'),
             ], JSON_UNESCAPED_SLASHES | \JSON_PRETTY_PRINT);
             Helper::writeLog('validate_source', $msg);
-            \App\Services\Notify\Feishu::sendNotifyText($msg);
+            \App\Services\Notify\Feishu::sendNotifyText($msg, Feishu::LEVEL_WARN, [
+                Feishu::TAG_SIGN,
+                Feishu::TAG_AUTH,
+                Feishu::TAG_ROUTE,
+            ]);
             \array_unshift($this->tempList, $routeName);
             Cache::put('validateSourceRouteTempList', $this->tempList);
             $forbidden = true;

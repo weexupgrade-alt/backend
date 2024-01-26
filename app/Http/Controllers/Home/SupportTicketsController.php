@@ -9,6 +9,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\SupportTicket;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -93,6 +94,11 @@ class SupportTicketsController extends BaseController
 
     public function store(Request $request)
     {
+        // 验证下追踪号的准确性
+        $request->validate(
+            GeneralParameterValidationParams::$validateTrackingNumber['rule'],
+            GeneralParameterValidationParams::$validateTrackingNumber['message']
+        );
         $data = $request->all();
         $ticketId = SupportTicket::calcTicketId(\Auth::user()->id);
 
@@ -138,9 +144,11 @@ class SupportTicketsController extends BaseController
     public function close(Request $request)
     {
         $last_ticket = SupportTicket::where('user_id', \Auth::user()->id)->find($request->input('id'));
-        SupportTicket::ticketGroup($last_ticket->ticket_id)->update([
-            'status' => SupportTicket::TICKET_CLOSED
-        ]);
+
+        SupportTicket::ticketGroup($last_ticket->ticket_id)->each(function ($item) {
+            $item->status = SupportTicket::TICKET_CLOSED;
+            $item->save();
+        });
 
         return $this->response();
     }

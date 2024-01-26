@@ -41,7 +41,10 @@ class InventoryCheck3 extends Command
         $message = "$yesterday 出入库来源校验：\n";
         $message .= "大宗商品，共产生：$bulkTotalCount 条出入库记录, 其中：$bulkErrCount 条来源不匹配\n";
         $message .= "小包商品，共产生：$commodityTotalCount 条出入库记录, 其中：$commodityErrCount 条来源不匹配\n";
-        Feishu::sendNotifyText($message);
+        $level = $bulkErrCount == 0 && $commodityErrCount == 0 ? Feishu::LEVEL_INFO : Feishu::LEVEL_ERROR;
+        Feishu::sendNotifyText($message, $level, [
+            Feishu::TAG_STORAGE,
+        ]);
     }
 
     private function check(string $type)
@@ -63,6 +66,10 @@ class InventoryCheck3 extends Command
             ->get()->each(function ($log) use (&$data) {
                 $key = $log->commodity_id . '-' . $log->warehouse_id . '-' . $log->change_method . '-' . $log->request_id
                     . $log->entry_id . $log->order_id . $log->remark; /** @phpstan-ignore-line */
+                // 大宗批量弃置，还需要按照 discard_id 来区分 key
+                if (isset($log->meta) && isset($log->meta['discard_id'])) {
+                    $key .= $log->meta['discard_id'];
+                }
                 if (!isset($data[$key])) {
                     $data[$key] = [
                         'count' => $log->add_quantity - $log->deduce_quantity,

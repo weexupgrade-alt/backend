@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -118,5 +119,10 @@ class BulkOutboundOrderDeliveryItem extends Model implements Auditable
             $this->inventoryManager = new Services\Inventory\Manager\BulkOutboundOrderManager($this);
         }
         return $this->inventoryManager;
+    }
+
+    public function newBarcodes()
+    {
+        return $this->hasMany(BulkOutboundOrderDeliveryItemNewBarcode::class, 'item_id', 'id');
     }
 }

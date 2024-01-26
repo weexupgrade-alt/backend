@@ -734,6 +734,8 @@ class ShippingChannel
     public function getZoneOfPostalCode($shipToPostalCode, $warehouseId = null)
     {
         try {
+            // 邮编查询分区之前，先将邮编转换为大写在进行查询
+            $shipToPostalCode = strtoupper($shipToPostalCode);
             $zoneTable = $this->getZoneTable($warehouseId);
             foreach ($zoneTable as $record) {
                 if (!$record) {

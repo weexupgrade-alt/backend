@@ -390,7 +390,7 @@ class MessageHelper
         if (App::environment('local') or App::environment("testing")) {
             return;
         }
-        static::sendMessage($template, static::adminIds(), $params, $warehouseId);
+        static::sendMessage($template, static::getEnvAdminIds(), $params, $warehouseId);
     }
 
     public static function sendMessage($template, $userId, $params, $warehouseId = 0)
@@ -434,5 +434,32 @@ class MessageHelper
         })->values()->toArray();
 
         return $userIds;
+    }
+
+    /**
+     * 根据环境返回需要发给哪些管理员。生产环境写死只给管理员用户2发送信息
+     * @return array
+     */
+    public static function getEnvAdminIds(): array
+    {
+        $retAdminId = [];
+        if (env('APP_ENV') == 'production') {
+            $retAdminId[] = self::getProdAdminIdentification();
+        } else {
+            $retAdminId = self::adminIds();
+        }
+        return $retAdminId;
+    }
+
+    /**
+     * 生产环境写死管理员ID为2。管理员消息只发给管理员2
+     * @return string
+     */
+    public static function getProdAdminIdentification(): string
+    {
+        $adminId = 2;
+        $adminUser = new AdminUser();
+        $adminUser->id = $adminId;
+        return $adminUser->messageIdentification();
     }
 }

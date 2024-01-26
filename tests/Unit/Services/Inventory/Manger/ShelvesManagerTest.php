@@ -41,7 +41,9 @@ class ShelvesManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $warehouseEntry = factory(WarehouseEntry::class)->create([
+            'item_count' => 1,
+        ]);
         $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
@@ -70,7 +72,9 @@ class ShelvesManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $warehouseEntry = factory(WarehouseEntry::class)->create([
+            'item_count' => 1,
+        ]);
         $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
@@ -118,7 +122,9 @@ class ShelvesManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $warehouseEntry = factory(WarehouseEntry::class)->create([
+            'item_count' => 1,
+        ]);
         $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([

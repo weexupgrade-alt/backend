@@ -348,16 +348,22 @@ class WarehousesStorage extends Model implements Auditable
      * 统计出该储位下，商品有哪些类型的下架任务，以及数量
      * 整理组合成字符串，供补货时抛出异常使用
      */
-    public function backlogTypeAndCountToMsg()
+    public function backlogTypeAndCountToMsg($barCode)
     {
         $backlogBySource = $this->backlogs->groupBy(['source','source_id']);
-        $message = "储位{$this->container_id}内的{$this->commodity->barCode}，有:";
-        $typeArr = [];
-        foreach ($backlogBySource as $source => $sourceArray) {
-            $typeArr[] = count($sourceArray) . "条" . WarehousesStorageCommoditiesBacklog::sourceToName($source) . "任务";
+        $messageArr = [];
+        if (isset($backlogBySource[WarehousesStorageCommoditiesBacklog::SOURCE_ORDER])) {
+            $messageArr[] = ".商品：{$barCode} 有已锁定库存的出库单，请完成出库后再操作";
         }
-        $message .= implode("、", $typeArr);
-        $message .= '需处理，全部处理完后才能发起补货';
+        // 看是否有订单之外的 其他下架任务
+        unset($backlogBySource[WarehousesStorageCommoditiesBacklog::SOURCE_ORDER]);
+        if (count($backlogBySource) > 0) {
+            $messageArr[] = ".商品：{$barCode} 有未完成的待办任务，请完成后再操作";
+        }
+        $message = '';
+        foreach ($messageArr as $key => $value) {
+            $message .= ($key + 1) . $value . "\n";
+        }
         return $message;
     }
 
@@ -384,8 +390,10 @@ class WarehousesStorage extends Model implements Auditable
                 $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,
                 库存:{$container->getTotalMountedCountAttribute()}, 最大容量: {$container->maxcount}";
                 Helper::writeLog('container', $message);
-                Feishu::sendNotifyText($message);
-                throw new InventoryException("当前储位库存大于最大容量");
+                Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [
+                    Feishu::TAG_STORAGE,
+                ]);
+                throw new InventoryException("储位：{$container->container_id} 当前容量已超最大容量 ");
             }
         });
     }
@@ -404,7 +412,8 @@ class WarehousesStorage extends Model implements Auditable
         $count = $fromContainer->total_mounted_count;
         if ($count == 0) {
             Helper::writeLog('transfer', "count is 0");
-            throw new InventoryException('商品库存为0，无需转移');
+            $commodity = Commodity::find($commodityId);
+            throw new InventoryException("商品：{$commodity->barCode} 可用库存已为0，无法转移");
         }
         $recommendContainers = [];
         // 流通区推荐一个，可以放下当前库存的储位
@@ -428,7 +437,7 @@ class WarehousesStorage extends Model implements Auditable
             Helper::writeLog('transfer', "get container");
             Helper::writeLog('transfer', $container);
             if (!$container) {
-                throw new LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
+                throw new LogicException("库存不足");
             }
             $recommendContainers[] = $container;
         } elseif ($storageArea == Warehouse::AREA_STACK) {
@@ -512,7 +521,7 @@ class WarehousesStorage extends Model implements Auditable
                 $this->container_id < $allUserConfig[$userId][$this->warehouse_id]['start']
                 || $this->container_id > $allUserConfig[$userId][$this->warehouse_id]['end']
             ) {
-                throw new LogicException("用户{$userId}上架密集区，只能上到 {$allUserConfig[$userId][$this->warehouse_id]['start']}-{$allUserConfig[$userId][$this->warehouse_id]['end']} 区间内的储位");
+                throw new LogicException("用户：{$userId} 只能上架到密集区{$allUserConfig[$userId][$this->warehouse_id]['start']}-{$allUserConfig[$userId][$this->warehouse_id]['end']}储位");
             }
         } else {
             // 该用户没有配置，但却准备上架任意一个配置了的区间
@@ -522,7 +531,7 @@ class WarehousesStorage extends Model implements Auditable
                         $this->container_id >= $config[$this->warehouse_id]['start']
                         && $this->container_id <= $config[$this->warehouse_id]['end']
                     ) {
-                        throw new LogicException("不能上架到密集区{$this->container_id},密集区{$config[$this->warehouse_id]['start']}-{$config[$this->warehouse_id]['end']}为用户{$configedUserId}专用");
+                        throw new LogicException("密集区{$config[$this->warehouse_id]['start']}-{$config[$this->warehouse_id]['end']}储位为用户{$configedUserId}专用");
                     }
                 }
             }

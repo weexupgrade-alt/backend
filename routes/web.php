@@ -490,6 +490,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('bulk-outbound-orders/{id}/get-labels', 'BulkOutboundOrdersController@getLabels')->name('admin.bulk-outbound-orders.get-labels');
     Route::get('bulk-outbound-orders/{id}/print-pick-list', 'BulkOutboundOrdersController@printPickList')->name('admin.bulk-outbound-orders.print-pick-list');
     Route::get('bulk-outbound-orders/{id}/print-subbox-list', 'BulkOutboundOrdersController@printSubBoxList')->name('admin.bulk-outbound-orders.print-subbox-list');
+    // 分页拿取大宗订单箱子数据
+    Route::get('bulk-outbound-orders/{id}/get-box-page-data', 'BulkOutboundOrdersController@getBoxPageData')->name('admin.bulk-outbound-orders.get-box-page-data');
 
     // 大宗订单 扫描出库
     Route::get('bulk-scan-order/search', 'BulkScanOrderController@search')->name('admin.bulk-scan-order.search');
@@ -549,6 +551,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('bulk-commodity-discard', 'BulkCommodityDiscardController@index')->name('admin.bulk-commodity-discard.index');
     Route::put('bulk-commodity-discard/finish/{id}', 'BulkCommodityDiscardController@finish')->name('admin.bulk-commodity-discard.finish');
     Route::delete('bulk-commodity-discard/{id}', 'BulkCommodityDiscardController@cancel')->name('admin.bulk-commodity-discard.cancel');
+    Route::delete('bulk-commodity-discard-batch-cancel', 'BulkCommodityDiscardController@batchCancel')->name('admin.bulk-commodity-discard.batch-cancel');
+    Route::put('bulk-commodity-discard-batch-finish', 'BulkCommodityDiscardController@batchFinish')->name('admin.bulk-commodity-discard.batch-finish');
 
     Route::get('return-plan-entries/box/{id}', 'ReturnPlanEntriesController@showBox')->name('admin.return-plan-entries.show-box');
     Route::get('return-plan-entries/search', 'ReturnPlanEntriesController@search')->name('admin.return-plan-entries.search');

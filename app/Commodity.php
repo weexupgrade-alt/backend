@@ -13,11 +13,13 @@ use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\WarehouseManager;
+use App\Services\UserPanel\UserPanelService;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Commodity extends AppModel implements PrintAble, Auditable
@@ -26,6 +28,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
     use SoftDeletes;
     use CurrentWarehouse;
     use HasSnowflakePrimary;
+
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
 
     private $chargeManager = null;
     private $inventoryManager = null;
@@ -58,7 +63,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     ];
 
     public static $rules = [
-        'SKU' => 'required|letters|max:20|unique:commodities',
+        'SKU' => 'required|letters|max:35|unique:commodities',
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
@@ -656,7 +661,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $key = $commodityId . '-TRANSFER';
         $lock = Cache::lock($key, 20);
         if (!$lock->get()) {
-            throw new LogicException('当前正在操作商品库存，请稍后再试');
+            $commodity = self::find($commodityId);
+            $barcode = $commodity ? $commodity->barCode : $commodityId;
+            throw new LogicException("商品：{$barcode} 正在被操作库存，请稍后重试");
         }
         return $lock;
     }
@@ -673,7 +680,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->exists();
         if ($exist) {
-            throw new LogicException('当前商品正在转移，请完成后操作');
+            $commodity = self::find($commodityId);
+            $barcode = $commodity ? $commodity->barCode : $commodityId;
+            throw new LogicException("商品：{$barcode} 有商品转移待办任务，请完成后再操作");
         }
     }
 
@@ -710,11 +719,24 @@ class Commodity extends AppModel implements PrintAble, Auditable
             $message = "商品 {$this->barCode} 总库存为：$total, 锁定库存为 $lockCount, 需要下架: $count, 无法下架";
             Helper::writeLog('backlog', $message);
             if ($throw) {
-                throw new LogicException("库存不足，可用库存数量：{$availableCount}个，请修改数量");
+                throw new LogicException("商品：{$this->barCode} 可用库存不足（{$availableCount}）");
             }
             return false;
         }
 
         return true;
+    }
+
+    /**
+     * 获取换标费（小转大）折扣
+     */
+    public function getChangeBarcodeDiscount($warehouseId)
+    {
+        return $this->user->getDiscount(
+            $warehouseId,
+            UserPanelService::NAME_CHANGE_BARCODE,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
     }
 }

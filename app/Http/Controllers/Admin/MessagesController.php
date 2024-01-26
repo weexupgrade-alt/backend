@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\MessageHelper;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 
@@ -12,7 +13,7 @@ class MessagesController extends BaseController
     protected function currentUserIdentification()
     {
         if (env('APP_ENV') == 'production') {
-            return '2admin';
+            return MessageHelper::getProdAdminIdentification();
         }
 
         return $this->currentUser()->messageIdentification();

@@ -73,6 +73,10 @@ class WarehouseEntryManager extends InventoryManager
                 }
             }
         }
+
+        // 记录上架数量， 回写到头程 item_real_count 属性内
+        $entry->item_real_count += $this->inventoryChangeCount;
+        $entry->save();
         $stockTake->runEvent('finished');
     }
 }

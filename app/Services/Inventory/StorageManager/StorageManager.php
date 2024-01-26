@@ -86,7 +86,7 @@ class StorageManager
                     })->sum('count');
                     if ($commodityShelvesCount != intval($item->count)) {
                         $commodity = $item->commodity;
-                        throw new LogicException('商品：' . $commodity->barCode . '；清点数量：' . $item->count . '；上架数量：' . $commodityShelvesCount . '；不一致');
+                        throw new LogicException('商品：' . $commodity->barCode . ' 清点和上架数量不一致');
                     }
                 }
             }
@@ -113,7 +113,7 @@ class StorageManager
             $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
             $lock = Cache::get($lockStr);
             if ($lock) {
-                throw new LogicException('储位编号：' . $storageNumber . '，其他管理员正在执行上架操作，请稍后重试');
+                throw new LogicException('储位：' . $storageNumber . ' 正在执行上架操作，请稍后重试');
             }
         }
     }

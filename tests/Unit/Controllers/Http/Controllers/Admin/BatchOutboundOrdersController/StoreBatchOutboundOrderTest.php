@@ -59,6 +59,8 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         } elseif (Warehouse::AREA_STACK == $storageArea) {
             $this->factoryWarehouseStorage($commodity, $order, $storageArea);
         } else {
+            $this->factoryWarehouseStorage($commodity, $order, Warehouse::AREA_RACK);
+
             for ($i = 0; $i < 4; $i++) {
                 $commodity = factory(Commodity::class)->create([
                     'user_id' => $user->id,
@@ -101,10 +103,13 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         for ($i = 0; $i < 10; $i++) {
             $order = $this->mockOrder(1, $sortArea);
 
-            $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
-                'source_id'     => $order->id,
-                'commodity_id'  => $order->items[0]->commodity_id,
-            ])->first();
+            $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')
+                ->where([
+                    'source_id'     => $order->id,
+                    'commodity_id'  => $order->items[0]->commodity_id,
+                ])
+                ->orderByDesc('created_at')
+                ->first();
             $backLog->container_id = 'rand' == $containerId ? \rand(1, RobotOrderJob::MAX_CONTAINER_ID) : $containerId;
             $backLog->save();
             $backLog->container->container_id = $backLog->container_id;

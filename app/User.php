@@ -167,6 +167,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     use Notifiable;
     use RoleUser;
 
+    public $cacheFor = 0;
+    protected static $flushCacheOnUpdate = true;
+
     public const ERP_MABANG = 'Mabang';
     public const ERP_DIANXIAOMI = 'DXM';
     public const ERP_SHOPELF = 'ShopElf';
@@ -193,6 +196,8 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public const SALES_WAYFAIR = 'wayfair';
     public const SALES_WALMART = 'walmart';
+
+    protected $userFromUserpanel;
 
     /**
      * The attributes that are mass assignable.
@@ -292,8 +297,11 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function getUserFromPanel()
     {
-        $panel = app('user_panel');
-        return $panel->getUser($this->id);
+        if (!$this->userFromUserpanel) {
+            $panel = app('user_panel');
+            $this->userFromUserpanel = $panel->getUser($this->id);
+        }
+        return $this->userFromUserpanel;
     }
 
     public function getNameToStringAttribute()

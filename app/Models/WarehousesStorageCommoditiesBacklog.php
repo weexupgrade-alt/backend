@@ -139,7 +139,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
                 'storage_area' => Warehouse::AREA_STACK
             ])->sum('count');
-            throw new InventoryException("密集区没有库存可补货，密集区当前库存：$totalStack ，已被锁定库存：$totalBacklog");
+            $available = $totalStack - $totalBacklog;
+            throw new InventoryException("商品：{$commodity->barCode} 密集区可用库存不足（{$available}）无法继续补货");
         }
 
         return $containers;
@@ -252,7 +253,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ])->get();
             Helper::writeLog('backlog', "没有可用储位");
             Helper::writeLog('backlog', $allContainers);
-            throw new InventoryException('没有可用的储位');
+            throw new InventoryException('库存不足');
         }
         $totalDeduceCount = 0;
         $totalNeedCount = $count;
@@ -327,7 +328,9 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         if (
             $totalDeduceCount < $totalNeedCount && !in_array($source, WarehouseStorageTask::transferSource())
         ) {
-            throw new InventoryException("没有足够的库存供下架，需要：$totalNeedCount, 最多只能下架：$totalDeduceCount");
+            $commodity = Commodity::find($commodityId);
+            $barcode = $commodity ? $commodity->barCode : $commodityId;
+            throw new InventoryException("商品：{$barcode} 可用库存不足（{$totalDeduceCount}）");
         }
     }
 
@@ -423,8 +426,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         ])->first();
         if ($container->maxcount < $container->total_mounted_count + $this->count) {
             Helper::writeLog('backlog', "储位容量不足：{$container->id}，{$container->total_mounted_count}，{$this->count}, {$container->maxcount}");
-            $canPutCount = $container->maxcount - $container->total_mounted_count;
-            throw new LogicException("储位容量不足，可放入{$canPutCount}个，待放入{$this->count}个，请等待该储位的库存扣减后，再次进行提交");
+            throw new LogicException("储位：{$container->container_id} 当前容量已超最大容量");
         }
         $toBatch = new WarehousesStorageCommodity([
             'container_id' => $container->container_id,
@@ -487,7 +489,9 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
             // 如果 backlog 还是草稿状态，但流通区储位找不到了，那么不符合预期，推送通知
             if (!$containerRack && $this->status == self::STATUS_DRAFT) {
-                Feishu::sendNotifyText("补货草稿状态，但流通区储位找不到了，backlog id: {$this->id}");
+                Feishu::sendNotifyText("补货草稿状态，但流通区储位找不到了，backlog id: {$this->id}", Feishu::LEVEL_ERROR, [
+                    Feishu::TAG_STORAGE
+                ]);
             }
             $result = $containerRack ? $containerRack->container_id : null;
         }

@@ -140,7 +140,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(422);
-        $this->assertStringContainsString('1条订单出库任务需处理', $response->json()['message']);
+        $this->assertStringContainsString('有已锁定库存的出库单，请完成出库后再操作', $response->json()['message']);
         $backlog->delete(); // 把backlog 删除掉，后面正常测试
 
         $response = $this->adminSignIn()->post(
@@ -339,7 +339,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'ids' => $containerRack->id,
         ]);
         $response->assertStatus(422);
-        $this->assertStringContainsString('1条订单出库任务需处理', $response->json()['message']);
+        $this->assertStringContainsString('有已锁定库存的出库单', $response->json()['message']);
         $backlog->delete(); // 把backlog 删除掉，后面正常测试
 
 
@@ -856,7 +856,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'container_id' => $targetContainer->container_id
         ]));
-        $this->assertEquals(500, $response->status());
+        $this->assertEquals(422, $response->status());
         SimpleRoughLock::delete(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
         $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-finish", [

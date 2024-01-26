@@ -107,10 +107,6 @@ table, th, td
                     <div class="gutter"></div>
                     <?php
                     $address = \App\OrderAddress::warehouseAddress(\Auth::user());
-                    // TODO 20231213 临时处理，到20240101可删除
-                    if ($address['code'] == 'NC1') {
-                        $address['street1'] = '2011 Nevada Blvd';
-                    }
                     ?>
                     <p style="font-size: 25px;line-height: 40px;">
                         收件人：{{ $address['contact_name'] }}<br>
