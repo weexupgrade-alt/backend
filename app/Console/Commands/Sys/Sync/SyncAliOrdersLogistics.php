@@ -8,6 +8,9 @@ use App\Services\Sales\AliExpressService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 
+/**
+ * @deprecated https://github.com/zipto/backend-app/issues/2199#issuecomment-1911547370
+ */
 class SyncAliOrdersLogistics extends Command
 {
     /**
