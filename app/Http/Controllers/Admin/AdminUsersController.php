@@ -144,6 +144,7 @@ class AdminUsersController extends BaseController
     {
         $this->validate($request, [
             'permissions' => 'required',
+            'warehousesToUpdate' => 'required|array',
         ]);
 
         $adminUser = AdminUser::query()->find($id);
@@ -151,7 +152,7 @@ class AdminUsersController extends BaseController
         if (!$adminUser) {
             throw new LogicException('管理员不存在');
         }
-        $adminUser->syncPermissions($request->input('permissions'));
+        $adminUser->syncPermissions($request->input('permissions'), $request->input('warehousesToUpdate'));
 
         return $this->response();
     }

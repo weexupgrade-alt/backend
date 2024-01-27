@@ -194,43 +194,89 @@ class AdminUsersControllerTest extends FeatureTestCase
     public function testAdminUserSyncPermissionsSuccess()
     {
         $this->adminSignIn()->postJson(route('admin.admin-users.store'), $this->formData);
+        $adminUserId = AdminUser::query()->orderByDesc('id')->value('id');
 
         $response = $this->adminSignIn()->patchJson(
             route(
                 'admin.admin-users.sync-permissions',
-                AdminUser::query()->orderByDesc('id')->value('id')
+                $adminUserId
             ),
             [
-                'permissions' => $this->permissions
+                'permissions' => $this->permissions,
+                'warehousesToUpdate' => [1, 2],
             ]
         );
         $response->assertStatus(200);
 
-        $this->assertEquals(1, AdminUserPermission::query()
-        ->where([
-            'admin_user_id' => AdminUser::query()->orderByDesc('id')->value('id'),
-            'warehouse_id' => 1,
-            'group' => 'tools',
-            'ismenu' => false,
-        ])
-        ->count());
 
-        $this->assertEquals(1, Rule::query()
-        ->where([
-            'ptype' => 'p',
-            'v0'    => AdminUser::query()->orderByDesc('id')->value('id'),
-            'v1'    => 1,
-        ])
-        ->count());
+        foreach ($this->permissions as $warehouseId => $goups) {
+            $this->assertEquals(1, AdminUserPermission::query()
+            ->where([
+                'admin_user_id' => $adminUserId,
+                'warehouse_id' => $warehouseId,
+                'group' => 'tools',
+                'ismenu' => false,
+            ])
+            ->count());
 
-        $this->assertEquals(2, AdminUserPermission::query()
-        ->where([
-            'admin_user_id' => AdminUser::query()->orderByDesc('id')->value('id'),
-            'warehouse_id' => 1,
-            'group' => 'tools',
-            'ismenu' => true,
-        ])
-        ->count());
+            $this->assertEquals(1, Rule::query()
+            ->where([
+                'ptype' => 'p',
+                'v0'    => $adminUserId,
+                'v1'    => $warehouseId,
+            ])
+            ->count());
+
+            $this->assertEquals(2, AdminUserPermission::query()
+            ->where([
+                'admin_user_id' => $adminUserId,
+                'warehouse_id' => $warehouseId,
+                'group' => 'tools',
+                'ismenu' => true,
+            ])
+            ->count());
+        }
+
+        // 更新单个仓库
+        $response = $this->adminSignIn()->patchJson(
+            route(
+                'admin.admin-users.sync-permissions',
+                $adminUserId
+            ),
+            [
+                'permissions' => $this->permissions,
+                'warehousesToUpdate' => [1],
+            ]
+        );
+        $response->assertStatus(200);
+
+        foreach ($this->permissions as $warehouseId => $goups) {
+            $this->assertEquals(1, AdminUserPermission::query()
+            ->where([
+                'admin_user_id' => $adminUserId,
+                'warehouse_id' => $warehouseId,
+                'group' => 'tools',
+                'ismenu' => false,
+            ])
+            ->count());
+
+            $this->assertEquals(1, Rule::query()
+            ->where([
+                'ptype' => 'p',
+                'v0'    => $adminUserId,
+                'v1'    => $warehouseId,
+            ])
+            ->count());
+
+            $this->assertEquals(2, AdminUserPermission::query()
+            ->where([
+                'admin_user_id' => $adminUserId,
+                'warehouse_id' => $warehouseId,
+                'group' => 'tools',
+                'ismenu' => true,
+            ])
+            ->count());
+        }
     }
 
     /**
@@ -246,9 +292,11 @@ class AdminUsersControllerTest extends FeatureTestCase
                 $this->faker()->numberBetween(100, 10000000)
             ),
             [
-                'permissions' => $this->permissions
+                'permissions' => $this->permissions,
+                'warehousesToUpdate' => [1],
             ]
         );
+
         $response->assertStatus(422)
             ->assertJson([
                 'message' => '管理员不存在'
