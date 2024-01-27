@@ -93,7 +93,8 @@ class AdminRolesControllerTest extends FeatureTestCase
                         ]
                     ]
                 ]
-            ]
+            ],
+            'warehousesToUpdate' => [1, 2],
         ];
     }
 
@@ -108,34 +109,38 @@ class AdminRolesControllerTest extends FeatureTestCase
 
         $response->assertStatus(200);
 
-        // 验证实际权限数量
-        $this->assertEquals(1, AdminRolePermission::query()
-        ->where([
-            'role_id' => AdminRole::query()->orderByDesc('id')->value('id'),
-            'warehouse_id' => 1,
-            'group' => 'tools',
-            'ismenu' => false,
-        ])
-        ->count());
+        $roleId = AdminRole::query()->orderByDesc('id')->value('id');
 
-        // 验证策略数量
-        $this->assertEquals(1, Rule::query()
-        ->where([
-            'ptype' => 'p',
-            'v0'    => 'r_' . AdminRole::query()->orderByDesc('id')->value('id'),
-            'v1'    => 1,
-        ])
-        ->count());
+        foreach ($this->formData['role_permissions'] as $warehouseId => $groups) {
+            // 验证实际权限数量
+            $this->assertEquals(1, AdminRolePermission::query()
+            ->where([
+                'role_id' => $roleId,
+                'warehouse_id' => $warehouseId,
+                'group' => 'tools',
+                'ismenu' => false,
+            ])
+            ->count());
 
-        // 验证父级节点数量
-        $this->assertEquals(2, AdminRolePermission::query()
-        ->where([
-            'role_id' => AdminRole::query()->orderByDesc('id')->value('id'),
-            'warehouse_id' => 1,
-            'group' => 'tools',
-            'ismenu' => true,
-        ])
-        ->count());
+            // 验证策略数量
+            $this->assertEquals(1, Rule::query()
+            ->where([
+                'ptype' => 'p',
+                'v0'    => 'r_' . $roleId,
+                'v1'    => $warehouseId,
+            ])
+            ->count());
+
+            // 验证父级节点数量
+            $this->assertEquals(2, AdminRolePermission::query()
+            ->where([
+                'role_id' => $roleId,
+                'warehouse_id' => $warehouseId,
+                'group' => 'tools',
+                'ismenu' => true,
+            ])
+            ->count());
+        }
     }
 
     /**
@@ -174,43 +179,50 @@ class AdminRolesControllerTest extends FeatureTestCase
     {
         $this->adminSignIn()->postJson(route('admin.admin-roles.store'), $this->formData);
 
+        $roleId = AdminRole::query()->orderByDesc('id')->value('id');
+
+        // 只更新仓库 1
+        $this->formData['warehousesToUpdate'] = [1];
+
         $response = $this->adminSignIn()->patchJson(
             route(
                 'admin.admin-roles.update',
-                AdminRole::query()->orderByDesc('id')->value('id')
+                $roleId
             ),
             $this->formData
         );
         $response->assertStatus(200);
 
-        // 验证实际权限数量
-        $this->assertEquals(1, AdminRolePermission::query()
-        ->where([
-            'role_id' => AdminRole::query()->orderByDesc('id')->value('id'),
-            'warehouse_id' => 1,
-            'group' => 'tools',
-            'ismenu' => false,
-        ])
-        ->count());
+        foreach ($this->formData['role_permissions'] as $warehouseId => $groups) {
+            // 验证实际权限数量
+            $this->assertEquals(1, AdminRolePermission::query()
+            ->where([
+                'role_id' => $roleId,
+                'warehouse_id' => $warehouseId,
+                'group' => 'tools',
+                'ismenu' => false,
+            ])
+            ->count());
 
-        // 验证策略数量
-        $this->assertEquals(1, Rule::query()
-        ->where([
-            'ptype' => 'p',
-            'v0'    => 'r_' . AdminRole::query()->orderByDesc('id')->value('id'),
-            'v1'    => 1,
-        ])
-        ->count());
+            // 验证策略数量
+            $this->assertEquals(1, Rule::query()
+            ->where([
+                'ptype' => 'p',
+                'v0'    => 'r_' . $roleId,
+                'v1'    => $warehouseId,
+            ])
+            ->count());
 
-        // 验证父级节点数量
-        $this->assertEquals(2, AdminRolePermission::query()
-        ->where([
-            'role_id' => AdminRole::query()->orderByDesc('id')->value('id'),
-            'warehouse_id' => 1,
-            'group' => 'tools',
-            'ismenu' => true,
-        ])
-        ->count());
+            // 验证父级节点数量
+            $this->assertEquals(2, AdminRolePermission::query()
+            ->where([
+                'role_id' => $roleId,
+                'warehouse_id' => $warehouseId,
+                'group' => 'tools',
+                'ismenu' => true,
+            ])
+            ->count());
+        }
     }
 
     /**
