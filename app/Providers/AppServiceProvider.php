@@ -73,6 +73,7 @@ class AppServiceProvider extends ServiceProvider
         });
         \Queue::failing(function (JobFailed $event) {
             //Helper::logTest('Queue failing');
+            App\Queues\JobFailed::queueFailing($event);
             AppServiceProvider::appBusinessEnd();
             app('AliLog')->sendBatch();
         });
