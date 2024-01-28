@@ -655,7 +655,7 @@ class OutboundOrdersController extends BaseController
         }
     }
 
-    public function store(Request $request)
+    public function store(OutboundOrderRequest $request)
     {
         $addressData = $request->json('consigneeAddress');
         $items = $request->json('items');

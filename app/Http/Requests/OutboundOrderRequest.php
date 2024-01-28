@@ -15,7 +15,7 @@ class OutboundOrderRequest extends FormRequest
     {
         return [
             'shipping_channel_key' => 'required',
-            'consigneeAddress.postal_code' => 'required|numeric',
+            'consigneeAddress.postal_code' => 'required|alpha_dash',
             'consigneeAddress.country' => 'required|string',
             'consigneeAddress.city' => 'required|string',
             'consigneeAddress.state' => 'required|string',
