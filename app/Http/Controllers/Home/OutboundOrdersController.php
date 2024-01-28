@@ -7,6 +7,7 @@ use App\DirectOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\PrintAction;
+use App\Http\Requests\OutboundOrderRequest;
 use App\Models\OrderLogistics;
 use App\OrderAddress;
 use App\OrderItem;
@@ -540,7 +541,7 @@ class OutboundOrdersController extends BaseController
         return $shippingChannelMeta;
     }
 
-    public function update(Request $request, $id)
+    public function update(OutboundOrderRequest $request, $id)
     {
         $order = $this->baseQuery->find($id);
 
@@ -654,7 +655,7 @@ class OutboundOrdersController extends BaseController
         }
     }
 
-    public function store(Request $request)
+    public function store(OutboundOrderRequest $request)
     {
         $addressData = $request->json('consigneeAddress');
         $items = $request->json('items');
