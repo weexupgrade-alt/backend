@@ -7,6 +7,7 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
+use App\BulkOutboundOrderDeliveryItem;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\PackingMaterial;
@@ -446,5 +447,51 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->getJson(route('admin.bulk-outbound-orders.print-subbox-list', ['id' => $order->id]));
         $response->assertSee('789');
         $response->assertSee('101112');
+    }
+
+    /**
+     * 查看详情
+     */
+    public function testShow()
+    {
+
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'type' => BulkOutboundOrder::TYPE_TRANSFER,
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $material = factory(PackingMaterial::class)->create();
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'packing_material_id' => $material->id,
+        ]);
+
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $delivery->id,
+            'orderable_type' => BulkOutboundOrderDelivery::class,
+        ]);
+
+        $response = $this->signIn($this->user)->getJson(route('bulk.outbound-orders.show', ['outbound_order' => $order->id]));
+        $delivery = $response->json('data.order.deliveries.0');
+        $this->assertArrayHasKey('items', $delivery);
+        $this->assertArrayHasKey('commodity', $delivery['items'][0]);
+        $this->assertArrayHasKey('ship_to', $delivery);
     }
 }

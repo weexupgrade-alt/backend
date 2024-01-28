@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
+use App\BulkWarehouseEntryBoxItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;

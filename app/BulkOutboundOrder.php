@@ -165,13 +165,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         'transport_meta' => 'array',
     ];
 
-    protected $with = [
-        'deliveries.items.commodity',
-        'deliveries.boxes.items.commodity',
-        'deliveries.boxes.packingMaterial',
-        'deliveries.shipTo'
-    ];
-
     protected $appends = [
         'actions',
         'show_state',
