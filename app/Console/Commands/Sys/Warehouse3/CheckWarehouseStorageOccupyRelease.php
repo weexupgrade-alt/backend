@@ -35,7 +35,9 @@ class CheckWarehouseStorageOccupyRelease extends Command
                 $title = "检测储位、批次数据时发现以下问题，请及时处理：" . "\n";
                 $title .= "---------------------------" . "\n";
                 $msg = $title . $msg;
-                Feishu::sendNotifyText($msg);
+                Feishu::sendNotifyText($msg, Feishu::LEVEL_CRITICAL, [
+                    Feishu::TAG_STORAGE
+                ]);
             }
         }
         $this->info('检测完毕');

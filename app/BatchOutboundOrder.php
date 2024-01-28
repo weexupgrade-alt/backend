@@ -39,7 +39,7 @@ class BatchOutboundOrder extends Model implements Auditable
     use StateMachine;
     use SoftDeletes;
 
-    public $cacheFor = 3600 * 6;
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
     public const STATE_SORTING = 'sorting';

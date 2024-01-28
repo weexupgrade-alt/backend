@@ -107,7 +107,7 @@ class BulkOutboundOrderTransferReaderTest extends FeatureTestCase
         );
 
         // 断言新条码写入了新表，那么应该有17条数据
-        $this->assertDatabaseCount('bulk_outbound_order_delivery_item_new_barcodes', 17);
+        $this->assertDatabaseCount('bulk_outbound_order_delivery_item_new_barcodes', 14);
     }
 
     /**

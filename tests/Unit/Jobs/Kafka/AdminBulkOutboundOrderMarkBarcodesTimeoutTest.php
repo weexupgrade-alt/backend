@@ -106,6 +106,112 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
 
         $this->assertEquals($code, -2);
         $bulkOutboundOrder->refresh();
+        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+    }
+
+    /**
+     * 测试重试
+     */
+    public function testRetry()
+    {
+
+        $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
+            'id' => 1,
+            'state' => 'draft',
+            'type' => 'customer_label'
+        ]);
+
+
+        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+            'id' => 1,
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+
+        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+            'id' => 1,
+            'label_image_url' => 'aaa',
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkOutboundOrder->refresh();
+        $bulkOutboundOrder->runEvent('mark_label');
+
+        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+
+        $data = [
+            'dataId' => $bulkOutboundOrder->id,
+            'orderId' => $bulkOutboundOrder->orderId,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        // Cache::put('bulk_order_watermark_timeout_retry_times_'.$bulkOutboundOrder->orderId,5,10);
+        $job = new AdminBulkOutboundOrderMarkBarcodesTimeout($data);
+        $code = $job->handle();
+        $this->assertStringContainsString(
+            '重新发送打水印请求',
+            file_get_contents(storage_path('logs/kafka_bulk_outbound_order_watermark_timeout.log'))
+        );
+        $retryTimes = Cache::get('bulk_order_watermark_timeout_retry_times_' . $bulkOutboundOrder->orderId);
+        $this->assertEquals(1, $retryTimes);
+        $this->assertEquals($code, -2);
+        $bulkOutboundOrder->refresh();
+        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+    }
+
+     /**
+     * 测试回滚为草稿
+     */
+    public function testRollback()
+    {
+
+        $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
+            'id' => 1,
+            'state' => 'draft',
+            'type' => 'customer_label'
+        ]);
+
+
+        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+            'id' => 1,
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+
+        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+            'id' => 1,
+            'label_image_url' => 'aaa',
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkOutboundOrder->refresh();
+        $bulkOutboundOrder->runEvent('mark_label');
+
+        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+
+        $data = [
+            'dataId' => $bulkOutboundOrder->id,
+            'orderId' => $bulkOutboundOrder->orderId,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        Cache::put('bulk_order_watermark_timeout_retry_times_' . $bulkOutboundOrder->orderId, 5, 10);
+        $job = new AdminBulkOutboundOrderMarkBarcodesTimeout($data);
+        $code = $job->handle();
+        $this->assertStringContainsString(
+            '回滚为草稿',
+            file_get_contents(storage_path('logs/kafka_bulk_outbound_order_watermark_timeout.log'))
+        );
+        $this->assertEquals($code, -2);
+        $bulkOutboundOrder->refresh();
         $this->assertEquals(BulkOutboundOrder::STATE_DRAFT, $bulkOutboundOrder->currentState());
     }
 

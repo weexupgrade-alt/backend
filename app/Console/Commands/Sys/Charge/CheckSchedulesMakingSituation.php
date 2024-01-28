@@ -13,6 +13,7 @@ use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\ChargeScheduleNotify;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -143,7 +144,7 @@ class CheckSchedulesMakingSituation extends Command
 
                 Helper::WriteLog('charge_schedule', __CLASS__ . ' good delete lock:' . $_lockType);
                 $notifyMsg = $_lockType . " 该类大锁成功解锁。\n" . $this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
-                ChargeScheduleNotify::sendInfo($notifyMsg);
+                ChargeScheduleNotify::sendInfo($notifyMsg, [Feishu::TAG_CHARGE], Feishu::LEVEL_INFO);
 
                 $this->setUnlockNotified($_lockType, $lockCheckTypes);
             }
@@ -157,7 +158,7 @@ class CheckSchedulesMakingSituation extends Command
 
                 Helper::WriteLog('charge_schedule', __CLASS__ . ' deadline delete lock:' . $_dlcType);
                 $notifyMsg = $_dlcType . " 该类大锁直到最后才解锁。\n" . $this->makeSituationMsg($_scheTypes, $mapChargeables, $mapSchedulesMaked);
-                ChargeScheduleNotify::sendError($notifyMsg);
+                ChargeScheduleNotify::sendError($notifyMsg, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
 
                 $this->setUnlockNotified($_dlcType, $lockCheckTypes);
             }

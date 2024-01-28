@@ -767,7 +767,9 @@ class RobotOrderJob extends Model implements Auditable
                                     Feishu::sendNotifyText(
                                         '机器人 orderJobResult 回调异常：'
                                         . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
-                                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
+                                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
+                                        Feishu::LEVEL_ERROR,
+                                        [Feishu::TAG_ROBOT]
                                     );
                                 }
 
@@ -922,7 +924,9 @@ class RobotOrderJob extends Model implements Auditable
             throw new Exception($errorMsg);
         } else {
             // 直接推送飞书
-            Feishu::sendNotifyText($errorMsg);
+            Feishu::sendNotifyText($errorMsg, Feishu::LEVEL_ERROR, [
+                Feishu::TAG_ROBOT,
+            ]);
         }
     }
 }
