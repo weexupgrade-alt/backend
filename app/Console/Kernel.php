@@ -148,7 +148,6 @@ use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
 use App\Console\Commands\Sys\Robot\RetryRobotCallback;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
-use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
 use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\Console\Commands\Sys\TimingTask;
@@ -184,7 +183,6 @@ class Kernel extends ConsoleKernel
         // 同步
         SyncUserState::class,
         SyncAliOrdersInfo::class,
-        SyncAliOrdersLogistics::class,
 
         // 检测扫描
         VerifyOssFileUrl::class,
@@ -458,7 +456,6 @@ class Kernel extends ConsoleKernel
 
         // 同步阿里订单信息和物流信息
         $schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/cronSyncAliOrdersInfo.log"));
-        $schedule->command(SyncAliOrdersLogistics::class)->everyFourHours()->appendOutputTo(storage_path("logs/cronSyncAliOrdersLogistics.log"));
 
         // 同步客户状态
         $schedule->command(SyncUserState::class)->everyFourHours()->appendOutputTo(storage_path("logs/cron-sync-user-state.log"));
