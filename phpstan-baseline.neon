@@ -302,11 +302,6 @@ parameters:
 			path: app/Commodity.php
 
 		-
-			message: "#^Relation 'deliveries' is not found in App\\\\BulkOutboundOrder model\\.$#"
-			count: 1
-			path: app/Console/Commands/BusySeasonChargeCommand.php
-
-		-
 			message: "#^Comparison operation \"\\>\" between 0 and 0 is always false\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/AddPermissionToRole.php
@@ -360,16 +355,6 @@ parameters:
 			message: "#^Comparison operation \"\\>\" between array\\|string\\|true and 1000 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Caches/RefreshBulkOutboundOrderCaches.php
-
-		-
-			message: "#^Access to undefined constant App\\\\Services\\\\Charge\\\\Schedule\\\\ScheduleServer\\:\\:TYPE_BULK_STORAGE_BOX_ITEM\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Charge/BulkStorageBoxItemMakeSchedules.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Charge/BulkStorageBoxItemMakeSchedules.php
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\BulkStorageBoxItem\\>\\:\\:\\$box\\.$#"
@@ -442,21 +427,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Charge/ScheduleDoCharge.php
 
 		-
-			message: "#^Method App\\\\Console\\\\Commands\\\\Manuals\\\\ConfirmBulkOutboundOrder\\:\\:handle\\(\\) should return int but empty return statement found\\.$#"
-			count: 2
-			path: app/Console/Commands/Manuals/ConfirmBulkOutboundOrder.php
-
-		-
-			message: "#^Method App\\\\Console\\\\Commands\\\\Manuals\\\\Empty\\\\ClearBulkOutboundOrderBoxData\\:\\:handle\\(\\) should return int but empty return statement found\\.$#"
-			count: 2
-			path: app/Console/Commands/Manuals/Empty/ClearBulkOutboundOrderBoxData.php
-
-		-
-			message: "#^Method App\\\\Console\\\\Commands\\\\Manuals\\\\Empty\\\\ClearBulkOutboundOrderBoxData\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Empty/ClearBulkOutboundOrderBoxData.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$items\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Empty/EmptyBulkCommodityStorage.php
@@ -500,52 +470,6 @@ parameters:
 			message: "#^Ternary operator condition is always false\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Empty/EmptyCommodityStorage.php
-
-		-
-			message: "#^Comparison operation \"\\!\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 2
-			path: app/Console/Commands/Manuals/Empty/EmptyUserData.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Empty/EmptyUserData.php
-
-		-
-			message: "#^Relation 'storageItems' is not found in App\\\\BulkCommodity model\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/BulkCommodityStorageRecords.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$in_stock_count\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/CommodityStorageRecords.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$need_count\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/CommodityStorageRecords.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$rack_count\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/CommodityStorageRecords.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$shipping_count\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/CommodityStorageRecords.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$stack_container_id\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/CommodityStorageRecords.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$stack_count\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/CommodityStorageRecords.php
-
 		-
 			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
 			count: 1
@@ -557,26 +481,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Export/ExportBulkCommodityStorage.php
 
 		-
-			message: "#^Comparison operation \"\\!\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/ExportBulkOrder.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/ExportBulkOrder.php
-
-		-
-			message: "#^Method App\\\\Console\\\\Commands\\\\Manuals\\\\Export\\\\ExportCode\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/ExportCode.php
-
-		-
-			message: "#^Variable \\$files might not be defined\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/ExportCode.php
-
-		-
 			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Export/ExportCommodityStorage.php
@@ -585,41 +489,11 @@ parameters:
 			message: "#^Comparison operation \"\\!\\=\" between array\\|bool\\|string\\|null and \\-1 results in an error\\.$#"
 			count: 2
 			path: app/Console/Commands/Manuals/Export/ExportCommodityStorage.php
-
-		-
-			message: "#^Access to an undefined property App\\\\OrderAddress\\:\\:\\$order\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/OutboundOrders.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/OutboundOrders.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 2 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Export/OutboundOrders.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 2
-			path: app/Console/Commands/Manuals/FindBulkCommodityLog.php
 
 		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Import/ImportOSMOrder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageHistory\\:\\:\\$container\\.$#"
-			count: 2
-			path: app/Console/Commands/Manuals/Init/InitNextPaidAtCharging.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Init/InitNextPaidAtCharging.php
 
 		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
@@ -672,71 +546,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Init/InitWarehouse.php
 
 		-
-			message: "#^Comparison operation \"\\!\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 2
-			path: app/Console/Commands/Manuals/Init/InitWarehouseHandleItems.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Init/InitWarehouseHandleItems.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 2 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Init/InitWarehouseHandleItems.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 3 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Init/InitWarehouseHandleItems.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 4 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Init/InitWarehouseHandleItems.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 5 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Init/InitWarehouseHandleItems.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 6 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Init/InitWarehouseHandleItems.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between 0 and array\\|bool\\|string\\|null results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Inventory/AccountingOldWaitForSort.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between 1 and array\\|bool\\|string\\|null results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Inventory/AccountingOldWaitForSort.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Inventory/AccountingOldWaitForSort.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between 0 and array\\|bool\\|string\\|null results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Inventory/CompletOldCommodityWarehouses.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between 1 and array\\|bool\\|string\\|null results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Inventory/CompletOldCommodityWarehouses.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Inventory/CompletOldCommodityWarehouses.php
-
-		-
 			message: "#^Method App\\\\Console\\\\Commands\\\\Manuals\\\\Inventory\\\\ReLockStockOutboundOrder\\:\\:handle\\(\\) should return int but empty return statement found\\.$#"
 			count: 5
 			path: app/Console/Commands/Manuals/Inventory/ReLockStockOutboundOrder.php
@@ -747,84 +556,9 @@ parameters:
 			path: app/Console/Commands/Manuals/Inventory/ReLockStockOutboundOrder.php
 
 		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Inventory/ScanMountedVsSorting.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Inventory/ScanOldSortingCount.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between 0 and array\\|bool\\|string\\|null results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Inventory/UpdateOldSortingCount.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between 1 and array\\|bool\\|string\\|null results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Inventory/UpdateOldSortingCount.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Inventory/UpdateOldSortingCount.php
-
-		-
-			message: "#^Comparison operation \"\\!\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 3
-			path: app/Console/Commands/Manuals/Match/MatchBulkOutboundOrderWatermark.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$container\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchBulkStorageTruckToNormal.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchBulkStorageTruckToNormal.php
-
-		-
-			message: "#^Anonymous function has an unused use \\$entry\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchBulkStorageTruckToNormal.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchBulkStorageTruckToNormal.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchBulkWarehouseStorage.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchBulkWarehouseStorage.php
-
-		-
-			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchBulkWarehouseStorage.php
-
-		-
-			message: "#^Comparison operation \"\\!\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 4
-			path: app/Console/Commands/Manuals/Match/MatchOutboundOrderWarehouseID.php
-
-		-
 			message: "#^Comparison operation \"\\>\" between int\\<1, max\\> and 0 is always true\\.$#"
 			count: 1
 			path: app/Services/Inventory/StockTakeManager/StockTakeManager.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Match/MatchOutboundOrderWarehouseID.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable.$#"
@@ -832,154 +566,9 @@ parameters:
 			path: app/Services/Inventory/StockTakeManager/ReturnOrderStockTakeManager.php
 
 		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/MountedCount/AdjustTotalMountedCount.php
-
-		-
-			message: "#^Call to static method query\\(\\) on an unknown class App\\\\Console\\\\Commands\\\\Manuals\\\\MountedCount\\\\Warehouse\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/MountedCount/BatchSpecScatPutAway.php
-
-		-
-			message: "#^Undefined variable\\: \\$conf$#"
-			count: 1
-			path: app/Console/Commands/Manuals/MountedCount/BatchSpecScatPutAway.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/MountedCount/ScanStorageCountDiff.php
-
-		-
-			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/MountedCount/ScanStorageCountDiff.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkWarehouseStorage\\:\\:\\$storageBoxes\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/MountedCount/Transport2NotTransport.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/MountedCount/Transport2NotTransport.php
-
-		-
-			message: "#^Offset 'addCount' on array\\{addCount\\: 1\\} in isset\\(\\) always exists and is not nullable\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/MountedCount/Transport2NotTransport.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 74$#"
-			count: 1
-			path: app/Console/Commands/Manuals/MountedCount/Transport2NotTransport.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$container\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$items\\.$#"
-			count: 2
-			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$item_id\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\BulkStorageBoxItem\\>\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Anonymous function has an unused use \\$box\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Anonymous function has an unused use \\$succeedIds\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 2
-			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 18$#"
-			count: 2
-			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 74$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Result of && is always false\\.$#"
-			count: 2
-			path: app/Console/Commands/Manuals/Scan/ScanBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 6
-			path: app/Console/Commands/Manuals/Scan/ScanOutboundOrder.php
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Send/SendShippingRequest.php
-
-		-
-			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Sync/SyncCommodityStockCount.php
-
-		-
-			message: "#^Comparison operation \"\\>\" between App\\\\CommodityWarehouse and 0 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Sync/SyncCommodityStockCount.php
-
-		-
 			message: "#^Static call to instance method Redis\\:\\:set\\(\\)\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Sync/SyncExchangeRate.php
-
-		-
-			message: "#^Property App\\\\Console\\\\Commands\\\\Manuals\\\\Sync\\\\SyncOrdersMaBang\\:\\:\\$orders is never read, only written\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Sync/SyncOrdersMaBang.php
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Sync/SyncOrdersMaBang.php
-
-		-
-			message: "#^Comparison operation \"\\!\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Sync/SyncOrdersWayfair.php
-
-		-
-			message: "#^Left side of \\|\\| is always false\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Sync/SyncOrdersWayfair.php
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Sync/SyncProductsMabang.php
 
 		-
 			message: "#^Access to an undefined property App\\\\User\\:\\:\\$user_id\\.$#"
@@ -1020,222 +609,6 @@ parameters:
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
 			count: 1
 			path: app/Console/Commands/Manuals/User/SendVerifyEmail.php
-
-		-
-			message: "#^Method App\\\\Console\\\\Commands\\\\Manuals\\\\Wechat\\\\UpdateWechatOfficalMenu\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Wechat/UpdateWechatOfficalMenu.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 1 results in an error\\.$#"
-			count: 2
-			path: app/Console/Commands/Ones/CreateWarehouseEntry.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/CreateWarehouseEntry.php
-
-		-
-			message: "#^Comparison operation \"\\<\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/AddWIdToBatchOutboundOrders.php
-
-		-
-			message: "#^Comparison operation \"\\<\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/AddWIdToBatchOutboundOrders.php
-
-		-
-			message: "#^Comparison operation \"\\>\" between array\\|string\\|true and 1000 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/AddWIdToBatchOutboundOrders.php
-
-		-
-			message: "#^Variable \\$b in empty\\(\\) always exists and is not falsy\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/AddWIdToBatchOutboundOrders.php
-
-		-
-			message: "#^Variable \\$o in empty\\(\\) always exists and is not falsy\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/AddWIdToBatchOutboundOrders.php
-
-		-
-			message: "#^Comparison operation \"\\=\\=\" between 1 and array\\|bool\\|string\\|null results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/BulkOrder/CombineOrderTypes.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Console\\\\Commands\\\\Ones\\\\Fixtures\\\\FixOutboundActualDImensions\\:\\:\\$recordsCount\\.$#"
-			count: 3
-			path: app/Console/Commands/Ones/Fixtures/FixOutboundActualDImensions.php
-
-		-
-			message: "#^Static method Illuminate\\\\Filesystem\\\\Filesystem\\:\\:append\\(\\) invoked with 3 parameters, 2 required\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/FixOutboundActualDImensions.php
-
-		-
-			message: "#^Call to an undefined method Illuminate\\\\Database\\\\Eloquent\\\\Builder\\<App\\\\BulkStorageBoxItem\\>\\:\\:dontCache\\(\\)\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/FixPutOnAtWhenCommodityToBulk20230215.php
-
-		-
-			message: "#^Call to an undefined method Illuminate\\\\Database\\\\Eloquent\\\\Builder\\<App\\\\Commodity\\>\\:\\:dontCache\\(\\)\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/FixPutOnAtWhenCommodityToBulk20230215.php
-
-		-
-			message: "#^Method App\\\\Console\\\\Commands\\\\Ones\\\\Fixtures\\\\FixPutOnAtWhenCommodityToBulk20230215\\:\\:handle\\(\\) should return int but empty return statement found\\.$#"
-			count: 2
-			path: app/Console/Commands/Ones/Fixtures/FixPutOnAtWhenCommodityToBulk20230215.php
-
-		-
-			message: "#^Anonymous function has an unused use \\$redisKeyPre\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/MismatchBox/DealVoidEntryBox.php
-
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/ProcessBulkStorageRecord.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$container\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$items\\.$#"
-			count: 2
-			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$item_id\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$storage_batch_id\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\BulkStorageBoxItem\\>\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\BulkStorageBoxItem\\>\\:\\:\\$storage_batch_id\\.$#"
-			count: 2
-			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Anonymous function has an unused use \\$box\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 2
-			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 18$#"
-			count: 2
-			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 74$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Result of && is always false\\.$#"
-			count: 2
-			path: app/Console/Commands/Ones/Fixtures/PutStorageBatch/RestoreBulkWarehousesPutStorageBatch.php
-
-		-
-			message: "#^Call to function is_null\\(\\) with int will always evaluate to false\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/ReplaceOutboundTransportBoxes.php
-
-		-
-			message: "#^Undefined variable\\: \\$productionData$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/ReplaceOutboundTransportBoxes.php
-
-		-
-			message: "#^Undefined variable\\: \\$testData$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/ReplaceOutboundTransportBoxes.php
-
-		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/ReplaceOutboundTransportBoxes.php
-
-		-
-			message: "#^Comparison operation \"\\<\\=\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/RestoreSourceIdToWarehouseStorageCommodities.php
-
-		-
-			message: "#^Comparison operation \"\\>\" between array\\|string\\|true and 1000 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/RestoreSourceIdToWarehouseStorageCommodities.php
-
-		-
-			message: "#^Else branch is unreachable because ternary operator condition is always true\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/RestoreSourceIdToWarehouseStorageCommodities.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 74$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/RestoreSourceIdToWarehouseStorageCommodities.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkWarehouseStorage\\:\\:\\$histories\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/RevertTransportBulkWarehouseEntry.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkWarehouseStorage\\:\\:\\$storageBoxes\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Fixtures/RevertTransportBulkWarehouseEntry.php
-
-		-
-			message: "#^Property App\\\\BulkOutboundOrderDeliveryBoxItem\\:\\:\\$count \\(int\\) does not accept string\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Handle82793BulkOrderOut.php
-
-		-
-			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Handle82793BulkWarehouse.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 2
-			path: app/Console/Commands/Ones/Handle82793BulkWarehouse.php
-
-		-
-			message: "#^Right side of && is always true\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Handle82793BulkWarehouse.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 1
-			path: app/Console/Commands/Ones/Handle82793BulkWarehousePutAway.php
 
 		-
 			message: "#^Method App\\\\Console\\\\Commands\\\\Sys\\\\CalculateUserUncharged\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
@@ -3441,21 +2814,6 @@ parameters:
 			message: "#^Access to an undefined property object\\:\\:\\$result\\.$#"
 			count: 1
 			path: app/Jobs/Kafka/AdminBatchOutboundOrderBulkPrintLabels.php
-
-		-
-			message: "#^Access to an undefined property object\\:\\:\\$container_id\\.$#"
-			count: 1
-			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
-
-		-
-			message: "#^Access to an undefined property object\\:\\:\\$warehouse_id\\.$#"
-			count: 1
-			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
-
-		-
-			message: "#^Access to an undefined property object\\:\\:\\$id\\.$#"
-			count: 3
-			path: app/Console/Commands/Sys/Warehouse3/CheckStorageCommodityBatchInfo.php
 
 		-
 			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$tasks.$#"
