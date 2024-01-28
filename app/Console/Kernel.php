@@ -162,6 +162,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Tests\Console\Commands\MoveUserCommodityToStackCommandTest;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
+use App\Console\Commands\Ones\Temp\Export\ExportBulkOutboundOrderHandleData;
 
 class Kernel extends ConsoleKernel
 {
@@ -316,6 +317,7 @@ class Kernel extends ConsoleKernel
         DealLockOutboundOrderErrorCommand::class,
         ExportOutboundOrderHandleData::class,
         ClassifyWaitingForSortOutboundOrders::class,
+        ExportBulkOutboundOrderHandleData::class,
 
         // 单次执行数据修复
         AddWIdToBatchOutboundOrders::class,

@@ -13,7 +13,7 @@ class ExportOutboundOrderHandleData extends Command
     protected $signature = 'ones:temp:export:outbound-order-handle-data';
 
     // docker cp 命令
-    // docker cp zipto_php_fpm_1:/var/www/webapp/storage/23-11-15-23-12-10_ZIPTO_EXP_PLUS_1.csv /tmp/23-11-15-23-12-10_ZIPTO_EXP_PLUS_1.csv
+    // docker cp zipto_php_fpm_1:/var/www/webapp/storage/24-01-01-24-01-22_FedEx_GRD_LARGE.csv /tmp/24-01-01-24-01-22_FedEx_GRD_LARGE.csv
     protected $description = '根据订单条件导出订单，加个查询出来的订单数据，包括但不限于订单费用，订单收货地址信息，具体导出路径在文件27行设置，后续使用docker cp 复制出来，通过堡垒机下载';
 
     public function handle()
@@ -25,12 +25,12 @@ class ExportOutboundOrderHandleData extends Command
             $warehouses = $warehouses->keyBy('id')->toArray();
 
             $header = "仓库,用户ID,订单ID,追踪号,收件邮编,收件城市,收件省份,长,宽,高,重量,费用总金额,运费,签收费,处理费,超长附加费,旺季附加费,超大件附加费,偏远地址附加费,包材费,超重附加费,运费附加费,住宅地址附加费\n";
-            $filePath = storage_path() . '/23-11-15-23-12-10_ZIPTO_EXP_PLUS_1.csv';
+            $filePath = storage_path() . '/24-01-01-24-01-22_FedEx_GRD_LARGE.csv';
 
             file_put_contents($filePath, $header, FILE_APPEND);
 
-            $timeBetween = ['2023-11-15 00:00:00', '2023-12-10 23:59:59'];
-            $shippingChannelKey = 'ZIPTO_EXP_PLUS';
+            $timeBetween = ['2024-01-01 00:00:00', '2024-01-22 23:59:59'];
+            $shippingChannelKey = 'FedEx_GRD_LARGE';
 
             // 计算多少天，一天一天的进行导出
             $startDate = Carbon::parse($timeBetween[0]);
