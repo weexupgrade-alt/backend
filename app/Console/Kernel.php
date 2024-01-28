@@ -41,7 +41,6 @@ use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
-use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
@@ -65,7 +64,6 @@ use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
 use App\Console\Commands\Sys\Robot\RetryRobotCallback;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
-use App\Console\Commands\Sys\Sync\SyncAliOrdersLogistics;
 use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\Console\Commands\Sys\TimingTask;
@@ -76,7 +74,8 @@ use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
-use Tests\Console\Commands\MoveUserCommodityToStackCommandTest;
+use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
+use App\Console\Commands\Ones\Temp\Export\ExportBulkOutboundOrderHandleData;
 
 class Kernel extends ConsoleKernel
 {
@@ -99,7 +98,6 @@ class Kernel extends ConsoleKernel
         // 同步
         SyncUserState::class,
         SyncAliOrdersInfo::class,
-        SyncAliOrdersLogistics::class,
 
         // 检测扫描
         VerifyOssFileUrl::class,
@@ -186,6 +184,7 @@ class Kernel extends ConsoleKernel
         // --- ones 一次性命令 开始 ---
         ExportOutboundOrderHandleData::class,
         ClassifyWaitingForSortOutboundOrders::class,
+        ExportBulkOutboundOrderHandleData::class,
 
         // 单次执行数据修复
         ProcessAliOrdersCharge::class,
@@ -285,7 +284,6 @@ class Kernel extends ConsoleKernel
 
         // 同步阿里订单信息和物流信息
         $schedule->command(SyncAliOrdersInfo::class)->twiceDaily(1, 13)->appendOutputTo(storage_path("logs/cronSyncAliOrdersInfo.log"));
-        $schedule->command(SyncAliOrdersLogistics::class)->everyFourHours()->appendOutputTo(storage_path("logs/cronSyncAliOrdersLogistics.log"));
 
         // 同步客户状态
         $schedule->command(SyncUserState::class)->everyFourHours()->appendOutputTo(storage_path("logs/cron-sync-user-state.log"));

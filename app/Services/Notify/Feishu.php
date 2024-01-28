@@ -85,11 +85,6 @@ class Feishu
             $from = Helper::isStaging() ? "Staging" : "Production";
             $workId = config("snowflake.worker_id");
             $datacenterId = config("snowflake.datacenter_id");
-
-            $client = new Client([
-                'base_uri' => 'https://open.feishu.cn/open-apis/'
-            ]);
-
             $group_id = env('FEISHU_GROUP_ID');
             if (empty($group_id)) {
                 return;
@@ -124,18 +119,9 @@ class Feishu
             $sender = app(SenderService::class);
             $sender->feishu($data);
             Helper::writeLog('feishu_notify', "sender-service : " . json_encode($data));
-
-
-            $client->request(
-                'POST',
-                'im/v1/messages',
-                $data
-            );
-        } catch (ClientException $exception) {
+        } catch (\Exception $exception) {
             $message = $exception->getMessage();
-            $requestBody = json_encode($exception->getRequest());
-            $responseBody = $exception->getResponse()->getBody();
-            \Log::info("Send notify error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
+            \Log::info("Send notify error: {$message}");
             return null;
         }
     }

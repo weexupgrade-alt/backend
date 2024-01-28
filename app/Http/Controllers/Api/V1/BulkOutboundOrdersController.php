@@ -23,7 +23,12 @@ class BulkOutboundOrdersController extends ApiController
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
-            $this->baseQuery = BulkOutboundOrder::where('user_id', Auth::user()->id);
+            $this->baseQuery = BulkOutboundOrder::with([
+                'deliveries.items.commodity',
+                'deliveries.boxes.items.commodity',
+                'deliveries.boxes.packingMaterial',
+                'deliveries.shipTo'
+            ])->where('user_id', Auth::user()->id);
             return $next($request);
         });
     }

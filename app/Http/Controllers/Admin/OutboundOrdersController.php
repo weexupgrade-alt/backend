@@ -222,6 +222,8 @@ class OutboundOrdersController extends BaseController
 
         list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
 
+        $ordersQuery->with(['items.commodity','shipTo']);
+
         if ($exportExcel) {
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));

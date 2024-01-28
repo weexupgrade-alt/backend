@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
+use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
+use App\BulkOutboundOrderDeliveryBoxItem;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\User;
@@ -47,15 +49,28 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'tracking_no' => $query1,
             'tracking_no' => $query2,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
         ]);
         $bodyList = array(
             0 =>
@@ -72,6 +87,9 @@ class BulkScanOrderControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('GET', 'admin/bulk-scan-order/search', $body);
             $response->assertStatus(200);
+            $order = $response->json('data.order');
+            $this->assertArrayHasKey('items', $order);
+            $this->assertArrayHasKey('commodity', $order['items'][0]);
         }
     }
 
