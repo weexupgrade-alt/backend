@@ -65,19 +65,33 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
                     Warehouse::CURRENCY_USD => 2,
                     Warehouse::CURRENCY_CAD => 4,
                 ], $this->chargeable->currency);
-            } else {
-                // > 5000 && <= 10000
+            } elseif ($weight > 5000 && $weight <= 10000) {
                 $charge += Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 2.5,
                     Warehouse::CURRENCY_CAD => 4,
                 ], $this->chargeable->currency);
-                if ($weight > 10000) {
-                    $money = ceil(($weight - 10000) / 5000) * 0.5;
-                    $charge += Helper::getCurrencyData([
-                        Warehouse::CURRENCY_USD => $money,
-                        Warehouse::CURRENCY_CAD => 4,
-                    ], $this->chargeable->currency);
-                }
+            } elseif ($weight > 10000 && $weight <= 15000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 3,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 15000 && $weight <= 20000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 3.5,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 20000 && $weight <= 25000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 4,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } else {
+                // > 25000
+                $money = ceil(($weight - 25000) / 5000) * 1;
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 4 + $money,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
             }
         }
 
