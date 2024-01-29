@@ -420,51 +420,6 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                     ],
                     'residential_extra_price' => 0,
                 ],
-                'DHL_GM_PACKET_PLUS' => [
-                    'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
-                    ],
-                    'busy_season_price' => [
-                        'large' => 0,
-                        'long_weight' => 0
-                    ],
-                    'residential_extra_time' => [
-                        'start_at' => '2022-10-31 00:00:00',
-                        'end_at' => '2023-01-15 23:59:59',
-                    ],
-                    'residential_extra_price' => 0,
-                ],
-                'DHL_GM_Parcel_Priority' => [
-                    'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
-                    ],
-                    'busy_season_price' => [
-                        'large' => 0,
-                        'long_weight' => 0
-                    ],
-                    'residential_extra_time' => [
-                        'start_at' => '2022-10-31 00:00:00',
-                        'end_at' => '2023-01-15 23:59:59',
-                    ],
-                    'residential_extra_price' => 0,
-                ],
-                'DHL_GM_Packet_Priority' => [
-                    'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
-                    ],
-                    'busy_season_price' => [
-                        'large' => 0,
-                        'long_weight' => 0
-                    ],
-                    'residential_extra_time' => [
-                        'start_at' => '2022-10-31 00:00:00',
-                        'end_at' => '2023-01-15 23:59:59',
-                    ],
-                    'residential_extra_price' => 0,
-                ],
             ],
             'channel_us_fedex' => [
                 'FedEx_GRD' => [
