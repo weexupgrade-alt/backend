@@ -26,10 +26,10 @@ class ExportStatementsTransferRequest extends FormRequest
                 'string',
             ],
             'created_from' => [
-                'date',
+                'date_format:Y-m-d H:i:s',
             ],
             'created_to' => [
-                'date',
+                'date_format:Y-m-d H:i:s',
             ],
             'direction' => [
                 Rule::in(["in", "out"]),
