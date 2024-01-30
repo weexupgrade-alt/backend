@@ -58,4 +58,32 @@ class ShippingOrderTest extends FeatureTestCase
             $order->length * $order->width * $order->height
         );
     }
+    public function testGetTotalVolume()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'weight' => 10,
+            'length' => 10,
+            'width' => 10,
+            'height' => 10,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        // 创建记录商品数据的表的信息
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 10,
+        ]);
+        $totalVolume = $commodity->length * $commodity->width * $commodity->height * $item->count;
+
+        $this->assertEquals($totalVolume, $order->total_volume);
+    }
 }

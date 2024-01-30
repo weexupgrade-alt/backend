@@ -2478,6 +2478,11 @@ parameters:
 			path: app/Services/Logistics/Chukouyi/FedEx.php
 
 		-
+			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$total_volume\\.$#"
+			count: 1
+			path: app/Services/Logistics/Chukouyi/FedEx.php
+
+		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
 			count: 2
 			path: app/Services/Logistics/FedEx.php
@@ -2505,6 +2510,11 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$width\\.$#"
 			count: 2
+			path: app/Services/Logistics/FedEx.php
+
+		-
+			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$total_volume\\.$#"
+			count: 1
 			path: app/Services/Logistics/FedEx.php
 
 		-
@@ -2580,6 +2590,11 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$width\\.$#"
 			count: 2
+			path: app/Services/Logistics/Ups.php
+
+		-
+			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$total_volume\\.$#"
+			count: 1
 			path: app/Services/Logistics/Ups.php
 
 		-

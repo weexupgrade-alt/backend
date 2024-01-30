@@ -21,7 +21,7 @@ return [
             'Service' => [
                 'Code' => 'ULC',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 16.5; // 超长附加费
                 $OVER_WEIGHT_PRICE = 20; // 超重附加费
                 $OVER_LARGE_PRICE = 100; // 超大件附加费
@@ -158,7 +158,7 @@ return [
             'Service' => [
                 'Code' => 'ULC',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 8.5; // 超长附加费
                 $OVER_WEIGHT_PRICE = 12.5; // 超重附加费
                 $OVER_LARGE_PRICE = 75; // 超大件附加费

@@ -419,6 +419,29 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
         return $this->dimensions['height'];
     }
 
+    public function getTotalVolumeAttribute()
+    {
+        return static::getTotalVolume($this);
+    }
+
+    /**
+     * 计算总体积 所有产品的体积计算后累加
+     */
+    public static function getTotalVolume($model)
+    {
+        $totalVolume = 0;  //总体积
+
+        foreach ($model->items as $item) {
+            $length = $item->commodity ? $item->commodity->length : 0;
+            $width = $item->commodity ? $item->commodity->width : 0;
+            $height = $item->commodity ? $item->commodity->height : 0;
+            //总体积计算
+            $totalVolume += ($length * $width * $height) * $item->count;
+        }
+
+        return $totalVolume;
+    }
+
     /**
      * 新的长宽高算法
      */
