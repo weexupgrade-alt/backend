@@ -65,7 +65,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
         $order->currency = 'USD';
         $manager->chargeable = $order;
         $charge = $manager->getShippingCharge();
-        $this->assertEquals(16.1, $charge->price());
+        $this->assertEquals(15.09, $charge->price());
     }
     /**
      * @test

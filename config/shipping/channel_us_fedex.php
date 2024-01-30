@@ -226,10 +226,10 @@ return [
         'dimension_limit' => '<419',
         'dimension_limit_unit' => 'cm',
         'vol_weight_parameter' => 8000,
-        'zone_table' => 'fedex_large_zone',
+        'zone_table' => 'fedex_zone',
         'use_warehouse_zone' => 'true',
         'use_remote_zone' => 'true',
-        'remote_extra_table' => 'fedex_large_zone',
+        'remote_extra_table' => 'fedex_zone',
         'remote_extra_price' => [
             'zonea' => 4.2,
             'zoneb' => 4.8,
