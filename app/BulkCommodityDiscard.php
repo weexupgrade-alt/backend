@@ -77,8 +77,6 @@ class BulkCommodityDiscard extends AppModel implements Auditable
         });
         $this->state = self::STATE_FINISHED;
         $this->save();
-        //清除大宗商品查询缓存
-        BulkCommodity::flushQueryCache();
         MessageHelper::notifyUserDiscardRequest($adminUserId, $commodity->barCode, $count, $warehouseId);
     }
     public function checkAvailableCount()

@@ -1792,7 +1792,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                     }
                 }
             );
-            BulkOutboundOrderDeliveryBox::flushQueryCache();
             if (in_array($this->type, BulkOutboundOrder::typesForScan())) {
                 if ($this->boxes->count() > 0) {
                     throw new LogicException('该订单类型只能创建一个箱子。');
