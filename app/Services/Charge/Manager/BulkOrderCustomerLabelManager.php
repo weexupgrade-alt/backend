@@ -80,18 +80,20 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
                     Warehouse::CURRENCY_USD => 3.5,
                     Warehouse::CURRENCY_CAD => 4,
                 ], $this->chargeable->currency);
-            } elseif ($weight > 20000 && $weight <= 25000) {
+            } else {
+                // $weight > 20000 && $weight <= 25000
                 $charge += Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 4,
                     Warehouse::CURRENCY_CAD => 4,
                 ], $this->chargeable->currency);
-            } else {
-                // > 25000
-                $money = ceil(($weight - 25000) / 5000) * 1;
-                $charge += Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 4 + $money,
-                    Warehouse::CURRENCY_CAD => 4,
-                ], $this->chargeable->currency);
+                // > 25000 部分的重量，累加金额
+                if ($weight > 25000) {
+                    $money = ceil(($weight - 25000) / 5000) * 1;
+                    $charge += Helper::getCurrencyData([
+                        Warehouse::CURRENCY_USD => $money,
+                        Warehouse::CURRENCY_CAD => 4,
+                    ], $this->chargeable->currency);
+                }
             }
         }
 
