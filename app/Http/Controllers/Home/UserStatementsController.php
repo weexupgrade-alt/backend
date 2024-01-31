@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Http\Requests\Home\UserStatements\GetUserStatementsRequest;
+use App\Http\Requests\Home\UserStatements\UserStatementsBillRequest;
 use App\Services\ExcelWriter\UserStatementFromUserServiceWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class UserStatementsController extends BaseController
 {
-    public function index(Request $request)
+    public function index(GetUserStatementsRequest $request)
     {
         $service = app('user_panel');
 
@@ -53,7 +55,7 @@ class UserStatementsController extends BaseController
         return $service->getStatements($query);
     }
 
-    public function bill(Request $request)
+    public function bill(UserStatementsBillRequest $request)
     {
         $service = app('user_panel');
 

@@ -222,6 +222,7 @@ class RobotTestCase extends FeatureTestCase
             'robot_job_created' => false,
             'batchable_type' => OutboundOrder::class,
         ]);
+        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
 
         switch ($sortArea) {
             case BatchOutboundOrder::SORT_AREA_MIX:

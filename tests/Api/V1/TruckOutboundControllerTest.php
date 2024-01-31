@@ -23,6 +23,9 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $this->mockUserPanel([], [
             'getTruckChargesWithDefault' => []
         ]);
+        $this->user = User::find(80000);
+        $this->user->api_token = str_random(10);
+        $this->user->save();
     }
 
     /**
@@ -31,10 +34,8 @@ class TruckOutboundControllerTest extends FeatureTestCase
      */
     public function testShowOutboundSuccess()
     {
-        $outbound = factory(TruckOutboundOrder::class)->create();
-        $user = User::find($outbound->user_id);
-        $user->api_token = str_random(10);
-        $user->save();
+        $user = $this->user;
+        $outbound = factory(TruckOutboundOrder::class)->create(['user_id' => $user->id]);
 
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
@@ -48,8 +49,8 @@ class TruckOutboundControllerTest extends FeatureTestCase
      */
     public function testUserWithNullTruckServiceFail()
     {
-        $user = factory(User::class)->create();
-        $user->api_token = str_random(10);
+        $user = $this->user;
+        $user->can_use_truck_service = false;
         $user->save();
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token

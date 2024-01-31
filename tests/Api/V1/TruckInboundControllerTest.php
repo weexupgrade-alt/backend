@@ -210,8 +210,8 @@ class TruckInboundControllerTest extends FeatureTestCase
      */
     public function testUserWithNullTruckServiceFail()
     {
-        $user = factory(User::class)->create();
-        $user->api_token = str_random(10);
+        $user = $this->user;
+        $user->can_use_truck_service = false;
         $user->save();
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token

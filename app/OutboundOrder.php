@@ -93,11 +93,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public const SORT_AREA_STACK    = 'stack';
     public const SORT_AREA_MIX      = 'mix';
 
-    protected $with = [
-        'items.commodity',
-        'shipTo',
-    ];
-
     protected $table = 'outbound_orders';
 
     protected $fillable = [
