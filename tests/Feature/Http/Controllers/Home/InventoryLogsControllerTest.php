@@ -24,13 +24,13 @@ class InventoryLogsControllerTest extends FeatureTestCase
                 array(
                     'querySKU' => null,
                     'queryType' => 'in',
-                    'exportExcel' => 'true',
+                    'exportExcel' => true,
                     'language' => 'zh_CN',
                 ),
             1 =>
                 array(
                     'queryDateRange' => '2023-03-01 - 2023-03-31',
-                    'exportExcel' => 'true',
+                    'exportExcel' => true,
                     'language' => 'zh_CN',
                 ),
         );

@@ -7,6 +7,9 @@ use App\DirectOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\PrintAction;
+use App\Http\Requests\Home\OutboundOrdersController\EditRequest;
+use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
+use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\OutboundOrderRequest;
 use App\Models\OrderLogistics;
 use App\OrderAddress;
@@ -51,14 +54,14 @@ class OutboundOrdersController extends BaseController
         return $this->baseQuery;
     }
 
-    public function edit($id)
+    public function edit($id, EditRequest $request)
     {
         $order = $this->baseQuery->with(['items', 'shipTo'])->find($id);
 
         return $this->response($order);
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $order = $this->baseQuery->withTrashed()->with(['items.commodity','shipTo'])->find($id);
 
@@ -270,7 +273,7 @@ class OutboundOrdersController extends BaseController
         return [$ordersQuery, $returnParams];
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);

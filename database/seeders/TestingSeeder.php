@@ -71,6 +71,7 @@ class TestingSeeder extends Seeder
             'can_use_return_plan' => true,
             'can_use_check_repair' => true,
             'can_use_truck_service' => true,
+            'support_tickets' => true,
             'can_claim' => true,
             'password' => Hash::make('test_user'),
             'remember_token' => str_random(10),
