@@ -14,7 +14,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkStorageBoxItem extends Model implements Auditable
 {
-
     use HasSnowflakePrimary;
 
     use \OwenIt\Auditing\Auditable;
