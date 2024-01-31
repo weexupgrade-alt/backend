@@ -32,11 +32,6 @@ class WarehousesStorage extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-//    use \Rennokki\QueryCache\Traits\QueryCacheable;
-
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
-
     public const AVAILABLE_STATUS_OCCUPY = 'occupy'; // 储位被占据
     public const AVAILABLE_STATUS_NOT_OCCUPY = 'not_occupy'; // 储位未被占据
 

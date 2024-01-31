@@ -20,9 +20,6 @@ class BulkCommodityDiscard extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
-
     protected $guarded = [];
 
     public const STATE_DRAFT = 0;

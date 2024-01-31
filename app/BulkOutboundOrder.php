@@ -134,7 +134,6 @@ use Illuminate\Support\Str;
  */
 class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
     use ImagesToPdf;
 
@@ -145,9 +144,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     use SoftDeletes;
     use AssignWarehouse;
     use CurrencyStorage;
-
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
 
     private static $deliveryOrderMap = [];
     private $chargeManager = null;

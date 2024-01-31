@@ -19,13 +19,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  */
 class BulkOutboundOrderDeliveryBoxItem extends Model implements Auditable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
     use \OwenIt\Auditing\Auditable;
-
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
 
     protected $fillable = ['commodity_id', 'box_id', 'count'];
 
