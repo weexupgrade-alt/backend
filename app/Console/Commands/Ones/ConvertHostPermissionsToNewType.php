@@ -64,18 +64,20 @@ class ConvertHostPermissionsToNewType extends Command
 
             // 转换角色 permissions 到新表
             AdminRolePermission::query()->truncate();
-            $roles = AdminRole::query()->get();
+            $roles = AdminRole::query()->where('id', 2)->get();
 
             // 设置进度条
             $this->handelMsg('has ' . count($roles) . ' roles');
             $progressBar = $this->output->createProgressBar(count($roles));
-
+            $progressBar->start();
             foreach ($roles as $role) {
-                $progressBar->advance();
                 $wareHouses = Warehouse::query()->whereIn('code', \array_keys($role->permissions))->get();
+                $this->handelMsg('roleId:' . $role->id);
                 foreach ($wareHouses as $wareHouse) {
+                    $this->handelMsg('warehouse:' . $wareHouse->id);
                     $groups = $role->permissions[$wareHouse->code];
                     foreach ($groups as $groupKey => $group) {
+                        $this->handelMsg('groupKey:' . $groupKey);
                         $groupPermission = AdminRolePermission::create([
                             'role_id'       => $role->id,
                             'warehouse_id'  => $wareHouse->id,
@@ -84,6 +86,7 @@ class ConvertHostPermissionsToNewType extends Command
                             'ismenu'        => true,
                         ]);
                         foreach ($group as $permissionsStrKey => $permissionsStr) {
+                            $this->handelMsg('permissionsStrKey:' . $permissionsStrKey);
                             $subGroupPermission = AdminRolePermission::create(
                                 [
                                     'role_id'       => $role->id,
@@ -96,6 +99,7 @@ class ConvertHostPermissionsToNewType extends Command
                             );
                             $permissions = \explode(',', $permissionsStr);
                             foreach ($permissions as $permission) {
+                                $this->handelMsg('permission:' . $permission);
                                 AdminRolePermission::create(
                                     [
                                         'role_id'           => $role->id,
@@ -110,6 +114,7 @@ class ConvertHostPermissionsToNewType extends Command
                         }
                     }
                 }
+                $progressBar->advance();
             }
 
             $progressBar->finish();
@@ -120,15 +125,18 @@ class ConvertHostPermissionsToNewType extends Command
             $roles = AdminRole::query()->get();
 
             $insertRulesprogressBar = $this->output->createProgressBar(count($roles));
+            $insertRulesprogressBar->start();
             foreach ($roles as $role) {
-                $insertRulesprogressBar->advance();
+                $this->handelMsg('insert rule for role:'  . $role->id);
                 $adminUsers = AdminUser::query()->where('role_id', $role->id)->get();
                 foreach ($adminUsers as $adminUser) {
+                    $this->handelMsg('insert role to user:' . $adminUser->id . '-' . $adminUser->username);
                     Enforcer::addRoleForUser((string)$adminUser->id, 'r_' . $role->id);
                 }
 
                 AdminRolePermission::query()->where('ismenu', false)->chunk(100, function ($adminRolePermissions) {
                     foreach ($adminRolePermissions as $permission) {
+                        $this->handelMsg('insert rule:'  . $permission->id . '-' . $permission->permission);
                         Enforcer::addPermissionForUser(
                             'r_' . $permission->role_id,
                             $permission->warehouse_id,
@@ -138,6 +146,7 @@ class ConvertHostPermissionsToNewType extends Command
                         );
                     }
                 });
+                $insertRulesprogressBar->advance();
             }
             $insertRulesprogressBar->finish();
             $this->handelMsg('insert rules complete');
