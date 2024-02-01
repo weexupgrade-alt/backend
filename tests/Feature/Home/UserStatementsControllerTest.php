@@ -34,7 +34,7 @@ class UserStatementsControllerTest extends FeatureTestCase
                 'direction'        => 'out',
                 'page'             => 1,
                 'perPage'          => 1,
-                'queryDateRange'   => '2022-03-15 13:00:00 - 2023-04-11 22:31:00',
+                'queryDateRange'   => '1704038400 - 1706630400',
             ])
         )->assertStatus(200);
     }
@@ -55,7 +55,7 @@ class UserStatementsControllerTest extends FeatureTestCase
                 'page'             => 1,
                 'perPage'          => 1,
                 'exportExcel'      => 1,
-                'queryDateRange'   => '2022-03-15 13:00:00 - 2023-04-11 22:31:33',
+                'queryDateRange'   => '1704038400 - 1706630400',
             ])
         )->assertStatus(200);
     }
