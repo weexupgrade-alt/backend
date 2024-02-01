@@ -64,7 +64,7 @@ class ConvertHostPermissionsToNewType extends Command
 
             // 转换角色 permissions 到新表
             AdminRolePermission::query()->truncate();
-            $roles = AdminRole::query()->where('id', 2)->get();
+            $roles = AdminRole::query()->get();
 
             // 设置进度条
             $this->handelMsg('has ' . count($roles) . ' roles');
