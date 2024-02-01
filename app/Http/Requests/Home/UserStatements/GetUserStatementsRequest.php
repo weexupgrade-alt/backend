@@ -20,7 +20,7 @@ class GetUserStatementsRequest extends FormRequest
             'direction' => [
                 Rule::in(["in", "out"]),
             ],
-            'queryDateRange' => 'regex:/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} - \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/',
+            'queryDateRange' => 'regex:/(\d+) - (\d+)/',
             'currency' => [
                 Rule::in(Warehouse::getCurrencyList())
             ],
