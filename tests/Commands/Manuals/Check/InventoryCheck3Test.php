@@ -296,7 +296,7 @@ class InventoryCheck3Test extends FeatureTestCase
 
         factory(BulkWarehouseEntryBoxItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
-            'count' => 1,
+            'mounted_count' => 1,
             'box_id' => factory(BulkWarehouseEntryBox::class)->create([
                 'entry_id' => $entries->last()->id
             ])
