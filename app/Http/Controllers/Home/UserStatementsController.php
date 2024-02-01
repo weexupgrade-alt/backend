@@ -37,8 +37,8 @@ class UserStatementsController extends BaseController
         if ($queryDateRange) {
             [$createdFrom, $createdTo] = explode(' - ', $queryDateRange);
 
-            $query['created_from']  = $createdFrom;
-            $query['created_to']    = $createdTo;
+            $query['created_from']  = date('Y-m-d H:i:s', (int)$createdFrom);
+            $query['created_to']    = date('Y-m-d H:i:s', (int)$createdTo);
         }
 
         if ($exportExcel) {
