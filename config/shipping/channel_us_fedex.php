@@ -146,9 +146,9 @@ return [
                 'Code' => 'ULC',
             ],
             'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
-                $OVER_LONG_PRICE = 7.5; // 超长附加费
-                $OVER_WEIGHT_PRICE = 11.5; // 超重附加费
-                $OVER_LARGE_PRICE = 68; // 超大件附加费
+                $OVER_LONG_PRICE = 8.5; // 超长附加费
+                $OVER_WEIGHT_PRICE = 12.5; // 超重附加费
+                $OVER_LARGE_PRICE = 75; // 超大件附加费
 
                 // 几个附加费，初始化为0
                 $priceList = [
@@ -213,7 +213,7 @@ return [
                 return $price;
             },
             // 自有FedEx渠道，支持签名费
-            'sigconPrice' => 5,
+            'sigconPrice' => 7,
             'requiredMeta' => ['service'],
             'switch' => [],
         ],
@@ -231,9 +231,9 @@ return [
         'use_remote_zone' => 'true',
         'remote_extra_table' => 'fedex_zone',
         'remote_extra_price' => [
-            'zonea' => 3,
-            'zoneb' => 4.2,
-            'mountainous' => 6.5,
+            'zonea' => 4.2,
+            'zoneb' => 4.8,
+            'mountainous' => 7.5,
         ],
         'busy_season_price' => [
             'large' => 23.5,  //超大旺季附加费

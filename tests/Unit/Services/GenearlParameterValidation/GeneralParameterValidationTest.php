@@ -25,7 +25,7 @@ class GeneralParameterValidationTest extends TestCase
     use SignIn;
     use WithFaker;
 
-    public $testDataList = [
+    public static $testDataList = [
         'success' => [
             null, // 某些情况下需要清除 tracking_no，所有为null也可以通过校验
             '', // 空的不验证
@@ -81,13 +81,13 @@ class GeneralParameterValidationTest extends TestCase
     {
         // ------------------- 测试OutboundOrder模型 -------------------
         // 测试创建
-        foreach ($this->testDataList['success'] as $trackingNo) {
+        foreach (self::$testDataList['success'] as $trackingNo) {
             factory(OutboundOrder::class)->create([
                 'tracking_no' => $trackingNo,
             ]);
             $this->assertTrue(true);
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             try {
                 factory(OutboundOrder::class)->create([
                     'tracking_no' => $trackingNo,
@@ -108,14 +108,14 @@ class GeneralParameterValidationTest extends TestCase
             'reference_2' => '',
         ]);
         // 测试创建
-        foreach ($this->testDataList['success'] as $trackingNo) {
+        foreach (self::$testDataList['success'] as $trackingNo) {
             factory(BulkOutboundOrderDeliveryBox::class)->create([
                 'tracking_no' => $trackingNo,
                 'delivery_id' => $delivery->id,
             ]);
             $this->assertTrue(true);
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             try {
                 factory(BulkOutboundOrderDeliveryBox::class)->create([
                     'tracking_no' => $trackingNo,
@@ -128,13 +128,13 @@ class GeneralParameterValidationTest extends TestCase
 
         // ------------------- 测试ReturnOrder模型 -------------------
         // 测试创建
-        foreach ($this->testDataList['success'] as $trackingNo) {
+        foreach (self::$testDataList['success'] as $trackingNo) {
             factory(ReturnOrder::class)->create([
                 'tracking_no' => $trackingNo,
             ]);
             $this->assertTrue(true);
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             try {
                 factory(ReturnOrder::class)->create([
                     'tracking_no' => $trackingNo,
@@ -166,7 +166,7 @@ class GeneralParameterValidationTest extends TestCase
         $url = route('admin.bulk-outbound-order-delivery-boxes.upload-tracking', [
             'id' => $box->id,
         ]);
-        foreach ($this->testDataList['success'] as $trackingNo) {
+        foreach (self::$testDataList['success'] as $trackingNo) {
             $response = $this->adminSignIn()->patchJson(
                 $url,
                 [
@@ -175,7 +175,7 @@ class GeneralParameterValidationTest extends TestCase
             );
             $response->assertOk();
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             $response = $this->adminSignIn()->patchJson(
                 $url,
                 [
@@ -206,7 +206,7 @@ class GeneralParameterValidationTest extends TestCase
         ]);
 
         $url = route('api.v1.bulk-OutboundOrders.updateTracking');
-        $success = $this->testDataList['success'];
+        $success = self::$testDataList['success'];
         // 此请求有对 为空的情况做了特殊处理，所以需要去掉
         unset($success[0], $success[1]);
         foreach ($success as $trackingNo) {
@@ -222,7 +222,7 @@ class GeneralParameterValidationTest extends TestCase
             );
             $response->assertOk();
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             $response = $this->apiSignIn($user)->post(
                 $url,
                 [
@@ -263,7 +263,7 @@ class GeneralParameterValidationTest extends TestCase
         $url = route('bulk.outbound-orders.update', [
             'outbound_order' => $order->id,
         ]);
-        $success = $this->testDataList['success'];
+        $success = self::$testDataList['success'];
         // 此请求有对 为空的情况做了特殊处理，所以需要去掉
         unset($success[0], $success[1]);
         foreach ($success as $trackingNo) {
@@ -290,7 +290,7 @@ class GeneralParameterValidationTest extends TestCase
             $content = json_decode($response->content(), true);
             $response->assertOk();
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             $request = [
                 'warehouse_id' => 1,
                 'type' => 'customer_label',
@@ -335,7 +335,7 @@ class GeneralParameterValidationTest extends TestCase
         ]);
 
         $url = route('api.v2.bulk-OutboundOrders.updateTracking');
-        $success = $this->testDataList['success'];
+        $success = self::$testDataList['success'];
         // 此请求有对 为空的情况做了特殊处理，所以需要去掉
         unset($success[0], $success[1]);
         foreach ($success as $trackingNo) {
@@ -351,7 +351,7 @@ class GeneralParameterValidationTest extends TestCase
             );
             $response->assertOk();
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             $response = $this->apiSignIn($user)->post(
                 $url,
                 [
@@ -375,7 +375,7 @@ class GeneralParameterValidationTest extends TestCase
         $user = User::query()->find(80000);
 
         $url = route('home.support-tickets.store');
-        foreach ($this->testDataList['success'] as $trackingNo) {
+        foreach (self::$testDataList['success'] as $trackingNo) {
             $response = $this->signIn($user)->postJson(
                 $url,
                 [
@@ -388,7 +388,7 @@ class GeneralParameterValidationTest extends TestCase
             $content = json_decode($response->content(), true);
             $response->assertStatus(200);
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             $response = $this->signIn($user)->postJson(
                 $url,
                 [
@@ -423,7 +423,7 @@ class GeneralParameterValidationTest extends TestCase
             'orderType' => 'outbound',
         ]);
 
-        foreach ($this->testDataList['success'] as $trackingNo) {
+        foreach (self::$testDataList['success'] as $trackingNo) {
             $response = $this->signIn($user)->patchJson(
                 $url,
                 [
@@ -432,7 +432,7 @@ class GeneralParameterValidationTest extends TestCase
             );
             $response->assertStatus(200);
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             $response = $this->signIn($user)->patchJson(
                 $url,
                 [
@@ -465,7 +465,7 @@ class GeneralParameterValidationTest extends TestCase
         $url = route('admin.bulk-outbound-order-deliveries.batch-upload-tracking', [
             'id' => $delivery->id,
         ]);
-        $success = $this->testDataList['success'];
+        $success = self::$testDataList['success'];
         // 此请求有对 为空的情况做了特殊处理，所以需要去掉
         unset($success[0], $success[1]);
         foreach ($success as $trackingNo) {
@@ -477,7 +477,7 @@ class GeneralParameterValidationTest extends TestCase
             );
             $response->assertOk();
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             $response = $this->adminSignIn()->patchJson(
                 $url,
                 [
@@ -507,7 +507,7 @@ class GeneralParameterValidationTest extends TestCase
             'id' => $order->id,
         ]);
 
-        foreach ($this->testDataList['success'] as $trackingNo) {
+        foreach (self::$testDataList['success'] as $trackingNo) {
             $response = $this->adminSignIn()->patchJson(
                 $url,
                 [
@@ -518,7 +518,7 @@ class GeneralParameterValidationTest extends TestCase
             );
             $response->assertStatus(200);
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             $response = $this->adminSignIn()->patchJson(
                 $url,
                 [
@@ -554,7 +554,7 @@ class GeneralParameterValidationTest extends TestCase
         $url = route('bulk.outbound-order-deliveries.batch-upload-tracking', [
             'id' => $delivery->id,
         ]);
-        $success = $this->testDataList['success'];
+        $success = self::$testDataList['success'];
         // 此请求有对 为空的情况做了特殊处理，所以需要去掉
         unset($success[0], $success[1]);
         foreach ($success as $trackingNo) {
@@ -566,7 +566,7 @@ class GeneralParameterValidationTest extends TestCase
             );
             $response->assertOk();
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             $response = $this->signIn($user)->patchJson(
                 $url,
                 [
@@ -602,7 +602,7 @@ class GeneralParameterValidationTest extends TestCase
         ]);
 
         $url = "/bulk-service/outbound-order-delivery-boxes/{$bulkOutboundOrderDeliveryBox->id}";
-        $success = $this->testDataList['success'];
+        $success = self::$testDataList['success'];
         foreach ($success as $trackingNo) {
             $response = $this->signIn($user)->patchJson(
                 $url,
@@ -612,7 +612,7 @@ class GeneralParameterValidationTest extends TestCase
             );
             $response->assertOk();
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             $response = $this->signIn($user)->patchJson(
                 $url,
                 [
@@ -639,7 +639,7 @@ class GeneralParameterValidationTest extends TestCase
         ]);
         // 主要验证前半段的参数验证是否准确，后续由于没有传label_image 所以会报一个 422的错误，
         // 报了这个错误说明前面的验证通过了
-        $success = $this->testDataList['success'];
+        $success = self::$testDataList['success'];
         // 此请求有对 为空的情况做了特殊处理，所以需要去掉
         unset($success[0], $success[1]);
         foreach ($success as $trackingNo) {
@@ -664,7 +664,7 @@ class GeneralParameterValidationTest extends TestCase
             $response = $this->apiSignIn($user)->postJson($url, $requestData);
             $response->assertStatus(422);
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             $requestData = [
                 'warehouse_id' => 1,
                 'erp_name' => 'sishun',
@@ -722,7 +722,7 @@ class GeneralParameterValidationTest extends TestCase
 
         // 主要验证前半段的参数验证是否准确，后续由于没有传label_image 所以会报一个 422的错误，
         // 报了这个错误说明前面的验证通过了
-        $success = $this->testDataList['success'];
+        $success = self::$testDataList['success'];
         // 此请求有对 为空的情况做了特殊处理，所以需要去掉
         unset($success[0], $success[1]);
         foreach ($success as $trackingNo) {
@@ -747,7 +747,7 @@ class GeneralParameterValidationTest extends TestCase
             $response = $this->apiSignIn($user)->postJson($url, $requestData);
             $response->assertStatus(422);
         }
-        foreach ($this->testDataList['fails'] as $trackingNo) {
+        foreach (self::$testDataList['fails'] as $trackingNo) {
             $requestData = [
                 'warehouse_id' => 1,
                 'erp_name' => 'sishun',

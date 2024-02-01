@@ -280,6 +280,7 @@ class OutboundOrdersController extends BaseController
             $isQueryWarehouse = true;
         }
         list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        $ordersQuery->with(['items.commodity','shipTo']);
 
         if ($exportExcel) {
             // 导出范围与查询范围统一为3个月内
