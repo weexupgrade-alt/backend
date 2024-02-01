@@ -46,6 +46,40 @@ class SupportTicket extends AppModel implements Auditable
 
     protected $appends = ['order_amount', 'statement_amount', 'original_catgory', 'human_status'];
 
+    public static function getFilters()
+    {
+        return [
+            [
+                'type' => 'text',
+                'label' => '客户ID',
+                'name' => 'userId',
+              ],
+            [
+              'type' => 'text',
+              'label' => 'queryTicketId',
+              'name' => 'queryTicketId',
+              'validations' => [
+                'isAlphanumericDash' => true
+              ]
+            ],
+            [
+              'type' => 'select',
+              'label' => 'queryCatgory',
+              'name' => 'queryCatgory',
+              'clearable' => true,
+              'options' => "models.support-ticket.category-option",
+            ],
+            [
+              'type' => 'select',
+              'label' => 'queryStatus',
+              'name' => 'queryStatus',
+              'clearable' => true,
+              'options' => 'models.support-ticket.status-option',
+            ],
+            self::filterDate(),
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

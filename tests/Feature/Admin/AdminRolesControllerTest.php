@@ -1,0 +1,268 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\AdminRole;
+use App\AdminRolePermission;
+use App\Warehouse;
+use Tests\Traits\SignIn;
+use Tests\FeatureTestCase;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+use Lauthz\Models\Rule;
+
+class AdminRolesControllerTest extends FeatureTestCase
+{
+    use SignIn;
+    use WithFaker;
+
+    private $formData;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+
+        $this->formData = [
+            'name'        => '测试管理员角色3',
+            'permissions' =>                 [
+                'IL1' => [
+                    'users' => [
+                        'admin.users.full-access',
+                        'admin.users.index,admin.users.show',
+                        'admin.users.edit,admin.users.update',
+                        'admin.users.change-state,admin.users.show-change-state',
+                        'admin.users.showDiscounts,admin.users.saveDiscounts',
+                        'admin.users.reviewDiscounts',
+                        'admin.users.login'
+                    ]
+                ]
+            ],
+            'role_permissions' => [
+                '1' => [
+                    [
+                        'group' => 'tools',
+                        'permission' => 'tools',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'tools',
+                                'permission' => '0',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'tools',
+                                        'permission' => 'admin.warehouse-address.set-default',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                '2' => [
+                    [
+                        'group' => 'tools',
+                        'permission' => 'tools',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'tools',
+                                'permission' => '0',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'tools',
+                                        'permission' => 'admin.warehouse-address.set-default',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            'warehousesToUpdate' => [1, 2],
+        ];
+    }
+
+    /**
+     * 管理员角色 - 创建 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testAdminRoleStoreSuccess()
+    {
+        $response = $this->adminSignIn()->postJson(route('admin.admin-roles.store'), $this->formData);
+
+        $response->assertStatus(200);
+
+        $roleId = AdminRole::query()->orderByDesc('id')->value('id');
+
+        foreach ($this->formData['role_permissions'] as $warehouseId => $groups) {
+            // 验证实际权限数量
+            $this->assertEquals(1, AdminRolePermission::query()
+            ->where([
+                'role_id' => $roleId,
+                'warehouse_id' => $warehouseId,
+                'group' => 'tools',
+                'ismenu' => false,
+            ])
+            ->count());
+
+            // 验证策略数量
+            $this->assertEquals(1, Rule::query()
+            ->where([
+                'ptype' => 'p',
+                'v0'    => 'r_' . $roleId,
+                'v1'    => $warehouseId,
+            ])
+            ->count());
+
+            // 验证父级节点数量
+            $this->assertEquals(2, AdminRolePermission::query()
+            ->where([
+                'role_id' => $roleId,
+                'warehouse_id' => $warehouseId,
+                'group' => 'tools',
+                'ismenu' => true,
+            ])
+            ->count());
+        }
+    }
+
+    /**
+     * 管理员角色 - 详情 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testAdminRoleShowSuccess()
+    {
+        $this->adminSignIn()->postJson(route('admin.admin-roles.store'), $this->formData);
+
+        Warehouse::query()
+            ->where('id', 1)
+            ->update([
+                'active' => false
+            ]);
+        Warehouse::cacheDisabledWarehouse();
+
+        $response = $this->adminSignIn()->get(
+            route(
+                'admin.admin-roles.show',
+                AdminRole::query()->orderByDesc('id')->value('id')
+            )
+        );
+        $response->assertStatus(200);
+        $rolePermissions = \json_decode($response->getContent(), true)['data']['role_permissions'];
+        $this->assertArrayNotHasKey('1', $rolePermissions);
+    }
+
+    /**
+     * 管理员角色 - 更新 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testAdminRoleUpdateSuccess()
+    {
+        $this->adminSignIn()->postJson(route('admin.admin-roles.store'), $this->formData);
+
+        $roleId = AdminRole::query()->orderByDesc('id')->value('id');
+
+        // 只更新仓库 1
+        $this->formData['warehousesToUpdate'] = [1];
+
+        $response = $this->adminSignIn()->patchJson(
+            route(
+                'admin.admin-roles.update',
+                $roleId
+            ),
+            $this->formData
+        );
+        $response->assertStatus(200);
+
+        foreach ($this->formData['role_permissions'] as $warehouseId => $groups) {
+            // 验证实际权限数量
+            $this->assertEquals(1, AdminRolePermission::query()
+            ->where([
+                'role_id' => $roleId,
+                'warehouse_id' => $warehouseId,
+                'group' => 'tools',
+                'ismenu' => false,
+            ])
+            ->count());
+
+            // 验证策略数量
+            $this->assertEquals(1, Rule::query()
+            ->where([
+                'ptype' => 'p',
+                'v0'    => 'r_' . $roleId,
+                'v1'    => $warehouseId,
+            ])
+            ->count());
+
+            // 验证父级节点数量
+            $this->assertEquals(2, AdminRolePermission::query()
+            ->where([
+                'role_id' => $roleId,
+                'warehouse_id' => $warehouseId,
+                'group' => 'tools',
+                'ismenu' => true,
+            ])
+            ->count());
+        }
+    }
+
+    /**
+     * 管理员角色 - 删除 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testAdminRoleDeleteSuccess()
+    {
+        $this->adminSignIn()->postJson(route('admin.admin-roles.store'), $this->formData);
+
+        $this->adminSignIn()->postJson(route('admin.admin-users.store'), [
+            'username' => 'testadmin8',
+            'name' => '测试管理员8',
+            'password' => 'Test!234',
+            'default_warehouse' => 2,
+            'role_id' => AdminRole::query()->orderByDesc('id')->value('id')
+        ]);
+
+        $response = $this->adminSignIn()->delete(
+            route(
+                'admin.admin-roles.destroy',
+                AdminRole::query()->orderByDesc('id')->value('id')
+            )
+        );
+        $response->assertStatus(200);
+
+        $this->assertEquals(0, AdminRolePermission::query()
+        ->where([
+            'role_id' => AdminRole::query()->orderByDesc('id')->value('id'),
+            'warehouse_id' => 1
+        ])
+        ->count());
+
+        $this->assertEquals(0, Rule::query()
+        ->where([
+            'ptype' => 'p',
+            'v0'    => 'r_' . AdminRole::query()->orderByDesc('id')->value('id'),
+            'v1'    => 1,
+        ])
+        ->count());
+    }
+}

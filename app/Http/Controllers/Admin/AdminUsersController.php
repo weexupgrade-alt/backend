@@ -3,15 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\AdminUser;
-use App\Exceptions\LogicException;
 use App\Helper;
-use App\Setting;
 use App\User;
 use App\AdminRole;
-use Carbon\Carbon;
+use App\Exceptions\LogicException;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
-use Hash;
+use Illuminate\Support\Facades\Hash;
 
 class AdminUsersController extends BaseController
 {
@@ -105,6 +102,7 @@ class AdminUsersController extends BaseController
         $user->password = Hash::make($request->input('password'));
         $user->password_verify = 1;
         $user->save();
+        $user->addRole($request->input('role_id'));
 
         return $this->response();
     }
@@ -121,6 +119,9 @@ class AdminUsersController extends BaseController
             ]),
         ]);
 
+        /**
+         * @var \App\AdminUser $user
+         */
         $user = AdminUser::find($id);
 
         if ($request->input('password')) {
@@ -128,15 +129,43 @@ class AdminUsersController extends BaseController
             $user->password_verify = 1;
         }
 
+        // 重新分配角色
+        if ($request->input('role_id') != $user->role_id) {
+            $user->deleteRole($user->role_id);
+            $user->addRole($request->input('role_id'));
+        }
+
         $user->update($request->only(['name', 'username', 'role_id', 'default_warehouse']));
+
+        return $this->response();
+    }
+
+    public function syncPermissions(Request $request, $id)
+    {
+        $this->validate($request, [
+            'permissions' => 'required',
+            'warehousesToUpdate' => 'required|array',
+        ]);
+
+        $adminUser = AdminUser::query()->find($id);
+
+        if (!$adminUser) {
+            throw new LogicException('管理员不存在');
+        }
+        $adminUser->syncPermissions($request->input('permissions'), $request->input('warehousesToUpdate'));
 
         return $this->response();
     }
 
     public function destroy($id)
     {
+        /**
+         * @var \App\AdminUser $user
+         */
         $user = AdminUser::find($id);
-        if ($user) {
+        if ($user) { /** @phpstan-ignore-line */
+            $user->deleteRole($user->role_id);
+            $user->deletePermissions();
             $user->delete();
         }
 
