@@ -193,7 +193,8 @@ class AdminRoleUserTest extends FeatureTestCase
                             ]
                         ]
                     ]
-                ]
+                ],
+                'warehousesToUpdate' => [2],
             ]
         );
 

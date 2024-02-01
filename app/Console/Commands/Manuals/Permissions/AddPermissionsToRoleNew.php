@@ -251,6 +251,7 @@ class AddPermissionsToRoleNew extends Command
         ];
 
         // 查询角色
+        /** @psalm-suppress TypeDoesNotContainType */
         if (count($roleIds) > 0) { /** @phpstan-ignore-line */
             $roles = AdminRole::query()->whereIn('id', $roleIds)->get();
         } else {
@@ -258,6 +259,7 @@ class AddPermissionsToRoleNew extends Command
         }
 
         // 查询仓库
+        /** @psalm-suppress TypeDoesNotContainType */
         if (count($warehouseIds) > 0) { /** @phpstan-ignore-line */
             $wareHouses = Warehouse::query()
                 ->whereIn('id', $warehouseIds)

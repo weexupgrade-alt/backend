@@ -26,6 +26,7 @@ use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
+use App\Console\Commands\Manuals\Permissions\AddPermissionsToAdminUserNew;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToRoleNew;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
@@ -182,6 +183,7 @@ class Kernel extends ConsoleKernel
         // 更新角色权限
         UpdateRolePermissions::class,
         AddPermissionsToRoleNew::class,
+        AddPermissionsToAdminUserNew::class,
         // --- manual 手动命令 结束 ---
 
         // --- ones 一次性命令 开始 ---

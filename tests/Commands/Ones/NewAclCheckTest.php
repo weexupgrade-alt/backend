@@ -176,7 +176,7 @@ class NewAclCheckTest extends FeatureTestCase
                             break;
 
                         default:
-                        $response = $this->adminSignIn($adminUser)->get($uri);
+                            $response = $this->adminSignIn($adminUser)->get($uri);
                             break;
                     }
                     self::handelMsg($response->getStatusCode());
@@ -213,7 +213,7 @@ class NewAclCheckTest extends FeatureTestCase
                         );
                     } else {
                         self::handelMsg(
-                            $resultMsg. '不符合预期' . \PHP_EOL
+                            $resultMsg . '不符合预期' . \PHP_EOL
                         );
                     }
                 }
