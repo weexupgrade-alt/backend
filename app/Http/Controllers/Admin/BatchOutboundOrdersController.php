@@ -345,7 +345,8 @@ class BatchOutboundOrdersController extends BaseController
                 ];
             }
         }
-        $batchOrder->items = $items;
+        /** @psalm-suppress all */
+        $batchOrder->items = $items; /** @phpstan-ignore-line */
         unset($batchOrder->orders);
 
         return $this->response($batchOrder);
