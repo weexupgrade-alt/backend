@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Sys;
 
+use App\Services\Notify\Feishu;
 use App\Warehouse;
 use Illuminate\Console\Command;
 use App\OutboundOrder;
@@ -127,7 +128,7 @@ class CalculateUserUncharged extends Command
         if ($notify && empty($notified)) {
             Redis::set(static::CACHE_NOTIFY_KEY, 1);
             Redis::expire(static::CACHE_NOTIFY_KEY, Carbon::parse("17:00")->addDay(1)->diffInSeconds());
-            NotifyServer::sendError($error_txt);
+            NotifyServer::sendError($error_txt, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
         }
 
         foreach ($this->user_group as $userId => $group) {

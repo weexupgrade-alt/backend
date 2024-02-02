@@ -3,10 +3,12 @@
 namespace App\Console\Commands\Sys\Warehouse3;
 
 use App\Helper;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Console\Command;
+use OSS\Model\Tag;
 
 class CheckWarehouseStorageCommodity extends Command
 {
@@ -81,7 +83,9 @@ class CheckWarehouseStorageCommodity extends Command
         }
         //有异常才发送飞书告警
         if ($isCommodityError) {
-            NotifyServer::sendInfo($message);
+            NotifyServer::sendInfo($message, [
+                Feishu::TAG_STORAGE
+            ], Feishu::LEVEL_WARN);
         }
         $this->info($message);
         Helper::writeLog('check-warehouse3-storage-commodity', $message);

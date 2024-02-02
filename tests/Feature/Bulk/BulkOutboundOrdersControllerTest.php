@@ -22,7 +22,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $user = factory(User::class)->make(['balance' => 100, 'credit' => 100, 'confirmed_clause' =>  true, 'email_verify' => 1]);
+        $user = factory(User::class)->make(['balance' => 100, 'credit' => 100, 'confirmed_clause' => true, 'email_verify' => 1]);
         $this->mockUserPanel($user->getAttributes());
         $user->save();
         $this->user = $user;

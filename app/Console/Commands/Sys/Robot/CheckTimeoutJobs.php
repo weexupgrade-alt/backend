@@ -5,6 +5,7 @@ namespace App\Console\Commands\Sys\Robot;
 use App\Helper;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -67,7 +68,7 @@ class CheckTimeoutJobs extends Command
         if (empty($notifyMessage)) {
             $notifyMessage = '脚本未检测到长时间未收到回调的机器人作业';
         }
-        app(NotifyServer::class)::sendInfo($notifyMessage);
+        app(NotifyServer::class)::sendInfo($notifyMessage, [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO);
     }
 
     protected function inCompleteAction($action): bool

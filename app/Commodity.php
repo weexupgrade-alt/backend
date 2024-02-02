@@ -13,11 +13,13 @@ use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\WarehouseManager;
+use App\Services\UserPanel\UserPanelService;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Commodity extends AppModel implements PrintAble, Auditable
@@ -61,7 +63,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     ];
 
     public static $rules = [
-        'SKU' => 'required|letters|max:20|unique:commodities',
+        'SKU' => 'required|letters|max:35|unique:commodities',
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
@@ -723,5 +725,18 @@ class Commodity extends AppModel implements PrintAble, Auditable
         }
 
         return true;
+    }
+
+    /**
+     * 获取换标费（小转大）折扣
+     */
+    public function getChangeBarcodeDiscount($warehouseId)
+    {
+        return $this->user->getDiscount(
+            $warehouseId,
+            UserPanelService::NAME_CHANGE_BARCODE,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
     }
 }

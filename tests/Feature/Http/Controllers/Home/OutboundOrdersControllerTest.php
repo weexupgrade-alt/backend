@@ -318,12 +318,22 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testIndex()
     {
+        $order = \factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $order->delete();
         $bodyList = array(
             0 =>
                 array(
                     'queryDateRange' => '2023-04-01 - 2023-04-27',
                     'exportExcel' => 'true',
                     'language' => 'zh_CN',
+                ),
+            1 =>
+                array(
+                    'currentState' => 'deleted',
+                    'exportExcel' => 1,
                 ),
         );
         foreach ($bodyList as $body) {
@@ -332,7 +342,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              * method = HEAD
              * body = [{"queryDateRange":"2023-04-01 - 2023-04-27","exportExcel":"true","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgyNTU3NjQ1LCJleHAiOjE2ODI2NDQwNDUsIm5iZiI6MTY4MjU1NzY0NSwianRpIjoieUJFVE1iV0N5M3dZa01LVyIsInN1YiI6IjgyMTk5IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSIsImVtcGxveWVlX3Rva2VuIjpudWxsfQ.Zgf4t7rloMT8f3s9Q9n48J9N2hIgwz2X-bqcK2GYs8o","language":"zh_CN"}]
              */
-            $response = $this->json('HEAD', 'home/outbound-orders', $body);
+            $response = $this->json('GET', 'home/outbound-orders', $body);
             $response->assertStatus(200);
         }
     }

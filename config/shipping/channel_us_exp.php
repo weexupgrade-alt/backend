@@ -12,7 +12,6 @@ $watermarkParams = [
     'y' => '130'
 ];
 
-
 return [
     'ZIPTO_EXP' => [
         'name' => 'ZIPTO EXP',

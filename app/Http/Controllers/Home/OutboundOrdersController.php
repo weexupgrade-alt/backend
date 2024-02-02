@@ -7,6 +7,7 @@ use App\DirectOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\PrintAction;
+use App\Http\Requests\OutboundOrderRequest;
 use App\Models\OrderLogistics;
 use App\OrderAddress;
 use App\OrderItem;
@@ -273,15 +274,17 @@ class OutboundOrdersController extends BaseController
     {
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
+        $currentState = $request->input('currentState');
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
         }
         list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        $ordersQuery->with(['items.commodity','shipTo']);
 
         if ($exportExcel) {
             // 导出范围与查询范围统一为3个月内
-            return (new OutboundOrderWriter($ordersQuery->get(), \auth()->id() . '订单列表.csv'))->download();
+            return (new OutboundOrderWriter($ordersQuery->get(), \auth()->id() . '订单列表.csv', 'deleted' == $currentState ? true : false))->download();
         }
 
         $pagination = $this->paginate(
@@ -539,7 +542,7 @@ class OutboundOrdersController extends BaseController
         return $shippingChannelMeta;
     }
 
-    public function update(Request $request, $id)
+    public function update(OutboundOrderRequest $request, $id)
     {
         $order = $this->baseQuery->find($id);
 
@@ -653,7 +656,7 @@ class OutboundOrdersController extends BaseController
         }
     }
 
-    public function store(Request $request)
+    public function store(OutboundOrderRequest $request)
     {
         $addressData = $request->json('consigneeAddress');
         $items = $request->json('items');

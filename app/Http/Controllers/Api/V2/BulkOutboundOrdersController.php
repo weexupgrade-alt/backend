@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V2;
 
+use App\Http\Requests\Api\V2\BulkOutboundOrdersController\StoreCustomerLabelRequest;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 use App\BulkOutboundOrder;
@@ -22,7 +23,12 @@ class BulkOutboundOrdersController extends ApiController
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
-            $this->baseQuery = BulkOutboundOrder::where('user_id', \auth()->id());
+            $this->baseQuery = BulkOutboundOrder::with([
+                'deliveries.items.commodity',
+                'deliveries.boxes.items.commodity',
+                'deliveries.boxes.packingMaterial',
+                'deliveries.shipTo'
+            ])->where('user_id', \auth()->id());
             return $next($request);
         });
     }
@@ -252,21 +258,17 @@ class BulkOutboundOrdersController extends ApiController
         return response()->json($res, 200);
     }
 
-    public function storeCustomerLabel(Request $request)
+    public function storeCustomerLabel(StoreCustomerLabelRequest $request)
     {
         $erpName = $request->input('erp_name');
         $erpOrderId = $request->input('erp_order_id');
         $warehouseId = $request->input('warehouse_id');
         $type = $request->input('type');
         $boxes = $request->json('boxes');
-
-        // 验证下箱子里面的tracking_no
-        foreach ($boxes as $box) {
-            Validator::make(
-                $box,
-                GeneralParameterValidationParams::$validateTrackingNo['rule'],
-                GeneralParameterValidationParams::$validateTrackingNo['message'],
-            )->validate();
+        $formDataArray = $request->only('formData.reference_1');
+        $formData = [];
+        if (!empty($formDataArray['formData'])) {
+            $formData = $formDataArray['formData'];
         }
 
         if ($type != BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
@@ -287,7 +289,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $res = null;
 
-        DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $boxes, $type, &$res) {
+        DB::transaction(function () use ($erpName, $erpOrderId, $warehouseId, $boxes, $type, &$res, $formData) {
             try {
                 $order = new BulkOutboundOrder();
                 $order->erp_name = $erpName;
@@ -302,7 +304,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->type = $type;
                 $order->save();
 
-                $order->createCustomerLabelOrderFromData($boxes);
+                $order->createCustomerLabelOrderFromData($boxes, null, $formData);
                 $order->confirm();
 
                 $res = ["orderId" => $order->orderId];

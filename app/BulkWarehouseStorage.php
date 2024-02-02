@@ -8,6 +8,7 @@ use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -81,12 +82,16 @@ class BulkWarehouseStorage extends Model implements Auditable
         $histories = $this->histories()->whereNull('released_at')->get();
 
         if (count($histories) == 0) {
-            \App\Services\Notify\Feishu::sendNotifyText('[' . $this->id . ']找不到该储位历史记录');
+            \App\Services\Notify\Feishu::sendNotifyText('[' . $this->id . ']找不到该储位历史记录', Feishu::LEVEL_WARN, [
+                Feishu::TAG_STORAGE,
+            ]);
             throw new InventoryException('[' . $this->id . ']找不到该储位历史记录');
         }
 
         if (count($histories) > 1) {
-            \App\Services\Notify\Feishu::sendNotifyText('[' . $this->id . ']未释放的储位历史记录不止1条');
+            \App\Services\Notify\Feishu::sendNotifyText('[' . $this->id . ']未释放的储位历史记录不止1条', Feishu::LEVEL_WARN, [
+                Feishu::TAG_STORAGE,
+            ]);
             throw new InventoryException('[' . $this->id . ']未释放的储位历史记录不止1条');
         }
 
@@ -609,5 +614,67 @@ class BulkWarehouseStorage extends Model implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::observe(UserDisableObserver::class);
+    }
+
+
+    /**
+     * @return array
+     * 给定一批商品id 和 仓库id
+     * 统计这些品在某仓库，不同类型的库存，包含：在库总数、头程上架数、小包转存数、退仓数、转运数 和 非转运数
+     */
+    public static function getCountGroupByType($commodityIds, $warehouseId)
+    {
+        $storagesByCommodity = self::query()
+            ->join('bulk_storage_boxes', 'bulk_storage_boxes.container_id', '=', 'bulk_warehouse_storages.id')
+            ->join('bulk_storage_box_items', 'bulk_storage_box_items.box_id', '=', 'bulk_storage_boxes.id')
+            ->join('bulk_commodity_warehouses', 'bulk_storage_box_items.commodity_id', '=', 'bulk_commodity_warehouses.commodity_id')
+            ->where('bulk_storage_boxes.deleted_at', null)
+            ->whereIn('bulk_storage_box_items.commodity_id', $commodityIds)
+            ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
+            ->where('bulk_storage_box_items.mounted_count', '>', 0)
+            ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId)
+            ->get()
+            ->groupBy('commodity_id');
+        $result = [];
+        foreach ($commodityIds as $commodityId) {
+            $commodityStorages = $storagesByCommodity->get($commodityId);
+
+            // 如果没有库存，各项直接返回0
+            if (!$commodityStorages) {
+                $result[$commodityId] = [
+                    'bulk_warehouse_entry' => 0,
+                    'from_commodity' => 0,
+                    'return_plan_entry' => 0,
+                    'total' => 0,
+                    'sorting_count' => 0,
+                    'transport' => 0,
+                    'non_transport' => 0,
+                    'non_transport_available' => 0,
+                ];
+                continue;
+            }
+
+            $total = $commodityStorages->sum('mounted_count');
+            // 获得各个来源的数量，默认为0
+            $inStockCountDetail = array_merge([
+                'bulk_warehouse_entry' => 0,
+                'from_commodity' => 0,
+                'return_plan_entry' => 0,
+                'total' => $total,
+                'sorting_count' => $commodityStorages->first() ? $commodityStorages->first()->sorting_count : 0,/** @phpstan-ignore-line */
+            ], $commodityStorages->groupBy('source')->map(function ($item) {
+                return $item->sum('mounted_count');
+            })->toArray());
+            // 转运库存 和 非转运库存
+            $inStockCountDetail['transport'] = $commodityStorages->filter(function ($item) {
+                return in_array($item->type, [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK]);
+            })->sum('mounted_count');
+            $inStockCountDetail['non_transport'] = $commodityStorages->filter(function ($item) {
+                return in_array($item->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK]);
+            })->sum('mounted_count');
+            $inStockCountDetail['non_transport_available'] = $inStockCountDetail['non_transport'] - $inStockCountDetail['sorting_count'];
+            $result[$commodityId] = $inStockCountDetail;
+        }
+        return $result;
     }
 }

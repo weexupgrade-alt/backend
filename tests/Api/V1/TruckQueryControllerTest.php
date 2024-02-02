@@ -191,13 +191,13 @@ class TruckQueryControllerTest extends FeatureTestCase
      */
     public function testUserWithNullTruckServiceFail()
     {
-        $user = factory(User::class)->create();
-        $user->api_token = str_random(10);
+        $user = $this->user;
+        $user->can_use_truck_service = false;
         $user->save();
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
         ])->get(
-            route("api.v1.truckQueryOrderIndex")
+            route("api.v1.truckQueryOrderIndex", ['query_sn' => 'abc'])
         )->assertStatus(400)
         ->assertSeeText("\u5c1a\u672a\u5f00\u901a\u5361\u8f66\u670d\u52a1"); //尚未开通卡车服务
     }

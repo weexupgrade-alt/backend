@@ -53,8 +53,15 @@ class BulkCommodityManager extends ChargeManager
             Warehouse::CURRENCY_CAD => 0.4
         ], $this->chargeable->currency);
 
+        $discount = $this->chargeable->getChangeBarcodeDiscount($this->getMetaWithKey('warehouse_id'));
         $charge = $currencyMoney * $this->chargeable->transferCount;
-        return new ChargeItem(static::getChargeName('CHARGE_NAME_CHANGE_BARCODE'), $charge);
+
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_CHANGE_BARCODE'), $charge, [
+            'discount' => [
+                'value' => $discount,
+                'operator' => "*"
+            ]
+        ]);
     }
 
     public function getDiscardCharge()
@@ -90,53 +97,53 @@ class BulkCommodityManager extends ChargeManager
         }
 
         if (6800 < $weight && $weight <= 13600) {
+            $weightPrice = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 0.2,
+                Warehouse::CURRENCY_CAD => 0,
+            ], $this->chargeable->currency);
+
             if ($hasBattery) {
                 $weightPrice = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 0.2 + 1,
                     Warehouse::CURRENCY_CAD => 0,
                 ], $this->chargeable->currency);
             }
-
+        } elseif (13600 < $weight && $weight <= 22670) {
             $weightPrice = Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 0.2,
+                Warehouse::CURRENCY_USD => 0.5,
                 Warehouse::CURRENCY_CAD => 0,
             ], $this->chargeable->currency);
-        } elseif (13600 < $weight && $weight <= 22670) {
+
             if ($hasBattery) {
                 $weightPrice = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 0.5 + 1.5,
                     Warehouse::CURRENCY_CAD => 0,
                 ], $this->chargeable->currency);
             }
-
+        } elseif (22670 < $weight && $weight <= 31750) {
             $weightPrice = Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 0.5,
+                Warehouse::CURRENCY_USD => 1,
                 Warehouse::CURRENCY_CAD => 0,
             ], $this->chargeable->currency);
-        } elseif (22670 < $weight && $weight <= 31750) {
+
             if ($hasBattery) {
                 $weightPrice = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 1 + 2,
                     Warehouse::CURRENCY_CAD => 0,
                 ], $this->chargeable->currency);
             }
-
+        } elseif ($weight > 31750) {
             $weightPrice = Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 1,
+                Warehouse::CURRENCY_USD => 5,
                 Warehouse::CURRENCY_CAD => 0,
             ], $this->chargeable->currency);
-        } elseif ($weight > 31750) {
+
             if ($hasBattery) {
                 $weightPrice = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 5 + 10,
                     Warehouse::CURRENCY_CAD => 0,
                 ], $this->chargeable->currency);
             }
-
-            $weightPrice = Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 5,
-                Warehouse::CURRENCY_CAD => 0,
-            ], $this->chargeable->currency);
         }
 
         $usdCharge = ($sizePrice + $weightPrice) * $this->chargeable->transferCount;
@@ -160,6 +167,8 @@ class BulkCommodityManager extends ChargeManager
                 Warehouse::CURRENCY_CAD => 3.5,
             ], $this->chargeable->currency);
         }
+
+        $cadCharge = $cadCharge * $this->chargeable->transferCount;
 
         // 归拢加币美元计费
         $charge = Helper::getCurrencyData([

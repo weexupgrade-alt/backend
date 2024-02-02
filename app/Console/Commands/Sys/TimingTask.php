@@ -12,6 +12,7 @@ use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -59,7 +60,7 @@ class TimingTask extends Command
                 $entryError->doCharge([ChargeManager::getChargeName('CHARGE_NAME_HANDLE_TIMEOUT')], ChargeManager::CHARGE_TERM_PERIODICALLY, true);
             } catch (\Exception $ex) {
                 if (!$ex instanceof LogicException && !$ex instanceof InventoryException) {
-                    NotifyServer::sendError(Helper::exceptionMsg($ex));
+                    NotifyServer::sendError(Helper::exceptionMsg($ex), [Feishu::TAG_EXCEPTION], Feishu::LEVEL_ERROR);
                 }
                 Log::error($ex->getMessage());
                 Helper::WriteLog('return-error-handle-timeout', $ex->getTraceAsString());

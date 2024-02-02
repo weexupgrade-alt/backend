@@ -4,6 +4,7 @@ namespace Tests\Commands\Sys\Robot;
 
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
+use App\Services\Notify\Feishu;
 use Carbon\Carbon;
 use Tests\TestCase;
 use App\Models\RobotPutawayJob;
@@ -35,7 +36,7 @@ class CheckTimeoutJobsTest extends TestCase
     public function testRobotCheckTimeoutJobSuccess()
     {
         $this->mock(NotifyServer::class, function ($mock) {
-            $mock->expects()->sendInfo('脚本未检测到长时间未收到回调的机器人作业');
+            $mock->expects()->sendInfo('脚本未检测到长时间未收到回调的机器人作业', [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO);
         });
         $cancelJob = factory(RobotPutawayJob::class)->create();
         factory(RobotEventLog::class)->create([
@@ -93,7 +94,9 @@ class CheckTimeoutJobsTest extends TestCase
                         return false;
                     }
                     return true;
-                })
+                }),
+                [Feishu::TAG_ROBOT],
+                Feishu::LEVEL_INFO
             );
         });
         $this->artisan('robot:check-timeout-jobs')

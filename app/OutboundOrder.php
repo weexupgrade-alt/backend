@@ -65,7 +65,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     use CurrencyStorage;
     use OrderMaterial;
 
-    public $cacheFor = 3600;
+    public $cacheFor = 0;
     protected static $flushCacheOnUpdate = true;
 
     private $chargeManager = null;
@@ -92,11 +92,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public const SORT_AREA_RACK     = 'rack';
     public const SORT_AREA_STACK    = 'stack';
     public const SORT_AREA_MIX      = 'mix';
-
-    protected $with = [
-        'items.commodity',
-        'shipTo',
-    ];
 
     protected $table = 'outbound_orders';
 

@@ -38,6 +38,11 @@ class SortWithRobotRequest extends Request
                         return $fail($this->attributes()[$attribute] . '不存在');
                     }
 
+                    // 非机器人拣货批次不支持创建机器作业
+                    if (BatchOutboundOrder::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
+                        return $fail($this->attributes()[$attribute] . '不是「机器人拣货批次」不支持创建机器人作业');
+                    }
+
                     // 是否存在机器人作业
                     if ($batchOutboundOrder->robotOrderJobs()->count() > 0) {
                         return $fail($this->attributes()[$attribute] . '已存在机器人作业，请勿重复操作');

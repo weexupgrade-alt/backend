@@ -43,7 +43,7 @@ class FeatureTestCase extends TestCase
         $input = new  ArgvInput();
         $output = new ConsoleOutput();
         $io = new SymfonyStyle($input, $output);
-        if (!empty($this->request)) {
+        if (!empty($this->request) && !empty($this->request->getContent())) {
             $msg = 'Request Url:' . $this->request->getUri() . ',Request Params:' . json_encode($this->request->toArray());
             $io->note($msg);
             $io->newLine();
