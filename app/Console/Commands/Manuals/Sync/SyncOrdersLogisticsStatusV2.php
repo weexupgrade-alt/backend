@@ -66,7 +66,9 @@ class SyncOrdersLogisticsStatusV2 extends Command
             ->whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
                 $query->whereNull('delivery_info')->orWhere('delivery_info', "<>", "送达");
             })->chunkById(300, function ($orders) use ($today, $channelKeys) {
+                Helper::writeLog('memory-sync-logistics', "读取到新一批300个订单, 当前内存占用：" . memory_get_usage(true) / 1024 / 1024 . " MB");
                 foreach ($orders as $order) {
+                    gc_collect_cycles();
                     $diff_time = 0;
                     try {
                         $company = $channelKeys[$order->shipping_channel_key];
@@ -159,6 +161,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
     {
         /** @var OutboundOrder $order */
         $order = OutboundOrder::find($id);
+        $order->removeCreateEventListen();
         if ($order->delivery_info == $result['status']) { // 避免多一次无用数据库更新
             return;
         }
