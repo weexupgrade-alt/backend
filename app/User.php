@@ -695,27 +695,15 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     }
 
     /**
-     * read all the disabled user to cache
-     * @return null
-     */
-    public static function disableUsersToCache()
-    {
-        $users_id = User::where('state', 'disabled')->get()->pluck('id');
-        Helper::writeLog('disabled_users', $users_id);
-        Cache::forever('disabled_users_id', $users_id);
-    }
-
-    /**
      * check if a user is disabled
      */
     public static function isDisabledUser($user_id)
     {
-        $users_id = Cache::get('disabled_users_id');
-        if (!$users_id) {
-            self::disableUsersToCache();
-            $users_id = Cache::get('disabled_users_id');
+        $user = User::find($user_id);
+        if (!$user) {
+            return false;
         }
-        return $users_id->contains($user_id);
+        return $user->isDisabled();
     }
 
     public static function boot()
@@ -726,11 +714,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         self::created(function ($model) {
             $panel = app('user_panel');
             $panel->pushUser($model);
-        });
-
-        self::updated(function ($model) {
-            // update disabled users cache
-            self::disableUsersToCache();
         });
 
         User::observe(UserDisableObserver::class);
