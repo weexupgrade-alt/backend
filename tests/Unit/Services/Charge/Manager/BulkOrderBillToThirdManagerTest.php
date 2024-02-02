@@ -66,12 +66,18 @@ class BulkOrderBillToThirdManagerTest extends FeatureTestCase
             ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 3000,'material_weight' => 2000,'tray_count' => 0],
             ['charge_base' => 2.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 5000,'material_weight' => 5000,'tray_count' => 0],
             ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 5000,'material_weight' => 5000,'tray_count' => 0],
-            ['charge_base' => 3,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
-            ['charge_base' => 8,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
+            ['charge_base' => 3,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 14000,'material_weight' => 1000,'tray_count' => 0],
+            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 14000,'material_weight' => 1000,'tray_count' => 0],
+            ['charge_base' => 3.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 19000,'material_weight' => 1000,'tray_count' => 0],
+            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 19000,'material_weight' => 1000,'tray_count' => 0],
+            ['charge_base' => 4,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 24000,'material_weight' => 1000,'tray_count' => 0],
+            ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 24000,'material_weight' => 1000,'tray_count' => 0],
+            ['charge_base' => 5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
+            ['charge_base' => 8,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 12,'currency' => 'USD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
-            ['charge_base' => 32,'currency' => 'CAD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
+            ['charge_base' => 16,'currency' => 'CAD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
             ['charge_base' => 6.2,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
-            ['charge_base' => 13.2,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
+            ['charge_base' => 11.6,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();

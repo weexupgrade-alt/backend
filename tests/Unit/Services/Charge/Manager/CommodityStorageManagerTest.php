@@ -45,7 +45,6 @@ class CommodityStorageManagerTest extends FeatureTestCase
             $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
             $commodity->shouldReceive('getStorageChargeDiscount')->andReturn($item['discount']);
             $commodity->shouldReceive('putOnDays')->andReturn($item['put_on_days']);
-            $commodity->last_excuted_at = Carbon::today()->subDays(3);
             $commodity->currency = $item['currency'];
             $commodity->mounted_count = $item['mounted_count'];
             $commodity->warehouse_id = 1;
@@ -65,6 +64,30 @@ class CommodityStorageManagerTest extends FeatureTestCase
     }
     /**
      * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费异常
+     */
+    public function testGetStorageChargeExceptionInTwelveHours()
+    {
+        $commodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+        $commodity->last_executed_at = Carbon::now();
+        $manager = new CommodityStorageManager($commodity);
+        $this->expectExceptionMessage('last_paid_at was executed in 12 hours.');
+        $manager->getStorageCharge();
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费异常
+     */
+    public function testGetStorageChargeExceptionInAlreadyReleased()
+    {
+        $commodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+        $commodity->released_at = Carbon::now();
+        $manager = new CommodityStorageManager($commodity);
+        $this->expectExceptionMessage('released_at commodity storage found.');
+        $manager->getStorageCharge();
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
      * 测试获取附加费
      */
     public function testExtraCharge()
@@ -76,7 +99,6 @@ class CommodityStorageManagerTest extends FeatureTestCase
             $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
             $commodity->shouldReceive('getStorageBusySeasonAddtionChargeDiscount')->andReturn($item['discount']);
             $commodity->shouldReceive('putOnDays')->andReturn($item['put_on_days']);
-            $commodity->last_excuted_at = Carbon::today()->subDays(3);
             $commodity->currency = $item['currency'];
             $commodity->mounted_count = $item['mounted_count'];
             $commodity->warehouse_id = 1;

@@ -83,6 +83,38 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
     }
     /**
      * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费异常
+     */
+    public function testGetStorageChargeExceptionInTwelveHours()
+    {
+        $commodityBatch = Mockery::mock(BulkWarehousesPutCommodityBatch::class)->makePartial();
+        $storageBoxItem = Mockery::mock(BulkStorageBoxItem::class)->makePartial();
+        $storageBoxItem->last_executed_at = Carbon::now();
+        $storageBoxItem->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+        $commodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$storageBoxItem]));
+        $manager = new BulkPutCommodityBatchManager($commodityBatch);
+        $manager->setMeta(['warehouse_id' => $commodityBatch->warehouse_id]);
+        $this->expectExceptionMessage('last_paid_at was executed in 12 hours. itemId=');
+        $manager->getStorageCharge();
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费异常
+     */
+    public function testGetStorageChargeExceptionInDifferentId()
+    {
+        $commodityBatch = Mockery::mock(BulkWarehousesPutCommodityBatch::class)->makePartial();
+        $storageBoxItem = Mockery::mock(BulkStorageBoxItem::class)->makePartial();
+        $storageBoxItem->id = 12345;
+        $commodityBatch->commodity_id = 54321;
+        $storageBoxItem->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+        $commodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$storageBoxItem]));
+        $manager = new BulkPutCommodityBatchManager($commodityBatch);
+        $this->expectExceptionMessage('boxItem commodity_id not equal to batch commodity_id. itemId=');
+        $manager->getStorageCharge();
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
      * 测试获取附加费
      */
     public function testExtraCharge()

@@ -177,6 +177,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_RESIDENCE') as $item) {
             $address = Mockery::mock(OrderAddress::class)->makePartial();
             $order = Mockery::mock(OutboundOrder::class)->makePartial();
+            $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
             $address->is_residence = 1;
             $address->postal_code = $item['postal_code'];
             $address->country = $item['country'];
@@ -186,12 +187,8 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->actual_weight = $item['weight'];
             $order->warehouse_id = $item['warehouse_id'];
             $order->currency = $item['currency'];
-            $manager = new OutboundOrderManager($order);
-            //设置住宅地址附加费 收费时段
-            $this->setPrivateValue($manager, 'residentialPriceTime', [
-                '2021-01-01 00:00:00',
-                '2099-01-01 00:00:00',
-            ]);
+            $manager->shouldReceive('isResidentialExtraTime')->andReturn(true);
+            $manager->chargeable = $order;
             $charge = $manager->getResidentialExtraPrice();
             $this->assertEquals($item['charge_base'], $charge->price());
         }
@@ -204,16 +201,13 @@ class OutboundOrderManagerTest extends FeatureTestCase
     {
         $address = Mockery::mock(OrderAddress::class)->makePartial();
         $order = Mockery::mock(OutboundOrder::class)->makePartial();
+        $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
         $address->is_residence = 1;
         $order->user = $this->user;
         $order->shipTo = $address;
         $order->shipping_channel_key = 'DHL_EC_EXP';
-        $manager = new OutboundOrderManager($order);
-        //设置住宅地址附加费 收费时段
-        $this->setPrivateValue($manager, 'residentialPriceTime', [
-            '2021-01-01 00:00:00',
-            '2099-01-01 00:00:00',
-        ]);
+        $manager->shouldReceive('isResidentialExtraTime')->andReturn(true);
+        $manager->chargeable = $order;
         $this->expectExceptionMessage('住宅地址附加费：不是UPS或者Fedex');
         $manager->getResidentialExtraPrice();
     }
@@ -291,6 +285,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_LARGE') as $item) {
             $order = Mockery::mock(OutboundOrder::class)->makePartial();
             $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
+            $order->shouldReceive('getTotalVolumeAttribute')->andReturn($item['length'] * $item['width'] * $item['height']);
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->actual_length = $item['length'];

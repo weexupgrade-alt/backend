@@ -82,9 +82,9 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingBoxes();
-            if($item['charge_base'] == 0){
+            if ($item['charge_base'] == 0) {
                 $this->assertNull($chargeItem);
-            }else{
+            } else {
                 $this->assertEquals($item['charge_base'], $chargeItem->price());
             }
         }
@@ -103,9 +103,9 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturn($item['count']);
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingSkus();
-            if($item['charge_base'] == 0){
+            if ($item['charge_base'] == 0) {
                 $this->assertNull($chargeItem);
-            }else{
+            } else {
                 $this->assertEquals($item['charge_base'], $chargeItem->price());
             }
         }

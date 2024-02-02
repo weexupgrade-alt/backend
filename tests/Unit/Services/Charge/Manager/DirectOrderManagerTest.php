@@ -67,6 +67,7 @@ class DirectOrderManagerTest extends FeatureTestCase
             $order = Mockery::mock(DirectOrder::class)->makePartial();
             $manager = Mockery::mock(DirectOrderManager::class)->makePartial();
             $order->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+            $order->shouldReceive('getDirectOrderShippingChargeDiscount')->andReturn($item['discount']);
             $address->shouldReceive('getMutatedAttributes')->andReturn([]);
             $address->postal_code = $item['postal_code'];
             $address->country = $item['country'];
@@ -110,6 +111,7 @@ class DirectOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_HANDLE') as $item) {
             $order = Mockery::mock(DirectOrder::class)->makePartial();
             $manager = Mockery::mock(DirectOrderManager::class)->makePartial();
+            $order->shouldReceive('getDirectOrderProcessingChargeDiscount')->andReturn($item['discount']);
             $order->user = $this->user;
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
@@ -129,6 +131,9 @@ class DirectOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_PACKING') as $item) {
             $order = Mockery::mock(DirectOrder::class)->makePartial();
             $manager = Mockery::mock(DirectOrderManager::class)->makePartial();
+            $order->shouldReceive('getDirectOrderPackageChargeDiscount')->andReturn($item['discount']);
+            $order->package_id = 1;
+            $order->packing_charge = 1;
             $order->user = $this->user;
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
@@ -149,6 +154,7 @@ class DirectOrderManagerTest extends FeatureTestCase
             $address = Mockery::mock(OrderAddress::class)->makePartial();
             $order = Mockery::mock(DirectOrder::class)->makePartial();
             $manager = Mockery::mock(DirectOrderManager::class)->makePartial();
+            $order->shouldReceive('getShippingPrice')->andReturn(100); // 设置运费为 100
             $address->postal_code = $item['postal_code'];
             $address->country = $item['country'];
             $order->user = $this->user;
@@ -264,6 +270,7 @@ class DirectOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_LARGE') as $item) {
             $order = Mockery::mock(DirectOrder::class)->makePartial();
             $manager = Mockery::mock(DirectOrderManager::class)->makePartial();
+            $order->shouldReceive('getTotalVolumeAttribute')->andReturn($item['length'] * $item['width'] * $item['height']);
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->actual_length = $item['length'];

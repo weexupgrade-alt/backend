@@ -49,7 +49,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $bulkStorageHistory = factory(BulkStorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
             'user_id' => $commodity->user_id,
-            'released_at' => null,
+            'released_at' => Carbon::now(),
             'last_executed_at' => null
         ]);
         $schedule = Mockery::mock(ScheduleReturnBulkStorageHistory::class)->makePartial();
@@ -58,5 +58,28 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $manager->setMeta(['warehouse_id' => 1]);
         $charge = $manager->getStorageCharge();
         $this->assertEquals(15, $charge->price());
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费异常
+     */
+    public function testGetStorageChargeExceptionInTwelveHours()
+    {
+        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+        ]);
+        $bulkStorageHistory = factory(BulkStorageHistory::class)->create([
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'container_id' => $bulkWarehouseStorage->id,
+            'user_id' => $this->user->id,
+            'released_at' => null,
+            'last_executed_at' => Carbon::now(),
+            'held_at' => Carbon::now()->subDays(400),
+        ]);
+        $manager = new ReturnBulkStorageHistoryManager($bulkStorageHistory);
+        $this->expectExceptionMessage('last_paid_at was executed in 12 hours.');
+        $manager->getStorageCharge();
     }
 }

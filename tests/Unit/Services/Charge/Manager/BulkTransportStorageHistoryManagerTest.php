@@ -118,6 +118,52 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
     }
     /**
      * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费异常
+     */
+    public function testGetStorageChargeExceptionInTwelveHours()
+    {
+        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+            'user_id' => $this->user->id,
+        ]);
+        $bulkStorageHistory = factory(BulkStorageHistory::class)->create([
+            'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+            'container_id' => $bulkWarehouseStorage->id,
+            'user_id' => $this->user->id,
+            'released_at' => null,
+            'last_executed_at' => Carbon::now(),
+            'held_at' => Carbon::now()->subDays(400),
+        ]);
+        $manager = new BulkTransportStorageHistoryManager($bulkStorageHistory);
+        $this->expectExceptionMessage('last_paid_at was executed in 12 hours.');
+        $manager->getStorageCharge();
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费异常
+     */
+    public function testGetStorageChargeExceptionAlreadyReleased()
+    {
+        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+            'user_id' => $this->user->id,
+        ]);
+        $bulkStorageHistory = factory(BulkStorageHistory::class)->create([
+            'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+            'container_id' => $bulkWarehouseStorage->id,
+            'user_id' => $this->user->id,
+            'released_at' => Carbon::now(),
+            'last_executed_at' => null,
+            'held_at' => Carbon::now()->subDays(400),
+        ]);
+        $manager = new BulkTransportStorageHistoryManager($bulkStorageHistory);
+        $this->expectExceptionMessage('released_at bulk storage found..');
+        $manager->getStorageCharge();
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
      * 测试获取附加费
      */
     public function testExtraCharge()
