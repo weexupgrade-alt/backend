@@ -153,18 +153,21 @@ class UnpaidOrderJob implements ShouldQueue
             foreach ($limited as $user) {
                 $msg .= "{$user} \n";
             }
-            $level = Feishu::LEVEL_ERROR;
         }
         $msg .= "\n";
         $msg .= "已完成的用户ID：\n";
         if ($finishedTotal == 0) {
-            $level = Feishu::LEVEL_ERROR;
             $msg .= "无\n";
         } else {
             foreach ($users as $user) {
                 $msg .= "{$user} \n";
             }
         }
+
+        if ($finishedTotal != $usersTotal) {
+            $level = Feishu::LEVEL_ERROR;
+        }
+
         $this->writeLog("feishu notify : {$msg}");
         $notify = new NotifyServer();
         $notify->sendInfo($msg, [Feishu::TAG_CHARGE, Feishu::TAG_OUTBOUND_ORDER], $level, true);
