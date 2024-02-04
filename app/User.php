@@ -699,12 +699,22 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
      */
     public static function isDisabledUser($user_id)
     {
+        // 先看全局数组里有没有
+        if (isset($GLOBALS['users_status']) && isset($GLOBALS['users_status'][$user_id])) {
+            return $GLOBALS['users_status'][$user_id] == 'disabled';
+        }
         $user = User::find($user_id);
         if (!$user) {
             return false;
         }
-        return $user->isDisabled();
+        $userFromPanel = $user->getUserFromPanel();
+        // 保存到全局数组中，这样下次就不用再去请求了
+        if (isset($userFromPanel['status'])) {
+            $GLOBALS['users_status'][$user_id] = $userFromPanel['status'];
+        }
+        return (isset($userFromPanel['status']) && $userFromPanel['status'] == 'disabled');
     }
+
 
     public static function boot()
     {
