@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Interfaces\RoleUserContract;
 use App\Mail\UserRegister;
 use App\Observers\UserDisableObserver;
+use App\Services\RequestCache;
 use App\Services\UserPanel\UserPanelService;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
@@ -699,10 +700,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
      */
     public static function isDisabledUser($user_id)
     {
-        // 先看全局数组里有没有
-        if (isset($GLOBALS['users_status']) && isset($GLOBALS['users_status'][$user_id])) {
-            return $GLOBALS['users_status'][$user_id] == 'disabled';
+        // 先看当前请求是否缓存有
+        $status = app(RequestCache::class)->getUserStatus($user_id);
+        if ($status) {
+            return $status == 'disabled';
         }
+
         $user = User::find($user_id);
         if (!$user) {
             return false;
@@ -710,7 +713,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         $userFromPanel = $user->getUserFromPanel();
         // 保存到全局数组中，这样下次就不用再去请求了
         if (isset($userFromPanel['status'])) {
-            $GLOBALS['users_status'][$user_id] = $userFromPanel['status'];
+            app(RequestCache::class)->setUserStatus($user_id, $userFromPanel['status']);
         }
         return (isset($userFromPanel['status']) && $userFromPanel['status'] == 'disabled');
     }

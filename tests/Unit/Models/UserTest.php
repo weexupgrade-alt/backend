@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Models;
 
+use App\Services\RequestCache;
 use App\Services\UserPanel\UserPanelService;
 use App\User;
 use Illuminate\Support\Facades\Mail;
@@ -63,7 +64,8 @@ class UserTest extends TestCase
             ->willReturn($userData);
         app()->instance('user_panel', $mock);
         $this->assertEquals(User::isDisabledUser($user->id), false);
-        $this->assertEquals($GLOBALS['users_status'][$user->id], $userData['status']);
+        // 同时，此时应当缓存到了 RequestCache 里
+        $this->assertEquals(app(RequestCache::class)->getUserStatus($user->id), $userData['status']);
 
         // 用户禁用情况
         $userData['status'] = 'disabled';
@@ -77,7 +79,7 @@ class UserTest extends TestCase
         // 因为前面用户状态已经缓存到 $global 所以这里无需从面板获取，此时用户状态应该是 active
         $this->assertEquals(User::isDisabledUser($user->id), false);
         // 清除掉 global 里的数据，再次获取用户状态，此时应当是 disabled
-        unset($GLOBALS['users_status'][$user->id]);
+        app(RequestCache::class)->setUserStatus($user->id, null);
         $this->assertEquals(User::isDisabledUser($user->id), true);
     }
 }
