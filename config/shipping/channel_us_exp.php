@@ -72,35 +72,36 @@ return [
         'busy_season_time_slot' => [
             'start_at' => date('Y') . '-01-01 00:00:00',
             'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
         // 旺季附加费的配置
         'busy_season_price' => [
             'large' => 0,  //超大旺季附加费
             'long_weight' => 0, //超长超重旺季附加费
-            ],
+        ],
         // 旺季住宅地址收费时间段
-            'residential_extra_time' => [
+        'residential_extra_time' => [
             'start_at' => '2022-10-31 00:00:00',
             'end_at' => '2023-01-15 23:59:59',
-            ],
-        // 旺季住宅地址收费金额
-            'residential_extra_price' => 0,
-            'weight_limit' => '0-450)',
-            'weight_limit_unit' => 'g',
-            'longest_side' => '0-52)',
-            'second_long_side' => '0-42)',
-            'third_long_side' => '0-35)',
-            'volume_equation' => 'L*W*H',
-            'volume_limit' => '<40500',
-            'dimension_limit_unit' => 'cm',
-            'price_table' => 'zipto_exp',
-            'price_table_weight_unit' => 'g',
-            'zone_table' => 'osm_zone',
-            'use_remote_zone' => 'true',
-            'use_warehouse_zone' => 'true',
-            'label_watermark_params' => $watermarkParams,
-            'tracking_url' => 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=',
         ],
-        'ZIPTO_EXP_PLUS' => [
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
+        'weight_limit' => '0-450)',
+        'weight_limit_unit' => 'g',
+        'longest_side' => '0-50)',
+        'second_long_side' => '0-40)',
+        'third_long_side' => '0-40)',
+        'volume_equation' => 'L*W*H',
+        'volume_limit' => '<56000',
+        'dimension_limit_unit' => 'cm',
+        'price_table' => 'zipto_exp',
+        'price_table_weight_unit' => 'g',
+        'zone_table' => 'osm_zone',
+        'use_remote_zone' => 'true',
+        'use_warehouse_zone' => 'true',
+        'label_watermark_params' => $watermarkParams,
+        'tracking_url' => 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=',
+    ],
+    'ZIPTO_EXP_PLUS' => [
         'name' => 'ZIPTO EXP PLUS',
         'chinese_name' => '至美通快速大包（EXP)',
         'english_name' => 'ZIPTO EXP PLUS',
@@ -125,11 +126,11 @@ return [
         'residential_extra_price' => 0,
         'weight_limit' => '450-6750)',
         'weight_limit_unit' => 'g',
-        'longest_side' => '0-52)',
-        'second_long_side' => '0-42)',
-        'third_long_side' => '0-35)',
+        'longest_side' => '0-50)',
+        'second_long_side' => '0-40)',
+        'third_long_side' => '0-40)',
         'volume_equation' => 'L*W*H',
-        'volume_limit' => '<40500',
+        'volume_limit' => '<56000',
         'dimension_limit_unit' => 'cm',
         'price_table' => 'zipto_exp_plus',
         'price_table_weight_unit' => 'g',
@@ -139,8 +140,8 @@ return [
         'use_warehouse_zone' => 'true',
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=',
-        ],
-        'ZIPTO_EXP_PLUS_SP' => [
+    ],
+    'ZIPTO_EXP_PLUS_SP' => [
         'name' => 'ZIPTO EXP PLUS SP',
         'chinese_name' => '至美通自营指定大包',
         'english_name' => 'ZIPTO EXP PLUS SP',
@@ -178,8 +179,8 @@ return [
         'label_watermark_params' => $watermarkParams,
         'tracking_url' => 'http://osmart.osmworldwide.us/tracking/results?trackingNumbers=',
         'disabled' => true,
-        ],
-        'ZIPTO_HD_LTL' => [
+    ],
+    'ZIPTO_HD_LTL' => [
         'name' => 'ZIPTO HD LTL',
         'chinese_name' => '至美通住宅地址卡车',
         'english_name' => 'ZIPTO HD LTL',
@@ -251,8 +252,8 @@ return [
                 'CA' => 17,
             ]
         ]
-        ],
-        'ZIPTO_USPS' => [
+    ],
+    'ZIPTO_USPS' => [
         'name' => 'ZIPTO USPS',
         'chinese_name' => '至美通邮政专线',
         'english_name' => 'ZIPTO Post Special Service',
@@ -294,5 +295,5 @@ return [
         'price_table_weight_unit' => 'oz',
         'label_watermark_params' => $watermarkParams,
         'disabled' => true,
-        ],
-    ];
+    ],
+];
