@@ -65,10 +65,12 @@ class CheckTimeoutJobs extends Command
                 $notifyMessage .= PHP_EOL;
             }
         }
+        $level = Feishu::LEVEL_ERROR;
         if (empty($notifyMessage)) {
             $notifyMessage = '脚本未检测到长时间未收到回调的机器人作业';
+            $level = Feishu::LEVEL_INFO;
         }
-        app(NotifyServer::class)::sendInfo($notifyMessage, [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO);
+        app(NotifyServer::class)::sendInfo($notifyMessage, [Feishu::TAG_ROBOT], $level);
     }
 
     protected function inCompleteAction($action): bool

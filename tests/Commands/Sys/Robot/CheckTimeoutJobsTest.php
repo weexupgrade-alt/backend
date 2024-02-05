@@ -96,7 +96,7 @@ class CheckTimeoutJobsTest extends TestCase
                     return true;
                 }),
                 [Feishu::TAG_ROBOT],
-                Feishu::LEVEL_INFO
+                Feishu::LEVEL_ERROR
             );
         });
         $this->artisan('robot:check-timeout-jobs')
