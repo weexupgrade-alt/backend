@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services;
 
+use App\User;
 use App\Warehouse;
 use App\Commodity;
 use Carbon\Carbon;
@@ -469,9 +470,31 @@ class UserPanelServiceTest extends TestCase
      */
     public function testUserPanelChangeUserStatusSuccess()
     {
-        $userService = $this->mockUserServiceWithResponse();
-        $result = $userService->changeUserStatus(80000, 'active');
-        $this->assertEmpty($result);
+        $userId = 80000;
+        $user = User::find($userId);
+        // 测试启用的情况
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                "code" => 200,
+                "message" => "OK",
+                "data" => ['status' => 'active']
+            ]))
+        ]);
+        $userService->changeUserStatus($userId, 'active');
+        // 主服务的用户表状态应当也一同修改了
+        $this->assertEquals($user->refresh()->state, 'active');
+
+        // 再测试下禁用的情况
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(200, [], json_encode([
+                "code" => 200,
+                "message" => "OK",
+                "data" => ['status' => 'disabled']
+            ]))
+        ]);
+        $userService->changeUserStatus($userId, 'disabled');
+        // 主服务的用户表状态应当也一同修改了
+        $this->assertEquals($user->refresh()->state, 'disabled');
     }
     /**
      * 用户面板修改用户邮箱
