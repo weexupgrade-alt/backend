@@ -20,7 +20,7 @@ return [
                 'ReturnLabelType' => 'RETURN_ORDER',
             ],
             //  超长附加费、超重附加费、超大件附加费 计算, 注意：此处传入的 $weight 为 g
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 13; // 超长附加费
                 $OVER_WEIGHT_PRICE = 17.5; // 超重附加费
                 $OVER_LARGE_PRICE = 85; // 超大件附加费
@@ -141,7 +141,7 @@ return [
             'Service' => [
                 'Code' => '02',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 18; // 超长附加费
                 $OVER_WEIGHT_PRICE = 22.5; // 超重附加费
                 $OVER_LARGE_PRICE = 95; // 超大件附加费
@@ -263,7 +263,7 @@ return [
                 'Code' => 'M7',
                 'ReturnLabelType' => 'SINGLE_MAIL_INNOVATIONS_RETURN',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
                 $priceList = [
                     'over_long_price' => 0,
                     'over_weight_price' => 0,
