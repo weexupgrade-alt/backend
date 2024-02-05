@@ -13,9 +13,6 @@ class AdminRole extends AppModel implements RoleContract, Auditable
     use Role;
     use HasSnowflakePrimary;
 
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
-
     protected $fillable = ['name', 'permissions'];
     protected $casts = [
         'permissions' => 'array',

@@ -29,9 +29,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     use CurrentWarehouse;
     use HasSnowflakePrimary;
 
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
-
     private $chargeManager = null;
     private $inventoryManager = null;
 

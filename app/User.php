@@ -167,9 +167,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     use Notifiable;
     use RoleUser;
 
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
-
     public const ERP_MABANG = 'Mabang';
     public const ERP_DIANXIAOMI = 'DXM';
     public const ERP_SHOPELF = 'ShopElf';

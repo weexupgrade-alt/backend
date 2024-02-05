@@ -32,15 +32,11 @@ use Throwable;
  */
 class BatchOutboundOrder extends Model implements Auditable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
     use \OwenIt\Auditing\Auditable;
     use StateMachine;
     use SoftDeletes;
-
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
 
     public const STATE_SORTING = 'sorting';
     public const STATE_SORTED = 'sorted';

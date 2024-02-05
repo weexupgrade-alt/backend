@@ -26,14 +26,10 @@ use Carbon\Carbon;
  */
 class BulkStorageHistory extends Model implements Auditable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
     use \OwenIt\Auditing\Auditable;
     use CurrencyStorage;
-
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
 
     public const FREE_DAYS = 31;
 
