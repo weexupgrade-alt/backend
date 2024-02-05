@@ -9,6 +9,7 @@ use App\User;
 use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
 /**
@@ -17,6 +18,7 @@ use Tests\FeatureTestCase;
 class WarehouseEntriesControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
+    use WithFaker;
 
     public function setUp(): void
     {
@@ -314,6 +316,13 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
+
+    public function testPrintWithErrorId()
+    {
+        $response = $this->json('GET', 'bulk-service/warehouse-entries/' . $this->faker->randomNumber() . '/print');
+        $response->assertStatus(404);
+    }
+
 
     /**
      * @return void
