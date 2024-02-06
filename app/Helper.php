@@ -288,6 +288,10 @@ class Helper
             $message = json_encode($message, JSON_UNESCAPED_UNICODE);
         }
 
+        if (empty($message)) {
+            $message = "<blank>";
+        }
+
         $log = new \Monolog\Logger($fileName);
         $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO, true, 0666));
         $log->addRecord(200, $message);
