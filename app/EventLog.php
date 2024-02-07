@@ -8,13 +8,9 @@ use App\Traits\HasSnowflakePrimary;
 
 class EventLog extends Model
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
     use SoftDeletes;
-
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
 
     /**
      * 应该被调整为日期的属性

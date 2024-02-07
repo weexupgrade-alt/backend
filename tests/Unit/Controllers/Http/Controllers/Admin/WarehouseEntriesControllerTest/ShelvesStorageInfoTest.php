@@ -371,13 +371,11 @@ class ShelvesStorageInfoTest extends TestCase
     }
 
     /**
-     * 测试当需要密集区储位时
-     * 是否按照 config/stack_storage.php 中的配置来推荐储位
+     * 发货区域为密集区，则只推荐密集区储位
      */
-    public function testRecommendStackContainer()
+    public function testRecommendStackContainerWhenAreaIsStack()
     {
         $url = route('admin.warehouse-entries.recommend');
-        // 1， 发货区域为密集区，则只推荐密集区储位
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
@@ -399,8 +397,15 @@ class ShelvesStorageInfoTest extends TestCase
         $containers = $response->json('data.data');
         $this->assertCount(1, $containers);
         $this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
+    }
 
-        // 2, 某用户独占了密集区，但是密集区储位不够了，应当抛出异常
+    /**
+     * 用户独占了密集区，但是密集区储位不够了，应当抛出异常
+     */
+    public function testRecommendStackContainerWhileStackNotEnough()
+    {
+        $url = route('admin.warehouse-entries.recommend');
+
         Config::set('stack_storage', [
             'open' => true,
             '80000' => [
@@ -425,8 +430,14 @@ class ShelvesStorageInfoTest extends TestCase
         // 因为要限定取 13000-14000 的储位，但此时是没有这些储位的，所以会抛出异常
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
         $response->assertStatus(422);
+    }
 
-        // 3. 用户独占了一段密集区，则只会推荐密集区储位，且在这个区间内
+    /**
+     * 用户独占了一段密集区，则只会推荐密集区储位，且在这个区间内
+     */
+    public function testRecommendStackContainerWhileConfig()
+    {
+        $url = route('admin.warehouse-entries.recommend');
         Config::set('stack_storage', [
             'open' => true,
             '80000' => [
@@ -436,6 +447,16 @@ class ShelvesStorageInfoTest extends TestCase
                 ]
             ]
         ]);
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => factory(Commodity::class)->create([
+                'user_id' => 80000
+            ])->barCode,
+            'count' => 2,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        $httpBuildQuery = http_build_query($requestData);
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
         // 因为要限定取 80-90 的储位，所以此时密集区储位应该在 80-90 之间
         $response->assertOk();
@@ -444,8 +465,14 @@ class ShelvesStorageInfoTest extends TestCase
         $this->assertCount(1, $containers);
         $this->assertTrue($containers[0]['container_id'] >= 80 && $containers[0]['container_id'] <= 90);
         $this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
+    }
 
-        //  4. 非独占用户，只能推荐独占用户的密集区储位 之外的 密集区储位
+    /**
+     * 非独占用户，只能推荐独占用户的密集区储位 之外的 密集区储位
+     */
+    public function testRecommendStackContainerNormalUser()
+    {
+        $url = route('admin.warehouse-entries.recommend');
         // 假设 51-90 都被分给了 80000，那么另一个用户，只能取到 90后面 的密集区储位
         Config::set('stack_storage', [
             'open' => true,
@@ -470,11 +497,18 @@ class ShelvesStorageInfoTest extends TestCase
         $containers = $response->json('data.data');
         foreach ($containers as $container) {
             if ($container['storage_area'] == Warehouse::AREA_STACK) {
-                $this->assertTrue($container['container_id'] >  90);
+                $this->assertTrue($container['container_id'] > 90);
             }
         }
+    }
 
-        // 5.测试虽然有配置，但未有启用，那么还是按照顺序推荐
+
+    /**
+     * 虽然有配置密集区独占，但未有启用，那么还是按照顺序推荐
+     */
+    public function testRecommendStackContainerWhileNotOpen()
+    {
+        $url = route('admin.warehouse-entries.recommend');
         Config::set('stack_storage', [
             'open' => false,
             '80000' => [
@@ -484,10 +518,9 @@ class ShelvesStorageInfoTest extends TestCase
                 ]
             ]
         ]);
-        $commodity2 = factory(Commodity::class)->create();
         $requestData = [
             'warehouse_id' => 1,
-            'barCode' => $commodity2->barCode,
+            'barCode' => factory(Commodity::class)->create()->barCode,
             'count' => 2,
             'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'source_id' => '123123',
@@ -498,7 +531,7 @@ class ShelvesStorageInfoTest extends TestCase
         $containers = $response->json('data.data');
         foreach ($containers as $container) {
             if ($container['storage_area'] == Warehouse::AREA_STACK) {
-                $this->assertEquals($container['container_id'], 52);
+                $this->assertEquals($container['container_id'], 51);
             }
         }
     }

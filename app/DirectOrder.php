@@ -9,9 +9,6 @@ class DirectOrder extends OutboundOrder implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
-
     protected $table = 'outbound_orders';
     protected $morphClass = OutboundOrder::class;
 

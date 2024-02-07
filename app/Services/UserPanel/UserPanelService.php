@@ -857,11 +857,18 @@ class UserPanelService
 
     public function changeUserStatus($userid, $status)
     {
-        return $this->request("User", "POST", "/users/{$userid}/update_info", [
+        $request = $this->request("User", "POST", "/users/{$userid}/update_info", [
             "json" => [
                 "status" => $status,
             ],
         ]);
+        // 如果更新成功，接口会返回用户的信息，在这里同步更新主服务的用户状态
+        if ($request && isset($request['status']) && $request['status'] == $status) {
+            $user = User::find($userid);
+            $user->state = $status;
+            $user->save();
+        }
+        return $request;
     }
 
     public function updateUserInfo($userid, $email)

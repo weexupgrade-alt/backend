@@ -61,12 +61,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     use AssignWarehouse;
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
     use CurrencyStorage;
     use OrderMaterial;
-
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
 
     private $chargeManager = null;
     public $chargeOrderType = null;

@@ -34,6 +34,11 @@ trait StateMachine
         });
     }
 
+    public function removeCreateEventListen()
+    {
+        Event::forget('eloquent.creating: ' . static::class);
+    }
+
     public function currentState()
     {
         return $this->getAttribute($this->stateColumn());
