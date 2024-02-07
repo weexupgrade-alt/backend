@@ -273,7 +273,7 @@ class BulkCommodity extends Commodity implements Auditable
      */
     public function warehouseMountedCountRealTime($warehouseId)
     {
-        return BulkStorageBoxItem::dontCache()
+        return BulkStorageBoxItem::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })

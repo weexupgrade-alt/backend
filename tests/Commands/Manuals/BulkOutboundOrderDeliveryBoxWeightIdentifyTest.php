@@ -59,7 +59,9 @@ class BulkOutboundOrderDeliveryBoxWeightIdentifyTest extends FeatureTestCase
      */
     public function testHandle(): void
     {
-        $commodity = factory(BulkCommodity::class)->create();
+        $commodity = factory(BulkCommodity::class)->create([
+            'weight' => rand(1500, 5000)
+        ]);
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_VC
         ]);

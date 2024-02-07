@@ -64,7 +64,7 @@ class SyncAliOrdersLogistics extends Command
         $logfile = "ali_order_logistics";
 
         // 获取ali 未上架订单，更新获取物流信息
-        ReturnOrder::dontCache()->select([
+        ReturnOrder::query()->select([
             'id',
             'warehouse_id',
             'tracking_no',

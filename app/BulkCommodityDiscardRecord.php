@@ -11,9 +11,6 @@ class BulkCommodityDiscardRecord extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
-
     protected $fillable = [
         'entry_id',
         'user_id',

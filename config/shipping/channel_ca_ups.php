@@ -12,7 +12,7 @@ return [
                 'ReturnLabelType' => 'RETURN_ORDER',
             ],
             //  超长附加费、超重附加费、超大件附加费 计算
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 20; // 超长附加费
                 $OVER_WEIGHT_PRICE = 22; // 超重附加费
                 $OVER_LARGE_PRICE = 125; // 超大件附加费
@@ -82,6 +82,27 @@ return [
             'sigconPrice' => 5,
 //            'requiredMeta' => ['service'],
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        /**
+         * 此渠道是加币渠道，如果统一修改ups旺季附加费的话，此处需要额外确认，加币渠道的ups是否同步修改，
+         * 并且加币和美元的收费一般来说肯定不一样，所以要小心客服的数据
+         */
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'vol_weight_parameter' => 5000,
         'zone_table' => 'ups_cad_ground',
         'use_warehouse_zone' => 'true',

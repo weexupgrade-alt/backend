@@ -30,6 +30,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public $length = null;
     public $width = null;
     public $height = null;
+    public $total_volume = null;
 
     public function __construct($box, $channel)
     {
@@ -56,15 +57,18 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
             $this->height = 40.6;
             $this->width = 45.7;
             $this->length = 61.0;
+            $this->total_volume = $this->height * $this->width * $this->length;
         } elseif ($packingMaterial) {
             $this->height = $packingMaterial->height;
             $this->width = $packingMaterial->width;
             $this->length = $packingMaterial->length;
+            $this->total_volume = $this->height * $this->width * $this->length;
         } else { // 非转运、未选择包材的订单装箱，长、宽取装箱产品中长、宽参数的最大值，高取所有装箱产品高度总和
             $dimensions = ShippingOrder::getDimensions($this->box);
             $this->height = $dimensions['height'];
             $this->width = $dimensions['width'];
             $this->length = $dimensions['length'];
+            $this->total_volume = ShippingOrder::getTotalVolume($this->box);
         }
     }
 

@@ -151,6 +151,39 @@ class UnpaidOrderJobTest extends TestCase
 
 
     /**
+     * 测试 usersTotal != finishedTotal
+     * @test
+     * @return void
+     */
+    public function testUsersTotalNotEqualFinishedTotal(): void
+    {
+        $this->withoutExceptionHandling();
+        $ordersList = [];
+        //创建未扣费订单1
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class
+        ]);
+        $order->changeState(OutboundOrder::STATE_UNCHARGED);
+        $order->refresh();
+        $ordersList[] = $order;
+        $redisKey = UnpaidOrderSchedules::$redisKey . '_outbound';
+        Redis::set(
+            $redisKey,
+            json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
+        );
+
+        $obj = new UnpaidOrderJob('outbound', $order->user_id, collect($ordersList));
+        $msg = $obj->finishNotify([1, 2, 3], [], []);
+        $this->assertStringContainsString('无', $msg);
+    }
+
+
+    /**
      * 测试正常情况
      * @test
      * @return void

@@ -25,6 +25,16 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
     protected $shipping_channel;
     protected $dimensions = null;
 
+    /**
+     * 在一些情况下会提前查出来了渠道配置，那么在这里进行更换
+     * @param $shippingChannel
+     * @return void
+     */
+    public function setShippingChannel($shippingChannel): void
+    {
+        $this->shipping_channel = $shippingChannel;
+    }
+
     public static function calcOrderId($user_id)
     {
         $today = date('ymd');
@@ -407,6 +417,29 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
             $this->dimensions = ShippingOrder::getDimensions($this);
         }
         return $this->dimensions['height'];
+    }
+
+    public function getTotalVolumeAttribute()
+    {
+        return static::getTotalVolume($this);
+    }
+
+    /**
+     * 计算总体积 所有产品的体积计算后累加
+     */
+    public static function getTotalVolume($model)
+    {
+        $totalVolume = 0;  //总体积
+
+        foreach ($model->items as $item) {
+            $length = $item->commodity ? $item->commodity->length : 0;
+            $width = $item->commodity ? $item->commodity->width : 0;
+            $height = $item->commodity ? $item->commodity->height : 0;
+            //总体积计算
+            $totalVolume += ($length * $width * $height) * $item->count;
+        }
+
+        return $totalVolume;
     }
 
     /**

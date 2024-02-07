@@ -122,7 +122,7 @@ class CheckChargeResults extends Command
             ChargeScheduleNotify::sendError('这些BulkStorageBoxItem疑似因找不到所属 storage_batch 记录, 无法扣费。id列表: ' . json_encode($bulkItemNoBatchIds), [
                 Feishu::TAG_CHARGE,
                 Feishu::TAG_STORAGE,
-            ], Feishu::LEVEL_WARN);
+            ], Feishu::LEVEL_CRITICAL);
         }
     }
 }

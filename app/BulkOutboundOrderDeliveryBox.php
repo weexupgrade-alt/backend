@@ -39,9 +39,6 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
     use HasSnowflakePrimary;
     use OrderMaterial;
 
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
-
     public const BULK_LABEL_PRINTED = 'BulkOutboundLabelPrinted|';
 
     public $current_order;
@@ -77,7 +74,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                     throw new LogicException('该订单类型只能创建一个箱子。');
                 }
                 if (!is_null($model->tracking_no)) {
-                    $trackingExBoxes = BulkOutboundOrderDeliveryBox::dontCache()
+                    $trackingExBoxes = BulkOutboundOrderDeliveryBox::query()
                         ->where('tracking_no', $model->tracking_no)
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
                         ->whereHas('delivery')
