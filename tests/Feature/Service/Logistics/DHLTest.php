@@ -2,12 +2,11 @@
 
 namespace Tests\Feature\Service\Logistics;
 
-use App\BulkCommodity;
 use App\Commodity;
+use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
-use App\WeightConverter;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -156,4 +155,129 @@ class DHLTest extends FeatureTestCase
     //     $order->actual_width = 20;
     //     $this->assertEquals('ERROR', $channel->dimensionAvailable($order->length, $order->width, $order->height)['state']);
     // }
+
+    private function createDHLOrder($shippingChannelKey, $weight, $country, $postalCode = null)
+    {
+        $orderData = [
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+        ];
+        $order = factory(OutboundOrder::class)->create(array_merge($orderData, [
+            'shipping_channel_key' => $shippingChannelKey,
+        ]));
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'weight' => $weight,
+            'length' => 10,
+            'width' => 10,
+            'height' => 10,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_type' => OutboundOrder::class,
+            'orderable_id' => $order->id,
+            'country' => $country,
+            'postal_code' => $postalCode ?: '123456',
+        ]);
+        return $order;
+    }
+
+    /**
+     * DHL_PARCEL_INT_STANDARD_PLY
+     */
+    public function testDHLParcelIntStardardPlyPrice()
+    {
+        $order = $this->createDHLOrder('DHL_PARCEL_INT_STANDARD_PLY', 1, "CN");
+        $prices = $order->getPriceTable();
+        foreach ($prices['items'] as $item) {
+            if ($item['name'] == '运费') {
+                // CN , weight: 1g , price 应该 9.05
+                $this->assertEquals(9.05, $item['base']);
+            }
+        }
+    }
+
+    public function testDHLParcelInternationalStandardPrice()
+    {
+        $order = $this->createDHLOrder('DHL_PARCEL_INTERNATIONAL_STANDARD', 230, "AO");
+        $prices = $order->getPriceTable();
+        foreach ($prices['items'] as $item) {
+            if ($item['name'] == '运费') {
+                // AO , weight: 230g , price 应该 10.34
+                $this->assertEquals(10.34, $item['base']);
+            }
+        }
+    }
+
+    /**
+     * 测试一般情况下的 DHL_PARCEL_INT_DIRECT_PLT 渠道价格
+     * 也就是直接 国家 对应到价格表
+     */
+    public function testDHLParcelIntDirectPltNormalPrice()
+    {
+        $order = $this->createDHLOrder('DHL_PARCEL_INT_DIRECT_PLT', 30, "AU");
+        $prices = $order->getPriceTable();
+        foreach ($prices['items'] as $item) {
+            if ($item['name'] == '运费') {
+                // AO , weight: 30g , price 应该 9.50
+                $this->assertEquals(9.50, $item['base']);
+            }
+        }
+    }
+
+    /**
+     * 测试CA情况下的 DHL_PARCEL_INT_DIRECT_PLT 渠道价格
+     * 如果是CA 还需要通过 postal_code 进一步确定分区
+     */
+    public function testDHLParcelIntDirectPltCaPrice()
+    {
+        $order = $this->createDHLOrder('DHL_PARCEL_INT_DIRECT_PLT', 30, "CA", 'L4SL4S');
+        $prices = $order->getPriceTable();
+        foreach ($prices['items'] as $item) {
+            if ($item['name'] == '运费') {
+                // CA L4S ,应该分区为 CA-1 , weight: 30g， 应该为 8.21
+                $this->assertEquals(8.21, $item['base']);
+            }
+        }
+
+        $order = $this->createDHLOrder('DHL_PARCEL_INT_DIRECT_PLT', 30, "CA", 'V3MV3M');
+        $prices = $order->getPriceTable();
+        foreach ($prices['items'] as $item) {
+            if ($item['name'] == '运费') {
+                // CA V3M ,应该分区为 CA-2 , weight: 30g， 应该为 9.2
+                $this->assertEquals(9.2, $item['base']);
+            }
+        }
+
+        $order = $this->createDHLOrder('DHL_PARCEL_INT_DIRECT_PLT', 30, "CA", 'G6ZG6Z');
+        $prices = $order->getPriceTable();
+        foreach ($prices['items'] as $item) {
+            if ($item['name'] == '运费') {
+                // CA G6Z ,应该分区为 CA-3 , weight: 30g， 应该为 11.83
+                $this->assertEquals(11.83, $item['base']);
+            }
+        }
+
+        $order = $this->createDHLOrder('DHL_PARCEL_INT_DIRECT_PLT', 30, "CA", 'A0NA0N');
+        $prices = $order->getPriceTable();
+        foreach ($prices['items'] as $item) {
+            if ($item['name'] == '运费') {
+                // CA A0N ,应该分区为 CA-4 , weight: 30g， 应该为 13.74
+                $this->assertEquals(13.74, $item['base']);
+            }
+        }
+
+        // 测试一个无法匹配到分区的邮编， 应该无法计算价格
+        $order = $this->createDHLOrder('DHL_PARCEL_INT_DIRECT_PLT', 30, "CA", 'VVVVVV');
+        $prices = $order->getPriceTable();
+        $this->assertEquals(100, $prices['code']);
+        $this->assertEquals('Cant find shipping zone of order', $prices['error']);
+    }
 }
