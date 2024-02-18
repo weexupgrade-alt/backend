@@ -36,6 +36,17 @@ class SortWithRobotTest extends RobotTestCase
     }
 
     /**
+     * sortWithRobot - 有已删除的订单 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testSortWithRobotHasDeletedOrderSuccess()
+    {
+        $batchOutboundOrder = $this->sortWithRobot(false, 'rack', true);
+        $this->newRobotCallback($batchOutboundOrder);
+    }
+
+    /**
      * sortWithRobot - 批次不存在
      * @test
      * @group Unit/Controllers

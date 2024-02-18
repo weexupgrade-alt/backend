@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Exception;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Support\Collection;
@@ -237,6 +236,11 @@ class BatchOutboundOrder extends Model implements Auditable
         DB::transaction(function () use ($adminId, $isHold) {
             /** @var OutboundOrder $order */
             foreach ($this->orders as $order) {
+                // 订单已删除则跳过创建作业
+                if (null != $order->deleted_at) {
+                    continue;
+                }
+
                 $singleUnit = 1 == $order->items->count() ? true : false;
                 // 创建 orderJob
                 /** @var RobotOrderJob $orderJob */
