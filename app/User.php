@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Interfaces\RoleUserContract;
 use App\Mail\UserRegister;
 use App\Observers\UserDisableObserver;
+use App\Services\RequestCache;
 use App\Services\UserPanel\UserPanelService;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
@@ -692,28 +693,28 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     }
 
     /**
-     * read all the disabled user to cache
-     * @return null
-     */
-    public static function disableUsersToCache()
-    {
-        $users_id = User::where('state', 'disabled')->get()->pluck('id');
-        Helper::writeLog('disabled_users', $users_id);
-        Cache::forever('disabled_users_id', $users_id);
-    }
-
-    /**
      * check if a user is disabled
      */
     public static function isDisabledUser($user_id)
     {
-        $users_id = Cache::get('disabled_users_id');
-        if (!$users_id) {
-            self::disableUsersToCache();
-            $users_id = Cache::get('disabled_users_id');
+        // 先看当前请求是否缓存有
+        $status = app(RequestCache::class)->getUserStatus($user_id);
+        if ($status) {
+            return $status == 'disabled';
         }
-        return $users_id->contains($user_id);
+
+        $user = User::find($user_id);
+        if (!$user) {
+            return false;
+        }
+        $userFromPanel = $user->getUserFromPanel();
+        // 保存到全局数组中，这样下次就不用再去请求了
+        if (isset($userFromPanel['status'])) {
+            app(RequestCache::class)->setUserStatus($user_id, $userFromPanel['status']);
+        }
+        return (isset($userFromPanel['status']) && $userFromPanel['status'] == 'disabled');
     }
+
 
     public static function boot()
     {
@@ -723,11 +724,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         self::created(function ($model) {
             $panel = app('user_panel');
             $panel->pushUser($model);
-        });
-
-        self::updated(function ($model) {
-            // update disabled users cache
-            self::disableUsersToCache();
         });
 
         User::observe(UserDisableObserver::class);
