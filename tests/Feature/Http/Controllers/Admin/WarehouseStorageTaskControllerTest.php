@@ -680,6 +680,32 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
     }
 
     /**
+     * 创建商品转移时的校验
+     */
+    public function testCreateCommodityTransferValid()
+    {
+        // 校验：当来源储位，并不占据商品时，应当报错
+        $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-create", [
+            'commodity_id' => $commodity = factory(Commodity::class)->create([
+                'user_id' => $this->user->id,
+            ])->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => factory(WarehousesStorage::class)->create([
+                'commodity_id' => null,
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
+                'maxcount' => 0,
+                'release_at' => null,
+            ])->container_id,
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+            'count' => 1,
+        ]));
+        $response->assertStatus(422);
+        $content = $response->json('message');
+        $this->assertStringContainsString('请刷新页面获得最新数据', $content);
+    }
+
+    /**
      * 验证转移和取消任务
      * @group cancel_task
      * @return void

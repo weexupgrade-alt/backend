@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -488,6 +489,12 @@ class WarehouseStorageTaskController extends BaseController
             'container_id' => $containerId,
         ])->first();
 
+        if ($fromContainer->commodity_id != $commodityId) {
+            /** @var Commodity $commodity */
+            $commodity = Commodity::find($commodityId);
+            throw new LogicException("源储位 {$fromContainer->container_id} 已不被 {$commodity->barCode} 占据，请刷新页面获得最新数据");
+        }
+
         //推荐的储位，如果是跨区域转移，需要推荐另一个区域的
         $recommendArea = $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER ? $storageArea : ($storageArea == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK);
         // 先查看有无已有任务：
@@ -496,6 +503,11 @@ class WarehouseStorageTaskController extends BaseController
         ])->whereIn('source_type', [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])
             ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
+
+        // 如果已有任务，但和当前类型不一样，提示先完成之前的任务；
+        if ($task && $task->source_type != $sourceType) {
+            throw new LogicException("商品：{$task->commodity->barCode},已有" . WarehousesStorageCommoditiesBacklog::sourceToName($task->source_type) . "任务，请先完成或取消该任务");
+        }
 
         // 跨区域转移，需要先完成前一个转移任务
         if (
