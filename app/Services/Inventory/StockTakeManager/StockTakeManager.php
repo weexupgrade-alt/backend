@@ -3,9 +3,12 @@
 namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
+use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
+use App\WarehouseEntry;
 use Illuminate\Support\Facades\DB;
 
 class StockTakeManager
@@ -84,6 +87,48 @@ class StockTakeManager
             throw new LogicException('传递的清点商品数为0');
         }
     }
+    /**
+     * 首次上架参数
+     */
+    public function handleFirstEntryData(): void
+    {
+        if ($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
+            /** @var WarehouseEntry $entry */
+            $entry = WarehouseEntry::findOrFail($this->sourceId);
+            foreach ($this->commodities as $commodityData) {
+                $commodity = Commodity::find($commodityData['id']);
+                if ($commodity->isFirstEntry($entry->warehouse_id)) {
+                    // 校验头程上架
+                    if (!self::validateFirstEntry($entry->warehouse_id, $commodity, $commodityData)) {
+                        throw new LogicException('产品首次上架需要输入尺寸重量');
+                    }
+                    Helper::writeLog(
+                        'update_size_and_weight',
+                        "小包头程：{$entry->entryId},仓库ID：{$entry->warehouse_id},商品ID：{$commodityData['id']},录入尺寸：{$commodityData['length']}x{$commodityData['width']}x{$commodityData['height']},重量：{$commodityData['weight']}"
+                    );
+                    $commodity->updateSizeAndWeight($commodityData['length'], $commodityData['width'], $commodityData['height'], $commodityData['weight']);
+                }
+            }
+        }
+    }
+
+    /**
+     * 产品首次头程上架需重新填写尺寸重量，且尺寸重量信息必填
+     */
+    public static function validateFirstEntry($warehouseId, $commodity, $commodityData)
+    {
+        if ($commodity->isFirstEntry($warehouseId)) {
+            if (
+                !isset($commodityData['weight']) || intval($commodityData['weight']) <= 0
+                || !isset($commodityData['length']) || intval($commodityData['length']) <= 0
+                || !isset($commodityData['height']) || intval($commodityData['height']) <= 0
+                || !isset($commodityData['width']) || intval($commodityData['width']) <= 0
+            ) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     /**
      * 开始保存清点数据
@@ -92,6 +137,8 @@ class StockTakeManager
     {
         return DB::transaction(function () {
             $this->validateData();
+            // 处理首次上架，需要录入尺寸重量
+            $this->handleFirstEntryData();
             // 如果有必要 这里可以在增加一个 保存前的处理
             $this->stockTakeBefore(); // 退件订单上架， 需要在保存数据前 进行长宽高的处理
             $res = $this->stockTakeSave();  // 保存数据

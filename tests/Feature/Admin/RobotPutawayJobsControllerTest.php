@@ -267,6 +267,20 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
+        // 已上架数据
+        $onShelfEntry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $onShelfEntry->id,
+            'boxId' => 1,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $onShelfEntryBox->id,
+        ]);
+        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        // 已上架数据结束
         $entry = factory(WarehouseEntry::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
@@ -362,6 +376,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                         'bin_id' => $bin->id,
                         'count' => $entryBoxItem->count,
                         'unqualified_count' => 0,
+                        'length' => 1,
+                        'width' => 1,
+                        'height' => 1,
+                        'weight' => 1,
                     ]
                 ],
                 'tote_id' => $tote->id,
@@ -430,6 +448,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                         'bin_id' => $this->faker->randomNumber(),
                         'count' => $entryBoxItem->count,
                         'unqualified_count' => 0,
+                        'length' => 1,
+                        'width' => 1,
+                        'height' => 1,
+                        'weight' => 1,
                     ]
                 ],
                 'tote_id' => $tote->id,

@@ -13,6 +13,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkCommodity extends Commodity implements Auditable
@@ -651,5 +652,24 @@ class BulkCommodity extends Commodity implements Auditable
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+    /**
+     * 校验是否是当前仓库首次上架
+     */
+    public function isFirstEntry($warehouseId)
+    {
+        if (BulkWarehouseEntryBoxItem::where('commodity_id', $this->id)->count() < 1) {
+            return true;
+        }
+        $itemTableName = (new BulkWarehouseEntryBoxItem())->getTable();
+        $boxTableName = (new BulkWarehouseEntryBox())->getTable();
+        $entryTableName = (new BulkWarehouseEntry())->getTable();
+        return DB::table($itemTableName)
+                ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')
+                ->join($entryTableName, $boxTableName . '.entry_id', '=', $entryTableName . '.id')
+                ->where($itemTableName . '.commodity_id', $this->id)
+                ->where($entryTableName . '.warehouse_id', $warehouseId)
+                ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
+                ->count() < 1;
     }
 }

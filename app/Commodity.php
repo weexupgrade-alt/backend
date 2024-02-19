@@ -772,4 +772,47 @@ class Commodity extends AppModel implements PrintAble, Auditable
             UserPanelService::MODE_DEFAULT
         );
     }
+    /**
+     * 校验是否是当前仓库首次上架
+     */
+    public function isFirstEntry($warehouseId)
+    {
+        if (WarehouseEntryBoxItem::where('commodity_id', $this->id)->count() < 1) {
+            return true;
+        }
+        $itemTableName = (new WarehouseEntryBoxItem())->getTable();
+        $boxTableName = (new WarehouseEntryBox())->getTable();
+        $entryTableName = (new WarehouseEntry())->getTable();
+        return DB::table($itemTableName)
+                ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')
+                ->join($entryTableName, $boxTableName . '.entry_id', '=', $entryTableName . '.id')
+                ->where($itemTableName . '.commodity_id', $this->id)
+                ->where($entryTableName . '.warehouse_id', $warehouseId)
+                ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
+                ->count() < 1;
+    }
+    /**
+     * 更新产品的尺寸重量，比较传入的值和原始值，取大的保留
+     */
+    public function updateSizeAndWeight($length, $height, $width, $weight)
+    {
+        $lengthArr = [$length, $width, $height];
+        rsort($lengthArr);
+        $updateLength = max($this->length, $lengthArr[0]);
+        $updateWidth = max($this->width, $lengthArr[1]);
+        $updateHeight = max($this->height, $lengthArr[2]);
+        $updateWeight = max($this->weight, $weight);
+        $this->length = $updateLength;
+        $this->width = $updateWidth;
+        $this->height = $updateHeight;
+        $this->weight = $updateWeight;
+        if ($this->isDirty()) {
+            // 数据变更，记录日志
+            Helper::writeLog(
+                'update_size_and_weight',
+                `商品ID:{$this->id},BarCode:{$this->barCode},原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
+            );
+            $this->save();
+        }
+    }
 }

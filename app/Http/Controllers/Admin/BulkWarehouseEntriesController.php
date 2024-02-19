@@ -18,6 +18,7 @@ use App\Exceptions\LogicException;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
 use App\Warehouse;
+use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use Illuminate\Http\Request;
 use stdClass;
 use DB;
@@ -52,7 +53,7 @@ class BulkWarehouseEntriesController extends BaseController
 
         // [{id: 195355,count: 50,commodity_id: 86702,box_id: 191759}]
         // 实到的箱子以及货物（每20箱占据一个箱子储位）
-        $boxItems = $request->input('boxItems');
+        $boxItems = $request->input('boxItems', []);
 
         // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
         $isTruck = $request->input('isTruck', false);
@@ -65,6 +66,12 @@ class BulkWarehouseEntriesController extends BaseController
         $entry = $this->findResourceById($id);
         if (!$entry) {
             return $this->response([], '未找到对应的入库单，请核对', 404);
+        }
+        foreach ($boxItems as $boxItem) {
+            $commodity = BulkCommodity::find($boxItem['commodity_id']);
+            if (!StockTakeManager::validateFirstEntry($entry->warehouse_id, $commodity, $boxItem)) {
+                return $this->response([], '产品首次上架需要输入尺寸重量', 400);
+            }
         }
         list($valid, $message) = $entry->validBeforePutAway($isTruck, $isTransport, $arrivedTruckCount, $containerStandard);
         if (!$valid) {
