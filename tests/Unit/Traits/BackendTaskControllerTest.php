@@ -30,7 +30,6 @@ class BackendTaskControllerTest extends TestCase
     /**
      * @test
      * @group api-params-validate-query
-     * @group api-params-validate-query-1
      * @return void
      */
     public function testDetails()

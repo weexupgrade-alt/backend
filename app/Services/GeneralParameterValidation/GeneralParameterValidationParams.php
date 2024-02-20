@@ -42,8 +42,8 @@ class GeneralParameterValidationParams
 
     /**
      * 验证规则一： 字符串之前要有 ' - ' 分割符
-     * 验证规则二： 日期范围要能够解析为 Carbon 对象
-     * 验证规则三： 验证规则二不通过的情况下，尝试解析为时间戳
+     * 验证规则二： 开始时间 和 结束时间格式要一致，要么都为时间戳，要么都为正常日期格式
+     * 验证规则三： 验证规则二通过的情况下，通过一个正则验证，验证通过则没问题
      * @param $attribute
      * @param $value
      * @param $fail
@@ -56,18 +56,19 @@ class GeneralParameterValidationParams
         }
 
         list($startDate, $endDate) = explode(' - ', $value);
-        try {
-            // 尝试解析日期
-            Carbon::parse($startDate);
-            Carbon::parse($endDate);
-        } catch (\Exception) {
-            // 尝试解析时间戳
-            if (!is_numeric($startDate) || !is_numeric($endDate)) {
-                return $fail('日期格式错误');
-            }
-            if (strlen($startDate) != 10 || strlen($endDate) != 10) {
-                return $fail('日期格式错误');
-            }
+
+        $startNumeric = is_numeric($startDate);
+        $endNumeric = is_numeric($endDate);
+
+        if ($startNumeric !== $endNumeric) {
+            return $fail('日期格式错误');
+        }
+
+        $pattern = '/^((\d{4}-\d{2}-\d{2})|(\d{10}|\d{13}))\s-\s((\d{4}-\d{2}-\d{2})|(\d{10}|\d{13}))$/';
+
+        // 验证开始时间和结束时间是否匹配正则表达式
+        if (!preg_match($pattern, $value)) {
+            return $fail('日期格式错误');
         }
     }
 }
