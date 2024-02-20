@@ -148,6 +148,6 @@ class RobotOrderJobTask extends Model implements Auditable
      */
     public function orderable()
     {
-        return $this->morphTo();
+        return $this->morphTo()->withTrashed(); /** @phpstan-ignore-line */
     }
 }
