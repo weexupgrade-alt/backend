@@ -65,7 +65,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
             ->where('created_at', '>=', date('Y-m-d H:i:s', strtotime('-6 month'))) // 只读取半年内的订单
             ->whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
                 $query->whereNull('delivery_info')->orWhere('delivery_info', "<>", "送达");
-            })->chunkById(300, function ($orders) use ($today, $channelKeys) {
+            })->orderBy('created_at')->chunk(300, function ($orders) use ($today, $channelKeys) {
                 Helper::writeLog('memory-sync-logistics', "读取到新一批300个订单, 当前内存占用：" . memory_get_usage(true) / 1024 / 1024 . " MB");
                 foreach ($orders as $order) {
                     gc_collect_cycles();
