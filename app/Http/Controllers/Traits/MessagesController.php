@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\BulkCommodity;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
-use App\BulkStorageBox;
 use App\Helper;
-use App\BulkStorageBoxItem;
-use App\BulkCommodity;
 use App\InventoryLog;
-use App\MessageHelper;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -105,9 +104,13 @@ trait MessagesController
             }
         } else {
             //如果根据box查不到 则到日志里查询
+            $ginMetaChangeType = ['change-type' => 'outbound'];
+            $ginMetaCommodityId = ['commodity_id' => intval($commodityID)];
             $logs = BulkWarehouseInventoryLog::query()->where('event', InventoryLog::EVENT_BULK_STORAGE_CHANGE)
-                ->whereRaw("meta::json->>'change-type' = 'outbound'")
-                ->whereRaw("meta::json->>'commodity_id'=?", $commodityID)
+                //->whereRaw("meta::json->>'change-type' = 'outbound'")
+                //->whereRaw("meta::json->>'commodity_id'=?", $commodityID)
+                ->whereRaw("meta @> ?", json_encode($ginMetaChangeType))
+                ->whereRaw("meta @> ?", json_encode($ginMetaCommodityId))
                 ->get();
 
             foreach ($logs as $log) {
