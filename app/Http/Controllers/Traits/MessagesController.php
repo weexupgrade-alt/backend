@@ -110,9 +110,11 @@ trait MessagesController
                 //->whereRaw("meta::json->>'change-type' = 'outbound'")
                 //->whereRaw("meta::json->>'commodity_id'=?", $commodityID)
                 ->whereRaw("meta @> ?", json_encode($ginMetaChangeType))
-                ->whereRaw("meta @> ?", json_encode($ginMetaCommodityId))
-                ->get();
+                ->whereRaw("meta @> ?", json_encode($ginMetaCommodityId));
+                //->get();
 
+            var_dump($logs->toSql(),$logs->getBindings(),BulkWarehouseInventoryLog::query()->first()->toArray());
+            $logs = $logs->get();
             foreach ($logs as $log) {
                 $containerIds[] = $log->meta['container_id'];
             }
