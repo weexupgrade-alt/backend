@@ -5,7 +5,6 @@ namespace App\Services\Logistics\Chukouyi;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
 use App\DimensionWithUnit;
-use App\WeightConverter;
 use App\Exceptions\LogicException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
