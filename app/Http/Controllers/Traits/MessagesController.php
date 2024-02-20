@@ -104,17 +104,14 @@ trait MessagesController
             }
         } else {
             //如果根据box查不到 则到日志里查询
-            $ginMetaChangeType = ['change-type' => 'outbound'];
-            $ginMetaCommodityId = ['commodity_id' => intval($commodityID)];
             $logs = BulkWarehouseInventoryLog::query()->where('event', InventoryLog::EVENT_BULK_STORAGE_CHANGE)
                 //->whereRaw("meta::json->>'change-type' = 'outbound'")
-                //->whereRaw("meta::json->>'commodity_id'=?", $commodityID)
-                ->whereRaw("meta @> ?", json_encode($ginMetaChangeType))
-                ->whereRaw("meta @> ?", json_encode($ginMetaCommodityId));
-                //->get();
+                //->whereRaw("meta::json->>'commodity_id'=?", $commodityID);
+                ->whereRaw("meta @> ?", json_encode(['change-type' => 'outbound']))
+                //由于存在commodity_id为字符串情况，所以多写个OR包含字符串的$commodityID
+                ->whereRaw("(meta @> ? OR meta @> ?)", [json_encode(['commodity_id' => intval($commodityID)]),json_encode(['commodity_id' => $commodityID])])
+                ->get();
 
-            var_dump($logs->toSql(),$logs->getBindings(),BulkWarehouseInventoryLog::query()->first()->toArray());
-            $logs = $logs->get();
             foreach ($logs as $log) {
                 $containerIds[] = $log->meta['container_id'];
             }

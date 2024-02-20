@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Traits;
 
+use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
@@ -14,7 +15,6 @@ use Tests\FeatureTestCase;
 
 class MessagesControllerTest extends FeatureTestCase
 {
-
     public function setUp(): void
     {
         parent::setUp();
@@ -32,7 +32,7 @@ class MessagesControllerTest extends FeatureTestCase
         $commodityId = $commodity->id;
         factory(BulkWarehouseInventoryLog::class)->create([
             'event' => InventoryLog::EVENT_BULK_STORAGE_CHANGE,
-            'meta' => ['change-type' => 'outbound', 'commodity_id' => intval($commodityId), 'container_id' => $container->id],
+            'meta' => ['change-type' => 'outbound', 'commodity_id' => $commodity->id, 'container_id' => $container->id],
         ]);
         $messagesController = new MessagesController();
         $findPosition = $this->invokePrivateMethod($messagesController, "findSourcePosition", [$commodityId]);
