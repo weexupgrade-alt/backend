@@ -346,7 +346,7 @@ class AddPermissionsToAdminUserNew extends Command
 
             // 同步管理员权限
             if (1 == $save) {
-                $adminUser->syncPermissions($currentPermissions, $wareHouses->pluck('id')->toArray());
+                $adminUser->syncPermissions($currentPermissions);
             }
             $this->handelMsg("更新权限为：" . json_encode($currentPermissions, JSON_PRETTY_PRINT));
             $progressBar->advance();
