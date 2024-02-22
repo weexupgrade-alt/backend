@@ -346,7 +346,7 @@ class AddPermissionsToRoleNew extends Command
 
             // 同步角色权限
             if (1 == $save) {
-                $role->syncPermissions($currentPermissions, $wareHouses->pluck('id')->toArray());
+                $role->syncPermissions($currentPermissions);
             }
             $this->handelMsg("更新权限为：" . json_encode($currentPermissions, JSON_PRETTY_PRINT));
             $progressBar->advance();
