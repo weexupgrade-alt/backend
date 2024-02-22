@@ -240,7 +240,7 @@ return [
         'tracking_url' => $trackingUrl,
     ],
 
-    'DHL_PARCEL_INTERNATIONAL_STANDARD' => [
+    'DHL_PACKET_INT_PKY' => [
         'name' => 'DHL PARCEL INTERNATIONAL STANDARD',
         'chinese_name' => 'DHL PARCEL INTERNATIONAL STANDARD',
         'english_name' => 'DHL PARCEL INTERNATIONAL STANDARD',
@@ -275,8 +275,8 @@ return [
         'dimension_equation' => 'L+W+H',
         'dimension_limit' => '<=85',
         'dimension_limit_unit' => 'cm',
-        'zone_table' => 'dhl_parcel_international_standard_zone',
-        'price_table' => 'dhl_parcel_international_standard',
+        'zone_table' => 'dhl_parcel_int_pky_zone',
+        'price_table' => 'dhl_parcel_int_pky',
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => $globalWatermarkParams,
         'tracking_url' => $trackingUrl,

@@ -206,7 +206,7 @@ class DHLTest extends FeatureTestCase
 
     public function testDHLParcelInternationalStandardPrice()
     {
-        $order = $this->createDHLOrder('DHL_PARCEL_INTERNATIONAL_STANDARD', 230, "AO");
+        $order = $this->createDHLOrder('DHL_PACKET_INT_PKY', 230, "AO");
         $prices = $order->getPriceTable();
         foreach ($prices['items'] as $item) {
             if ($item['name'] == '运费') {

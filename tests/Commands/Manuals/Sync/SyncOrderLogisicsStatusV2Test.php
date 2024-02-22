@@ -47,7 +47,7 @@ class SyncOrderLogisicsStatusV2Test extends FeatureTestCase
             "E-PAQ-PLUS" => "asendia",
             'DHL_PARCEL_INT_DIRECT_PLT' => 'dhl',
             'DHL_PARCEL_INT_STANDARD_PLY' => 'dhl',
-            'DHL_PARCEL_INTERNATIONAL_STANDARD' => 'dhl',
+            'DHL_PACKET_INT_PKY' => 'dhl',
         ];
         $syncModel = new SyncOrdersLogisticsStatusV2();
         $channels = $this->invokePrivateMethod($syncModel, 'getChannelKeys');
