@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Exceptions\LogicException;
+use App\Http\Requests\Admin\WarehouseBindChannel\IndexRequest;
+use App\Http\Requests\Admin\WarehouseBindChannel\SaveRequest;
+use App\Models\WarehouseBindChannel;
+use App\Warehouse;
+use Illuminate\Support\Facades\DB;
+
+class WarehouseBindChannelController extends BaseController
+{
+    public function index(IndexRequest $request)
+    {
+        // 获取当前仓库绑定的渠道
+        $warehouseId = $request->input('warehouse_id');
+        $warehouse = Warehouse::query()->find($warehouseId);
+        if (is_null($warehouse)) {
+            throw new LogicException('仓库不存在');
+        }
+        // 将国家代码大写
+        /**
+         * @psalm-suppress UndefinedMagicPropertyFetch
+         */
+        $warehouseCountry = strtoupper($warehouse->country);
+
+        // 拿取现在已经绑定的渠道
+        $bindChannel = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+
+        // 拿取所有渠道文件
+        $channelsConfigFile = config('shipping.channels_config_file');
+        // 初始化出来 支持的渠道，和不支持的渠道
+        $channels = [
+            'support' => [],
+            'not_support' => [],
+        ];
+
+        foreach ($channelsConfigFile as $name => $config) {
+            /**
+             * 这里要找出来当前仓库支持的渠道
+             * 切割一下渠道名称，拿取渠道国家代码
+             */
+            list($channelCountry, $_) = explode('_', $name);
+            // 拿取渠道配置文件
+            $configContent = config('shipping.' . $config);
+            $channelsName = array_keys($configContent);
+
+            if ($channelCountry === 'USER') {
+                $channels['support'][$name] = $channelsName;
+                continue;
+            }
+
+            if ($channelCountry === $warehouseCountry) {
+                $channels['support'][$name] = $channelsName;
+            } else {
+                $channels['not_support'][$name] = $channelsName;
+            }
+        }
+
+        return $this->response(['bind_channel' => $bindChannel, 'all_channel' => $channels]);
+    }
+
+    public function save(SaveRequest $request)
+    {
+        $warehouseId = $request->input('warehouse_id');
+        $channels = $request->input('channels');
+
+        $warehouse = Warehouse::query()->find($warehouseId);
+        if (is_null($warehouse)) {
+            throw new LogicException('仓库不存在');
+        }
+        // 验证下 提交过来的渠道是否是合法渠道
+        $configChannel = config('shipping.channels');
+        $allChannels = array_keys($configChannel);
+        foreach ($channels as $channel) {
+            if (!in_array($channel, $allChannels)) {
+                throw new LogicException("{$channel} 渠道不存在");
+            }
+        }
+
+        DB::transaction(function () use ($warehouseId, $channels) {
+            // 开始准备进行数据修改，启用选中渠道
+            foreach ($channels as $channelName) {
+                /** @var WarehouseBindChannel $model */
+                $model = WarehouseBindChannel::firstOrCreate([
+                    'warehouse_id' => $warehouseId,
+                    'channel_key' => $channelName,
+                ]);
+                $model->status = WarehouseBindChannel::STATUS_ACTIVE;
+                $model->save();
+            }
+
+            // 禁止选中之外的渠道
+            WarehouseBindChannel::query()
+                ->where('warehouse_id', $warehouseId)
+                ->whereNotIn('channel_key', $channels)
+                // 由于 使用update 不能够写入审计表，所以此处挨着修改状态，可预见的数据量并不大
+                ->each(function ($item) {
+                    $item->status = WarehouseBindChannel::STATUS_INACTIVE;
+                    $item->save();
+                });
+        });
+
+        return $this->response('修改成功');
+    }
+}
