@@ -271,7 +271,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
                                         $adminUserPermission->admin_attributes ?? '',
                                         $adminUserPermission->effect
                                     );
-                                    Helper::writeLog('admin-user-sync-permissions', '策略-' . $adminUserPermission->permission . '-是否删除成功');
+                                    Helper::writeLog('admin-user-sync-permissions', '删除一级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
                                     Helper::writeLog('admin-user-sync-permissions', (string)$res);
                                 }
                             });
@@ -330,7 +330,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
                                                 $adminUserPermission->admin_attributes ?? '',
                                                 $adminUserPermission->effect
                                             );
-                                            Helper::writeLog('admin-user-sync-permissions', '策略-' . $adminUserPermission->permission . '-是否删除成功');
+                                            Helper::writeLog('admin-user-sync-permissions', '删除二级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
                                             Helper::writeLog('admin-user-sync-permissions', (string)$res);
                                         }
                                     });
@@ -360,13 +360,16 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
                                         ->eachById(function (AdminUserPermission $adminUserPermission) {
                                             // 如果是实际权限，删除对应的策略
                                             if (!$adminUserPermission->ismenu) {
-                                                Enforcer::deletePermissionForUser(
+                                                $res = Enforcer::deletePermissionForUser(
                                                     (string)$adminUserPermission->admin_user_id,
                                                     (string)$adminUserPermission->warehouse_id,
                                                     $adminUserPermission->permission,
                                                     $adminUserPermission->admin_attributes,
                                                     $adminUserPermission->effect
                                                 );
+
+                                                Helper::writeLog('admin-user-sync-permissions', '更新二级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
+                                                Helper::writeLog('admin-user-sync-permissions', (string)$res);
                                             }
                                         });
                                     $subGroupPermission->children()->delete();
@@ -395,7 +398,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
                                         $permission['admin_attributes'],
                                         $permission['effect'] ?? 'allow'
                                     );
-                                    Helper::writeLog('admin-user-sync-permissions', '策略-' . $permission['permission'] . '-是否添加成功');
+                                    Helper::writeLog('admin-user-sync-permissions', '更新或增加-策略-' . $permission['permission'] . '-是否添加成功');
                                     Helper::writeLog('admin-user-sync-permissions', (string)$res);
                                 }
                             }

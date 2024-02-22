@@ -150,7 +150,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
                                         $rolePermission->admin_attributes ?? '',
                                         $rolePermission->effect
                                     );
-                                    Helper::writeLog('admin-role-sync-permissions', '策略-' . $rolePermission->permission . '-是否删除成功');
+                                    Helper::writeLog('admin-role-sync-permissions', '删除一级权限-策略-' . $rolePermission->permission . '-是否删除成功');
                                     Helper::writeLog('admin-role-sync-permissions', (string)$res);
                                 }
                             });
@@ -209,7 +209,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
                                                 $rolePermission->admin_attributes ?? '',
                                                 $rolePermission->effect
                                             );
-                                            Helper::writeLog('admin-role-sync-permissions', '策略-' . $rolePermission->permission . '-是否删除成功');
+                                            Helper::writeLog('admin-role-sync-permissions', '删除二级权限-策略-' . $rolePermission->permission . '-是否删除成功');
                                             Helper::writeLog('admin-role-sync-permissions', (string)$res);
                                         }
                                     });
@@ -232,20 +232,23 @@ class AdminRole extends AppModel implements RoleContract, Auditable
                                         $groupPermission
                                     );
 
-                                    Helper::writeLog('admin-role-sync-permissions', '不存在二级权限节点:' . json_encode($permissions, JSON_PRETTY_PRINT));
+                                    Helper::writeLog('admin-role-sync-permissions', '更新或增加-不存在二级权限节点:' . json_encode($permissions, JSON_PRETTY_PRINT));
                                 // 删除二级权限节点下属权限条目及权限策略
                                 } else {
                                     $subGroupPermission->children()
                                         ->eachById(function (AdminRolePermission $rolePermission) {
                                             // 如果是实际权限，删除对应的策略
                                             if (!$rolePermission->ismenu) {
-                                                Enforcer::deletePermissionForUser(
+                                                $res = Enforcer::deletePermissionForUser(
                                                     'r_' . $rolePermission->role_id,
                                                     (string)$rolePermission->warehouse_id,
                                                     $rolePermission->permission,
                                                     $rolePermission->admin_attributes,
                                                     $rolePermission->effect
                                                 );
+
+                                                Helper::writeLog('admin-role-sync-permissions', '更新二级权限-策略-' . $rolePermission->permission . '-是否删除成功');
+                                                Helper::writeLog('admin-role-sync-permissions', (string)$res);
                                             }
                                         });
                                     $subGroupPermission->children()->delete();
@@ -274,7 +277,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
                                         $permission['admin_attributes'],
                                         $permission['effect'] ?? 'allow'
                                     );
-                                    Helper::writeLog('admin-role-sync-permissions', '策略-' . $permission['permission'] . '-是否添加成功');
+                                    Helper::writeLog('admin-role-sync-permissions', '更新或增加-策略-' . $permission['permission'] . '-是否添加成功');
                                     Helper::writeLog('admin-role-sync-permissions', (string)$res);
                                 }
                             }

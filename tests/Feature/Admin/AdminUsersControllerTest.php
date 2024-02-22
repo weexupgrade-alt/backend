@@ -84,6 +84,22 @@ class AdminUsersControllerTest extends FeatureTestCase
                                     'ismenu' => false,
                                 ]
                             ]
+                        ],
+                        [
+                            'group' => 'tools',
+                            'permission' => '1',
+                            'admin_attributes' => null,
+                            'attributes' => null,
+                            'ismenu' => true,
+                            'children' => [
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.manifests.create',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ]
+                            ]
                         ]
                     ]
                 ]
@@ -209,31 +225,61 @@ class AdminUsersControllerTest extends FeatureTestCase
 
 
         foreach ($this->permissions as $warehouseId => $goups) {
-            $this->assertEquals(1, AdminUserPermission::query()
-            ->where([
-                'admin_user_id' => $adminUserId,
-                'warehouse_id' => $warehouseId,
-                'group' => 'tools',
-                'ismenu' => false,
-            ])
-            ->count());
+            if ('2' == $warehouseId) {
+                $this->assertEquals(2, AdminUserPermission::query()
+                ->where([
+                    'admin_user_id' => $adminUserId,
+                    'warehouse_id' => $warehouseId,
+                    'group' => 'tools',
+                    'ismenu' => false,
+                ])
+                ->count());
 
-            $this->assertEquals(1, Rule::query()
-            ->where([
-                'ptype' => 'p',
-                'v0'    => $adminUserId,
-                'v1'    => $warehouseId,
-            ])
-            ->count());
+                $this->assertEquals(2, Rule::query()
+                ->where([
+                    'ptype' => 'p',
+                    'v0'    => $adminUserId,
+                    'v1'    => $warehouseId,
+                ])
+                ->count());
 
-            $this->assertEquals(2, AdminUserPermission::query()
-            ->where([
-                'admin_user_id' => $adminUserId,
-                'warehouse_id' => $warehouseId,
-                'group' => 'tools',
-                'ismenu' => true,
-            ])
-            ->count());
+                $this->assertEquals(3, AdminUserPermission::query()
+                ->where([
+                    'admin_user_id' => $adminUserId,
+                    'warehouse_id' => $warehouseId,
+                    'group' => 'tools',
+                    'ismenu' => true,
+                ])
+                ->count());
+            }
+
+            if ('1' == $warehouseId) {
+                $this->assertEquals(1, AdminUserPermission::query()
+                ->where([
+                    'admin_user_id' => $adminUserId,
+                    'warehouse_id' => $warehouseId,
+                    'group' => 'tools',
+                    'ismenu' => false,
+                ])
+                ->count());
+
+                $this->assertEquals(1, Rule::query()
+                ->where([
+                    'ptype' => 'p',
+                    'v0'    => $adminUserId,
+                    'v1'    => $warehouseId,
+                ])
+                ->count());
+
+                $this->assertEquals(2, AdminUserPermission::query()
+                ->where([
+                    'admin_user_id' => $adminUserId,
+                    'warehouse_id' => $warehouseId,
+                    'group' => 'tools',
+                    'ismenu' => true,
+                ])
+                ->count());
+            }
         }
 
         // 第二次更新
@@ -325,6 +371,43 @@ class AdminUsersControllerTest extends FeatureTestCase
                         ],
                         [
                             'group' => 'tools',
+                            'permission' => '1',
+                            'admin_attributes' => null,
+                            'attributes' => null,
+                            'ismenu' => true,
+                            'children' => [
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.manifests.create',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ],
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.manifests.store',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ],
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.manifests.edit',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ],
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.manifests.update',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ]
+                            ]
+                        ],
+                        [
+                            'group' => 'tools',
                             'permission' => '9',
                             'admin_attributes' => null,
                             'attributes' => null,
@@ -389,7 +472,7 @@ class AdminUsersControllerTest extends FeatureTestCase
 
             if (2 == $warehouseId) {
                 // 验证实际权限数量
-                $this->assertEquals(1, AdminUserPermission::query()
+                $this->assertEquals(5, AdminUserPermission::query()
                 ->where([
                     'admin_user_id' => $adminUserId,
                     'warehouse_id' => $warehouseId,
@@ -399,7 +482,7 @@ class AdminUsersControllerTest extends FeatureTestCase
                 ->count());
 
                 // 验证策略数量
-                $this->assertEquals(1, Rule::query()
+                $this->assertEquals(5, Rule::query()
                 ->where([
                     'ptype' => 'p',
                     'v0'    => $adminUserId,
@@ -408,7 +491,7 @@ class AdminUsersControllerTest extends FeatureTestCase
                 ->count());
 
                 // 验证父级节点数量
-                $this->assertEquals(2, AdminUserPermission::query()
+                $this->assertEquals(3, AdminUserPermission::query()
                 ->where([
                     'admin_user_id' => $adminUserId,
                     'warehouse_id' => $warehouseId,
