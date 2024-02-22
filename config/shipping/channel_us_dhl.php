@@ -241,9 +241,9 @@ return [
     ],
 
     'DHL_PACKET_INT_PKY' => [
-        'name' => 'DHL PARCEL INTERNATIONAL STANDARD',
-        'chinese_name' => 'DHL PARCEL INTERNATIONAL STANDARD',
-        'english_name' => 'DHL PARCEL INTERNATIONAL STANDARD',
+        'name' => 'DHL_PACKET_INT_PKY',
+        'chinese_name' => 'DHL_PACKET_INT_PKY',
+        'english_name' => 'DHL_PACKET_INT_PKY',
         'international_channel' => true,
         'api' => 'dhl',
         'api_params' => [
