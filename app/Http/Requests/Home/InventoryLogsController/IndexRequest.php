@@ -23,7 +23,7 @@ class IndexRequest extends FormRequest
                 },
             ],
             'exportExcel' => [
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'multiSkuOrBarCode' => [
                 'nullable',

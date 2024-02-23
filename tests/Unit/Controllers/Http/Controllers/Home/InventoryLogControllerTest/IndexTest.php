@@ -57,7 +57,7 @@ class IndexTest extends TestCase
         );
         $response->assertStatus(400);
         $content = json_decode($response->getContent(), true);
-        $this->assertEquals('export excel 字符必须是 true 或 false', $content['message']);
+        $this->assertEquals('选定的 export excel 是无效的', $content['message']);
 
         // 验证一下时间范围
         foreach (GeneralParameterValidationParamsTest::validateRangeDateErrorCondition() as $key => $message) {

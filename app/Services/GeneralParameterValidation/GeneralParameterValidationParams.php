@@ -38,6 +38,15 @@ class GeneralParameterValidationParams
         ],
     ];
 
+    public static array $validateBoolean = [
+        'true',
+        'false',
+        1,
+        0,
+        \true,
+        \false,
+    ];
+
     // ------------通用验证函数---------
 
     /**

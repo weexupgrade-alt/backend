@@ -4,6 +4,7 @@ namespace App\Http\Requests\Home\WarehouseCommoditiesController;
 
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class IndexRequest extends FormRequest
 {
@@ -15,10 +16,10 @@ class IndexRequest extends FormRequest
                 'string',
             ],
             'isEnabled' => [
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'exportExcel' => [
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'chineseName' => [
                 'nullable',

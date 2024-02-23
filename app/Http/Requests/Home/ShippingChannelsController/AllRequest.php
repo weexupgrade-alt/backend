@@ -4,6 +4,7 @@ namespace App\Http\Requests\Home\ShippingChannelsController;
 
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class AllRequest extends FormRequest
 {
@@ -11,7 +12,7 @@ class AllRequest extends FormRequest
     {
         $rule = [
             'shipping_mark' => [
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
         ];
 

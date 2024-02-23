@@ -47,14 +47,14 @@ class IndexTest extends TestCase
         ]));
         $resposne->assertStatus(400);
         $content = json_decode($resposne->content(), true);
-        $this->assertEquals('export excel 字符必须是 true 或 false', $content['message']);
+        $this->assertEquals('选定的 export excel 是无效的', $content['message']);
 
         $resposne = $this->signIn($user)->get(route('home.outbound-orders.index', [
             'queryIsMultiOrder' => 'asd'
         ]));
         $resposne->assertStatus(400);
         $content = json_decode($resposne->content(), true);
-        $this->assertEquals('query is multi order 字符必须是 true 或 false', $content['message']);
+        $this->assertEquals('选定的 query is multi order 是无效的', $content['message']);
 
         $resposne = $this->signIn($user)->get(route('home.outbound-orders.index', [
             'isOutOfStock' => 'asd'

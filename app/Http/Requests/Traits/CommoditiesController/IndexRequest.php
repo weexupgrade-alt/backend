@@ -4,6 +4,7 @@ namespace App\Http\Requests\Traits\CommoditiesController;
 
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class IndexRequest extends FormRequest
 {
@@ -22,7 +23,7 @@ class IndexRequest extends FormRequest
                 'string',
             ],
             'full' => [
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'categoryId' => [
                 'numeric'
@@ -32,24 +33,15 @@ class IndexRequest extends FormRequest
                 'string',
             ],
             'isEnabled' => [
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'needStorage' => [
-                'boolean'
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'exportExcel' => [
-                'boolean'
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
         ];
-        return array_merge($rule, GeneralParameterValidationParams::$validateWarehouseId['rule']);
-    }
-
-    public function messages(): array
-    {
-        return [
-            'isEnabled.boolean' => '是否启用参数未正确传递',
-            'needStorage.boolean' => '是否带库存查询参数未正确传递',
-            'exportExcel.boolean' => '导出参数错误',
-        ];
+        return array_merge($rule, GeneralParameterValidationParams::$validateWarehouseIdBig['rule']);
     }
 }

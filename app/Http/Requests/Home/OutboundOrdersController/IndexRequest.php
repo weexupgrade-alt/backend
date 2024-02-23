@@ -13,7 +13,7 @@ class IndexRequest extends FormRequest
         $rules = [
             'exportExcel' => [
                 'nullable',
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'ids' => [
                 'nullable',
@@ -44,7 +44,7 @@ class IndexRequest extends FormRequest
                 'string',
             ],
             'queryIsMultiOrder' => [
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'queryContactName' => [
                 'nullable',

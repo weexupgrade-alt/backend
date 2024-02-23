@@ -4,6 +4,7 @@ namespace App\Http\Requests\Home\ReturnOrdersController;
 
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class IndexRequest extends FormRequest
 {
@@ -19,7 +20,7 @@ class IndexRequest extends FormRequest
                 'string',
             ],
             'exportExcel' => [
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'queryDateRange' => [
                 'nullable',

@@ -43,6 +43,6 @@ class AllTest extends TestCase
         $response = $this->get(route('home.shipping-channels.all', ['shipping_mark' => 'zxc']));
         $response->assertStatus(400);
         $content = json_decode($response->getContent(), true);
-        $this->assertEquals('shipping mark 字符必须是 true 或 false', $content['message']);
+        $this->assertEquals('选定的 shipping mark 是无效的', $content['message']);
     }
 }

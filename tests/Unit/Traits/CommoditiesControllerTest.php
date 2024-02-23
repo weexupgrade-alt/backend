@@ -93,7 +93,7 @@ class CommoditiesControllerTest extends TestCase
             route(
                 'home.commodities.index',
                 [
-                    'warehouse_id' => 'zxczxc',
+                    'warehouseId' => 'zxczxc',
                 ]
             ),
         );
@@ -144,7 +144,7 @@ class CommoditiesControllerTest extends TestCase
         );
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('full 字符必须是 true 或 false', $content['message']);
+        $this->assertEquals('选定的 full 是无效的', $content['message']);
 
         $response = $this->signIn($user)->get(
             route(
@@ -180,7 +180,7 @@ class CommoditiesControllerTest extends TestCase
         );
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('是否启用参数未正确传递', $content['message']);
+        $this->assertEquals('选定的 is enabled 是无效的', $content['message']);
 
         $response = $this->signIn($user)->get(
             route(
@@ -200,7 +200,7 @@ class CommoditiesControllerTest extends TestCase
         );
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('是否带库存查询参数未正确传递', $content['message']);
+        $this->assertEquals('选定的 need storage 是无效的', $content['message']);
 
         $response = $this->signIn($user)->get(
             route(
@@ -221,6 +221,6 @@ class CommoditiesControllerTest extends TestCase
         );
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('导出参数错误', $content['message']);
+        $this->assertEquals('选定的 export excel 是无效的', $content['message']);
     }
 }

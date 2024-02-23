@@ -14,7 +14,7 @@ class IndexRequest extends FormRequest
     {
         $rule = [
             'exportExcel' => [
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'state' => [
                 Rule::in([
@@ -33,13 +33,13 @@ class IndexRequest extends FormRequest
                 'string',
             ],
             'isTransport' => [
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'filterZeroBoxEntry' => [
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'isOfficialShipper' => [
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'entryType' => [
                 'nullable',
@@ -58,12 +58,5 @@ class IndexRequest extends FormRequest
             ],
         ];
         return array_merge($rule, GeneralParameterValidationParams::$validateWarehouseIdBig['rule']);
-    }
-
-    public function messages()
-    {
-        return [
-            'exportExcel.boolean' => '导出参数错误',
-        ];
     }
 }

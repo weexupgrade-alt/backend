@@ -90,7 +90,7 @@ class WarehouseEntriesControllerTest extends TestCase
         ]));
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('导出参数错误', $content['message']);
+        $this->assertEquals('选定的 export excel 是无效的', $content['message']);
 
         $response = $api->get(route('home.warehouse-entries.index', [
             'state' => 'asdasd'
@@ -106,7 +106,7 @@ class WarehouseEntriesControllerTest extends TestCase
         ]));
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('is transport 字符必须是 true 或 false', $content['message']);
+        $this->assertEquals('选定的 is transport 是无效的', $content['message']);
 
         $response = $api->get(route('home.warehouse-entries.index', [
             'state' => 'draft',
@@ -116,7 +116,7 @@ class WarehouseEntriesControllerTest extends TestCase
         ]));
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('filter zero box entry 字符必须是 true 或 false', $content['message']);
+        $this->assertEquals('选定的 filter zero box entry 是无效的', $content['message']);
 
         $response = $api->get(route('home.warehouse-entries.index', [
             'state' => 'draft',
@@ -127,7 +127,7 @@ class WarehouseEntriesControllerTest extends TestCase
         ]));
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('is official shipper 字符必须是 true 或 false', $content['message']);
+        $this->assertEquals('选定的 is official shipper 是无效的', $content['message']);
 
         $response = $api->get(route('home.warehouse-entries.index', [
             'state' => 'draft',
