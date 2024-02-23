@@ -74,7 +74,8 @@ class ReturnOrdersControllerTest extends FeatureTestCase
             route(
                 'home.return-orders.index',
                 ['queryOrderId' => $showOrder->orderId]
-            ));
+            )
+        );
         $response->assertStatus(200);
         $data = $response->json("data");
         $this->assertEquals(1, $data['total']);

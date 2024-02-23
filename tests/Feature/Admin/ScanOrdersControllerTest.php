@@ -215,7 +215,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $order->save();
 
         $response = $this->adminSignIn()->get(
-            route('admin.scan-order.uncharged', ['queryOrderId'=>$order->orderId])
+            route('admin.scan-order.uncharged', ['queryOrderId' => $order->orderId])
         );
         $response->assertStatus(200);
         $data = $response->json("data");
