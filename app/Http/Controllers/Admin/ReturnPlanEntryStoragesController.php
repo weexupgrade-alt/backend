@@ -51,13 +51,13 @@ class ReturnPlanEntryStoragesController extends BaseController
 
             if ($tracking) {
                 $query->whereHas('storageItems.box', function ($query) use ($tracking) {
-                    return $query->where('tracking_no', 'like', '%' . $tracking . '%');
+                    return $query->where('tracking_no', $tracking);
                 });
             }
 
             if ($containerId) {
                 $query->whereHas('storageItems.box.container', function ($query) use ($containerId) {
-                    return $query->where('container_id', 'like', '%' . $containerId . '%');
+                    return $query->where('container_id', $containerId);
                 });
             }
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\ReturnPlan;
 
 use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
@@ -66,7 +67,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
                     'entryId' => '1Z04W6740336489154',
                     'warehouseId' => '11',
                 ),
-                6 =>
+            6 =>
                 array(
                     'g' => '1682566770927',
                     'perPage' => '50',
@@ -84,6 +85,31 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             $response = $this->json('GET', 'return-plan/return-plan-entries', $body);
             $response->assertStatus(200);
         }
+    }
+
+    /**
+     * @group remove-like
+     */
+    public function testIndexSearch()
+    {
+        $this->hostUserLoginBefore();
+        $returnPlanEntry = factory(ReturnPlanEntry::class)->create(['user_id' => 80000]);
+        $ReturnPlanEntryBox = factory(ReturnPlanEntryBox::class)->create(['entry_id' => $returnPlanEntry->id]);
+        $response = $this->json('GET', 'return-plan/return-plan-entries', [
+            'warehouseId' => $returnPlanEntry->warehouse_id,
+            'entryId' => $returnPlanEntry->entryId,
+        ]);
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data['total']);
+
+        $response = $this->json('GET', 'return-plan/return-plan-entries', [
+            'warehouseId' => $returnPlanEntry->warehouse_id,
+            'entryId' => $ReturnPlanEntryBox->trackingNumber,
+        ]);
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data['total']);
     }
 
     /**

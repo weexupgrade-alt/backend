@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Jobs\ChargeJob;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\Jobs\ChargeJob;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class ScanOrdersControllerTest extends FeatureTestCase
 {
@@ -24,6 +24,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
             'balance' => 1000,
         ]);
     }
+
     /**
      * 小包出库批量出库 - 成功
      * @group OutboundOrders
@@ -46,6 +47,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
             ['ids' => [$order->id]]
         )->assertStatus(200);
     }
+
     /**
      * 小包出库更新 - 成功
      * @group OutboundOrders
@@ -99,6 +101,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(422)->assertSee('\u5b9e\u9645\u957f\u5bbd\u9ad8\u5fc5\u987b\u90fd\u4e3a\u6570\u5b57\uff0c\u8bf7\u68c0\u67e5\u8f93\u5165'); // 实际长宽高必须填写，请检查输入
     }
+
     /**
      * 小包出库批量出库失败 - 获取的 priceTable 不正确
      * @group OutboundOrders
@@ -121,8 +124,9 @@ class ScanOrdersControllerTest extends FeatureTestCase
             route('admin.scan-order.batch-charge'),
             ['ids' => [$order->id]]
         )->assertStatus(200)
-        ->assertJsonFragment(['fail' => 1]);
+            ->assertJsonFragment(['fail' => 1]);
     }
+
     /**
      * 小包出库批量出库失败 - 获取的 priceTable 费用信息为空
      * @group OutboundOrders
@@ -145,8 +149,9 @@ class ScanOrdersControllerTest extends FeatureTestCase
             route('admin.scan-order.batch-charge'),
             ['ids' => [$order->id]]
         )->assertStatus(200)
-        ->assertJsonFragment(['fail' => 1]);
+            ->assertJsonFragment(['fail' => 1]);
     }
+
     /**
      * 小包出库批量出库失败 - 出库单扣费中
      * @group OutboundOrders
@@ -168,8 +173,9 @@ class ScanOrdersControllerTest extends FeatureTestCase
             route('admin.scan-order.batch-charge'),
             ['ids' => [$order->id]]
         )->assertStatus(200)
-        ->assertJsonFragment(['fail' => 1]);
+            ->assertJsonFragment(['fail' => 1]);
     }
+
     /**
      * 小包出库批量出库失败 - 出库单状态不正确
      * @group OutboundOrders
@@ -188,6 +194,31 @@ class ScanOrdersControllerTest extends FeatureTestCase
             route('admin.scan-order.batch-charge'),
             ['ids' => [$order->id]]
         )->assertStatus(200)
-        ->assertJsonFragment(['fail' => 1]);
+            ->assertJsonFragment(['fail' => 1]);
+    }
+
+    /**
+     * @group remove-like
+     */
+    public function testUnchargedOrdersSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        $order->state = OutboundOrder::STATE_UNCHARGED;
+        $order->save();
+
+        $response = $this->adminSignIn()->get(
+            route('admin.scan-order.uncharged', ['queryOrderId'=>$order->orderId])
+        );
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data['total']);
     }
 }

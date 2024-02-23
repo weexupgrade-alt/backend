@@ -181,7 +181,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryShopName) {
-            $ordersQuery->where('shop_name', 'like', '%' . $queryShopName . '%');
+            $ordersQuery->where('shop_name', $queryShopName);
         }
 
         if ($queryChannel) {
@@ -226,7 +226,7 @@ class OutboundOrdersController extends BaseController
 
         if ($queryContactName) {
             $ordersQuery->whereHas('shipTo', function ($query) use ($queryContactName) {
-                $query->where('contact_name', 'like', '%' . $queryContactName . '%');
+                $query->where('contact_name', $queryContactName);
             });
             $removeTime = true;
         }

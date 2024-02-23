@@ -2,27 +2,26 @@
 
 namespace Tests\Feature\Admin;
 
-use App\BulkWarehouseInventoryLog;
-use App\InventoryLog;
-use App\User;
 use App\BulkCommodity;
-use App\BulkStorageBox;
-use Carbon\Carbon;
-use Tests\Traits\SignIn;
-use App\BulkStorageBoxMap;
-use Tests\FeatureTestCase;
-use Mockery\MockInterface;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehouseStorage;
 use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\BulkStorageBoxMap;
+use App\BulkStorageHistory;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
+use App\BulkWarehouseInventoryLog;
+use App\BulkWarehouseStorage;
+use App\InventoryLog;
+use App\User;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
 {
@@ -49,7 +48,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
-            'container_id' =>  $bulkWarehouseStorage->id,
+            'container_id' => $bulkWarehouseStorage->id,
         ]);
         /**
          *                此处构建循环引用问题
@@ -100,6 +99,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'bulkStorageBoxItem'
         );
     }
+
     /**
      * 构建数据
      * @param $type string 储位类型
@@ -178,20 +178,20 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
         $box1 = factory(BulkStorageBox::class)->create([
-            'container_id' =>  $containerBox->id,
+            'container_id' => $containerBox->id,
         ]);
         $box2 = factory(BulkStorageBox::class)->create([
-            'container_id' =>  $containerTruck->id,
+            'container_id' => $containerTruck->id,
         ]);
         factory(BulkStorageHistory::class)->create([
             'type' => 'box',
-            'container_id' =>  $containerBox->id,
+            'container_id' => $containerBox->id,
             'user_id' => $this->user->id,
             'released_at' => null
         ]);
         factory(BulkStorageHistory::class)->create([
             'type' => 'truck',
-            'container_id' =>  $containerTruck->id,
+            'container_id' => $containerTruck->id,
             'user_id' => $this->user->id,
             'released_at' => null
         ]);
@@ -235,6 +235,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             ])
         )->assertStatus(422)->assertSee('The storage box is occupied by an order');
     }
+
     /**
      * 查看退仓入库储位成功
      * @group ReturnPlanEntryStorage
@@ -247,6 +248,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             route('admin.return-plan-entry.tracking')
         )->assertStatus(200)->assertSee($entryBox->order_id);
     }
+
     /**
      * 退仓入库删除储位失败，扣费锁定
      * @group ReturnPlanEntryStorage
@@ -281,5 +283,20 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
                 'ids' => $box->id,
             ])
         )->assertSee(200);
+    }
+
+    /**
+     * @group remove-like
+     */
+    public function testIndexSuccess()
+    {
+        list($bulkCommodity, $box) = $this->factoryData('box');
+        $container = BulkWarehouseStorage::query()->find($box->container_id);
+        $response = $this->adminSignIn()->get(
+            route('admin.return-plan-entry-storage', ['commit' => 'commit', 'tracking' => $box->tracking_no, 'container_id' => $container->container_id])
+        );
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data['total']);
     }
 }

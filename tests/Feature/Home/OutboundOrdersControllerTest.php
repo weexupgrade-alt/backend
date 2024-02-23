@@ -2,25 +2,25 @@
 
 namespace Tests\Feature\Home;
 
-use App\Warehouse;
-use App\WarehouseCommoditiesArea;
-use Mockery;
-use App\User;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Jobs\BackendTaskProcessJob;
 use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\ShippingChannel;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
-use Mockery\MockInterface;
-use Database\Seeders\TestingSeeder;
-use App\Jobs\BackendTaskProcessJob;
-use App\OrderItem;
+use App\User;
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Mockery;
+use Mockery\MockInterface;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
@@ -83,13 +83,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * 小包出库查看列表 - 成功
-     * @group OutboundOrders
+     * @group remove-like
      */
     public function testOutboundOrdersListSuccess()
     {
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
+            'shop_name' => 'abc',
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -112,6 +113,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('commodity', $data['items'][0]);
         $this->assertArrayHasKey('ship_to', $data);
+
+        //验证queryShopName能正常搜索
+        $response = $this->signIn($order->user)->get(
+            route('home.outbound-orders.index', ['queryShopName' => $order->shop_name])
+        );
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data["total"]);
     }
 
     /**
@@ -322,6 +331,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
     }
+
     /**
      * 小包更新出库单失败 - 请求参数错误
      * @group OutboundOrders
@@ -354,7 +364,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ],
             'items' => [
                 [
-                    'key' => $commodity->id ,
+                    'key' => $commodity->id,
                     'count' => $this->faker->numberBetween(1, 100)
                 ],
             ],
@@ -379,6 +389,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             )->assertStatus(400);
         }
     }
+
     /**
      * 小包更新出库单
      * @group OutboundOrders

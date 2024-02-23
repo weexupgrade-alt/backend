@@ -122,7 +122,7 @@ class SearchController extends Controller
     protected function getWarehouseEntry($resourcesQuery, $state, $entryId)
     {
         if (isset($entryId)) {
-            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
+            $resourcesQuery->where('entryId', $entryId);
         }
 
         $count_query = clone $resourcesQuery;
@@ -158,7 +158,7 @@ class SearchController extends Controller
         }
 
         if ($queryShopName) {
-            $ordersQuery->where('shop_name', 'like', '%' . $queryShopName . '%');
+            $ordersQuery->where('shop_name', $queryShopName);
         }
 
         if ($queryChannel) {
@@ -175,7 +175,7 @@ class SearchController extends Controller
 
         if ($queryContactName) {
             $ordersQuery->whereHas('shipTo', function ($query) use ($queryContactName) {
-                $query->where('contact_name', 'like', '%' . $queryContactName . '%');
+                $query->where('contact_name', $queryContactName);
             });
         }
 
@@ -248,7 +248,7 @@ class SearchController extends Controller
         $resourcesQuery = ReturnPlanEntry::where(['user_id' => Auth::user()->id]);
 
         if (isset($entryId)) {
-            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%');
+            $resourcesQuery->where('entryId', $entryId);
         }
 
         if ($state == 'deleted') {

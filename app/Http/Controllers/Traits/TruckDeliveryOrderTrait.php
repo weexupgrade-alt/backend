@@ -40,12 +40,12 @@ trait TruckDeliveryOrderTrait
         // 送货单号
         $deliverySN = $request->input('deliverySN') ?? $request->input('delivery_sn');
         if ($deliverySN) {
-            $query->where('deliverySN', 'like', '%' . $deliverySN . '%');
+            $query->where('deliverySN', $deliverySN);
         }
         // 柜号
         $containerNumber = $request->input('containerNumber') ?? $request->input('container_number');
         if ($containerNumber) {
-            $query->where('containerNumber', 'like', '%' . $containerNumber . '%');
+            $query->where('containerNumber', $containerNumber);
         }
         // 到港时间
         $arrivedAtRange = $request->input('arrivedAtRange') ?? $request->input('arrived_at_range');
