@@ -104,15 +104,20 @@ class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
             ['base' => 1, 'currency' => 'USD', 'count' => 1],
             ['base' => 0, 'currency' => 'CAD', 'count' => 20],
             ['base' => 10, 'currency' => 'USD', 'count' => 10],
+            ['base' => 0, 'currency' => 'USD', 'count' => 0],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(ReturnPlanEntryError::class)->makePartial();
             $manager = Mockery::mock(ReturnPlanEntryErrorManager::class)->makePartial();
             $order->shouldReceive('getCurrencyAttribute')->andReturn($item['currency']);
-            $order->images = array_fill(0, $item['count'], 'image_url');
-            $manager->chargeable = $order;
-            $charge = $manager->getTakePhotoCharge();
-            $this->assertEquals($item['base'], $charge->price());
+            if ($item['count'] > 0) {
+                $order->images = array_fill(0, $item['count'], 'image_url');
+                $manager->chargeable = $order;
+                $charge = $manager->getTakePhotoCharge();
+                $this->assertEquals($item['base'], $charge->price());
+            } else {
+                $this->assertNull($manager->getTakePhotoCharge());
+            }
         }
     }
     /**
@@ -122,7 +127,6 @@ class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
     public function testGetHandleTimeoutCharge()
     {
         $testList = [
-            // 单价 * 照片数
             ['base' => 3, 'currency' => 'USD','is_truck' => true],
             ['base' => 0, 'currency' => 'CAD','is_truck' => true],
             ['base' => 0.5, 'currency' => 'USD','is_truck' => false],
@@ -141,5 +145,19 @@ class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
             $charge = $manager->getHandleTimeoutCharge();
             $this->assertEquals($item['base'], $charge->price());
         }
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试延迟处理费 - 没有头程
+     */
+    public function testGetHandleTimeoutChargeNull()
+    {
+        $order = Mockery::mock(ReturnPlanEntryError::class)->makePartial();
+        $manager = Mockery::mock(ReturnPlanEntryErrorManager::class)->makePartial();
+        $entryBox = Mockery::mock(WarehouseEntryBox::class)->makePartial();
+        $order->entryBox = $entryBox;
+        $order->shouldReceive('getCurrencyAttribute')->andReturn('USD');
+        $manager->chargeable = $order;
+        $this->assertNull($manager->getHandleTimeoutCharge());
     }
 }

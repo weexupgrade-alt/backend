@@ -59,6 +59,21 @@ class ReturnPlanEntryManagerTest extends FeatureTestCase
     }
     /**
      * @group Unit/Services/Charge/Manager
+     * 测试非首次入库费
+     */
+    public function testGetInboundFirstNullCharge()
+    {
+        $entry = Mockery::mock(ReturnPlanEntry::class)->makePartial();
+        $entryItem = Mockery::mock(ReturnPlanEntryBoxItem::class)->makePartial();
+        $entryItem->count = 1;
+        $entry->items = collect([$entryItem]);
+        $entry->is_inbound_first = false;
+        $entry->currency = 'USD';
+        $manager = new ReturnPlanEntryManager($entry);
+        $this->assertNull($manager->getInboundFirstCharge());
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
      * 测试检查费
      */
     public function testGetCheckCharge()

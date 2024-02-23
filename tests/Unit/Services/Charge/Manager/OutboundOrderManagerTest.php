@@ -133,6 +133,35 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->shipTo = $address;
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
+            // 根据订单包裹边长多收取服务费
+            $order->actual_length = 55;
+            $order->warehouse_id = $item['warehouse_id'];
+            $order->currency = $item['currency'];
+            $manager->chargeable = $order;
+            $charge = $manager->getServiceCharge();
+            $this->assertEquals($item['charge_base'], $charge->price());
+        }
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试服务费 - 最长边大于等于设置的长，多收服务费
+     */
+    public function testGetServiceChargeLongestSide()
+    {
+        $testList = [
+            ['charge_base' => 100, 'max_length' => 244, 'channel_key' => 'ZIPTO_HD_LTL','currency' => 'USD' ,'warehouse_id' => 1],
+            ['charge_base' => 150, 'max_length' => 305, 'channel_key' => 'ZIPTO_HD_LTL','currency' => 'USD' ,'warehouse_id' => 1],
+            ['charge_base' => 200, 'max_length' => 488, 'channel_key' => 'ZIPTO_HD_LTL','currency' => 'USD' ,'warehouse_id' => 1],
+            ['charge_base' => 350, 'max_length' => 610, 'channel_key' => 'ZIPTO_HD_LTL','currency' => 'USD' ,'warehouse_id' => 1],
+        ];
+        foreach ($testList as $item) {
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
+            $order = Mockery::mock(OutboundOrder::class)->makePartial();
+            $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
+            $order->user = $this->user;
+            $order->shipTo = $address;
+            $order->shipping_channel_key = $item['channel_key'];
+            $order->actual_length = $item['max_length'];
             $order->warehouse_id = $item['warehouse_id'];
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
@@ -147,9 +176,12 @@ class OutboundOrderManagerTest extends FeatureTestCase
     public function testGetFuelCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_FUEL') as $item) {
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
             $order = Mockery::mock(OutboundOrder::class)->makePartial();
             $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
+            $address->postal_code = $item['postal_code'];
             $order->user = $this->user;
+            $order->shipTo = $address;
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->warehouse_id = $item['warehouse_id'];
@@ -192,6 +224,31 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $charge = $manager->getResidentialExtraPrice();
             $this->assertEquals($item['charge_base'], $charge->price());
         }
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试住宅地址附加费 - 不在住宅旺季附加费收费时间段内
+     */
+    public function testGetResidentialExtraPriceNotResidenceExtraTimeNull()
+    {
+        $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
+        $manager->shouldReceive('isResidentialExtraTime')->andReturn(false);
+        $this->assertNull($manager->getResidentialExtraPrice());
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试住宅地址附加费 - 不是住宅地址
+     */
+    public function testGetResidentialExtraPriceNotResidenceNull()
+    {
+        $address = Mockery::mock(OrderAddress::class)->makePartial();
+        $order = Mockery::mock(OutboundOrder::class)->makePartial();
+        $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
+        $manager->shouldReceive('isResidentialExtraTime')->andReturn(true);
+        $address->is_residence = 0;
+        $order->shipTo = $address;
+        $manager->chargeable = $order;
+        $this->assertNull($manager->getResidentialExtraPrice());
     }
     /**
      * @group Unit/Services/Charge/Manager

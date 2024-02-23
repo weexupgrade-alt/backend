@@ -28,6 +28,22 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
         $this->user = User::find(80000);
     }
     /**
+     * @group Unit/Services/Charge/Manager
+     * 测试周期扣费调用的费用
+     */
+    public function testChargeItemsPeriodically()
+    {
+        $methods = [
+            'getStorageCharge',
+            'extraCharge',
+        ];
+        $mock = $this->getMockBuilder(BulkTransportStorageHistoryManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
+        foreach ($methods as $methodName) {
+            $mock->expects($this->once())->method($methodName);
+        }
+        $mock->chargeItemsPeriodically();
+    }
+    /**
      * @test
      * @group Unit/Services
      * 验证根据仓龄获取到的租金是否正确
@@ -161,6 +177,28 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
         $manager = new BulkTransportStorageHistoryManager($bulkStorageHistory);
         $this->expectExceptionMessage('released_at bulk storage found..');
         $manager->getStorageCharge();
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试非转运获取仓储费异常
+     */
+    public function testGetStorageChargeExceptionIsTransport()
+    {
+        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+        ]);
+        $bulkStorageHistory = factory(BulkStorageHistory::class)->create([
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'container_id' => $bulkWarehouseStorage->id,
+            'user_id' => $this->user->id,
+            'released_at' => Carbon::now(),
+            'last_executed_at' => null,
+            'held_at' => Carbon::now()->subDays(400),
+        ]);
+        $this->expectExceptionMessage('Bulk storage charge of box must be from transport container.');
+        $manager = new BulkTransportStorageHistoryManager($bulkStorageHistory);
     }
     /**
      * @group Unit/Services/Charge/Manager

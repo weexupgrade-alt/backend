@@ -26,6 +26,21 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
     }
     /**
      * @group Unit/Services/Charge/Manager
+     * 测试周期扣费调用的费用
+     */
+    public function testChargeItemsPeriodically()
+    {
+        $methods = [
+            'getStorageCharge',
+        ];
+        $mock = $this->getMockBuilder(ReturnBulkStorageHistoryManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
+        foreach ($methods as $methodName) {
+            $mock->expects($this->once())->method($methodName);
+        }
+        $mock->chargeItemsPeriodically();
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
      * 测试获取仓储费
      */
     public function testGetStorageCharge()
@@ -81,5 +96,39 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $manager = new ReturnBulkStorageHistoryManager($bulkStorageHistory);
         $this->expectExceptionMessage('last_paid_at was executed in 12 hours.');
         $manager->getStorageCharge();
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费 - 上架数量为0
+     */
+    public function testGetStorageChargeNull()
+    {
+        $commodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id
+        ]);
+        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $commodity->user_id,
+        ]);
+        $bulkStorageBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $bulkWarehouseStorage->id,
+        ]);
+        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $bulkStorageBox->id,
+            'mounted_count' => 0,
+        ]);
+        $bulkStorageHistory = factory(BulkStorageHistory::class)->create([
+            'container_id' => $bulkWarehouseStorage->id,
+            'user_id' => $commodity->user_id,
+            'released_at' => null,
+            'last_executed_at' => null
+        ]);
+        $schedule = Mockery::mock(ScheduleReturnBulkStorageHistory::class)->makePartial();
+        $manager = new ReturnBulkStorageHistoryManager($bulkStorageHistory);
+        $this->setPrivateValue($manager, 'scheduleService', $schedule);
+        $manager->setMeta(['warehouse_id' => 1]);
+        $this->assertNull($manager->getStorageCharge());
     }
 }

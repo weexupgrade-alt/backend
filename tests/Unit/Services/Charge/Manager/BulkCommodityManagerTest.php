@@ -74,7 +74,7 @@ class BulkCommodityManagerTest extends FeatureTestCase
     }
 
     /**
-     * @group Unit/Services/Charge/Manager/zpc
+     * @group Unit/Services/Charge/Manager
      * 测试弃置费用
      */
     public function testGetDiscardCharge()
@@ -90,6 +90,7 @@ class BulkCommodityManagerTest extends FeatureTestCase
             ['base' => 1.2, 'currency' => 'CAD', 'length' => 60, 'width' => 10, 'height' => 7,'weight' => 1,'hasBattery' => false,'transferCount' => 1],
             ['base' => 0.3, 'currency' => 'USD', 'length' => 60, 'width' => 60, 'height' => 10,'weight' => 1,'hasBattery' => false,'transferCount' => 1],
             ['base' => 1.2, 'currency' => 'CAD', 'length' => 60, 'width' => 60, 'height' => 12,'weight' => 1,'hasBattery' => false,'transferCount' => 1],
+            ['base' => 3.5, 'currency' => 'CAD', 'length' => 60, 'width' => 60, 'height' => 13,'weight' => 1,'hasBattery' => false,'transferCount' => 1],
             ['base' => 3, 'currency' => 'USD', 'length' => 60, 'width' => 60, 'height' => 10,'weight' => 1,'hasBattery' => false,'transferCount' => 10],
             ['base' => 12, 'currency' => 'CAD', 'length' => 60, 'width' => 60, 'height' => 12,'weight' => 1,'hasBattery' => false,'transferCount' => 10],
             ['base' => 0.1, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 6800,'hasBattery' => false,'transferCount' => 1],

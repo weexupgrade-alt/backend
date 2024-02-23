@@ -115,6 +115,84 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
     }
     /**
      * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费储位已释放异常
+     */
+    public function testGetBoxItemChargeAlreadyReleasedException()
+    {
+        $commodityBatch = Mockery::mock(BulkWarehousesPutCommodityBatch::class)->makePartial();
+        $storageBoxItem = Mockery::mock(BulkStorageBoxItem::class)->makePartial();
+        $bulkCommodity = Mockery::mock(BulkCommodity::class)->makePartial();
+        $storageHistory = Mockery::mock(BulkStorageHistory::class)->makePartial();
+        $user = Mockery::mock(User::class)->makePartial();
+        $user->shouldReceive('getBulkStorageDiscount');
+        $storageBoxItem->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+        $bulkCommodity->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+        $commodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$storageBoxItem]));
+        $storageBoxItem->shouldReceive('container->currentHistory')->andReturn($storageHistory);
+        $storageHistory->released_at = Carbon::now();
+        $bulkCommodity->user_id = 80000;
+        $bulkCommodity->user = $user;
+        $commodityBatch->commodity = $bulkCommodity;
+        $manager = new BulkPutCommodityBatchManager($commodityBatch);
+        $manager->setMeta(['warehouse_id' => 1]);
+        $this->expectExceptionMessage('released_at bulk storage found. itemId=');
+        $manager->getStorageCharge();
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费转运储位异常
+     */
+    public function testGetBoxItemChargeIsTransportException()
+    {
+        $commodityBatch = Mockery::mock(BulkWarehousesPutCommodityBatch::class)->makePartial();
+        $storageBoxItem = Mockery::mock(BulkStorageBoxItem::class)->makePartial();
+        $bulkCommodity = Mockery::mock(BulkCommodity::class)->makePartial();
+        $storageHistory = Mockery::mock(BulkStorageHistory::class)->makePartial();
+        $user = Mockery::mock(User::class)->makePartial();
+        $user->shouldReceive('getBulkStorageDiscount');
+        $storageHistory->shouldReceive('isTransport')->andReturn(true);
+        $storageBoxItem->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+        $bulkCommodity->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+        $commodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$storageBoxItem]));
+        $storageBoxItem->shouldReceive('container->currentHistory')->andReturn($storageHistory);
+        $bulkCommodity->user_id = 80000;
+        $bulkCommodity->user = $user;
+        $commodityBatch->commodity = $bulkCommodity;
+        $manager = new BulkPutCommodityBatchManager($commodityBatch);
+        $manager->setMeta(['warehouse_id' => 1]);
+        $this->expectExceptionMessage("Bulk storage charge of box item can't be from transport container. itemId=");
+        $manager->getStorageCharge();
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费上架数量为空异常
+     */
+    public function testGetBoxItemChargeEmptyMountedException()
+    {
+        $schedule = Mockery::mock(ScheduleBulkPutCommodityBatch::class)->makePartial();
+        $commodityBatch = Mockery::mock(BulkWarehousesPutCommodityBatch::class)->makePartial();
+        $storageBoxItem = Mockery::mock(BulkStorageBoxItem::class)->makePartial();
+        $bulkCommodity = Mockery::mock(BulkCommodity::class)->makePartial();
+        $storageHistory = Mockery::mock(BulkStorageHistory::class)->makePartial();
+        $user = Mockery::mock(User::class)->makePartial();
+        $user->shouldReceive('getBulkStorageDiscount');
+        $storageBoxItem->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+        $bulkCommodity->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
+        $commodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$storageBoxItem]));
+        $storageBoxItem->shouldReceive('container->currentHistory')->andReturn($storageHistory);
+        $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
+        $storageBoxItem->mounted_count = 0;
+        $bulkCommodity->user_id = 80000;
+        $bulkCommodity->user = $user;
+        $commodityBatch->commodity = $bulkCommodity;
+        $manager = new BulkPutCommodityBatchManager($commodityBatch);
+        $manager->setMeta(['warehouse_id' => 1]);
+        $this->setPrivateValue($manager, 'scheduleService', $schedule);
+        $this->expectExceptionMessage("bulk item mounted_count is 0");
+        $manager->getStorageCharge();
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
      * 测试获取附加费
      */
     public function testExtraCharge()

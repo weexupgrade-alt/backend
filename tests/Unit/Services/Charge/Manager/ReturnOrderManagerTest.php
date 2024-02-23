@@ -199,4 +199,19 @@ class ReturnOrderManagerTest extends FeatureTestCase
             }
         }
     }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试处理费
+     */
+    public function testGetHandleCharge()
+    {
+        $order = Mockery::mock(ReturnOrder::class)->makePartial();
+        $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
+        $order->source = ReturnOrder::SOURCE_ALI;
+        // ali user
+        $order->user_id = 82528;
+        $manager->chargeable = $order;
+        $charge = $manager->getHandleCharge();
+        $this->assertEquals(2, $charge->price());
+    }
 }
