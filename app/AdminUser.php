@@ -248,36 +248,38 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
                     // 删除权限
                     if (isset($group['deleted']) && true == $group['deleted']) {
-                        // 删除策略
-                        $this->adminUserPermissions()
-                            ->where('warehouse_id', $warehouse_id)
-                            ->where('group', $group['group'])
-                            ->where('ismenu', false)
-                            ->eachById(function (AdminUserPermission $adminUserPermission) {
-                                // 同一条路由，如果不存在当前权限以外的权限条目则删除策略
-                                if (
-                                    !$this->adminUserPermissions()
-                                        ->where('warehouse_id', $adminUserPermission->warehouse_id)
-                                        ->where('id', '<>', $adminUserPermission->id)
-                                        ->where('permission', $adminUserPermission->permission)
-                                        ->where('ismenu', true)
-                                        ->where('effect', $adminUserPermission->effect)
-                                        ->exists()
-                                ) {
-                                    $res = Enforcer::deletePermissionForUser(
-                                        (string)$adminUserPermission->admin_user_id,
-                                        (string)$adminUserPermission->warehouse_id,
-                                        $adminUserPermission->permission,
-                                        $adminUserPermission->admin_attributes ?? '',
-                                        $adminUserPermission->effect
-                                    );
-                                    Helper::writeLog('admin-user-sync-permissions', '删除一级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
-                                    Helper::writeLog('admin-user-sync-permissions', (string)$res);
-                                }
-                            });
+                        if ($groupPermission) { /** @phpstan-ignore-line */
+                            // 删除策略
+                            $this->adminUserPermissions()
+                                ->where('warehouse_id', $warehouse_id)
+                                ->where('group', $group['group'])
+                                ->where('ismenu', false)
+                                ->eachById(function (AdminUserPermission $adminUserPermission) {
+                                    // 同一条路由，如果不存在当前权限以外的权限条目则删除策略
+                                    if (
+                                        !$this->adminUserPermissions()
+                                            ->where('warehouse_id', $adminUserPermission->warehouse_id)
+                                            ->where('id', '<>', $adminUserPermission->id)
+                                            ->where('permission', $adminUserPermission->permission)
+                                            ->where('ismenu', true)
+                                            ->where('effect', $adminUserPermission->effect)
+                                            ->exists()
+                                    ) {
+                                        $res = Enforcer::deletePermissionForUser(
+                                            (string)$adminUserPermission->admin_user_id,
+                                            (string)$adminUserPermission->warehouse_id,
+                                            $adminUserPermission->permission,
+                                            $adminUserPermission->admin_attributes ?? '',
+                                            $adminUserPermission->effect
+                                        );
+                                        Helper::writeLog('admin-user-sync-permissions', '删除一级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
+                                        Helper::writeLog('admin-user-sync-permissions', (string)$res);
+                                    }
+                                });
 
-                        // 删除权限节点及所有子孙节点
-                        $groupPermission->delete();
+                            // 删除权限节点及所有子孙节点
+                            $groupPermission->delete();
+                        }
 
                     // 更新或新增
                     } else {
@@ -309,34 +311,36 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
                             // 删除二级权限节点
                             if (isset($permissions['deleted']) && true == $permissions['deleted']) {
-                                // 删除策略
-                                $subGroupPermission->children()
-                                    ->where('ismenu', false)
-                                    ->eachById(function (AdminUserPermission $adminUserPermission) {
-                                        // 同一条路由，如果不存在当前权限以外的权限条目则删除策略
-                                        if (
-                                            !$this->adminUserPermissions()
-                                                ->where('warehouse_id', $adminUserPermission->warehouse_id)
-                                                ->where('id', '<>', $adminUserPermission->id)
-                                                ->where('permission', $adminUserPermission->permission)
-                                                ->where('ismenu', true)
-                                                ->where('effect', $adminUserPermission->effect)
-                                                ->exists()
-                                        ) {
-                                            $res = Enforcer::deletePermissionForUser(
-                                                (string)$adminUserPermission->admin_user_id,
-                                                (string)$adminUserPermission->warehouse_id,
-                                                $adminUserPermission->permission,
-                                                $adminUserPermission->admin_attributes ?? '',
-                                                $adminUserPermission->effect
-                                            );
-                                            Helper::writeLog('admin-user-sync-permissions', '删除二级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
-                                            Helper::writeLog('admin-user-sync-permissions', (string)$res);
-                                        }
-                                    });
+                                if ($subGroupPermission) { /** @phpstan-ignore-line */
+                                    // 删除策略
+                                    $subGroupPermission->children()
+                                        ->where('ismenu', false)
+                                        ->eachById(function (AdminUserPermission $adminUserPermission) {
+                                            // 同一条路由，如果不存在当前权限以外的权限条目则删除策略
+                                            if (
+                                                !$this->adminUserPermissions()
+                                                    ->where('warehouse_id', $adminUserPermission->warehouse_id)
+                                                    ->where('id', '<>', $adminUserPermission->id)
+                                                    ->where('permission', $adminUserPermission->permission)
+                                                    ->where('ismenu', true)
+                                                    ->where('effect', $adminUserPermission->effect)
+                                                    ->exists()
+                                            ) {
+                                                $res = Enforcer::deletePermissionForUser(
+                                                    (string)$adminUserPermission->admin_user_id,
+                                                    (string)$adminUserPermission->warehouse_id,
+                                                    $adminUserPermission->permission,
+                                                    $adminUserPermission->admin_attributes ?? '',
+                                                    $adminUserPermission->effect
+                                                );
+                                                Helper::writeLog('admin-user-sync-permissions', '删除二级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
+                                                Helper::writeLog('admin-user-sync-permissions', (string)$res);
+                                            }
+                                        });
 
-                                // 删除权限
-                                $subGroupPermission->delete();
+                                    // 删除权限
+                                    $subGroupPermission->delete();
+                                }
                             // 更新或新增
                             } else {
                                 // 不存在二级权限节点则增加
