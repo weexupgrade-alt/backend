@@ -21,7 +21,6 @@ class AdminRole extends AppModel implements RoleContract, Auditable
     ];
     protected $appends = [
         'permission_list',
-        'role_permissions',
     ];
 
     public function getValidateRules()

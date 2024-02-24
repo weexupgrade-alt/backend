@@ -27,7 +27,7 @@ class AdminRolesController extends BaseController
         }
         $role['permissions'] = $permissions;
 
-        return $this->response($role);
+        return $this->response($role->append('role_permissions')); // 追加角色权限参数
     }
 
     public function create()

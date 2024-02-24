@@ -66,9 +66,12 @@ class AdminUsersController extends BaseController
 
     public function edit($id)
     {
+        /** @var \App\AdminUser $user */
         $user = AdminUser::find($id);
 
-        return $this->response($user);
+        // 追加所属角色的权限参数
+        $user->role->append('role_permissions');
+        return $this->response($user->append('admin_user_permissions')); // 追加管理员自定义权限参数
     }
 
     public function create(Request $request)

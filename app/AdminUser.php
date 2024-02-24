@@ -50,7 +50,6 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
         'warehouse_code',
         'role_name',
         'is_special_admin',
-        'admin_user_permissions',
     ];
 
     public function role()
