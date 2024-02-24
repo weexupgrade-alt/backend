@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Http\Requests\Home\ShippingChannelsController\AllRequest;
 use App\Models\WarehouseBindChannel;
 use App\Warehouse;
 use DB;
@@ -16,7 +17,7 @@ use stdClass;
 
 class ShippingChannelsController extends BaseController
 {
-    public function all(Request $request)
+    public function all(AllRequest $request)
     {
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $shippingMark = $request->input('shipping_mark', false);

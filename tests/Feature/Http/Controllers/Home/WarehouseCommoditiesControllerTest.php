@@ -26,7 +26,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $bodyList = array(
             0 =>
                 array(
-                    'exportExcel' => 'true',
+                    'exportExcel' => true,
                     'language' => 'zh_CN',
                 ),
         );

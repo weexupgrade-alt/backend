@@ -2,6 +2,8 @@
 
 namespace App\Services\GeneralParameterValidation;
 
+use Carbon\Carbon;
+
 class GeneralParameterValidationParams
 {
     // 记录一些参数通用的验证规则，
@@ -23,4 +25,59 @@ class GeneralParameterValidationParams
             'tracking_number.regex' => '跟踪号只能是数字或字母的组合',
         ]
     ];
+
+    public static array $validateWarehouseId = [
+        'rule' => [
+            'warehouse_id' => 'numeric|min:1',
+        ],
+    ];
+
+    public static array $validateWarehouseIdBig = [
+        'rule' => [
+            'warehouseId' => 'numeric|min:1',
+        ],
+    ];
+
+    public static array $validateBoolean = [
+        'true',
+        'false',
+        1,
+        0,
+        \true,
+        \false,
+    ];
+
+    // ------------通用验证函数---------
+
+    /**
+     * 验证规则一： 字符串之前要有 ' - ' 分割符
+     * 验证规则二： 开始时间 和 结束时间格式要一致，要么都为时间戳，要么都为正常日期格式
+     * 验证规则三： 验证规则二通过的情况下，通过一个正则验证，验证通过则没问题
+     * @param $attribute
+     * @param $value
+     * @param $fail
+     */
+    public static function validateDateRange($attribute, $value, $fail)
+    {
+        // 看下$value 里面是否有 '-' 这个符号
+        if (!str_contains($value, ' - ')) {
+            return $fail('日期范围格式错误');
+        }
+
+        list($startDate, $endDate) = explode(' - ', $value);
+
+        $startNumeric = is_numeric($startDate);
+        $endNumeric = is_numeric($endDate);
+
+        if ($startNumeric !== $endNumeric) {
+            return $fail('日期格式错误');
+        }
+
+        $pattern = '/^((\d{4}-\d{2}-\d{2})|(\d{10}|\d{13}))\s-\s((\d{4}-\d{2}-\d{2})|(\d{10}|\d{13}))$/';
+
+        // 验证开始时间和结束时间是否匹配正则表达式
+        if (!preg_match($pattern, $value)) {
+            return $fail('日期格式错误');
+        }
+    }
 }

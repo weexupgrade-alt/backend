@@ -77,7 +77,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
                 ),
             2 =>
                 array(
-                    'exportExcel' => 'true',
+                    'exportExcel' => true,
                     'language' => 'zh_CN',
                 ),
             3 =>

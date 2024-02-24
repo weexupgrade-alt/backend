@@ -128,7 +128,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             route(
                 'home.outbound-orders.index',
                 [
-                    'queryIsMultiOrder' => 'true'
+                    'queryIsMultiOrder' => true
                 ]
             )
         )->assertStatus(200);
@@ -148,7 +148,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             route(
                 'home.outbound-orders.index',
                 [
-                    'queryIsMultiOrder' => 'false'
+                    'queryIsMultiOrder' => false
                 ]
             )
         )->assertStatus(200);

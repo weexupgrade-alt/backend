@@ -327,7 +327,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'queryDateRange' => '2023-04-01 - 2023-04-27',
-                    'exportExcel' => 'true',
+                    'exportExcel' => true,
                     'language' => 'zh_CN',
                 ),
             1 =>
