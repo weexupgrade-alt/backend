@@ -10,9 +10,12 @@ use App\OrderAddress;
 use App\ShippingChannel;
 use Database\Seeders\TestingSeeder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
+use App\Services\BackendTask\BackendTaskService;
+use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Cache;
+use App\User;
 
 class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
 {
@@ -289,5 +292,60 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
         $job = new AdminBulkOutboundOrderMarkBarcodesTimeout($data);
         $code = $job->handle();
         $this->assertEquals($code, -4);
+    }
+
+    /**
+     * 测试回滚为草稿
+     */
+    public function testAsyncDealFailedJobs()
+    {
+        $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
+            'id' => 1,
+            'state' => 'draft',
+            'type' => 'customer_label'
+        ]);
+        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+            'id' => 1,
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+            'id' => 1,
+            'label_image_url' => 'aaa',
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkOutboundOrder->refresh();
+        $bulkOutboundOrder->runEvent('mark_label');
+        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+        $originParams = [];
+        $targets = [$bulkOutboundOrder->id];
+        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, factory(User::class)->make(), $originParams);
+        $backendTaskDetails = $service->getDetails();
+        $data = [
+            'dataId' => $bulkOutboundOrder->id,
+            'orderId' => $bulkOutboundOrder->orderId,
+            'backendTaskId' => $backendTaskDetails['id'],
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+        Cache::put('bulk_order_watermark_timeout_retry_times_' . $bulkOutboundOrder->orderId, 5, 10);
+        $job = new AdminBulkOutboundOrderMarkBarcodesTimeout($data);
+        $code = $job->handle();
+        $this->assertStringContainsString(
+            '回滚为草稿',
+            file_get_contents(storage_path('logs/kafka_bulk_outbound_order_watermark_timeout.log'))
+        );
+        $this->assertEquals($code, -2);
+        $bulkOutboundOrder->refresh();
+        $this->assertEquals(BulkOutboundOrder::STATE_DRAFT, $bulkOutboundOrder->currentState());
+        $service = BackendTaskService::makeFromExisted($backendTaskDetails['id']);
+        $backendTaskDetails = $service->getDetails();
+        // 异步任务结果为打水印失败
+        $this->assertEquals('订单 Label 打水印超时失败', $backendTaskDetails['failedDetails'][0]['error']);
+        $this->assertEquals(1, $backendTaskDetails['failed_num']);
     }
 }
