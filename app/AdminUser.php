@@ -224,101 +224,190 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     /**
      * 同步管理员权限
      * @param array $adminUserPermissionsGroupByWarehouse 以仓库 id 为下标对的权限列表
-     * @param array $warehousesToUpdate 需要更新的仓库ids [1, 2]
      * @return void
      */
-    public function syncPermissions(array $adminUserPermissionsGroupByWarehouse, array $warehousesToUpdate)
+    public function syncPermissions(array $adminUserPermissionsGroupByWarehouse)
     {
-        DB::transaction(function () use ($adminUserPermissionsGroupByWarehouse, $warehousesToUpdate) {
+        DB::transaction(function () use ($adminUserPermissionsGroupByWarehouse) {
             Helper::writeLog('admin-user-sync-permissions', '管理员:' . $this->id);
-            Helper::writeLog('admin-user-sync-permissions', '需要更新的仓库');
-            Helper::writeLog('admin-user-sync-permissions', $warehousesToUpdate);
-
             // 插入管理员 permissions 到新表
             foreach ($adminUserPermissionsGroupByWarehouse as $warehouse_id => $groups) {
-                // 为了避免性能问题，只对需要更新的仓库的权限进行更新
-                if (in_array($warehouse_id, $warehousesToUpdate)) {
-                    Helper::writeLog('admin-user-sync-permissions', '仓库:' . $warehouse_id);
+                Helper::writeLog('admin-user-sync-permissions', '仓库:' . $warehouse_id);
 
-                    // 删除该管理员，该仓库下的权限策略
-                    // 为什么要单个去删除，因为使用的扩展包没有删除指定管理员、某个仓库策略的方法，直接删策略表（rules）的话，
-                    // 因为本身扩展缓存或者其他未知的问题，会造成新增策略失败。
-                    $this->adminUserPermissions()
+                // 遍历一级权限组
+                foreach ($groups as $group) {
+                    // 查询对应的一级权限节点
+                    /** @var AdminUserPermission $groupPermission */
+                    $groupPermission = AdminUserPermission::query()
+                        ->where('admin_user_id', $this->id)
                         ->where('warehouse_id', $warehouse_id)
-                        ->eachById(function (AdminUserPermission $adminUserPermission) {
-                            // 如果是实际权限，删除对应的策略
-                            if (!$adminUserPermission->ismenu) {
-                                Enforcer::deletePermissionForUser(
-                                    $adminUserPermission->admin_user_id,
-                                    (string)$adminUserPermission->warehouse_id,
-                                    $adminUserPermission->permission,
-                                    $adminUserPermission->admin_attributes,
-                                    $adminUserPermission->effect
-                                );
-                            }
-                        });
+                        ->where('group', $group['group'])
+                        ->where('permission', $group['permission'])
+                        ->where('ismenu', $group['ismenu'])
+                        ->first();
 
-                    // 删除该管理员，该仓库下的权限列表
-                    // 解释下为什么要再这里批量删，而不上在上面的 each 方法中删除，
-                    // 因为整个操作时在事务中，在 each 中删除以后，下面再新增会出现最终新增失败的问题。
-                    $this->adminUserPermissions()
-                        ->where('warehouse_id', $warehouse_id)
-                        ->delete();
+                    // 删除权限
+                    if (isset($group['deleted']) && true == $group['deleted']) {
+                        if ($groupPermission) { /** @phpstan-ignore-line */
+                            // 删除策略
+                            $this->adminUserPermissions()
+                                ->where('warehouse_id', $warehouse_id)
+                                ->where('group', $group['group'])
+                                ->where('ismenu', false)
+                                ->eachById(function (AdminUserPermission $adminUserPermission) {
+                                    // 同一条路由，如果不存在当前权限以外的权限条目则删除策略
+                                    if (
+                                        !$this->adminUserPermissions()
+                                            ->where('warehouse_id', $adminUserPermission->warehouse_id)
+                                            ->where('id', '<>', $adminUserPermission->id)
+                                            ->where('permission', $adminUserPermission->permission)
+                                            ->where('ismenu', true)
+                                            ->where('effect', $adminUserPermission->effect)
+                                            ->exists()
+                                    ) {
+                                        $res = Enforcer::deletePermissionForUser(
+                                            (string)$adminUserPermission->admin_user_id,
+                                            (string)$adminUserPermission->warehouse_id,
+                                            $adminUserPermission->permission,
+                                            $adminUserPermission->admin_attributes ?? '',
+                                            $adminUserPermission->effect
+                                        );
+                                        Helper::writeLog('admin-user-sync-permissions', '删除一级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
+                                        Helper::writeLog('admin-user-sync-permissions', (string)$res);
+                                    }
+                                });
 
-                    // 重新插入权限
-                    foreach ($groups as $group) {
-                        $groupPermission = AdminUserPermission::create([
-                            'admin_user_id' => $this->id,
-                            'warehouse_id'  => $warehouse_id,
-                            'group'         => $group['group'],
-                            'permission'    => $group['permission'],
-                            'ismenu'        => $group['ismenu'],
-                        ]);
+                            // 删除权限节点及所有子孙节点
+                            $groupPermission->delete();
+                        }
+
+                    // 更新或新增
+                    } else {
+                        // 不存在一级权限节点则增加
+                        if (!$groupPermission) { /** @phpstan-ignore-line */
+                            /** @var AdminUserPermission $groupPermission */
+                            $groupPermission = AdminUserPermission::create([
+                                'admin_user_id'       => $this->id,
+                                'warehouse_id'  => $warehouse_id,
+                                'group'         => $group['group'],
+                                'permission'    => $group['permission'],
+                                'ismenu'        => $group['ismenu'],
+                            ]);
+                            Helper::writeLog('admin-user-sync-permissions', '不存在一级权限节点:' . json_encode($group, JSON_PRETTY_PRINT));
+                        }
+
+                        // 遍历二级权限组
                         foreach ($group['children'] as $permissions) {
-                            $subGroupPermission = AdminUserPermission::create(
-                                [
-                                    'admin_user_id' => $this->id,
-                                    'warehouse_id'  => $warehouse_id,
-                                    'group'         => $permissions['group'],
-                                    'permission'    => $permissions['permission'],
-                                    'ismenu'        => $permissions['ismenu'],
-                                ],
-                                $groupPermission
-                            );
-                            foreach ($permissions['children'] as $permission) {
-                                AdminUserPermission::create(
-                                    [
-                                        'admin_user_id'     => $this->id,
-                                        'warehouse_id'      => $warehouse_id,
-                                        'group'             => $permission['group'],
-                                        'permission'        => $permission['permission'],
-                                        'admin_attributes'  => $permission['admin_attributes'],
-                                        'attributes'        => $permission['attributes'],
-                                        'effect'            => $permission['effect'] ?? 'allow',
-                                    ],
-                                    $subGroupPermission
-                                );
+                            // 查询对应的二级权限节点
+                            /** @var AdminUserPermission $subGroupPermission */
+                            $subGroupPermission = AdminUserPermission::query()
+                                ->where('admin_user_id', $this->id)
+                                ->where('warehouse_id', $warehouse_id)
+                                ->where('group', $permissions['group'])
+                                ->where('permission', $permissions['permission'])
+                                ->where('ismenu', $permissions['ismenu'])
+                                ->first();
+
+
+                            // 删除二级权限节点
+                            if (isset($permissions['deleted']) && true == $permissions['deleted']) {
+                                if ($subGroupPermission) { /** @phpstan-ignore-line */
+                                    // 删除策略
+                                    $subGroupPermission->children()
+                                        ->where('ismenu', false)
+                                        ->eachById(function (AdminUserPermission $adminUserPermission) {
+                                            // 同一条路由，如果不存在当前权限以外的权限条目则删除策略
+                                            if (
+                                                !$this->adminUserPermissions()
+                                                    ->where('warehouse_id', $adminUserPermission->warehouse_id)
+                                                    ->where('id', '<>', $adminUserPermission->id)
+                                                    ->where('permission', $adminUserPermission->permission)
+                                                    ->where('ismenu', true)
+                                                    ->where('effect', $adminUserPermission->effect)
+                                                    ->exists()
+                                            ) {
+                                                $res = Enforcer::deletePermissionForUser(
+                                                    (string)$adminUserPermission->admin_user_id,
+                                                    (string)$adminUserPermission->warehouse_id,
+                                                    $adminUserPermission->permission,
+                                                    $adminUserPermission->admin_attributes ?? '',
+                                                    $adminUserPermission->effect
+                                                );
+                                                Helper::writeLog('admin-user-sync-permissions', '删除二级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
+                                                Helper::writeLog('admin-user-sync-permissions', (string)$res);
+                                            }
+                                        });
+
+                                    // 删除权限
+                                    $subGroupPermission->delete();
+                                }
+                            // 更新或新增
+                            } else {
+                                // 不存在二级权限节点则增加
+                                if (!$subGroupPermission) { /** @phpstan-ignore-line */
+                                    /** @var AdminUserPermission $subGroupPermission */
+                                    $subGroupPermission = AdminUserPermission::create(
+                                        [
+                                            'admin_user_id'       => $this->id,
+                                            'warehouse_id'  => $warehouse_id,
+                                            'group'         => $permissions['group'],
+                                            'permission'    => $permissions['permission'],
+                                            'ismenu'        => $permissions['ismenu'],
+                                        ],
+                                        $groupPermission
+                                    );
+
+                                    Helper::writeLog('admin-user-sync-permissions', '不存在二级权限节点:' . json_encode($permissions, JSON_PRETTY_PRINT));
+                                // 删除二级权限节点下属权限条目及权限策略
+                                } else {
+                                    $subGroupPermission->children()
+                                        ->eachById(function (AdminUserPermission $adminUserPermission) {
+                                            // 如果是实际权限，删除对应的策略
+                                            if (!$adminUserPermission->ismenu) {
+                                                $res = Enforcer::deletePermissionForUser(
+                                                    (string)$adminUserPermission->admin_user_id,
+                                                    (string)$adminUserPermission->warehouse_id,
+                                                    $adminUserPermission->permission,
+                                                    $adminUserPermission->admin_attributes,
+                                                    $adminUserPermission->effect
+                                                );
+
+                                                Helper::writeLog('admin-user-sync-permissions', '更新二级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
+                                                Helper::writeLog('admin-user-sync-permissions', (string)$res);
+                                            }
+                                        });
+                                    $subGroupPermission->children()->delete();
+                                    $subGroupPermission->save();
+                                }
+
+                                // 重新插入具体权限条目和权限策略
+                                foreach ($permissions['children'] as $permission) {
+                                    AdminUserPermission::create(
+                                        [
+                                            'admin_user_id'           => $this->id,
+                                            'warehouse_id'      => $warehouse_id,
+                                            'group'             => $permission['group'],
+                                            'permission'        => $permission['permission'],
+                                            'admin_attributes'  => $permission['admin_attributes'],
+                                            'attributes'        => $permission['attributes'],
+                                            'effect'            => $permission['effect'] ?? 'allow',
+                                        ],
+                                        $subGroupPermission
+                                    );
+
+                                    $res = Enforcer::addPermissionForUser(
+                                        $this->id,
+                                        (string)$warehouse_id,
+                                        $permission['permission'],
+                                        $permission['admin_attributes'],
+                                        $permission['effect'] ?? 'allow'
+                                    );
+                                    Helper::writeLog('admin-user-sync-permissions', '更新或增加-策略-' . $permission['permission'] . '-是否添加成功');
+                                    Helper::writeLog('admin-user-sync-permissions', (string)$res);
+                                }
                             }
                         }
                     }
-
-                    // 重新插入策略表
-                    $this->adminUserPermissions()
-                        ->where('warehouse_id', $warehouse_id)
-                        ->where('ismenu', false)
-                        ->chunkById(100, function ($adminUserPermissions) {
-                            foreach ($adminUserPermissions as $permission) {
-                                $res = Enforcer::addPermissionForUser(
-                                    (string)$permission->admin_user_id,
-                                    (string)$permission->warehouse_id,
-                                    $permission->permission,
-                                    $permission->admin_attributes,
-                                    $permission->effect,
-                                );
-                                Helper::writeLog('admin-user-sync-permissions', '策略-' . $permission->permission . '-是否添加成功');
-                                Helper::writeLog('admin-user-sync-permissions', (string)$res);
-                            }
-                        });
                 }
             }
         });

@@ -84,6 +84,22 @@ class AdminUsersControllerTest extends FeatureTestCase
                                     'ismenu' => false,
                                 ]
                             ]
+                        ],
+                        [
+                            'group' => 'tools',
+                            'permission' => '1',
+                            'admin_attributes' => null,
+                            'attributes' => null,
+                            'ismenu' => true,
+                            'children' => [
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.manifests.create',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ]
+                            ]
                         ]
                     ]
                 ]
@@ -202,80 +218,288 @@ class AdminUsersControllerTest extends FeatureTestCase
                 $adminUserId
             ),
             [
-                'permissions' => $this->permissions,
-                'warehousesToUpdate' => [1, 2],
+                'permissions' => $this->permissions
             ]
         );
         $response->assertStatus(200);
 
 
         foreach ($this->permissions as $warehouseId => $goups) {
-            $this->assertEquals(1, AdminUserPermission::query()
-            ->where([
-                'admin_user_id' => $adminUserId,
-                'warehouse_id' => $warehouseId,
-                'group' => 'tools',
-                'ismenu' => false,
-            ])
-            ->count());
+            if ('2' == $warehouseId) {
+                $this->assertEquals(2, AdminUserPermission::query()
+                ->where([
+                    'admin_user_id' => $adminUserId,
+                    'warehouse_id' => $warehouseId,
+                    'group' => 'tools',
+                    'ismenu' => false,
+                ])
+                ->count());
 
-            $this->assertEquals(1, Rule::query()
-            ->where([
-                'ptype' => 'p',
-                'v0'    => $adminUserId,
-                'v1'    => $warehouseId,
-            ])
-            ->count());
+                $this->assertEquals(2, Rule::query()
+                ->where([
+                    'ptype' => 'p',
+                    'v0'    => $adminUserId,
+                    'v1'    => $warehouseId,
+                ])
+                ->count());
 
-            $this->assertEquals(2, AdminUserPermission::query()
-            ->where([
-                'admin_user_id' => $adminUserId,
-                'warehouse_id' => $warehouseId,
-                'group' => 'tools',
-                'ismenu' => true,
-            ])
-            ->count());
+                $this->assertEquals(3, AdminUserPermission::query()
+                ->where([
+                    'admin_user_id' => $adminUserId,
+                    'warehouse_id' => $warehouseId,
+                    'group' => 'tools',
+                    'ismenu' => true,
+                ])
+                ->count());
+            }
+
+            if ('1' == $warehouseId) {
+                $this->assertEquals(1, AdminUserPermission::query()
+                ->where([
+                    'admin_user_id' => $adminUserId,
+                    'warehouse_id' => $warehouseId,
+                    'group' => 'tools',
+                    'ismenu' => false,
+                ])
+                ->count());
+
+                $this->assertEquals(1, Rule::query()
+                ->where([
+                    'ptype' => 'p',
+                    'v0'    => $adminUserId,
+                    'v1'    => $warehouseId,
+                ])
+                ->count());
+
+                $this->assertEquals(2, AdminUserPermission::query()
+                ->where([
+                    'admin_user_id' => $adminUserId,
+                    'warehouse_id' => $warehouseId,
+                    'group' => 'tools',
+                    'ismenu' => true,
+                ])
+                ->count());
+            }
         }
 
-        // 更新单个仓库
+        // 第二次更新
+        $updatePermissions = [
+            '1' => [
+                [
+                    'deleted' => true,
+                    'group' => 'tools',
+                    'permission' => 'tools',
+                    'admin_attributes' => null,
+                    'attributes' => null,
+                    'ismenu' => true,
+                    'children' => [
+                        [
+                            'group' => 'tools',
+                            'permission' => '0',
+                            'admin_attributes' => null,
+                            'attributes' => null,
+                            'ismenu' => true,
+                            'children' => [
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.warehouse-address.set-default',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                [
+                    'group' => 'users',
+                    'permission' => 'users',
+                    'admin_attributes' => null,
+                    'attributes' => null,
+                    'ismenu' => true,
+                    'children' => [
+                        [
+                            'group' => 'users',
+                            'permission' => '0',
+                            'admin_attributes' => null,
+                            'attributes' => null,
+                            'ismenu' => true,
+                            'children' => [
+                                [
+                                    'group' => 'users',
+                                    'permission' => 'admin.users.index',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ],
+                                [
+                                    'group' => 'users',
+                                    'permission' => 'admin.users.show',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            '2' => [
+                [
+                    'group' => 'tools',
+                    'permission' => 'tools',
+                    'admin_attributes' => null,
+                    'attributes' => null,
+                    'ismenu' => true,
+                    'children' => [
+                        [
+                            'deleted' => true,
+                            'group' => 'tools',
+                            'permission' => '0',
+                            'admin_attributes' => null,
+                            'attributes' => null,
+                            'ismenu' => true,
+                            'children' => [
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.warehouse-address.set-default',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ]
+                            ]
+                        ],
+                        [
+                            'group' => 'tools',
+                            'permission' => '1',
+                            'admin_attributes' => null,
+                            'attributes' => null,
+                            'ismenu' => true,
+                            'children' => [
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.manifests.create',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ],
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.manifests.store',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ],
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.manifests.edit',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ],
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.manifests.update',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ]
+                            ]
+                        ],
+                        [
+                            'group' => 'tools',
+                            'permission' => '9',
+                            'admin_attributes' => null,
+                            'attributes' => null,
+                            'ismenu' => true,
+                            'children' => [
+                                [
+                                    'group' => 'tools',
+                                    'permission' => 'admin.packing-materials.destroy',
+                                    'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                    'attributes' => null,
+                                    'ismenu' => false,
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
         $response = $this->adminSignIn()->patchJson(
             route(
                 'admin.admin-users.sync-permissions',
                 $adminUserId
             ),
             [
-                'permissions' => $this->permissions,
-                'warehousesToUpdate' => [1],
+                'permissions' => $updatePermissions,
             ]
         );
         $response->assertStatus(200);
 
         foreach ($this->permissions as $warehouseId => $goups) {
-            $this->assertEquals(1, AdminUserPermission::query()
-            ->where([
-                'admin_user_id' => $adminUserId,
-                'warehouse_id' => $warehouseId,
-                'group' => 'tools',
-                'ismenu' => false,
-            ])
-            ->count());
+            if (1 == $warehouseId) {
+                // 验证实际权限数量
+                $this->assertEquals(0, AdminUserPermission::query()
+                ->where([
+                    'admin_user_id' => $adminUserId,
+                    'warehouse_id' => $warehouseId,
+                    'group' => 'tools',
+                    'ismenu' => false,
+                ])
+                ->count());
 
-            $this->assertEquals(1, Rule::query()
-            ->where([
-                'ptype' => 'p',
-                'v0'    => $adminUserId,
-                'v1'    => $warehouseId,
-            ])
-            ->count());
+                // 验证策略数量
+                $this->assertEquals(2, Rule::query()
+                ->where([
+                    'ptype' => 'p',
+                    'v0'    => $adminUserId,
+                    'v1'    => $warehouseId,
+                ])
+                ->count());
 
-            $this->assertEquals(2, AdminUserPermission::query()
-            ->where([
-                'admin_user_id' => $adminUserId,
-                'warehouse_id' => $warehouseId,
-                'group' => 'tools',
-                'ismenu' => true,
-            ])
-            ->count());
+                // 验证父级节点数量
+                $this->assertEquals(2, AdminUserPermission::query()
+                ->where([
+                    'admin_user_id' => $adminUserId,
+                    'warehouse_id' => $warehouseId,
+                    'group' => 'users',
+                    'ismenu' => true,
+                ])
+                ->count());
+            }
+
+            if (2 == $warehouseId) {
+                // 验证实际权限数量
+                $this->assertEquals(5, AdminUserPermission::query()
+                ->where([
+                    'admin_user_id' => $adminUserId,
+                    'warehouse_id' => $warehouseId,
+                    'group' => 'tools',
+                    'ismenu' => false,
+                ])
+                ->count());
+
+                // 验证策略数量
+                $this->assertEquals(5, Rule::query()
+                ->where([
+                    'ptype' => 'p',
+                    'v0'    => $adminUserId,
+                    'v1'    => $warehouseId,
+                ])
+                ->count());
+
+                // 验证父级节点数量
+                $this->assertEquals(3, AdminUserPermission::query()
+                ->where([
+                    'admin_user_id' => $adminUserId,
+                    'warehouse_id' => $warehouseId,
+                    'group' => 'tools',
+                    'ismenu' => true,
+                ])
+                ->count());
+            }
         }
     }
 
