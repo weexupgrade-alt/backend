@@ -36,6 +36,7 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
+use App\Console\Commands\Ones\DhlInternationalInitializeCommand;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
@@ -224,6 +225,7 @@ class Kernel extends ConsoleKernel
         MoveBulkOutboundNewBarcodeToTableCommand::class,
 
         BulkOutboundChargingToRunChargeCommand::class,
+        DhlInternationalInitializeCommand::class,
     ];
 
     /**

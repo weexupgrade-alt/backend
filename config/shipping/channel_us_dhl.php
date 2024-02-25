@@ -13,11 +13,11 @@ $watermarkParams = [
 ];
 
 
-// $globalWatermarkParams = [
-//     'g' => 'ne',
-//     'x' => '46',
-//     'y' => '882'
-// ];
+//$globalWatermarkParams = [
+//    'g' => 'ne',
+//    'x' => '46',
+//    'y' => '882'
+//];
 
 $globalWatermarkParams = [
     'g' => 'ne',
@@ -154,6 +154,131 @@ return [
         'use_warehouse_zone' => 'true',
         'use_remote_zone' => 'true',
         'label_watermark_params' => $watermarkParams,
+        'tracking_url' => $trackingUrl,
+    ],
+
+    'DHL_PARCEL_INT_DIRECT_PLT' => [
+        'name' => 'DHL PARCEL INT DIRECT PLT',
+        'chinese_name' => 'DHL PARCEL INT DIRECT PLT',
+        'english_name' => 'DHL PARCEL INT DIRECT PLT',
+        'international_channel' => true,
+        'api' => 'dhl',
+        'api_params' => [
+            'orderedProduct' => 'PLT',
+            'requiredMeta' => [],
+        ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
+        'weight_limit' => '0-18900)',
+        'weight_limit_unit' => 'g',
+        'longest_side' => '0-100)',
+
+        'dimension_equation' => 'L+(W+H)*2',
+        'dimension_limit' => '<=200',
+        'dimension_limit_unit' => 'cm',
+        'zone_table' => 'dhl_parcel_int_direct_plt_zone',
+        'price_table' => 'dhl_parcel_int_direct_plt',
+        'price_table_weight_unit' => 'g',
+        'label_watermark_params' => $globalWatermarkParams,
+        'tracking_url' => $trackingUrl,
+    ],
+
+    'DHL_PARCEL_INT_STANDARD_PLY' => [
+        'name' => 'DHL PARCEL INT STANDARD PLY',
+        'chinese_name' => 'DHL PARCEL INT STANDARD PLY',
+        'english_name' => 'DHL PARCEL INT STANDARD PLY',
+        'international_channel' => true,
+        'api' => 'dhl',
+        'api_params' => [
+            'orderedProduct' => 'PLY',
+            'requiredMeta' => [],
+        ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
+        'weight_limit' => '0-18900)',
+        'weight_limit_unit' => 'g',
+        'longest_side' => '0-115)',
+        'second_long_side' => '0-55)',
+        'third_long_side' => '0-55)',
+        'dimension_equation' => 'L+(W+H)*2',
+        'dimension_limit' => '<=290',
+        'dimension_limit_unit' => 'cm',
+        'zone_table' => 'dhl_parcel_int_standard_ply_zone',
+        'price_table' => 'dhl_parcel_int_standard_ply',
+        'price_table_weight_unit' => 'g',
+        'label_watermark_params' => $globalWatermarkParams,
+        'tracking_url' => $trackingUrl,
+    ],
+
+    'DHL_PACKET_INT_PKY' => [
+        'name' => 'DHL_PACKET_INT_PKY',
+        'chinese_name' => 'DHL_PACKET_INT_PKY',
+        'english_name' => 'DHL_PACKET_INT_PKY',
+        'international_channel' => true,
+        'api' => 'dhl',
+        'api_params' => [
+            'orderedProduct' => 'PKY',
+            'requiredMeta' => [],
+        ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
+        'weight_limit' => '0-1980)',
+        'weight_limit_unit' => 'g',
+        'longest_side' => '0-55)',
+        'second_long_side' => '0-55)',
+        'third_long_side' => '0-55)',
+        'dimension_equation' => 'L+W+H',
+        'dimension_limit' => '<=85',
+        'dimension_limit_unit' => 'cm',
+        'zone_table' => 'dhl_parcel_int_pky_zone',
+        'price_table' => 'dhl_parcel_int_pky',
+        'price_table_weight_unit' => 'g',
+        'label_watermark_params' => $globalWatermarkParams,
         'tracking_url' => $trackingUrl,
     ]
 ];
