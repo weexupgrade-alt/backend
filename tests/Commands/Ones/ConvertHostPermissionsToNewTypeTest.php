@@ -73,6 +73,9 @@ class ConvertHostPermissionsToNewTypeTest extends FeatureTestCase
             'ismenu' => true,
         ])
         ->count());
+
+        // 执行检查脚本
+        $this->artisan('ones:convert-host-permissions-to-new-type-check')->assertSuccessful();
     }
 
     /**

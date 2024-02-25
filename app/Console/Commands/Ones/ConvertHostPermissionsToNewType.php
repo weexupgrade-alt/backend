@@ -14,6 +14,7 @@ use App\AdminUser;
 use App\Helper;
 use App\Warehouse;
 use Illuminate\Console\Command;
+use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Support\Facades\DB;
 use Lauthz\Facades\Enforcer;
 use Lauthz\Models\Rule;
@@ -24,6 +25,8 @@ use Lauthz\Models\Rule;
  */
 class ConvertHostPermissionsToNewType extends Command
 {
+    use ConfirmableTrait;
+
     /**
      * The name and signature of the console command.
      *
@@ -36,7 +39,7 @@ class ConvertHostPermissionsToNewType extends Command
      *
      * @var string
      */
-    protected $description = '转换 Host 权限配置未新的类型';
+    protected $description = '转换 Host 权限配置为新的类型';
 
     /**
      * Create a new command instance.
@@ -55,6 +58,11 @@ class ConvertHostPermissionsToNewType extends Command
      */
     public function handle()
     {
+        // 生产环境时会进行确认询问
+        if (! $this->confirmToProceed()) {
+            return;
+        }
+
         ini_set('memory_limit', '4G');
         $this->handelMsg('start convert');
 
