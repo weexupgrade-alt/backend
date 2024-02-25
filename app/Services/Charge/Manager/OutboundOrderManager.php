@@ -260,15 +260,16 @@ class OutboundOrderManager extends ChargeManager
                 }
             }
 
-            if ($channel->getAttribute('service_charge_rate', 0)) {
-                $serviceCharge = $this->rawShippingCharge();
-                $options = [
-                    'rate' => [
-                        'value' => $this->chargeable->getServiceChargeRate(),
-                        'operator' => '*'
-                    ]
-                ];
-            }
+            // 2024-02-22 去除， https://github.com/zipto/backend-app/issues/2288
+//            if ($channel->getAttribute('service_charge_rate', 0)) {
+//                $serviceCharge = $this->rawShippingCharge();
+//                $options = [
+//                    'rate' => [
+//                        'value' => $this->chargeable->getServiceChargeRate(),
+//                        'operator' => '*'
+//                    ]
+//                ];
+//            }
         }
 
         return new ChargeItem($chargeName, $serviceCharge, $options);
@@ -289,7 +290,27 @@ class OutboundOrderManager extends ChargeManager
                 return null;
             }
 
-            $fuelCharge = $this->rawShippingCharge();
+            /**
+             * 如果为 ZIPTO_HD_LTL 渠道，燃油附加费单独计算
+             * 计算公式为：(运费+服务费+偏远地址附加费+加州地区附加费)*燃油费费率
+             * 运费，服务费使用折扣后的最终金额计算
+             */
+            $shippingChannel = $this->chargeable->getShippingChannel();
+            if ($shippingChannel->isZIPTOHDLTL()) {
+                // 运费
+                $shippingCharge = $this->getShippingCharge()->price() ?? 0;
+                // 服务费
+                $serviceCharge = $this->getServiceCharge()->price() ?? 0;
+                // 偏远地址附加费
+                $remotePrice = $this->getRemotePrice()->price() ?? 0;
+                // 加州地区附加费
+                $calsurPrice = $this->getCalsurCharge()->price() ?? 0;
+                $fuelCharge = $shippingCharge + $serviceCharge + $remotePrice + $calsurPrice;
+            } else {
+                // 拿取运费最终价格进行计算
+                $fuelCharge = $this->getShippingCharge()->price() ?? 0;
+            }
+
             $options = [
                 'rate' => [
                     'value' => $fuelRate,

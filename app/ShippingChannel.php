@@ -1078,6 +1078,11 @@ class ShippingChannel
         return ends_with($key, ['PLUS', '+']) || $key == 'ZIPTO_PS';
     }
 
+    public function isZIPTOHDLTL()
+    {
+        return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
+    }
+
     public function isUPS()
     {
         return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
