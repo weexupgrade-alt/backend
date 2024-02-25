@@ -38,6 +38,7 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
+use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
@@ -188,6 +189,7 @@ class Kernel extends ConsoleKernel
 
         // --- ones 一次性命令 开始 ---
         ConvertHostPermissionsToNewType::class,
+        ConvertHostPermissionsToNewTypeCheck::class,
         ExportOutboundOrderHandleData::class,
         ClassifyWaitingForSortOutboundOrders::class,
         ExportBulkOutboundOrderHandleData::class,
