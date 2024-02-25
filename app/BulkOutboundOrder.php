@@ -153,6 +153,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public $cached_trackings = null;
     private $cached_commodities = null;
 
+    // 大宗订单批量确认时，临时记录BackendTask的模型ID
+    public $backendTaskId = null;
+
     protected $casts = [
         'meta' => 'array',
         'price_table' => 'array',
@@ -2261,6 +2264,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             $message['apiType'] = 'pdf-watermark';
             $message['dataId'] = $dataId;
             $message['orderId'] = $orderId;
+            $message['backendTaskId'] = $this->backendTaskId;
             $message['boxCount'] = $boxCount;
             $message['ids'] = $boxId;
             $message['fileUrls'] = [$pdfUrl];
