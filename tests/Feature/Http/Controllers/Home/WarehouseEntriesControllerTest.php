@@ -171,7 +171,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'state' => 'on_shelves',
-                    'exportExcel' => 'true',
+                    'exportExcel' => true,
                     'language' => 'zh_CN',
                 ),
             1 =>

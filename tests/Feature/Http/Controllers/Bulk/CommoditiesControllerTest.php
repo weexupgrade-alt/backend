@@ -153,6 +153,7 @@ class CommoditiesControllerTest extends FeatureTestCase
     }
 
     /**
+     * @group zpc-0604-zxczxczxc
      * @return void
      */
     public function testIndex()
@@ -160,7 +161,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $bodyList = array(
             0 =>
                 array(
-                    'full' => 'true',
+                    'full' => true,
                 ),
             1 =>
                 array(
@@ -169,13 +170,13 @@ class CommoditiesControllerTest extends FeatureTestCase
                 ),
             2 =>
                 array(
-                    'exportExcel' => 'true',
+                    'exportExcel' => true,
                     'language' => 'zh_CN',
                 ),
             3 =>
                 array(
                     'barCode' => 'ABHYF-WB-03S-BLUE',
-                    'exportExcel' => 'true',
+                    'exportExcel' => true,
                     'language' => 'zh_CN',
                 ),
             4 =>
