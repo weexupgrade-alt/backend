@@ -148,6 +148,7 @@ class FedEx extends LogisticsService
         $length = $this->order->length;
         $width = $this->order->width;
         $height = $this->order->height;
+        $totalVolume = $this->order->total_volume;
 
         if (!isset($params['extra_price_func'])) {
             return parent::extraPrice($params, $withOverResults);
@@ -158,6 +159,7 @@ class FedEx extends LogisticsService
             $length,
             $width,
             $height,
+            $totalVolume,
             $withOverResults,
             $this->order->user_id
         ]);

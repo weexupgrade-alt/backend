@@ -13,11 +13,13 @@ class ChargeScheduleNotify extends NotifyServer
             $msg .= ' | 计划已存在数：' . $existedScheCount;
         }
         $msg .= "\n 本次job分发数:" . $jobCount;
+        $level = Feishu::LEVEL_INFO;
         if ($jobCount < $recordsCount) {
+            $level = Feishu::LEVEL_CRITICAL;
             $msg .= ' | job失败(or跳过)数：' . ($recordsCount - $jobCount);
         }
         ChargeScheduleNotify::sendInfo($msg, [
             Feishu::TAG_CHARGE
-        ], Feishu::LEVEL_INFO);
+        ], $level);
     }
 }

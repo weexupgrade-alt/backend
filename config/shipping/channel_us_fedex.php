@@ -21,7 +21,7 @@ return [
             'Service' => [
                 'Code' => 'ULC',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 16.5; // 超长附加费
                 $OVER_WEIGHT_PRICE = 20; // 超重附加费
                 $OVER_LARGE_PRICE = 100; // 超大件附加费
@@ -127,10 +127,23 @@ return [
             'zoneb' => 8.5,
             'mountainous' => 16,
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => '2024-01-01 00:00:00',
+            'end_at' => '2024-01-14 23:59:59',
+        ],
+        // 旺季附加费的配置
         'busy_season_price' => [
             'large' => 86,  //超大旺季附加费
             'long_weight' => 8.2, //超长超重旺季附加费
         ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 2.2,
         'price_table' => 'fedex_ground',
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => $watermarkParams,
@@ -145,7 +158,7 @@ return [
             'Service' => [
                 'Code' => 'ULC',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 8.5; // 超长附加费
                 $OVER_WEIGHT_PRICE = 12.5; // 超重附加费
                 $OVER_LARGE_PRICE = 75; // 超大件附加费
@@ -235,10 +248,23 @@ return [
             'zoneb' => 4.8,
             'mountainous' => 7.5,
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => '2024-01-01 00:00:00',
+            'end_at' => '2024-01-14 23:59:59',
+        ],
+        // 旺季附加费的配置
         'busy_season_price' => [
             'large' => 23.5,  //超大旺季附加费
             'long_weight' => 2.3, //超长超重旺季附加费
         ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0.6,
         'price_table' => 'fedex_ground_large',
         'price_table_weight_unit' => 'g',
         'label_watermark_params' => $watermarkParams,

@@ -39,15 +39,30 @@ return [
             'sigconPrice' => 3.25,
             'requiredMeta' => ['service'],
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'weight_limit' => '0-450)',
         'weight_limit_unit' => 'g',
-        'longest_side' => '0-50)',
-        'second_long_side' => '>0',
-        'third_long_side' => '>0',
+        'longest_side' => '0-52)',
+        'second_long_side' => '0-42)',
+        'third_long_side' => '0-35)',
         'volume_equation' => 'L*W*H',
-        'volume_limit' => '<56000',
-        'dimension_equation' => 'L+2(W+H)',
-        'dimension_limit' => '<120',
+        'volume_limit' => '<40500',
         'dimension_limit_unit' => 'cm',
         'zone_table' => 'dhl_ec_zone',
         'price_table' => 'dhl_ec_exp',
@@ -66,15 +81,30 @@ return [
             'sigconPrice' => 3.25,
             'requiredMeta' => ['service'],
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'weight_limit' => '450-11250)',
         'weight_limit_unit' => 'g',
-        'longest_side' => '0-50)',
-        'second_long_side' => '>0',
-        'third_long_side' => '>0',
+        'longest_side' => '0-52)',
+        'second_long_side' => '0-42)',
+        'third_long_side' => '0-35)',
         'volume_equation' => 'L*W*H',
-        'volume_limit' => '<56000',
-        'dimension_equation' => 'L+2(W+H)',
-        'dimension_limit' => '<120',
+        'volume_limit' => '<40500',
         'dimension_limit_unit' => 'cm',
         'zone_table' => 'dhl_ec_zone',
         'price_table' => 'dhl_ec_exp_plus',
@@ -93,15 +123,30 @@ return [
             'sigconPrice' => 3.25,
             'requiredMeta' => ['service'],
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'weight_limit' => '0-11250)',
         'weight_limit_unit' => 'g',
-        'longest_side' => '0-50)',
-        'second_long_side' => '>0',
-        'third_long_side' => '>0',
+        'longest_side' => '0-52)',
+        'second_long_side' => '0-42)',
+        'third_long_side' => '0-35)',
         'volume_equation' => 'L*W*H',
-        'volume_limit' => '<56000',
-        'dimension_equation' => 'L+2(W+H)',
-        'dimension_limit' => '<120',
+        'volume_limit' => '<40500',
         'dimension_limit_unit' => 'cm',
         'zone_table' => 'dhl_ec_zone',
         'price_table' => 'dhl_ec_exp_max',

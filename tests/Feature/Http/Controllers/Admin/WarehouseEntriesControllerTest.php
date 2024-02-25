@@ -78,6 +78,12 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         }
     }
 
+    public function testPrintWithErrorId()
+    {
+        $response = $this->adminSignIn()->json('GET', 'admin/warehouse-entries/' . $this->faker->randomNumber() . '/print');
+        $response->assertStatus(404);
+    }
+
     /**
      * @return void
      */

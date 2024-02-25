@@ -407,14 +407,6 @@ class ShippingChannel
             "cal_price_without_zone" => $calPriceWithoutZone,
         ]));
 
-        // TODO 2023-01-19 渠道ZIPTO_EXP的订单，体积大于6500时，强制多收1美金
-        if ($this->getAttribute('key') === 'ZIPTO_EXP') {
-            $volume = $order->calcVolume();
-            if ($volume > 6500) {
-                $shippingCharge += 1;
-            }
-        }
-
         return $shippingCharge;
     }
 
@@ -1038,6 +1030,30 @@ class ShippingChannel
     public function getBusySeasonPrice()
     {
         return $this->getAttribute('busy_season_price');
+    }
+
+    /**
+     * 旺季附加费收费时间段
+     */
+    public function getBusySeasonTimeSlot()
+    {
+        return $this->getAttribute('busy_season_time_slot');
+    }
+
+    /**
+     * 住宅地址旺季附加费收费时间段
+     */
+    public function getResidentialExtraTime()
+    {
+        return $this->getAttribute('residential_extra_time');
+    }
+
+    /**
+     * 获取住宅地址旺季附加费收费金额
+     */
+    public function getResidentialExtraPrice()
+    {
+        return $this->getAttribute('residential_extra_price');
     }
 
     public function getSigconPrice()

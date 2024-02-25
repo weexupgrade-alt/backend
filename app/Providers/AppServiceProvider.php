@@ -153,6 +153,10 @@ class AppServiceProvider extends ServiceProvider
             return new App\Services\AliLog();
         });
 
+        $this->app->singleton(App\Services\RequestCache::class, function () {
+            return new App\Services\RequestCache();
+        });
+
         $this->app->singleton('PaypalPayment', function () {
             return new Payment();
         });

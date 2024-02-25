@@ -375,13 +375,15 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         } else {
             // 推送飞书
             $msg = '今日无事';
+            $level = Feishu::LEVEL_INFO;
             if (count($this->errorsMsg) > 0) {
                 $msg = implode("\n", $this->errorsMsg);
+                $level = Feishu::LEVEL_CRITICAL;
             }
             $title = "检测系统扣费币种是否一致，检测结果：" . "\n";
             $title .= "---------------------------" . "\n";
             $msg = $title . $msg;
-            Feishu::sendNotifyText($msg, Feishu::LEVEL_INFO, [
+            Feishu::sendNotifyText($msg, $level, [
                 Feishu::TAG_CHARGE,
             ]);
         }

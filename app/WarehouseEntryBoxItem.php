@@ -8,13 +8,9 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseEntryBoxItem extends Model implements Auditable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
     use \OwenIt\Auditing\Auditable;
-
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
 
     protected $fillable = ['commodity_id', 'is_imported_in_order', 'count'];
     protected $appends = [
