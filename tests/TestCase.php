@@ -3,6 +3,7 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Lauthz\Facades\Enforcer;
 use Tests\Helper\ResetPanelUser;
 use Tests\Traits\CreatesApplication;
 
@@ -12,6 +13,20 @@ use Tests\Traits\CreatesApplication;
 abstract class TestCase extends BaseTestCase
 {
     use CreatesApplication;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // 插入一条鉴权策略，避免策略表为空时程序报错
+        Enforcer::addPermissionForUser(
+            'r_test',
+            '0',
+            'test',
+            'r.admin_rule.password_verify == 1',
+            'allow'
+        );
+    }
 
     protected function tearDown(): void
     {

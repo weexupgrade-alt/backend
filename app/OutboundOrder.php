@@ -140,6 +140,89 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'show_state',
     ];
 
+    public static function getFilters()
+    {
+        return [
+            self::warehouseFilter(),
+            [
+                'type' => 'text',
+                'name' => 'queryUserId',
+                'label' => 'user_id',
+                'validations' => [
+                    'isNumeric' => true
+                ]
+            ],
+            [
+                'type' => 'tag',
+                'name' => 'queryMultiOrderId',
+                'label' => 'filter.barCode',
+            ],
+            [
+                'type' => 'tag',
+                'name' => 'SKU',
+                'label' => 'filter.SKU',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ]
+            ],
+            [
+                'type' => 'text',
+                'name' => 'queryRefNo',
+                'label' => 'ref_no',
+            ],
+            self::shippingChannelFilter(),
+            self::filterDate(),
+            [
+              'type' => 'select',
+              'name' => 'queryState',
+              'label' => 'order_status',
+              'options' => 'models.outbound-order.state',
+            ],
+            [
+                'type' => 'select',
+                'name' => 'queryTrackingStatus',
+                'label' => 'tracking_status',
+                'options' =>  [
+                    [
+                        'label' => '已取件',
+                        'value' => '已取件',
+                    ],
+                    [
+                        'label' => '转运中',
+                        'value' => '转运中',
+                    ],
+                    [
+                        'label' => '已接收',
+                        'value' => '已接收',
+                    ],
+                    [
+                        'label' => '在途',
+                        'value' => '在途',
+                    ],
+                    [
+                        'label' => '外出投递',
+                        'value' => '外出投递',
+                    ],
+                    [
+                        'label' => '送达',
+                        'value' => '送达',
+                    ],
+                ],
+            ],
+            [
+              'type' => 'select',
+              'name' => 'queryIsMultiOrder',
+              'label' => 'filter.is-multi-order',
+              'options' => 'enums.bool',
+            ],
+            [
+              'type' => 'select',
+              'name' => 'isOutOfStock',
+              'label' => 'filter.out_of_stock',
+              'options' => 'enums.boolean',
+            ],
+        ];
+    }
     public const CONFIRM_IN_HTTP = 'http';
     public const CONFIRM_IN_BTASK = 'btask';
 
