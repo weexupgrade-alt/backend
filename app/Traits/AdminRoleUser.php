@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use App\Warehouse;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Lauthz\Facades\Enforcer;
 
@@ -88,6 +89,15 @@ trait AdminRoleUser
                 "admin.submit-dhl-manifest"
             ]);
         }
+
+        // 筛选具体权限的策略，缩小匹配范围
+        /** @phpstan-ignore-next-line */
+        Enforcer::loadFilteredPolicy(function (Builder $query) use ($currentWarehouse, $permission) {
+            $query->whereIn('v0', ['r_test', $this->id, 'r_' . $this->role_id])
+                ->whereIn('v1', [0, $currentWarehouse->id, 'r_' . $this->role_id])
+                ->whereIn('v2', ['test', $permission])
+                ->orWhere('ptype', 'g');
+        });
 
         if (!\in_array($permission, $available) && !Enforcer::enforce((string)$this->id, (string)$currentWarehouse->id, $permission, $this)) { /** @phpstan-ignore-line */
             return false;
