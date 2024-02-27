@@ -15,6 +15,7 @@ class AddIndexToRules extends Migration
     public function up()
     {
         Schema::table('rules', function (Blueprint $table) {
+            $table->index('ptype');
             $table->index('v0');
             $table->index('v1');
             $table->index('v2');
@@ -30,6 +31,7 @@ class AddIndexToRules extends Migration
     public function down()
     {
         Schema::table('rules', function (Blueprint $table) {
+            $table->dropIndex(['ptype']);
             $table->dropIndex(['v0']);
             $table->dropIndex(['v1']);
             $table->dropIndex(['v2']);
