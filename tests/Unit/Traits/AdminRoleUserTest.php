@@ -12,6 +12,8 @@ use Tests\FeatureTestCase;
 
 class AdminRoleUserTest extends FeatureTestCase
 {
+    protected $roleId;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -25,9 +27,10 @@ class AdminRoleUserTest extends FeatureTestCase
                 'email_verify' => 1
             ]);
         $this->mockUserPanel($user->getAttributes());
+        $this->roleId = 'r_' . AdminRole::query()->find(2)->id;
 
         // 给管理员 2 添加角色、权限
-        Enforcer::addRoleForUser('2', 'manager');
+        Enforcer::addRoleForUser('2', $this->roleId);
         Enforcer::addPermissionForUser('manager', '2', 'admin.users.index', 'r.admin_rule.password_verify == 1', 'allow');
     }
 
@@ -81,11 +84,13 @@ class AdminRoleUserTest extends FeatureTestCase
     public function testHasPermissionToSetWarehouseSuccess()
     {
         // 给角色添加权限
-        Enforcer::addPermissionForUser('manager', '2', 'admin.warehouse-address.set-default', 'r.admin_rule.password_verify == 1', 'allow');
+        Enforcer::addPermissionForUser($this->roleId, '2', 'admin.warehouse-address.set-default', 'r.admin_rule.password_verify == 1', 'allow');
+        Enforcer::addPermissionForUser($this->roleId, '1', 'admin.warehouse-address.set-default', 'r.admin_rule.password_verify == 1', 'allow');
+        Enforcer::addPermissionForUser($this->roleId, '1', 'admin.users.index', 'r.admin_rule.password_verify == 1', 'allow');
 
         $response = $this->adminSignIn(AdminUser::query()->find(2))->get(
             route('admin.users.index', [
-                'warehouseId'       => 2
+                'warehouseId'       => 1
             ])
         );
 
@@ -124,9 +129,9 @@ class AdminRoleUserTest extends FeatureTestCase
     public function testHasDenyPermissionDeniedSuccess()
     {
         // 给管理员 2 添加一条拒绝访问的策略
-        Enforcer::removePolicy('manager', '2', 'admin.users.index', 'r.admin_rule.password_verify == 1', 'allow');
+        Enforcer::removePolicy($this->roleId, '2', 'admin.users.index', 'r.admin_rule.password_verify == 1', 'allow');
         Enforcer::addPermissionForUser('2', '2', 'admin.users.index', 'r.admin_rule.password_verify == 1', 'deny');
-        Enforcer::addPermissionForUser('manager', '2', 'admin.users.index', 'r.admin_rule.password_verify == 1', 'allow');
+        Enforcer::addPermissionForUser($this->roleId, '2', 'admin.users.index', 'r.admin_rule.password_verify == 1', 'allow');
 
         $response = $this->adminSignIn(AdminUser::query()->find(2))->get(
             route('admin.users.index')
