@@ -41,6 +41,9 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Psr\Container\NotFoundExceptionInterface;
+use Psr\Container\ContainerExceptionInterface;
 
 /**
  * App\OutboundOrder
@@ -89,6 +92,26 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public const SORT_AREA_STACK    = 'stack';
     public const SORT_AREA_MIX      = 'mix';
 
+    /**
+     * 表单验证字段中文对照表
+     * @var string[]
+     */
+    public static $validationAttributes = [
+        'id'                => '小包出库单',
+        'trackingNo'        => 'trackingNo',
+        'length'            => '长',
+        'width'             => '宽',
+        'height'            => '高',
+        'unit'              => '尺寸单位',
+        'dimensionImageSrc' => '尺寸照片',
+        'parcelImageSrc'    => '包裹照片',
+    ];
+
+    protected $with = [
+        'items.commodity',
+        'shipTo',
+    ];
+
     protected $table = 'outbound_orders';
 
     protected $fillable = [
@@ -116,6 +139,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'state',
         'remark',
         'sort_area',
+        'dimension_info',
     ];
 
     protected $casts = [
@@ -125,6 +149,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'price_table' => 'json',
         'charged_meta' => 'json',
         'shipping_channel_meta' => 'json',
+        'dimension_info' => 'json',
     ];
 
     protected $appends = [
@@ -2135,6 +2160,24 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     ->where('orderable_type', self::class);
         if ($query->count() > 0) {
             $query->update(['order_completed' => true]);
+        }
+    }
+
+    /**
+     * 格式化尺寸信息中的图片地址
+     * @param mixed $value
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     */
+    public function getDimensionInfoAttribute($value)
+    {
+        $value = \json_decode($value, true);
+        if ($value) {
+            $value['dimensionImageSrc'] && $value['dimensionImageSrc'] = Helper::ossUrl($value['dimensionImageSrc']);
+            $value['parcelImageSrc'] && $value['parcelImageSrc'] = Helper::ossUrl($value['parcelImageSrc']);
+            return $value;
         }
     }
 }

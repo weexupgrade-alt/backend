@@ -15,6 +15,7 @@ use App\OutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Log;
 use Tests\Traits\SignIn;
 
 class BulkOutboundOrdersControllerTest extends \Tests\TestCase
@@ -28,6 +29,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
     public function setUp(): void
     {
         parent::setUp();
+        $this->artisan('migrate');
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
@@ -340,5 +342,131 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
+    }
+
+    /**
+     * parcelImgArchive - 包裹照、尺寸照片、尺寸数据存档 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testParcelImgArchiveSuccess()
+    {
+        $bulkOutboundOrder = \factory(BulkOutboundOrder::class)->create([
+            'type' => 'transfer',
+        ]);
+
+        for ($i = 0; $i < 2; $i++) {
+            $BulkOutboundOrderDelivery = \factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $bulkOutboundOrder->id,
+            ]);
+
+            for ($j = 0; $j < 2; $j++) {
+                $box = \factory(BulkOutboundOrderDeliveryBox::class)->create([
+                    'delivery_id' => $BulkOutboundOrderDelivery->id,
+                    'tracking_no' => 'trackingno' . \random_int(0, 100) . $i . $j,
+                ]);
+            }
+        }
+
+        $queryData = [
+            'trackingNo' => $box->tracking_no,
+            'length' => '10',
+            'width' => '8',
+            'height' => '6',
+            'unit' => 'cm',
+            'dimensionImageSrc' => config('filesystems.disks.oss.domains') . '/bulk/dimension-images/001.jpg',
+            'parcelImageSrc' => config('filesystems.disks.oss.domains') . '/bulk/parcel-images/001.jpg',
+        ];
+        $response = $this->adminSignIn()->postJson(
+            route('admin.bulk-outbound-orders.parcel-img-archive', ['id' => $bulkOutboundOrder->id]),
+            $queryData
+        );
+        $response->assertStatus(200);
+
+        // 刷新 box
+        $box->refresh();
+        unset($queryData['trackingNo']);
+        $this->assertEquals($queryData, $box->dimension_info);
+    }
+
+    /**
+     * parcelImgArchive - 包裹照、尺寸照片、尺寸数据存档 - 表单验证失败
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testParcelImgArchiveValidateError()
+    {
+        $bulkOutboundOrder = \factory(BulkOutboundOrder::class)->create([
+            'type' => 'transfer',
+        ]);
+
+        for ($i = 0; $i < 2; $i++) {
+            $BulkOutboundOrderDelivery = \factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $bulkOutboundOrder->id,
+            ]);
+
+            for ($j = 0; $j < 2; $j++) {
+                $box = \factory(BulkOutboundOrderDeliveryBox::class)->create([
+                    'delivery_id' => $BulkOutboundOrderDelivery->id,
+                    'tracking_no' => 'trackingno' . \random_int(0, 100) . $i . $j,
+                ]);
+            }
+        }
+
+        $queryDatas = [
+            // 订单不存在
+            [
+                'id' => 234324243242,
+                'trackingNo' => $box->tracking_no,
+                'length' => '10',
+                'width' => '8',
+                'height' => '6',
+                'unit' => 'cm',
+                'dimensionImageSrc' => 'https://oss.ali.com/bulk/dimension-images/001.jpg',
+                'parcelImageSrc' => 'https://oss.ali.com/bulk/parcel-images/001.jpg',
+            ],
+            // tracking 对应的 box 不存在
+            [
+                'id' => $bulkOutboundOrder->id,
+                'trackingNo' => 'dsfdsfdsfds',
+                'length' => '10',
+                'width' => '8',
+                'height' => '6',
+                'unit' => 'cm',
+                'dimensionImageSrc' => 'https://oss.ali.com/bulk/dimension-images/001.jpg',
+                'parcelImageSrc' => 'https://oss.ali.com/bulk/parcel-images/001.jpg',
+            ],
+            // 未解析到 dimensionImageSrc 图片路径
+            [
+                'id' => $bulkOutboundOrder->id,
+                'trackingNo' => $box->tracking_no,
+                'length' => '10',
+                'width' => '8',
+                'height' => '6',
+                'unit' => 'cm',
+                'dimensionImageSrc' => 'https://oss.ali.com/',
+                'parcelImageSrc' => 'https://oss.ali.com/bulk/parcel-images/001.jpg',
+            ],
+            // 未解析到 parcelImageSrc 图片路径
+            [
+                'id' => $bulkOutboundOrder->id,
+                'trackingNo' => $box->tracking_no,
+                'length' => '10',
+                'width' => '8',
+                'height' => '6',
+                'unit' => 'cm',
+                'dimensionImageSrc' => 'https://oss.ali.com/bulk/dimension-images/001.jpg',
+                'parcelImageSrc' => 'https://oss.ali.com/',
+            ],
+        ];
+
+        foreach ($queryDatas as $queryData) {
+            $response = $this->adminSignIn()->postJson(
+                route('admin.bulk-outbound-orders.parcel-img-archive', ['id' => $queryData['id']]),
+                $queryData
+            );
+            Log::info(\json_decode($response->getContent(), true));
+            $response->assertStatus(400);
+        }
     }
 }
