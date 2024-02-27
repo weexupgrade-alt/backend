@@ -87,6 +87,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         BulkOutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', BulkOutboundOrder::STATE_FINISHED)
+            ->where('created_at', '>=', '2023-01-01 00:00:00')
             ->chunkById($this->dataCountNum, function ($rows) {
                 $orderIds = [];
                 foreach ($rows as $row) {
@@ -114,6 +115,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         OutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', OutboundOrder::STATE_FINISHED)
+            ->where('created_at', '>=', '2023-01-01 00:00:00')
             ->chunkById($this->dataCountNum, function ($rows) {
                 $orderIds = [];
                 foreach ($rows as $row) {
@@ -373,13 +375,17 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         } else {
             // 推送飞书
             $msg = '今日无事';
+            $level = Feishu::LEVEL_INFO;
             if (count($this->errorsMsg) > 0) {
                 $msg = implode("\n", $this->errorsMsg);
+                $level = Feishu::LEVEL_CRITICAL;
             }
             $title = "检测系统扣费币种是否一致，检测结果：" . "\n";
             $title .= "---------------------------" . "\n";
             $msg = $title . $msg;
-            Feishu::sendNotifyText($msg);
+            Feishu::sendNotifyText($msg, $level, [
+                Feishu::TAG_CHARGE,
+            ]);
         }
         $this->errorsMsg = [];
     }

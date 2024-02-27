@@ -14,13 +14,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  */
 class OrderItem extends Model implements Auditable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
 
     use \OwenIt\Auditing\Auditable;
-
-    public $cacheFor = 3600 * 6;
-    protected static $flushCacheOnUpdate = true;
 
     /**
      * SKU 的库存状态：超过储位上限/有货|无货|等待补货

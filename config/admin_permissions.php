@@ -35,6 +35,12 @@ return [
                 ],
             ],
             [
+                'name' => '自定义管理员权限',
+                'values' => [
+                    'admin.admin-users.sync-permissions',
+                ],
+            ],
+            [
                 'name' => '删除管理员',
                 'values' => [
                     'admin.admin-users.destroy'
@@ -1323,6 +1329,7 @@ return [
             [
                 'name' => '导出用户账单',
                 'values' => [
+                    'admin.user-panel.export-invoices-transfer',
                     'admin.user-panel.export-invoices-transfer.export-excel',
                 ],
             ],
@@ -1335,6 +1342,7 @@ return [
             [
                 'name' => '导出用户流水',
                 'values' => [
+                    'admin.user-panel.export-statements-transfer',
                     'admin.user-panel.export-statements-transfer.export-excel',
                 ],
             ],

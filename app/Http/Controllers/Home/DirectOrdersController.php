@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\DirectOrder;
+use App\Http\Requests\Home\DirectOrdersController\ShowRequest;
 use Illuminate\Http\Request;
 
 class DirectOrdersController extends BaseController
@@ -47,7 +48,7 @@ class DirectOrdersController extends BaseController
         return $this->response();
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $order = $this->baseQuery->withTrashed()->with('items.commodity')->find($id);
         return $this->response($order);

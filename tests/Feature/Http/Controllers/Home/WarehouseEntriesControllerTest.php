@@ -105,6 +105,13 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         }
     }
 
+    public function testPrintWithErrorId()
+    {
+        $response = $this->json('GET', 'home/warehouse-entries/' . $this->faker->randomNumber() . '/print');
+        $response->assertStatus(404);
+    }
+
+
     /**
      * @return void
      */
@@ -164,7 +171,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'state' => 'on_shelves',
-                    'exportExcel' => 'true',
+                    'exportExcel' => true,
                     'language' => 'zh_CN',
                 ),
             1 =>

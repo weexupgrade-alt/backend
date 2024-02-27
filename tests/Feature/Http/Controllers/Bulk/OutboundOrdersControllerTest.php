@@ -148,6 +148,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->json('PATCH', 'bulk-service/outbound-orders/spread-batch-confirm', $body);
             $response->assertStatus(200);
+            // 大宗批量确认任务现在是异步，每次测试后，从数据库中删除，不然会返回422 已有相同类型的任务在处理
+            \App\BackendTask::query()->where('user_id', '=', 80000)->where('type', '=', 'bulk_outbound_orders_confirm')->delete();
         }
     }
 
@@ -375,6 +377,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * @group zpc-test-00001
      */
     public function testStore()
     {
@@ -398,7 +401,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                                         ),
                                 ),
                             'label_image_url' => 'https://cdn-assets.iannil.net/label-of-pdfs/2023/04/8c7d1ef3-f5c3-427e-8eb5-a95b174bd097',
-                            'tracking_no' => '3964 8526 9264',
+                            'tracking_no' => '396485269264',
                         ),
                 ),
             'type' => 'customer_label',

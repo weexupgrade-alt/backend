@@ -12,16 +12,9 @@ use Carbon\Carbon;
 
 class OutboundOrderManager extends ChargeManager
 {
-    //住宅地址附加费 收费时段
-    private $residentialPriceTime = ['2022-10-31 00:00:00', '2023-01-15 23:59:59'];
-
     public function __construct(OutboundOrder $shippingOrder)
     {
         $this->chargeable = $shippingOrder;
-        $this->residentialPriceTime = [
-            Carbon::parse($this->residentialPriceTime[0]),
-            Carbon::parse($this->residentialPriceTime[1]),
-        ];
     }
 
     public function chargeItemsAtOnce()
@@ -267,15 +260,16 @@ class OutboundOrderManager extends ChargeManager
                 }
             }
 
-            if ($channel->getAttribute('service_charge_rate', 0)) {
-                $serviceCharge = $this->rawShippingCharge();
-                $options = [
-                    'rate' => [
-                        'value' => $this->chargeable->getServiceChargeRate(),
-                        'operator' => '*'
-                    ]
-                ];
-            }
+            // 2024-02-22 去除， https://github.com/zipto/backend-app/issues/2288
+//            if ($channel->getAttribute('service_charge_rate', 0)) {
+//                $serviceCharge = $this->rawShippingCharge();
+//                $options = [
+//                    'rate' => [
+//                        'value' => $this->chargeable->getServiceChargeRate(),
+//                        'operator' => '*'
+//                    ]
+//                ];
+//            }
         }
 
         return new ChargeItem($chargeName, $serviceCharge, $options);
@@ -296,7 +290,27 @@ class OutboundOrderManager extends ChargeManager
                 return null;
             }
 
-            $fuelCharge = $this->rawShippingCharge();
+            /**
+             * 如果为 ZIPTO_HD_LTL 渠道，燃油附加费单独计算
+             * 计算公式为：(运费+服务费+偏远地址附加费+加州地区附加费)*燃油费费率
+             * 运费，服务费使用折扣后的最终金额计算
+             */
+            $shippingChannel = $this->chargeable->getShippingChannel();
+            if ($shippingChannel->isZIPTOHDLTL()) {
+                // 运费
+                $shippingCharge = $this->getShippingCharge()->price() ?? 0;
+                // 服务费
+                $serviceCharge = $this->getServiceCharge()->price() ?? 0;
+                // 偏远地址附加费
+                $remotePrice = $this->getRemotePrice()->price() ?? 0;
+                // 加州地区附加费
+                $calsurPrice = $this->getCalsurCharge()->price() ?? 0;
+                $fuelCharge = $shippingCharge + $serviceCharge + $remotePrice + $calsurPrice;
+            } else {
+                // 拿取运费最终价格进行计算
+                $fuelCharge = $this->getShippingCharge()->price() ?? 0;
+            }
+
             $options = [
                 'rate' => [
                     'value' => $fuelRate,
@@ -315,9 +329,8 @@ class OutboundOrderManager extends ChargeManager
      */
     public function getResidentialExtraPrice()
     {
-
-        // 非收费时段，无住宅地址附加费
-        if (!Carbon::now()->isBetween($this->residentialPriceTime[0], $this->residentialPriceTime[1])) {
+        // 不在住宅旺季附加费收费时间段内，不收费
+        if (!$this->isResidentialExtraTime()) {
             return null;
         }
 
@@ -326,25 +339,27 @@ class OutboundOrderManager extends ChargeManager
             return null;
         }
 
-        // 判断是 ups 还是 fedex
         $shippingChannel = $this->chargeable->getShippingChannel();
         if (empty($shippingChannel)) {
             throw new LogicException("住宅地址附加费：找不到物流渠道");
         }
 
-        if ($shippingChannel->isUPS()) {
-            $charge = 2.2;
-        } elseif ($shippingChannel->isFEDEX()) {
-            $charge = 2.2;
-        } elseif ($shippingChannel->isFEDEXLARGE()) {
-            $charge = 0.6;
-        } elseif ($shippingChannel->isUPSCAD()) {
-            $charge = 0;
-        } elseif ($shippingChannel->isPOSTCAD()) {
-            $charge = 0;
-        } else {
+        // 判断是 ups 还是 fedex
+        // 此处保持之前逻辑，只有 ups 和 fedex 才收住宅地址附加费，其他进行报错
+        /**
+         * 现在所有渠道都在配置文件里面 填写的有住址地址附加费，都是0，
+         * 如果后续其他渠道也需要收住宅地址附加费，需要在配置文件里面改写，并且删除下面的判断
+         */
+        if (
+            !$shippingChannel->isUPS() &&
+            !$shippingChannel->isFEDEX() &&
+            !$shippingChannel->isFEDEXLARGE() &&
+            !$shippingChannel->isUPSCAD()
+        ) {
             throw new LogicException("住宅地址附加费：不是UPS或者Fedex");
         }
+
+        $charge = $shippingChannel->getResidentialExtraPrice();
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_RESIDENCE'), $charge);
     }
@@ -404,22 +419,15 @@ class OutboundOrderManager extends ChargeManager
         $overLongPrice = $this->getOverLongPrice();
         $overWeightPrice = $this->getOverWeightPrice();
         $overLargePrice = $this->getOverLargePrice();
+
         if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
-            $money = $this->getBusySeasonPrice('long_weight');
-            $charge = Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => $money,
-                Warehouse::CURRENCY_CAD => 0,
-            ], $this->chargeable->currency);
+            $charge = $this->getBusySeasonPrice('long_weight');
             return new ChargeItem(
                 static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
                 $charge
             );
         } elseif ($overLargePrice->price() > 0) {
-            $money = $this->getBusySeasonPrice('large');
-            $charge = Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => $money,
-                Warehouse::CURRENCY_CAD => 0,
-            ], $this->chargeable->currency);
+            $charge = $this->getBusySeasonPrice('large');
             return new ChargeItem(
                 static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
                 $charge

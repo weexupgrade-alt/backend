@@ -34,13 +34,13 @@ class AppServiceProvider extends ServiceProvider
         try {
             DataCaches::doubleMarkAndClear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), false);
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Notify\Feishu::TAG_SYSTEM], App\Services\Notify\Feishu::LEVEL_ERROR, false);
         }
 
         try {
             app(SingletonPoolService::class)->clear();
         } catch (\Exception $e) {
-            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), false);
+            App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Notify\Feishu::TAG_SYSTEM], App\Services\Notify\Feishu::LEVEL_ERROR, false);
         }
     }
     /**
@@ -73,6 +73,7 @@ class AppServiceProvider extends ServiceProvider
         });
         \Queue::failing(function (JobFailed $event) {
             //Helper::logTest('Queue failing');
+            App\Queues\JobFailed::queueFailing($event);
             AppServiceProvider::appBusinessEnd();
             app('AliLog')->sendBatch();
         });
@@ -150,6 +151,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton('AliLog', function () {
             return new App\Services\AliLog();
+        });
+
+        $this->app->singleton(App\Services\RequestCache::class, function () {
+            return new App\Services\RequestCache();
         });
 
         $this->app->singleton('PaypalPayment', function () {

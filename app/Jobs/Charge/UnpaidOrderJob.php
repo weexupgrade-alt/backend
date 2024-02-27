@@ -4,6 +4,7 @@ namespace App\Jobs\Charge;
 
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Helper;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -145,6 +146,7 @@ class UnpaidOrderJob implements ShouldQueue
         $msg = "【{$typeText}未扣费订单-执行结果】\n\n";
         $msg .= "共创建：{$usersTotal}个；\n已完成：{$finishedTotal}个；\n已受限：{$limitedTotal}个；\n\n";
         $msg .= "执行受限的用户ID：\n";
+        $level = Feishu::LEVEL_INFO;
         if ($limitedTotal == 0) {
             $msg .= "无\n";
         } else {
@@ -161,9 +163,14 @@ class UnpaidOrderJob implements ShouldQueue
                 $msg .= "{$user} \n";
             }
         }
+
+        if ($finishedTotal != $usersTotal) {
+            $level = Feishu::LEVEL_ERROR;
+        }
+
         $this->writeLog("feishu notify : {$msg}");
         $notify = new NotifyServer();
-        $notify->sendInfo($msg, true);
+        $notify->sendInfo($msg, [Feishu::TAG_CHARGE, Feishu::TAG_OUTBOUND_ORDER], $level, true);
         return $msg;
     }
 }

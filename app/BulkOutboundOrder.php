@@ -5,13 +5,16 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
+use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\OrderLogistics;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\IChargeable;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\Notify\Feishu;
 use App\Services\Sales\WayfairService;
 use App\Services\SnowflakeService;
 use App\Services\Lock\SimpleRoughLock;
@@ -28,6 +31,7 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Validator;
 use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Support\Str;
@@ -130,7 +134,6 @@ use Illuminate\Support\Str;
  */
 class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 {
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
     use HasSnowflakePrimary;
     use ImagesToPdf;
 
@@ -141,9 +144,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     use SoftDeletes;
     use AssignWarehouse;
     use CurrencyStorage;
-
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
 
     private static $deliveryOrderMap = [];
     private $chargeManager = null;
@@ -167,6 +167,8 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         'dimensionImageSrc' => '尺寸照片',
         'parcelImageSrc'    => '包裹照片',
     ];
+    // 大宗订单批量确认时，临时记录BackendTask的模型ID
+    public $backendTaskId = null;
 
     protected $casts = [
         'meta' => 'array',
@@ -174,13 +176,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         'addtion_price_table' => 'array',
         'state_table' => 'array',
         'transport_meta' => 'array',
-    ];
-
-    protected $with = [
-        'deliveries.items.commodity',
-        'deliveries.boxes.items.commodity',
-        'deliveries.boxes.packingMaterial',
-        'deliveries.shipTo'
     ];
 
     protected $appends = [
@@ -231,6 +226,63 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public const CACHE_FIELD_TRACKINGS = 'cached_trackings';
     public const CACHE_FIELD_COMMODITIES = 'cached_commodities';
 
+    public static function getFilters()
+    {
+        return [
+            AppModel::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'search-equals-user_id',
+                'validations' => [
+                    'isNumeric' => true
+                ],
+            ],
+            [
+                'type' => 'tag',
+                'label' => '订单号/运单号',
+                'name' => 'multiOrderIdOrTrackingNo',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'SKU',
+                'name' => 'multiSkuOrBarCode',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ],
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'ref_no',
+                'name' => 'search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'type',
+                'name' => 'search-equals-type',
+                'options' => 'enums.bulk.outbound-order.newtype',
+            ],
+            self::filterDate(),
+            [
+                'type' => 'select',
+                'label' => 'state',
+                'name' => 'search-equals-state',
+                'options' => 'enums.bulk.outbound-order.state',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'printed',
+                'name' => 'is_printed',
+                'options' => 'enums.bool',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'custom_channel',
+                'name' => 'custom_channel',
+                'options' => 'enums.bool'
+            ]
+        ];
+    }
 
     public static function canNotDeleteStates()
     {
@@ -1234,6 +1286,14 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             // 发货信息分箱
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
+
+            // 包材选项：
+            if (isset($boxData['package_type']) && !BulkOutboundOrderDeliveryBox::isValidPackageTypes($boxData['package_type'])) {
+                throw new LogicException("不支持的包材选项" . $boxData['package_type']);
+            } elseif (isset($boxData['package_type']) && BulkOutboundOrderDeliveryBox::isValidPackageTypes($boxData['package_type'])) {
+                $newBox->package_type = $boxData['package_type'];
+            }
+
             $delivery->boxes()->save($newBox);
 
             // 发货信息分箱包含的货物
@@ -1336,7 +1396,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             }
             //            }
 
-
             // 发货信息中包含的货物
             foreach ($items as $item) {
                 $commodity = BulkCommodity::query()
@@ -1362,8 +1421,22 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             $newBox = new BulkOutboundOrderDeliveryBox();
             $newBox->type = 'box';
             if (isset($boxData['tracking_no'])) {
+                // 检验下 tracking_no 的格式
+                Validator::make(
+                    ['tracking_number' => $boxData['tracking_no']],
+                    GeneralParameterValidationParams::$validateTrackingNumber['rule'],
+                    GeneralParameterValidationParams::$validateTrackingNumber['message']
+                )->validate();
                 $newBox->tracking_no = Helper::removeBlank($boxData['tracking_no']);
             }
+
+            // 包材选项：
+            if (isset($boxData['package_type']) && !BulkOutboundOrderDeliveryBox::isValidPackageTypes($boxData['package_type'])) {
+                throw new LogicException("不支持的包材选项" . $boxData['package_type']);
+            } elseif (isset($boxData['package_type']) && BulkOutboundOrderDeliveryBox::isValidPackageTypes($boxData['package_type'])) {
+                $newBox->package_type = $boxData['package_type'];
+            }
+
 
             if (!isset($boxData['label_image_url'])) {
                 $boxData['label_image_url'] = null;
@@ -1378,7 +1451,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                     // 请求文件内容
                     $base64Data = Helper::curl($labelImageUrl, false, false, true);
                     if ($base64Data === false) {
-                        \App\Services\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $labelImageUrl);
+                        \App\Services\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $labelImageUrl, Feishu::LEVEL_INFO, [
+                            Feishu::TAG_TIMEOUT
+                        ]);
                         throw new LogicException('label_image_url 下载失败，原地址' . $labelImageUrl);
                     }
                     $base64Data = base64_encode($base64Data);
@@ -1405,11 +1480,15 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                             Helper::writeLog('debug', $boxData['label_image_url']);
                         }
                     } catch (LogicException $e) {
-                        \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000));
+                        \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                            Feishu::TAG_EXCEPTION
+                        ]);
                         throw new LogicException($e->getMessage());
                     } catch (\Exception $e) {
                         Log::info("图片转PDF失败:", [$e->getMessage()]);
-                        \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000));
+                        \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                            Feishu::TAG_EXCEPTION
+                        ]);
                         throw new LogicException('PDF 处理异常，请重新检查提交');
                     }
                 }
@@ -1431,11 +1510,15 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                         Helper::writeLog('debug', $boxData['label_image_url']);
                     }
                 } catch (LogicException $e) {
-                    \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000));
+                    \App\Services\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                        Feishu::TAG_EXCEPTION
+                    ]);
                     throw new LogicException($e->getMessage());
                 } catch (\Exception $e) {
                     Log::info("图片转PDF失败:$key", [$e->getMessage()]);
-                    \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000));
+                    \App\Services\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                        Feishu::TAG_EXCEPTION
+                    ]);
                 }
             }
 
@@ -1549,12 +1632,30 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 $deliveryItem = new BulkOutboundOrderDeliveryItem(
                     [
                         'commodity_id' => $item['id'],
-                        'new_barcode' => isset($item['newBarcode']) ? $item['newBarcode'] : null,
                         'count' => $item['count']
                     ]
                 );
-
                 $delivery->items()->save($deliveryItem);
+
+                if (isset($item['newBarcodes'])) {
+                    // 移除掉空的条码 和 数量
+                    $item['newBarcodes'] = array_filter($item['newBarcodes'], function ($newBarcode) {
+                        return !empty($newBarcode['new_barcode']) && !empty($newBarcode['count']);
+                    });
+                    $sumNewBarcodes = array_sum(array_column($item['newBarcodes'], 'count'));
+                    if (count($item['newBarcodes']) > 0 && $sumNewBarcodes != $item['count']) {
+                        throw new LogicException("新条码数量与商品数量不一致，新条码数量:{$sumNewBarcodes}，商品数量:{$item['count']}");
+                    }
+                    foreach ($item['newBarcodes'] as $newBarcode) {
+                        if ($newBarcode['count'] <= 0) {
+                            throw new LogicException("新条码数量必须大于0");
+                        }
+                        $deliveryItem->newBarcodes()->save(new BulkOutboundOrderDeliveryItemNewBarcode([
+                            'new_barcode' => $newBarcode['new_barcode'],
+                            'count' => $newBarcode['count'],
+                        ]));
+                    }
+                }
             }
 
             if ($isTransport) {
@@ -1765,7 +1866,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                     }
                 }
             );
-            BulkOutboundOrderDeliveryBox::flushQueryCache();
             if (in_array($this->type, BulkOutboundOrder::typesForScan())) {
                 if ($this->boxes->count() > 0) {
                     throw new LogicException('该订单类型只能创建一个箱子。');
@@ -2235,6 +2335,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             $message['apiType'] = 'pdf-watermark';
             $message['dataId'] = $dataId;
             $message['orderId'] = $orderId;
+            $message['backendTaskId'] = $this->backendTaskId;
             $message['boxCount'] = $boxCount;
             $message['ids'] = $boxId;
             $message['fileUrls'] = [$pdfUrl];
@@ -2792,7 +2893,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 if (!isset($boxItem[$item->commodity_id])) {
                     $boxItem[$item->commodity_id] = [
                         "commodity" => $item->commodity,
-                        "new_barcode" => ($deliveryItem ? $deliveryItem->new_barcode : "N/A"),
+                        "new_barcodes" => $deliveryItem && $deliveryItem->newBarcodes ? $deliveryItem->newBarcodes : [],
                         "sum" => $item->count,
                     ];
                     continue;

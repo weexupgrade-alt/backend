@@ -93,8 +93,8 @@ class ShippingChannel
      *
      * @param integer $zone
      * @param float $weight
-     * @throws LogicException
      * @return float|null
+     * @throws LogicException
      */
     public function getZoneShippingPrice($zone, $weight)
     {
@@ -339,6 +339,7 @@ class ShippingChannel
 
         // 价格表
         $zone = $this->getShippingZone($customPostalCode, $customCountryCode, $warehouseId);
+
         $priceTableUnit = $this->getAttribute('price_table_weight_unit', 'oz');
         $calPriceWithoutZone = $this->getAttribute('price_without_zone', false);
         $shippingWeight = $this->shippingWeight($order, $priceTableUnit);
@@ -407,14 +408,6 @@ class ShippingChannel
             "cal_price_without_zone" => $calPriceWithoutZone,
         ]));
 
-        // TODO 2023-01-19 渠道ZIPTO_EXP的订单，体积大于6500时，强制多收1美金
-        if ($this->getAttribute('key') === 'ZIPTO_EXP') {
-            $volume = $order->calcVolume();
-            if ($volume > 6500) {
-                $shippingCharge += 1;
-            }
-        }
-
         return $shippingCharge;
     }
 
@@ -466,11 +459,20 @@ class ShippingChannel
     public function getShippingZone($postalCode, $countryCode, $warehouseId)
     {
         if ($this->getAttribute('zone_table', $warehouseId)) {
-            return $this->isInternationalChannel()
+            if ($this->isInternationalChannel()) {
                 // 国际渠道通过国家代码获取分区
-                ? $this->getZoneOfCountryCode($countryCode, $warehouseId)
+                $zone = $this->getZoneOfCountryCode($countryCode, $warehouseId);
+                // 有一些国际渠道， 例如DHL_PARCEL_INT_DIRECT_PLT ，还需要根据邮编获取分区
+                if (in_array($zone, ['CA-1', 'CA-2', 'CA-3', 'CA-4'])) {
+                    $zoneOfPostalCode = $this->getZoneOfPostalCode($postalCode, $warehouseId);
+                    return $zoneOfPostalCode;
+                } else {
+                    return $zone;
+                }
+            } else {
                 // 国内渠道通过邮编获取分区
-                : $this->getZoneOfPostalCode($postalCode, $warehouseId);
+                return $this->getZoneOfPostalCode($postalCode, $warehouseId);
+            }
         } else {
             return null;
         }
@@ -734,6 +736,8 @@ class ShippingChannel
     public function getZoneOfPostalCode($shipToPostalCode, $warehouseId = null)
     {
         try {
+            // 邮编查询分区之前，先将邮编转换为大写在进行查询
+            $shipToPostalCode = strtoupper($shipToPostalCode);
             $zoneTable = $this->getZoneTable($warehouseId);
             foreach ($zoneTable as $record) {
                 if (!$record) {
@@ -950,7 +954,7 @@ class ShippingChannel
             if ($k == 'rotate') {
                 $res .= $k . ',' . $v . '/';
             } else {
-                $res .=  ',' .  $k . '_' . $v;
+                $res .= ',' . $k . '_' . $v;
             }
         }
 
@@ -1038,6 +1042,30 @@ class ShippingChannel
         return $this->getAttribute('busy_season_price');
     }
 
+    /**
+     * 旺季附加费收费时间段
+     */
+    public function getBusySeasonTimeSlot()
+    {
+        return $this->getAttribute('busy_season_time_slot');
+    }
+
+    /**
+     * 住宅地址旺季附加费收费时间段
+     */
+    public function getResidentialExtraTime()
+    {
+        return $this->getAttribute('residential_extra_time');
+    }
+
+    /**
+     * 获取住宅地址旺季附加费收费金额
+     */
+    public function getResidentialExtraPrice()
+    {
+        return $this->getAttribute('residential_extra_price');
+    }
+
     public function getSigconPrice()
     {
         $apiParams = $this->getAttribute('api_params');
@@ -1048,6 +1076,11 @@ class ShippingChannel
     {
         $key = $this->getAttribute('key');
         return ends_with($key, ['PLUS', '+']) || $key == 'ZIPTO_PS';
+    }
+
+    public function isZIPTOHDLTL()
+    {
+        return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
     }
 
     public function isUPS()

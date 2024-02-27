@@ -201,17 +201,19 @@ class RobotTestCase extends FeatureTestCase
     /**
      * 机器人拣货
      * @param bool $isHold
+     * @param string $sortArea
+     * @param bool $hasDeletedOrder
      * @return BatchOutboundOrder
      * @throws BindingResolutionException
      * @throws Exception
      * @throws LogicException
-     * @throws BadRequestException
+     * @throws InvalidArgumentException
+     * @throws InvalidCastException
      * @throws RecursionContextInvalidArgumentException
      * @throws ExpectationFailedException
-     * @throws InvalidArgumentException
      * @throws ModelNotFoundException
      */
-    public function sortWithRobot(bool $isHold = false, string $sortArea = 'rack')
+    public function sortWithRobot(bool $isHold = false, string $sortArea = 'rack', bool $hasDeletedOrder = false)
     {
         $warehouseId = 1;
         /** @var BatchOutboundOrder $batchOutboundOrder */
@@ -222,6 +224,7 @@ class RobotTestCase extends FeatureTestCase
             'robot_job_created' => false,
             'batchable_type' => OutboundOrder::class,
         ]);
+        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
 
         switch ($sortArea) {
             case BatchOutboundOrder::SORT_AREA_MIX:
@@ -239,7 +242,11 @@ class RobotTestCase extends FeatureTestCase
             case BatchOutboundOrder::SORT_AREA_RACK:
                 $batchOutboundOrder->sort_area = BatchOutboundOrder::SORT_AREA_RACK;
                 for ($i = 0; $i < 10; $i++) {
-                    $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK);
+                    $outboundOrder = $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK);
+                    // mock 一个已删除的订单
+                    if ($hasDeletedOrder && 0 == $i) {
+                        $outboundOrder->delete();
+                    }
                 }
                 break;
             case BatchOutboundOrder::SORT_AREA_STACK:
@@ -266,15 +273,17 @@ class RobotTestCase extends FeatureTestCase
         $this->assertEquals(BatchOutboundOrder::SORT_WITH_ROBOT, $batchOutboundOrder->sort_with);
         $this->assertEquals(\true, $batchOutboundOrder->robot_job_created);
 
-        foreach ($batchOutboundOrder->orders as $order) {
+        foreach ($batchOutboundOrder->robotOrderJobs as $orderJob) {
             $this->assertGreaterThan(
                 0,
-                RobotOrderJobTask::query()->where('orderable_id', $order->id)->count()
+                RobotOrderJobTask::query()->where('job_id', $orderJob->id)->count()
             );
         }
 
+        $totalJobsCount = $hasDeletedOrder ? 9 : 10;
+
         $this->assertEquals(
-            10,
+            $totalJobsCount,
             RobotOrderJob::query()
                 ->where('batch_id', $batchOutboundOrder->id)
                 ->where('state', RobotOrderJob::STATE_SENDING)

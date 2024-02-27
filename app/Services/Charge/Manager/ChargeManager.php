@@ -145,6 +145,14 @@ class ChargeManager
         return $this->meta;
     }
 
+    public function getMetaWithKey($key)
+    {
+        if (isset($this->meta[$key]) && !is_null($this->meta[$key])) {
+            return $this->meta[$key];
+        }
+        throw new ChargeException(get_class($this) . '在Meta中没有找到key：' . $key);
+    }
+
     public function setMeta($newArray)
     {
         if (empty($this->meta)) {
@@ -730,6 +738,27 @@ class ChargeManager
         return null;
     }
 
+    /**
+     * 判断当前是否应收住宅地址附加费，是否处于旺季附加费时间段内
+     * 现在系统暂时未收取住宅地址附加费，时间延续上次收费的时间段
+     */
+    public function isResidentialExtraTime()
+    {
+        // 拿取渠道配置的住宅地址附加费时间段
+        $channel = $this->chargeable->getShippingChannel();
+        if (is_null($channel)) {
+            throw new LogicException("住宅地址附加费：找不到物流渠道");
+        }
+
+        $channelResidentialExtraTime = $channel->getResidentialExtraTime();
+        $start = Carbon::parse($channelResidentialExtraTime['start_at']);
+        $end = Carbon::parse($channelResidentialExtraTime['end_at']);
+
+        if (!Carbon::now()->isBetween($start, $end)) {
+            return false;
+        }
+        return true;
+    }
 
     /**
      * 判断当前是否应收旺季附加费，
@@ -740,6 +769,16 @@ class ChargeManager
         // 此处的时间应该 精确到秒，不然会出现 12-31 不在判断范围内
         $start = Carbon::create(date('Y'), 1, 1, 0, 0, 0);
         $end = Carbon::create(date('Y'), 12, 31, 23, 59, 59);
+        // 从配置文件获取旺季开始时间和结束时间
+        $channel = $this->chargeable->getShippingChannel();
+        if (!is_null($channel)) {
+            $channelBusySeason = $channel->getBusySeasonTimeSlot();
+            if (!is_null($channelBusySeason)) {
+                $start = Carbon::parse($channelBusySeason['start_at']);
+                $end = Carbon::parse($channelBusySeason['end_at']);
+            }
+        }
+
         if (!Carbon::now()->isBetween($start, $end)) {
             return false;
         }

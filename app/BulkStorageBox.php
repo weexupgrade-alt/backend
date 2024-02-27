@@ -17,9 +17,6 @@ class BulkStorageBox extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 
-    public $cacheFor = 3600 * 6;
-    protected static $flushCacheOnUpdate = true;
-
     protected $fillable = [
         'container_id',
         'tracking_no',

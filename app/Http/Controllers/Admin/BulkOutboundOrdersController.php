@@ -274,9 +274,7 @@ class BulkOutboundOrdersController extends BaseController
      */
     public function getBoxPageData($id, Request $request)
     {
-        $order = BulkOutboundOrder::query()->without([
-            'deliveries'
-        ])->withTrashed()->find($id);
+        $order = BulkOutboundOrder::query()->withTrashed()->find($id);
 
         if (is_null($order)) {
             throw new LogicException('订单不存在');
@@ -295,13 +293,12 @@ class BulkOutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = BulkOutboundOrder::query()->without([
-            'deliveries'
-        ])->withTrashed()->find($id);
+        $order = BulkOutboundOrder::query()->withTrashed()->find($id);
 
         if ($order) {
             $order->load(
                 [
+                    'deliveries.items.newBarcodes',
                     'deliveries.items.commodity.storageItems.box.container',
                     'deliveries.boxes.packingMaterial',
                     'deliveries.shipTo',
@@ -499,7 +496,10 @@ class BulkOutboundOrdersController extends BaseController
 
         // 更新 last_printed_at
         BulkOutboundOrder::whereIn('id', $currentPrintOrderId)
-            ->update(['last_printed_at' => Carbon::now()]);
+            ->each(function ($item) {
+                $item->last_printed_at = Carbon::now();
+                $item->save();
+            });
 
         $error = '';
         try {

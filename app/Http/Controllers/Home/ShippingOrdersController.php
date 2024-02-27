@@ -3,14 +3,16 @@
 namespace App\Http\Controllers\Home;
 
 use App\Helper;
+use App\Http\Requests\Home\ShippingOrdersController\EditOrderManuallyRequest;
 use App\OutboundOrder;
 use App\ReturnOrder;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 use Auth;
 
 class ShippingOrdersController extends BaseController
 {
-    public function editOrderManually(Request $request, $id)
+    public function editOrderManually(EditOrderManuallyRequest $request, $id)
     {
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);
@@ -20,6 +22,11 @@ class ShippingOrdersController extends BaseController
 
     public function updateOrderManually(Request $request, $id)
     {
+        // 验证下tacking_number参数
+        $request->validate(
+            GeneralParameterValidationParams::$validateTrackingNumber['rule'],
+            GeneralParameterValidationParams::$validateTrackingNumber['message'],
+        );
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);
 

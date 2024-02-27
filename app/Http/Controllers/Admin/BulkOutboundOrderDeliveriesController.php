@@ -7,7 +7,9 @@ use App\BulkOutboundOrderDeliveryBox;
 use App\Helper;
 use App\Http\Controllers\Controller;
 use App\OrderAddress;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class BulkOutboundOrderDeliveriesController extends Controller
 {
@@ -30,6 +32,12 @@ class BulkOutboundOrderDeliveriesController extends Controller
         $trackingList = explode(PHP_EOL, $trackings);
 
         foreach ($trackingList as $boxIndex => $tracking) {
+            // 验证一下 tracking
+            Validator::make(
+                ['tracking_number' => $tracking],
+                GeneralParameterValidationParams::$validateTrackingNumber['rule'],
+                GeneralParameterValidationParams::$validateTrackingNumber['message']
+            )->validate();
             // 根据Tracking索引找到对应箱子
             $box = $delivery->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
 

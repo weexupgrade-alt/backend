@@ -8,9 +8,6 @@ class UserStatementRecord extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
-
     protected $fillable = [
         'statementId',
         'beforeAmount',

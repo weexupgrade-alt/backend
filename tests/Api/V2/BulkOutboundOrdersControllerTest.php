@@ -1,0 +1,155 @@
+<?php
+
+namespace Tests\Api\V2;
+
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
+use App\BulkOutboundOrderDeliveryBoxItem;
+use App\OrderAddress;
+use App\OutboundOrder;
+use App\User;
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use Tests\FeatureTestCase;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Queue;
+use App\BulkOutboundOrderDeliveryItem;
+use Illuminate\Foundation\Testing\WithFaker;
+use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
+use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
+
+class BulkOutboundOrdersControllerTest extends FeatureTestCase
+{
+    use WithFaker;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+
+        $this->user = User::find(80000);
+        $this->user->api_token = str_random(10);
+        $this->user->save();
+    }
+
+    public function testStoreWithMaterial()
+    {
+        $commodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id
+        ]);
+        $data = [
+            'erp_name' => User::ERP_JHERP,
+            'erp_order_id' => '247573862-C2',
+            'warehouse_id' => 1,
+            'type' => BulkOutboundOrder::SOURCE_WAYFAIR,
+            'boxes' => [
+                [
+                    'tracking_no' => '782987105309',
+                    'label_image_url' => 'label-of-pdfs/testurl',
+                    'items' => [
+                        [
+                            'id' => $commodity->id,
+                            'count' => 1,
+                        ],
+                    ]
+                ]
+            ],
+        ];
+        // 传递一个错误的包材选项，应该为 422
+        $data['boxes'][0]['package_type'] = 'WRONG';
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            "api/v2/bulk-outbound-orders",
+            $data
+        )->assertStatus(422);
+
+        // 传递正确的包材选项，应该为 200
+        $data['boxes'][0]['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            "api/v2/bulk-outbound-orders",
+            $data
+        )->assertStatus(200);
+        $box = BulkOutboundOrderDeliveryBox::latest('id')->first();
+        $this->assertEquals($box->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
+    }
+
+    public function testIndex()
+    {
+        $this->prepareData();
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v2.bulk-outboundOrders.index', [
+            'erp_name' => User::ERP_MABANG
+        ]));
+        $response->assertStatus(200);
+        $data = $response->json('0');
+        // 断言有关联
+        $this->assertArrayHasKey('deliveries', $data);
+        $this->assertArrayHasKey('items', $data['deliveries'][0]);
+        $this->assertArrayHasKey('commodity', $data['deliveries'][0]['items'][0]);
+        $this->assertArrayHasKey('boxes', $data['deliveries'][0]);
+        $this->assertArrayHasKey('items', $data['deliveries'][0]['boxes'][0]);
+        $this->assertArrayHasKey('commodity', $data['deliveries'][0]['boxes'][0]['items'][0]);
+        $this->assertArrayHasKey('packing_material', $data['deliveries'][0]['boxes'][0]);
+        $this->assertArrayHasKey('ship_to', $data['deliveries'][0]);
+    }
+
+    public function testShow()
+    {
+        $order = $this->prepareData();
+
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v2.bulk-outboundOrders.show', [
+            'orderId' => $order->orderId,
+            'erp_name' => User::ERP_MABANG
+        ]));
+        $response->assertStatus(200);
+        $data = $response->json();
+        $this->assertArrayHasKey('deliveries', $data);
+        $this->assertArrayHasKey('items', $data['deliveries'][0]);
+        $this->assertArrayHasKey('commodity', $data['deliveries'][0]['items'][0]);
+        $this->assertArrayHasKey('boxes', $data['deliveries'][0]);
+        $this->assertArrayHasKey('items', $data['deliveries'][0]['boxes'][0]);
+        $this->assertArrayHasKey('commodity', $data['deliveries'][0]['boxes'][0]['items'][0]);
+        $this->assertArrayHasKey('packing_material', $data['deliveries'][0]['boxes'][0]);
+        $this->assertArrayHasKey('ship_to', $data['deliveries'][0]);
+    }
+
+    public function prepareData()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $delivery->id,
+            'orderable_type' => BulkOutboundOrderDelivery::class,
+        ]);
+        return $order;
+    }
+}

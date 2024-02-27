@@ -234,7 +234,9 @@ class RobotService
             'error'
         );
 
-        Feishu::sendNotifyText("机器人服务异常： " . \PHP_EOL . str_limit(\json_encode($logMsg, \JSON_PRETTY_PRINT), 3000));
+        Feishu::sendNotifyText("机器人服务异常： " . \PHP_EOL . str_limit(\json_encode($logMsg, \JSON_PRETTY_PRINT), 3000), Feishu::LEVEL_ERROR, [
+            Feishu::TAG_ROBOT
+        ]);
 
         throw new LogicException($exceptionMessage, 400);
     }

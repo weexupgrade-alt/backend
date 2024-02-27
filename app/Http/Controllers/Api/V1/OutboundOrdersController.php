@@ -36,7 +36,10 @@ class OutboundOrdersController extends ApiController
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
-            $this->baseQuery = OutboundOrder::where('user_id', Auth::user()->id);
+            $this->baseQuery = OutboundOrder::with([
+                'items.commodity',
+                'shipTo',
+            ])->where('user_id', Auth::user()->id);
             return $next($request);
         });
     }
@@ -450,7 +453,7 @@ class OutboundOrdersController extends ApiController
         }
 
         $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'];
-        $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX'];
+        $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'DHL_PARCEL_INT_DIRECT_PLT','DHL_PARCEL_INT_STANDARD_PLY', 'DHL_PACKET_INT_PKY'];
         $osmChannelKeys = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
         if (in_array($shippingChannelkey, $uspsChannelkeys)) {
             $trackId = $order->tracking_no;

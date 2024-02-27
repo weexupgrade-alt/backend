@@ -10,16 +10,20 @@ use App\Models\OrderLogistics;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
+use App\Observers\ValidationTrackingObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\IChargeable;
 use App\Services\ERP\MaBangService;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationTrait;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Lock\LockDefine;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\OrderMaterial;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
 use DNS1D;
@@ -29,6 +33,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
@@ -59,11 +64,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     use AssignWarehouse;
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
-    use \Rennokki\QueryCache\Traits\QueryCacheable;
     use CurrencyStorage;
-
-    public $cacheFor = 3600;
-    protected static $flushCacheOnUpdate = true;
+    use OrderMaterial;
 
     private $chargeManager = null;
     public $chargeOrderType = null;
@@ -163,6 +165,89 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'show_state',
     ];
 
+    public static function getFilters()
+    {
+        return [
+            self::warehouseFilter(),
+            [
+                'type' => 'text',
+                'name' => 'queryUserId',
+                'label' => 'user_id',
+                'validations' => [
+                    'isNumeric' => true
+                ]
+            ],
+            [
+                'type' => 'tag',
+                'name' => 'queryMultiOrderId',
+                'label' => 'filter.barCode',
+            ],
+            [
+                'type' => 'tag',
+                'name' => 'SKU',
+                'label' => 'filter.SKU',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ]
+            ],
+            [
+                'type' => 'text',
+                'name' => 'queryRefNo',
+                'label' => 'ref_no',
+            ],
+            self::shippingChannelFilter(),
+            self::filterDate(),
+            [
+              'type' => 'select',
+              'name' => 'queryState',
+              'label' => 'order_status',
+              'options' => 'models.outbound-order.state',
+            ],
+            [
+                'type' => 'select',
+                'name' => 'queryTrackingStatus',
+                'label' => 'tracking_status',
+                'options' =>  [
+                    [
+                        'label' => '已取件',
+                        'value' => '已取件',
+                    ],
+                    [
+                        'label' => '转运中',
+                        'value' => '转运中',
+                    ],
+                    [
+                        'label' => '已接收',
+                        'value' => '已接收',
+                    ],
+                    [
+                        'label' => '在途',
+                        'value' => '在途',
+                    ],
+                    [
+                        'label' => '外出投递',
+                        'value' => '外出投递',
+                    ],
+                    [
+                        'label' => '送达',
+                        'value' => '送达',
+                    ],
+                ],
+            ],
+            [
+              'type' => 'select',
+              'name' => 'queryIsMultiOrder',
+              'label' => 'filter.is-multi-order',
+              'options' => 'enums.bool',
+            ],
+            [
+              'type' => 'select',
+              'name' => 'isOutOfStock',
+              'label' => 'filter.out_of_stock',
+              'options' => 'enums.boolean',
+            ],
+        ];
+    }
     public const CONFIRM_IN_HTTP = 'http';
     public const CONFIRM_IN_BTASK = 'btask';
 
@@ -1809,6 +1894,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         parent::boot();
         self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        // 注册观察者，监听 creating事件，进行tracking_no的参数验证
+        self::observe(ValidationTrackingObserver::class);
 
         self::creating(function (OutboundOrder $model) {
             if ($model->erp_name) {
@@ -2038,57 +2125,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return parent::toArray();
     }
 
-        /**
-     * 判断提交的包材类型，是否有效
-     */
-    public static function isValidPackageTypes($type)
-    {
-        return in_array($type, [
-            static::PACKAGE_TYPE_CUSTOM,
-            static::PACKAGE_TYPE_PLASTIC,
-            static::PACKAGE_TYPE_BUBBLE,
-            static::PACKAGE_TYPE_BOX,
-            static::PACKAGE_TYPE_NULL,
-        ]);
-    }
-
-    /**
-     * 判断管理员出库时，是否选择了客户要求的包材
-     * 校验规则：https://github.com/zipto/backend-app/issues/1928#issue-1998284953
-     */
-    public function isCorrectPackage(PackingMaterial $material)
-    {
-        // 客户未指定包材，那么可以任意选择
-        if (!$this->is_package || $this->package_type == null) {
-            return true;
-        }
-        // 此判断为了兼容未完成的订单，因为历史数据订单的 package_type 都为 package，先暂时当做任意选择，避免程序报错
-        // 如业务方有处理意见，再进行处理
-        if ($this->package_type == 'package') {
-            return true;
-        }
-
-        if ($this->package_type == static::PACKAGE_TYPE_CUSTOM) {
-            // 仓库自选，可以任意选择
-            return true;
-        }
-        //‘添加塑料袋（仓库自选）’ - 必须为’PAK_MD‘
-        if ($this->package_type == static::PACKAGE_TYPE_PLASTIC) {
-            // 因为加元的包材条码是有 _CAD后缀的，所以条码可能为： PAK_MD 或 PAK_MD_CAD ； 所以用 str_starts_with() 函数判断
-            // 后面的 PKG_PAD 和 BOX 判断同理
-            return str_starts_with($material->barcode, 'PAK_MD');
-        }
-        //‘添加气泡袋（仓库自选）‘ - 必须为'PAK_PAD'
-        if ($this->package_type == static::PACKAGE_TYPE_BUBBLE) {
-            return str_starts_with($material->barcode, 'PAK_PAD');
-        }
-        //‘添加纸箱（仓库自选）’ - 必须为'BOX_*'(四种中的一种）
-        if ($this->package_type == static::PACKAGE_TYPE_BOX) {
-            return str_starts_with($material->barcode, 'BOX_');
-        }
-        return false;
-    }
-
     /**
      * 获得不同包材类型的水印
      */
@@ -2113,24 +2149,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return "";
     }
 
-    /*
-     * 获得 package_type 字段的中文解释
-     * 以便错误提示能更友好
-     */
-    public function getPackageTypeName()
-    {
-        switch ($this->package_type) {
-            case static::PACKAGE_TYPE_BOX:
-                return '纸箱';
-            case static::PACKAGE_TYPE_BUBBLE:
-                return '气泡袋';
-            case static::PACKAGE_TYPE_PLASTIC:
-                return '塑料袋';
-            case static::PACKAGE_TYPE_CUSTOM:
-                return '仓库自选';
-        }
-        return '-';
-    }
 
     /**
      * 标记关联的机器人拣货任务为已完成

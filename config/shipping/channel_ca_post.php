@@ -12,7 +12,7 @@ return [
                 'ReturnLabelType' => 'RETURN_ORDER',
             ],
             //  超长附加费、 计算
-            'extra_price_func' => function ($weight, $length, $width, $height, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 28; // 超长附加费
 
                 // 几个附加费，初始化为0
@@ -69,6 +69,24 @@ return [
             'sigconPrice' => 3.5,
 //            'requiredMeta' => ['service'],
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        // 注意，此渠道为加币渠道，在填写数据时应当额外确认下是否需要收取旺季附加费，如果收，加币收取的金额是多少
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'vol_weight_parameter' => 5000,
         'zone_table' => 'post_cad_ground',
         'use_warehouse_zone' => 'true',

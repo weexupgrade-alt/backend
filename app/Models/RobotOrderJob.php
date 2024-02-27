@@ -767,7 +767,9 @@ class RobotOrderJob extends Model implements Auditable
                                     Feishu::sendNotifyText(
                                         '机器人 orderJobResult 回调异常：'
                                         . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
-                                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
+                                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
+                                        Feishu::LEVEL_ERROR,
+                                        [Feishu::TAG_ROBOT]
                                     );
                                 }
 
@@ -796,9 +798,7 @@ class RobotOrderJob extends Model implements Auditable
                             $orderJob->state = RobotOrderJob::STATE_COMPLETED;
 
                             // 订单完成拣货
-                            if (!$outboundOrder->hasSorted()) {
-                                $outboundOrder->runEvent('finish_sort');
-                            }
+                            self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
                         }
                     // 有未完成 task
                     } else {
@@ -814,11 +814,7 @@ class RobotOrderJob extends Model implements Auditable
                             $orderJob->state = RobotOrderJob::STATE_FAILED;
                             $orderJob->save();
                             $orderJob->state = RobotOrderJob::STATE_CANCELED;
-
-                            // 订单取消分拣
-                            if (OutboundOrder::STATE_SORTING == $outboundOrder->state) {
-                                $outboundOrder->runEvent('cancel_sort');
-                            }
+                            self::processOutboundOrder($outboundOrder, 'cancel_sort', $requestData);
                         }
                     }
                     $orderJob->save();
@@ -888,6 +884,45 @@ class RobotOrderJob extends Model implements Auditable
         }
     }
 
+
+    /**
+     * pickcomplete 以后订单后续处理逻辑
+     * @param OutboundOrder $outboundOrder
+     * @param string $event
+     * @param mixed $requestData
+     * @return void
+     * @throws BindingResolutionException
+     * @throws LogInvalidArgumentException
+     * @throws Throwable
+     * @throws InvalidArgumentException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     * @throws GuzzleException
+     * @throws LogicException
+     */
+    public static function processOutboundOrder(OutboundOrder $outboundOrder, string $event, $requestData)
+    {
+        // 如果订单已删除则发送飞书通知 warn
+        if (null != $outboundOrder->deleted_at) {
+            Feishu::sendNotifyText(
+                '机器人 orderJobResult 回调异常：'
+                . \PHP_EOL . '订单-' . $outboundOrder->orderId . '-已删除'
+                . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES)
+            );
+        } else {
+        // 未删除则进行后续操作
+            // 取消分拣
+            if ('cancel_sort' == $event && OutboundOrder::STATE_SORTING == $outboundOrder->state) {
+                $outboundOrder->runEvent('cancel_sort');
+            }
+
+            // 完成分拣
+            if ('finish_sort' == $event && !$outboundOrder->hasSorted()) {
+                $outboundOrder->runEvent('finish_sort');
+            }
+        }
+    }
+
     /**
      * 处理回调错误信息
      * @param string $errorMsg
@@ -922,7 +957,9 @@ class RobotOrderJob extends Model implements Auditable
             throw new Exception($errorMsg);
         } else {
             // 直接推送飞书
-            Feishu::sendNotifyText($errorMsg);
+            Feishu::sendNotifyText($errorMsg, Feishu::LEVEL_ERROR, [
+                Feishu::TAG_ROBOT,
+            ]);
         }
     }
 }

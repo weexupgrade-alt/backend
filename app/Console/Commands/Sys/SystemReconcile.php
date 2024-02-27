@@ -212,7 +212,9 @@ class SystemReconcile extends Command
     public function sendNotification()
     {
         $logs = ReconcileLog::query()->where('created_at', '>=', now()->startOfDay())->get();
+        $level = Feishu::LEVEL_INFO;
         if ($logs->count() > 0) {
+            $level = Feishu::LEVEL_CRITICAL;
             $message = '对账发现异常，请及时处理. ' . date('Y-m-d H:i:s') . "\n"
                 . $logs->map(function ($log) {
                     return $log->id . ' | ' . $log->logable_type . ' | ' . $log->logable_id . ' | ' . $log->remark;
@@ -223,6 +225,8 @@ class SystemReconcile extends Command
                 . '对账未发现异常. ' . date('Y-m-d H:i:s') . "\n"
                 . "---------------------\n";
         }
-        Feishu::sendNotifyText($message);
+        Feishu::sendNotifyText($message, $level, [
+            Feishu::TAG_CHARGE
+        ]);
     }
 }

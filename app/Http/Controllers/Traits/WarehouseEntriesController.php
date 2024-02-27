@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Helper;
+use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
+use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
+use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
@@ -36,7 +39,7 @@ trait WarehouseEntriesController
         view()->share('routeNameSpace', $this->routeNameSpace());
     }
 
-    public function print($id)
+    public function print($id, PrintRequest $request)
     {
         $warehouse_entry = $this->getResourceQuery()
             ->with([
@@ -45,7 +48,7 @@ trait WarehouseEntriesController
                 },
                 'boxes.items.commodity'
             ])
-            ->find($id);
+            ->findOrFail($id);
         $is_bulk = $this->getResourceModelName() . "" == "App\\BulkWarehouseEntry";
 
         return view('home.warehouse-entries.print', compact('warehouse_entry', 'is_bulk'));
@@ -134,7 +137,7 @@ trait WarehouseEntriesController
         return $resourcesQuery;
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $exportExcel = $request->input('exportExcel', false);
         $state = $request->input('state');
@@ -537,7 +540,7 @@ trait WarehouseEntriesController
         return $this->response();
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $model = $this->getResourceModel();
         $isBulk = $model instanceof BulkWarehouseEntry;

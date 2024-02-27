@@ -32,6 +32,26 @@ class ReturnPlanEntryError extends Model implements Auditable
         'images' => 'array',
     ];
 
+    public static function getFilters()
+    {
+        return [
+            AppModel::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'queryUserId',
+            ],
+            [
+                'type' => 'text',
+                'label' => 'tracking_no',
+                'name' => 'queryTrackingNo',
+                'validations' => [
+                    'isAlphanumericDashSpace' => true
+                ]
+            ],
+            AppModel::filterDate(),
+        ];
+    }
     protected $appends = ['currency'];
 
     public function getCurrencyAttribute()

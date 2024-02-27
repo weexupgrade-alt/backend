@@ -43,7 +43,7 @@ class FeatureTestCase extends TestCase
         $input = new  ArgvInput();
         $output = new ConsoleOutput();
         $io = new SymfonyStyle($input, $output);
-        if (!empty($this->request)) {
+        if (!empty($this->request) && !empty($this->request->getContent())) {
             $msg = 'Request Url:' . $this->request->getUri() . ',Request Params:' . json_encode($this->request->toArray());
             $io->note($msg);
             $io->newLine();
@@ -94,6 +94,38 @@ class FeatureTestCase extends TestCase
                 $mock->shouldReceive($key)->withArgs($value['args'])->andReturn($return);
             } else {
                 $mock->shouldReceive($key)->withAnyArgs()->andReturn($return);
+            }
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn([]);
+            $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);
+            $mock->shouldReceive('getDiscount')->withAnyArgs()->andReturn([]);
+            $mock->shouldReceive('pay')->withAnyArgs();
+            $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn(
+                User::query()
+                    ->limit(10)
+                    ->get()
+                    ->map(function (User $user) {
+                        $user->status = 'active';
+                        $user->balance = \random_int(100, 10000);
+                    })
+                    ->toArray()
+            );
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn($userInfo);
+            $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([$userInfo]);
+            $mock->shouldReceive('getStatements')->withAnyArgs()->andReturn();
+            $mock->shouldReceive('statementsExport')->withAnyArgs()->andReturn();
+            $mock->shouldReceive('changeUserStatus')->withAnyArgs()->andReturn();
+            $mock->shouldReceive('updateUserInfo')->withAnyArgs()->andReturn();
+            $mock->shouldReceive('getBills')->withAnyArgs()->andReturn();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($chargeNamesMockData);
+            $mock->shouldReceive('beforeRequestParamsHandle')->withAnyArgs()->andReturn();
+            foreach ($mockParam as $key => $value) {
+                $return = isset($value['return']) ? $value['return'] : [];
+                if (isset($value['args'])) {
+                    $mock->shouldReceive($key)->withArgs($value['args'])->andReturn($return);
+                } else {
+                    $mock->shouldReceive($key)->withAnyArgs()->andReturn($return);
+                }
             }
         }
         $this->instance('user_panel', $mock);

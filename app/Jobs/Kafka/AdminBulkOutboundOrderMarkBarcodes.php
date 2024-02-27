@@ -4,6 +4,8 @@ namespace App\Jobs\Kafka;
 
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\KafkaJob;
+use App\Services\BackendTask\BackendTaskService;
+use App\Services\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
@@ -45,6 +47,7 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
         $dataId = $this->data->dataId;
         $orderId = $this->data->orderId;
         $boxCount = $this->data->boxCount;
+        $backendTaskId = isset($this->data->backendTaskId) ? $this->data->backendTaskId : null;
 
         try {
             \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", "id {$dataId} , order id : {$orderId}, job data :" . json_encode($this->data));
@@ -57,6 +60,7 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                 if ($order == null) {
                     $log .= "error : order not found ";
                     \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
+                    $lock->release();
                     return -3;
                 }
 
@@ -64,6 +68,7 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                 if ($order->state != \App\BulkOutboundOrder::STATE_CONFIRMING) {
                     $log .= "error : order state not confirming , abort ";
                     \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
+                    $lock->release();
                     return -4;
                 }
 
@@ -72,8 +77,13 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                 if (isset($this->data->error)) {
                     $log .= 'file service error :' . json_encode($this->data->error);
                     $log .= ', cancel confirm';
-                    \DB::transaction(function () use ($order) {
+                    \DB::transaction(function () use ($order, &$log, $backendTaskId) {
                         $order->runEvent('cancel_confirm');
+                        if ($backendTaskId != null) {
+                            $log .= "，backendTask {$backendTaskId} AsyncDealFailedJobs .";
+                            $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
+                            $backendTask->asyncDealFailedJobs($order->id, new LogicException("订单 Label 打水印失败"));
+                        }
                     });
                     \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
                     $lock->release();
@@ -102,8 +112,13 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                     $log .= 'all box watermarked。';
                     Redis::del('bulk_outbound_order_watermark_counter_' . $orderId);
                     $order = \App\BulkOutboundOrder::find($dataId);
-                    \DB::transaction(function () use ($order) {
+                    \DB::transaction(function () use ($order, &$log, $backendTaskId) {
                         $order->runEvent('to_lock_and_sort');
+                        if ($backendTaskId != null) {
+                            $log .= "，backendTask {$backendTaskId} AsyncDealSuccessJobs .";
+                            $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
+                            $backendTask->asyncDealSuccessJobs($order->id);
+                        }
                     });
                     $log .= 'order state changed to locked and sorted。';
                 } else {
@@ -123,7 +138,11 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             \App\Services\Notify\Feishu::sendNotifyText(
-                "大宗订单打水印出错，订单ID {$orderId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                "大宗订单打水印出错，订单ID {$orderId}，异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                Feishu::LEVEL_ERROR,
+                [
+                    Feishu::TAG_BULK_OUTBOUND_ORDER,
+                ]
             );
             $log .= "exception : " . $message . " trace : " . $traceText;
             \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);

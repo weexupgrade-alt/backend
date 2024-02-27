@@ -253,7 +253,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ])->get();
             Helper::writeLog('backlog', "没有可用储位");
             Helper::writeLog('backlog', $allContainers);
-            throw new InventoryException('系统内无可用的储位');
+            throw new InventoryException('库存不足');
         }
         $totalDeduceCount = 0;
         $totalNeedCount = $count;
@@ -489,7 +489,9 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
             // 如果 backlog 还是草稿状态，但流通区储位找不到了，那么不符合预期，推送通知
             if (!$containerRack && $this->status == self::STATUS_DRAFT) {
-                Feishu::sendNotifyText("补货草稿状态，但流通区储位找不到了，backlog id: {$this->id}");
+                Feishu::sendNotifyText("补货草稿状态，但流通区储位找不到了，backlog id: {$this->id}", Feishu::LEVEL_ERROR, [
+                    Feishu::TAG_STORAGE
+                ]);
             }
             $result = $containerRack ? $containerRack->container_id : null;
         }

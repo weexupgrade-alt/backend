@@ -32,11 +32,6 @@ class WarehousesStorage extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-//    use \Rennokki\QueryCache\Traits\QueryCacheable;
-
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
-
     public const AVAILABLE_STATUS_OCCUPY = 'occupy'; // 储位被占据
     public const AVAILABLE_STATUS_NOT_OCCUPY = 'not_occupy'; // 储位未被占据
 
@@ -390,7 +385,9 @@ class WarehousesStorage extends Model implements Auditable
                 $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,
                 库存:{$container->getTotalMountedCountAttribute()}, 最大容量: {$container->maxcount}";
                 Helper::writeLog('container', $message);
-                Feishu::sendNotifyText($message);
+                Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [
+                    Feishu::TAG_STORAGE,
+                ]);
                 throw new InventoryException("储位：{$container->container_id} 当前容量已超最大容量 ");
             }
         });
@@ -435,7 +432,7 @@ class WarehousesStorage extends Model implements Auditable
             Helper::writeLog('transfer', "get container");
             Helper::writeLog('transfer', $container);
             if (!$container) {
-                throw new LogicException("系统内无可用的储位");
+                throw new LogicException("库存不足");
             }
             $recommendContainers[] = $container;
         } elseif ($storageArea == Warehouse::AREA_STACK) {

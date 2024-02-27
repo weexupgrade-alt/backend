@@ -13,11 +13,13 @@ use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\WarehouseManager;
+use App\Services\UserPanel\UserPanelService;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Commodity extends AppModel implements PrintAble, Auditable
@@ -26,9 +28,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     use SoftDeletes;
     use CurrentWarehouse;
     use HasSnowflakePrimary;
-
-    public $cacheFor = 0;
-    protected static $flushCacheOnUpdate = true;
 
     private $chargeManager = null;
     private $inventoryManager = null;
@@ -61,7 +60,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     ];
 
     public static $rules = [
-        'SKU' => 'required|letters|max:20|unique:commodities',
+        'SKU' => 'required|letters|max:35|unique:commodities',
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
@@ -75,6 +74,43 @@ class Commodity extends AppModel implements PrintAble, Auditable
     protected $appends = ['imageUrl'];
 
     protected static $miniPool = [];
+
+    public static function getFilters()
+    {
+        return [
+            self::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'userId',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'filter.SKU',
+                'name' => 'barCode',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ]
+            ],
+            [
+                'type' => 'text',
+                'label' => 'name',
+                'name' => 'name',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'category',
+                'name' => 'categoryId',
+                'options' => 'models.commodities.enums.categories',
+            ],
+            [
+                'type' => 'select',
+                'name' => 'isEnabled',
+                'label' => 'isEnabled',
+                'options' => 'enums.commodity-enable'
+            ],
+        ];
+    }
 
     //项目中有一些地方需要批量根据商品id获取商品的SKU等，所以用这个提高批量读取效率。
     public static function miniSingleton($id)
@@ -723,5 +759,18 @@ class Commodity extends AppModel implements PrintAble, Auditable
         }
 
         return true;
+    }
+
+    /**
+     * 获取换标费（小转大）折扣
+     */
+    public function getChangeBarcodeDiscount($warehouseId)
+    {
+        return $this->user->getDiscount(
+            $warehouseId,
+            UserPanelService::NAME_CHANGE_BARCODE,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
     }
 }

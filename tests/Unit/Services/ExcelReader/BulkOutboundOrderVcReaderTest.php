@@ -105,6 +105,8 @@ class BulkOutboundOrderVcReaderTest extends FeatureTestCase
                 'message' => '成功上传2条订单信息'
             ]
         );
+        // 断言新条码写入了新表，那么应该有17条数据
+        $this->assertDatabaseCount('bulk_outbound_order_delivery_item_new_barcodes', 15);
     }
 
     /**
@@ -207,6 +209,27 @@ class BulkOutboundOrderVcReaderTest extends FeatureTestCase
         $response->assertJsonFragment(
             [
                 'message' => '条码为「et」的数量无效, 请检查后重新上传'
+            ]
+        );
+    }
+
+    public function testVcImportNewBarcodeError()
+    {
+        $response = $this->signIn($this->user)->post(
+            route('bulk.outbound-orders.batch-store'),
+            [
+                'type' => 'vc',
+                'file' => new UploadedFile(
+                    'tests/Unit/Services/ExcelReader/resources/VC大宗订单导入-新条码数量不对.xlsx',
+                    'VC大宗订单导入-新条码数量不对.xlsx'
+                )
+            ]
+        );
+
+        $response->assertStatus(422);
+        $response->assertJsonFragment(
+            [
+                'message' => '条码为「et」的新条码无效, 格式为【条码*数量,多条码用英文逗号区分】，请参考模板重新上传'
             ]
         );
     }

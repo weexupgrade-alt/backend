@@ -58,9 +58,13 @@ class BTaskBulkOutboundOrdersConfirm extends BackendTaskService
         if (!$order) {
             throw new LogicException('该订单已被删除。');
         } else {
+            // 记录 BackendTask 的模型ID，用于异步打水印更新任务情况
+            /** @var BulkOutboundOrder $order */
+            $order->backendTaskId = $this->model->id;
             $order->confirm();
         }
 
-        return 1;
+        // 大宗订单批量确认时打水印为异步任务，默认返回的成功数量为0
+        return 0;
     }
 }

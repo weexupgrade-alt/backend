@@ -8,6 +8,7 @@ use App\BulkWarehouseEntry;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
+use App\DirectOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\TruckDeliveryOrder;
@@ -34,6 +35,7 @@ trait CurrencyStorage
             case ReturnPlanEntry::class:      // 退件计划
             case BulkOutboundOrder::class:    // 大宗出库单
             case OutboundOrder::class:        // 小包出库单
+            case DirectOrder::class:          // 虚拟仓出库单
             case WarehousesStorageCommodity::class:  // 小宗储位
                 $currency = Warehouse::getCurrencyForWarehouseId($model->warehouse_id);
                 break;

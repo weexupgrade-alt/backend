@@ -12,21 +12,86 @@ $watermarkParams = [
     'y' => '130'
 ];
 
-
 return [
     'ZIPTO_EXP' => [
         'name' => 'ZIPTO EXP',
         'chinese_name' => '至美通快速小包（EXP)',
         'english_name' => 'ZIPTO EXP',
         'api' => 'zipto_exp',
-        'api_params' => [],
+        'api_params' => [
+            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
+                // TODO: 此处仅添加超大附加费逻辑，其他逻辑参考其他渠道，如遇修改，需检查其他逻辑是否符合（如所有附加费只取最大的）
+                $OVER_LONG_PRICE = 0; // 超长附加费
+                $OVER_WEIGHT_PRICE = 0; // 超重附加费
+                $OVER_LARGE_PRICE = 1; // 超大件附加费
+
+                $priceList = [
+                    'over_long_price' => 0,
+                    'over_weight_price' => 0,
+                    'over_large_price' => 0,
+                ];
+
+                $overlength = false;
+                $overlengthWeight = 0;
+                $overWeight = false;
+                $calcWeight = max($weight, $overlengthWeight);
+                $calcLength = $length + ($width + $height) * 2;
+
+                // 所有产品体积*个数全加起来
+                if ($totalVolume > 6500) {
+                    $priceList['over_large_price'] = $OVER_LARGE_PRICE;
+                }
+                // 取得 $priceList 里的最大值，同时把不是最大值的置为 0
+                $price = max($priceList);
+                foreach ($priceList as $key => $value) {
+                    if ($value != $price) {
+                        $priceList[$key] = 0;
+                    }
+                }
+
+                if ($withOverResults) {
+                    return array_merge([
+                        "extra_price" => $price,
+                        "over_long" => $overlength,
+                        "over_long_weight" => $overlengthWeight,
+                        "over_weight" => $overWeight,
+                        "meta" => [
+                            'weight' => $weight,
+                            'calc_weight' => $calcWeight,
+                            'length' => $length,
+                            'width' => $width,
+                            'height' => $height,
+                            'calc_length' => $calcLength,
+                        ],
+                    ], $priceList);
+                }
+                return $price;
+            },
+        ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'weight_limit' => '0-450)',
         'weight_limit_unit' => 'g',
-        'longest_side' => '0-50)',
-        'second_long_side' => '0-40)',
-        'third_long_side' => '0-40)',
+        'longest_side' => '0-52)',
+        'second_long_side' => '0-42)',
+        'third_long_side' => '0-35)',
         'volume_equation' => 'L*W*H',
-        'volume_limit' => '<56000',
+        'volume_limit' => '<40500',
         'dimension_limit_unit' => 'cm',
         'price_table' => 'zipto_exp',
         'price_table_weight_unit' => 'g',
@@ -42,13 +107,30 @@ return [
         'english_name' => 'ZIPTO EXP PLUS',
         'api' => 'zipto_exp',
         'api_params' => [],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'weight_limit' => '450-6750)',
         'weight_limit_unit' => 'g',
-        'longest_side' => '0-50)',
-        'second_long_side' => '0-40)',
-        'third_long_side' => '0-40)',
+        'longest_side' => '0-52)',
+        'second_long_side' => '0-42)',
+        'third_long_side' => '0-35)',
         'volume_equation' => 'L*W*H',
-        'volume_limit' => '<56000',
+        'volume_limit' => '<40500',
         'dimension_limit_unit' => 'cm',
         'price_table' => 'zipto_exp_plus',
         'price_table_weight_unit' => 'g',
@@ -65,6 +147,23 @@ return [
         'english_name' => 'ZIPTO EXP PLUS SP',
         'api' => 'zipto_exp',
         'api_params' => [],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'weight_limit' => '900-3150',
         'weight_limit_unit' => 'g',
         'length_limit' => '<152.4',
@@ -87,6 +186,23 @@ return [
         'english_name' => 'ZIPTO HD LTL',
         'api' => 'void',
         'api_params' => [],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'vol_weight_parameter' => 6700, // 体积重=长*宽*高/6700，实重与体积重取大值
         'fule_rate' => 0.404,
         'price_table' => 'zipto_ltl',
@@ -150,6 +266,23 @@ return [
                 ]
             ],
         ],
+        // 旺季时间段
+        'busy_season_time_slot' => [
+            'start_at' => date('Y') . '-01-01 00:00:00',
+            'end_at' => date('Y') . '-12-31 23:59:59',
+        ],
+        // 旺季附加费的配置
+        'busy_season_price' => [
+            'large' => 0,  //超大旺季附加费
+            'long_weight' => 0, //超长超重旺季附加费
+        ],
+        // 旺季住宅地址收费时间段
+        'residential_extra_time' => [
+            'start_at' => '2022-10-31 00:00:00',
+            'end_at' => '2023-01-15 23:59:59',
+        ],
+        // 旺季住宅地址收费金额
+        'residential_extra_price' => 0,
         'weight_limit' => '0-2267.96',
         'weight_limit_unit' => 'g',
         'dimension_equation' => 'L+2(W+H)',

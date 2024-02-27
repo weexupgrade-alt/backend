@@ -54,6 +54,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals($data['data']['width'], $order->width);
         $this->assertEquals($data['data']['length'], $order->length);
         $this->assertEquals($data['data']['height'], $order->height);
+        $this->assertEquals($data['data']['height'], $order->height);
+        $this->assertArrayHasKey('ship_to', $data['data']);
     }
     /**
      * 小包出库搜索失败 - 出库单状态不正确
@@ -97,14 +99,29 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testOutboundOrdersShowSuccess()
     {
         $order = factory(OutboundOrder::class)->create();
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $order->user_id,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
         $address = factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        $this->adminSignIn()->get(
+        $response = $this->adminSignIn()->get(
             route('admin.outbound-orders.show', ['outbound_order' => $order->id])
-        )->assertStatus(200)
+        );
+        $response->assertStatus(200)
             ->assertSee($order->id)
             ->assertSee($address->id);
+        $data = $response->json('data');
+        // 断言有 ship_to 和 items
+        $this->assertArrayHasKey('ship_to', $data);
+        $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
     }
 
     /**
@@ -212,5 +229,38 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals(RobotOrderJob::STATE_DESTROYED, $robotOrderJobTask->job->state);
         $batchOutboundOrder->refresh();
         $this->assertEquals(true, $batchOutboundOrder->robot_completed);
+    }
+
+
+    /**
+     * 小包出库查看列表 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersListSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $order->user_id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.index')
+        );
+        $response->assertStatus(200);
+        $data = $response->json('data.data.0');
+        // 应当有 ship_to 和 items
+        $this->assertArrayHasKey('ship_to', $data);
+        $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
     }
 }

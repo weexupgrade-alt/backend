@@ -279,9 +279,7 @@ class OutboundOrdersController extends BaseController
      */
     public function getBoxPageData($id, Request $request)
     {
-        $order = $this->orderQuery()->without([
-            'deliveries'
-        ])->withTrashed()->find($id);
+        $order = $this->orderQuery()->withTrashed()->find($id);
 
         if (is_null($order)) {
             throw new LogicException('订单不存在');
@@ -306,11 +304,10 @@ class OutboundOrdersController extends BaseController
 
     public function show($id)
     {
-        $order = $this->orderQuery()->without([
-            'deliveries'
-        ])->withTrashed()->find($id);
+        $order = $this->orderQuery()->withTrashed()->find($id);
 
         $order->load([
+            'deliveries.items.newBarcodes',
             'deliveries.items.commodity.storageItems.box.container',
             'deliveries.boxes.packingMaterial',
             'deliveries.shipTo',

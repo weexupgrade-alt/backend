@@ -978,6 +978,11 @@ class BatchOutboundOrdersController extends BaseController
 
         /** @var BatchOutboundOrder $batchOutboundOrder */
         foreach ($batchOutboundOrders as $batchOutboundOrder) {
+            // 拣货类型不是机器人的直接跳过
+            if (BatchOutboundOrder::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
+                continue;
+            }
+
             // 给该批次上锁，状态更新完成以后解锁
             Cache::put('batch_create_robot_job_' . $batchOutboundOrder->id, 1);
 

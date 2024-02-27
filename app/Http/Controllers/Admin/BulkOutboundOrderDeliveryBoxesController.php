@@ -9,6 +9,7 @@ use App\BulkOutboundOrderDeliveryBoxItem;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use Illuminate\Http\Request;
 
@@ -31,6 +32,11 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
 
     public function uploadTracking($id, Request $request)
     {
+        // 验证下 tracking_no 是否合法
+        $request->validate(
+            GeneralParameterValidationParams::$validateTrackingNo['rule'],
+            GeneralParameterValidationParams::$validateTrackingNo['message'],
+        );
         $box = BulkOutboundOrderDeliveryBox::find($id);
 
         $tracking_no = Helper::removeBlank($request->input('tracking_no'));
@@ -63,9 +69,7 @@ class BulkOutboundOrderDeliveryBoxesController extends Controller
         $deliveryId = $request->input('delivery_id');
 
         $delivery = BulkOutboundOrderDelivery::find($deliveryId);
-        $order = BulkOutboundOrder::query()->without([
-            'deliveries'
-        ])->where("id", $delivery->order_id)->first();
+        $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
         if (!$delivery || !$order) {
             return $this->response([], '不存在的大宗订单', 422);
         }
