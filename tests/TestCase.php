@@ -17,15 +17,6 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        // 插入一条鉴权策略，避免策略表为空时程序报错
-        Enforcer::addPermissionForUser(
-            'r_test',
-            '0',
-            'test',
-            'r.admin_rule.password_verify == 1',
-            'allow'
-        );
     }
 
     protected function tearDown(): void
