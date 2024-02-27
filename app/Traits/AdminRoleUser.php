@@ -3,9 +3,11 @@
 namespace App\Traits;
 
 use App\Warehouse;
+use Casbin\Enforcer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
-use Lauthz\Facades\Enforcer;
+use Lauthz\Adapters\DatabaseAdapter;
+use Lauthz\Models\Rule;
 
 trait AdminRoleUser
 {
@@ -90,16 +92,20 @@ trait AdminRoleUser
             ]);
         }
 
+        $adapter = new DatabaseAdapter(new Rule());
+        $adapter->setFiltered(true);
+        $enforcer = new Enforcer(config('lauthz.basic.model.config_file_path'), $adapter, false);
+
         // 筛选具体权限的策略，缩小匹配范围
         /** @phpstan-ignore-next-line */
-        Enforcer::loadFilteredPolicy(function (Builder $query) use ($currentWarehouse, $permission) {
+        $enforcer->loadFilteredPolicy(function (Builder $query) use ($currentWarehouse, $permission) {
             $query->whereIn('v0', ['r_test', $this->id, 'r_' . $this->role_id])
                 ->whereIn('v1', [0, $currentWarehouse->id, 'r_' . $this->role_id])
                 ->whereIn('v2', ['test', $permission])
                 ->orWhere('ptype', 'g');
         });
 
-        if (!\in_array($permission, $available) && !Enforcer::enforce((string)$this->id, (string)$currentWarehouse->id, $permission, $this)) { /** @phpstan-ignore-line */
+        if (!\in_array($permission, $available) && !$enforcer->enforce((string)$this->id, (string)$currentWarehouse->id, $permission, $this)) { /** @phpstan-ignore-line */
             return false;
         }
 

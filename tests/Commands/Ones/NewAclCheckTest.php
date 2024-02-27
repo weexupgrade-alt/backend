@@ -44,7 +44,7 @@ class NewAclCheckTest extends FeatureTestCase
 
         try {
             // 导入权限策略
-            // 插入时注释掉 tests/TestCase.php 中 `插入一条鉴权策略，避免策略表为空时程序报错` 的部分
+            // 插入时注释掉 database/migrations/2024_02_26_203441_add_default_rule_to_rules.php 中 `插入一条鉴权策略，避免策略表为空时程序报错` 的部分
             $sql = file_get_contents('tests/Commands/Ones/resources/rules_202402261733.sql');
             DB::unprepared($sql);
         } catch (\Throwable $th) {
