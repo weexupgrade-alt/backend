@@ -191,6 +191,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_JUNGLE = 'JUNGLE';
     public const ERP_SOGOODSELLER = 'SOGOODSELLER';
     public const ERP_SISHUN = 'sishun';
+    public const ERP_ODOO = 'ODOO';// 字母「欧」不是「零」
 
     public const SALES_WAYFAIR = 'wayfair';
     public const SALES_WALMART = 'walmart';
