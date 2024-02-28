@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\Logistics\LogisticsService;
 use App\User;
 use App\WeightConverter;
 use Database\Seeders\TestingSeeder;
@@ -55,7 +56,7 @@ class FedexTest extends FeatureTestCase
         $packageWeight = $this->invokePrivateMethod($api, 'getPackageWeight');
 
         $this->assertEquals('kg', $packageWeight['units']);
-        $weightInKg = (new WeightConverter($commodity->weight, 'g'))->getWeightInUnit('kg');
+        $weightInKg = (new WeightConverter($commodity->weight * 0.9, 'g'))->getWeightInUnit('kg');
         $this->assertEquals($weightInKg, $packageWeight['value']);
 
 
