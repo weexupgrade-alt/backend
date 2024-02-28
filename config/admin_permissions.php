@@ -35,6 +35,12 @@ return [
                 ],
             ],
             [
+                'name' => '自定义管理员权限',
+                'values' => [
+                    'admin.admin-users.sync-permissions',
+                ],
+            ],
+            [
                 'name' => '删除管理员',
                 'values' => [
                     'admin.admin-users.destroy'
@@ -492,6 +498,12 @@ return [
                     'admin.scan-order.revert',
                 ],
             ],
+            [
+                'name' => '小包订单包裹照片存档',
+                'values' => [
+                    'admin.outbound-orders.parcel-img-archive'
+                ],
+            ]
         ],
     ],
     [
@@ -982,6 +994,12 @@ return [
                     'admin.bulk-outbound-order-delivery-boxes.upload-tracking'
                 ],
             ],
+            [
+                'name' => '大宗订单包裹照片存档',
+                'values' => [
+                    'admin.bulk-outbound-orders.parcel-img-archive'
+                ],
+            ]
         ],
     ],
     [

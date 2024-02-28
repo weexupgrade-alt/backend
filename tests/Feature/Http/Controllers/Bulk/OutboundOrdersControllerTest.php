@@ -148,6 +148,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->json('PATCH', 'bulk-service/outbound-orders/spread-batch-confirm', $body);
             $response->assertStatus(200);
+            // 大宗批量确认任务现在是异步，每次测试后，从数据库中删除，不然会返回422 已有相同类型的任务在处理
+            \App\BackendTask::query()->where('user_id', '=', 80000)->where('type', '=', 'bulk_outbound_orders_confirm')->delete();
         }
     }
 

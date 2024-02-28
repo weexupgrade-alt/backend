@@ -7,9 +7,11 @@ use App\OrderItem;
 use App\OutboundOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Log;
+use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
-class OutboundOrdersControllerTest extends \Tests\TestCase
+class OutboundOrdersControllerTest extends FeatureTestCase
 {
     // 重置数据
     use DatabaseTransactions;
@@ -144,5 +146,108 @@ class OutboundOrdersControllerTest extends \Tests\TestCase
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
+    }
+
+    /**
+     * parcelImgArchive - 包裹照、尺寸照片、尺寸数据存档 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testParcelImgArchiveSuccess()
+    {
+        $outboundOrder = \factory(OutboundOrder::class)->create([
+            'tracking_no' => 'trackingno' . \random_int(0, 100),
+        ]);
+
+        $queryData = [
+            'trackingNo' => $outboundOrder->tracking_no,
+            'length' => '10',
+            'width' => '8',
+            'height' => '6',
+            'unit' => 'cm',
+            'dimensionImageSrc' => config('filesystems.disks.oss.domains') . '/small/dimension-images/001.jpg',
+            'parcelImageSrc' => config('filesystems.disks.oss.domains') . '/small/parcel-images/001.jpg',
+        ];
+        $response = $this->adminSignIn()->postJson(
+            route('admin.outbound-orders.parcel-img-archive', ['id' => $outboundOrder->id]),
+            $queryData,
+            [
+                'ziptoSource' => 'pda'
+            ]
+        );
+        $response->assertStatus(200);
+
+        // 刷新 订单
+        $outboundOrder->refresh();
+        unset($queryData['trackingNo']);
+        $this->assertEquals($queryData, $outboundOrder->dimension_info);
+    }
+
+    /**
+     * parcelImgArchive - 包裹照、尺寸照片、尺寸数据存档 - 表单验证失败
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testParcelImgArchiveValidateError()
+    {
+        $outboundOrder = \factory(OutboundOrder::class)->create([
+            'tracking_no' => 'trackingno' . \random_int(0, 100),
+        ]);
+
+        $queryDatas = [
+            // 订单不存在
+            [
+                'id' => 234324243242,
+                'trackingNo' => $outboundOrder->tracking_no,
+                'length' => '10',
+                'width' => '8',
+                'height' => '6',
+                'unit' => 'cm',
+                'dimensionImageSrc' => 'https://oss.ali.com/bulk/dimension-images/001.jpg',
+                'parcelImageSrc' => 'https://oss.ali.com/bulk/parcel-images/001.jpg',
+            ],
+            // tracking 和订单不匹配
+            [
+                'id' => $outboundOrder->id,
+                'trackingNo' => 'dsfdsfdsfds',
+                'length' => '10',
+                'width' => '8',
+                'height' => '6',
+                'unit' => 'cm',
+                'dimensionImageSrc' => 'https://oss.ali.com/bulk/dimension-images/001.jpg',
+                'parcelImageSrc' => 'https://oss.ali.com/bulk/parcel-images/001.jpg',
+            ],
+            // 未解析到 dimensionImageSrc 图片路径
+            [
+                'id' => $outboundOrder->id,
+                'trackingNo' => $outboundOrder->tracking_no,
+                'length' => '10',
+                'width' => '8',
+                'height' => '6',
+                'unit' => 'cm',
+                'dimensionImageSrc' => 'https://oss.ali.com/',
+                'parcelImageSrc' => 'https://oss.ali.com/bulk/parcel-images/001.jpg',
+            ],
+            // 未解析到 parcelImageSrc 图片路径
+            [
+                'id' => $outboundOrder->id,
+                'trackingNo' => $outboundOrder->tracking_no,
+                'length' => '10',
+                'width' => '8',
+                'height' => '6',
+                'unit' => 'cm',
+                'dimensionImageSrc' => 'https://oss.ali.com/bulk/dimension-images/001.jpg',
+                'parcelImageSrc' => 'https://oss.ali.com/',
+            ],
+        ];
+
+        foreach ($queryDatas as $queryData) {
+            $response = $this->adminSignIn()->postJson(
+                route('admin.outbound-orders.parcel-img-archive', ['id' => $queryData['id']]),
+                $queryData
+            );
+            Log::info(\json_decode($response->getContent(), true));
+            $response->assertStatus(400);
+        }
     }
 }

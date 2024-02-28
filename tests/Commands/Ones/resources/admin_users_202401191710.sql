@@ -1,0 +1,85 @@
+INSERT INTO public.admin_users (id,name,username,"password",remember_token,created_at,updated_at,role_id,parent_admin_id,default_warehouse,password_verify) VALUES
+	 (38,'Ding Yi','yi.ding','$2y$10$LvrAnNhhOZnTrVe1wY0Bp.P9n6/uF91GM1uvk3L5qXHenxqm7K62q',NULL,'2020-09-01 21:57:53','2020-11-30 16:08:10',12,NULL,7,1),
+	 (31,'Yujuan Wu','wiss.wu','$2y$10$4KeOTPyKWVG6L.awhLWpd.vj7URtEEkx3e8BNs1ypUG4KOvWssCjW','ylOrd80SbqgSRplBAqIXtWXlgktKgET0GuMA1uaqdEzyiewthtlseqa7fzMh','2020-03-11 10:58:09','2024-01-05 15:16:25',10,NULL,2,1),
+	 (4,'周','zhouyanliang','$2y$10$tN.lvzCfUHe7AdH/JqaUXOWUrhpdBtWGqsAyy9DQ9FesxBS59Vb52',NULL,'2017-05-26 17:56:20','2021-04-09 09:50:44',1,NULL,10,1),
+	 (1,'ChengLei Shao','chareice','$2y$10$Nqle6ZSZ8g4oPC6zXrjFROgWt8V0bJVZwYyyDMpE9ae.K6qB5YeEq','ARXGQaiLo7gd04Q4Y2KqfAeLk80EoIfll160vfi9qHsTWW90en9TW0dPNLfL','2017-05-15 19:37:57','2021-08-10 12:20:22',12,NULL,11,1),
+	 (48,'xiaoqiu','xiaoqiu.wan','$2y$10$5lHLq1QeD6bny09G.H6XH./MS5Q60S1Ich9Gqy3RZivokbOvFimXO',NULL,'2021-10-13 17:15:49','2024-01-10 11:48:11',15,NULL,1,1),
+	 (21,'Mai','mike.miao','$2y$10$56mMXvgqgAZHU6wbvihLxelJVJEUw0oixMd4EERRdy.GzqlHGOLmW','QNsuGhPmx00Gj0kNXJ9H3Zs3el9hel5VUEwcVfqnDom0gf8oXSgl4AYJV9SH','2018-12-27 00:25:06','2022-04-20 00:02:19',12,NULL,3,1),
+	 (349047140204548096,'IL_Operation_1','IL_Operation_1','$2y$10$u9W756rb1dNOY8BsXPywA.8hlLnnN4.tOJc2bZRws6JuoY1Us750S',NULL,'2022-03-28 12:36:51','2022-07-15 23:02:21',13,NULL,1,1),
+	 (18,'Jia Fu','jia.fu','$2y$10$5OZ5bsg45oQnviGoJ3JRb.g.8C4ObbWdt1yAZzWCUNCmwTzM8BUyy','BeKifLGM0GOtOOj2bdAKUOED7OpLY7V2FhfXcwVi5mfr32zg8dRRIpFMuVVx','2018-04-03 10:38:11','2024-01-10 17:47:25',10,NULL,1,1),
+	 (349047140590424064,'IL_Operation_2','IL_Operation_2','$2y$10$q7w0NvgAhFPLDIxO7IIA/.iZ5yZZ5z4rzmlLoV6M.H7GMlVXqZOhO',NULL,'2022-03-28 12:36:51','2022-07-15 23:03:37',13,NULL,1,1),
+	 (349047140904996864,'IL_Operation_3','IL_Operation_3','$2y$10$JH086Sp4oFTjbX25gui7d.kmx0oCKMAwPSXSU/45jgIWjFyw./h3i',NULL,'2022-03-28 12:36:51','2022-07-15 23:04:54',13,NULL,1,1);
+INSERT INTO public.admin_users (id,name,username,"password",remember_token,created_at,updated_at,role_id,parent_admin_id,default_warehouse,password_verify) VALUES
+	 (349047141215375360,'IL_Operation_4','IL_Operation_4','$2y$10$tmBYo5Z73eNkdVmr/pTsy...llopebR3ccCgt1MLXAL7uVyOJWuha',NULL,'2022-03-28 12:36:51','2022-07-15 23:06:14',13,NULL,1,1),
+	 (349047141534142464,'IL_Operation_5','IL_Operation_5','$2y$10$bFuBzMa.udJjUzW.tp2xNuosPYGhJ373gP7MFFmgJMR6TrvZ5Th66',NULL,'2022-03-28 12:36:51','2022-07-15 23:09:13',13,NULL,1,1),
+	 (349047141852909568,'IL_Operation_6','IL_Operation_6','$2y$10$VAUa2GW52gTfmtqfPUZrJuxEOoSnUP0UVb/9Kg//ikmANh5ufL4eS',NULL,'2022-03-28 12:36:51','2022-07-15 23:10:51',13,NULL,1,1),
+	 (349047142477860864,'IL_Operation_8','IL_Operation_8','$2y$10$MUiSQa0cO78AJYeGTb9YGOcLdP6pcYCnz/8e3Tbr8C6z2OnKREO0u',NULL,'2022-03-28 12:36:51','2022-07-15 23:16:57',13,NULL,1,1),
+	 (586386300064632832,'yinan.zhang','yinan.zhang','$2y$10$FM8xHb8i7BC1N9dJw3FaLODzOBsOBoVkFVn22sIZpUqT/3sZi4cVC',NULL,'2024-01-12 10:57:56','2024-01-15 10:54:18',15,NULL,1,1),
+	 (35,'Roland Tsai','roland.tsai','$2y$10$VhMvGNG3wOPGYTAmmbuaY.CqYzRkhUmJRz2.lnMy2OsbRWy.qvqb6','xJ2CXMzxUqfkjYmp3XjFdu00DTaMhfkE3xrzLZNkPjESTTwVitKgUy2iQIGg','2020-07-14 01:45:02','2022-07-18 06:42:12',13,NULL,2,1),
+	 (44,'Jiayi Li','jiayi.li','$2y$10$NsVxRZtk4ACXK.abOtz2nuFtCsiDu2tlTgwInP70SN4T5eSzWCrAa',NULL,'2021-08-23 23:19:08','2024-01-18 17:27:04',11,NULL,2,1),
+	 (28,'Liang Tan','liang.tan','$2y$10$JGbT/C9jpFK2mwFQLy1Gdedhn2AvVRfUaAyvz3m4SJHZY83XZH8AC','Ly0kmojqQ7GcGCkjGXZ1kAxwyU1fNavlKkYpgA5NK4expzLeuICJN9ZEHjNM','2020-02-16 01:27:26','2024-01-19 11:05:40',9,NULL,1,1),
+	 (42,'Dylan Lee','dylan.lee','$2y$10$B9CT6zr3G9FByOlVTKn6Xu9XBW6LA7qXM1gREY7lh2vJei9vp6HSa',NULL,'2021-07-03 08:48:44','2023-08-12 00:26:33',12,NULL,11,1),
+	 (30,'Ruoyan Wang','RUOYAN.WANG','$2y$10$OwpZUM7MUL9s5yXPjYexWu0kvAGwTODbT8rpmSlWmLUY7v39t1eWS','nCoBu2kyWTn2zYwSiDtnPQU0XqLfuJkWTTtsBNBgovOniIBLKfq1dA2vA8Ek','2020-02-22 16:34:43','2023-10-11 12:54:56',9,NULL,2,1);
+INSERT INTO public.admin_users (id,name,username,"password",remember_token,created_at,updated_at,role_id,parent_admin_id,default_warehouse,password_verify) VALUES
+	 (33,'Qian Zeng','Qian.Zeng','$2y$10$ceO7rS6ta6bYockE086C6eT8.wWpHW9qn5gDwcKkHFw9ZlchXcaIm','K4gFCaw2qzUfpECjp8QzE1wQNeJ7ivNfZZ6SAJu2r1fqB4qjdzy7b189Rmk0','2020-05-20 07:40:34','2023-10-26 10:17:55',11,NULL,1,1),
+	 (45,'Hui Tao','hui.tao','$2y$10$IHgP0doZ0Hh.iAH0N1dLz.FPrIRW2pckN2wUNAaLh9L99szijLU0C',NULL,'2021-09-16 10:57:08','2022-11-10 04:03:59',12,NULL,2,1),
+	 (350351407830016000,'TX_Operation_1','TX_Operation_1','$2y$10$52hanzAn6.xv/7GWh0JYHOk5Zi6MgJXiwsTi8nfNpZFUNoNxU9rci',NULL,'2022-04-01 02:59:32','2023-10-31 23:04:22',12,NULL,11,1),
+	 (47,'FANG','HANNA.FANG','$2y$10$Jw7H9lif9mmjTnzOiXfPmOPkKPyCUHqQbEaZoy0FcYPE869fwKNN6',NULL,'2021-10-12 16:36:19','2023-11-15 10:29:05',9,NULL,11,1),
+	 (41,'Eddie Nong','eddie.nong','$2y$10$YveObSi4A2L6ksu6h3O7n.01rN7XMnLFljEu2wLDf/Z2alFFBQVxK',NULL,'2021-07-03 08:48:03','2022-07-18 22:24:02',12,NULL,11,1),
+	 (34,'Zhinan Ning','Zhinan.Ning','$2y$10$QnO9/2RUaE0mMfQJzV.xbuTPGDxE0xXJJ1hwkjAB.mgMAxWWxJ6XW','viJHARePOurcciNExYbOhdAlvrdQE3bqPotN7raVKXivX5aOpOrbqOuLU9Jg','2020-05-20 07:41:40','2023-10-26 10:33:12',11,NULL,1,1),
+	 (350351486259306496,'TX_Operation_2','TX_Operation_2','$2y$10$ea1bnjJSE473RurwURIZtOc7IUxNi.Cb3.YgNGIU4sNXNEaqfBXx6',NULL,'2022-04-01 02:59:51','2022-07-18 22:33:23',13,NULL,11,1),
+	 (6,'Yi Xu','yi.xu','$2y$10$3/iYWef3NQqX4S9A0zDPnOFN6GcMGbJ/mEecccf9.6pTcwRpQM2OW','TC7jXxd6i6muqrtsXO0NZ2sexj8sCDAgscIE9cSsxgqK7P4tKdKHmOhlEohk','2017-09-11 11:23:40','2024-01-19 15:50:57',7,NULL,2,1),
+	 (349047142163288064,'IL_Operation_7','IL_Operation_7','$2y$10$LSzlFF1GALMYYX1/IeoR9.U.DtveF6dW.od7EUyIOIeAXw0Qu1Pb.',NULL,'2022-03-28 12:36:51','2022-07-18 22:00:44',13,NULL,1,1),
+	 (20,'Xiaodong','xd.liu','$2y$10$FZZ7p4piR/UeKA14yNI6t.J22neJ0cugIcObYrwx3cwjgGbUIM.li','Um6NXZb3pS8O2aNac78EnxarOpFikdfYRizevRNJsXqycOYl2Vw7Cc4jgUZz','2018-12-18 04:17:31','2022-08-15 12:26:36',12,NULL,2,1);
+INSERT INTO public.admin_users (id,name,username,"password",remember_token,created_at,updated_at,role_id,parent_admin_id,default_warehouse,password_verify) VALUES
+	 (26,'lily.li','lily','$2y$10$Ds2SxAAZNfzoa.Sp2KI1L.4v5mf4Ts11P2ukvmG7KJmPk0dBnP8uO','1tAzg043xJPl88WuUUSv2JsEH3SASRNUD9PMlutJI3qhz9rZkHuvReiDmg9Z','2019-12-30 10:00:18','2022-07-18 09:46:32',9,NULL,11,1),
+	 (7,'Peng','hill.gao','$2y$10$ygBxGMNw1qDjrlmiUxqYJ.anQjNvs4kNSv48Um5P6EPxu7vFcVPIW','P9JxGnjHARbpTAHpP5Ug80J7JbzA5kdvBpTBYga4Vjb4uXFZXzA2wiUOkbNb','2017-09-11 11:24:09','2022-07-18 21:55:58',12,NULL,1,1),
+	 (43,'Amber Ling','amber.ling','$2y$10$1Y0X2BYPNn2cQTf0OM3G8.nG4zXqwUncySokwcTPKzp0VUI1iDwL6',NULL,'2021-08-06 23:34:40','2022-07-16 18:45:40',16,NULL,2,0),
+	 (25,'Mengdi Liu','lucus.liu','$2y$10$qpKhT6/M.BqJV9p2b8lMGeVeBeabBYMe9EIUR00sk4jDxtSsdvePm',NULL,'2019-06-21 05:56:22','2022-07-16 18:45:43',8,NULL,1,0),
+	 (3,'Hugh','hugh.zhang','$2y$10$ip4RjLGWFHHAoT.CIJKmxe4WA5NZDPqB0A8BW7zRthAEImvfa4M1e','IHNwNABzjpfGIZ35CQNvWvnUYMIKdRRBctHCrSAQzR0XxZj1YV5umYRH5BAH','2017-05-16 00:27:08','2023-12-08 08:41:10',6,NULL,1,1),
+	 (29,'Dehui Zeng','JAMES.DE','$2y$10$CbeGVdsSxH8wzwt4MtxdI.25vfZN0ZF.0HHr4Cg3P/VtO/j2Cd/ui','7xTEDt9qoSYt5ejJ14923rWGCCtCiA7GvFTkBi0eDS1HZEzIBl3GFh0qAOhe','2020-02-22 16:32:42','2022-07-20 18:10:49',9,NULL,2,1),
+	 (349047143107006464,'IL_Operation_10','IL_Operation_10','$2y$10$rbActfvaPcPzAuXKeE9UP.g.czHgiS.P2SeaUMQ7fK8.wU1qXshbu',NULL,'2022-03-28 12:36:51','2022-07-15 23:12:01',13,NULL,1,1),
+	 (32,'Demar.Xiang','Demar.Xiang','$2y$10$C3MG1zQ4W642PVciJCo8kOqvppzhTV6Tg3jYD0g/hVYIUePiT2LwK','bAM9biKLLDO8AxzE0HG02DkfRgMTdkvAuvkWAZRIO1kQEoRb7IclB7aKBMIw','2020-04-26 23:08:17','2022-08-17 10:37:00',9,NULL,1,1),
+	 (443588291405680640,'Yuxin Gao','yuxin.gao','$2y$10$oIvf1/NJnZaWiONirvn5OujoF/N.Q0c2E336ysfXmbk3xgvmvJ8hW',NULL,'2022-12-14 09:49:38','2024-01-10 11:49:05',15,NULL,1,1),
+	 (461733659599310848,'Benny Wang','benny.wang','$2y$10$Wvsh4yxRcbHgR9WQVdhLgu3v1MZBtZsUMpOnjEHGrbSWJrcUadMja',NULL,'2023-02-02 11:32:51','2023-02-02 11:32:51',16,NULL,2,1);
+INSERT INTO public.admin_users (id,name,username,"password",remember_token,created_at,updated_at,role_id,parent_admin_id,default_warehouse,password_verify) VALUES
+	 (412288779882205184,'Jia Liu','jia.liu','$2y$10$PJzf.jewSxJwTYMI8/WUReo2m3R1YP44xrhp0dreBdwxfXhn/Al1i',NULL,'2022-09-19 00:56:33','2022-10-07 05:26:45',13,NULL,2,1),
+	 (410533207658860544,'Li Ding','bruce.ding','$2y$10$859LY4guqdNAAla3CqnSlucF1LhwjRxBk4RFJMVAkWHMponQBW19m',NULL,'2022-09-14 04:40:32','2022-09-14 04:40:32',12,NULL,3,1),
+	 (349047142792433664,'IL_Operation_9','IL_Operation_9','$2y$10$k8GBRNYq4tBxxDb8K7Lik.z7e.WWdSdWpsowMOnZxsyPdbZZeoGYK',NULL,'2022-03-28 12:36:51','2022-07-19 00:45:04',13,NULL,1,1),
+	 (2,'James','james.xu','$2y$10$bkry0nfWvquzm2PHwb47qeFQLNzwiv1t2octU7uWlf9Dl9X2WlwQe','h9LQOJacRjrCjr4tINyF2aEdnB4wg8PvlSHCPvnmnZVrvuCS9k6x2hErZ9pW','2017-05-16 00:26:50','2024-01-17 13:30:38',1,NULL,1,1),
+	 (375866766280232960,'Yinglin Ye','yinglin.ye','$2y$10$y9mJ0JMfYLjgYEPX3JWnMu5pz2Cx8oECEHcYNNPGJEcgQqjQchvwa',NULL,'2022-06-10 12:48:28','2022-12-31 02:35:53',12,NULL,2,1),
+	 (505370352470331392,'wuhuaji_test','wuhuaji_test','$2y$10$w1HcjbthJfM6kzV28YB7XO2Y8AyiHEYTOxz8FD3Jl6.HfoiJrfb2O',NULL,'2023-06-02 21:29:29','2023-06-06 10:24:58',13,NULL,430209440315215872,1),
+	 (431568662474919936,'Siqi Li','siqi.li','$2y$10$4KmQIZjzvmDgLMPnbfuDAOdTW1MhAwQtR/TZcXdYkaP2xnCR6S0sK',NULL,'2022-11-11 05:47:55','2022-11-11 05:47:55',13,NULL,2,1),
+	 (383929677842092032,'XiaoMing','deep_rem','$2y$10$f6XsXzLvGS2tyLoHG.BN8.iRGjoKOIGvZ7X8FJqWx6jf9mprTjIyi',NULL,'2022-07-02 18:47:36','2024-01-17 16:34:35',1,NULL,1,1),
+	 (431568793681137664,'Ying Jia','ying.jia','$2y$10$6qJXSkamdjRSSnc2MbvhJuVgkRbci52TP6JBvhien3AxAf9RabkE.',NULL,'2022-11-11 05:48:26','2022-11-11 06:00:16',13,NULL,2,1),
+	 (483271084863524864,'鹏程','zhengpengcheng','$2y$10$ua7xE7V7PiuyS/v4ItqFOuMC2X9RfEdhDpbtST3IrPAPd40CTqSsu',NULL,'2023-04-02 21:54:53','2023-12-21 20:02:31',1,NULL,1,1);
+INSERT INTO public.admin_users (id,name,username,"password",remember_token,created_at,updated_at,role_id,parent_admin_id,default_warehouse,password_verify) VALUES
+	 (427679327333781504,'luyao.wang','luyao.wang','$2y$10$fuLAT3hcxduq1yN6O7e86eqmYKc03l7XbMlj8KwTIOf1glpLQqxnq',NULL,'2022-10-31 12:13:05','2024-01-19 10:14:05',16,NULL,2,1),
+	 (446851840437522432,'IL_Operation_11','IL_Operation_11','$2y$10$xoYcEHKCrIvKa1XXWKAS6eQ/sIebFb.o.nOOuYXKgUPkXk5tNm3Ly',NULL,'2022-12-23 09:57:48','2022-12-24 01:21:18',13,NULL,1,1),
+	 (439840084355846144,'CA_Operation_1','CA_Operation_1','$2y$10$fc5khCa62QnE4dvO6Mxh2uSmx9kC5IQNvu/ZPz6YhBYUZPqPoPf56',NULL,'2022-12-04 01:35:35','2022-12-04 01:35:35',13,NULL,2,1),
+	 (410626191297482752,'程继明','deep_cheng','$2y$10$JYiY5aMDo5J0jEo9kPsH9emNHETlZSTdmx50LXObIGWkGPTsKW9Hy',NULL,'2022-09-14 10:50:01','2023-12-21 23:07:50',1,NULL,1,1),
+	 (439964645541941248,'CA_Operation_2','CA_Operation_2','$2y$10$NW79HmJA5oi/0NsnctwPf.pk4W9BRxf6xdeFGT6IotaiFVg3Q2uWa',NULL,'2022-12-04 09:50:33','2022-12-04 09:50:33',13,NULL,2,1),
+	 (430898368974295040,'Shiying Wang','shiying.wang','$2y$10$uMkqunNq/epGfGeS/Hnk0eXyksfIfbUWvAQgFZZDJGA7DUUfEwD9m',NULL,'2022-11-09 09:24:24','2022-11-09 09:24:24',12,NULL,12,1),
+	 (5,'deepdevelop','deepdevelop','$2y$10$2eQko04zXV17iHbtZzWayeLRyGEsjJAxRGQQ9nVqq/c2b8cNbb4ci','zGrVLt7bCbygatnCHMV1Yjn5NkSPvv63AyXhXK3XdbQ6PaBfnsNxVJuEZrIe','2017-05-27 07:52:55','2022-08-03 15:47:37',1,NULL,1,1),
+	 (434056349140258816,'TX_Operation_3','TX_Operation_3','$2y$10$BSPBgssAfaUD22PGc3c7R.CAFDdQWJ.HpCVjvsXCoibSCuzJ2GhQG',NULL,'2022-11-18 02:33:06','2022-11-18 02:33:06',12,NULL,430209440315215872,1),
+	 (506640196310274048,'FAYUAN','FAYUAN','$2y$10$K.cXkhQujunKUhkyxRfu7O/I9FZiL1877LYfI8pbqV7dffMw1dBNq',NULL,'2023-06-06 09:35:23','2023-06-06 10:29:14',8,NULL,2,1),
+	 (391608328435929088,'Shuming Zhu','shuming.zhu','$2y$10$KulxJ0WFnCqNC/dy1MDF2.zbYhxQiLg2EFGTiXDkD.72yrN63RfIq',NULL,'2022-07-23 23:19:49','2023-05-26 10:51:03',7,NULL,1,1);
+INSERT INTO public.admin_users (id,name,username,"password",remember_token,created_at,updated_at,role_id,parent_admin_id,default_warehouse,password_verify) VALUES
+	 (446852453359554560,'Ting Li','ting.li','$2y$10$QvQyLaea5N/cJTBrcPOyCO8ghK/JgDJR9vvlAxCoG53ynbX1C0Ka.',NULL,'2022-12-23 10:00:14','2023-10-26 09:54:44',11,NULL,2,1),
+	 (395049048668770304,'wuhuaji','wuhuaji','$2y$10$jH56P8FoVo/NNrS2uyJspO6dad6WKt6l3iPWxl.mZTstaT.WmfwIq',NULL,'2022-08-02 11:12:00','2024-01-14 19:44:41',1,NULL,11,1),
+	 (558062445512495104,'IL_Operation_12','IL_Operation_12','$2y$10$byM7XV0b2AkoC04oiGqM7udHK8IxV5EhCUkwlX6L.za8H84w8OKy6',NULL,'2023-10-26 07:09:03','2023-10-26 07:09:03',13,NULL,1,1),
+	 (544163355733135360,'NC_Operation_1','NC_Operation_1','$2y$10$PCH2IVMnXJxI1F/nz1Zc0O7XJBpXfn4mEKfm5O00H2fdirmpUi/BK',NULL,'2023-09-17 22:39:02','2023-09-17 22:39:02',13,NULL,3,1),
+	 (558062499157643264,'IL_Operation_13','IL_Operation_13','$2y$10$20E3AlqpK50KH4hX3cMBXuvrtlsWePlxA1oMMzk/4lAohHh/aI1la',NULL,'2023-10-26 07:09:16','2023-10-26 07:09:16',13,NULL,1,1),
+	 (358783088840544256,'阿亮','z315l','$2y$10$kysoU6cKeCFzBAIbVrRQN.Q14eDIO3a4sYDLniFibcA7vV97J9D.q',NULL,'2022-04-24 09:24:02','2024-01-15 10:01:25',1,NULL,1,1),
+	 (364273033994702848,'Scott Shen','scott.shen','$2y$10$u/s5rmeN17N7mm9ktcYkfuDFWMA71gRJcGTTgQ4KpSTgLc2rrIGei',NULL,'2022-05-09 12:59:07','2024-01-18 16:06:09',9,NULL,2,1),
+	 (558857989566631936,'Lu jiachuan','jiachuan.lu','$2y$10$yBRO5gQ70wH/X1nzDHwmCeKPmqbDjkjDhpg.J1PAR6ezPG5qQpcIC',NULL,'2023-10-28 11:50:15','2023-10-28 11:53:32',9,NULL,1,1),
+	 (560660359770411008,'meiting.yang','meiting.yang','$2y$10$9rsSe08yEkptiG8uN9knO.y72yQuV5SOGB6kiGxVdyscXck4Qhn9C',NULL,'2023-11-02 11:12:14','2023-11-02 11:12:14',15,NULL,1,1),
+	 (570624845281366016,'郑鹏程测试','zhengpengchengtest','$2y$10$3MjCYUNhKSD7AIffoIuOAub9s8FoPUbvEGXFZ7Sp7fEz/DpJVKnTa',NULL,'2023-11-29 23:07:32','2024-01-10 12:21:34',15,NULL,1,1);
+INSERT INTO public.admin_users (id,name,username,"password",remember_token,created_at,updated_at,role_id,parent_admin_id,default_warehouse,password_verify) VALUES
+	 (348691771548770304,'祝融','rong.zhu','$2y$10$MNJSwFYA0JoknJfOa6GjmOMEpv0zGPIcXQuUe/PIRCYEsRq9Rd7UO',NULL,'2022-03-27 13:04:44','2023-08-16 10:40:18',1,NULL,1,1),
+	 (521733388953063424,'CA_Operation_3','CA_Operation_3','$2y$10$dFtdgAPnb11n7cgMbluC0OujccLZqm9GgGoxDHM5S.RWO7Jz.fA7a',NULL,'2023-07-18 01:10:21','2023-07-18 01:11:06',13,NULL,2,1),
+	 (521733685737820160,'CA_Operation_4','CA_Operation_4','$2y$10$h3ei13Lhy/mSqeDdlLnl0eFreVbBO9hNRhw4NSpTOD4USXwOZmfG2',NULL,'2023-07-18 01:11:32','2023-07-18 01:11:32',13,NULL,2,1),
+	 (521733782907260928,'CA_Operation_5','CA_Operation_5','$2y$10$ZN8Xizc1pbR6IqC6XNa.VuMgBqNSeD9Qw4xVjM0KbSXRez5PTez4e',NULL,'2023-07-18 01:11:55','2023-07-18 01:11:55',13,NULL,2,1),
+	 (555091972805758976,'Tony Sun','Tony.Sun','$2y$10$9WrM8YBa83QL1HEIP7bBl.MQiYSrHyNTcNr3uJ6t7NayzoV/W8RGy',NULL,'2023-10-18 02:25:27','2023-10-18 02:25:27',12,NULL,12,1),
+	 (449921995346415616,'郭瑞超','ruichao.guo','$2y$10$3nn4D5FWoiXRgjfR6buhb.KbaU1DZv/br/pAViXQzD/Mjs5U74ILi',NULL,'2022-12-31 21:17:30','2024-01-12 15:04:18',1,NULL,1,1),
+	 (521946982743412736,'王兴辉','xinghui.wang','$2y$10$EPOFY5uOolCiC9W8JWdljeiPN/GCXiHC2PhBqr93WU0zj0uKp4k0C',NULL,'2023-07-18 15:19:05','2024-01-13 16:05:46',1,NULL,11,1);

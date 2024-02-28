@@ -117,7 +117,8 @@ return [
         //燃油附加费比例
         'fule_rate' => 0.21,
         //服务费比例
-        'service_charge_rate' => 0.25,
+        // 2024-2-22注释，https://github.com/zipto/backend-app/issues/2288
+//        'service_charge_rate' => 0.25,
         'dimension_equation' => 'L+2(W+H)',
         'dimension_limit' => '<274.32',
         'dimension_limit_unit' => 'cm',
