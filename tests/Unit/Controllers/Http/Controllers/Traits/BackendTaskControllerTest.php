@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit\Traits;
+namespace Http\Controllers\Traits;
 
 use App\User;
 use Database\Seeders\TestingSeeder;

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Helper;
+use App\Http\Requests\Admin\HomeController\RevisionableRequest;
 use App\OutboundOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBoxItem;
@@ -28,11 +29,8 @@ class HomeController extends BaseController
         return $this->response(compact("unreadMessageCount", "messages"));
     }
 
-    public function revisionable(Request $request)
+    public function revisionable(RevisionableRequest $request)
     {
-        $this->validate($request, [
-            "queryUserId" => "integer",
-        ]);
         $queryUserId = $request->input("queryUserId");
         $queryModelId = $request->input("queryModelId");
         $queryModelType = $request->input("queryModelType");

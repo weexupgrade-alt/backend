@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountTestsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ExportStatementsTransferRequest;
+use App\Http\Requests\Admin\UserPanel\GetUsersTransferRequest;
 use App\Http\Requests\Admin\UserPanel\RestDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\SaveDiscountTestsTransferRequest;
@@ -807,7 +808,7 @@ class UserPanelController extends BaseController
      * @return JsonResponse
      * @throws GuzzleException
      */
-    public function getUsersTransfer(int $id)
+    public function getUsersTransfer(int $id, GetUsersTransferRequest $request)
     {
         $retData = $this->userPanel->getUsersForTransfer($id);
 
