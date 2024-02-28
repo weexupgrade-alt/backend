@@ -28,6 +28,7 @@ class UserReturnPlanEntryWriter extends DefaultWriter
                     $item->sender,
                     ($item->is_truck ? 'YES' : 'NO'),
                     $item->humanState(),
+                    $item->scan_order_at,
                     $item->user_id,
                 ];
             }
@@ -45,6 +46,7 @@ class UserReturnPlanEntryWriter extends DefaultWriter
             '发件人',
             '是否卡车',
             '状态',
+            '清点时间',
             '客户ID',
         ];
     }
