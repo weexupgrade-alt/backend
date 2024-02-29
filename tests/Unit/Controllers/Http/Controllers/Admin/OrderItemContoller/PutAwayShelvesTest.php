@@ -198,6 +198,9 @@ class PutAwayShelvesTest extends TestCase
         $storage = WarehousesStorage::query()->where('id', $storage->id)->first();
         $this->assertEquals($commodity1->id, $storage->commodity_id);
 
+        // 验证记录了上架时间
+        $this->assertNotNull($returnOrder->refresh()->put_on_at);
+
         // 测试费用
         $chargeDetails = $returnOrder->chargeDetails()->getResults()->toArray();
         Assert::assertNotEmpty($chargeDetails);
