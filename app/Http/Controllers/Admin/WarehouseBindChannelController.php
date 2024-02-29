@@ -27,6 +27,13 @@ class WarehouseBindChannelController extends BaseController
 
         // 拿取现在已经绑定的渠道
         $bindChannel = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        // 拿取一下所有的渠道，已绑定渠道拿取一下交集
+        $bindChannel = collect($bindChannel)
+            ->intersect(
+                collect(config('shipping.channels'))->keys()
+            )
+            ->values()
+            ->toArray();
 
         // 拿取所有渠道文件
         $channelsConfigFile = config('shipping.channels_config_file');
