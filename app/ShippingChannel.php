@@ -93,8 +93,8 @@ class ShippingChannel
      *
      * @param integer $zone
      * @param float $weight
-     * @throws LogicException
      * @return float|null
+     * @throws LogicException
      */
     public function getZoneShippingPrice($zone, $weight)
     {
@@ -339,6 +339,7 @@ class ShippingChannel
 
         // 价格表
         $zone = $this->getShippingZone($customPostalCode, $customCountryCode, $warehouseId);
+
         $priceTableUnit = $this->getAttribute('price_table_weight_unit', 'oz');
         $calPriceWithoutZone = $this->getAttribute('price_without_zone', false);
         $shippingWeight = $this->shippingWeight($order, $priceTableUnit);
@@ -458,11 +459,20 @@ class ShippingChannel
     public function getShippingZone($postalCode, $countryCode, $warehouseId)
     {
         if ($this->getAttribute('zone_table', $warehouseId)) {
-            return $this->isInternationalChannel()
+            if ($this->isInternationalChannel()) {
                 // 国际渠道通过国家代码获取分区
-                ? $this->getZoneOfCountryCode($countryCode, $warehouseId)
+                $zone = $this->getZoneOfCountryCode($countryCode, $warehouseId);
+                // 有一些国际渠道， 例如DHL_PARCEL_INT_DIRECT_PLT ，还需要根据邮编获取分区
+                if (in_array($zone, ['CA-1', 'CA-2', 'CA-3', 'CA-4'])) {
+                    $zoneOfPostalCode = $this->getZoneOfPostalCode($postalCode, $warehouseId);
+                    return $zoneOfPostalCode;
+                } else {
+                    return $zone;
+                }
+            } else {
                 // 国内渠道通过邮编获取分区
-                : $this->getZoneOfPostalCode($postalCode, $warehouseId);
+                return $this->getZoneOfPostalCode($postalCode, $warehouseId);
+            }
         } else {
             return null;
         }
@@ -912,7 +922,7 @@ class ShippingChannel
             if ($k == 'rotate') {
                 $res .= $k . ',' . $v . '/';
             } else {
-                $res .=  ',' .  $k . '_' . $v;
+                $res .= ',' . $k . '_' . $v;
             }
         }
 
@@ -1034,6 +1044,11 @@ class ShippingChannel
     {
         $key = $this->getAttribute('key');
         return ends_with($key, ['PLUS', '+']) || $key == 'ZIPTO_PS';
+    }
+
+    public function isZIPTOHDLTL()
+    {
+        return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
     }
 
     public function isUPS()

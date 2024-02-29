@@ -153,6 +153,23 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public $cached_trackings = null;
     private $cached_commodities = null;
 
+    /**
+     * 表单验证字段中文对照表
+     * @var string[]
+     */
+    public static $validationAttributes = [
+        'id'                => '大宗出库单',
+        'trackingNo'        => 'trackingNo',
+        'length'            => '长',
+        'width'             => '宽',
+        'height'            => '高',
+        'unit'              => '尺寸单位',
+        'dimensionImageSrc' => '尺寸照片',
+        'parcelImageSrc'    => '包裹照片',
+    ];
+    // 大宗订单批量确认时，临时记录BackendTask的模型ID
+    public $backendTaskId = null;
+
     protected $casts = [
         'meta' => 'array',
         'price_table' => 'array',
@@ -209,6 +226,63 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public const CACHE_FIELD_TRACKINGS = 'cached_trackings';
     public const CACHE_FIELD_COMMODITIES = 'cached_commodities';
 
+    public static function getFilters()
+    {
+        return [
+            AppModel::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'search-equals-user_id',
+                'validations' => [
+                    'isNumeric' => true
+                ],
+            ],
+            [
+                'type' => 'tag',
+                'label' => '订单号/运单号',
+                'name' => 'multiOrderIdOrTrackingNo',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'SKU',
+                'name' => 'multiSkuOrBarCode',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ],
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'ref_no',
+                'name' => 'search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'type',
+                'name' => 'search-equals-type',
+                'options' => 'enums.bulk.outbound-order.newtype',
+            ],
+            self::filterDate(),
+            [
+                'type' => 'select',
+                'label' => 'state',
+                'name' => 'search-equals-state',
+                'options' => 'enums.bulk.outbound-order.state',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'printed',
+                'name' => 'is_printed',
+                'options' => 'enums.bool',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'custom_channel',
+                'name' => 'custom_channel',
+                'options' => 'enums.bool'
+            ]
+        ];
+    }
 
     public static function canNotDeleteStates()
     {
@@ -2242,6 +2316,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             $message['apiType'] = 'pdf-watermark';
             $message['dataId'] = $dataId;
             $message['orderId'] = $orderId;
+            $message['backendTaskId'] = $this->backendTaskId;
             $message['boxCount'] = $boxCount;
             $message['ids'] = $boxId;
             $message['fileUrls'] = [$pdfUrl];

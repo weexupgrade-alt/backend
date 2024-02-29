@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\Commodity;
+use App\Http\Requests\Home\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
 use App\Services\ExcelWriter\InventoryLogWriter;
 use App\WarehouseInventoryLog;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class InventoryLogsController extends BaseController
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $queryType = $request->input('queryType');
         $queryDateRange = $request->input('queryDateRange');

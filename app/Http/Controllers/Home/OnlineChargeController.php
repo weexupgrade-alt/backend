@@ -6,6 +6,7 @@ use App\AccountChargeOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Home\OnlineChargeController\SearchRequest;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Services\Payment\JoinPayBankService;
@@ -75,7 +76,7 @@ class OnlineChargeController extends Controller
         }
     }
 
-    public function search(Request $request)
+    public function search(SearchRequest $request)
     {
         $orderNumber = $request->input('paymentId');
         $order = null;
