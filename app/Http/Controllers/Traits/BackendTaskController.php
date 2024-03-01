@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Traits;
 use App\AdminUser;
 use App\BackendTask;
 use App\Helper;
+use App\Http\Requests\Traits\BackendTaskController\DetailsRequest;
 use App\Services\BackendTask\BackendTaskService;
 use Illuminate\Http\Request;
 
@@ -37,7 +38,7 @@ trait BackendTaskController
         return $this->response($data);
     }
 
-    public function details($id)
+    public function details($id, DetailsRequest $request)
     {
         //$id = $request->input('id');
         $details = BackendTaskService::makeFromExisted($id)->getDetails();

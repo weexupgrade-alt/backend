@@ -41,6 +41,9 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Psr\Container\NotFoundExceptionInterface;
+use Psr\Container\ContainerExceptionInterface;
 
 /**
  * App\OutboundOrder
@@ -89,6 +92,21 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public const SORT_AREA_STACK    = 'stack';
     public const SORT_AREA_MIX      = 'mix';
 
+    /**
+     * 表单验证字段中文对照表
+     * @var string[]
+     */
+    public static $validationAttributes = [
+        'id'                => '小包出库单',
+        'trackingNo'        => 'trackingNo',
+        'length'            => '长',
+        'width'             => '宽',
+        'height'            => '高',
+        'unit'              => '尺寸单位',
+        'dimensionImageSrc' => '尺寸照片',
+        'parcelImageSrc'    => '包裹照片',
+    ];
+
     protected $table = 'outbound_orders';
 
     protected $fillable = [
@@ -116,6 +134,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'state',
         'remark',
         'sort_area',
+        'dimension_info',
     ];
 
     protected $casts = [
@@ -125,6 +144,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'price_table' => 'json',
         'charged_meta' => 'json',
         'shipping_channel_meta' => 'json',
+        'dimension_info' => 'json',
     ];
 
     protected $appends = [
@@ -140,6 +160,89 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'show_state',
     ];
 
+    public static function getFilters()
+    {
+        return [
+            self::warehouseFilter(),
+            [
+                'type' => 'text',
+                'name' => 'queryUserId',
+                'label' => 'user_id',
+                'validations' => [
+                    'isNumeric' => true
+                ]
+            ],
+            [
+                'type' => 'tag',
+                'name' => 'queryMultiOrderId',
+                'label' => 'filter.barCode',
+            ],
+            [
+                'type' => 'tag',
+                'name' => 'SKU',
+                'label' => 'filter.SKU',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ]
+            ],
+            [
+                'type' => 'text',
+                'name' => 'queryRefNo',
+                'label' => 'ref_no',
+            ],
+            self::shippingChannelFilter(),
+            self::filterDate(),
+            [
+              'type' => 'select',
+              'name' => 'queryState',
+              'label' => 'order_status',
+              'options' => 'models.outbound-order.state',
+            ],
+            [
+                'type' => 'select',
+                'name' => 'queryTrackingStatus',
+                'label' => 'tracking_status',
+                'options' =>  [
+                    [
+                        'label' => '已取件',
+                        'value' => '已取件',
+                    ],
+                    [
+                        'label' => '转运中',
+                        'value' => '转运中',
+                    ],
+                    [
+                        'label' => '已接收',
+                        'value' => '已接收',
+                    ],
+                    [
+                        'label' => '在途',
+                        'value' => '在途',
+                    ],
+                    [
+                        'label' => '外出投递',
+                        'value' => '外出投递',
+                    ],
+                    [
+                        'label' => '送达',
+                        'value' => '送达',
+                    ],
+                ],
+            ],
+            [
+              'type' => 'select',
+              'name' => 'queryIsMultiOrder',
+              'label' => 'filter.is-multi-order',
+              'options' => 'enums.bool',
+            ],
+            [
+              'type' => 'select',
+              'name' => 'isOutOfStock',
+              'label' => 'filter.out_of_stock',
+              'options' => 'enums.boolean',
+            ],
+        ];
+    }
     public const CONFIRM_IN_HTTP = 'http';
     public const CONFIRM_IN_BTASK = 'btask';
 
@@ -2052,6 +2155,24 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     ->where('orderable_type', self::class);
         if ($query->count() > 0) {
             $query->update(['order_completed' => true]);
+        }
+    }
+
+    /**
+     * 格式化尺寸信息中的图片地址
+     * @param mixed $value
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     */
+    public function getDimensionInfoAttribute($value)
+    {
+        $value = \json_decode($value, true);
+        if ($value) {
+            $value['dimensionImageSrc'] && $value['dimensionImageSrc'] = Helper::ossUrl($value['dimensionImageSrc']);
+            $value['parcelImageSrc'] && $value['parcelImageSrc'] = Helper::ossUrl($value['parcelImageSrc']);
+            return $value;
         }
     }
 }

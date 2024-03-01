@@ -27,7 +27,7 @@ class AdminRolesController extends BaseController
         }
         $role['permissions'] = $permissions;
 
-        return $this->response($role);
+        return $this->response($role->append('role_permissions')); // 追加角色权限参数
     }
 
     public function create()
@@ -44,6 +44,7 @@ class AdminRolesController extends BaseController
 
         $role = new AdminRole($request->only(['name', 'permissions']));
         $role->save();
+        $role->syncPermissions($request->input('role_permissions', []));
 
         return $this->response();
     }
@@ -57,6 +58,7 @@ class AdminRolesController extends BaseController
 
         $role = AdminRole::find($id);
         $role->update($request->only(['name', 'permissions']));
+        $role->syncPermissions($request->input('role_permissions', []));
 
         return $this->response();
     }
@@ -65,6 +67,7 @@ class AdminRolesController extends BaseController
     {
         $role = AdminRole::find($id);
         if ($role) {
+            $role->deletePermissions();
             $role->delete();
         }
 

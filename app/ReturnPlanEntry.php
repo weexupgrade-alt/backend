@@ -61,6 +61,33 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         'show_state',
     ];
 
+    public static function getFilters()
+    {
+        return [
+            self::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'queryUserId',
+            ],
+            [
+                'type' => 'tag',
+                'label' => '订单号/跟踪号',
+                'name' => 'multiOrderIdOrTrackingNo',
+                'validations' => [
+                    'isAlphanumericDashSpace' => true
+                ]
+            ],
+            self::filterDate(),
+            [
+                'type' => 'select',
+                'label' => 'state',
+                'name' => 'queryState',
+                'options' => 'enums.return-plan-entries.state',
+            ],
+        ];
+    }
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);

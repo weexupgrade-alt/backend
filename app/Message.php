@@ -20,6 +20,72 @@ class Message
         $this->requestClient = new Client(['base_uri' => $this->baseUrl]);
     }
 
+    public static function getFilters()
+    {
+        return [
+            AppModel::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'filter_userid',
+                'name' => 'filter_userid',
+            ],
+            [
+                'type' => 'text',
+                'label' => 'SKU/条码',
+                'name' => 'multiSkuOrBarCode',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ]
+            ],
+            [
+                'type' => 'text',
+                'label' => 'filter_position',
+                'name' => 'filter_position',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ]
+            ],
+            [
+                'type' => 'select',
+                'label' => 'namespace',
+                'name' => 'namespace',
+                'options' => [
+                    [
+                        'label' => '退仓计划',
+                        'value' => 'return_plan',
+                    ],
+                    [
+                        'label' => '头程创建',
+                        'value' => 'create_entry',
+                    ],
+                    [
+                        'label' => '小包商品储位转移',
+                        'value' => 'transfer_log',
+                    ],
+                    [
+                        'label' => '换标上架',
+                        'value' => 'bulk_to_common',
+                    ],
+                    [
+                        'label' => 'Tracking销毁提醒',
+                        'value' => 'tracking_expire',
+                    ],
+                    [
+                        'label' => '其他',
+                        'value' => 'main',
+                    ],
+                ],
+            ],
+            [
+              'type' => 'select',
+              'label' => 'status',
+              'name' => 'status',
+              'options' => 'enums.message.state',
+            ],
+            AppModel::filterDate(),
+        ];
+    }
+
     //获取消息列表
     public function getAllMessage(
         $namespace,

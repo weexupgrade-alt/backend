@@ -4,7 +4,7 @@ namespace Tests\Unit\Services\BackendTask;
 
 use Mockery;
 use Mockery\MockInterface;
-use Tests\TestCase;
+use Tests\FeatureTestCase;
 use App\BackendTask;
 use App\Helper;
 use App\User;
@@ -14,15 +14,22 @@ use App\Services\Lock\LockDefine;
 use App\Exceptions\LogicException;
 use Illuminate\Support\Facades\Cache;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Services\AliLog;
 
-class BackendTaskServiceTest extends TestCase
+class BackendTaskServiceTest extends FeatureTestCase
 {
+    use DatabaseTransactions;
+
     private $user;
     private array $targets;
     private $originParams;
 
-    protected function setUp(): void
+    public function setUp(): void
     {
         parent::setUp();
         $this->user = factory(User::class)->make();
@@ -105,5 +112,51 @@ class BackendTaskServiceTest extends TestCase
             'isSubsequenceTask=true. count=' . count($targets),
             file_get_contents(storage_path('logs/backend_task.log'))
         );
+    }
+
+    /**
+     * 测试异步确认任务成功
+     */
+    public function testAsyncDealSuccessJobs()
+    {
+        $this->mockUserPanel([]);
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder->save();
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $originParams = [];
+        $targets = [$bulkOutboundOrder->id];
+        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service->asyncDealSuccessJobs($bulkOutboundOrder->id);
+        $detail = $service->getDetails();
+        $this->assertEquals(1, $detail['succeed_num']);
+    }
+
+    /**
+     * 测试异步确认任务失败
+     */
+    public function testAsyncDealFailedJobs()
+    {
+        $this->mockUserPanel([]);
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder->save();
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $originParams = [];
+        $targets = [$bulkOutboundOrder->id];
+        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service->asyncDealFailedJobs($bulkOutboundOrder->id, new LogicException('测试'));
+        $detail = $service->getDetails();
+        $this->assertEquals(1, $detail['failed_num']);
     }
 }

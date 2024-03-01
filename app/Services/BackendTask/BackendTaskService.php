@@ -426,6 +426,41 @@ abstract class BackendTaskService
         $this->model->save();
     }
 
+    /**
+     * 异步处理任务失败情况，用于大宗批量确认打水印失败的情况
+     */
+    public function asyncDealFailedJobs($targetId, \Throwable $exception)
+    {
+        $target = $this->model->targets[$targetId];
+        $target['status'] = BackendTask::TARGET_STATUS_FAILED;
+        try {
+            $target['error'] = str_limit($exception->getMessage(), 500);
+            $target['errLine'] = $exception->getLine();
+        } catch (\Exception  $te) {
+        }
+        $this->updateTarget($targetId, $target);
+
+        $failedIds = $this->model->failed_ids;
+        $failedIds[$targetId] = 1;
+        $this->model->failed_ids = $failedIds;
+        $this->forwardProgress($targetId);
+
+        $this->model->save();
+    }
+
+    /**
+     * 异步处理任务成功情况，用于大宗批量确认打水印成功的情况
+     */
+    public function asyncDealSuccessJobs($targetId)
+    {
+        $target = $this->model->targets[$targetId];
+        $target['status'] = BackendTask::TARGET_STATUS_ENDED;
+        $this->updateTarget($targetId, $target);
+        $this->model->succeed_num++;
+        $this->forwardProgress($targetId);
+        $this->model->save();
+    }
+
     public function endAllByTimeout()
     {
         /** @var string $now */

@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use App\Traits\OrderMaterial;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
+use Psr\Container\NotFoundExceptionInterface;
+use Psr\Container\ContainerExceptionInterface;
 
 /**
  * Class BulkOutboundOrderDeliveryBox
@@ -50,12 +53,14 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         'type',
         'packing_material_id',
         'delivery_id',
+        'dimension_info',
     ];
 
     protected $appends = ['itemIds'];
 
     protected $casts = [
         'meta' => 'array',
+        'dimension_info' => 'array',
     ];
 
     protected $hidden = ['current_order', 'current_delivery'];
@@ -332,5 +337,23 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             }
         }
         return true;
+    }
+
+    /**
+     * 格式化尺寸信息中的图片地址
+     * @param mixed $value
+     * @return mixed
+     * @throws BindingResolutionException
+     * @throws NotFoundExceptionInterface
+     * @throws ContainerExceptionInterface
+     */
+    public function getDimensionInfoAttribute($value)
+    {
+        $value = \json_decode($value, true);
+        if ($value) {
+            $value['dimensionImageSrc'] && $value['dimensionImageSrc'] = Helper::ossUrl($value['dimensionImageSrc']);
+            $value['parcelImageSrc'] && $value['parcelImageSrc'] = Helper::ossUrl($value['parcelImageSrc']);
+            return $value;
+        }
     }
 }
