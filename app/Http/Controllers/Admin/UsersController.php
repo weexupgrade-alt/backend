@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Helper;
 use App\AdminUser;
+use App\Rules\IntegerArray;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -14,11 +15,12 @@ class UsersController extends BaseController
 {
     public function index(Request $request)
     {
-        $this->validate($request, [
-            'userId' => 'integer',
+        $request->validate([
+            'userIds' => [new IntegerArray("userIds", 80000, 90000)],
         ]);
         $username = $request->input('username');
-        $userId = $request->input('userId');
+        $queryUserIds = $request->input('userIds');
+
         $phone = $request->input('phone');
         $state = $request->input('state');
         $currency = $request->input('currency');
@@ -33,9 +35,8 @@ class UsersController extends BaseController
             $usersQuery = $usersQuery->where('phone', 'like', '%' . $phone . '%');
         }
 
-        if ($userId) {
-            $user_id = is_numeric($userId) ? $userId : 0;
-            $usersQuery = $usersQuery->where('id', $user_id);
+        if ($queryUserIds) {
+            $usersQuery = $usersQuery->whereIn('id', explode(',', $queryUserIds));
         }
 
         if ($state) {

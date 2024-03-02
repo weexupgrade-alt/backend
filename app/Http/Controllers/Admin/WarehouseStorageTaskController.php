@@ -10,6 +10,7 @@ use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
+use App\Rules\IntegerArray;
 use App\Warehouse;
 use App\WarehousesStorage;
 use Carbon\Carbon;
@@ -27,19 +28,10 @@ class WarehouseStorageTaskController extends BaseController
         Validator::make(
             $request->all(),
             [
-                'queryUserId' => [
-                    'numeric',
-                    'min:80000',
-                    'max:90000',
-                ],
+                'queryUserIds' => [new IntegerArray("queryUserIds", 80000, 90000)],
                 'queryDateRange' => [
                     'string',
                 ],
-            ],
-            [
-                'queryUserId.numeric' => '用户id必须是数字',
-                'queryUserId.min' => '用户id必须大于80000',
-                'queryUserId.max' => '用户id必须小于90000',
             ],
         )->validate();
 
@@ -48,7 +40,7 @@ class WarehouseStorageTaskController extends BaseController
         $status = $request->input('status', null);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $barCode = $request->input('barCode', null);
-        $userId = $request->input('queryUserId', null);
+        $queryUserIds = $request->input('queryUserIds', null);
         // 创建时间搜索
         $queryDateRange = $request->input('queryDateRange');
         $query = WarehouseStorageTask::query();
@@ -63,8 +55,8 @@ class WarehouseStorageTaskController extends BaseController
                 $query->where('source_type', $sourceType);
             }
         }
-        if ($userId) {
-            $query->where('user_id', $userId);
+        if ($queryUserIds) {
+            $query->whereIn('user_id', explode(',', $queryUserIds));
         }
         if ($status) {
             $query->where('status', $status);
