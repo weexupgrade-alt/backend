@@ -225,6 +225,7 @@ trait AdminWarehouseEntriesController
                     'declareValue',
                     'weight',
                     'barCode',
+                    'isFirstEntry',
                 ]);
             });
         }
@@ -254,6 +255,7 @@ trait AdminWarehouseEntriesController
                     'declareValue',
                     'weight',
                     'barCode',
+                    'isFirstEntry',
                 ]);
                 array_push($oneBox, $box);
             }

@@ -2767,7 +2767,12 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\WarehouseEntryBoxItem\\:\\:\\$commodity\\.$#"
-			count: 6
+			count: 7
+			path: app/WarehouseEntryBoxItem.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehouseEntryBoxItem\\:\\:\\$entry\\.$#"
+			count: 1
 			path: app/WarehouseEntryBoxItem.php
 
 		-
