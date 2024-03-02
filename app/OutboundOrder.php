@@ -107,11 +107,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'parcelImageSrc'    => '包裹照片',
     ];
 
-    protected $with = [
-        'items.commodity',
-        'shipTo',
-    ];
-
     protected $table = 'outbound_orders';
 
     protected $fillable = [

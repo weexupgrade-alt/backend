@@ -28,7 +28,7 @@ class BulkOutboundOrderWriter extends DefaultWriter
             'SKU',
             '状态',
             '是否删除',
-            '仓库ID',
+            '仓库',
             '创建时间',
         ];
     }
@@ -49,7 +49,7 @@ class BulkOutboundOrderWriter extends DefaultWriter
                 $item->getCachedSkus(false, 2, true),
                 $item->state,
                 $item->deleted_at ? '是' : '否',
-                $item->warehouse_id,
+                $item->warehouse->code,
                 $item->created_at,
             ];
         }
