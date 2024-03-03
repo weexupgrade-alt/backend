@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Mockery\MockInterface;
@@ -125,6 +126,28 @@ class UsersControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('GET', 'admin/users', $body);
             $response->assertStatus(200);
         }
+    }
+
+    /**
+     * @group remove-like
+     */
+    public function testIndexSearch()
+    {
+        $this->mock('user_panel', function (MockInterface $mock) {
+            $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([
+                ['id' => 80000, 'status' => 'disabled', 'balance' => 100, 'credit' => 0, 'wallets' => []]
+            ]);
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
+                'balance' => 100,
+                'credit' => 0,
+                'wallets' => [],
+            ]);
+        });
+        $user = User::query()->find(80000);
+        $response = $this->adminSignIn()->json('GET', 'admin/users', ['username' => $user->username, 'phone' => $user->phone]);
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data['total']);
     }
 
     /**

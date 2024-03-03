@@ -52,7 +52,7 @@ trait TruckQueryOrderTrait
         // 查询单号
         $querySN = $request->input('querySN') ?? $request->input('query_sn');
         if ($querySN) {
-            $query->where('querySN', 'like', '%' . $querySN . '%');
+            $query->where('querySN', $querySN);
         }
 
         $liveOrDrop = $request->input('liveOrDrop') ?? $request->input('live_or_drop');

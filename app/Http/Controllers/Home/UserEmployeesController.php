@@ -104,8 +104,8 @@ class UserEmployeesController extends BaseController
         $employeesQuery = $this->baseQuery
         ->orderBy('id', 'desc');
 
-        $username           && $employeesQuery = $employeesQuery->where('username', 'like', '%' . $username . '%');
-        $name               && $employeesQuery = $employeesQuery->where('name', 'like', '%' . $name . '%');
+        $username           && $employeesQuery = $employeesQuery->where('username', $username);
+        $name               && $employeesQuery = $employeesQuery->where('name', $name);
         $id                 && $employeesQuery = $employeesQuery->where('id', $id);
         \is_bool($status)   && $employeesQuery = $employeesQuery->where('status', $status);
 

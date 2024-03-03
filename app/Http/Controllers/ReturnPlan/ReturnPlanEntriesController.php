@@ -89,9 +89,9 @@ class ReturnPlanEntriesController extends BaseController
             ->where('warehouse_id', $warehouseId);
 
         if (isset($entryId)) {
-            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%')
+            $resourcesQuery->where('entryId', $entryId)
                 ->OrwhereHas('boxes', function ($query) use ($entryId) {
-                    return $query->where('trackingNumber', 'like', '%' . $entryId . '%');
+                    return $query->where('trackingNumber', $entryId);
                 });
         }
 

@@ -26,14 +26,18 @@ class UserEmployeesControllerTest extends FeatureTestCase
 
 
     /**
+     * @group remove-like
      * @return void
      */
     public function testIndex()
     {
+        $userEmployees = factory(UserEmployee::class)->create(['user_id' => 80000]);
         $bodyList = array(
             0 =>
                 array(
                     'g' => '1681564422264',
+                    'username' => $userEmployees->username,
+                    'name' => $userEmployees->name,
                     'perPage' => '50',
                     'page' => '1',
                 ),
@@ -46,6 +50,8 @@ class UserEmployeesControllerTest extends FeatureTestCase
              */
             $response = $this->json('GET', 'home/user-employees', $body);
             $response->assertStatus(200);
+            $data = $response->json("data");
+            $this->assertEquals(1, $data['total']);
         }
     }
 

@@ -36,7 +36,7 @@ class UserStatementsController extends BaseController
         $statementsQuery = UserStatement::orderBy('id', 'desc');
 
         if ($queryOrderId) {
-            $statementsQuery->where('order_id', 'like', '%' . $queryOrderId . '%');
+            $statementsQuery->where('order_id', $queryOrderId);
         }
 
         if ($queryUserId) {
@@ -44,12 +44,12 @@ class UserStatementsController extends BaseController
         }
 
         if ($queryStatementId) {
-            $statementsQuery->where('statementId', 'like', '%' . $queryStatementId . '%');
+            $statementsQuery->where('statementId', $queryStatementId);
         }
 
         if ($queryShopName) {
             $statementsQuery->whereHas('order', function ($query) use ($queryShopName) {
-                $query->where('shop_name', 'like', '%' . $queryShopName . '%');
+                $query->where('shop_name', $queryShopName);
             });
         }
 
