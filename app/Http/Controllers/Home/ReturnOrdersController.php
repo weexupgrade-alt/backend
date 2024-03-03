@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Http\Requests\Home\ReturnOrdersController\EditRequest;
+use App\Http\Requests\Home\ReturnOrdersController\IndexRequest;
+use App\Http\Requests\Home\ReturnOrdersController\ShowRequest;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\WarehouseEntriesStocktake;
 use Excel;
@@ -29,14 +32,14 @@ class ReturnOrdersController extends BaseController
         view()->share('routeNameSpace', $this->routeNameSpace());
     }
 
-    public function edit($id)
+    public function edit($id, EditRequest $request)
     {
         $order = $this->baseQuery->with(['items', 'shipFrom'])->find($id);
 
         return $this->response($order);
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $state = $request->input('state');
         $queryOrderId = $request->input('queryOrderId');
@@ -155,7 +158,7 @@ class ReturnOrdersController extends BaseController
         }
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $order = $this->baseQuery->withTrashed()->with(['items.commodity', 'shipFrom'])->find($id);
         return $this->response($order->toArray());

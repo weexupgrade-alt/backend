@@ -9,6 +9,8 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Http\Requests\Home\SupportTicketsController\IndexRequest;
+use App\Http\Requests\Home\SupportTicketsController\ShowRequest;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\SupportTicket;
 use Carbon\Carbon;
@@ -16,11 +18,8 @@ use Illuminate\Http\Request;
 
 class SupportTicketsController extends BaseController
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
-        $this->validate($request, [
-            'queryUserId' => 'integer',
-        ]);
         $user = \Auth::user();
 
         if (!$user->support_tickets) {
@@ -71,7 +70,7 @@ class SupportTicketsController extends BaseController
         return $this->response($tickets);
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $last_ticket = SupportTicket::where('user_id', \Auth::user()->id)->find($id);
         $ticket = SupportTicket::where('ticket_id', $last_ticket->ticket_id)

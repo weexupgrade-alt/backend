@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Home;
 
 use App\Exceptions\LogicException;
+use App\Http\Requests\Home\UserEmployeesController\IndexRequest;
+use App\Http\Requests\Home\UserEmployeesController\ShowRequest;
 use App\UserEmployee;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -92,7 +94,7 @@ class UserEmployeesController extends BaseController
         return $this->response();
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $username   = $request->input('username');
         $name       = $request->input('name');
@@ -120,7 +122,7 @@ class UserEmployeesController extends BaseController
         return $this->response($employees);
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $employee = $this->baseQuery->find($id);
 

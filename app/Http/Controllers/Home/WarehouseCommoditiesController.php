@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Home;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Http\Requests\Home\WarehouseCommoditiesController\BatchRequest;
+use App\Http\Requests\Home\WarehouseCommoditiesController\IndexRequest;
 use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
 use App\WarehousesStorageCommodity;
 use Illuminate\Http\Request;
@@ -14,10 +16,10 @@ class WarehouseCommoditiesController extends BaseController
     /**
      * Client获取仓库列表接口
      * @author taiguangyin
-     * @param Request $request
+     * @param IndexRequest $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $barCode     = $request->input('barCode');
         $isEnabled   = $request->input('isEnabled');
@@ -181,7 +183,7 @@ class WarehouseCommoditiesController extends BaseController
      * @author taiguangyin
      * @return \Illuminate\Http\JsonResponse
      */
-    public function batch($id, Request $request)
+    public function batch($id, BatchRequest $request)
     {
         if (empty($id)) {
             return $this->response([], '商品ID必传', 400);

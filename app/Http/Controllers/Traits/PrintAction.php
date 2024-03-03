@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\Http\Requests\Traits\PrintAction\PrintRequest;
 use Illuminate\Http\Request;
 
 trait PrintAction
 {
-    public function print(Request $request)
+    public function print(PrintRequest $request)
     {
         $ids = $request->input('ids');
         $nums = $request->input('nums', 1);

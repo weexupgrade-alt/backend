@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
 use App\MessageHelper;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
@@ -415,6 +416,33 @@ class OutboundOrdersController extends BaseController
                 // 检查对应机器人拣货批次的完成情况
                 $robotOrderJob->batchOutboundOrder->checkIsRobotCompleted();
             }
+        });
+
+        return $this->response();
+    }
+
+    /**
+     * 包裹照、尺寸照片、尺寸数据存档
+     * @param ParcelImgArchiveRequest $request
+     * @return JsonResponse
+     * @throws BindingResolutionException
+     */
+    public function parcelImgArchive(ParcelImgArchiveRequest $request)
+    {
+        $data = $request->all();
+
+        DB::transaction(function () use ($data) {
+            /** @var OutboundOrder $outboundOrder */
+            $outboundOrder = $data['outboundOrder'];
+            $outboundOrder->dimension_info = [
+                'length'            => $data['length'],
+                'width'             => $data['width'],
+                'height'            => $data['height'],
+                'unit'              => $data['unit'],
+                'dimensionImageSrc' => $data['dimensionImageSrc'],
+                'parcelImageSrc'    => $data['parcelImageSrc'],
+            ];
+            $outboundOrder->save();
         });
 
         return $this->response();

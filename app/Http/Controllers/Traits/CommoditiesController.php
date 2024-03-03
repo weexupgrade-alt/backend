@@ -6,6 +6,9 @@ use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Traits\CommoditiesController\EditRequest;
+use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
+use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\CommodityWriter;
 use Illuminate\Http\Request;
@@ -29,7 +32,7 @@ trait CommoditiesController
         view()->share('modelName', $this->getResourceModel()->modelName());
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $barCode = $request->input('barCode');
         $full = $request->input('full');
@@ -229,14 +232,14 @@ trait CommoditiesController
         ]);
     }
 
-    public function edit($id)
+    public function edit($id, EditRequest $request)
     {
         $commodity = $this->findCommodity($id);
 
         return $this->response($commodity);
     }
 
-    public function show($id, Request $request)
+    public function show($id, ShowRequest $request)
     {
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
