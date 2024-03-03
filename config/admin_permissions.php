@@ -775,6 +775,12 @@ return [
                 'values' => [
                     'admin.bulk-warehouse-commodities',
                 ],
+            ],
+            [
+                'name' => '大宗库存导出',
+                'values' => [
+                    'admin.bulk-warehouse-commodities.export-excel',
+                ],
             ]
         ],
     ],
@@ -1599,6 +1605,18 @@ return [
                     'admin.bulk-warehouse-entries.change-state',
                 ],
             ],
+            [
+                'name' => '查看仓库绑定渠道',
+                'values' => [
+                    'admin.warehouse-bind-channels.index'
+                ],
+            ],
+            [
+                'name' => '设置仓库绑定渠道',
+                'values' => [
+                    'admin.warehouse-bind-channels.save'
+                ],
+            ]
         ],
     ]
 ];

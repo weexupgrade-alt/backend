@@ -95,8 +95,9 @@ class Osm extends LogisticsService
 
     protected function getPackageWeight()
     {
-        $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
-
+        $labelWeight = $this->order->weight * self::LABEL_WEIGHT_COEFFICIENT;
+        $weight = (new WeightConverter($labelWeight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
+        $this->saveLabelWeight($labelWeight);
         return [
             "units" => $this->getPackageWeightUnits(),
             "value" => $weight,
@@ -107,6 +108,7 @@ class Osm extends LogisticsService
     {
         return $this->order->getOrderId();
     }
+
     /**
      * 计算渠道额外的价格
      * @param bool $withOverResults

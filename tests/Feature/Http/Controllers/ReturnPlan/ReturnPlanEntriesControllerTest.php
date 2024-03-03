@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\ReturnPlan;
 
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryBoxItem;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
@@ -119,6 +120,12 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     {
         $this->hostUserLoginBefore();
         $returnPlanEntry = factory(ReturnPlanEntry::class)->create(['user_id' => 80000]);
+        $box = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $returnPlanEntry->id,
+        ]);
+        factory(ReturnPlanEntryBoxItem::class)->create([
+            'box_id' => $box->id,
+        ]);
         $bodyList = array(
             0 =>
                 array(),

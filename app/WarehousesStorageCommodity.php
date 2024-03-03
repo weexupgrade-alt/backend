@@ -298,7 +298,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
             $container = $batch->container;
             if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
                 $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,
-                库存:{$container->getTotalMountedCountAttribute()}, 最大容量: {$container->maxcount}";
+                库存:{$container->getTotalMountedCountAttribute()}, 最大容量: {$container->maxcount}
+                已阻止入库";
                 Helper::writeLog('container', $message);
                 Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_STORAGE]);
                 throw new InventoryException("储位：{$container->container_id} 当前容量已超最大容量 ");

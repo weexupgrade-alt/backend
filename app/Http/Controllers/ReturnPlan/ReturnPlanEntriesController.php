@@ -239,11 +239,10 @@ class ReturnPlanEntriesController extends BaseController
 
     public function show($id)
     {
-        $entry = $this->findResourceById($id);
+        $entry = $this->findResourceById($id, 'boxes');
         if (empty($entry)) {
             throw new LogicException('退仓详情未找到或无权访问');
         }
-        $html = view('return-plan.return-plan-entries.show', compact('entry'))->render();
-        return response($html);
+        return $this->response($entry);
     }
 }

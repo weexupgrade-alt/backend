@@ -6,7 +6,6 @@ use App\BatchOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
-use App\Services\Robot\RobotOrderJobService;
 use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
 use App\Warehouse;
@@ -737,7 +736,7 @@ class RobotOrderJob extends Model implements Auditable
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
-                $res = DB::transaction(function () use ($tasks, $orderJob, $requestData) {
+                DB::transaction(function () use ($tasks, $orderJob, $requestData) {
                     $exceptionCount = 0;
                     $hasToteFullException = false;
                     foreach ($tasks as $task) {
@@ -778,6 +777,14 @@ class RobotOrderJob extends Model implements Auditable
                                 // 检查 task 数量是否拣够
                                 if ($robotOrderJobTask->task_qty == $robotOrderJobTask->exec_qty) {
                                     $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
+                                } else {
+                                    Feishu::sendNotifyText(
+                                        '机器人 orderJobResult 回调异常：'
+                                        . \PHP_EOL . 'PICKCOMPLETE 拣选数量' . $task['ExecQty'] . '与 PICK 累计拣选数量' . $robotOrderJobTask->exec_qty . '不一致。'
+                                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
+                                        Feishu::LEVEL_ERROR,
+                                        [Feishu::TAG_ROBOT]
+                                    );
                                 }
                             }
                             $robotOrderJobTask->save();

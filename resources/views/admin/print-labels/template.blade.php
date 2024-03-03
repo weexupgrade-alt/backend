@@ -20,7 +20,7 @@
     @if ($task->succeed_num > 0)
     <div>
         @yield('content')
-        
+
         <p>已成功生成{{$task->succeed_num}}个标签</p>
         <p><a href="{{$task->params['result']['pdf']['oss']}}">点击下载</a></p>
         <p>如本次生成结果异常</p>

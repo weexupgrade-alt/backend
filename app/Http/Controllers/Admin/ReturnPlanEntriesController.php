@@ -328,10 +328,15 @@ class ReturnPlanEntriesController extends BaseController
 
     public function showBox($boxId)
     {
-        $box = ReturnPlanEntryBox::query()->find($boxId);
-        $html = view('admin.return-plan-entries.box', compact('box'))->render();
+        $box = ReturnPlanEntryBox::query()
+            ->with('items.commodity')
+            ->find($boxId);
 
-        return response($html);
+        if (empty($box)) {
+            throw new LogicException('box 详情未找到');
+        }
+
+        return $this->response($box);
     }
 
     public function destroy($id)
