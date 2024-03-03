@@ -308,7 +308,6 @@ class WarehouseStorageTask extends Model implements Auditable
         $fromContainer = WarehousesStorage::find($this->log->meta['from_container_id']);
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer) {
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
-            // 如果 target 为已有的密集区储位，其 maxcount 肯定能放下转移过来的库存
             if ($targetContainer->maxcount == 0) {
                 $targetContainer->maxcount = $fromContainer->maxcount;
                 $targetContainer->save();
@@ -323,8 +322,11 @@ class WarehouseStorageTask extends Model implements Auditable
                     $batch->save();
                     $this->createTransferLog($fromContainer, $targetContainer, $batch, $batch->mounted_count);
                 }
-                $targetContainer->take_batch_id = $fromContainer->take_batch_id;
-                $targetContainer->take_batch_time = $fromContainer->take_batch_time;
+                if ($targetContainer->take_batch_time == null || $targetContainer->take_batch_time > $fromContainer->take_batch_time) {
+                    // 如果目标储位的取货时间为空，或者比原储位的取货时间晚，那么就修改；
+                    $targetContainer->take_batch_id = $fromContainer->take_batch_id;
+                    $targetContainer->take_batch_time = $fromContainer->take_batch_time;
+                }
             } else {
                 // 跨区域转移，先找到下架方案
                 $backLogs = WarehousesStorageCommoditiesBacklog::where([
