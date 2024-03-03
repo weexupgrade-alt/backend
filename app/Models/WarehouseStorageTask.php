@@ -312,6 +312,10 @@ class WarehouseStorageTask extends Model implements Auditable
                 $targetContainer->maxcount = $fromContainer->maxcount;
                 $targetContainer->save();
             }
+            // 由于每次转移并不是一定继承来源储位maxcount，那么在此处判断是否超过了目标储位的最大容量
+            if ($targetContainer->maxcount < ($targetContainer->getTotalMountedCountAttribute() + $this->count)) {
+                throw new LogicException("目标储位：{$targetContainer->container_id} 当前容量已超最大容量");
+            }
             if ($this->source_type == self::SOURCE_COMMODITY_TRANSFER) {
                 // 同区域转移，把原储位的所有批次，储位号都改为目标储位的储位号
                 $batches = $fromContainer->storageCommodity()
