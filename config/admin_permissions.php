@@ -1605,6 +1605,18 @@ return [
                     'admin.bulk-warehouse-entries.change-state',
                 ],
             ],
+            [
+                'name' => '查看仓库绑定渠道',
+                'values' => [
+                    'admin.warehouse-bind-channels.index'
+                ],
+            ],
+            [
+                'name' => '设置仓库绑定渠道',
+                'values' => [
+                    'admin.warehouse-bind-channels.save'
+                ],
+            ]
         ],
     ]
 ];
