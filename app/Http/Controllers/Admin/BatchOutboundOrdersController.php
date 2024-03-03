@@ -325,8 +325,31 @@ class BatchOutboundOrdersController extends BaseController
     public function show($id)
     {
         $batchOrder = BatchOutboundOrder::find($id);
-        $html = view('admin.batch-outbound-orders.show', compact('batchOrder'))->render();
-        return response($html);
+
+        if (empty($batchOrder)) {
+            throw new LogicException('批次详情未找到');
+        }
+
+        $items = [];
+        foreach ($batchOrder->orders as $order) {
+            foreach ($order->items as $item) {
+                $items[] = [
+                    'orderId' => $order->orderId,
+                    'tracking_no' => $order->tracking_no,
+                    'barCode' => $item->commodity->barCode,
+                    'SKU' => $item->commodity->SKU,
+                    'declareChineseName' => $item->commodity->declareChineseName,
+                    'declareEnglishName' => $item->commodity->declareEnglishName,
+                    'count' => $item->count,
+                    'totalCountByWarehouse' => $item->commodity->totalCountByWarehouse($order->warehouse_id),
+                ];
+            }
+        }
+        /** @psalm-suppress all */
+        $batchOrder->items = $items; /** @phpstan-ignore-line */
+        unset($batchOrder->orders);
+
+        return $this->response($batchOrder);
     }
 
 
