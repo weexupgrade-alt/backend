@@ -34,7 +34,7 @@ class ScanOrderController extends BaseController
             ->where('warehouse_id', $warehouseId);
 
         if ($queryOrderId) {
-            $ordersQuery->where('orderId', 'like', '%' . $queryOrderId . '%');
+            $ordersQuery->where('orderId', $queryOrderId);
         }
 
         if ($queryUserId) {

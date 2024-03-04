@@ -75,6 +75,43 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     protected static $miniPool = [];
 
+    public static function getFilters()
+    {
+        return [
+            self::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'userId',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'filter.SKU',
+                'name' => 'barCode',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ]
+            ],
+            [
+                'type' => 'text',
+                'label' => 'name',
+                'name' => 'name',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'category',
+                'name' => 'categoryId',
+                'options' => 'models.commodities.enums.categories',
+            ],
+            [
+                'type' => 'select',
+                'name' => 'isEnabled',
+                'label' => 'isEnabled',
+                'options' => 'enums.commodity-enable'
+            ],
+        ];
+    }
+
     //项目中有一些地方需要批量根据商品id获取商品的SKU等，所以用这个提高批量读取效率。
     public static function miniSingleton($id)
     {
@@ -228,16 +265,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $id = str_pad(Incrementer::nextVal($namespace), 5, '0', STR_PAD_LEFT);
 
         return $user_id . $id;
-    }
-
-    /**
-     * @return float|int
-     * @throws \Exception
-     * note: customInfo.blade.php 有用到，但应该也是废弃了
-     */
-    public function weightOz()
-    {
-        return (new WeightConverter($this->weight, 'g'))->getWeightInUnit('oz');
     }
 
     public function category()

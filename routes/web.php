@@ -262,6 +262,12 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('users/{id}/discounts', 'UsersController@saveDiscounts')->name('admin.users.saveDiscounts');
 
     /**
+     * 仓库绑定渠道后端操作接口
+     */
+    Route::get('warehouse-bind-channels', 'WarehouseBindChannelController@index')->name('admin.warehouse-bind-channels.index');
+    Route::post('warehouse-bind-channels/save', 'WarehouseBindChannelController@save')->name('admin.warehouse-bind-channels.save');
+
+    /**
      * 转发前端请求调用用户面板数据
      * --Start
      */
@@ -325,6 +331,9 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'admin']);
     Route::resource('direct-orders', 'DirectOrdersController', ['as' => 'admin']);
     Route::patch('outbound-orders/{id}/finish-sort', 'OutboundOrdersController@finishSort')->name('admin.outbound-orders.finishSort');
+
+    // 小包出库单 包裹照、尺寸照片、尺寸数据存档
+    Route::post('outbound-orders/{id}/parcel-img-archive', 'OutboundOrdersController@parcelImgArchive')->name('admin.outbound-orders.parcel-img-archive');
 
     // 退件订单
     Route::get('return-orders/put-away', 'ReturnOrdersController@putAway')->name('admin.return-orders.put-away');
@@ -471,6 +480,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('admin-users/assign-user/{id}', 'AdminUsersController@assignUser')->name('admin.admin-users.assign-user');
 
     Route::resource('admin-users', 'AdminUsersController', ['as' => 'admin']);
+    Route::patch('admin-users/{id}/sync-permissions', 'AdminUsersController@syncPermissions')->name('admin.admin-users.sync-permissions');
 
     // 用户组管理
     Route::resource('admin-roles', 'AdminRolesController', ['as' => 'admin']);
@@ -509,6 +519,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('bulk-outbound-orders/print-labels', 'BulkOutboundOrdersController@printLabels')->name('admin.bulk-outbound-orders.print-labels');
     Route::get('bulk-outbound-orders/last-printed-at', 'BulkOutboundOrdersController@getLastPrintedAt')->name('admin.bulk-outbound-orders.last-printed-at');
     Route::resource('bulk-outbound-orders', 'BulkOutboundOrdersController', ['as' => 'admin']);
+
+    // 大宗订单 包裹照、尺寸照片、尺寸数据存档
+    Route::post('bulk-outbound-orders/{id}/parcel-img-archive', 'BulkOutboundOrdersController@parcelImgArchive')->name('admin.bulk-outbound-orders.parcel-img-archive');
+
 
     Route::get('bulk-outbound-order-deliveries/{id}/address-edit', 'BulkOutboundOrderDeliveriesController@addressEdit')->name('admin.bulk-outbound-order-deliveries.address-edit');
     Route::post('bulk-outbound-order-deliveries/{id}/address-save', 'BulkOutboundOrderDeliveriesController@addressSave')->name('admin.bulk-outbound-order-deliveries.address-save');
@@ -587,4 +601,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('return-plan-entry-errors', 'ReturnPlanEntryErrorsController', ['as' => 'admin']);
 
     Route::resource('reservations', 'ReservationController', ['as' => 'admin']);
+
+    Route::get('get-filters', 'FiltersController@index')->name('admin.get-filters.index');
 });

@@ -2,13 +2,20 @@
 
 namespace App\Services\Logistics;
 
+use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\OutboundOrder;
+use App\ReturnOrder;
+use App\Services\Notify\Feishu;
 use App\ShippingOrderInterface;
 
 class LogisticsService extends Carrier
 {
     public const CHANNEL_NAME = null;
+
+    // 取得 label 时的重量系数: https://github.com/zipto/backend-app/issues/2272
+    public const LABEL_WEIGHT_COEFFICIENT = 0.9;
 
     protected $endpoints = [];
 
@@ -215,11 +222,36 @@ class LogisticsService extends Carrier
 
     protected function getPackageWeight()
     {
+        $labelWeight = $this->order->weight * self::LABEL_WEIGHT_COEFFICIENT;
+        $this->saveLabelWeight($labelWeight);
         return [
             "units" => $this->getPackageWeightUnits(),
-            "value" => $this->order->weight
+            "value" => $labelWeight
         ];
     }
+
+    // 保存提交渠道时的重量
+    protected function saveLabelWeight($labelWeight)
+    {
+        $data = ['label_weight' => $labelWeight];
+        if ($this->order instanceof ReturnOrder) { // 退件订单，没有 meta 字段，保存在 extend_info 中
+            $this->order->extend_info = $this->order->extend_info ? array_merge($this->order->extend_info, $data) : $data;
+            $this->order->save();
+        } elseif ($this->order instanceof BulkOutboundOrderDeliveryBoxShippingAdapter) {
+            // 大宗订单，是按照箱子来取 label , 但是这里的 order 会是 BulkOutboundOrderDeliveryBoxShippingAdapter 的实例
+            // 需要从中再找到 box 来保存 label
+            $box = $this->order->box;
+            $box->meta = $box->meta ? array_merge($box->meta, $data) : $data;
+            $box->save();
+        } elseif ($this->order instanceof OutboundOrder) {
+            $this->order->meta = $this->order->meta ? array_merge($this->order->meta, $data) : $data;
+            $this->order->save();
+        } else {
+            Feishu::sendNotifyText("发现新增或未知订单类型尝试获取Label,请处理如何保存 label_weight", 'warn');
+            Helper::writeLog('get-label', '发现新增或未知订单尝试获取label' . json_encode($this->order));
+        }
+    }
+
 
     protected function getPackageWeightUnits()
     {

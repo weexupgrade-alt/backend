@@ -59,6 +59,23 @@ class TestingSeeder extends Seeder
             'currency' => 'USD',
         ]);
 
+        DB::table('warehouses')->insertOrIgnore([
+            'id' => 2,
+            'phone' => 7739402691,
+            'postal_code' => 60632,
+            'state' => "CA",
+            'city' => 'Chicago',
+            'street1' => '4101',
+            'street2' => ' W 42nd  Pl',
+            'contact_name' => 'PAC_IL',
+            'created_at' => Carbon::now(),
+            'updated_at' => Carbon::now(),
+            'country' => 'US',
+            'code' => 'CA9',
+            'type' => 'official',
+            'gmt_offset' => 'gmt-6'
+        ]);
+
         // 2,创建一个用户
         DB::table('users')->insertOrIgnore([
             'id' => 80000 ,
@@ -91,6 +108,15 @@ class TestingSeeder extends Seeder
             'updated_at' => Carbon::now(),
         ]);
 
+        DB::table('admin_roles')->insertOrIgnore([
+            'id' => 2,
+            'name' => '测试管理员角色',
+            'description' => '',
+            'permissions' => '{}',
+            'created_at' => Carbon::now(),
+            'updated_at' => Carbon::now(),
+        ]);
+
         // 4, 创建管理员
         DB::table('admin_users')->insertOrIgnore([
             'id' => 1 ,
@@ -105,6 +131,18 @@ class TestingSeeder extends Seeder
             'default_warehouse' => 1
         ]);
 
+        DB::table('admin_users')->insertOrIgnore([
+            'id' => 2,
+            'name' => 'test',
+            'username' => 'test',
+            'password' => Hash::make('deeppass'),
+            'remember_token' => null,
+            'created_at' => Carbon::now(),
+            'updated_at' => Carbon::now(),
+            'role_id' => 2,
+            'parent_admin_id' => null,
+            'default_warehouse' => 2
+        ]);
         // 5, 创建几个小包储位
         for ($i = 1; $i <= 100; $i++) {
             WarehousesStorage::withoutEvents(function () use ($i) {

@@ -76,7 +76,7 @@ trait AdminWarehouseEntriesController
             } else {
                 $qEntryId = array_pop($queryEntryIds);
                 $resourcesQuery->where(function ($_query) use ($qEntryId) {
-                    $_query->orWhere('entryId', 'like', '%' . $qEntryId . '%');
+                    $_query->orWhere('entryId', $qEntryId);
                 });
             }
         }

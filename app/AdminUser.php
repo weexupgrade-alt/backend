@@ -2,13 +2,14 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
 use App\Interfaces\RoleUserContract;
 use App\Services\SingletonPool\PoolAdminUserOwnUsers;
-use App\Traits\RoleUser;
+use App\Traits\AdminRoleUser;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Lauthz\Facades\Enforcer;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
@@ -17,7 +18,10 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @package App
  *
  * @property \App\AdminRole|null $role
+ * @property int $id
  * @property string $email
+ * @property int $role_id
+ * @property int $password_verify
  * @property int $default_warehouse
  * @method static \Illuminate\Notifications\RoutesNotifications|User notify($value)
  */
@@ -26,7 +30,9 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-    use RoleUser;
+    // 暂时保留原有鉴权方式，切换时替换对应的 trait 类及调用
+    // use RoleUser;
+    use AdminRoleUser;
 
     protected $fillable = [
         'username',
@@ -40,11 +46,52 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
     protected $hidden = ['password', 'remember_token'];
 
-    protected $appends = ['warehouse_code', 'role_name', 'is_special_admin'];
+    protected $appends = [
+        'warehouse_code',
+        'role_name',
+        'is_special_admin',
+    ];
 
     public function role()
     {
         return $this->belongsTo(AdminRole::class, 'role_id');
+    }
+
+    public function adminUserPermissions()
+    {
+        return $this->hasMany(AdminUserPermission ::class, 'admin_user_id', 'id');
+    }
+
+    public function getAdminUserPermissionsAttribute()
+    {
+        $permissionsGroupByWarehouse = \array_flip(
+            $this->adminUserPermissions()->groupBy('warehouse_id')
+                ->pluck('warehouse_id')
+                ->toArray()
+        );
+
+        foreach ($permissionsGroupByWarehouse as $key => $v) {
+            if (
+                Warehouse::isDisableByCode(Warehouse::find($key)->code)
+            ) {
+                unset($permissionsGroupByWarehouse[$key]);
+                continue;
+            }
+
+            $permissionsGroupByWarehouse[$key] = $this->adminUserPermissions()
+                ->where('warehouse_id', $key)
+                ->orderBy('id')
+                ->get()
+                ->makeHidden([
+                    'id',
+                    'admin_user_id',
+                    'warehouse_id',
+                    'parent_id'
+                ])
+                ->toTree();
+        }
+
+        return $permissionsGroupByWarehouse;
     }
 
     public function users()
@@ -69,12 +116,12 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
     public function getRoleNameAttribute()
     {
-        return $this->role->name;
+        return $this->role->name ?? '';
     }
 
     public function getIsSpecialAdminAttribute()
     {
-        return RoleUser::isSpecialAdmin();
+        return AdminRoleUser::isSpecialAdmin();
     }
 
     public function getJWTIdentifier()
@@ -151,6 +198,230 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     {
         $messageServer = app('message_server')->getUnreadMessage($this->messageIdentification(), 'main', 1, $limit);
         return $messageServer ? $messageServer['data'] : 0;
+    }
+
+    /**
+     * 分配角色
+     * @param int $roleId
+     * @return void
+     */
+    public function addRole(int $roleId)
+    {
+        Enforcer::addRoleForUser((string)$this->id, 'r_' . $roleId);
+    }
+
+    /**
+     * 移除角色
+     * @param int $roleId
+     * @return void
+     */
+    public function deleteRole(int $roleId)
+    {
+        Enforcer::deleteRoleForUser((string)$this->id, 'r_' . $roleId);
+    }
+
+    /**
+     * 同步管理员权限
+     * @param array $adminUserPermissionsGroupByWarehouse 以仓库 id 为下标对的权限列表
+     * @return void
+     */
+    public function syncPermissions(array $adminUserPermissionsGroupByWarehouse)
+    {
+        DB::transaction(function () use ($adminUserPermissionsGroupByWarehouse) {
+            Helper::writeLog('admin-user-sync-permissions', '管理员:' . $this->id);
+            // 插入管理员 permissions 到新表
+            foreach ($adminUserPermissionsGroupByWarehouse as $warehouse_id => $groups) {
+                Helper::writeLog('admin-user-sync-permissions', '仓库:' . $warehouse_id);
+
+                // 遍历一级权限组
+                foreach ($groups as $group) {
+                    // 查询对应的一级权限节点
+                    /** @var AdminUserPermission $groupPermission */
+                    $groupPermission = AdminUserPermission::query()
+                        ->where('admin_user_id', $this->id)
+                        ->where('warehouse_id', $warehouse_id)
+                        ->where('group', $group['group'])
+                        ->where('permission', $group['permission'])
+                        ->where('ismenu', $group['ismenu'])
+                        ->first();
+
+                    // 删除权限
+                    if (isset($group['deleted']) && true == $group['deleted']) {
+                        if ($groupPermission) { /** @phpstan-ignore-line */
+                            // 删除策略
+                            $this->adminUserPermissions()
+                                ->where('warehouse_id', $warehouse_id)
+                                ->where('group', $group['group'])
+                                ->where('ismenu', false)
+                                ->eachById(function (AdminUserPermission $adminUserPermission) {
+                                    // 同一条路由，如果不存在当前权限以外的权限条目则删除策略
+                                    if (
+                                        !$this->adminUserPermissions()
+                                            ->where('warehouse_id', $adminUserPermission->warehouse_id)
+                                            ->where('id', '<>', $adminUserPermission->id)
+                                            ->where('permission', $adminUserPermission->permission)
+                                            ->where('ismenu', true)
+                                            ->where('effect', $adminUserPermission->effect)
+                                            ->exists()
+                                    ) {
+                                        $res = Enforcer::deletePermissionForUser(
+                                            (string)$adminUserPermission->admin_user_id,
+                                            (string)$adminUserPermission->warehouse_id,
+                                            $adminUserPermission->permission,
+                                            $adminUserPermission->admin_attributes ?? '',
+                                            $adminUserPermission->effect
+                                        );
+                                        Helper::writeLog('admin-user-sync-permissions', '删除一级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
+                                        Helper::writeLog('admin-user-sync-permissions', (string)$res);
+                                    }
+                                });
+
+                            // 删除权限节点及所有子孙节点
+                            $groupPermission->delete();
+                        }
+
+                    // 更新或新增
+                    } else {
+                        // 不存在一级权限节点则增加
+                        if (!$groupPermission) { /** @phpstan-ignore-line */
+                            /** @var AdminUserPermission $groupPermission */
+                            $groupPermission = AdminUserPermission::create([
+                                'admin_user_id'       => $this->id,
+                                'warehouse_id'  => $warehouse_id,
+                                'group'         => $group['group'],
+                                'permission'    => $group['permission'],
+                                'ismenu'        => $group['ismenu'],
+                            ]);
+                            Helper::writeLog('admin-user-sync-permissions', '不存在一级权限节点:' . json_encode($group, JSON_PRETTY_PRINT));
+                        }
+
+                        // 遍历二级权限组
+                        foreach ($group['children'] as $permissions) {
+                            // 查询对应的二级权限节点
+                            /** @var AdminUserPermission $subGroupPermission */
+                            $subGroupPermission = AdminUserPermission::query()
+                                ->where('admin_user_id', $this->id)
+                                ->where('warehouse_id', $warehouse_id)
+                                ->where('group', $permissions['group'])
+                                ->where('permission', $permissions['permission'])
+                                ->where('ismenu', $permissions['ismenu'])
+                                ->first();
+
+
+                            // 删除二级权限节点
+                            if (isset($permissions['deleted']) && true == $permissions['deleted']) {
+                                if ($subGroupPermission) { /** @phpstan-ignore-line */
+                                    // 删除策略
+                                    $subGroupPermission->children()
+                                        ->where('ismenu', false)
+                                        ->eachById(function (AdminUserPermission $adminUserPermission) {
+                                            // 同一条路由，如果不存在当前权限以外的权限条目则删除策略
+                                            if (
+                                                !$this->adminUserPermissions()
+                                                    ->where('warehouse_id', $adminUserPermission->warehouse_id)
+                                                    ->where('id', '<>', $adminUserPermission->id)
+                                                    ->where('permission', $adminUserPermission->permission)
+                                                    ->where('ismenu', true)
+                                                    ->where('effect', $adminUserPermission->effect)
+                                                    ->exists()
+                                            ) {
+                                                $res = Enforcer::deletePermissionForUser(
+                                                    (string)$adminUserPermission->admin_user_id,
+                                                    (string)$adminUserPermission->warehouse_id,
+                                                    $adminUserPermission->permission,
+                                                    $adminUserPermission->admin_attributes ?? '',
+                                                    $adminUserPermission->effect
+                                                );
+                                                Helper::writeLog('admin-user-sync-permissions', '删除二级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
+                                                Helper::writeLog('admin-user-sync-permissions', (string)$res);
+                                            }
+                                        });
+
+                                    // 删除权限
+                                    $subGroupPermission->delete();
+                                }
+                            // 更新或新增
+                            } else {
+                                // 不存在二级权限节点则增加
+                                if (!$subGroupPermission) { /** @phpstan-ignore-line */
+                                    /** @var AdminUserPermission $subGroupPermission */
+                                    $subGroupPermission = AdminUserPermission::create(
+                                        [
+                                            'admin_user_id'       => $this->id,
+                                            'warehouse_id'  => $warehouse_id,
+                                            'group'         => $permissions['group'],
+                                            'permission'    => $permissions['permission'],
+                                            'ismenu'        => $permissions['ismenu'],
+                                        ],
+                                        $groupPermission
+                                    );
+
+                                    Helper::writeLog('admin-user-sync-permissions', '不存在二级权限节点:' . json_encode($permissions, JSON_PRETTY_PRINT));
+                                // 删除二级权限节点下属权限条目及权限策略
+                                } else {
+                                    $subGroupPermission->children()
+                                        ->eachById(function (AdminUserPermission $adminUserPermission) {
+                                            // 如果是实际权限，删除对应的策略
+                                            if (!$adminUserPermission->ismenu) {
+                                                $res = Enforcer::deletePermissionForUser(
+                                                    (string)$adminUserPermission->admin_user_id,
+                                                    (string)$adminUserPermission->warehouse_id,
+                                                    $adminUserPermission->permission,
+                                                    $adminUserPermission->admin_attributes,
+                                                    $adminUserPermission->effect
+                                                );
+
+                                                Helper::writeLog('admin-user-sync-permissions', '更新二级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
+                                                Helper::writeLog('admin-user-sync-permissions', (string)$res);
+                                            }
+                                        });
+                                    $subGroupPermission->children()->delete();
+                                    $subGroupPermission->save();
+                                }
+
+                                // 重新插入具体权限条目和权限策略
+                                foreach ($permissions['children'] as $permission) {
+                                    AdminUserPermission::create(
+                                        [
+                                            'admin_user_id'           => $this->id,
+                                            'warehouse_id'      => $warehouse_id,
+                                            'group'             => $permission['group'],
+                                            'permission'        => $permission['permission'],
+                                            'admin_attributes'  => $permission['admin_attributes'],
+                                            'attributes'        => $permission['attributes'],
+                                            'effect'            => $permission['effect'] ?? 'allow',
+                                        ],
+                                        $subGroupPermission
+                                    );
+
+                                    $res = Enforcer::addPermissionForUser(
+                                        $this->id,
+                                        (string)$warehouse_id,
+                                        $permission['permission'],
+                                        $permission['admin_attributes'],
+                                        $permission['effect'] ?? 'allow'
+                                    );
+                                    Helper::writeLog('admin-user-sync-permissions', '更新或增加-策略-' . $permission['permission'] . '-是否添加成功');
+                                    Helper::writeLog('admin-user-sync-permissions', (string)$res);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * 删除管理员权限
+     * @return void
+     */
+    public function deletePermissions()
+    {
+        DB::transaction(function () {
+            $this->adminUserPermissions()->delete();
+            Enforcer::deletePermissionsForUser($this->id);
+        });
     }
 
     /**

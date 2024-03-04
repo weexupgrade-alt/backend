@@ -141,12 +141,17 @@ class ValidateSourceMiddleware
         }
         $userId = $user ? $user->id : '';
 
-        // 白名单用户、白名单路由、redis 临时放行、导出请求 放行
+
+        // header 自定义的请求来源
+        $ziptoSource = $request->header('ziptoSource') ?? null;
+
+        // 白名单用户、白名单路由、redis 临时放行、导出请求、手持设备 放行
         if (
             ($user && in_array($user->id, $this->whiteList)) ||
             in_array($routeName, $this->except) ||
             in_array($routeName, $this->tempList) ||
-            $request->input('exportExcel') || env('APP_ENV') == 'testing'
+            $request->input('exportExcel') || env('APP_ENV') == 'testing' ||
+            'pda' == $ziptoSource
         ) {
             return $next($request);
         }

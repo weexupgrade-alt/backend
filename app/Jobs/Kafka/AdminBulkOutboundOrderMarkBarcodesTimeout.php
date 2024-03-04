@@ -10,6 +10,8 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\Cache;
+use App\Services\BackendTask\BackendTaskService;
+use App\Exceptions\LogicException;
 
 /**
  * Kafka异步任务-大宗出库单打水印
@@ -49,6 +51,8 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
     {
         $dataId = $this->data['dataId'];
         $orderId = $this->data['orderId'];
+        $backendTaskId = isset($this->data['backendTaskId']) ? $this->data['backendTaskId'] : null;
+
         try {
             \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_timeout", "order id:{$orderId}, job data :" . json_encode($this->data));
             $log = " order id : {$orderId}";
@@ -85,13 +89,19 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
                     }
 
                     if ($retry) {
-                        \DB::transaction(function () use ($order) {
+                        \DB::transaction(function () use ($order, $backendTaskId) {
+                            $order->backendTaskId = $backendTaskId;
                             $order->markBarcodesToPDF();
                         });
                     }
                     if ($rollback) {
-                        \DB::transaction(function () use ($order) {
+                        \DB::transaction(function () use ($order, &$log, $backendTaskId) {
                             $order->runEvent('cancel_confirm');
+                            if ($backendTaskId != null) {
+                                $log .= "backendTask {$backendTaskId} DealFailedJobs";
+                                $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
+                                $backendTask->dealFailedJobs($order->id, new LogicException("订单 Label 打水印超时失败"));
+                            }
                         });
                     }
 

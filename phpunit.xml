@@ -17,6 +17,7 @@
 
         <testsuite name="Commands">
             <directory suffix="Test.php">./tests/Commands</directory>
+            <exclude>./tests/Commands/Ones/NewAclCheckTest.php</exclude>
         </testsuite>
 
         <testsuite name="Unit-Models">

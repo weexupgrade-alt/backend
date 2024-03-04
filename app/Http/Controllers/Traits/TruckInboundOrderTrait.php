@@ -56,11 +56,11 @@ trait TruckInboundOrderTrait
         }
         // 库内操作单号
         if (isset($valid['inbound_sn'])) {
-            $query->where('inbound_sn', 'like', "%{$valid['inbound_sn']}%");
+            $query->where('inbound_sn', $valid['inbound_sn']);
         }
         // 柜号
         if (isset($valid['container_number'])) {
-            $query->where('container_number', 'like', "%{$valid['container_number']}%");
+            $query->where('container_number', $valid['container_number']);
         }
         // 仓库ID
         if (isset($valid['warehouse_id'])) {
@@ -69,7 +69,7 @@ trait TruckInboundOrderTrait
         // 外箱唛
         if (isset($valid['shipping_mark'])) {
             $query->whereHas('outboundOrders', function ($sub) use ($valid) {
-                $sub->where('shipping_mark', 'like', "%{$valid['shipping_mark']}%");
+                $sub->where('shipping_mark', $valid['shipping_mark']);
             });
         }
         if (isset($valid['orderBy'])) {

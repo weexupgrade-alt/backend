@@ -35,6 +35,12 @@ return [
                 ],
             ],
             [
+                'name' => '自定义管理员权限',
+                'values' => [
+                    'admin.admin-users.sync-permissions',
+                ],
+            ],
+            [
                 'name' => '删除管理员',
                 'values' => [
                     'admin.admin-users.destroy'
@@ -492,6 +498,12 @@ return [
                     'admin.scan-order.revert',
                 ],
             ],
+            [
+                'name' => '小包订单包裹照片存档',
+                'values' => [
+                    'admin.outbound-orders.parcel-img-archive'
+                ],
+            ]
         ],
     ],
     [
@@ -763,6 +775,12 @@ return [
                 'values' => [
                     'admin.bulk-warehouse-commodities',
                 ],
+            ],
+            [
+                'name' => '大宗库存导出',
+                'values' => [
+                    'admin.bulk-warehouse-commodities.export-excel',
+                ],
             ]
         ],
     ],
@@ -982,6 +1000,12 @@ return [
                     'admin.bulk-outbound-order-delivery-boxes.upload-tracking'
                 ],
             ],
+            [
+                'name' => '大宗订单包裹照片存档',
+                'values' => [
+                    'admin.bulk-outbound-orders.parcel-img-archive'
+                ],
+            ]
         ],
     ],
     [
@@ -1581,6 +1605,18 @@ return [
                     'admin.bulk-warehouse-entries.change-state',
                 ],
             ],
+            [
+                'name' => '查看仓库绑定渠道',
+                'values' => [
+                    'admin.warehouse-bind-channels.index'
+                ],
+            ],
+            [
+                'name' => '设置仓库绑定渠道',
+                'values' => [
+                    'admin.warehouse-bind-channels.save'
+                ],
+            ]
         ],
     ]
 ];

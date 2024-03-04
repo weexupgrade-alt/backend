@@ -515,27 +515,6 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
         return $weight;
     }
 
-    /**
-     * get order weight in lb
-     * @return float
-     * @deprecated
-     */
-    public function weightLBS()
-    {
-        $weight = $this->getWeightAttribute();
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
-    }
-
-    /**
-     * get order weight in oz
-     * @return float
-     * @deprecated
-     */
-    public function weightOz()
-    {
-        $weight = $this->getWeightAttribute();
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('oz');
-    }
 
     /**
      * get order volume weight

@@ -1168,8 +1168,8 @@ class UserPanelController extends BaseController
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             $data = $request->validated();
             $retData = $this->userPanel->postExportStatementsForTransfer($data);
-        } catch (\Exception $e) {
-            return $this->response([], $e->getMessage(), 500);
+        } catch (LogicException $e) {
+            return $this->response([], $e->getMessage(), 403);
         }
         return $this->response($retData);
     }

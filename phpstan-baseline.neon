@@ -2763,11 +2763,6 @@ parameters:
 			path: app/UserEmployee.php
 
 		-
-			message: "#^Called 'pluck' on Laravel collection, but could have been retrieved as a query\\.$#"
-			count: 1
-			path: app/Warehouse.php
-
-		-
 			message: "#^Unary operation \"\\-\" on string results in an error\\.$#"
 			count: 1
 			path: app/Warehouse.php
