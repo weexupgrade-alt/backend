@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Traits;
 use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\MessageHelper;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\WarehouseEntriesStocktake;
@@ -297,7 +298,7 @@ trait AdminWarehouseEntriesController
         }
     }
 
-    public function print($id)
+    public function print($id, PrintRequest $request)
     {
         $warehouseEntry = $this->getResourceQuery()
             ->with([

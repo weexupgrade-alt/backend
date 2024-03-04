@@ -4,6 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Admin\OutboundOrdersController\ChangeShippingChannelRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\EditRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\IndexRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\SearchRequest;
+use App\Http\Requests\Admin\OutboundOrdersController\ShowRequest;
 use App\MessageHelper;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
@@ -23,7 +28,7 @@ class OutboundOrdersController extends BaseController
         return \Auth::guard('admin')->user();
     }
 
-    public function search(Request $request)
+    public function search(SearchRequest $request)
     {
         // 扫描进来的原始orderID或Tracking
         $query1 = $request->input('query1');
@@ -80,14 +85,14 @@ class OutboundOrdersController extends BaseController
         return $this->response($data);
     }
 
-    public function edit($id)
+    public function edit($id, EditRequest $request)
     {
         $order = OutboundOrder::withTrashed()->where('id', $id)->with(['items.commodity', 'shipTo'])->first();
 
         return $this->response($order);
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $order = OutboundOrder::withTrashed()->with(['items.commodity','shipTo'])->find($id);
         $order->getSortDetail();
@@ -208,7 +213,7 @@ class OutboundOrdersController extends BaseController
         return [$ordersQuery, $returnParams];
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
@@ -292,7 +297,7 @@ class OutboundOrdersController extends BaseController
         return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
-    public function changeShippingChannel(Request $request)
+    public function changeShippingChannel(ChangeShippingChannelRequest $request)
     {
         $orderId = $request->input('orderId');
         $commit = $request->input('commit');

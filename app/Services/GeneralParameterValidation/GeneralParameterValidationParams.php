@@ -59,6 +59,12 @@ class GeneralParameterValidationParams
         ],
     ];
 
+    public static array $validateQueryUserIdBig = [
+        'rule' => [
+            'queryUserId' => 'integer|min:80000',
+        ],
+    ];
+
     // 验证userId 参数通用规则
     public static array $validateUserIdBig = [
         'rule' => [
@@ -103,7 +109,7 @@ class GeneralParameterValidationParams
             return $fail('日期格式错误');
         }
 
-        $pattern = '/^((\d{4}-\d{2}-\d{2})|(\d{10}|\d{13}))\s-\s((\d{4}-\d{2}-\d{2})|(\d{10}|\d{13}))$/';
+        $pattern = '/^(\d{4}-\d{2}-\d{2})\s-\s(\d{4}-\d{2}-\d{2})$/';
 
         // 验证开始时间和结束时间是否匹配正则表达式
         if (!preg_match($pattern, $value)) {

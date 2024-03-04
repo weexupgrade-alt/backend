@@ -151,7 +151,7 @@ class CommoditiesControllerTest extends TestCase
         );
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('ids.0 必须是数字', $content['message']);
+        $this->assertEquals('ids 必须是字符串', $content['message']);
 
         $response = $this->signIn($user)->get(
             route(
@@ -165,7 +165,7 @@ class CommoditiesControllerTest extends TestCase
         );
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('ids.0 的最小长度为 1 位', $content['message']);
+        $this->assertEquals('ids 必须是字符串', $content['message']);
 
         $response = $this->signIn($user)->get(
             route(
