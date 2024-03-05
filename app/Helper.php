@@ -278,7 +278,14 @@ class Helper
     }
 
 
-    public static function writeLog($fileName, $message, $level = 'info', bool $async = true)
+    /**
+     * 写入日志并上传阿里云
+     * @param string $fileName 日志文件名
+     * @param mixed $message 日志内容
+     * @param string $level 日志等级(info,error,warning,debug)
+     * @param int $async 推送阿里云：1-异步 0-实时 -1-不推送
+     */
+    public static function writeLog($fileName, $message, $level = 'info', int $async = 1)
     {
         if (!in_array($level, ['info', 'error', 'warning', 'debug'])) { //参数校验
             $level = 'info';
@@ -296,9 +303,9 @@ class Helper
         $log->pushHandler(new \Monolog\Handler\StreamHandler(storage_path("logs/{$fileName}.log"), \Monolog\Logger::INFO, true, 0666));
         $log->addRecord(200, $message);
 
-        if ($async === false) { // 如果是实时推送
+        if ($async === 0) { // 如果是实时推送
             app('AliLog')->sendOnce($fileName, $message, $level);
-        } else { // 异步推送
+        } elseif ($async === 1) { // 异步推送
             app('AliLog')->appendLog($fileName, $message, $level);
         }
     }

@@ -115,7 +115,7 @@ class VerifyOssFileUrl extends Command
                     'trace' => $e->getTraceAsString(),
                     'item' => $item
                 ];
-                Helper::writeLog('oss-file-not-found', $error, 500);
+                Helper::writeLog('oss-file-not-found', $error, 'error');
             }
         }
     }
