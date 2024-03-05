@@ -41,7 +41,6 @@ use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\Models\RobotOrderJob;
-use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
@@ -563,10 +562,6 @@ class BatchOutboundOrdersController extends BaseController
             // 混合拣货
             } elseif (0 != $areaRack && 0 != $areaStack) {
                 $batch->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
-            }
-
-            if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith && BatchOutboundOrder::SORT_AREA_RACK != $batch->sort_area) {
-                throw new LogicException('不是纯流通区拣货不支持创建机器人拣货批次');
             }
 
             $batch->warehouse_id = $warehouseId;

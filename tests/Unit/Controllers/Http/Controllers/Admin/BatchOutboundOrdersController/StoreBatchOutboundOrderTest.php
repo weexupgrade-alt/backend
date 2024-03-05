@@ -184,22 +184,6 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     }
 
     /**
-     * storeBatchOutboundOrder - 非纯流通区拣货 - 拣货方式为机器人 - 失败
-     * @test
-     * @group Unit/Controllers
-     */
-    public function testStoreSortAreaNotRackSortWithRobotFail()
-    {
-        $response = $this->storeBatchOutboundOrderSpecifySortArea(BatchOutboundOrder::SORT_AREA_STACK, BatchOutboundOrder::SORT_WITH_ROBOT);
-
-        $response->assertStatus(422);
-        $response->assertExactJson([
-            'message' => '不是纯流通区拣货不支持创建机器人拣货批次',
-            'code' => 0,
-        ]);
-    }
-
-    /**
      * storeBatchOutboundOrder 拣货方式为机器人 - 储位id > RobotOrderJob::MAX_CONTAINER_ID - 失败
      * @test
      * @group Unit/Controllers
