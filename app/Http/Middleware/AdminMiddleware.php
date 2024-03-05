@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\AdminUserPermission;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\AdminRolePermission;

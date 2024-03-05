@@ -9,10 +9,15 @@ class ShowRequest extends FormRequest
 {
     public function rules(): array
     {
+        $bulkId = $this->all();
         $rules = [
             'id' => [
-                'required',
+                'nullable',
                 'integer',
+            ],
+            'bulk_id' => [
+                'nullable',
+                'integer'
             ],
         ];
         return array_merge(
@@ -25,6 +30,7 @@ class ShowRequest extends FormRequest
     {
         $this->merge([
             'id' => $this->route('commodity'),
+            'bulk_id' => $this->route('bulk_commodity'),
         ]);
     }
 }

@@ -34,7 +34,7 @@ class OutboundOrdersTest extends TestCase
      * @group api-params-validate-query-2
      * @return void
      */
-    public function testOutboundOrders():void
+    public function testOutboundOrders(): void
     {
         $this->adminSignIn();
         $baseUrl = 'admin.statistical-data.outbound-orders';

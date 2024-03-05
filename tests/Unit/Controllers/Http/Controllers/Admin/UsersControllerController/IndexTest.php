@@ -13,7 +13,7 @@ class IndexTest extends UnitTestCase
      * @group api-params-validate-query-2
      * @return void
      */
-    public function IndexTest()
+    public function testIndexTest()
     {
         $this->adminSignIn();
         $baseUrl = 'admin.users.index';

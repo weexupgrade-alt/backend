@@ -17,17 +17,15 @@ use App\Commodity;
 use App\Http\Requests\Admin\StatisticalDataController\BulkOutboundOrdersRequest;
 use App\Http\Requests\Admin\StatisticalDataController\OutboundOrdersRequest;
 use App\Http\Requests\Admin\StatisticalDataController\ProfitDetailsRequest;
-use App\Http\Requests\Admin\StatisticalDataController\profitStatementsRequest;
+use App\Http\Requests\Admin\StatisticalDataController\ProfitStatementsRequest;
 use App\Http\Requests\Admin\StatisticalDataController\ReturnPlanEntriesRequest;
 use App\Http\Requests\Admin\StatisticalDataController\UserBillsRequest;
 use App\StatisticalData;
 use App\Services\StatisticsService;
 use Carbon\Carbon;
-use Log;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Services\ExcelWriter\ProfitStatementWriter;
-use Excel;
 
 class StatisticalDataController extends BaseController
 {
@@ -110,7 +108,7 @@ class StatisticalDataController extends BaseController
         return $this->response([], $result->message);
     }
 
-    public function profitStatements(profitStatementsRequest $request)
+    public function profitStatements(ProfitStatementsRequest $request)
     {
         $adminUserId = "";
         $adminUser = \Auth::guard('admin')->user();

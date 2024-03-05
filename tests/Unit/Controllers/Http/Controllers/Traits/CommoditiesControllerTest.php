@@ -171,9 +171,6 @@ class CommoditiesControllerTest extends TestCase
             route(
                 'home.commodities.index',
                 [
-                    'ids' => [
-                        $commodity->id,
-                    ],
                     'barCode' => $commodity->barCode,
                     'full' => 'full',
                 ]
@@ -204,9 +201,6 @@ class CommoditiesControllerTest extends TestCase
             route(
                 'home.commodities.index',
                 [
-                    'ids' => [
-                        $commodity->id,
-                    ],
                     'barCode' => $commodity->barCode,
                     'full' => true,
                     'categoryId' => $commodity->category_id,
@@ -223,9 +217,6 @@ class CommoditiesControllerTest extends TestCase
             route(
                 'home.commodities.index',
                 [
-                    'ids' => [
-                        $commodity->id,
-                    ],
                     'barCode' => $commodity->barCode,
                     'full' => true,
                     'categoryId' => $commodity->category_id,
@@ -243,9 +234,6 @@ class CommoditiesControllerTest extends TestCase
             route(
                 'home.commodities.index',
                 [
-                    'ids' => [
-                        $commodity->id,
-                    ],
                     'barCode' => $commodity->barCode,
                     'full' => true,
                     'categoryId' => $commodity->category_id,

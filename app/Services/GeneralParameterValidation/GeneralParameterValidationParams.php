@@ -34,41 +34,41 @@ class GeneralParameterValidationParams
     // 验证warehouse_id 参数通用规则
     public static array $validateWarehouseId = [
         'rule' => [
-            'warehouse_id' => 'integer|min:1',
+            'warehouse_id' => 'nullable|integer|min:1',
         ],
     ];
 
     // 验证warehouseId 参数通用规则
     public static array $validateWarehouseIdBig = [
         'rule' => [
-            'warehouseId' => 'integer|min:1',
+            'warehouseId' => 'nullable|integer|min:1',
         ],
     ];
 
     // 验证admin_user_id 参数通用规则
     public static array $validateAdminUserId = [
         'rule' => [
-            'admin_user_id' => 'integer|min:1',
+            'admin_user_id' => 'nullable|integer|min:1',
         ],
     ];
 
     // 验证user_id 参数通用规则
     public static array $validateUserId = [
         'rule' => [
-            'user_id' => 'integer|min:80000',
+            'user_id' => 'nullable|integer|min:80000',
         ],
     ];
 
     public static array $validateQueryUserIdBig = [
         'rule' => [
-            'queryUserId' => 'integer|min:80000',
+            'queryUserId' => 'nullable|integer|min:80000',
         ],
     ];
 
     // 验证userId 参数通用规则
     public static array $validateUserIdBig = [
         'rule' => [
-            'userId' => 'integer|min:80000',
+            'userId' => 'nullable|integer|min:80000',
         ],
     ];
 

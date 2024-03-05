@@ -34,7 +34,7 @@ class UserBillsTest extends TestCase
      * @group api-params-validate-query-2
      * @return void
      */
-    public function testBulkOutboundOrders():void
+    public function testBulkOutboundOrders(): void
     {
         $this->adminSignIn();
         $baseUrl = 'admin.statistical-data.user-bills';

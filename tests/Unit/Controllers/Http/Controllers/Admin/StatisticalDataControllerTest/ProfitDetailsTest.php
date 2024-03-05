@@ -34,7 +34,7 @@ class ProfitDetailsTest extends TestCase
      * @group api-params-validate-query-2
      * @return void
      */
-    public function testProfitStatements():void
+    public function testProfitStatements(): void
     {
         $this->adminSignIn();
         $baseUrl = 'admin.statistical-data.profit-details';

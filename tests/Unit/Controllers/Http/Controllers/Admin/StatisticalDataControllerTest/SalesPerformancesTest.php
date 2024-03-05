@@ -34,7 +34,7 @@ class SalesPerformancesTest extends TestCase
      * @group api-params-validate-query-2
      * @return void
      */
-    public function testSalesPerformances():void
+    public function testSalesPerformances(): void
     {
         $this->adminSignIn();
         $baseUrl = 'admin.statistical-data.sales-performances';
