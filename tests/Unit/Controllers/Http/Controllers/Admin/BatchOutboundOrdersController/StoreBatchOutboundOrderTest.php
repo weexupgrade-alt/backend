@@ -110,7 +110,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
                 ])
                 ->orderByDesc('created_at')
                 ->first();
-            $backLog->container_id = 'rand' == $containerId ? \rand(1, RobotOrderJob::MAX_CONTAINER_ID) : $containerId;
+            $backLog->container_id = 'rand' == $containerId ? \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID) : $containerId;
             $backLog->save();
             $backLog->container->container_id = $backLog->container_id;
             $backLog->container->save();
@@ -184,23 +184,41 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     }
 
     /**
-     * storeBatchOutboundOrder 拣货方式为机器人 - 储位id > RobotOrderJob::MAX_CONTAINER_ID - 失败
+     * storeBatchOutboundOrder 拣货方式为机器人 - 拣货区域为密集区 - 储位id > RobotOrderJob::MAX_RACK_CONTAINER_ID - 失败
      * @test
      * @group Unit/Controllers
      */
-    public function testStoreSortWithRobotContainerIdLtMaxFail()
+    public function testStoreSortWithRobotStackContainerIdLtMaxFail()
     {
         $response = $this->storeBatchOutboundOrderSpecifySortArea(
             BatchOutboundOrder::SORT_AREA_STACK,
             BatchOutboundOrder::SORT_WITH_ROBOT,
-            \rand(RobotOrderJob::MAX_CONTAINER_ID + 1, 10000)
+            \rand(RobotOrderJob::MAX_STACK_CONTAINER_ID + 1, 10000)
         );
-
-        // dd($response->getContent());
 
         $response->assertStatus(422);
         $result = \array_filter(\json_decode($response->getContent(), true), function ($k) {
-            return \mb_strpos($k, RobotOrderJob::MAX_CONTAINER_ID . ' 不能创建批次');
+            return \mb_strpos($k, RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次');
+        });
+        $this->assertEquals(1, \count($result));
+    }
+
+    /**
+     * storeBatchOutboundOrder 拣货方式为机器人 - 拣货区域为密集区 - 储位id > RobotOrderJob::MAX_RACK_CONTAINER_ID - 失败
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testStoreSortWithRobotRackContainerIdLtMaxFail()
+    {
+        $response = $this->storeBatchOutboundOrderSpecifySortArea(
+            BatchOutboundOrder::SORT_AREA_RACK,
+            BatchOutboundOrder::SORT_WITH_ROBOT,
+            \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000)
+        );
+
+        $response->assertStatus(422);
+        $result = \array_filter(\json_decode($response->getContent(), true), function ($k) {
+            return \mb_strpos($k, RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次');
         });
         $this->assertEquals(1, \count($result));
     }
