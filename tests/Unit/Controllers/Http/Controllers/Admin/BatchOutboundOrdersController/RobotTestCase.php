@@ -114,27 +114,28 @@ class RobotTestCase extends FeatureTestCase
         $order->state = OutboundOrder::STATE_SORTING;
         $order->save();
 
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $user->id,
-        ]);
+        for ($i = 0; $i < 2; $i++) {
+            $commodity = factory(Commodity::class)->create([
+                'user_id' => $user->id,
+            ]);
 
-        $orderItem = factory(OrderItem::class)->create([
-            'orderable_id' => $order->id,
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity->id,
-            'count' => \random_int(1, 100),
-        ]);
-        $orderItem->lock_status = OrderItem::SKU_SUFFINCIENCY;
-        $orderItem->save();
+            $orderItem = factory(OrderItem::class)->create([
+                'orderable_id' => $order->id,
+                'orderable_type' => OutboundOrder::class,
+                'commodity_id' => $commodity->id,
+                'count' => \random_int(1, 100),
+            ]);
+            $orderItem->lock_status = OrderItem::SKU_SUFFINCIENCY;
+            $orderItem->save();
 
-        if (Warehouse::AREA_RACK == $storageArea) {
-            $this->factoryWarehouseStorage($commodity, $order, $storageArea);
-        } elseif (Warehouse::AREA_STACK == $storageArea) {
-            for ($i = 0; $i < 3; $i++) {
+            if (Warehouse::AREA_RACK == $storageArea) {
                 $this->factoryWarehouseStorage($commodity, $order, $storageArea);
+            } elseif (Warehouse::AREA_STACK == $storageArea) {
+                for ($i = 0; $i < 3; $i++) {
+                    $this->factoryWarehouseStorage($commodity, $order, $storageArea);
+                }
             }
         }
-
         return $order;
     }
 

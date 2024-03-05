@@ -809,18 +809,23 @@ class RobotOrderJob extends Model implements Auditable
                         }
                     // 有未完成 task
                     } else {
-                        // 作业下属子任务有失败的任务，则标记作业因失败取消，并将作业订单退回到等待分拣状态
-                        if (
-                            0 != $orderJob->tasks()
-                                ->where('state', RobotOrderJobTask::STATE_FAILED)
-                                ->count()
-                        ) {
-                            // 标记因为缺货失败而取消
-                            // 先失败保存，再设置为取消状态，方便记录到审计日志
+                        // 没有「totefull」处理中的任务，肯定有失败的任务
+                        if (!$hasToteFullException) {
+                            // 有失败的任务，标记作业失败
                             $orderJob->state = RobotOrderJob::STATE_FAILED;
                             $orderJob->save();
-                            $orderJob->state = RobotOrderJob::STATE_CANCELED;
-                            self::processOutboundOrder($outboundOrder, 'cancel_sort', $requestData);
+
+                            // 作业下属子任务全部失败且 picks exec_qty 总和 = 0，则标记作业取消，并将作业订单退回到等待分拣状态
+                            if (
+                                0 == $orderJob->tasks()
+                                    ->where('state', '<>', RobotOrderJobTask::STATE_FAILED)
+                                    ->count()
+                                && 0 == $orderJob->picks()->sum('exec_qty')
+                            ) {
+                                // 标记因为取消，订单退回到等待分拣状态
+                                $orderJob->state = RobotOrderJob::STATE_CANCELED;
+                                self::processOutboundOrder($outboundOrder, 'cancel_sort', $requestData);
+                            }
                         }
                     }
                     $orderJob->save();
