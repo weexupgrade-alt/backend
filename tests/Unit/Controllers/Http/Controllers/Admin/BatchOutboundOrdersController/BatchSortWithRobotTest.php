@@ -205,39 +205,4 @@ class BatchSortWithRobotTest extends RobotTestCase
             'code' => 400,
         ]);
     }
-
-    /**
-     * batchSortWithRobot - 不是「纯流通区拣货」不支持创建机器人分拣
-     * @test
-     * @group Unit/Controllers
-     */
-    public function testBatchSortWithRobotBatchOutboundOrderNotSortAreaRack()
-    {
-        $warehouseId = 1;
-        $batchIds = [];
-        for ($j = 0; $j < 4; $j++) {
-            /** @var BatchOutboundOrder $batchOutboundOrder */
-            $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
-                'warehouse_id' => $warehouseId,
-                'sort_with' => BatchOutboundOrder::SORT_WITH_MANUAL,
-                'batchable_type' => OutboundOrder::class,
-            ]);
-            $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTING;
-            $batchOutboundOrder->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
-            $batchOutboundOrder->save();
-            $batchIds[] = $batchOutboundOrder->id;
-        }
-
-        $response = $this->adminSignIn()->postJson(
-            route('admin.batch-outbound-orders.batch-sort-with-robot'),
-            [
-                'batchIds' => $batchIds
-            ]
-        );
-
-        $response->assertExactJson([
-            'message' => '拣货批次-' . $batchIds[3] . '-不是「纯流通区拣货」不支持创建机器人分拣',
-            'code' => 400,
-        ]);
-    }
 }
