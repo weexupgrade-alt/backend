@@ -9,6 +9,7 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseStorage;
 use App\User;
+use App\Warehouse;
 use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -204,5 +205,26 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(99, $data['in_stock_count_detail']['transport']);
         $this->assertEquals(88, $data['in_stock_count_detail']['non_transport']);
         $this->assertEquals(78, $data['in_stock_count_detail']['non_transport_available']);
+    }
+
+    /**
+     * 大宗库存 - 导出 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testGetBulkWarehouseCommoditiesExportSuccess()
+    {
+        $params = [
+            'warehouseId' => 1,
+            'userId' => $this->user->id,
+            'exportExcel' => true,
+        ];
+
+        $response = $this->adminSignIn()->get(
+            route('admin.bulk-warehouse-commodities', $params)
+        );
+        $response->assertDownload();
+        $expectedFileName = Warehouse::query()->find(1)->code . '-' . $this->user->id . '-大宗库存列表.csv';
+        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
     }
 }
