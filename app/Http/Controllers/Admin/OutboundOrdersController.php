@@ -230,7 +230,7 @@ class OutboundOrdersController extends BaseController
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
 
-            return (new OutboundOrderWriter($ordersQuery->get(), '订单列表.csv', 'deleted' == $queryState ? true : false))->download();
+            return (new OutboundOrderWriter($ordersQuery->with('warehouse')->get(), '订单列表.csv', 'deleted' == $queryState ? true : false))->download();
         }
 
         $pagination = $this->paginate(

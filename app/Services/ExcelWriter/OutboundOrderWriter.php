@@ -26,6 +26,7 @@ class OutboundOrderWriter extends DefaultWriter
     protected function header(): array
     {
         return [
+            '仓库',
             '订单ID',
             '参考号',
             '运输方式',
@@ -144,6 +145,7 @@ class OutboundOrderWriter extends DefaultWriter
             $commodityProps = $this->getCommodityProps($item);
 
             $row = [
+                $item->warehouse->code,
                 $item->orderId,
                 $item->ref_no,
                 $item->shipping_channel_key,

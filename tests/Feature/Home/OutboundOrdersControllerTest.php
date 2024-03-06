@@ -716,7 +716,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $startDate = Carbon::parse($order->created_at)->subYear();
         $endDate = $startDate->clone()->addDay();
         $queryDateRange = $startDate->format('Y-m-d') . ' - ' . $endDate->format('Y-m-d');
-        $this->signIn($order->user)->get(
+        $response = $this->signIn($order->user)->get(
             route(
                 'home.outbound-orders.stock-out-index',
                 [
@@ -725,7 +725,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'ids' => (string)$order->id,
                 ]
             ),
-        )->assertStatus(200)
-            ->assertSee($order->orderId);
+        );
+        $response->assertStatus(200);
+        $response->assertDownload();
+        $expectedFileName = $order->user_id . '-订单列表.csv';
+        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
+        $response->assertSee($order->orderId);
     }
 }
