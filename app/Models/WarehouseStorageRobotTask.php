@@ -54,10 +54,10 @@ class WarehouseStorageRobotTask extends WarehouseStorageTask implements Auditabl
                 'to' => static::STATUS_PICKING,
                 'before' => function () {
                     SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
-                    $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
+                    $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'startRobotTask');
                     // 生成下架方案，
                     $this->startGenerateBackLog();
-                    $lock->forceRelease();
+                    Commodity::releaseLock($lock, $this->commodity_id, 'startRobotTask');
 
                     // 生成推荐储位方案
                     $this->startGenerateShelvesData();

@@ -181,8 +181,8 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                 try {
                     $order->tryLockItems();
                 } catch (\Exception $e) {
-                    Helper::writeLog('item_lock', "relock item in available increase job, order_id: {$order->id}, error: {$e->getMessage()}");
-                    $order->runEvent('cancel_confirm');
+                    Helper::writeLog('item_lock', "relock item in available increase job, order_id: {$order->id}, error message: {$e->getMessage()}, error stack: {$e->getTraceAsString()}");
+                    Feishu::sendNotifyText("tryLockItems 出现异常，请排查，异常信息：{$e->getMessage()} ；调用栈：{$e->getTraceAsString()} ", Feishu::LEVEL_ERROR);
                 }
             }
         }
