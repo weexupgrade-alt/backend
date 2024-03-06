@@ -153,10 +153,10 @@ class WarehouseStorageTask extends Model implements Auditable
                 'to' => static::STATUS_STARTING,
                 'before' => function () {
                     SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
-                    $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
+                    $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'startTask');
                     // 生成下架方案，
                     $this->startGenerateBackLog();
-                    $lock->forceRelease();
+                    Commodity::releaseLock($lock, $this->commodity_id, 'startTask');
 
                     // 生成推荐储位方案
                     $this->startGenerateShelvesData();
@@ -252,7 +252,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function finish()
     {
-        $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
+        $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'finishTask');
 
         // 大转小
         if (in_array($this->source_type, self::putAwaySource())) {
@@ -292,7 +292,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
             });
         }
-        $lock->forceRelease();
+        Commodity::releaseLock($lock, $this->commodity_id, 'finishTask');
     }
 
 

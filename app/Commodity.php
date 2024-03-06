@@ -666,9 +666,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
      * @throws LogicException
      * 用于确保： 上架/出库/补货/商品转移，不会同时触发
      */
-    public static function banByConcurrency($commodityId, $warehouseId)
+    public static function banByConcurrency($commodityId, $warehouseId, $scene = '')
     {
-        $lock = self::banByCommodityId($commodityId);
+        Helper::writeLog('inventory-lock', 'banByConcurrency |' . $commodityId . '|' . $warehouseId . '|' . $scene);
+        $lock = self::banByCommodityId($commodityId, $scene);
         self::banByTransfer($commodityId, $warehouseId);
         return $lock;
     }
@@ -680,16 +681,24 @@ class Commodity extends AppModel implements PrintAble, Auditable
      * 暂时设置一个 20s 的锁
      * 如果当前有其他任务在操作库存，则抛出异常
      */
-    public static function banByCommodityId($commodityId)
+    public static function banByCommodityId($commodityId, $scene = '')
     {
         $key = $commodityId . '-TRANSFER';
         $lock = Cache::lock($key, 20);
+        Helper::writeLog('inventory-lock', 'banByCommodityId |' . $key . '|' . $scene);
         if (!$lock->get()) {
             $commodity = self::find($commodityId);
             $barcode = $commodity ? $commodity->barCode : $commodityId;
+            Helper::writeLog('inventory-lock', 'could not get lock |' . $commodityId . '|' . $key);
             throw new LogicException("商品：{$barcode} 正在被操作库存，请稍后重试");
         }
         return $lock;
+    }
+
+    public static function releaseLock($lock, $commodityId, $scene)
+    {
+        Helper::writeLog('inventory-lock', 'releaseLock |' . $commodityId . '|' . $scene);
+        $lock->forceRelease();
     }
 
     /**
