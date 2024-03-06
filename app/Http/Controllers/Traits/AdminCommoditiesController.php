@@ -10,6 +10,7 @@ use App\Traits\Role;
 use App\Traits\RoleUser;
 use Illuminate\Http\Request;
 use App\Services\ExcelWriter\CommodityWriter;
+use App\Warehouse;
 use Auth;
 use DB;
 use Illuminate\Validation\Rule;
@@ -112,9 +113,11 @@ trait AdminCommoditiesController
                 $commoditiesQuery->whereIn('id', explode(',', $ids));
             }
 
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
             return (new CommodityWriter(
-                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId],
-                \auth()->id() . '产品列表.csv'
+                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
+                $warehouse->code . '-' . \auth()->id() . '-产品列表.csv'
             ))->download();
         }
 
