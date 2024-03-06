@@ -308,9 +308,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                 array(),
         );
         $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
-        $outboundOrder = factory(OutboundOrder::class)->create([
-            'batch_id' => $batchOutboundOrder->id,
-        ]);
+        $outboundOrder = factory(OutboundOrder::class)->create();
+        $outboundOrder->batch_id = $batchOutboundOrder->id;
+        $outboundOrder->save();
         $orderItem = factory(OrderItem::class)->create([
             'orderable_id' => $outboundOrder->id,
         ]);
@@ -323,6 +323,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id, $body);
             $response->assertStatus(200);
         }
+
+        // 批次不存在
+        $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders/' . 2423423);
+        $response->assertStatus(422);
     }
 
     public function testBulkWaitSort()

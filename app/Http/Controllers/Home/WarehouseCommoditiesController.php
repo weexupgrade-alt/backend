@@ -103,11 +103,11 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         if ($chineseName) {
-            $baseSql .= " and a.\"declareChineseName\" like '%" . $chineseName . "%'" ;
+            $baseSql .= " and a.\"declareChineseName\" ='{$chineseName}'" ;
         }
 
         if ($englishName) {
-            $baseSql .= " and a.\"declareEnglishName\" like '%" . $englishName . "%'" ;
+            $baseSql .= " and a.\"declareEnglishName\" ='{$englishName}'" ;
         }
 
 

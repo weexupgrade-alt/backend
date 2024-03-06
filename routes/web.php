@@ -262,6 +262,12 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('users/{id}/discounts', 'UsersController@saveDiscounts')->name('admin.users.saveDiscounts');
 
     /**
+     * 仓库绑定渠道后端操作接口
+     */
+    Route::get('warehouse-bind-channels', 'WarehouseBindChannelController@index')->name('admin.warehouse-bind-channels.index');
+    Route::post('warehouse-bind-channels/save', 'WarehouseBindChannelController@save')->name('admin.warehouse-bind-channels.save');
+
+    /**
      * 转发前端请求调用用户面板数据
      * --Start
      */

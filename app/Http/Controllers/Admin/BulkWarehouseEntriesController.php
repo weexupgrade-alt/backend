@@ -198,8 +198,8 @@ class BulkWarehouseEntriesController extends BaseController
             })
             ->when($name, function ($query, $name) {
                 return $query->where(function ($query) use ($name) {
-                    $query->where('declareChineseName', 'like', '%' . $name . '%')
-                        ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+                    $query->where('declareChineseName', $name)
+                        ->orWhere('declareEnglishName', $name);
                 });
             });
 

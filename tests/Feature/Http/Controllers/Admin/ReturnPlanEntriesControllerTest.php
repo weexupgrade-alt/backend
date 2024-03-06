@@ -36,6 +36,9 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     public function testShowBox()
     {
         $returnPlanEntryBox = factory(ReturnPlanEntryBox::class)->create();
+        factory(ReturnPlanEntryBoxItem::class)->create([
+            'box_id' => $returnPlanEntryBox->id,
+        ]);
         $bodyList = array(
             0 =>
                 array(),
@@ -49,6 +52,9 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/box/' . $returnPlanEntryBox->id, $body);
             $response->assertStatus(200);
         }
+
+        $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/box/' . 12343);
+        $response->assertStatus(422);
     }
 
     /**
