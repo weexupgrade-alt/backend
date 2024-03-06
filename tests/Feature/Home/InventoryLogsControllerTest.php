@@ -5,6 +5,7 @@ namespace Tests\Feature\Home;
 use App\Commodity;
 use App\InventoryLog;
 use App\User;
+use App\Warehouse;
 use App\WarehouseInventoryLog;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
@@ -73,5 +74,39 @@ class InventoryLogsControllerTest extends FeatureTestCase
 
         $response->assertSee($log->id);
         $response->assertSee($log1->id);
+    }
+
+    /**
+     * 小包出入库日志 - 导出 - 成功
+     * @test
+     * @group Feature/Home
+     */
+    public function testInventoryLogExportSuccess()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'barCode' => 'rem',
+            'state' => 'enabled',
+        ]);
+
+        factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
+
+        $params = [
+            'exportExcel' => true,
+        ];
+
+        $response = $this->signIn($this->user)->get(
+            route('home.inventory-logs.index', $params)
+        );
+
+        $response->assertDownload();
+        $expectedFileName = $this->user->id . '-出入库记录.csv';
+        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
     }
 }
