@@ -3,6 +3,7 @@
 namespace Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
 use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -137,5 +138,30 @@ class IndexTest extends TestCase
         $order = $content['data']['data'][0];
         $this->assertEquals(ReturnPlanEntry::SHOW_STATE_DELETED, $order['show_state']);
         $this->assertTrue(!empty($order['deleted_at']));
+    }
+
+    /**
+     * 退仓入库清单 - 导出 - 成功
+     * @group ReturnPlanEntries
+     */
+    public function testReturnPlanEntriesListExportSuccess()
+    {
+        // 创建一个草稿单
+        $returnPlan = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $returnPlan->state = ReturnPlanEntry::STATE_DRAFT;
+        $returnPlan->save();
+        factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $returnPlan->id
+        ]);
+        $response = $this->adminSignIn()->get(
+            route('admin.return-plan-entries.list', ['exportExcel' => true])
+        );
+        $response->assertStatus(200);
+        $response->assertDownload();
+        $expectedFileName = '退仓入库清单.csv';
+        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
+        $response->assertSee($returnPlan->entryId);
     }
 }
