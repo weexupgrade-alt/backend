@@ -110,7 +110,8 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
     public function testBatch()
     {
         $warehouse = factory(Warehouse::class)->create();
-        $this->hostUserLoginBefore();
+        $user = User::query()->where(['id' => 80000])->first();
+        $this->signIn($user);
         $commodity = factory(Commodity::class)->create();
         $container = factory(WarehousesStorage::class)->create([
             'warehouse_id' => $warehouse->id,
