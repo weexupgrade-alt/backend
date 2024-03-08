@@ -96,7 +96,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         if ('bulk' == $type) {
             $stockLink = 'https://portal.zipto.cn/admin/bulk-commodity-stocks?perPage=50&page=1&barCode=';
             $ordersLink = 'https://portal.zipto.cn/admin/bulk-outbound-orders?perPage=20&page=1&SKU=';
-            $lackStockOrders = BulkOutboundOrder::query()/** @phpstan-ignore-line */
+            $lackStockOrders = BulkOutboundOrder::query()->with('items') /** @phpstan-ignore-line */
             ->where('stock_sufficiency', true)
                 ->where('warehouse_id', $warehouseId)
                 ->whereIn(
@@ -117,7 +117,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         } else {
             $stockLink = 'https://portal.zipto.cn/admin/warehouse-commodities?perPage=50&page=1&barCode=';
             $ordersLink = 'https://portal.zipto.cn/admin/outbound-orders?perPage=50&page=1&SKU=';
-            $lackStockOrders = OutboundOrder::query()/** @phpstan-ignore-line */
+            $lackStockOrders = OutboundOrder::query()->with('items') /** @phpstan-ignore-line */
             ->where('stock_sufficiency', true)
                 ->where('warehouse_id', $warehouseId)
                 ->whereIn(
@@ -138,8 +138,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
         $needCount = 0;
         foreach ($lackStockOrders as $lackStockOrder) {
-            $orderItems = $lackStockOrder->items()->get();
-
+            $orderItems = $lackStockOrder->items;
             foreach ($orderItems as $item) {
                 if ($item->commodity_id == $commodityWarehouse->commodity_id) {
                     $needCount += $item->count;
