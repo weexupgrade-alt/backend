@@ -1,15 +1,17 @@
 <?php
 
-namespace Tests\Unit\Traits;
+namespace Http\Controllers\Admin\StatisticalDataControllerTest;
 
-use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
-class BackendTaskControllerTest extends TestCase
+class SalesPerformancesTest extends TestCase
 {
+    // 方便生成fake数据
+    use WithFaker;
     use DatabaseTransactions;
     use SignIn;
 
@@ -20,7 +22,6 @@ class BackendTaskControllerTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
@@ -30,16 +31,21 @@ class BackendTaskControllerTest extends TestCase
     /**
      * @test
      * @group api-params-validate-query
+     * @group api-params-validate-query-2
      * @return void
      */
-    public function testDetails()
+    public function testSalesPerformances(): void
     {
-        $user = User::query()->find(80000);
-        $this->signIn($user);
+        $this->adminSignIn();
+        $baseUrl = 'admin.statistical-data.sales-performances';
+        $url = route($baseUrl);
+        $response = $this->get($url);
+        $response->assertOk();
 
-        $response = $this->getJson(route('home.backend-task.details', ['id' => 'asd']));
-        $response->assertStatus(400);
-        $content = json_decode($response->getContent(), true);
-        $this->assertEquals('id 必须是个整数', $content['message']);
+        $url = route($baseUrl, [
+            'duration' => 'day',
+        ]);
+        $response = $this->get($url);
+        $response->assertOk();
     }
 }

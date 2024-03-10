@@ -14,14 +14,18 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkWarehouseEntryBoxItem;
 use App\Commodity;
+use App\Http\Requests\Admin\StatisticalDataController\BulkOutboundOrdersRequest;
+use App\Http\Requests\Admin\StatisticalDataController\OutboundOrdersRequest;
+use App\Http\Requests\Admin\StatisticalDataController\ProfitDetailsRequest;
+use App\Http\Requests\Admin\StatisticalDataController\ProfitStatementsRequest;
+use App\Http\Requests\Admin\StatisticalDataController\ReturnPlanEntriesRequest;
+use App\Http\Requests\Admin\StatisticalDataController\UserBillsRequest;
 use App\StatisticalData;
 use App\Services\StatisticsService;
 use Carbon\Carbon;
-use Log;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Services\ExcelWriter\ProfitStatementWriter;
-use Excel;
 
 class StatisticalDataController extends BaseController
 {
@@ -32,7 +36,7 @@ class StatisticalDataController extends BaseController
         $this->service = new StatisticsService();
     }
 
-    public function outboundOrders(Request $request)
+    public function outboundOrders(OutboundOrdersRequest $request)
     {
         $userId = $request->get('userId', '');
         $warehouseId = $request->get('warehouseId', '');
@@ -46,7 +50,7 @@ class StatisticalDataController extends BaseController
         return $this->response(compact('userId', 'warehouseId', 'commodity', 'warehouseEntry', 'outboundOrder', 'status'));
     }
 
-    public function bulkOutboundOrders(Request $request)
+    public function bulkOutboundOrders(BulkOutboundOrdersRequest $request)
     {
         $userId = $request->get('userId', '');
         $warehouseId = $request->get('warehouseId', '');
@@ -56,10 +60,10 @@ class StatisticalDataController extends BaseController
 
         $status = $this->service->getStatus();
 
-        return $this->response(compact('userId', 'warehouseId', 'commodity', 'warehouseEntry', 'outboundOrder', 'status'));
+        return $this->response(compact('userId', 'warehouseId', 'commodity', 'outboundOrder', 'status'));
     }
 
-    public function returnPlanEntries(Request $request)
+    public function returnPlanEntries(ReturnPlanEntriesRequest $request)
     {
         $userId = $request->get('userId', '');
         $warehouseId = $request->get('warehouseId', '');
@@ -72,7 +76,7 @@ class StatisticalDataController extends BaseController
         return $this->response(compact('userId', 'warehouseId', 'returnPlanEntry', 'warehouseStorage', 'status'));
     }
 
-    public function userBills(Request $request)
+    public function userBills(UserBillsRequest $request)
     {
         $userId = $request->get('userId', '');
         $type = $request->get('type', 'count_top');
@@ -82,7 +86,7 @@ class StatisticalDataController extends BaseController
 
         $status = $this->service->getStatus();
 
-        return $this->response(compact('userId', 'type', 'take', 'userBill', 'topBill', 'status'));
+        return $this->response(compact('userId', 'type', 'take', 'topBill', 'status'));
     }
 
     public function profitCashedOut(Request $request)
@@ -104,7 +108,7 @@ class StatisticalDataController extends BaseController
         return $this->response([], $result->message);
     }
 
-    public function profitStatements(Request $request)
+    public function profitStatements(ProfitStatementsRequest $request)
     {
         $adminUserId = "";
         $adminUser = \Auth::guard('admin')->user();
@@ -123,7 +127,7 @@ class StatisticalDataController extends BaseController
         return $this->response(compact('profits'));
     }
 
-    public function profitDetails(Request $request)
+    public function profitDetails(ProfitDetailsRequest $request)
     {
         $adminUserId = $request->get('admin_user_id');
         $userId = $request->get('user_id');

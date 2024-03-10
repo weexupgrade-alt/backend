@@ -6,6 +6,8 @@ use App\BulkCommodity;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
+use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
 use App\Traits\Role;
 use App\Traits\RoleUser;
 use Illuminate\Http\Request;
@@ -38,11 +40,8 @@ trait AdminCommoditiesController
         return 'admin.commodities';
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
-        $this->validate($request, [
-            'userId' => 'integer',
-        ]);
         $barCode = $request->input('barCode');
         $userId = $request->input('userId');
         $categoryId = $request->input('categoryId');
@@ -126,7 +125,7 @@ trait AdminCommoditiesController
         return $this->response($commodities);
     }
 
-    public function show($id, Request $request)
+    public function show($id, ShowRequest $request)
     {
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 

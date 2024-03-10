@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\OrderItem\PutAwayShelvesRequest;
+use App\Http\Requests\Admin\OrderItem\ShowRequest;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -19,7 +20,7 @@ use Illuminate\Http\Request;
 
 class OrderItemsController extends Controller
 {
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $item = OrderItem::with('commodity')->find($id);
 

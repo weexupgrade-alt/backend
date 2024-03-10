@@ -2,10 +2,13 @@
 
 namespace App\Http\Middleware;
 
-use App\AdminRolePermission;
 use App\AdminUserPermission;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Inventory\StorageManager\StorageManager;
+use App\AdminRolePermission;
 use Closure;
 use App\Http\Controllers\Traits\ResponseJSON;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
 
 class AdminMiddleware
@@ -26,6 +29,14 @@ class AdminMiddleware
 
     public function handle($request, Closure $next)
     {
+        // admin 中间件里面直接调用了一些参数，比如warehouseId, 所以用到的参数这里先验证一下
+        Validator::make(
+            $request->all(),
+            array_merge(
+                GeneralParameterValidationParams::$validateWarehouseIdBig['rule']
+            )
+        )->validate();
+
         if (Auth::guard('admin')->guest()) {
             return $this->response([], 'Unauthenticated', 401);
         }

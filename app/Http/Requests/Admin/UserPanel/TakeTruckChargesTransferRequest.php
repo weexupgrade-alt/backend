@@ -19,6 +19,16 @@ class TakeTruckChargesTransferRequest extends FormRequest
             'mode' => [
                 'string',
             ],
+            'id' => [
+                'integer',
+            ],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'id' => $this->route('id'),
+        ]);
     }
 }

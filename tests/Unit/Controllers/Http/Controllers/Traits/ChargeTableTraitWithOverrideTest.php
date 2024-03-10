@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\Unit\Traits;
+namespace Http\Controllers\Traits;
 
-use Tests\TestCase;
 use App\Exceptions\LogicException;
 use App\Traits\ChargeTable;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\TestCase;
 
 class ChargeTableTraitWithOverrideTest extends TestCase
 {
