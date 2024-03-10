@@ -28,7 +28,7 @@ class WarehouseManager
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
-        $lock = Commodity::banByConcurrency($commodityId, $warehouseId);
+        $lock = Commodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
 
         $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount) {
             // 查找到上架储位信息
@@ -83,7 +83,7 @@ class WarehouseManager
             return $container;
         });
 
-        $lock->forceRelease();
+        Commodity::releaseLock($lock, $commodityId, 'putAway');
 
         return [
             'container_id' => $container->container_id,

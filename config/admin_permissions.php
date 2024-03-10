@@ -775,6 +775,12 @@ return [
                 'values' => [
                     'admin.bulk-warehouse-commodities',
                 ],
+            ],
+            [
+                'name' => '大宗库存导出',
+                'values' => [
+                    'admin.bulk-warehouse-commodities.export-excel',
+                ],
             ]
         ],
     ],

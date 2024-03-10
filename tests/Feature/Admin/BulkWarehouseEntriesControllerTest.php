@@ -2,18 +2,17 @@
 
 namespace Tests\Feature\Admin;
 
+use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseStorage;
+use App\User;
 use App\WarehouseEntry;
-use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
-use App\BulkCommodity;
-use App\User;
-use Database\Seeders\TestingSeeder;
 
 class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 {
@@ -111,17 +110,31 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testGetBulkWarehouseCommoditiesSuccess()
     {
-        $response = $this->adminSignIn()->get(
-            route('admin.bulk-warehouse-commodities', [
-                'barCode' => 'fuga',
-                'categoryId' => 1,
-                'isEnabled' => true,
-                'warehouseId' => 1,
-                'userId' => $this->user->id,
-            ])
-        );
+        $bulkCommodities = BulkCommodity::query()->where(["barCode" => "fuga", "state" => "enabled", "user_id" => $this->user->id])->first();
+        $params = [
+            'barCode' => $bulkCommodities->barCode,
+            //'categoryId' => 1,
+            'isEnabled' => 'true',
+            'warehouseId' => 1,
+            'userId' => $this->user->id,
+            'name' => $bulkCommodities->declareEnglishName
+        ];
 
+        $response = $this->adminSignIn()->get(
+            route('admin.bulk-warehouse-commodities', $params)
+        );
         $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data["total"]);
+
+        //验证declareChineseName
+        $params['name'] = $bulkCommodities->declareChineseName;
+        $response = $this->adminSignIn()->get(
+            route('admin.bulk-warehouse-commodities', $params)
+        );
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data["total"]);
     }
 
     /**

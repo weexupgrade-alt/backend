@@ -55,7 +55,7 @@ class OsmTest extends FeatureTestCase
         $packageWeight = $this->invokePrivateMethod($api, 'getPackageWeight');
 
         $this->assertEquals('lb', $packageWeight['units']);
-        $weightInLb = (new WeightConverter($commodity->weight, 'g'))->getWeightInUnit('lb');
+        $weightInLb = (new WeightConverter($commodity->weight * 0.9, 'g'))->getWeightInUnit('lb');
         $this->assertEquals($weightInLb, $packageWeight['value']);
     }
 

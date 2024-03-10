@@ -196,7 +196,9 @@ class UserPanelService
             $body = (string)$response->getBody();
             // 不做数据解析直接返回, 如果是导出的话，直接返回body
             if ($default === 'export') {
-                Helper::WriteLog("user-service-api", "Response Authentic-{$name}: file");
+                $logMessage = "Request Time: " . date('Y-m-d H:i:s') . " Params：" . json_encode([$name, $method, $url, $data, $key, $default]);
+                $logMessage .= PHP_EOL . $body;
+                Helper::WriteLog("user-service-api-export", $logMessage, 'info', -1);
                 return $body;
             }
             Helper::WriteLog("user-service-api", "Response Authentic-{$name}: " . $body);

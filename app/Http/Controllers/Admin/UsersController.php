@@ -26,11 +26,11 @@ class UsersController extends BaseController
         $usersQuery = User::orderBy('id', 'desc');
 
         if ($username) {
-            $usersQuery = $usersQuery->where('username', 'like', '%' . $username . '%');
+            $usersQuery = $usersQuery->where('username', $username);
         }
 
         if ($phone) {
-            $usersQuery = $usersQuery->where('phone', 'like', '%' . $phone . '%');
+            $usersQuery = $usersQuery->where('phone', $phone);
         }
 
         if ($userId) {

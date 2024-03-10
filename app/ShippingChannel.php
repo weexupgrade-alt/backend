@@ -579,38 +579,6 @@ class ShippingChannel
         return $volumeWeight;
     }
 
-    /**
-     * @param $weight
-     * @return float|int
-     * @throws \Exception
-     * @deprecated
-     */
-    protected function lbToOz($weight)
-    {
-        return (new WeightConverter($weight, 'lb'))->getWeightInUnit('oz');
-    }
-
-    /**
-     * @param $weight
-     * @return float|int
-     * @throws \Exception
-     * @deprecated
-     */
-    protected function lbToKg($weight)
-    {
-        return (new WeightConverter($weight, 'lb'))->getWeightInUnit('kg');
-    }
-
-    /**
-     * @param $weight
-     * @return float|int
-     * @throws \Exception
-     * @deprecated
-     */
-    protected function lbToG($weight)
-    {
-        return (new WeightConverter($weight, 'lb'))->getWeightInUnit('g');
-    }
 
     /**
      * @param $weight

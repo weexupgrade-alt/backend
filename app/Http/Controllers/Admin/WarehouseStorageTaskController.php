@@ -481,7 +481,7 @@ class WarehouseStorageTaskController extends BaseController
             return $this->response([], '跨区域转移需要填写数量', 422);
         }
 
-        $lock = Commodity::banByCommodityId($commodityId);
+        $lock = Commodity::banByCommodityId($commodityId, 'createCommodityTransfer');
 
         $fromContainer = WarehousesStorage::where([
             'storage_area' => $storageArea,
@@ -492,6 +492,7 @@ class WarehouseStorageTaskController extends BaseController
         if ($fromContainer->commodity_id != $commodityId) {
             /** @var Commodity $commodity */
             $commodity = Commodity::find($commodityId);
+            Commodity::releaseLock($lock, $commodityId, 'createCommodityTransferNeedRefresh');
             throw new LogicException("源储位 {$fromContainer->container_id} 已不被 {$commodity->barCode} 占据，请刷新页面获得最新数据");
         }
 
@@ -506,6 +507,7 @@ class WarehouseStorageTaskController extends BaseController
 
         // 如果已有任务，但和当前类型不一样，提示先完成之前的任务；
         if ($task && $task->source_type != $sourceType) {
+            Commodity::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
             throw new LogicException("商品：{$task->commodity->barCode},已有" . WarehousesStorageCommoditiesBacklog::sourceToName($task->source_type) . "任务，请先完成或取消该任务");
         }
 
@@ -514,7 +516,7 @@ class WarehouseStorageTaskController extends BaseController
             $task && $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
             $task->log->meta['from_container_id'] != $fromContainer->id
         ) {
-            $lock->forceRelease();
+            Commodity::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
             throw new LogicException("商品：{$task->commodity->barCode} 有商品转移待办任务，请完成后再操作");
         }
 
@@ -536,7 +538,7 @@ class WarehouseStorageTaskController extends BaseController
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;
         }
-        $lock->forceRelease();
+        Commodity::releaseLock($lock, $commodityId, 'createCommodityTransfer');
         return $this->response($task);
     }
 

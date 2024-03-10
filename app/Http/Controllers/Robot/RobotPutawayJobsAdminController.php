@@ -57,22 +57,22 @@ class RobotPutawayJobsAdminController extends Controller
     public function index(RobotPutawayJobRequest $request)
     {
         $searchList = [
-            'equals' => ['state','source_type','warehouse_id','admin_id','robot_id','tote_id','stocktake_id'],
-            'like' => ['order_sn'],
+            'equals' => ['state','source_type','warehouse_id','admin_id','robot_id','tote_id','stocktake_id','order_sn'],
+            'like' => [],
             'between' => ['job_date'],
         ];
         $query = $this->chainQueryWithRequest(RobotPutawayJob::query(), $request, $searchList);
         // 料箱编码
         if ($request->has('tote_sn')) {
             $query->whereHas('tote', function ($sub) use ($request) {
-                $sub->where('tote_sn', 'like', '%' . $request->input('tote_sn') . '%');
+                $sub->where('tote_sn', $request->input('tote_sn'));
             });
         }
         // 商品编码
         if ($request->has('sku_or_barcode')) {
             $query->whereHas('tasks', function ($sub) use ($request) {
-                $sub->orWhere('item_no', 'like', '%' . $request->input('sku_or_barcode') . '%');
-                $sub->orWhere('item_upc', 'like', '%' . $request->input('sku_or_barcode') . '%');
+                $sub->orWhere('item_no', $request->input('sku_or_barcode'));
+                $sub->orWhere('item_upc', $request->input('sku_or_barcode'));
             });
         }
         $res = $query->with(['tasks','tote'])
@@ -94,8 +94,8 @@ class RobotPutawayJobsAdminController extends Controller
     public function task(RobotPutawayJobTaskRequest $request)
     {
         $searchList = [
-            'equals' => ['state','task_type','job_id','container_id','storage_area'],
-            'like' => ['item_no','item_upc'],
+            'equals' => ['state','task_type','job_id','container_id','storage_area','item_no','item_upc'],
+            'like' => [],
             'between' => ['created_at'],
         ];
         $query = $this->chainQueryWithRequest(RobotPutawayJobTask::query(), $request, $searchList);
