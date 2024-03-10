@@ -5,6 +5,7 @@ namespace App\Console;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
+use App\Console\Commands\Ones\AddPutOnAtForReturnOrdersCommand;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
@@ -236,6 +237,7 @@ class Kernel extends ConsoleKernel
 
         BulkOutboundChargingToRunChargeCommand::class,
         DhlInternationalInitializeCommand::class,
+        AddPutOnAtForReturnOrdersCommand::class,
     ];
 
     /**

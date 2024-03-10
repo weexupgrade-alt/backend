@@ -47,6 +47,28 @@ class ReturnOrdersControllerTest extends FeatureTestCase
     }
 
     /**
+     * 退件订单应该有上架时间
+     */
+    public function testReturnOrdersShouldHasPutOnAt()
+    {
+        $order = factory(ReturnOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $response = $this->signIn($order->user)->get(
+            route(
+                'home.return-orders.index',
+                [
+                    'warehouseId' => 1,
+                ]
+            )
+        );
+        $response->assertStatus(200);
+        $responseOrder = $response->json('data.data.0');
+        $this->assertEquals($responseOrder['id'], $order->id);
+        $this->assertArrayHasKey('put_on_at', $responseOrder);
+    }
+
+    /**
      * 退件订单日期筛选查看 - 成功
      * @group remove-like
      */
