@@ -107,7 +107,6 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
      */
     public function testIndexSearch()
     {
-        $this->hostUserLoginBefore();
         $returnPlanEntry = factory(ReturnPlanEntry::class)->create(['user_id' => 80000]);
         $ReturnPlanEntryBox = factory(ReturnPlanEntryBox::class)->create(['entry_id' => $returnPlanEntry->id]);
         $response = $this->json('GET', 'return-plan/return-plan-entries', [
@@ -202,7 +201,6 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
      */
     public function testDestroy()
     {
-        $this->hostUserLoginBefore();
         $returnPlanEntry = factory(ReturnPlanEntry::class)->create();
         $bodyList = array(
             0 =>
