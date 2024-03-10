@@ -7,6 +7,7 @@ class ReturnPlanEntryWriter extends DefaultWriter
     protected function header(): array
     {
         return [
+            '仓库',
             '订单号',
             '跟踪号',
             '产品信息',
@@ -36,6 +37,7 @@ class ReturnPlanEntryWriter extends DefaultWriter
         foreach ($this->data as $item) {
             foreach ($item->boxes as $box) {
                 $res[] = [
+                    $item->warehouse->code,
                     $item->entryId,
                     $box->trackingNumber,
                     $this->getCommodityInfo($box),

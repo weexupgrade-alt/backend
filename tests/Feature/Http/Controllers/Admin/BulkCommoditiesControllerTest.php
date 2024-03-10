@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BulkCommodity;
+use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -299,5 +300,22 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('GET', 'admin/bulk-commodities/discard/records', $body);
             $response->assertStatus(200);
         }
+    }
+
+    /**
+     * 大宗商品导出
+     * @test
+     * @group Unit/Feature
+     */
+    public function testIndexExport()
+    {
+        factory(BulkCommodity::class)->create();
+        $response = $this->adminSignIn()->json('GET', 'admin/bulk-commodities', [
+            'exportExcel' => true
+        ]);
+        $response->assertStatus(200);
+        $response->assertDownload();
+        $expectedFileName = Warehouse::query()->find(1)->code . '-1-产品列表.csv';
+        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
     }
 }

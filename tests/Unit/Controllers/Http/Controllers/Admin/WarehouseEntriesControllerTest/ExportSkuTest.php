@@ -74,7 +74,7 @@ class ExportSkuTest extends TestCase
         $order = collect([$order]);
         $entries = WarehouseEntry::getFirstPutOnTimeBatch($order);
 
-        $export = (new WarehouseEntryWriter($entries, '小包订单导出'));
+        $export = (new WarehouseEntryWriter($entries, '小包头程单导出'));
         $exportData = $export->toDataArray();
         $order = $order->first()->load('items.commodity');
         $commoditySku = '';
@@ -82,6 +82,6 @@ class ExportSkuTest extends TestCase
             $commoditySku .= $boxItem->commodity->SKU . '*' . $boxItem->count . ';';
         }
         // 查看到导出的数据中是否有SKU * 数量;
-        $this->assertEquals($exportData[0][8], $commoditySku);
+        $this->assertEquals($exportData[0][9], $commoditySku);
     }
 }

@@ -58,7 +58,7 @@ class InventoryLogsController extends BaseController
         }
 
         if ($exportExcel) {
-            return (new InventoryLogWriter($logsQuery->get(), Auth::user()->id . '出入库记录.csv'))->download();
+            return (new InventoryLogWriter($logsQuery->with('warehouse')->get(), Auth::user()->id . '-出入库记录.csv'))->download();
         }
 
         $logs = $logsQuery->paginate(request('perPage', 20));

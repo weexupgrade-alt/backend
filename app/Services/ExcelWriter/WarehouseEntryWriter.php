@@ -10,6 +10,7 @@ class WarehouseEntryWriter extends DefaultWriter
     protected function header(): array
     {
         return [
+            '仓库',
             'ASN编码',
             '发货类型',
             '状态',
@@ -39,6 +40,7 @@ class WarehouseEntryWriter extends DefaultWriter
                 $commoditySku .= $boxItem->commodity->SKU . '*' . $boxItem->count . ';';
             }
             $row = [
+                $item->warehouse->code,
                 $item->entryId,
                 $this->getHumanType($item->entry_type),
                 $this->getHumanState($item->state),

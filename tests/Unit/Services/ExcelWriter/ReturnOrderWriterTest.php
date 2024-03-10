@@ -78,9 +78,10 @@ class ReturnOrderWriterTest extends FeatureTestCase
         $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
 
         // 判断导出的文件内容是否符合预期
-        $response->assertSee('订单号,追踪号,参考号,客户ID,状态,物流渠道,产品编码,SKU,创建时间');
+        $response->assertSee('仓库,订单号,追踪号,参考号,客户ID,状态,物流渠道,产品编码,SKU,创建时间');
 
         $seeData = [
+            $returnOrder->warehouse->code,
             $returnOrder['orderId'],
             $returnOrder['tracking_no'] ?: '',
             $returnOrder['ref_no'] ?: '',
@@ -106,7 +107,7 @@ class ReturnOrderWriterTest extends FeatureTestCase
         $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
 
         // 查看导出的文件内容是否符合预期
-        $response->assertSee('订单号,追踪号,参考号,客户ID,状态,物流渠道,产品编码,SKU,创建时间');
+        $response->assertSee('仓库,订单号,追踪号,参考号,客户ID,状态,物流渠道,产品编码,SKU,创建时间');
         $response->assertSee($returnOrder['user_id']);
 
 
@@ -114,7 +115,7 @@ class ReturnOrderWriterTest extends FeatureTestCase
         $response = $this->get('/admin/return-orders?exportExcel=true&token=' . $token . '&queryUserId=89000');
         $response->assertStatus(200);
         $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
-        $this->assertEquals("\xEF\xBB\xBF订单号,追踪号,参考号,客户ID,状态,物流渠道,产品编码,SKU,创建时间\n", $response->getContent());
+        $this->assertEquals("\xEF\xBB\xBF仓库,订单号,追踪号,参考号,客户ID,状态,物流渠道,产品编码,SKU,创建时间\n", $response->getContent());
         $response->assertDontSee(89000);
     }
 }

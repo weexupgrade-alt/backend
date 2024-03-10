@@ -129,7 +129,7 @@ class ReturnOrdersController extends BaseController
             if (!$removeTime) {
                 $ordersQuery->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            return (new ReturnOrderWriter($ordersQuery->get(), '退件订单列表.csv'))->download();
+            return (new ReturnOrderWriter($ordersQuery->with('warehouse')->get(), '退件订单列表.csv'))->download();
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));

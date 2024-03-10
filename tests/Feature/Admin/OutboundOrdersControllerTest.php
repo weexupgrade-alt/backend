@@ -263,4 +263,36 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('commodity', $data['items'][0]);
     }
+
+    /**
+     * 小包出库查看列表 - 导出 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersListExportSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $order->user_id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.index', ['exportExcel' => true])
+        );
+
+        $response->assertStatus(200);
+        $response->assertDownload();
+        $expectedFileName = '订单列表.csv';
+        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
+        $response->assertSee($order->orderId);
+    }
 }

@@ -94,4 +94,13 @@ class BulkWarehouseInventoryLog extends ModelLog
         parent::boot();
         self::observe(UserDisableObserver::class);
     }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * 所属仓库
+     */
+    public function warehouse()
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
 }

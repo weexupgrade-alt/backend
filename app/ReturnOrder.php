@@ -411,6 +411,11 @@ class ReturnOrder extends ShippingOrder implements Auditable
         return parent::getHeightAttribute();
     }
 
+    public function warehouse()
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
     public static function boot()
     {
         parent::boot();

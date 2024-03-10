@@ -149,6 +149,15 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         // 断言有流通区储位,和数量
         $this->assertEquals($data['container_rack']['id'], $containerRack->id);
         $this->assertEquals($data['container_rack']['total_mounted_count'], 100);
+
+        // 测试导出
+        $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities', [
+            'exportExcel' => true
+        ]);
+        $response->assertStatus(200);
+        $response->assertDownload();
+        $expectedFileName = '仓库库存列表.csv';
+        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
     }
 
     public function testContainers()
