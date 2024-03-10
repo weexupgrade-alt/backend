@@ -22,8 +22,8 @@ class RobotTotesAdminController extends Controller
     public function index(RobotToteRequest $request)
     {
         $searchList = [
-            'equals' => ['warehouse_id','type_id','active'],
-            'like' => ['tote_sn'],
+            'equals' => ['warehouse_id','type_id','active','tote_sn'],
+            'like' => [],
         ];
         $query = $this->chainQueryWithRequest(RobotTote::query(), $request, $searchList);
         $res = $query->with('bins')->paginate(request('perPage', 20));

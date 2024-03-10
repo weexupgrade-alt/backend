@@ -46,6 +46,7 @@ use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
+use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions0229;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
@@ -194,6 +195,7 @@ class Kernel extends ConsoleKernel
         ExportOutboundOrderHandleData::class,
         ClassifyWaitingForSortOutboundOrders::class,
         ExportBulkOutboundOrderHandleData::class,
+        AddAdminPermissions0229::class,
 
         // 单次执行数据修复
         ProcessAliOrdersCharge::class,

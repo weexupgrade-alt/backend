@@ -75,8 +75,8 @@ class RobotOrderJobsAdminController extends Controller
     public function task(RobotOrderJobTasksRequest $request)
     {
         $searchList = [
-            'equals' => ['state','task_type','job_id','container_id','storage_area'],
-            'like' => ['item_no','item_upc'],
+            'equals' => ['state','task_type','job_id','container_id','storage_area','item_no','item_upc'],
+            'like' => [],
             'between' => ['created_at'],
         ];
         $query = $this->chainQueryWithRequest(

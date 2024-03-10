@@ -61,7 +61,7 @@ class ReturnOrdersController extends BaseController
             } else {
                 $qOrderId = array_pop($queryOrderIds);
                 $ordersQuery->where(function ($query) use ($qOrderId) {
-                    $query->where('orderId', 'like', '%' . $qOrderId . '%');
+                    $query->where('orderId', $qOrderId);
                 });
             }
             // 根据订单查找，属于精确查找，不用限制时间了

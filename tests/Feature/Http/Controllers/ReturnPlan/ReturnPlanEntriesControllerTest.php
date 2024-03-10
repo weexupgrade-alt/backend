@@ -103,6 +103,31 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     }
 
     /**
+     * @group remove-like
+     */
+    public function testIndexSearch()
+    {
+        $this->hostUserLoginBefore();
+        $returnPlanEntry = factory(ReturnPlanEntry::class)->create(['user_id' => 80000]);
+        $ReturnPlanEntryBox = factory(ReturnPlanEntryBox::class)->create(['entry_id' => $returnPlanEntry->id]);
+        $response = $this->json('GET', 'return-plan/return-plan-entries', [
+            'warehouseId' => $returnPlanEntry->warehouse_id,
+            'entryId' => $returnPlanEntry->entryId,
+        ]);
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data['total']);
+
+        $response = $this->json('GET', 'return-plan/return-plan-entries', [
+            'warehouseId' => $returnPlanEntry->warehouse_id,
+            'entryId' => $ReturnPlanEntryBox->trackingNumber,
+        ]);
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data['total']);
+    }
+
+    /**
      * 测试导出
      */
     public function testIndexWithExport()
@@ -151,6 +176,12 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     public function testShow()
     {
         $returnPlanEntry = factory(ReturnPlanEntry::class)->create(['user_id' => 80000]);
+        $box = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $returnPlanEntry->id,
+        ]);
+        factory(ReturnPlanEntryBoxItem::class)->create([
+            'box_id' => $box->id,
+        ]);
         $bodyList = array(
             0 =>
                 array(),
@@ -171,6 +202,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
      */
     public function testDestroy()
     {
+        $this->hostUserLoginBefore();
         $returnPlanEntry = factory(ReturnPlanEntry::class)->create();
         $bodyList = array(
             0 =>

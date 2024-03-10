@@ -86,8 +86,8 @@ class WarehouseCommoditiesController extends BaseController
 
         if ($name) {
             $commodityQuery = $commodityQuery->where(function ($query) use ($name) {
-                $query->where('declareChineseName', 'like', '%' . $name . '%')
-                    ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+                $query->where('declareChineseName', $name)
+                    ->orWhere('declareEnglishName', $name);
             })
                 ->where('user_id', Auth::user()->id)
                 ->orderBy('id');

@@ -6,7 +6,6 @@ use App\BatchOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
-use App\Services\Robot\RobotOrderJobService;
 use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
 use App\Warehouse;
@@ -68,7 +67,8 @@ class RobotOrderJob extends Model implements Auditable
     public const JOB_METHOD_SINGLE = 'SINGLE'; // 单件拣选
 
     public const BTASK_CONCURRENCY = 50; // BTask 最大进程数
-    public const MAX_CONTAINER_ID = 7000; // 机器人支持的最大储位id
+    public const MAX_RACK_CONTAINER_ID = 7000; // 机器人支持的最大储位流通区id
+    public const MAX_STACK_CONTAINER_ID = 2522; // 机器人支持的最大密集区储位id
 
     protected $casts = [
         'single_unit' => 'bool',
@@ -737,7 +737,7 @@ class RobotOrderJob extends Model implements Auditable
                 if (0 == count(array_filter($tasks, 'is_array'))) {
                     $tasks = [$tasks];
                 }
-                $res = DB::transaction(function () use ($tasks, $orderJob, $requestData) {
+                DB::transaction(function () use ($tasks, $orderJob, $requestData) {
                     $exceptionCount = 0;
                     $hasToteFullException = false;
                     foreach ($tasks as $task) {
@@ -778,6 +778,14 @@ class RobotOrderJob extends Model implements Auditable
                                 // 检查 task 数量是否拣够
                                 if ($robotOrderJobTask->task_qty == $robotOrderJobTask->exec_qty) {
                                     $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
+                                } else {
+                                    Feishu::sendNotifyText(
+                                        '机器人 orderJobResult 回调异常：'
+                                        . \PHP_EOL . 'PICKCOMPLETE 拣选数量' . $task['ExecQty'] . '与 PICK 累计拣选数量' . $robotOrderJobTask->exec_qty . '不一致。'
+                                        . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
+                                        Feishu::LEVEL_ERROR,
+                                        [Feishu::TAG_ROBOT]
+                                    );
                                 }
                             }
                             $robotOrderJobTask->save();
@@ -802,19 +810,23 @@ class RobotOrderJob extends Model implements Auditable
                         }
                     // 有未完成 task
                     } else {
-                        // 作业下属子任务全部失败且 picks exec_qty 总和 = 0，则标记作业因失败取消，并将作业订单退回到等待分拣状态
-                        if (
-                            0 == $orderJob->tasks()
-                                ->where('state', '<>', RobotOrderJobTask::STATE_FAILED)
-                                ->count()
-                            && 0 == $orderJob->picks()->sum('exec_qty')
-                        ) {
-                            // 标记因为缺货失败而取消
-                            // 先失败保存，再设置为取消状态，方便记录到审计日志
+                        // 没有「totefull」处理中的任务，肯定有失败的任务
+                        if (!$hasToteFullException) {
+                            // 有失败的任务，标记作业失败
                             $orderJob->state = RobotOrderJob::STATE_FAILED;
                             $orderJob->save();
-                            $orderJob->state = RobotOrderJob::STATE_CANCELED;
-                            self::processOutboundOrder($outboundOrder, 'cancel_sort', $requestData);
+
+                            // 作业下属子任务全部失败且 picks exec_qty 总和 = 0，则标记作业取消，并将作业订单退回到等待分拣状态
+                            if (
+                                0 == $orderJob->tasks()
+                                    ->where('state', '<>', RobotOrderJobTask::STATE_FAILED)
+                                    ->count()
+                                && 0 == $orderJob->picks()->sum('exec_qty')
+                            ) {
+                                // 标记因为取消，订单退回到等待分拣状态
+                                $orderJob->state = RobotOrderJob::STATE_CANCELED;
+                                self::processOutboundOrder($outboundOrder, 'cancel_sort', $requestData);
+                            }
                         }
                     }
                     $orderJob->save();

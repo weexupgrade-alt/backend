@@ -103,17 +103,20 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         for ($i = 0; $i < 10; $i++) {
             $order = $this->mockOrder(1, $sortArea);
 
-            $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')
+            $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
                 ->where([
                     'source_id'     => $order->id,
-                    'commodity_id'  => $order->items[0]->commodity_id,
                 ])
                 ->orderByDesc('created_at')
-                ->first();
-            $backLog->container_id = 'rand' == $containerId ? \rand(1, RobotOrderJob::MAX_CONTAINER_ID) : $containerId;
-            $backLog->save();
-            $backLog->container->container_id = $backLog->container_id;
-            $backLog->container->save();
+                ->get();
+
+            /** @var WarehousesStorageCommoditiesBacklog $backLog */
+            foreach ($backLogs as $backLog) {
+                $backLog->container_id = 'rand' == $containerId ? \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID) : $containerId;
+                $backLog->save();
+                $backLog->container->container_id = $backLog->container_id;
+                $backLog->container->save();
+            }
 
             $orderIds[] = $order->id;
         }
@@ -184,40 +187,88 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     }
 
     /**
-     * storeBatchOutboundOrder - 非纯流通区拣货 - 拣货方式为机器人 - 失败
+     * storeBatchOutboundOrder 拣货方式为机器人 - 拣货区域为密集区 - 储位id > RobotOrderJob::MAX_STACK_CONTAINER_ID - 失败
      * @test
      * @group Unit/Controllers
      */
-    public function testStoreSortAreaNotRackSortWithRobotFail()
-    {
-        $response = $this->storeBatchOutboundOrderSpecifySortArea(BatchOutboundOrder::SORT_AREA_STACK, BatchOutboundOrder::SORT_WITH_ROBOT);
-
-        $response->assertStatus(422);
-        $response->assertExactJson([
-            'message' => '不是纯流通区拣货不支持创建机器人拣货批次',
-            'code' => 0,
-        ]);
-    }
-
-    /**
-     * storeBatchOutboundOrder 拣货方式为机器人 - 储位id > RobotOrderJob::MAX_CONTAINER_ID - 失败
-     * @test
-     * @group Unit/Controllers
-     */
-    public function testStoreSortWithRobotContainerIdLtMaxFail()
+    public function testStoreSortWithRobotStackContainerIdLtMaxFail()
     {
         $response = $this->storeBatchOutboundOrderSpecifySortArea(
             BatchOutboundOrder::SORT_AREA_STACK,
             BatchOutboundOrder::SORT_WITH_ROBOT,
-            \rand(RobotOrderJob::MAX_CONTAINER_ID + 1, 10000)
+            \rand(RobotOrderJob::MAX_STACK_CONTAINER_ID + 1, 10000)
         );
-
-        // dd($response->getContent());
 
         $response->assertStatus(422);
         $result = \array_filter(\json_decode($response->getContent(), true), function ($k) {
-            return \mb_strpos($k, RobotOrderJob::MAX_CONTAINER_ID . ' 不能创建批次');
+            return \mb_strpos($k, RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次');
         });
         $this->assertEquals(1, \count($result));
+    }
+
+    /**
+     * storeBatchOutboundOrder 拣货方式为机器人 - 拣货区域为流通区 - 储位id > RobotOrderJob::MAX_RACK_CONTAINER_ID - 失败
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testStoreSortWithRobotRackContainerIdLtMaxFail()
+    {
+        $response = $this->storeBatchOutboundOrderSpecifySortArea(
+            BatchOutboundOrder::SORT_AREA_RACK,
+            BatchOutboundOrder::SORT_WITH_ROBOT,
+            \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000)
+        );
+
+        $response->assertStatus(422);
+        $result = \array_filter(\json_decode($response->getContent(), true), function ($k) {
+            return \mb_strpos($k, RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次');
+        });
+        $this->assertEquals(1, \count($result));
+    }
+
+    /**
+     * storeBatchOutboundOrder - 纯密集区拣货 - 拣货方式为机器人 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testStoreSortAreaStackSortWithRobotSuccess()
+    {
+        $response = $this->storeBatchOutboundOrderSpecifySortArea(
+            BatchOutboundOrder::SORT_AREA_STACK,
+            BatchOutboundOrder::SORT_WITH_ROBOT,
+            \rand(1, (RobotOrderJob::MAX_STACK_CONTAINER_ID - 1))
+        );
+
+        $response->assertOk();
+        $this->assertEquals(
+            1,
+            BatchOutboundOrder::query()
+                ->where('sort_area', BatchOutboundOrder::SORT_AREA_STACK)
+                ->where('sort_with', BatchOutboundOrder::SORT_WITH_ROBOT)
+                ->count()
+        );
+    }
+
+    /**
+     * storeBatchOutboundOrder - 混合区拣货 - 拣货方式为机器人 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testStoreSortAreaMixSortWithRobotSuccess()
+    {
+        $response = $this->storeBatchOutboundOrderSpecifySortArea(
+            BatchOutboundOrder::SORT_AREA_MIX,
+            BatchOutboundOrder::SORT_WITH_ROBOT,
+            \rand(1, (RobotOrderJob::MAX_STACK_CONTAINER_ID - 1))
+        );
+
+        $response->assertOk();
+        $this->assertEquals(
+            1,
+            BatchOutboundOrder::query()
+                ->where('sort_area', BatchOutboundOrder::SORT_AREA_MIX)
+                ->where('sort_with', BatchOutboundOrder::SORT_WITH_ROBOT)
+                ->count()
+        );
     }
 }

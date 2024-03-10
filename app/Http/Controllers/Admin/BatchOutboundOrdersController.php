@@ -41,7 +41,6 @@ use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\Models\RobotOrderJob;
-use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
@@ -325,8 +324,31 @@ class BatchOutboundOrdersController extends BaseController
     public function show($id)
     {
         $batchOrder = BatchOutboundOrder::find($id);
-        $html = view('admin.batch-outbound-orders.show', compact('batchOrder'))->render();
-        return response($html);
+
+        if (empty($batchOrder)) {
+            throw new LogicException('批次详情未找到');
+        }
+
+        $items = [];
+        foreach ($batchOrder->orders as $order) {
+            foreach ($order->items as $item) {
+                $items[] = [
+                    'orderId' => $order->orderId,
+                    'tracking_no' => $order->tracking_no,
+                    'barCode' => $item->commodity->barCode,
+                    'SKU' => $item->commodity->SKU,
+                    'declareChineseName' => $item->commodity->declareChineseName,
+                    'declareEnglishName' => $item->commodity->declareEnglishName,
+                    'count' => $item->count,
+                    'totalCountByWarehouse' => $item->commodity->totalCountByWarehouse($order->warehouse_id),
+                ];
+            }
+        }
+        /** @psalm-suppress all */
+        $batchOrder->items = $items; /** @phpstan-ignore-line */
+        unset($batchOrder->orders);
+
+        return $this->response($batchOrder);
     }
 
 
@@ -493,6 +515,14 @@ class BatchOutboundOrdersController extends BaseController
                         throw new LogicException('订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
                     }
 
+                    // 统计发货区域
+                    $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id);
+                    if (Warehouse::AREA_RACK == $storageArea) {
+                        $areaRack++;
+                    } elseif (Warehouse::AREA_STACK == $storageArea) {
+                        $areaStack++;
+                    }
+
                     // 拣货类型为机器人时，判断储位 id 是否在允许的范围之内
                     if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith) {
                         // 读出下架方案
@@ -501,21 +531,21 @@ class BatchOutboundOrdersController extends BaseController
                             'commodity_id'  => $item->commodity_id,
                         ])->first();
 
-                        // 储位id > RobotOrderJob::MAX_CONTAINER_ID 的不能创建机器人拣货批次
-                        if ($backLog->container_id > RobotOrderJob::MAX_CONTAINER_ID) {
+                        // 流通区：储位id > RobotOrderJob::MAX_RACK_CONTAINER_ID 的不能创建机器人拣货批次
+                        if (Warehouse::AREA_RACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_RACK_CONTAINER_ID) {
                             throw new LogicException(
                                 '订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU
-                                . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_CONTAINER_ID . ' 不能创建批次'
+                                . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次'
                             );
                         }
-                    }
 
-                    // 统计发货区域
-                    $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id);
-                    if (Warehouse::AREA_RACK == $storageArea) {
-                        $areaRack++;
-                    } elseif (Warehouse::AREA_STACK == $storageArea) {
-                        $areaStack++;
+                        // 密集区：储位id > RobotOrderJob::MAX_STACK_CONTAINER_ID 的不能创建机器人拣货批次
+                        if (Warehouse::AREA_STACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_STACK_CONTAINER_ID) {
+                            throw new LogicException(
+                                '订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU
+                                . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次'
+                            );
+                        }
                     }
                 }
                 // 删除掉多余属性
@@ -540,10 +570,6 @@ class BatchOutboundOrdersController extends BaseController
             // 混合拣货
             } elseif (0 != $areaRack && 0 != $areaStack) {
                 $batch->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
-            }
-
-            if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith && BatchOutboundOrder::SORT_AREA_RACK != $batch->sort_area) {
-                throw new LogicException('不是纯流通区拣货不支持创建机器人拣货批次');
             }
 
             $batch->warehouse_id = $warehouseId;
