@@ -1031,16 +1031,6 @@ parameters:
 			path: app/Http/Controllers/Admin/Special/U82793/ImportController.php
 
 		-
-			message: "#^Call to function compact\\(\\) contains undefined variable \\$userBill\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/StatisticalDataController.php
-
-		-
-			message: "#^Call to function compact\\(\\) contains undefined variable \\$warehouseEntry\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/StatisticalDataController.php
-
-		-
 			message: "#^Relation 'order' is not found in App\\\\UserStatement model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/UserStatementsController.php
@@ -1450,11 +1440,6 @@ parameters:
 			message: "#^Relation 'boxes' is not found in App\\\\BulkOutboundOrder model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Bulk/OutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 3
-			path: app/Http/Controllers/Bulk/WarehouseCommoditiesController.php
 
 		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"

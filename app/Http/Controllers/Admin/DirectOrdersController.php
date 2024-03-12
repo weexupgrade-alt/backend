@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Requests\Admin\DirectOrdersController\ShowRequest;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\DirectOrder;
 
 class DirectOrdersController extends BaseController
 {
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $order = DirectOrder::withTrashed()->with('items.commodity')->find($id);
 

@@ -95,7 +95,7 @@ class ReturnPlanEntriesController extends BaseController
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
 
-            return (new ReturnPlanEntryWriter($ordersQuery->get(), '退仓入库清单.csv'))->download();
+            return (new ReturnPlanEntryWriter($ordersQuery->with('warehouse')->get(), '退仓入库清单.csv'))->download();
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));

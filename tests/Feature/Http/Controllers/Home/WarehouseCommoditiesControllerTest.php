@@ -3,9 +3,11 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\Commodity;
+use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
@@ -16,13 +18,71 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
 
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs();
+        });
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
+    }
 
     /**
      * @return void
      */
     public function testIndex()
     {
-        $this->hostUserLoginBefore();
+        $arrData = [
+            'commodity1' => factory(Commodity::class)->create([
+                'SKU' => 'SKU_001',
+                'barCode' => 'BARCODE_001',
+                'user_id' => 80000,
+            ]),
+            'commodity2' => factory(Commodity::class)->create([
+                'SKU' => 'SKU_002',
+                'barCode' => 'BARCODE_002',
+                'user_id' => 80000,
+            ]),
+        ];
+
+        $container1 = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $arrData['commodity1']->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $container2 = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $arrData['commodity1']->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        $arrWarehouseData = [
+            'ware1' => factory(WarehousesStorageCommodity::class)->create([
+                'user_id' => 80000,
+                'commodity_id' => $arrData['commodity1'],
+                'warehouse_id' => 1,
+                'container_id' => $container1->container_id,
+                'storage_area' => Warehouse::AREA_RACK,
+            ]),
+            'ware2' => factory(WarehousesStorageCommodity::class)->create([
+                'user_id' => 80000,
+                'commodity_id' => $arrData['commodity2'],
+                'warehouse_id' => 1,
+                'container_id' => $container2->container_id,
+                'storage_area' => Warehouse::AREA_RACK,
+            ]),
+        ];
+
+        // 进行登陆
+        $user = User::query()->where(['id' => 80000])->first();
+        $this->signIn($user);
+
         $bodyList = array(
             0 =>
                 array(
@@ -38,6 +98,9 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
              */
             $response = $this->json('GET', 'home/warehouse-commodities', $body);
             $response->assertStatus(200);
+            $response->assertDownload();
+            $expectedFileName = '80000-库存列表.csv';
+            $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
         }
     }
 
@@ -47,7 +110,8 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
     public function testBatch()
     {
         $warehouse = factory(Warehouse::class)->create();
-        $this->hostUserLoginBefore();
+        $user = User::query()->where(['id' => 80000])->first();
+        $this->signIn($user);
         $commodity = factory(Commodity::class)->create();
         $container = factory(WarehousesStorage::class)->create([
             'warehouse_id' => $warehouse->id,

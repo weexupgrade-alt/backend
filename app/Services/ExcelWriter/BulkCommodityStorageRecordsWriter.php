@@ -34,7 +34,7 @@ class BulkCommodityStorageRecordsWriter extends DefaultWriter
             '订单号',
             '头程号',
             '储位',
-            '仓库id',
+            '仓库',
             '时间',
         ];
     }
@@ -55,7 +55,7 @@ class BulkCommodityStorageRecordsWriter extends DefaultWriter
                 $item->order_no,
                 $item->entry_no,
                 $item->container,
-                $item->warehouse_id,
+                $item->warehouse->code,
                 $item->created_at . "\t",
             ];
         }

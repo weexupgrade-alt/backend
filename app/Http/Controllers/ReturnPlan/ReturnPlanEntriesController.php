@@ -107,7 +107,7 @@ class ReturnPlanEntriesController extends BaseController
 
         if ($request->input('exportExcel')) {
             return (new UserReturnPlanEntryWriter(
-                ['resources' => $resourcesQuery->get()],
+                ['resources' => $resourcesQuery->with('warehouse')->get()],
                 '我的退仓计划.csv'
             ))->download();
         }

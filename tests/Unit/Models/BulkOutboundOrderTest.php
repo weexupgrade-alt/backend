@@ -7,6 +7,7 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\User;
 use App\Warehouse;
+use Database\Seeders\TestingSeeder;
 use Tests\TestCase;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
@@ -78,11 +79,12 @@ class BulkOutboundOrderTest extends TestCase
     /**
      * 测试订单完成分拣后，是否会更新最后打印时间
      * @test
-     * @group Unit/Models
+     * @group Unit/Models/zpczpc
      * @return void
      */
     public function testOrderPrintedSuccess()
     {
+        $this->seed(TestingSeeder::class);
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
             'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => 80000,

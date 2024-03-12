@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit\Traits;
+namespace Http\Controllers\Traits;
 
 use App\User;
 use App\WarehouseEntry;
@@ -73,7 +73,7 @@ class WarehouseEntriesControllerTest extends TestCase
         ]));
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('warehouse id 必须是数字', $content['message']);
+        $this->assertEquals('warehouse id 必须是个整数', $content['message']);
 
         $response = $api->get(route('home.warehouse-entries.index', [
             'warehouseId' => '1'

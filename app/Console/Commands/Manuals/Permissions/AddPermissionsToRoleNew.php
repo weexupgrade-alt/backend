@@ -279,17 +279,20 @@ class AddPermissionsToRoleNew extends Command
             $this->handelMsg("角色：" . $role->id);
             $this->handelMsg("当前角色权限：" . json_encode($currentPermissions, JSON_PRETTY_PRINT));
 
+            $updatePermissions = [];
             // 按仓库添加
             foreach ($wareHouses as $wareHouse) {
                 $this->handelMsg("仓库：" . $wareHouse->id);
                 // 当前角色权限没有该仓库则直接添加
                 if (!isset($currentPermissions[$wareHouse->id])) {
                     $this->handelMsg("当前权限没有该仓库：" . $role->id);
-                    $currentPermissions[$wareHouse->id] = $addPermissionGroups;
+                    $updatePermissions[$wareHouse->id] = $addPermissionGroups;
                     continue;
                 }
 
-                foreach ($addPermissionGroups as $addPermissionGroup) {
+                // 有该仓库
+                $updatePermissions[$wareHouse->id] = [];
+                foreach ($addPermissionGroups as $addKey => $addPermissionGroup) {
                     // 一级权限组
                     $existKey = null;
                     // 判断是否存在一级权限组
@@ -308,47 +311,34 @@ class AddPermissionsToRoleNew extends Command
                     // 没有一级权限组，直接加进去
                     if (null === $existKey) {
                         $this->handelMsg("没有一级权限组，直接加进去");
-                        $currentPermissions[$wareHouse->id][] = $addPermissionGroup;
+                        $updatePermissions[$wareHouse->id][$addKey] = $addPermissionGroup;
                         continue;
                     }
 
-
                     // 有一级权限组
-                    foreach ($addPermissionGroup['children'] as $addPermissionGroupL2) {
-                        // 二级权限组
-                        $existKey2 = null;
-                        // 判断是否存在二级权限组
-                        foreach ($currentPermissions[$wareHouse->id][$existKey]['children'] as $key2 => $currentPermissionGroupL2) {
-                            // 没有二级权限组，直接加进去
-                            if (
-                                isset($currentPermissionGroupL2['group'])
-                                && isset($currentPermissionGroupL2['permission'])
-                                && $currentPermissionGroupL2['group'] == $addPermissionGroupL2['group']
-                                && $currentPermissionGroupL2['permission'] ==  $addPermissionGroupL2['permission']
-                            ) {
-                                $existKey2 = $key2;
-                                continue;
-                            }
-                        }
-
-                        // 没有二级权限组，直接加进去
-                        if (null === $existKey2) {
-                            $this->handelMsg("没有二级权限组，直接加进去");
-                            $currentPermissions[$wareHouse->id][$existKey]['children'][] = $addPermissionGroupL2;
-                            continue;
-                        }
-
-                        // 有二级权限组，进行替换
-                        $currentPermissions[$wareHouse->id][$existKey]['children'][$existKey2] = $addPermissionGroupL2;
+                    $updatePermissions[$wareHouse->id][$addKey] = [
+                        'group' => $addPermissionGroup['group'],
+                        'permission' => $addPermissionGroup['permission'],
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'effect' => 'allow',
+                        'ismenu' => true,
+                        'children' => [],
+                    ];
+                    foreach ($addPermissionGroup['children'] as $addKey2 => $addPermissionGroupL2) {
+                        // 不管有没有二级权限组，直接赋值
+                        $this->handelMsg("二级权限组，直接赋值");
+                        $updatePermissions[$wareHouse->id][$addKey]['children'][$addKey2] = $addPermissionGroupL2;
+                        $updatePermissions[$wareHouse->id][$addKey]['children'] = array_values($updatePermissions[$wareHouse->id][$addKey]['children']);
                     }
                 }
             }
 
             // 同步角色权限
             if (1 == $save) {
-                $role->syncPermissions($currentPermissions);
+                $role->syncPermissions($updatePermissions);
             }
-            $this->handelMsg("更新权限为：" . json_encode($currentPermissions, JSON_PRETTY_PRINT));
+            $this->handelMsg("更新权限为：" . json_encode($updatePermissions, JSON_PRETTY_PRINT));
             $progressBar->advance();
         }
 

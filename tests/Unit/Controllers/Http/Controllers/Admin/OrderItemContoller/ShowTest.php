@@ -1,0 +1,36 @@
+<?php
+
+namespace Http\Controllers\Admin\OrderItemContoller;
+
+use Tests\Unit\UnitTestCase;
+use App\OrderItem;
+
+class ShowTest extends UnitTestCase
+{
+    /**
+     * @test
+     * @group api-params-validate-query
+     * @group api-params-validate-query-2
+     * @return void
+     */
+    public function testShow()
+    {
+        $this->adminSignIn();
+
+        $baseUrl = 'admin.order-items.show';
+        $url = route($baseUrl, [
+            'order_item' => 'asd'
+        ]);
+        $response = $this->get($url);
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('id 必须是个整数', $content['message']);
+
+        $order = factory(OrderItem::class)->create();
+        $url = route($baseUrl, [
+            'order_item' => $order->id,
+        ]);
+        $response = $this->get($url);
+        $response->assertStatus(200);
+    }
+}

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Helper;
+use App\Http\Requests\Admin\ShippingOrdersController\EditOrderManuallyRequest;
 use App\Services\Charge\ChargeItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -12,7 +13,7 @@ use App\Services\Charge\Manager\ChargeManager;
 
 class ShippingOrdersController extends BaseController
 {
-    public function editOrderManually(Request $request, $id)
+    public function editOrderManually(EditOrderManuallyRequest $request, $id)
     {
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);

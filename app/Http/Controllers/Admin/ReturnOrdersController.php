@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Admin\ReturnOrdersController\IndexRequest;
+use App\Http\Requests\Admin\ReturnOrdersController\PutAwayRequest;
+use App\Http\Requests\Admin\ReturnOrdersController\ShowRequest;
 use App\InventoryLog;
 use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
@@ -20,7 +23,7 @@ use Illuminate\Support\Facades\Validator;
 
 class ReturnOrdersController extends BaseController
 {
-    public function putAway(Request $request)
+    public function putAway(PutAwayRequest $request)
     {
         // 扫描进来的原始orderID或Tracking
         $queryOrderId1 = $request->input('queryOrderId1');
@@ -46,11 +49,8 @@ class ReturnOrdersController extends BaseController
         return $this->response(compact('queryOrderId1', 'items'));
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
-        $this->validate($request, [
-            'queryUserId' => 'integer',
-        ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $queryState = $request->input('state');
@@ -135,14 +135,14 @@ class ReturnOrdersController extends BaseController
             if (!$removeTime) {
                 $orders_query->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            return (new ReturnOrderWriter($orders_query->get(), '退件订单列表.csv'))->download();
+            return (new ReturnOrderWriter($orders_query->with('warehouse')->get(), '退件订单列表.csv'))->download();
         }
         $orders = $orders_query->paginate(request('perPage', 20));
 
         return $this->response($orders);
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $order = ReturnOrder::withTrashed()->with(['items.commodity', 'shipFrom'])->find($id);
         return $this->response($order->toArray());

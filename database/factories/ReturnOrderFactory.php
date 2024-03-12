@@ -35,5 +35,6 @@ $factory->define(ReturnOrder::class, function (Faker $faker) {
         'extend_info' => [],
         'user_id' => $user->id,
         'currency' => 'USD',
+        'put_on_at' => null,
     ];
 });

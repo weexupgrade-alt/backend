@@ -10,6 +10,7 @@ class WarehouseCommodityWriter extends DefaultWriter
     protected function header(): array
     {
         return [
+            '仓库',
             '条码',
             'SKU',
             '客户ID',
@@ -36,6 +37,7 @@ class WarehouseCommodityWriter extends DefaultWriter
 
         foreach ($this->data['resources'] as $item) {
             $res[] = [
+                $this->data['warehouseCode'],
                 $item->barCode,
                 $item->SKU,
                 $item->user_id,

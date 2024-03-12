@@ -2,12 +2,16 @@
 
 namespace App\Services\GeneralParameterValidation;
 
-use Carbon\Carbon;
+use App\Warehouse;
+use Illuminate\Validation\Rule;
 
 class GeneralParameterValidationParams
 {
     // 记录一些参数通用的验证规则，
     // 以下函数在改动之前，查看调用的地方，此处的验证是通用性质的验证
+    // -------------------------------------------------------
+
+    // 验证 tracking_no 参数通用规则
     public static array $validateTrackingNo = [
         'rule' => [
             'tracking_no' => 'nullable|regex:/^[a-zA-Z0-9]+$/',
@@ -17,6 +21,7 @@ class GeneralParameterValidationParams
         ]
     ];
 
+    // 验证 tracking_number 参数通用规则
     public static array $validateTrackingNumber = [
         'rule' => [
             'tracking_number' => 'nullable|regex:/^[a-zA-Z0-9]+$/',
@@ -26,18 +31,48 @@ class GeneralParameterValidationParams
         ]
     ];
 
+    // 验证warehouse_id 参数通用规则
     public static array $validateWarehouseId = [
         'rule' => [
-            'warehouse_id' => 'numeric|min:1',
+            'warehouse_id' => 'nullable|integer|min:1',
         ],
     ];
 
+    // 验证warehouseId 参数通用规则
     public static array $validateWarehouseIdBig = [
         'rule' => [
-            'warehouseId' => 'numeric|min:1',
+            'warehouseId' => 'nullable|integer|min:1',
         ],
     ];
 
+    // 验证admin_user_id 参数通用规则
+    public static array $validateAdminUserId = [
+        'rule' => [
+            'admin_user_id' => 'nullable|integer|min:1',
+        ],
+    ];
+
+    // 验证user_id 参数通用规则
+    public static array $validateUserId = [
+        'rule' => [
+            'user_id' => 'nullable|integer|min:80000',
+        ],
+    ];
+
+    public static array $validateQueryUserIdBig = [
+        'rule' => [
+            'queryUserId' => 'nullable|integer|min:80000',
+        ],
+    ];
+
+    // 验证userId 参数通用规则
+    public static array $validateUserIdBig = [
+        'rule' => [
+            'userId' => 'nullable|integer|min:80000',
+        ],
+    ];
+
+    // 验证前端传递过来的 boolean相关的规则
     public static array $validateBoolean = [
         'true',
         'false',
@@ -50,6 +85,7 @@ class GeneralParameterValidationParams
     // ------------通用验证函数---------
 
     /**
+     * 关于前端传递过来的时间相关的验证函数
      * 验证规则一： 字符串之前要有 ' - ' 分割符
      * 验证规则二： 开始时间 和 结束时间格式要一致，要么都为时间戳，要么都为正常日期格式
      * 验证规则三： 验证规则二通过的情况下，通过一个正则验证，验证通过则没问题
@@ -73,7 +109,7 @@ class GeneralParameterValidationParams
             return $fail('日期格式错误');
         }
 
-        $pattern = '/^((\d{4}-\d{2}-\d{2})|(\d{10}|\d{13}))\s-\s((\d{4}-\d{2}-\d{2})|(\d{10}|\d{13}))$/';
+        $pattern = '/^(\d{4}-\d{2}-\d{2})\s-\s(\d{4}-\d{2}-\d{2})$/';
 
         // 验证开始时间和结束时间是否匹配正则表达式
         if (!preg_match($pattern, $value)) {
