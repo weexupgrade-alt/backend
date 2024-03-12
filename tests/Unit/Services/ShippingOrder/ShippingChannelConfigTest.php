@@ -236,12 +236,12 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             'channel_us_ups' => [
                 'UPS_GRD' => [
                     'time_slot' => [
-                        'start_at' => '2024-01-01 00:00:00',
-                        'end_at' => '2024-01-13 23:59:59',
+                        'start_at' => date('Y') . '-01-01 00:00:00',
+                        'end_at' => date('Y') . '-12-31 23:59:59',
                     ],
                     'busy_season_price' => [
-                        'large' => 88,
-                        'long_weight' => 8.2
+                        'large' => 47.2,
+                        'long_weight' => 4.1
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
@@ -424,12 +424,12 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             'channel_us_fedex' => [
                 'FedEx_GRD' => [
                     'time_slot' => [
-                        'start_at' => '2024-01-01 00:00:00',
-                        'end_at' => '2024-01-14 23:59:59',
+                        'start_at' => date('Y') . '-01-01 00:00:00',
+                        'end_at' => date('Y') . '-12-31 23:59:59',
                     ],
                     'busy_season_price' => [
-                        'large' => 86,
-                        'long_weight' => 8.2
+                        'large' => 46.5,
+                        'long_weight' => 4.1
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
@@ -439,12 +439,12 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'FedEx_GRD_LARGE' => [
                     'time_slot' => [
-                        'start_at' => '2024-01-01 00:00:00',
-                        'end_at' => '2024-01-14 23:59:59',
+                        'start_at' => date('Y') . '-01-01 00:00:00',
+                        'end_at' => date('Y') . '-12-31 23:59:59',
                     ],
                     'busy_season_price' => [
-                        'large' => 23.5,
-                        'long_weight' => 2.3
+                        'large' => 12,
+                        'long_weight' => 1.2
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
