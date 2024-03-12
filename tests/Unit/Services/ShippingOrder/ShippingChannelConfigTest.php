@@ -659,6 +659,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                     $startAt = Carbon::parse($channel['time_slot']['start_at']);
                     // 结束时间
                     $endAt = Carbon::parse($channel['time_slot']['end_at']);
+                    // 测试极限结束时间， 在结束时间上面新增几毫秒，测试在毫秒级判断是否有问题
+                    $endAt->addMilliseconds(100);
                     // 居中时间
                     $centerAt = clone $startAt; // 处理变量污染问题
                     $centerAt->addDays(1);
