@@ -261,10 +261,6 @@ class BatchOutboundOrder extends Model implements Auditable
                 $tasks = [];
                 /** @var OrderItem $item */
                 foreach ($order->items as $item) {
-                    // 考虑密集区发货区分-密集区可能有多个储位-建多个task
-                    // 查询商品发货区域
-                    $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $this->warehouse_id);
-
                     $taskData = [
                         'warehouse_id'          => $this->warehouse_id,   // 仓库id
                         'container_id'          => '',                                  // 储位id,根据不同发货区域的下架方案取值
@@ -313,38 +309,42 @@ class BatchOutboundOrder extends Model implements Auditable
                         // 'exec_barcode'             => '',                               // 用于确认拣选的物品的条形码的值
                     ];
 
-                    // 流通区一个储位下架方案
-                    if (Warehouse::AREA_RACK == $storageArea) {
-                        // 读出下架方案
-                        $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
-                            'source_id'     => $item->orderable_id,
-                            'commodity_id'  => $item->commodity_id,
-                        ])->first();
+                    // 读出所有下架方案，构造 task 数据
+                    // 读出下架方案
+                    $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+                        ->where([
+                            'source_id' => $item->orderable_id,
+                            'commodity_id' => $item->commodity_id,
+                            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                        ])
+                        ->get();
+
+                    // 一个储位一个task
+                    $backLogTotalCount = 0;
+                    foreach ($backLogs as $backLog) {
+                        // 统计下架方案商品总数
+                        $backLogTotalCount += $backLog->count;
+
+                        // 储位是否存在
+                        $index = null;
+                        array_walk($tasks, function ($item, $key) use (&$index, $backLog) {
+                            if ($item['task_location'] === $backLog->storage_area . '-' . $backLog->container_id) {
+                                $index = $key;
+                                return false;
+                            }
+                        });
+                        // 存在则累加数量
+                        if (null !== $index) {
+                            $tasks[$index]['task_qty'] += $backLog->count;
+                            continue;
+                        }
 
                         $taskData['task_qty']       = $backLog->count;
                         $taskData['order_line_id']  = count($tasks) + 1;
                         $taskData['container_id']   = $backLog->container_id;
                         $taskData['storage_area']   = $backLog->storage_area;
                         $taskData['task_location']  = $backLog->storage_area . '-' . $backLog->container_id;
-
                         $tasks[] = $taskData;
-                    // 密集区可能有多个储位的下架方案
-                    } elseif (Warehouse::AREA_STACK == $storageArea) {
-                        // 读出下架方案
-                        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
-                            'source_id' => $item->orderable_id,
-                            'commodity_id' => $item->commodity_id,
-                        ])->get();
-
-                        // 一个储位一个task
-                        foreach ($backLogs as $backLog) {
-                            $taskData['task_qty']       = $backLog->count;
-                            $taskData['order_line_id']  = count($tasks) + 1;
-                            $taskData['container_id']   = $backLog->container_id;
-                            $taskData['storage_area']   = $backLog->storage_area;
-                            $taskData['task_location']  = $backLog->storage_area . '-' . $backLog->container_id;
-                            $tasks[] = $taskData;
-                        }
                     }
 
                     // 单个 sku 但是商品数量大于 1 时，更新为 standard 模式
