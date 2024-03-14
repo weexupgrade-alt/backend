@@ -311,10 +311,13 @@ class BatchOutboundOrder extends Model implements Auditable
 
                     // 读出所有下架方案，构造 task 数据
                     // 读出下架方案
-                    $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
-                        'source_id' => $item->orderable_id,
-                        'commodity_id' => $item->commodity_id,
-                    ])->get();
+                    $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+                        ->where([
+                            'source_id' => $item->orderable_id,
+                            'commodity_id' => $item->commodity_id,
+                            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                        ])
+                        ->get();
 
                     // 一个储位一个task
                     $backLogTotalCount = 0;
