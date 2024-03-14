@@ -44,15 +44,14 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         $this->info('扫描大宗商品');
         Helper::WriteLog($logFile, '扫描大宗商品');
         foreach ($warehouses as $warehouse) {
-            BulkCommodityWarehouse::query()
+            $bulkCommodityWarehouses = BulkCommodityWarehouse::query()
                 ->with('commodity')
                 ->where('warehouse_id', $warehouse->id)
                 ->where('sorting_count', '>', 0)
-                ->chunkById(100, function ($bulkCommodityWarehouses) use ($warehouse) {
-                    foreach ($bulkCommodityWarehouses as $bulkCommodityWarehouse) {
-                        $this->isNeedRelease($bulkCommodityWarehouse, $warehouse->id, 'bulk');
-                    }
-                });
+                ->cursor();
+            foreach ($bulkCommodityWarehouses as $bulkCommodityWarehouse) {
+                $this->isNeedRelease($bulkCommodityWarehouse, $warehouse->id, 'bulk');
+            }
         }
         $this->info('大宗商品统计完成');
         Helper::writeLog($logFile, '大宗商品统计数据：');
@@ -61,15 +60,14 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         $this->info('扫描小包商品');
         Helper::WriteLog($logFile, '扫描小包商品');
         foreach ($warehouses as $warehouse) {
-            CommodityWarehouse::query()
+            $commodityWarehouses = CommodityWarehouse::query()
                 ->with('commodity')
                 ->where('warehouse_id', $warehouse->id)
                 ->where('sorting_count', '>', 0)
-                ->chunkById(100, function ($commodityWarehouses) use ($warehouse) {
-                    foreach ($commodityWarehouses as $commodityWarehouse) {
-                        $this->isNeedRelease($commodityWarehouse, $warehouse->id);
-                    }
-                });
+                ->cursor();
+            foreach ($commodityWarehouses as $commodityWarehouse) {
+                $this->isNeedRelease($commodityWarehouse, $warehouse->id);
+            }
         }
         $this->info('小包商品统计完成');
         Helper::writeLog($logFile, '小包商品统计数据：');
@@ -90,7 +88,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
      */
     public function isNeedRelease($commodityWarehouse, $warehouseId, $type = null)
     {
-
+        $time = date('Y-m-d H:i:s');
         // 查询对应商品「拣货中」、「完成拣货」的订单所需的商品数量，如果锁库数 > 所需数量，则释放重复锁定对的库存
         Helper::WriteLog($this->logFile, '判断锁库数是否大于所需数量:');
         if ('bulk' == $type) {
@@ -99,6 +97,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             $lackStockOrders = BulkOutboundOrder::query()->with('items') /** @phpstan-ignore-line */
             ->where('stock_sufficiency', true)
                 ->where('warehouse_id', $warehouseId)
+                ->where('updated_at', "<=", $time)
                 ->whereIn(
                     'state',
                     [
@@ -120,6 +119,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             $lackStockOrders = OutboundOrder::query()->with('items') /** @phpstan-ignore-line */
             ->where('stock_sufficiency', true)
                 ->where('warehouse_id', $warehouseId)
+                ->where('updated_at', "<=", $time)
                 ->whereIn(
                     'state',
                     [
