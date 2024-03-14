@@ -55,20 +55,20 @@ class GeneralParameterValidationParams
     // 验证user_id 参数通用规则
     public static array $validateUserId = [
         'rule' => [
-            'user_id' => 'nullable|integer|min:80000',
+            'user_id' => 'nullable|integer|min:80000|max:90000',
         ],
     ];
 
     public static array $validateQueryUserIdBig = [
         'rule' => [
-            'queryUserId' => 'nullable|integer|min:80000',
+            'queryUserId' => 'nullable|integer|min:80000|max:90000',
         ],
     ];
 
     // 验证userId 参数通用规则
     public static array $validateUserIdBig = [
         'rule' => [
-            'userId' => 'nullable|integer|min:80000',
+            'userId' => 'nullable|integer|min:80000|max:90000',
         ],
     ];
 

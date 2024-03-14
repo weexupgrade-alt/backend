@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\InventoryException;
+use App\Http\Requests\Admin\ScanOrderController\UnchargedOrdersRequest;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\WeChatService;
@@ -18,11 +19,8 @@ use App\Exceptions\ChargeException;
 
 class ScanOrderController extends BaseController
 {
-    public function unchargedOrders(Request $request)
+    public function unchargedOrders(UnchargedOrdersRequest $request)
     {
-        $this->validate($request, [
-            'queryUserId' => 'integer',
-        ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());

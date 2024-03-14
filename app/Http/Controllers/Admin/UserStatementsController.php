@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\BulkOutboundOrder;
 use App\ChargeDetail;
 use App\Exceptions\UserStatementException;
+use App\Http\Requests\Admin\UserStatementsController\IndexRequest;
 use App\UserBill;
 use App\Warehouse;
 use Carbon\Carbon;
@@ -19,11 +20,8 @@ use App\Services\UserPanel\UserPanelService;
 
 class UserStatementsController extends BaseController
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
-        $this->validate($request, [
-            'queryUserId' => 'integer',
-        ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $queryStatementId = $request->input('queryStatementId');

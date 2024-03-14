@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\InventoryException;
 use App\Helper;
+use App\Http\Requests\Admin\ScatteredPutAwayController\IndexRequest;
 use App\InventoryLog;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\Validator;
 
 class ScatteredPutAwayController extends BaseController
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $barCode = $request->input('barCode');
         $commit = $request->input('commit');

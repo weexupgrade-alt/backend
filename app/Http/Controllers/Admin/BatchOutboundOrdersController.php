@@ -9,6 +9,12 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\BulkWaitSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\CreateRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\IndexRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\PrintPickListRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\ShowRequest;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -178,24 +184,8 @@ class BatchOutboundOrdersController extends BaseController
     /**
      * 读取分拣中、已完成 批次
      */
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
-        $this->validate($request, [
-            'sortWith' => [
-                Rule::in([
-                    BatchOutboundOrder::SORT_WITH_MANUAL,
-                    BatchOutboundOrder::SORT_WITH_ROBOT,
-                ]),
-            ],
-            'sortArea' => [
-                Rule::in([
-                    BatchOutboundOrder::SORT_AREA_MIX,
-                    BatchOutboundOrder::SORT_AREA_RACK,
-                    BatchOutboundOrder::SORT_AREA_STACK,
-                ]),
-            ],
-        ]);
-
         $warehouseId = Commodity::currentWarehouse();
         $queryState = $request->input('state', BatchOutboundOrder::STATE_SORTING);
         $type = $request->input('type', 'outbound_order');
@@ -248,15 +238,12 @@ class BatchOutboundOrdersController extends BaseController
 
 
     /**
-     * @param Request $request
+     * @param CreateRequest $request
      * @return \Illuminate\Http\JsonResponse
      * 小包待分拣订单
      */
-    public function create(Request $request)
+    public function create(CreateRequest $request)
     {
-        $this->validate($request, [
-            'queryUserId' => 'integer',
-        ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $queryIsMultiOrder = $request->input('queryIsMultiOrder');
@@ -321,7 +308,7 @@ class BatchOutboundOrdersController extends BaseController
         return $this->response($pagination);
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $batchOrder = BatchOutboundOrder::find($id);
 
@@ -353,22 +340,16 @@ class BatchOutboundOrdersController extends BaseController
 
 
     /**
-     * @param Request $request
+     * @param BulkWaitSortRequest $request
      * @return \Illuminate\Http\JsonResponse
      * 大宗待分拣订单
      */
-    public function bulkWaitSort(Request $request)
+    public function bulkWaitSort(BulkWaitSortRequest $request)
     {
-        $this->validate($request, [
-            'queryUserId' => 'integer',
-        ]);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
         $type = $request->input('type'); //类型，必填
-        if (!BulkOutboundOrder::isThirdStatic($type)) {
-            return $this->response([], '类型错误,请传入 customer_label 或 bill_to_third', 400);
-        }
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $query = BulkOutboundOrder::where('warehouse_id', $warehouseId)
             ->where('state', BulkOutboundOrder::STATE_WAITING_FOR_SORT)
@@ -761,18 +742,14 @@ class BatchOutboundOrdersController extends BaseController
 
 
     /**
-     * @param Request $request
+     * @param BulkPrintStateRequest $request
      * @return \Illuminate\Http\JsonResponse
      * @throws LogicException
      * 创建分拣批次
      */
-    public function bulkPrintState(Request $request)
+    public function bulkPrintState(BulkPrintStateRequest $request)
     {
         $batchId = $request->input('id');
-
-        if (!$batchId) {
-            throw new LogicException('批次ID为空，无法查询', 400);
-        }
 
         $batch = BatchOutboundOrder::withTrashed()->find($batchId);
 
@@ -815,7 +792,7 @@ class BatchOutboundOrdersController extends BaseController
         }
     }
 
-    public function printPickList($id)
+    public function printPickList($id, PrintPickListRequest $request)
     {
         $batchOutboundOrder = BatchOutboundOrder::query()->findOrFail($id);
 

@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Admin\WarehouseStorageTask\CanTransferListRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\IndexRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\ShowRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\TransferSearchRequest;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
@@ -21,28 +25,8 @@ use Illuminate\Validation\Rule;
 
 class WarehouseStorageTaskController extends BaseController
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
-        // 进行参数验证
-        Validator::make(
-            $request->all(),
-            [
-                'queryUserId' => [
-                    'numeric',
-                    'min:80000',
-                    'max:90000',
-                ],
-                'queryDateRange' => [
-                    'string',
-                ],
-            ],
-            [
-                'queryUserId.numeric' => '用户id必须是数字',
-                'queryUserId.min' => '用户id必须大于80000',
-                'queryUserId.max' => '用户id必须小于90000',
-            ],
-        )->validate();
-
         // 任务类型
         $sourceType = $request->input('source_type', null);
         $status = $request->input('status', null);
@@ -109,20 +93,8 @@ class WarehouseStorageTaskController extends BaseController
     /**
      * 可补货商品列表
      */
-    public function canTransferList(Request $request)
+    public function canTransferList(CanTransferListRequest $request)
     {
-        Validator::make(
-            $request->all(),
-            [
-                // 这里查看有三种状态，未开始，草稿，进行中
-                'status' => [
-                    Rule::in(['draft', 'starting', 'unstart']),
-                ],
-            ],
-            [
-                'status.in' => '状态必须是 draft, starting, unstart 之一',
-            ],
-        )->validate();
         $barCode = $request->input('barCode', null);
         $containerId = $request->input('container_id', null);
         $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
@@ -400,7 +372,7 @@ class WarehouseStorageTaskController extends BaseController
     /**
      * @param $id
      */
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $task = WarehouseStorageTask::find($id);
         $task['backlogs'] = $task->backLogsGroupByContainer();
@@ -414,13 +386,11 @@ class WarehouseStorageTaskController extends BaseController
     /**
      * 商品转移，搜索任务
      */
-    public function transferSearch()
+    public function transferSearch(TransferSearchRequest $request)
     {
-        $this->validate(request(), [
-            'barCode' => 'required',
-        ]);
-        $barCode = request('barCode');
-        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $barCode = $request->input('barCode');
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+
         $commodity = Commodity::where('barCode', $barCode)->first();
         if (!$commodity) {
             return $this->response([], '查询不到商品', 422);

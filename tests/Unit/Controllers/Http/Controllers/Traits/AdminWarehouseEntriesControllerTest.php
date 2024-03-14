@@ -3,6 +3,7 @@
 namespace Http\Controllers\Traits;
 
 use App\WarehouseEntry;
+use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;
 
 class AdminWarehouseEntriesControllerTest extends UnitTestCase
@@ -33,7 +34,78 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
      * @test
      * @group api-params-validate-query
      * @group api-params-validate-query-2
-     * @group api-params-validate-query-temp
+     * @return void
+     */
+    public function testShow(): void
+    {
+        $this->adminSignIn();
+        $baseUrl = 'admin.warehouse-entries.show';
+
+        $order = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+
+        $response = $this->get(route($baseUrl, ['warehouse_entry' => 'asd']));
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('id 必须是个整数', $content['message']);
+
+        $response = $this->get(route($baseUrl, ['warehouse_entry' => '-1']));
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('id 的最小长度为 1 位', $content['message']);
+
+        $response = $this->get(route($baseUrl, ['warehouse_entry' => $order->id]));
+        $response->assertStatus(200);
+    }
+
+    /**
+     * @test
+     * @group api-params-validate-query
+     * @group api-params-validate-query-2
+     * @return void
+     */
+    public function testIndex(): void
+    {
+        $this->adminSignIn();
+        $baseUrl = 'admin.warehouse-entries.index';
+        $response = $this->get(route($baseUrl));
+        $response->assertOk();
+
+        $response = $this->get(route($baseUrl, [
+            'exportExcel' => 'asd',
+        ]));
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('选定的 export excel 是无效的', $content['message']);
+
+        $response = $this->get(route($baseUrl, [
+            'isOfficialShipper' => 'asd',
+        ]));
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('选定的 is official shipper 是无效的', $content['message']);
+
+        // 验证一下时间范围
+        foreach (GeneralParameterValidationParamsTest::validateRangeDateErrorCondition() as $key => $message) {
+            $resposne = $this->get(route($baseUrl, [
+                'queryDateRange' => $key
+            ]));
+            $resposne->assertStatus(400);
+            $content = json_decode($resposne->content(), true);
+            $this->assertEquals($message, $content['message']);
+        }
+
+        $resposne = $this->get(route($baseUrl, [
+            'queryDateRange' => GeneralParameterValidationParamsTest::validateRangeDateSuccessCondition()
+        ]));
+        $resposne->assertOk();
+    }
+
+    /**
+     * @test
+     * @group api-params-validate-query
+     * @group api-params-validate-query-2
      * @return void
      */
     public function testPrint(): void

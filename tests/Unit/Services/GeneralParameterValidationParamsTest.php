@@ -6,6 +6,7 @@ use Tests\TestCase;
 
 class GeneralParameterValidationParamsTest extends TestCase
 {
+    // -------------- 验证日期范围相关的验证数据
     public static function validateRangeDateErrorCondition(): array
     {
         return [
@@ -18,5 +19,37 @@ class GeneralParameterValidationParamsTest extends TestCase
     public static function validateRangeDateSuccessCondition(): string
     {
         return '2023-01-01 - 2023-01-02';
+    }
+
+    // --------------验证 user_id or  userId or queryUserId 相关的验证数据
+    public static function validateQueryUserIdError(): array
+    {
+        return [
+            'asd' => '客户ID 必须是个整数',
+            '-1' => '客户ID 的最小长度为 80000 位',
+        ];
+    }
+
+    public static function validateQueryUserIdSuccess(): array
+    {
+        return [
+            80000,
+        ];
+    }
+
+    // -------------- 验证 warehouse_id or warehouseId 相关的验证数据
+    public static function validateWarehouseIdError(): array
+    {
+        return [
+            'asd' => 'warehouse id 必须是个整数',
+            '-1' => 'warehouse id 的最小长度为 1 位',
+        ];
+    }
+
+    public static function validateWarehouseIdSuccess(): array
+    {
+        return [
+            1,
+        ];
     }
 }
