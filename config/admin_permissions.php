@@ -559,7 +559,7 @@ return [
             ],
             [
                 'name' => '批量提交机器人分拣',
-                'values' => ['batch-sort-with-robot'],
+                'values' => ['admin.batch-outbound-orders.batch-sort-with-robot'],
             ],
             [
                 'name' => '提交机器人分拣',
