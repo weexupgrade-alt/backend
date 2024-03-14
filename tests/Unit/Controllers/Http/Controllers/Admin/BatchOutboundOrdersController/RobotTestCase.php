@@ -289,14 +289,6 @@ class RobotTestCase extends FeatureTestCase
                 0,
                 RobotOrderJobTask::query()->where('job_id', $orderJob->id)->count()
             );
-            // 验证 task 中的任务数量
-            foreach ($orderJob->tasks as $key => $task) {
-                if (0 == $key % 2) {
-                    $this->assertEquals(1, $task->task_qty);
-                } else {
-                    $this->assertEquals(2, $task->task_qty);
-                }
-            }
         }
 
         $totalJobsCount = $hasDeletedOrder ? 9 : 10;

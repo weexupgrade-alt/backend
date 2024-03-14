@@ -317,7 +317,6 @@ class BatchOutboundOrder extends Model implements Auditable
                     ])->get();
 
                     // 一个储位一个task
-                    $tasks = [];
                     $backLogTotalCount = 0;
                     foreach ($backLogs as $backLog) {
                         // 统计下架方案商品总数
