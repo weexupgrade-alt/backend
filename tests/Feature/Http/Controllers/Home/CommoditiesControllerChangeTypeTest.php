@@ -166,7 +166,7 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $response = $this->signIn($this->user)->get(route('home.storage-task.list'));
         $response->assertOk()->assertSee($task->id);
         $data = $response->json('data.data.0');
-        $this->assertEquals($data['log']['meta']['new_barCode'], $newBarcode);
+        $this->assertEquals($data['target_barcode'], $newBarcode);
     }
 
     private function checkFinish(WarehouseStorageTask $task, $container, $batch, $commodity)

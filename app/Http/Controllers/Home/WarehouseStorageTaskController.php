@@ -14,7 +14,6 @@ class WarehouseStorageTaskController extends BaseController
         $status = request('status', null);
         $warehouseId = request('warehouseId', Commodity::currentWarehouse());
         $query = WarehouseStorageTask::query()
-            ->with('log')
             ->where('user_id', \auth()->id()); // 只读取这个用户创建的任务
         if ($sourceType) {
             $bulkToCommoditySource = [
@@ -40,6 +39,11 @@ class WarehouseStorageTaskController extends BaseController
         }
 
         $pagination = $query->orderByDesc('id')->paginate(request('perPage', 20));
+        /**
+         * @psalm-suppress UndefinedInterfaceMethod
+         * @phpstan-ignore-next-line
+         */
+        $pagination->append('target_barcode');
 
         /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();
