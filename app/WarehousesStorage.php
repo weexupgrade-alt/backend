@@ -217,8 +217,8 @@ class WarehousesStorage extends Model implements Auditable
      */
     public static function tryHoldJudge($shelvesData, $warehouseId)
     {
-        $validataManager = new PutAwayValidateManager($shelvesData, $warehouseId);
-        $validataManager->validateMain();
+        $validateManager = new PutAwayValidateManager($shelvesData, $warehouseId);
+        $validateManager->validateMain();
     }
 
     /**

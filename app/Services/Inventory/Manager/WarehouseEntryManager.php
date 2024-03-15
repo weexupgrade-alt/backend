@@ -54,8 +54,10 @@ class WarehouseEntryManager extends InventoryManager
             ->where('stocktake_id', $stockTakeId)
             ->get();
 
+        // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
         /** @var WarehouseEntry $entry */
-        $entry = WarehouseEntry::find($this->externalData['warehouse_entry_id']);
+        $entry = $this->externalData['entry'];
+//        $entry = WarehouseEntry::query()->find($this->externalData['warehouse_entry_id']);
 
         foreach ($stockTakeItems as $takeItem) {
             if ($takeItem->commodity_id == $this->inventoryable->id) {
@@ -74,9 +76,6 @@ class WarehouseEntryManager extends InventoryManager
             }
         }
 
-        // 记录上架数量， 回写到头程 item_real_count 属性内
-        $entry->item_real_count += $this->inventoryChangeCount;
-        $entry->save();
         $stockTake->runEvent('finished');
     }
 }

@@ -58,11 +58,11 @@ class PutAwayValidateManager
             // 商品SKU
             private string $sku;
             // 需要上架的储位实例
-            private WarehousesStorage|null $container;
+            public WarehousesStorage|null $container;
             // 商品的发货区域
-            private WarehouseCommoditiesArea|null $commodityStorageArea;
+            public WarehouseCommoditiesArea|null $commodityStorageArea;
             // 商品是否是首次上架
-            private bool $isFirstPut;
+            public bool $isFirstPut;
 
             public function init(): void
             {
@@ -73,28 +73,6 @@ class PutAwayValidateManager
                 $this->maxcount = intval($this->shelves['maxcount']);
                 $this->count = intval($this->shelves['count']);
                 $this->sku = $this->shelves['SKU'];
-                // 查询出需要上架的储位
-                $this->container = WarehousesStorage::query()
-                    ->where([
-                        'container_id' => $this->containerId,
-                        'warehouse_id' => $this->warehouseId,
-                        'storage_area' => $this->storageArea,
-                    ])
-                    ->first();
-                // 查询出商品的发货储位
-                $this->commodityStorageArea = WarehouseCommoditiesArea::query()
-                    ->where([
-                        'warehouse_id' => $this->warehouseId,
-                        'commodity_id' => $this->commodityId,
-                    ])
-                    ->first();
-                // 查询出商品是否是首次上架, true 首次上架， false 非首次上架
-                $this->isFirstPut = !WarehousesStorage::query()
-                    ->where([
-                        'warehouse_id' => $this->warehouseId,
-                        'commodity_id' => $this->commodityId,
-                    ])
-                    ->exists();
             }
 
             /**
@@ -338,6 +316,49 @@ class PutAwayValidateManager
      */
     public function validateMain(): void
     {
+        // 批量查出来的商品发货区域，减少查询次数
+        $commodityWarehouseArea = WarehouseCommoditiesArea::query()
+            ->where('warehouse_id', $this->warehouseId)
+            ->whereIn('commodity_id', collect($this->shelvesData)->pluck('commodity_id')->toArray())
+            ->get()
+            ->keyBy('commodity_id');
+
+        // 批量查询本次需要上架的储位，减少查询次数
+        // 分为两次查询，一种是密集区的储位批量查询，一种是流通区储位批量查询
+        $warehouseStorageContainerRackList = WarehousesStorage::query()
+            ->where([
+                'warehouse_id' => $this->warehouseId,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])
+            ->whereIn(
+                'container_id',
+                collect($this->shelvesData)->filter(function ($row) {
+                    return $row['storage_area'] == Warehouse::AREA_RACK;
+                })->pluck('container_id')->toArray()
+            )
+            ->get()
+            ->keyBy('container_id');
+        $warehouseStorageContainerStackList = WarehousesStorage::query()
+            ->where([
+                'warehouse_id' => $this->warehouseId,
+                'storage_area' => Warehouse::AREA_STACK,
+            ])
+            ->whereIn(
+                'container_id',
+                collect($this->shelvesData)->filter(function ($row) {
+                    return $row['storage_area'] == Warehouse::AREA_STACK;
+                })->pluck('container_id')->toArray()
+            )
+            ->get()
+            ->keyBy('container_id');
+
+        // 批量查询是否是首次上架，减少查询次数
+        $isFirstPutList = WarehousesStorage::query()
+            ->where('warehouse_id', $this->warehouseId)
+            ->whereIn('commodity_id', collect($this->shelvesData)->pluck('commodity_id')->toArray())
+            ->get()
+            ->keyBy('commodity_id');
+
         // 商品首次上架 记录发货区域
         $firstCommodityAndArea = [];
         // 记录下商品对应的上架区域，方便一会判断是否有一个商品上架多个流通区的情况
@@ -351,6 +372,16 @@ class PutAwayValidateManager
             $validateClass->shelves = $shelves;
             $validateClass->warehouseId = $this->warehouseId;
             $validateClass->shelvesData = $this->shelvesData;
+            // 从批量查询中拿取值，减少查询次数
+            $validateClass->commodityStorageArea = $commodityWarehouseArea[$shelves['commodity_id']] ?? null;
+            if ($shelves['storage_area'] == Warehouse::AREA_RACK) {
+                $validateClass->container = $warehouseStorageContainerRackList[$shelves['container_id']] ?? null;
+            } else {
+                $validateClass->container = $warehouseStorageContainerStackList[$shelves['container_id']] ?? null;
+            }
+            // 从批量查询中拿取是否是第一次上架的值，减少查询次数
+            $validateClass->isFirstPut = !empty($isFirstPutList[$shelves['commodity_id']]);
+
             // 初始化基础数据
             $validateClass->init();
 
@@ -396,11 +427,8 @@ class PutAwayValidateManager
         foreach ($firstCommodityAndArea as $commodityId => $item) {
             $storageArea = in_array(Warehouse::AREA_RACK, $item) ? Warehouse::AREA_RACK : Warehouse::AREA_STACK;
 
+            $exits = !empty($commodityWarehouseArea[$commodityId]);
             // 如果本商品在此仓库已经有过发货区域，那么不记录
-            $exits = WarehouseCommoditiesArea::query()
-                ->where('warehouse_id', $this->warehouseId)
-                ->where('commodity_id', $commodityId)
-                ->exists();
             if (!$exits) {
                 // 如果配置了用户独占密集区，则发货区域也设置为密集区
                 if (WarehousesStorage::canOnlyPutAwayToStackContainer($commodityId, $this->warehouseId)) {
