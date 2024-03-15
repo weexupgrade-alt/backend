@@ -213,6 +213,10 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
         $prefix = '';
         if ($force === 'pdf') {
+            if (str_contains($url, 'label-of-pdfs')) {
+                // 如果 label_image_url 中包含 label-of-pdfs , 默认当作 PDF 不进行图片转换PDF操作
+                return $url;
+            }
             $prefix = route('images-to-pdf') . '?image-urls[]=';
         }
 
