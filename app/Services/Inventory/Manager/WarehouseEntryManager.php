@@ -57,7 +57,9 @@ class WarehouseEntryManager extends InventoryManager
         // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
         /** @var WarehouseEntry $entry */
         $entry = $this->externalData['entry'];
-//        $entry = WarehouseEntry::query()->find($this->externalData['warehouse_entry_id']);
+        if (empty($entry)) {
+            $entry = WarehouseEntry::query()->find($this->externalData['warehouse_entry_id']);
+        }
 
         foreach ($stockTakeItems as $takeItem) {
             if ($takeItem->commodity_id == $this->inventoryable->id) {

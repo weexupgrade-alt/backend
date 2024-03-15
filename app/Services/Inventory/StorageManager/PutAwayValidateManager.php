@@ -380,7 +380,7 @@ class PutAwayValidateManager
                 $validateClass->container = $warehouseStorageContainerStackList[$shelves['container_id']] ?? null;
             }
             // 从批量查询中拿取是否是第一次上架的值，减少查询次数
-            $validateClass->isFirstPut = !empty($isFirstPutList[$shelves['commodity_id']]);
+            $validateClass->isFirstPut = empty($isFirstPutList[$shelves['commodity_id']]);
 
             // 初始化基础数据
             $validateClass->init();

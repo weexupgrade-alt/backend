@@ -66,9 +66,6 @@ class WarehouseEntriesController extends BaseController
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
 
-        // 提前加载 items 数据，避免 N+1
-        $entry->load('items');
-
         // 验证上架数据和清点数据是否一致
         StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData);
 
