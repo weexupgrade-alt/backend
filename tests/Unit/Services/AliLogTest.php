@@ -83,6 +83,12 @@ class AliLogTest extends TestCase
         $AliLog->appendLog('hello', 'world3', 'info');
         $cache = $this->getPrivateValue($AliLog, 'cache');
         $this->assertCount(0, $cache);
+
+        // 假设最多积累10字节的日志，那么这条超过 10 字节的日志，append后，即会推送
+        config(['aliyun_log.async_max_length' => 10]);
+        $AliLog->appendLog('hello', 'a message that bigger than 10 byte', 'info');
+        $cache = $this->getPrivateValue($AliLog, 'cache');
+        $this->assertCount(0, $cache);
     }
 
     public function testGetAliClient()

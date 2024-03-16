@@ -8,4 +8,5 @@ return [
     'project' => env('ALIYUN_LOG_PROJECT', null),
     'async_max_cache' => 500 ,  // 最多缓存多少条即推送一次
     'async_max_second' => 60 ,  // 最多缓存多少秒即推送一次
+    'async_max_length' => 8388608 ,  // 积累了多少字节的日志即推送一次，当前 8M
 ];
