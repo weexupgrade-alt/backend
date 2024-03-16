@@ -180,7 +180,7 @@ class CommodityStorageManager extends ChargeManager
             'totalVolume' =>  $totalVolume,
             'originPrice' => $originPrice,
             'charge' => $charge,
-            'detail' => "单商品原始体积（立方米）： $originVolume, 单商品计算后体积 : ceil($originVolume *1000) / 1000) = $volume, 总体积： ceil($volume * $count) =  $totalVolume ,金额计算 round($originPrice * $totalVolume ,2) = $charge",
+            'detail' => "单商品原始体积（立方米）： $originVolume, 单商品计算后体积 : ceil($originVolume *1000) / 1000 = $volume, 总体积： ceil($volume * $count) =  $totalVolume ,金额计算 round($originPrice * $totalVolume ,2) = $charge",
         ];
         Helper::writeLog("commodity-storage-charge", "小包: {$this->commodity->barCode}" . "计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
