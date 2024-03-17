@@ -16,6 +16,7 @@ use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Testing\Assert;
 use Tests\FeatureTestCase;
 
@@ -25,6 +26,7 @@ use Tests\FeatureTestCase;
 class CommoditiesControllerChangeTypeTest extends FeatureTestCase
 {
     use DatabaseTransactions;
+    use WithFaker;
 
     private int $userId = 80000;
     private int $warehouseId = 1;
@@ -123,7 +125,8 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
     public function testCommodityChangeToBulk()
     {
         [$commodity, $container, $batch] = $this->factoryChangeType(10);
-        $body = $this->formatGetChangeTypeBody(1, $commodity->barCode);
+        $newBarcode = $this->faker->word;
+        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
         $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
         $response->assertStatus(200);
         // 断言生成了一个 task ，但还未生成下架方案
@@ -139,7 +142,7 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $this->assertEquals($task->log->meta['commodity_id'], $commodity->id);
         $this->assertEmpty($task->backLogs());
 
-        $this->checkTaskList($task);
+        $this->checkTaskList($task, $newBarcode);
         $this->checkStart($task, $container, $batch);
 
         $this->checkFinish($task, $container, $batch, $commodity);
@@ -158,10 +161,12 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $this->assertEquals($backlog->count, 1);
     }
 
-    private function checkTaskList(WarehouseStorageTask $task)
+    private function checkTaskList(WarehouseStorageTask $task, $newBarcode)
     {
-        $this->signIn($this->user)->get(route('home.storage-task.list'))
-            ->assertOk()->assertSee($task->id);
+        $response = $this->signIn($this->user)->get(route('home.storage-task.list'));
+        $response->assertOk()->assertSee($task->id);
+        $data = $response->json('data.data.0');
+        $this->assertEquals($data['target_barcode'], $newBarcode);
     }
 
     private function checkFinish(WarehouseStorageTask $task, $container, $batch, $commodity)
