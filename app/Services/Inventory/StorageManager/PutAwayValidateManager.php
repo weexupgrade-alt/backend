@@ -164,7 +164,7 @@ class PutAwayValidateManager
                 }
 
                 // 如果未有发货区域，但是用户配置独占密集区，那么也不能上架流通区
-                $commodity = Commodity::find($this->commodityId);
+                $commodity = PutAwayValidateManager::getCommodityAndCheckExist($this->commodityId);
                 if (
                     empty($this->commodityStorageArea)
                     && WarehousesStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)
@@ -188,7 +188,7 @@ class PutAwayValidateManager
                 $commodityId = $this->commodityId;
                 // 首次上架密集区，查看是否有发货区域， 如果发货区域是流通区 那么需要将流通区放满，才能上密集区
                 $isValidate = false;
-                $commodity = Commodity::find($this->commodityId);
+                $commodity = PutAwayValidateManager::getCommodityAndCheckExist($this->commodityId);
                 if (WarehousesStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)) {
                     $isValidate = false; //配置了密集区独占的情况下，不需要放流通区，也就不需要经过后面的验证
                 } elseif (
@@ -403,10 +403,10 @@ class PutAwayValidateManager
                 ->exists();
             if (!$exits) {
                 // 如果配置了用户独占密集区，则发货区域也设置为密集区
-                if (WarehousesStorage::canOnlyPutAwayToStackContainer($commodityId, $this->warehouseId)) {
+                $commodity = self::getCommodityAndCheckExist($commodityId);
+                if (WarehousesStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)) {
                     $storageArea = Warehouse::AREA_STACK;
                 }
-
                 // 进行保存
                 $model = new WarehouseCommoditiesArea();
                 $model->warehouse_id = $this->warehouseId;
@@ -415,5 +415,19 @@ class PutAwayValidateManager
                 $model->save();
             }
         }
+    }
+
+    /**
+     * @param int|string $commodityId
+     * @return Commodity
+     * @throws LogicException
+     */
+    public static function getCommodityAndCheckExist($commodityId): Commodity
+    {
+        $commodity = Commodity::find($commodityId);
+        if (!$commodity) {
+            throw new LogicException("找不到：{$commodityId}的商品,请确认商品存在或是否有权限");
+        }
+        return $commodity;
     }
 }
