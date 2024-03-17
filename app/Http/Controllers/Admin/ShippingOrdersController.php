@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\ShippingOrdersController\EditOrderManuallyRequest;
 use App\Services\Charge\ChargeItem;
@@ -32,6 +33,10 @@ class ShippingOrdersController extends BaseController
         }
         $orderType = $request->input('orderType');
         $order = $this->findOrderByIdAndType($id, $orderType);
+
+        if (!$order) {
+            throw new LogicException('订单不存在或已作废');
+        }
 
         if ($request->input('updateType') == 'price') {
             $chargeItems = [];
