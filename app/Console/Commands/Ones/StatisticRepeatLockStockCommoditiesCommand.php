@@ -6,6 +6,7 @@ use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\CommodityWarehouse;
 use App\Helper;
+use App\Jobs\Inventory\OrderBacklogLockJob;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
@@ -236,7 +237,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 if (Cache::has($cacheKey)) {
                     $order->tryLockStockSufficiency(); //尝试锁订单
                     if ($order->stock_sufficiency) {
-                        Helper::writeLog($this->logFile, '订单' . $type . $order->id . '库存充足，但未锁定库存，由当前脚本进行锁定');
+                        Helper::writeLog($this->logFile, '订单' . $type . $order->id . '库存充足，但未锁定库存，已由当前脚本进行锁定');
                         Cache::forget($cacheKey);
                     } else {
                         NotifyServer::sendError('订单' . $type . $order->id . '库存充足,但未有锁定库存,请检查', [
@@ -272,8 +273,9 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             foreach ($order->items as $item) {
                 // 如果 sku 为缺货，或者未有标记锁定状态，那么是异常情况
                 if (($item->lock_status == null || $item->lock_status == OrderItem::SKU_INSUFFINCIENCY) && $this->isNeedCheck($order)) {
-                    $message = "订单：{$order->id},{$order->orderId}，订单库存充足，但商品：{$item->commodity->id}, {$item->commodity->barCode}，标记为缺货";
+                    $message = "订单：{$order->id},{$order->orderId}，订单库存充足，但商品：{$item->commodity->id}, {$item->commodity->barCode}，但未生成下架方案，由脚本重试";
                     Helper::writeLog($this->logFile, $message);
+                    OrderBacklogLockJob::dispatch([$order->id])->onQueue(BusinessEventsInventory::getQueue($order->user_id));
                     $messages[] = $message;
                 } elseif ($item->lock_status == OrderItem::SKU_CONTAINER_INSUFFINCIENCY) {
                     // 如果sku为超过储位上限，一定是流通区发货，且发货数量一定要大于储位最大容量
