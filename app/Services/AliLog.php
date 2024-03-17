@@ -14,6 +14,7 @@ class AliLog
     protected array $cache = [];
 
     protected int $timestamp = 0;
+    protected int $size = 0;
 
     public function __construct()
     {
@@ -75,8 +76,16 @@ class AliLog
             $this->cache[$logstore] = [$item];
         }
 
+        // 统计大小
+        $this->size += strlen($message);
+
         if ($this->count() > config('aliyun_log.async_max_cache')) {
             $this->sendBatch();
+        }
+
+        if ($this->size >= config('aliyun_log.async_max_length')) {
+            $this->sendBatch();
+            $this->size = 0;
         }
 
         // 如果超过了最大缓存时间，也推送一次，避免有些日志长时间积压在 cache 里
