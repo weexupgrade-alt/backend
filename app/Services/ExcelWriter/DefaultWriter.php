@@ -51,6 +51,15 @@ abstract class DefaultWriter
         return $this->transform();
     }
 
+    /**
+     * 单独拿取表头
+     * @return array
+     */
+    public function toHeaderArray()
+    {
+        return $this->header();
+    }
+
     final public function hardcodeToStr($value)
     {
         //return '="' . $value . '"';

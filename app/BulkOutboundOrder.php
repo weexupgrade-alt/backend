@@ -2796,6 +2796,29 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         return implode('', $ret);
     }
 
+    /**
+     * 从缓存中生成barCode的组合。（因为暂不排除barCode被改的可能，这里没做到极致的缓存，后面有需要再做。）
+     * 主要仿制上面函数 getCachedSkus 的写法
+     *
+     * @param bool $insertBr
+     * @param int $brCount
+     * @param bool $withCount
+     */
+    public function getCachedBarCodes($insertBr = false, $brCount = 2, $withCount = false)
+    {
+        $this->makeCachedCommodities();
+        $ret = [];
+        for ($i = 0; $i < count($this->cached_commodities); $i++) {
+            list($cId, $cCount) = $this->cached_commodities[$i];
+            $barCode = BulkCommodity::miniSingleton($cId)->barCode;
+            if ($withCount) {
+                $barCode .= '*' . $cCount;
+            }
+            $ret = Helper::appendStr($ret, $i, $barCode, $insertBr, $brCount);
+        }
+        return implode('', $ret);
+    }
+
     public function getDeliveryAttributesBy($name)
     {
         $s = [];

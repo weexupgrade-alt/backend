@@ -2,12 +2,32 @@
 
 namespace App\Services\ExcelWriter;
 
+use App\OutboundOrder;
+use App\Services\Notify\Feishu;
 use Illuminate\Http\Response;
 use League\Csv\Writer;
 
 class OutboundOrderWriter extends DefaultWriter
 {
     protected $hasDeleted;
+
+    // 小包可能出现的费用条目
+    protected $priceNameList = [
+        '运费' => 0.00,
+        '签收费' => 0.00,
+        '处理费' => 0.00,
+        '超长附加费' => 0.00,
+        '旺季附加费' => 0.00,
+        '超大件附加费' => 0.00,
+        '偏远地址附加费' => 0.00,
+        '包材费' => 0.00,
+        '超重附加费' => 0.00,
+        '运费附加费' => 0.00,
+        '住宅地址附加费' => 0.00,
+        '服务费' => 0.00,
+        '燃油费' => 0.00,
+        '加州地区附加费' => 0.00,
+    ];
 
     /**
      * 构造函数
@@ -25,7 +45,7 @@ class OutboundOrderWriter extends DefaultWriter
 
     protected function header(): array
     {
-        return [
+        return array_merge([
             '仓库',
             '订单ID',
             '参考号',
@@ -47,7 +67,9 @@ class OutboundOrderWriter extends DefaultWriter
             '条码',
             '店铺名',
             '备注',
-        ];
+            '计费重量',
+            '费用总金额',
+        ], array_keys($this->priceNameList));
     }
 
     private function getArrivedShippingTime($item)
@@ -134,20 +156,44 @@ class OutboundOrderWriter extends DefaultWriter
         return ['SKUs' => $skus, 'barCodes' => $barCodes];
     }
 
+    private function getPriceList($item): array
+    {
+        $priceList = $this->priceNameList;
+        $sum = 0.00;
+        if ($item->state != OutboundOrder::STATE_FINISHED || empty($item->getAttributes()['price_table'])) {
+            return [$sum, collect($priceList)->values()->toArray()];
+        }
+        // 开始整理费用数据
+        $priceTable = json_decode($item->getAttributes()['price_table'], true);
+        foreach ($priceTable['items'] as $priceItem) {
+            $priceName = $priceItem['name'];
+            $price = floatval($priceItem['price']);
+            $sum += $price;
+            if (!in_array($priceName, array_keys($priceList))) {
+                Feishu::sendNotifyText("小包订单导出：费用条目：{$priceName} 没有在导出列表中，请尽快加上", 'info', ['outbound_order']);
+                continue;
+            }
+            $priceList[$priceName] = $price;
+        }
+        return [$sum, collect($priceList)->values()->toArray()];
+    }
+
     protected function transform(): array
     {
         $res = [];
+
+        $this->data->load(['shipTo']);
 
         foreach ($this->data as $item) {
             if ($item->deleted_at && !$this->hasDeleted) {
                 continue;
             }
             $commodityProps = $this->getCommodityProps($item);
-
-            $row = [
+            list($sum, $priceList) = $this->getPriceList($item);
+            $row = array_merge([
                 $item->warehouse->code,
                 $item->orderId,
-                $item->ref_no,
+                $item->ref_no . "\t",
                 $item->shipping_channel_key,
                 $item->tracking_no . "\t",
                 $item->humanState(),
@@ -166,7 +212,9 @@ class OutboundOrderWriter extends DefaultWriter
                 $commodityProps['barCodes'],
                 $item->shop_name,
                 $item->remark,
-            ];
+                $item->state == OutboundOrder::STATE_FINISHED ? ($item->charged_meta['weight'] ?? '0') : '0',
+                $sum,
+            ], $priceList);
             /*foreach ($row as &$v) {
                 $v = (string)$v;
             }*/
