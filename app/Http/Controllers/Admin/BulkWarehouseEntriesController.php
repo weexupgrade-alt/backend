@@ -17,6 +17,7 @@ use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
+use App\Warehouse;
 use Illuminate\Http\Request;
 use stdClass;
 use DB;
@@ -198,8 +199,8 @@ class BulkWarehouseEntriesController extends BaseController
             })
             ->when($name, function ($query, $name) {
                 return $query->where(function ($query) use ($name) {
-                    $query->where('declareChineseName', 'like', '%' . $name . '%')
-                        ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+                    $query->where('declareChineseName', $name)
+                        ->orWhere('declareEnglishName', $name);
                 });
             });
 
@@ -218,9 +219,11 @@ class BulkWarehouseEntriesController extends BaseController
         }
 
         if ($exportExcel) {
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
             return (new BulkWarehouseCommodityWriter(
-                ['resources' => $resources, 'warehouseId' => $warehouseId],
-                $userId . '大宗库存列表.csv'
+                ['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
+                $warehouse->code . '-' . $userId . '-大宗库存列表.csv'
             ))->download();
         }
 

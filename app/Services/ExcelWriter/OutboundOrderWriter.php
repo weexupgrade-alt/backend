@@ -46,6 +46,7 @@ class OutboundOrderWriter extends DefaultWriter
     protected function header(): array
     {
         return array_merge([
+            '仓库',
             '订单ID',
             '参考号',
             '运输方式',
@@ -190,6 +191,7 @@ class OutboundOrderWriter extends DefaultWriter
             $commodityProps = $this->getCommodityProps($item);
             list($sum, $priceList) = $this->getPriceList($item);
             $row = array_merge([
+                $item->warehouse->code,
                 $item->orderId,
                 $item->ref_no . "\t",
                 $item->shipping_channel_key,

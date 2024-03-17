@@ -4,6 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Helper;
 use App\AdminUser;
+use App\Http\Requests\Admin\UsersController\IndexRequest;
+use App\Http\Requests\Admin\UsersController\ReviewDiscountsRequest;
+use App\Http\Requests\Admin\UsersController\ShowChangeStateRequest;
+use App\Http\Requests\Admin\UsersController\ShowDiscountsRequest;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -12,11 +16,8 @@ use App\Exceptions\LogicException;
 
 class UsersController extends BaseController
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
-        $this->validate($request, [
-            'userId' => 'integer',
-        ]);
         $username = $request->input('username');
         $userId = $request->input('userId');
         $phone = $request->input('phone');
@@ -26,11 +27,11 @@ class UsersController extends BaseController
         $usersQuery = User::orderBy('id', 'desc');
 
         if ($username) {
-            $usersQuery = $usersQuery->where('username', 'like', '%' . $username . '%');
+            $usersQuery = $usersQuery->where('username', $username);
         }
 
         if ($phone) {
-            $usersQuery = $usersQuery->where('phone', 'like', '%' . $phone . '%');
+            $usersQuery = $usersQuery->where('phone', $phone);
         }
 
         if ($userId) {
@@ -79,7 +80,7 @@ class UsersController extends BaseController
         return $this->response($users);
     }
 
-    public function showChangeState($id)
+    public function showChangeState($id, ShowChangeStateRequest $request)
     {
         $user = User::find($id);
 
@@ -101,7 +102,7 @@ class UsersController extends BaseController
         return $this->response();
     }
 
-    public function showDiscounts($id)
+    public function showDiscounts($id, ShowDiscountsRequest $request)
     {
         $user = User::find($id);
         $discount = [];
@@ -116,7 +117,7 @@ class UsersController extends BaseController
         return $this->response(compact('user', 'discount', 'weightZone'));
     }
 
-    public function reviewDiscounts($id)
+    public function reviewDiscounts($id, ReviewDiscountsRequest $request)
     {
         $user = User::find($id);
         $discount = $user->in_review_discounts;

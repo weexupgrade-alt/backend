@@ -15,6 +15,11 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\ReturnOrder
+ * @property string $put_on_at
+ * @package App
+ */
 class ReturnOrder extends ShippingOrder implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -83,6 +88,8 @@ class ReturnOrder extends ShippingOrder implements Auditable
                 'from' => static::STATE_CONFIRMED,
                 'to' => static::STATE_FINISHED,
                 'before' => function () {
+                    $this->put_on_at = now();
+                    $this->save();
                 }
             ],
         ];
@@ -409,6 +416,11 @@ class ReturnOrder extends ShippingOrder implements Auditable
         }
 
         return parent::getHeightAttribute();
+    }
+
+    public function warehouse()
+    {
+        return $this->belongsTo(Warehouse::class);
     }
 
     public static function boot()

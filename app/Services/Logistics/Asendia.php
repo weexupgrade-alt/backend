@@ -39,8 +39,9 @@ class Asendia extends LogisticsService
 
     protected function getPackageWeight()
     {
-        $weight = (new WeightConverter($this->order->weight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
-
+        $labelWeight = $this->order->weight * static::LABEL_WEIGHT_COEFFICIENT;
+        $weight = (new WeightConverter($labelWeight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
+        $this->saveLabelWeight($labelWeight);
         return [
             "units" => $this->getPackageWeightUnits(),
             "value" => $weight,

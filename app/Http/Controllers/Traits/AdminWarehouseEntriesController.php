@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Traits;
 use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\MessageHelper;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\WarehouseEntriesStocktake;
@@ -75,7 +76,7 @@ trait AdminWarehouseEntriesController
             } else {
                 $qEntryId = array_pop($queryEntryIds);
                 $resourcesQuery->where(function ($_query) use ($qEntryId) {
-                    $_query->orWhere('entryId', 'like', '%' . $qEntryId . '%');
+                    $_query->orWhere('entryId', $qEntryId);
                 });
             }
         }
@@ -297,7 +298,7 @@ trait AdminWarehouseEntriesController
         }
     }
 
-    public function print($id)
+    public function print($id, PrintRequest $request)
     {
         $warehouseEntry = $this->getResourceQuery()
             ->with([

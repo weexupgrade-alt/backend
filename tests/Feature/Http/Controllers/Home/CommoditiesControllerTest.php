@@ -169,6 +169,9 @@ class CommoditiesControllerTest extends FeatureTestCase
      */
     public function testIndex()
     {
+        factory(Commodity::class)->create([
+            'user_id' =>  80000,
+        ]);
         $bodyList = array(
             0 =>
                 array(
@@ -182,8 +185,11 @@ class CommoditiesControllerTest extends FeatureTestCase
              * method = HEAD
              * body = [{"exportExcel":"true","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgxMTExMDM4LCJleHAiOjE2ODExOTc0MzgsIm5iZiI6MTY4MTExMTAzOCwianRpIjoiZklscVh0UnR2VklXVHBNaiIsInN1YiI6IjgyMTk5IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSJ9.-fjHFGWjAl0LkI5uWG7zNjMwz-u6J0ARaLQQ5ZrrPs4","language":"zh_CN"}]
              */
-            $response = $this->json('HEAD', 'home/commodities', $body);
+            $response = $this->json('GET', 'home/commodities', $body);
             $response->assertStatus(200);
+            $response->assertDownload();
+            $expectedFileName = Warehouse::query()->find(1)->code . '-80000-产品列表.csv';
+            $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
         }
     }
 

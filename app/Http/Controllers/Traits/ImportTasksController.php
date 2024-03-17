@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\Http\Requests\Traits\ImportTasksController\ShowRequest;
 use App\ImportTask;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +20,7 @@ trait ImportTasksController
         ]);
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $task = ImportTask::query()->findOrFail($id);
 

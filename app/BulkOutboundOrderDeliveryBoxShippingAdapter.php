@@ -123,16 +123,6 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         return $this->weightG();
     }
 
-    /**
-     * @return float|int
-     * @throws \Exception
-     * @deprecated
-     */
-    public function weightLBS()
-    {
-        $weight = $this->weightG();
-        return (new WeightConverter($weight, 'g'))->getWeightInUnit('lb');
-    }
 
     public function calcVolume()
     {

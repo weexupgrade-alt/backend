@@ -10,6 +10,7 @@ class WarehouseEntryWriter extends DefaultWriter
     protected function header(): array
     {
         return [
+            '仓库',
             'ASN编码',
             '发货类型',
             '状态',
@@ -18,6 +19,7 @@ class WarehouseEntryWriter extends DefaultWriter
             '计划数量',
             '实到数量',
             '运单号/柜号',
+            '头程商品',
             '创建时间',
             '首次上架时间',
             '备注',
@@ -31,15 +33,23 @@ class WarehouseEntryWriter extends DefaultWriter
         $res = [];
 
         foreach ($this->data as $item) {
+            // 加载一下商品信息，导出商品SKU * 数量；
+            $item->load('items.commodity');
+            $commoditySku = '';
+            foreach ($item->items as $boxItem) {
+                $commoditySku .= $boxItem->commodity->SKU . '*' . $boxItem->count . ';';
+            }
             $row = [
+                $item->warehouse->code,
                 $item->entryId,
-                $this->get_human_type($item->entry_type),
-                $this->get_human_state($item->state),
+                $this->getHumanType($item->entry_type),
+                $this->getHumanState($item->state),
                 $item->is_transport ? '是' : '否',
                 $item->is_official_shipper ? '是' : '否',
                 $item->total_items_count,
                 $item->total_items_real_count,
                 $item->trackingNumber,
+                $commoditySku,
                 $item->created_at,
                 $item->put_on_at,
                 $item->remark,
@@ -51,7 +61,7 @@ class WarehouseEntryWriter extends DefaultWriter
         return $res;
     }
 
-    protected function get_human_state($state)
+    protected function getHumanState($state)
     {
         switch ($state) {
             case 'draft':
@@ -69,7 +79,7 @@ class WarehouseEntryWriter extends DefaultWriter
         }
     }
 
-    protected function get_human_type($entry_type)
+    protected function getHumanType($entry_type)
     {
         switch ($entry_type) {
             case 'full':

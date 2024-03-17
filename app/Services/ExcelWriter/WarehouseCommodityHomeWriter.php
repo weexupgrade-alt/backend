@@ -10,6 +10,7 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
     protected function header(): array
     {
         return [
+            '仓库',
             trans('warehouse-commodities.barcode'),
             'SKU',
             trans('warehouse-commodities.chinese-name'),
@@ -37,6 +38,7 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
 
         foreach ($this->data['resources'] as $item) {
             $res[] = [
+                $this->data['warehouseCode'],
                 $item->barCode,
                 $item->SKU,
                 $item->declareChineseName,

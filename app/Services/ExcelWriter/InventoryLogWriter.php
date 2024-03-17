@@ -10,6 +10,7 @@ class InventoryLogWriter extends DefaultWriter
     protected function header(): array
     {
         return [
+            '仓库',
             trans('inventory-logs.change-time'),
             trans('inventory-logs.barcode'),
             trans('inventory-logs.sku'),
@@ -29,6 +30,7 @@ class InventoryLogWriter extends DefaultWriter
 
         foreach ($this->data as $item) {
             $res[] = [
+                $item->warehouse->code,
                 $item->created_at,
                 $item->commodity->barCode,
                 $item->commodity->SKU,

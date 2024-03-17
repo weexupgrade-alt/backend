@@ -11,6 +11,7 @@ class ReturnOrderWriter extends DefaultWriter
     protected function header(): array
     {
         return [
+            '仓库',
             '订单号',
             '追踪号',
             '参考号',
@@ -36,6 +37,7 @@ class ReturnOrderWriter extends DefaultWriter
             }
 
             $row = [
+                $item->warehouse->code,
                 $item->orderId,
                 $item->tracking_no ?: '',
                 $item->ref_no ?: '',

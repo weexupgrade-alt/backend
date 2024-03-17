@@ -133,11 +133,11 @@ class WarehouseCommoditiesController extends BaseController
 
 
         if ($chineseName) {
-            $baseSql .= " and a.\"declareChineseName\" like '%" . $chineseName . "%'" ;
+            $baseSql .= " and a.\"declareChineseName\" = '{$chineseName}'" ;
         }
 
         if ($englishName) {
-            $baseSql .= " and a.\"declareEnglishName\" like '%" . $englishName . "%'" ;
+            $baseSql .= " and a.\"declareEnglishName\" = '{$englishName}'" ;
         }
 
         if ($isEnabled) {
@@ -214,8 +214,10 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         if ($exportExcel) {
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
             return (new WarehouseCommodityWriter(
-                ['resources' => $result, 'warehouseId' => $warehouseId],
+                ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
                 '仓库库存列表.csv'
             ))->download();
         }

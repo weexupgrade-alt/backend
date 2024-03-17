@@ -6,10 +6,13 @@ use App\BulkCommodity;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
+use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
 use App\Traits\Role;
 use App\Traits\RoleUser;
 use Illuminate\Http\Request;
 use App\Services\ExcelWriter\CommodityWriter;
+use App\Warehouse;
 use Auth;
 use DB;
 use Illuminate\Validation\Rule;
@@ -37,11 +40,8 @@ trait AdminCommoditiesController
         return 'admin.commodities';
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
-        $this->validate($request, [
-            'userId' => 'integer',
-        ]);
         $barCode = $request->input('barCode');
         $userId = $request->input('userId');
         $categoryId = $request->input('categoryId');
@@ -102,8 +102,8 @@ trait AdminCommoditiesController
 
         if ($name) {
             $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
-                $query->where('declareChineseName', 'like', '%' . $name . '%')
-                      ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+                $query->where('declareChineseName', $name)
+                      ->orWhere('declareEnglishName', $name);
             });
         }
 
@@ -112,9 +112,11 @@ trait AdminCommoditiesController
                 $commoditiesQuery->whereIn('id', explode(',', $ids));
             }
 
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
             return (new CommodityWriter(
-                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId],
-                \auth()->id() . '产品列表.csv'
+                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
+                $warehouse->code . '-' . \auth()->id() . '-产品列表.csv'
             ))->download();
         }
 
@@ -123,7 +125,7 @@ trait AdminCommoditiesController
         return $this->response($commodities);
     }
 
-    public function show($id, Request $request)
+    public function show($id, ShowRequest $request)
     {
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 

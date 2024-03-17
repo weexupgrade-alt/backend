@@ -10,13 +10,10 @@ class IndexRequest extends FormRequest
 {
     public function rules(): array
     {
-        $rule = [
+        $rules = [
             'ids' => [
-                'array',
-            ],
-            'ids.*' => [
-                'numeric',
-                'min:1',
+                'nullable',
+                'string',
             ],
             'barCode' => [
                 'nullable',
@@ -26,7 +23,7 @@ class IndexRequest extends FormRequest
                 Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'categoryId' => [
-                'numeric'
+                'integer'
             ],
             'name' => [
                 'nullable',
@@ -42,6 +39,6 @@ class IndexRequest extends FormRequest
                 Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
         ];
-        return array_merge($rule, GeneralParameterValidationParams::$validateWarehouseIdBig['rule']);
+        return array_merge($rules, GeneralParameterValidationParams::$validateWarehouseIdBig['rule']);
     }
 }

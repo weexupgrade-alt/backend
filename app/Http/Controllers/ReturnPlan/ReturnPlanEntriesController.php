@@ -89,9 +89,9 @@ class ReturnPlanEntriesController extends BaseController
             ->where('warehouse_id', $warehouseId);
 
         if (isset($entryId)) {
-            $resourcesQuery->where('entryId', 'like', '%' . $entryId . '%')
+            $resourcesQuery->where('entryId', $entryId)
                 ->OrwhereHas('boxes', function ($query) use ($entryId) {
-                    return $query->where('trackingNumber', 'like', '%' . $entryId . '%');
+                    return $query->where('trackingNumber', $entryId);
                 });
         }
 
@@ -107,7 +107,7 @@ class ReturnPlanEntriesController extends BaseController
 
         if ($request->input('exportExcel')) {
             return (new UserReturnPlanEntryWriter(
-                ['resources' => $resourcesQuery->get()],
+                ['resources' => $resourcesQuery->with('warehouse')->get()],
                 '我的退仓计划.csv'
             ))->download();
         }
@@ -239,11 +239,10 @@ class ReturnPlanEntriesController extends BaseController
 
     public function show($id)
     {
-        $entry = $this->findResourceById($id);
+        $entry = $this->findResourceById($id, 'boxes');
         if (empty($entry)) {
             throw new LogicException('退仓详情未找到或无权访问');
         }
-        $html = view('return-plan.return-plan-entries.show', compact('entry'))->render();
-        return response($html);
+        return $this->response($entry);
     }
 }

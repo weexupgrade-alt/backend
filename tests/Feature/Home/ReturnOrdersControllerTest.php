@@ -47,8 +47,30 @@ class ReturnOrdersControllerTest extends FeatureTestCase
     }
 
     /**
+     * 退件订单应该有上架时间
+     */
+    public function testReturnOrdersShouldHasPutOnAt()
+    {
+        $order = factory(ReturnOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $response = $this->signIn($order->user)->get(
+            route(
+                'home.return-orders.index',
+                [
+                    'warehouseId' => 1,
+                ]
+            )
+        );
+        $response->assertStatus(200);
+        $responseOrder = $response->json('data.data.0');
+        $this->assertEquals($responseOrder['id'], $order->id);
+        $this->assertArrayHasKey('put_on_at', $responseOrder);
+    }
+
+    /**
      * 退件订单日期筛选查看 - 成功
-     * @group ReturnOrders
+     * @group remove-like
      */
     public function testReturnOrdersDateFilterShowSuccess()
     {
@@ -68,6 +90,17 @@ class ReturnOrdersControllerTest extends FeatureTestCase
                 ['queryDateRange' => "{$startDate->format('Y-m-d')} - {$endDate->format('Y-m-d')}"]
             )
         )->assertStatus(200)->assertDontSee($hiddenOrder->id)->assertSee($showOrder->id);
+
+        //验证queryOrderId搜索
+        $response = $this->signIn($hiddenOrder->user)->get(
+            route(
+                'home.return-orders.index',
+                ['queryOrderId' => $showOrder->orderId]
+            )
+        );
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data['total']);
     }
 
     /**

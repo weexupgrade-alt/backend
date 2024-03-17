@@ -2,18 +2,18 @@
 
 namespace Tests\Feature\Admin;
 
+use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseStorage;
+use App\User;
+use App\Warehouse;
 use App\WarehouseEntry;
-use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
-use App\BulkCommodity;
-use App\User;
-use Database\Seeders\TestingSeeder;
 
 class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 {
@@ -111,17 +111,31 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testGetBulkWarehouseCommoditiesSuccess()
     {
-        $response = $this->adminSignIn()->get(
-            route('admin.bulk-warehouse-commodities', [
-                'barCode' => 'fuga',
-                'categoryId' => 1,
-                'isEnabled' => true,
-                'warehouseId' => 1,
-                'userId' => $this->user->id,
-            ])
-        );
+        $bulkCommodities = BulkCommodity::query()->where(["barCode" => "fuga", "state" => "enabled", "user_id" => $this->user->id])->first();
+        $params = [
+            'barCode' => $bulkCommodities->barCode,
+            //'categoryId' => 1,
+            'isEnabled' => 'true',
+            'warehouseId' => 1,
+            'userId' => $this->user->id,
+            'name' => $bulkCommodities->declareEnglishName
+        ];
 
+        $response = $this->adminSignIn()->get(
+            route('admin.bulk-warehouse-commodities', $params)
+        );
         $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data["total"]);
+
+        //验证declareChineseName
+        $params['name'] = $bulkCommodities->declareChineseName;
+        $response = $this->adminSignIn()->get(
+            route('admin.bulk-warehouse-commodities', $params)
+        );
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data["total"]);
     }
 
     /**
@@ -191,5 +205,26 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(99, $data['in_stock_count_detail']['transport']);
         $this->assertEquals(88, $data['in_stock_count_detail']['non_transport']);
         $this->assertEquals(78, $data['in_stock_count_detail']['non_transport_available']);
+    }
+
+    /**
+     * 大宗库存 - 导出 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testGetBulkWarehouseCommoditiesExportSuccess()
+    {
+        $params = [
+            'warehouseId' => 1,
+            'userId' => $this->user->id,
+            'exportExcel' => true,
+        ];
+
+        $response = $this->adminSignIn()->get(
+            route('admin.bulk-warehouse-commodities', $params)
+        );
+        $response->assertDownload();
+        $expectedFileName = Warehouse::query()->find(1)->code . '-' . $this->user->id . '-大宗库存列表.csv';
+        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
     }
 }

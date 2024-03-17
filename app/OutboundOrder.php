@@ -107,11 +107,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         'parcelImageSrc'    => '包裹照片',
     ];
 
-    protected $with = [
-        'items.commodity',
-        'shipTo',
-    ];
-
     protected $table = 'outbound_orders';
 
     protected $fillable = [
@@ -1997,7 +1992,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
                         Helper::writeLog('item_lock', $item->lock_status);
                         $item->save();
-                        $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id);
+                        $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'tryLockRack');
                         WarehousesStorageCommoditiesBacklog::generate(
                             $item->commodity->id,
                             $this->warehouse_id,
@@ -2005,7 +2000,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                             $this->id,
                             WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
                         );
-                        $lock->forceRelease();
+                        Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
                     }
 
                     // 统计发货区域
@@ -2015,7 +2010,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
                     Helper::writeLog('item_lock', $item->lock_status);
                     $item->save();
-                    $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id);
+                    $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'tryLockStack');
                     WarehousesStorageCommoditiesBacklog::generate(
                         $item->commodity->id,
                         $this->warehouse_id,
@@ -2023,7 +2018,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $this->id,
                         WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
                     );
-                    $lock->forceRelease();
+                    Commodity::releaseLock($lock, $item->commodity->id, 'tryLockStack');
 
                     // 统计发货区域
                     $areaStack++;

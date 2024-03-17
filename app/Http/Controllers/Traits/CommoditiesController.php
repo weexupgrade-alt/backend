@@ -11,6 +11,7 @@ use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\CommodityWriter;
+use App\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -84,8 +85,8 @@ trait CommoditiesController
 
         if ($name) {
             $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
-                $query->where('declareChineseName', 'like', '%' . $name . '%')
-                      ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
+                $query->where('declareChineseName', $name)
+                      ->orWhere('declareEnglishName', $name);
             })
             ->where('user_id', Auth::user()->id)
             ->orderBy('id');
@@ -96,9 +97,11 @@ trait CommoditiesController
                 $commoditiesQuery->whereIn('id', explode(',', $ids));
             }
 
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
             return (new CommodityWriter(
-                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId],
-                Auth::user()->id . '产品列表.csv'
+                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
+                $warehouse->code . '-' . Auth::user()->id . '-产品列表.csv'
             ))->download();
         }
 

@@ -559,7 +559,7 @@ return [
             ],
             [
                 'name' => '批量提交机器人分拣',
-                'values' => ['batch-sort-with-robot'],
+                'values' => ['admin.batch-outbound-orders.batch-sort-with-robot'],
             ],
             [
                 'name' => '提交机器人分拣',
@@ -774,6 +774,12 @@ return [
                 'name' => '大宗库存列表',
                 'values' => [
                     'admin.bulk-warehouse-commodities',
+                ],
+            ],
+            [
+                'name' => '大宗库存导出',
+                'values' => [
+                    'admin.bulk-warehouse-commodities.export-excel',
                 ],
             ]
         ],
@@ -1599,6 +1605,18 @@ return [
                     'admin.bulk-warehouse-entries.change-state',
                 ],
             ],
+            [
+                'name' => '查看仓库绑定渠道',
+                'values' => [
+                    'admin.warehouse-bind-channels.index'
+                ],
+            ],
+            [
+                'name' => '设置仓库绑定渠道',
+                'values' => [
+                    'admin.warehouse-bind-channels.save'
+                ],
+            ]
         ],
     ]
 ];
