@@ -131,12 +131,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                         ->where('count', '<=', $availableCount);
                 })->orderBy('confirm_at', 'asc');
 
-            Helper::writeLog('inventory', $orderQuery->toSql());
             $orders = $orderQuery->get();
-
-            Helper::writeLog('inventory', $orderQuery->toSql());
-            Helper::writeLog('inventory', $orders->toArray());
-
             $chunks = $orders->chunk(10);
 
             foreach ($chunks as $chunk) {
