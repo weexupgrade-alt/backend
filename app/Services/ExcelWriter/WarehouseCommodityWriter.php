@@ -2,8 +2,8 @@
 
 namespace App\Services\ExcelWriter;
 
-use Illuminate\Http\Response;
-use League\Csv\Writer;
+use App\Warehouse;
+use App\WarehousesStorage;
 
 class WarehouseCommodityWriter extends DefaultWriter
 {
@@ -19,6 +19,9 @@ class WarehouseCommodityWriter extends DefaultWriter
             '在库总数量',
             '分拣占用数量',
             '缺货数量',
+            '流通区储位',
+            '流通区库存',
+            '密集区储位和库存',
         ];
     }
 
@@ -29,6 +32,18 @@ class WarehouseCommodityWriter extends DefaultWriter
             return -$remainCount;
         }
         return 0;
+    }
+
+
+    private function getStackContainerAndCount($item)
+    {
+         return WarehousesStorage::where([
+            'commodity_id' => $item->id,
+            'warehouse_id' => $item->warehouse_id,
+            'storage_area' => Warehouse::AREA_STACK,
+         ])->get()->map(function ($item) {
+            return "储位:{$item['container_id']},库存:{$item['total_mounted_count']}";
+         })->join(';');
     }
 
     protected function transform(): array
@@ -46,6 +61,9 @@ class WarehouseCommodityWriter extends DefaultWriter
                 $item->in_stock_count,
                 $item->sorting_count,
                 $this->getStockOutCount($item),
+                $item->has_container_rack ? $item->container_rack->container_id : '-',
+                $item->has_container_rack ? $item->container_rack->total_mounted_count : '-',
+                $item->has_container_stack ? $this->getStackContainerAndCount($item) : '-',
             ];
         }
 
