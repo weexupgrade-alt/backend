@@ -243,45 +243,59 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
     public function testCanTransferList()
     {
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
-        $container = factory(WarehousesStorage::class)->create([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => 1,
-            'storage_area' => Warehouse::AREA_RACK,
-            'maxcount' => 100,
-            'release_at' => null,
-        ]);
-        $containerStack = factory(WarehousesStorage::class)->create([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => 1,
-            'storage_area' => Warehouse::AREA_STACK,
-            'maxcount' => 100,
-            'release_at' => null,
-        ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
-            'count' => 100,
-            'mounted_count' => 100,
-            'user_id' => $this->user->id,
-            'commodity_id' => $commodity->id,
-            'container_id' => $containerStack->container_id,
-            'warehouse_id' => 1,
-            'released_at' => null,
-            'storage_area' => Warehouse::AREA_STACK,
-        ]);
-        $containerStack->take_batch_id = $batch->id;
-        $containerStack->take_batch_time = $batch->put_on_at;
-        $containerStack->save();
+        list($commodity, $containerRack) = $this->prepareCanSupplyContainer();
 
         $response = $this->adminSignIn()->get(route("admin.storage-task.can-transfer-list", [
             'barCode' => $commodity->SKU,
-            'container_id' => $container->contaier_id,
+            'container_id' => $containerRack->contaier_id,
         ]));
-        $response->assertOk()->assertSee($container->id);
+        $response->assertOk()->assertSee($containerRack->id);
         // 断言有：transfer_status 字段
         $oneContainer = $response->json('data.data.0');
         $this->assertArrayHasKey('transfer_status', $oneContainer);
+    }
+
+
+    /**
+     * 测试待补货列表，应该要统计出来，等待补货的订单数量，且支持按照这个数量排序
+     */
+    public function testCanTransferListWithOrderByWaitSupply()
+    {
+        list($commodity1, $containerRack1) = $this->prepareCanSupplyContainer();
+        list($commodity2, $containerRack2) = $this->prepareCanSupplyContainer();
+        // 假设 $commodity2 有等待补货的订单
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity2->id,
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_WAIT_SUPPLY,
+        ]);
+
+        $response = $this->adminSignIn()->get(route("admin.storage-task.can-transfer-list"));
+        $this->assertCount(2, $response->json('data.data'));
+        //第一个元素应当为 $containerRack2， 因为其有补货订单， 且能够看到补货订单数量
+        $this->assertEquals($containerRack2->id, $response->json('data.data.0.id'));
+        $this->assertEquals(1, $response->json('data.data.0.wait_supply_order'));
+        $this->assertEquals($containerRack1->id, $response->json('data.data.1.id'));
+
+        // 如果升序，则顺序相反
+        $response = $this->adminSignIn()->get(route("admin.storage-task.can-transfer-list", [
+            'orderBy' => 'wait_supply_order',
+            'orderDir' => 'asc',
+        ]));
+        //第一个元素应当为 $containerRack2， 因为其有补货订单， 且能够看到补货订单数量
+        $this->assertEquals($containerRack1->id, $response->json('data.data.0.id'));
+        $this->assertEquals($containerRack2->id, $response->json('data.data.1.id'));
+        $this->assertEquals(1, $response->json('data.data.1.wait_supply_order'));
     }
 
     /**
@@ -1067,5 +1081,43 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             $this->assertEquals($transferLog->from_warehouses_storages_id, $fromContainer->id);
             $this->assertEquals($transferLog->to_warehouses_storages_id, $targetContainer->id);
         }
+    }
+
+    /**
+     * @return array
+     */
+    public function prepareCanSupplyContainer(): array
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $containerRack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $containerStack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $batchStack = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerStack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        $containerStack->take_batch_id = $batchStack->id;
+        $containerStack->take_batch_time = $batchStack->put_on_at;
+        $containerStack->save();
+        return array($commodity, $containerRack);
     }
 }
