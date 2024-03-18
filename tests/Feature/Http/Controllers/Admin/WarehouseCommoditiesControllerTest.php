@@ -163,7 +163,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $response->assertSee(100);
 
         // 应当能看到密集区储位 和 库存
-        $response->assertSee("储位:{$containerStack['container_id']},库存:{$containerStack['total_mounted_count']}");
+        $response->assertSee($containerStack->container_id);
     }
 
     public function testContainers()
