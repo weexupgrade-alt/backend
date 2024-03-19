@@ -355,6 +355,7 @@ class StockTakeTest extends TestCase
                     'width' => 11,
                     'height' => 5,
                     'weight' => 33,
+                    'confirmed_change' => true
                 ]
             ],
         ];
@@ -368,7 +369,54 @@ class StockTakeTest extends TestCase
         $this->assertEquals(33, $commodity1->weight);
     }
     /**
-     * 首次上架清点成功 - 尺寸重量比较后保留最大值
+     * 首次上架清点失败 - 尺寸重量比较后超过30%
+     * @group test-stock-take-manager-ok
+     */
+    public function testFirstEntryStockTakeCompareSizeFail()
+    {
+        // 整理头程数据
+        $commodity1 = factory(Commodity::class)->create([
+            'length' => 33,
+            'width' => 22,
+            'height' => 11,
+            'weight' => 100,
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'boxId' => 1,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'box_id' => $entryBox->id,
+        ]);
+        $requestData = [
+            'source_id' => $entry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'container_standard' => '规格数据',
+            'has_live_unloading_charge' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => 1,
+                    'unqualified_count' => 0,
+                    'box_id' => $entryBox->boxId,
+                    'length' => 22,
+                    'width' => 22,
+                    'height' => 22,
+                    'weight' => 33,
+                ]
+            ],
+        ];
+        $this->adminSignIn()
+        ->post(route('admin.warehouse-storage.stock-take'), $requestData)
+        ->assertStatus(422)
+        ->assertSeeText('\u4ea7\u54c1\u5c3a\u5bf8\u91cd\u91cf\u53d8\u5316\u5927\u4e8e30%'); // 产品尺寸重量变化大于30%
+    }
+    /**
+     * 首次上架清点成功 - 尺寸重量比较后超过30%且保存成功
      * @group test-stock-take-manager-ok
      */
     public function testFirstEntryStockTakeCompareSizeSuccess()
@@ -406,6 +454,7 @@ class StockTakeTest extends TestCase
                     'width' => 22,
                     'height' => 22,
                     'weight' => 33,
+                    'confirmed_change' => true
                 ]
             ],
         ];

@@ -380,6 +380,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                         'width' => 1,
                         'height' => 1,
                         'weight' => 1,
+                        'confirmed_change' => true
                     ]
                 ],
                 'tote_id' => $tote->id,
@@ -452,6 +453,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                         'width' => 1,
                         'height' => 1,
                         'weight' => 1,
+                        'confirmed_change' => true
                     ]
                 ],
                 'tote_id' => $tote->id,

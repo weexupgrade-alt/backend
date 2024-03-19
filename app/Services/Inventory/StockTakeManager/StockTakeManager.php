@@ -99,9 +99,7 @@ class StockTakeManager
                 $commodity = Commodity::find($commodityData['id']);
                 if ($commodity->isFirstEntry($entry->warehouse_id)) {
                     // 校验头程上架
-                    if (!self::validateFirstEntry($entry->warehouse_id, $commodity, $commodityData)) {
-                        throw new LogicException('产品首次上架需要输入尺寸重量');
-                    }
+                    self::validateFirstEntry($entry->warehouse_id, $commodity, $commodityData);
                     Helper::writeLog(
                         'update_size_and_weight',
                         "小包头程：{$entry->entryId},仓库ID：{$entry->warehouse_id},商品ID：{$commodityData['id']},录入尺寸：{$commodityData['length']}x{$commodityData['width']}x{$commodityData['height']},重量：{$commodityData['weight']}"
@@ -114,6 +112,8 @@ class StockTakeManager
 
     /**
      * 产品首次头程上架需重新填写尺寸重量，且尺寸重量信息必填
+     * 校验产品的尺寸重量是否大于30%
+     * @throws LogicException
      */
     public static function validateFirstEntry($warehouseId, $commodity, $commodityData)
     {
@@ -124,10 +124,20 @@ class StockTakeManager
                 || !isset($commodityData['height']) || intval($commodityData['height']) <= 0
                 || !isset($commodityData['width']) || intval($commodityData['width']) <= 0
             ) {
-                return false;
+                throw new LogicException('产品首次上架需要输入尺寸重量');
+            }
+            if (!isset($commodityData['confirmed_change']) || !$commodityData['confirmed_change']) {
+                // 未传确认修改参数
+                $weightChange = (intval($commodityData['weight']) - $commodity->weight) / max($commodity->weight, 1);
+                $lengthChange = (intval($commodityData['length']) - $commodity->length) / max($commodity->length, 1);
+                $heightChange = (intval($commodityData['height']) - $commodity->height) / max($commodity->height, 1);
+                $widthChange = (intval($commodityData['width']) - $commodity->width) / max($commodity->width, 1);
+                // 若变更尺寸重量小于原尺寸重量，则不会被更新，因此不取abs，也不做告警提示
+                if ($weightChange > 0.3 || $lengthChange > 0.3 || $heightChange > 0.3 || $widthChange > 0.3) {
+                    throw new LogicException('产品尺寸重量变化大于30%');
+                }
             }
         }
-        return true;
     }
 
     /**
