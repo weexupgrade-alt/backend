@@ -4,6 +4,9 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Warehouse;
+use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
@@ -15,7 +18,6 @@ class WarehouseCommoditiesControllerTest extends TestCase
 {
     // 重置数据
     use DatabaseTransactions;
-
     // 方便登陆
     use SignIn;
 
@@ -29,8 +31,7 @@ class WarehouseCommoditiesControllerTest extends TestCase
     }
 
     /**
-     * @test
-     * @group zpc-0604
+     * @group WarehouseCommodities
      * @return void
      */
     public function testIndexBatchQuery(): void
@@ -106,6 +107,213 @@ class WarehouseCommoditiesControllerTest extends TestCase
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
+    }
+    /**
+     * 测试库存查询
+     * @group WarehouseCommodities
+     * @return void
+     */
+    public function testIndexQueries(): void
+    {
+        $arrData = [
+            factory(Commodity::class)->create([
+                'state' => 'enabled',
+            ]),
+            factory(Commodity::class)->create([
+                'state' => 'disabled',
+            ]),
+        ];
+        $containers = [];
+
+        foreach ($arrData as $commodity) {
+            $container = factory(WarehousesStorage::class)->create([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
+            ]);
+            factory(WarehousesStorageCommodity::class)->create([
+                'user_id' => $commodity->user_id,
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => 1,
+                'container_id' => $container->container_id,
+                'storage_area' => Warehouse::AREA_RACK,
+                'released_at' => null,
+            ]);
+            $containers[$commodity->id] = $container;
+        }
+
+        // 查询用户产品库存
+        foreach ($arrData as $commodity) {
+            $response = $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['user_id' => $commodity->user_id]));
+            $response->assertSee($commodity->id);
+        }
+        // 查询用户 禁用/启用 的产品库存
+        foreach ($arrData as $commodity) {
+            $isEnabled = $commodity->state == 'enabled' ? 'false' : 'true';
+            $response = $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['enabled' => $isEnabled]));
+            $response->assertDontSee($commodity->id);
+        }
+        // 查询产品中文名称库存
+        foreach ($arrData as $commodity) {
+            $response = $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['chineseName' => $commodity->declareChineseName]));
+            $response->assertSee($commodity->id);
+        }
+        // 查询产品英文名称库存
+        foreach ($arrData as $commodity) {
+            $response = $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['englishName' => $commodity->declareEnglishName]));
+            $response->assertSee($commodity->id);
+        }
+        // 查询仓库的产品库存
+        foreach ($arrData as $commodity) {
+            $container = $containers[$commodity->id];
+            $response = $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['warehouseId' => $container->warehouse_id]));
+            $response->assertSee($commodity->id);
+        }
+        // 查询储位的产品库存
+        foreach ($arrData as $commodity) {
+            $container = $containers[$commodity->id];
+            $response = $this->adminSignIn()->get(
+                route(
+                    'admin.warehouse-commodities.index',
+                    [
+                        'storage_area' => $container->storage_area
+                    ]
+                )
+            );
+            $response->assertSee($commodity->id);
+        }
+        // 查询储位的产品库存
+        foreach ($arrData as $commodity) {
+            $container = $containers[$commodity->id];
+            $response = $this->adminSignIn()->get(
+                route(
+                    'admin.warehouse-commodities.index',
+                    [
+                        'container_id' => $container->container_id,
+                    ]
+                )
+            );
+            $response->assertSee($commodity->id);
+        }
+        // 查询储位的产品库存
+        foreach ($arrData as $commodity) {
+            $container = $containers[$commodity->id];
+            $response = $this->adminSignIn()->get(
+                route(
+                    'admin.warehouse-commodities.index',
+                    [
+                        'container_id' => $container->container_id,
+                        'storage_area' => $container->storage_area
+                    ]
+                )
+            );
+            $response->assertSee($commodity->id);
+        }
+    }
+    /**
+     * 测试库存查询按照库存数排序
+     * @group WarehouseCommodities
+     * @return void
+     */
+    public function testIndexOrderByInStockCount(): void
+    {
+        $arrData = factory(Commodity::class, 3)->create();
+
+        foreach ($arrData as $key => $commodity) {
+            $container = factory(WarehousesStorage::class)->create([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
+            ]);
+            factory(WarehousesStorageCommodity::class)->create([
+                'user_id' => $commodity->user_id,
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => 1,
+                'container_id' => $container->container_id,
+                'storage_area' => Warehouse::AREA_RACK,
+                'released_at' => null,
+                'mounted_count' => ($key + 1) * 10
+            ]);
+        }
+
+        // 查询用户产品库存
+        $response = $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['orderBy' => 'in_stock_count','orderDir' => 'desc']));
+        $content = $response->decodeResponseJson();
+        // 返回的数据按 in_stock_count 逆序排列
+        $length = $arrData->count();
+        foreach ($arrData as $key => $commodity) {
+            $assertCount = ($length - $key) * 10;
+            $this->assertEquals($assertCount, $content['data']['data'][$key]['in_stock_count']);
+        }
+    }
+    /**
+     * 测试库存查询获取在途产品数量
+     * @group WarehouseCommodities
+     * @return void
+     */
+    public function testIndexQueryShippingCount(): void
+    {
+        $commodity = factory(Commodity::class)->create();
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'container_id' => $container->container_id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'released_at' => null,
+        ]);
+        $shippingCount = 3;
+        for ($i = 0; $i < $shippingCount; $i++) {
+            $entry = factory(WarehouseEntry::class)->create([
+                'user_id' => $commodity->user_id,
+                'warehouse_id' => 1,
+            ]);
+            $entry->changeState(WarehouseEntry::STATE_SHIPPING);
+            factory(WarehouseEntryBoxItem::class)->create([
+                'commodity_id' => $commodity->id,
+                'count' => 1,
+                'box_id' => factory(WarehouseEntryBox::class)->create([
+                    'entry_id' => $entry->id
+                ])
+            ]);
+        }
+
+        // 查询用户产品库存
+        $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['user_id' => $commodity->user_id]))
+        ->assertStatus(200)
+        ->assertJsonFragment(['shipping_count' => $shippingCount]);
+    }
+    /**
+     * 测试库存查询仅在途产品
+     * @group WarehouseCommodities
+     * @return void
+     */
+    public function testIndexQueryShippingOnlyCount(): void
+    {
+        $commodity = factory(Commodity::class)->create();
+        $shippingCount = 3;
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => $commodity->user_id,
+            'warehouse_id' => 1,
+        ]);
+        $entry->changeState(WarehouseEntry::STATE_SHIPPING);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => $shippingCount,
+            'box_id' => factory(WarehouseEntryBox::class)->create([
+                'entry_id' => $entry->id
+            ])
+        ]);
+
+        // 只有在途产品时，仍能查询到
+        $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['barCode' => $commodity->barCode]))
+        ->assertStatus(200)
+        ->assertJsonFragment(['shipping_count' => $shippingCount]);
     }
 
     /**

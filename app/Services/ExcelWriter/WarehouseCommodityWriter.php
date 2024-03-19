@@ -66,8 +66,8 @@ class WarehouseCommodityWriter extends DefaultWriter
                         $item->in_stock_count,
                         $item->sorting_count,
                         $this->getStockOutCount($item),
-                        $item->has_container_rack ? $item->container_rack->container_id : '-',
-                        $item->has_container_rack ? $item->container_rack->total_mounted_count : '-',
+                        $item->has_container_rack ? $item->container_rack['container_id'] : '-',
+                        $item->has_container_rack ? $item->container_rack['total_mounted_count'] : '-',
                         $stackContainer->container_id,
                         $stackContainer->total_mounted_count,
                     ];

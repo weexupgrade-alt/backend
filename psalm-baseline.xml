@@ -1460,8 +1460,7 @@
     </UndefinedInterfaceMethod>
   </file>
   <file src="app/Http/Controllers/Home/WarehouseCommoditiesController.php">
-    <NoInterfaceProperties occurrences="3">
-      <code>Auth::user()-&gt;id</code>
+    <NoInterfaceProperties occurrences="2">
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
     </NoInterfaceProperties>
@@ -1544,6 +1543,22 @@
     <UndefinedMagicPropertyFetch occurrences="1">
       <code>$order-&gt;userId</code>
     </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Http/Controllers/Traits/WarehouseCommoditiesTrait.php">
+    <UndefinedMagicPropertyAssignment occurrences="7">
+      <code>$item-&gt;warehouse_id</code>
+      <code>$item-&gt;need_count</code>
+      <code>$item-&gt;sorting_count</code>
+      <code>$item-&gt;shipping_count</code>
+      <code>$item-&gt;has_container_rack</code>
+      <code>$item-&gt;container_rack</code>
+      <code>$item-&gt;has_container_stack</code>
+    </UndefinedMagicPropertyAssignment>
+    <TooManyArguments occurrences="3">
+      <code>select</code>
+      <code>select</code>
+      <code>select</code>
+    </TooManyArguments>
   </file>
   <file src="app/Http/Controllers/Shopify/AuthController.php">
     <NoInterfaceProperties occurrences="3">
