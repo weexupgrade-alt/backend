@@ -279,8 +279,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
             'count' => 100,
+            'unqualified_count' => 0
         ]);
         $bin = factory(RobotToteBin::class)->create();
+        $bin2 = factory(RobotToteBin::class)->create();
         $tote = factory(RobotTote::class)->create();
 
         // 构建储位信息
@@ -300,6 +302,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => $storage->storage_area,
             'released_at' => null,
         ]);
+        $unQualifiedCount = $this->faker->numberBetween(1, $entryBoxItem->count);
 
         $this->adminSignIn()->postJson(
             route("admin.robot.robot-warehouse-entry-stocktake"),
@@ -309,19 +312,40 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                 'container_standard' => $entry->container_standard,
                 'has_live_unloading_charge' => $entry->has_live_unloading_charge,
                 'commodities' => [
+                    // 分两次清点同一商品，放在不同料箱
                     [
+                        'box_id' => $this->faker->text(1500),
                         'id' => $commodity->id,
                         'bin_id' => $bin->id,
-                        'count' => $entryBoxItem->count,
+                        'count' => $entryBoxItem->count / 2,
                         'unqualified_count' => 0,
-                    ]
+                    ],
+                    // 分两次清点同一商品，清点数量为头程总数量的一半
+                    [
+                        'box_id' => $this->faker->text(1500),
+                        'id' => $commodity->id,
+                        'bin_id' => $bin2->id,
+                        'count' => $entryBoxItem->count / 2,
+                        'unqualified_count' => $unQualifiedCount,
+                    ],
                 ],
                 'tote_id' => $tote->id,
             ]
         )->assertStatus(200);
+
+        // 相同产品放在不同料箱，创建两个机器人 task
         $this->assertEquals(1, RobotPutawayJob::count());
-        $this->assertEquals(1, RobotPutawayJobTask::count());
+        $this->assertEquals(2, RobotPutawayJobTask::count());
+        // 相同产品放在不同料箱，合并后只创建一个清点 item
         $this->assertEquals(1, WarehouseEntriesStocktake::count());
+        $this->assertEquals(1, WarehouseEntriesStocktakeItem::count());
+        // 合并数量等于头程总数量
+        $stocktakeItem = WarehouseEntriesStocktakeItem::first();
+        $this->assertEquals($entryBoxItem->count, $stocktakeItem->count);
+        // 不合格数量
+        $this->assertEquals($unQualifiedCount, $entryBoxItem->refresh()->unqualified_count);
+        // 超长box_id
+        $this->assertEquals(2000, mb_strlen($stocktakeItem->box_id));
     }
     /**
      * 创建机器人上架清点任务失败 - 没有可用储位
