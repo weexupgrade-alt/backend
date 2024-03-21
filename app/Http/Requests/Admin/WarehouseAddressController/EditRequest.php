@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Http\Requests\Admin\WarehouseAddressController;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class EditRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        return [
+            'warehouse_address' => [
+                'required',
+                'integer',
+            ]
+        ];
+    }
+
+    protected function prepareForValidation()
+    {
+        $this->merge([
+            'warehouse_address' => $this->route('warehouse_address'),
+        ]);
+    }
+}

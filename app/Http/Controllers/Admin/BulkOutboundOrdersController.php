@@ -9,6 +9,11 @@ use App\BulkOutboundOrderDeliveryBox;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
+use App\Http\Requests\Admin\BulkOutboundOrders\CreateAddtionPriceRequest;
+use App\Http\Requests\Admin\BulkOutboundOrders\EditTrackingRequest;
+use App\Http\Requests\Admin\BulkOutboundOrders\GetBoxPageDataRequest;
+use App\Http\Requests\Admin\BulkOutboundOrders\PrintPickListRequest;
+use App\Http\Requests\Admin\BulkOutboundOrders\PrintSubBoxListRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\PackingMaterial;
@@ -227,13 +232,13 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
-    public function editTracking($id)
+    public function editTracking($id, EditTrackingRequest $request)
     {
         $order = BulkOutboundOrder::find($id);
         return $this->response($order);
     }
 
-    public function createAddtionPrice($id)
+    public function createAddtionPrice($id, CreateAddtionPriceRequest $request)
     {
         $order = BulkOutboundOrder::find($id);
         return $this->response($order);
@@ -268,11 +273,11 @@ class BulkOutboundOrdersController extends BaseController
     /**
      * 分页返回箱子数据
      * @param $id
-     * @param Request $request
+     * @param GetBoxPageDataRequest $request
      * @return \Illuminate\Http\JsonResponse
      * @throws LogicException
      */
-    public function getBoxPageData($id, Request $request)
+    public function getBoxPageData($id, GetBoxPageDataRequest $request)
     {
         $order = BulkOutboundOrder::query()->withTrashed()->find($id);
 
@@ -553,7 +558,7 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response($lastPrintedAt);
     }
 
-    public function printPickList($id)
+    public function printPickList($id, PrintPickListRequest $request)
     {
         $order = BulkOutboundOrder::find($id);
 
@@ -566,7 +571,7 @@ class BulkOutboundOrdersController extends BaseController
         return view('admin.bulk.outbound-orders.pick-list', ['order' => $order, 'commodities' => $commodities]);
     }
 
-    public function printSubBoxList($id)
+    public function printSubBoxList($id, PrintSubBoxListRequest $request)
     {
         $order = BulkOutboundOrder::find($id);
 

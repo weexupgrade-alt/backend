@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\BulkOutboundOrder;
 use App\ChargeDetail;
 use App\Exceptions\UserStatementException;
+use App\Http\Requests\Admin\UserStatementsController\BillRequest;
+use App\Http\Requests\Admin\UserStatementsController\EditBillRequest;
+use App\Http\Requests\Admin\UserStatementsController\GetUserIdFromOrderIdRequest;
 use App\Http\Requests\Admin\UserStatementsController\IndexRequest;
 use App\UserBill;
 use App\Warehouse;
@@ -81,7 +84,7 @@ class UserStatementsController extends BaseController
         return $this->response($statements);
     }
 
-    public function getUserIdFromOrderId($id)
+    public function getUserIdFromOrderId($id, GetUserIdFromOrderIdRequest $request)
     {
         $order = OutboundOrder::where('orderId', $id)->first();
         if ($order) {
@@ -162,7 +165,7 @@ class UserStatementsController extends BaseController
         return $this->response();
     }
 
-    public function bill(Request $request)
+    public function bill(BillRequest $request)
     {
         $userId = $request->input('user_id');
         $queryDateRange = $request->input('queryDateRange');
@@ -186,7 +189,7 @@ class UserStatementsController extends BaseController
     }
 
 
-    public function editBill($id)
+    public function editBill($id, EditBillRequest $request)
     {
         $bill = UserBill::find($id);
 

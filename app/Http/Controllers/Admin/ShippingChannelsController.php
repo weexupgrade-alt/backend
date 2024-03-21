@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Helper;
+use App\Http\Requests\Admin\ShippingChannelsController\BatchQueryWarehouseChannelsRequest;
+use App\Http\Requests\Admin\ShippingChannelsController\IndexRequest;
 use App\Models\WarehouseBindChannel;
 use App\Setting;
 use App\ShippingChannel;
@@ -12,7 +14,7 @@ use App\Http\Controllers\Controller;
 
 class ShippingChannelsController extends Controller
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $warehouseId = $request->input('warehouse_id');
         $channels = [];
@@ -35,7 +37,7 @@ class ShippingChannelsController extends Controller
     }
 
     // 不走权限的渠道列表页
-    public function all(Request $request)
+    public function all(IndexRequest $request)
     {
         return $this->index($request);
     }
@@ -45,7 +47,7 @@ class ShippingChannelsController extends Controller
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function batchQueryWarehouseChannels(Request $request)
+    public function batchQueryWarehouseChannels(BatchQueryWarehouseChannelsRequest $request)
     {
         $channels = [];
         $channelsConfig = config('shipping.channels');

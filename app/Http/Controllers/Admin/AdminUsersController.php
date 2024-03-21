@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\AdminUser;
 use App\Helper;
+use App\Http\Requests\Admin\AdminUsersController\AssignedUsersRequest;
+use App\Http\Requests\Admin\AdminUsersController\AssignUserRequest;
+use App\Http\Requests\Admin\AdminUsersController\EditRequest;
 use App\User;
 use App\AdminRole;
 use App\Exceptions\LogicException;
@@ -25,18 +28,20 @@ class AdminUsersController extends BaseController
     }
 
     // 列出查询客户经理所属的用户
-    public function assignedUsers($id)
+    public function assignedUsers($id, AssignedUsersRequest $request)
     {
-        $adminUser = AdminUser::find($id);
+        /** @var AdminUser $adminUser */
+        $adminUser = $request->input('admin');
         $assignedUsers = User::where('admin_user_id', $adminUser->id)->paginate(request('perPage', 20));
 
         return $this->response(compact('assignedUsers', 'adminUser'));
     }
 
-    public function assignUser($id, Request $request)
+    public function assignUser($id, AssignUserRequest $request)
     {
         //要设置的用户
-        $admin = AdminUser::find($id);
+        /** @var AdminUser $admin */
+        $admin = $request->input('admin');
         if ($request->input('batchAssign', false)) {
             $checkedIds = $request->input('checkedIds', null);
             $uncheckedIds = $request->input('unckeckedIds', null);
@@ -64,10 +69,11 @@ class AdminUsersController extends BaseController
         return $this->response($admin->assigned_users);
     }
 
-    public function edit($id)
+    public function edit($id, EditRequest $request)
     {
         /** @var \App\AdminUser $user */
-        $user = AdminUser::find($id);
+        $user = $request->input('admin');
+//        $user = AdminUser::find($id);
 
         // 追加所属角色的权限参数
         $user->role->append('role_permissions');
