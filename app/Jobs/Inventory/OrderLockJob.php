@@ -46,10 +46,11 @@ class OrderLockJob implements ShouldQueue
         foreach ($this->orderIds as $orderId) {
             /** @var OutboundOrder|BulkOutboundOrder $order */
             $order = $this->type == OutboundOrder::class ? OutboundOrder::findOrFail($orderId) : BulkOutboundOrder::findOrFail($orderId);
+
             Helper::WriteLog('inventory', 'try to relock' . $order->id);
             try {
                 $lockedResult = $order->tryLockStockSufficiency(); //尝试锁订单
-                if (true === $order->isStockSufficiency()) {
+                if ($lockedResult !== false && true === $order->isStockSufficiency()) {
                     Helper::WriteLog('inventory', __CLASS__ . ' LOCKED ONE: ' . $order->id);
                     $availableCount = $lockedResult[$this->commodity->id]['leftAvailableCount'];
 

@@ -72,6 +72,22 @@ class OrderLockJobTest extends FeatureTestCase
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $orderUnsufficiency->state);
     }
 
+
+    /**
+     * 测试某个订单已经被锁定的情况
+     */
+    public function testHandleWhileAlreadyLocked()
+    {
+        list($commodity, $batch, $orderUnsufficiency) = $this->prepareData();
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        // 此时假设该订单 已经被锁定了
+        $orderUnsufficiency->stock_sufficiency = true;
+        $orderUnsufficiency->save();
+        $job->handle();
+        // 断言没有异常
+        $this->expectOutputString('');
+    }
+
     /**
      * @return array
      */
