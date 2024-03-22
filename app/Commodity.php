@@ -751,6 +751,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         if ($count > $availableCount) {
             $message = "商品 {$this->barCode} 总库存为：$total, 锁定库存为 $lockCount, 需要下架: $count, 无法下架";
             Helper::writeLog('backlog', $message);
+            Helper::writeLog('inventory', $message); // 保存一份到 inventory 中，方便查看
             if ($throw) {
                 throw new LogicException("商品：{$this->barCode} 可用库存不足（{$availableCount}）");
             }
