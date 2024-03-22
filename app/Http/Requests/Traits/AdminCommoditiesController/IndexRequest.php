@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Requests\Traits\AdminCommoditiesController;
+
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class IndexRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        $rules = [
+            'ids' => [
+                'nullable',
+                'string',
+            ],
+            'barCode' => [
+                'nullable',
+                'string',
+            ],
+            'categoryId' => [
+                'integer'
+            ],
+            'name' => [
+                'nullable',
+                'string',
+            ],
+            'q' => [
+                'nullable',
+                'string',
+            ],
+            'isEnabled' => [
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
+            ],
+            'exportExcel' => [
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
+            ],
+        ];
+        return array_merge(
+            $rules,
+            GeneralParameterValidationParams::$validateUserIdBig['rule'],
+            GeneralParameterValidationParams::$validateWarehouseIdBig['rule']
+        );
+    }
+}

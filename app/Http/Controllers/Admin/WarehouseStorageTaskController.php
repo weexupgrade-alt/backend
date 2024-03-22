@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkCommodity;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
@@ -74,11 +75,38 @@ class WarehouseStorageTaskController extends BaseController
         }
         $query->with(['commodity', 'bulkCommodity']);
         if ($barCode) {
-            $query->where(function ($query) use ($barCode) {
+            $query->where(function ($query) use ($sourceType, $barCode) {
                 $query->whereHas('commodity', function ($query) use ($barCode) {
                     $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
-                })->orWhereHas('bulkCommodity', function ($query) use ($barCode) {
-                        $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
+                })->orWhereHas('bulkCommodity', function ($query) use ($sourceType, $barCode) {
+                    $commodities = Commodity::select("SKU")->where('barCode', 'like', "%$barCode%")->get();
+                    $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
+                    if (
+                        in_array($sourceType, [
+                        WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+                        WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+                        ])
+                    ) {
+                        // 下面这个orWhere, 是为了能查到大转小时，通过小包的 barcode 来查；
+                        // 也就是先通过 barcode 查到小包商品，再看哪些任务的大宗商品的sku是与小包商品的sku相同的
+                        $query->orWhereIn('SKU', $commodities->pluck('SKU')->toArray());
+                    }
+                })->orWhereHas('log', function ($query) use ($sourceType, $barCode) {
+                    if (
+                        in_array($sourceType, [
+                        WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+                        WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+                        WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+                        ])
+                    ) {
+                        // 对于小转大、大转小 这种有 目标商品的，sku/barcode 还需要查询到目标商品，需要通过 log.meta.new_barCode 这一层关系去查询；
+                        $commodities = Commodity::select('barCode')->where('barCode', 'like', "%$barCode%")
+                            ->orWhere('SKU', 'like', "%$barCode%")->get();
+                        $bulkCommodities = BulkCommodity::select('barCode')->where('barCode', 'like', "%$barCode%")
+                            ->orWhere('SKU', 'like', "%$barCode%")->get();
+                        $barcodes = array_merge($commodities->pluck('barCode')->toArray(), $bulkCommodities->pluck('barCode')->toArray());
+                        $query->whereIn(DB::raw("(meta->>'new_barCode')::text"), $barcodes);
+                    }
                 });
             });
         }
@@ -136,14 +164,14 @@ class WarehouseStorageTaskController extends BaseController
 
         // 有进行中的补货的商品，也需要加载出来
         $commodityIdsTransfering = WarehouseStorageTask::where(['warehouse_id' => $warehouseId])
-        ->whereIn('source_type', WarehouseStorageTask::transferSource())
-        ->where(function ($query) use ($state) {
-            if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
-                $query->where('status', $state);
-            } else {
-                $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
-            }
-        })->pluck('commodity_id')->toArray();
+            ->whereIn('source_type', WarehouseStorageTask::transferSource())
+            ->where(function ($query) use ($state) {
+                if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
+                    $query->where('status', $state);
+                } else {
+                    $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
+                }
+            })->pluck('commodity_id')->toArray();
 
         // 提前合并下，现在加入了状态筛选， 后面这里的数据会变动
         $arrayMergeData = array_merge($commodityIdsHasStack, $commodityIdsTransfering);
@@ -178,14 +206,14 @@ class WarehouseStorageTaskController extends BaseController
         $containers = $pagination->getCollection();
         foreach ($containers as $container) {
             $transferTask = WarehouseStorageTask::where(['commodity_id' => $container->commodity_id])
-            ->whereIn('source_type', WarehouseStorageTask::transferSource())
-            ->where(function ($query) use ($state) {
-                if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
-                    $query->where('status', $state);
-                } else {
-                    $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
-                }
-            })->first();
+                ->whereIn('source_type', WarehouseStorageTask::transferSource())
+                ->where(function ($query) use ($state) {
+                    if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
+                        $query->where('status', $state);
+                    } else {
+                        $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
+                    }
+                })->first();
             $container['transfer_status'] = $transferTask ? $transferTask->status : null;
         }
         /** @psalm-suppress UndefinedInterfaceMethod */
@@ -473,7 +501,7 @@ class WarehouseStorageTaskController extends BaseController
             return $this->response([], '跨区域转移需要填写数量', 422);
         }
 
-        $lock = Commodity::banByCommodityId($commodityId);
+        $lock = Commodity::banByCommodityId($commodityId, 'createCommodityTransfer');
 
         $fromContainer = WarehousesStorage::where([
             'storage_area' => $storageArea,
@@ -484,6 +512,7 @@ class WarehouseStorageTaskController extends BaseController
         if ($fromContainer->commodity_id != $commodityId) {
             /** @var Commodity $commodity */
             $commodity = Commodity::find($commodityId);
+            Commodity::releaseLock($lock, $commodityId, 'createCommodityTransferNeedRefresh');
             throw new LogicException("源储位 {$fromContainer->container_id} 已不被 {$commodity->barCode} 占据，请刷新页面获得最新数据");
         }
 
@@ -498,6 +527,7 @@ class WarehouseStorageTaskController extends BaseController
 
         // 如果已有任务，但和当前类型不一样，提示先完成之前的任务；
         if ($task && $task->source_type != $sourceType) {
+            Commodity::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
             throw new LogicException("商品：{$task->commodity->barCode},已有" . WarehousesStorageCommoditiesBacklog::sourceToName($task->source_type) . "任务，请先完成或取消该任务");
         }
 
@@ -506,7 +536,7 @@ class WarehouseStorageTaskController extends BaseController
             $task && $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
             $task->log->meta['from_container_id'] != $fromContainer->id
         ) {
-            $lock->forceRelease();
+            Commodity::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
             throw new LogicException("商品：{$task->commodity->barCode} 有商品转移待办任务，请完成后再操作");
         }
 
@@ -528,7 +558,7 @@ class WarehouseStorageTaskController extends BaseController
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;
         }
-        $lock->forceRelease();
+        Commodity::releaseLock($lock, $commodityId, 'createCommodityTransfer');
         return $this->response($task);
     }
 

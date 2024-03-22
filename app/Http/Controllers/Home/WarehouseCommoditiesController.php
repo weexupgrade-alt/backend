@@ -7,6 +7,7 @@ use App\CommodityWarehouse;
 use App\Http\Requests\Home\WarehouseCommoditiesController\BatchRequest;
 use App\Http\Requests\Home\WarehouseCommoditiesController\IndexRequest;
 use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
+use App\Warehouse;
 use App\WarehousesStorageCommodity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -103,11 +104,11 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         if ($chineseName) {
-            $baseSql .= " and a.\"declareChineseName\" like '%" . $chineseName . "%'" ;
+            $baseSql .= " and a.\"declareChineseName\" ='{$chineseName}'" ;
         }
 
         if ($englishName) {
-            $baseSql .= " and a.\"declareEnglishName\" like '%" . $englishName . "%'" ;
+            $baseSql .= " and a.\"declareEnglishName\" ='{$englishName}'" ;
         }
 
 
@@ -169,9 +170,11 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         if ($exportExcel) {
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
             return (new WarehouseCommodityHomeWriter(
-                ['resources' => $result, 'warehouseId' => $warehouseId],
-                \auth()->id() . '库存列表.csv'
+                ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
+                \auth()->id() . '-库存列表.csv'
             ))->download();
         }
 

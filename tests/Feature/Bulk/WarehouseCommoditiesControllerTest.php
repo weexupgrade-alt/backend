@@ -8,10 +8,10 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\User;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class WarehouseCommoditiesControllerTest extends FeatureTestCase
 {
@@ -84,10 +84,33 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
     /**
      * 查询大宗商品列表 - 大宗商品 multiSkuOrBarCode 筛选 - 成功
      * @test
-     * @group feature/bulk
+     * @group remove-like
      */
     public function testGetBulkWarehouseCommoditiesMultiSkuOrBarCodeFilterSuccess()
     {
+        $bulkCommodities = BulkCommodity::query()->where(["barCode" => "fuga", "state" => "enabled", "user_id" => $this->user->id])->first();
+        $params = [
+            'barCode' => $bulkCommodities->barCode,
+            'isEnabled' => 'true',
+            'warehouseId' => 1,
+            'name' => $bulkCommodities->declareEnglishName
+        ];
+        $response = $this->signIn($this->user)->get(
+            route('bulk.warehouse-commodities', $params)
+        );
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data["total"]);
+
+        //验证declareChineseName
+        $params[] = $bulkCommodities->declareChineseName;
+        $response = $this->signIn($this->user)->get(
+            route('bulk.warehouse-commodities', $params)
+        );
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data["total"]);
+
         $response = $this->signIn($this->user)->get(
             route('bulk.warehouse-commodities', [
                 'multiSkuOrBarCode' => 'rem,fuga',

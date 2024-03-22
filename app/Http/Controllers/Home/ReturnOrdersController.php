@@ -61,7 +61,7 @@ class ReturnOrdersController extends BaseController
             } else {
                 $qOrderId = array_pop($queryOrderIds);
                 $ordersQuery->where(function ($query) use ($qOrderId) {
-                    $query->where('orderId', 'like', '%' . $qOrderId . '%');
+                    $query->where('orderId', $qOrderId);
                 });
             }
             // 根据订单查找，属于精确查找，不用限制时间了
@@ -129,7 +129,7 @@ class ReturnOrdersController extends BaseController
             if (!$removeTime) {
                 $ordersQuery->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            return (new ReturnOrderWriter($ordersQuery->get(), '退件订单列表.csv'))->download();
+            return (new ReturnOrderWriter($ordersQuery->with('warehouse')->get(), '退件订单列表.csv'))->download();
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));

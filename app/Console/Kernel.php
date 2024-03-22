@@ -5,6 +5,7 @@ namespace App\Console;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
+use App\Console\Commands\Ones\AddPutOnAtForReturnOrdersCommand;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
@@ -46,6 +47,7 @@ use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
+use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions0229;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
@@ -81,6 +83,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\Export\ExportBulkOutboundOrderHandleData;
+use App\Console\Commands\Sys\Robot\AutoCancelRobotJobs;
 
 class Kernel extends ConsoleKernel
 {
@@ -194,6 +197,7 @@ class Kernel extends ConsoleKernel
         ExportOutboundOrderHandleData::class,
         ClassifyWaitingForSortOutboundOrders::class,
         ExportBulkOutboundOrderHandleData::class,
+        AddAdminPermissions0229::class,
 
         // 单次执行数据修复
         ProcessAliOrdersCharge::class,
@@ -228,12 +232,14 @@ class Kernel extends ConsoleKernel
         CheckTimeoutJobs::class,
         RetryFailedRobotPutawayJobs::class,
         RetryRobotCallback::class,
+        AutoCancelRobotJobs::class,
 
         PgStatStatementsCheck::class,
         MoveBulkOutboundNewBarcodeToTableCommand::class,
 
         BulkOutboundChargingToRunChargeCommand::class,
         DhlInternationalInitializeCommand::class,
+        AddPutOnAtForReturnOrdersCommand::class,
     ];
 
     /**
@@ -319,6 +325,7 @@ class Kernel extends ConsoleKernel
         // 扣费完成后,机器人自动重试上架任务
         // $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
         $schedule->command(CheckTimeoutJobs::class)->dailyAt($scheduleCheckEnd);
+        $schedule->command(AutoCancelRobotJobs::class)->hourly();
 
         //每天使用pg_stat_statements插件统计耗时SQL发出巡查
         $schedule->command(PgStatStatementsCheck::class)->dailyAt('07:10');

@@ -42,7 +42,7 @@ class IndexTest extends TestCase
         $response = $this->get(route('home.warehouse-commodities.index', ['warehouseId' => 'zxc']));
         $response->assertStatus(400);
         $content = json_decode($response->getContent(), true);
-        $this->assertEquals('warehouse id 必须是数字', $content['message']);
+        $this->assertEquals('warehouse id 必须是个整数', $content['message']);
 
         $response = $this->get(route('home.warehouse-commodities.index', [
             'isEnabled' => 'zxc'

@@ -2242,25 +2242,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         }
     }
 
-    /**
-     * @return float|int
-     * @throws \Exception
-     * note: 当前只有 SyncOrdersWayfair 脚本调用到，脚本应该废弃了
-     */
-    public function calculateTotalWeight()
-    {
-        $weight = 0;
-
-        foreach ($this->deliveryBoxes() as $box) {
-            $w = $box->calculateBoxTotalWeight();
-            $w = (new WeightConverter($w, 'g'))->getWeightInUnit('lb');
-
-            $weight += $w;
-        }
-
-        return $weight;
-    }
-
     public function calculateTotalVolume()
     {
         $volume = 0;
@@ -2811,6 +2792,29 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 $sku .= '*' . $cCount;
             }
             $ret = Helper::appendStr($ret, $i, $sku, $insertBr, $brCount);
+        }
+        return implode('', $ret);
+    }
+
+    /**
+     * 从缓存中生成barCode的组合。（因为暂不排除barCode被改的可能，这里没做到极致的缓存，后面有需要再做。）
+     * 主要仿制上面函数 getCachedSkus 的写法
+     *
+     * @param bool $insertBr
+     * @param int $brCount
+     * @param bool $withCount
+     */
+    public function getCachedBarCodes($insertBr = false, $brCount = 2, $withCount = false)
+    {
+        $this->makeCachedCommodities();
+        $ret = [];
+        for ($i = 0; $i < count($this->cached_commodities); $i++) {
+            list($cId, $cCount) = $this->cached_commodities[$i];
+            $barCode = BulkCommodity::miniSingleton($cId)->barCode;
+            if ($withCount) {
+                $barCode .= '*' . $cCount;
+            }
+            $ret = Helper::appendStr($ret, $i, $barCode, $insertBr, $brCount);
         }
         return implode('', $ret);
     }

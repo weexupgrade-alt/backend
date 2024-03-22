@@ -32,6 +32,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property WarehouseStorageTaskLog $log
  * @property Commodity $commodity
+ * @property BulkCommodity $bulkCommodity
  */
 class WarehouseStorageTask extends Model implements Auditable
 {
@@ -153,10 +154,10 @@ class WarehouseStorageTask extends Model implements Auditable
                 'to' => static::STATUS_STARTING,
                 'before' => function () {
                     SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
-                    $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
+                    $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'startTask');
                     // 生成下架方案，
                     $this->startGenerateBackLog();
-                    $lock->forceRelease();
+                    Commodity::releaseLock($lock, $this->commodity_id, 'startTask');
 
                     // 生成推荐储位方案
                     $this->startGenerateShelvesData();
@@ -252,7 +253,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function finish()
     {
-        $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id);
+        $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'finishTask');
 
         // 大转小
         if (in_array($this->source_type, self::putAwaySource())) {
@@ -292,7 +293,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
             });
         }
-        $lock->forceRelease();
+        Commodity::releaseLock($lock, $this->commodity_id, 'finishTask');
     }
 
 
@@ -308,10 +309,13 @@ class WarehouseStorageTask extends Model implements Auditable
         $fromContainer = WarehousesStorage::find($this->log->meta['from_container_id']);
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer) {
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
-            // 如果 target 为已有的密集区储位，其 maxcount 肯定能放下转移过来的库存
             if ($targetContainer->maxcount == 0) {
                 $targetContainer->maxcount = $fromContainer->maxcount;
                 $targetContainer->save();
+            }
+            // 由于每次转移并不是一定继承来源储位maxcount，那么在此处判断是否超过了目标储位的最大容量
+            if ($targetContainer->maxcount < ($targetContainer->getTotalMountedCountAttribute() + $this->count)) {
+                throw new LogicException("目标储位：{$targetContainer->container_id} 当前容量已超最大容量");
             }
             if ($this->source_type == self::SOURCE_COMMODITY_TRANSFER) {
                 // 同区域转移，把原储位的所有批次，储位号都改为目标储位的储位号
@@ -323,8 +327,11 @@ class WarehouseStorageTask extends Model implements Auditable
                     $batch->save();
                     $this->createTransferLog($fromContainer, $targetContainer, $batch, $batch->mounted_count);
                 }
-                $targetContainer->take_batch_id = $fromContainer->take_batch_id;
-                $targetContainer->take_batch_time = $fromContainer->take_batch_time;
+                if ($targetContainer->take_batch_time == null || $targetContainer->take_batch_time > $fromContainer->take_batch_time) {
+                    // 如果目标储位的取货时间为空，或者比原储位的取货时间晚，那么就修改；
+                    $targetContainer->take_batch_id = $fromContainer->take_batch_id;
+                    $targetContainer->take_batch_time = $fromContainer->take_batch_time;
+                }
             } else {
                 // 跨区域转移，先找到下架方案
                 $backLogs = WarehousesStorageCommoditiesBacklog::where([
@@ -492,6 +499,17 @@ class WarehouseStorageTask extends Model implements Auditable
             foreach ($shelvesData as &$data) {
                 $data['commodity_id'] = $commonCommodity->id;
                 $data['SKU'] = $commonCommodity->SKU;
+            }
+
+            // 记录一下小包商品条码到 log 的 meta 中, 方便后续页面进行展示
+            if ($this->log != null) {
+                $this->log->meta = $this->log->meta ? array_merge($this->log->meta, ['new_barCode' => $commonCommodity->barCode]) :
+                    ['new_barCode' => $commonCommodity->barCode];
+                $this->log->save();
+            } else {
+                $this->log()->create([
+                    'meta' => ['new_barCode' => $commonCommodity->barCode],
+                ]);
             }
 
             // 没有其他人执行，那么就开始锁定
@@ -956,5 +974,42 @@ class WarehouseStorageTask extends Model implements Auditable
             return false;
         }
         return true;
+    }
+
+
+    /**
+     * 小转大、大转小时，需要获得目标条码
+     */
+    public function getTargetBarcodeAttribute()
+    {
+        if (
+            ! in_array($this->source_type, [
+            self::SOURCE_COMMODITIES_CHANGE_TYPE,
+            self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+            self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+            ])
+        ) {
+            return '-';
+        }
+        if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
+            return $this->log->meta['new_barCode'];
+        }
+
+        // 大转小，先看 log 里面有没有，如果没有再看能不能找到对应SKU的小包产品， 如果找不到返回 -
+        if (
+            in_array($this->source_type, [
+            self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+            self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE
+            ])
+        ) {
+            if ($this->log != null && $this->log->meta && isset($this->log->meta['new_barCode'])) {
+                return $this->log->meta['new_barCode'];
+            }
+            $commonCommodity = Commodity::query()->where('SKU', $this->bulkCommodity->SKU)->first();
+            if ($commonCommodity) {
+                return $commonCommodity->barCode;
+            }
+        }
+        return '-';
     }
 }

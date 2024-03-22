@@ -51,7 +51,7 @@ trait TruckOutboundOrderTrait
         }
         // 柜号
         if (isset($valid['container_number'])) {
-            $query->where('container_number', 'like', "%{$valid['container_number']}%");
+            $query->where('container_number', $valid['container_number']);
         }
         // 配送类型
         if (isset($valid['outbound_type'])) {
@@ -63,7 +63,7 @@ trait TruckOutboundOrderTrait
         }
         // 外箱唛
         if (isset($valid['shipping_mark'])) {
-            $query->where('shipping_mark', 'like', "%{$valid['shipping_mark']}%");
+            $query->where('shipping_mark', $valid['shipping_mark']);
         }
         // 按仓库筛选
         if (isset($valid['warehouse_id'])) {

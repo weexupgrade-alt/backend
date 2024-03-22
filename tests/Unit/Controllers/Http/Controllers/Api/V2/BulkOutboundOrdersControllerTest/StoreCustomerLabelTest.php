@@ -6,13 +6,13 @@ use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Http\Controllers\Traits\ImagesToPdfTest;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use phpmock\phpunit\PHPMock;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
-use Tests\Unit\Traits\ImagesToPdfTest;
 
 class StoreCustomerLabelTest extends TestCase
 {

@@ -75,13 +75,24 @@ class RobotOrderJobsAdminController extends Controller
     public function task(RobotOrderJobTasksRequest $request)
     {
         $searchList = [
-            'equals' => ['state','task_type','job_id','container_id','storage_area'],
-            'like' => ['item_no','item_upc'],
+            'equals' => ['state','task_type','job_id','container_id','storage_area','item_no','item_upc'],
+            'like' => [],
             'between' => ['created_at'],
         ];
+
+        $batchId = $request->input('batchId');
+        $withTrashed = $request->input('withTrashed', true); // 是否显示已删除的子任务
+
         $query = $this->chainQueryWithRequest(
             RobotOrderJobTask::query()
-                ->withTrashed()
+                ->when($withTrashed, function (Builder $query) {
+                    $query->withTrashed();
+                })
+                ->when($batchId, function (Builder $query) use ($batchId) {
+                    $query->whereHas('job', function (Builder $query) use ($batchId) {
+                        $query->where('batch_id', $batchId);
+                    });
+                })
                 ->with('picks')
                 ->orderByDesc('created_at'),
             $request,
