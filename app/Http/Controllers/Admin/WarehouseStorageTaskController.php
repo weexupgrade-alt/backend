@@ -165,21 +165,6 @@ class WarehouseStorageTaskController extends BaseController
             'warehouse_id' => $warehouseId,
             'storage_area' => Warehouse::AREA_RACK
         ];
-        $orderSumQuery = WarehousesStorage::query()
-            ->where($commonWhere)
-            ->selectRaw('warehouses_storages.commodity_id, COUNT(order_items.id) AS wait_supply_order')
-            ->leftJoin('order_items', function ($join) {
-                $join->on('order_items.commodity_id', '=', 'warehouses_storages.commodity_id')
-                    ->where('order_items.lock_status', OrderItem::SKU_WAIT_SUPPLY);
-            })
-            ->groupBy('warehouses_storages.commodity_id');
-        $query = WarehousesStorage::with('commodity')->where($commonWhere)->whereNotNull('warehouses_storages.commodity_id')
-            ->where('storage_area', Warehouse::AREA_RACK)
-            ->when($orderBy == 'wait_supply_order', function ($query) use ($orderSumQuery) {
-                $query->joinSub($orderSumQuery, 'sums', function ($join) {
-                    $join->on('warehouses_storages.commodity_id', '=', 'sums.commodity_id');
-                });
-            });
 
         // 必须要密集区有储位, 且密集区的储位的库存没有全部被锁定
         // 这里先得到密集区有货的商品：
@@ -214,6 +199,24 @@ class WarehouseStorageTaskController extends BaseController
                 $arrayMergeData = array_merge($commodityIdsTransfering, []);
             }
         }
+
+        $orderSumQuery = WarehousesStorage::query()
+            ->whereIn('warehouses_storages.commodity_id', $arrayMergeData)
+            ->where($commonWhere)
+            ->selectRaw('warehouses_storages.commodity_id, COUNT(order_items.id) AS wait_supply_order')
+            ->leftJoin('order_items', function ($join) {
+                $join->on('order_items.commodity_id', '=', 'warehouses_storages.commodity_id')
+                    ->where('order_items.lock_status', OrderItem::SKU_WAIT_SUPPLY);
+            })
+            ->groupBy('warehouses_storages.commodity_id');
+
+        $query = WarehousesStorage::with('commodity')->where($commonWhere)->whereNotNull('warehouses_storages.commodity_id')
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->when($orderBy == 'wait_supply_order', function ($query) use ($orderSumQuery) {
+                $query->joinSub($orderSumQuery, 'sums', function ($join) {
+                    $join->on('warehouses_storages.commodity_id', '=', 'sums.commodity_id');
+                });
+            });
 
         $query->whereIn('warehouses_storages.commodity_id', $arrayMergeData);
         if ($barCode) {
