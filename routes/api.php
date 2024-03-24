@@ -49,7 +49,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], f
 
         // 根据单号查询出库单
         Route::get('outbound-orders/{orderId}', ['as' => 'api.v1.outboundOrders.show', 'uses' => 'OutboundOrdersController@show']);
-        Route::get('bulk-outbound-orders/{orderId}', ['as' => 'api.v1.bulk-outboundOrders.show', 'uses' => 'BulkOutboundOrdersController@show']);
+        Route::get('bulk-outbound-orders/{queryValue}', ['as' => 'api.v1.bulk-outboundOrders.show', 'uses' => 'BulkOutboundOrdersController@show']);
         // 根据erp单号查询出库单
         Route::get('outbound-orders/erp/{erpOrderId}', ['as' => 'api.v1.outboundOrders.erpShow', 'uses' => 'OutboundOrdersController@erpShow']);
 
@@ -136,7 +136,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
 
         // 根据单号查询出库单
         Route::get('outbound-orders/{orderId}', ['as' => 'api.v2.outboundOrders.show', 'uses' => 'OutboundOrdersController@show']);
-        Route::get('bulk-outbound-orders/{orderId}', ['as' => 'api.v2.bulk-outboundOrders.show', 'uses' => 'BulkOutboundOrdersController@show']);
+        Route::get('bulk-outbound-orders/{queryValue}', ['as' => 'api.v2.bulk-outboundOrders.show', 'uses' => 'BulkOutboundOrdersController@show']);
         // 根据erp单号查询出库单
         Route::get('outbound-orders/erp/{erpOrderId}', ['as' => 'api.v2.outboundOrders.erpShow', 'uses' => 'OutboundOrdersController@erpShow']);
 
