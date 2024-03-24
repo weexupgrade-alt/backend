@@ -38,6 +38,7 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
@@ -198,6 +199,7 @@ class Kernel extends ConsoleKernel
         ClassifyWaitingForSortOutboundOrders::class,
         ExportBulkOutboundOrderHandleData::class,
         AddAdminPermissions0229::class,
+        AddPermissionsToRoleNew20240324::class,
 
         // 单次执行数据修复
         ProcessAliOrdersCharge::class,
