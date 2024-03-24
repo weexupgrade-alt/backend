@@ -59,6 +59,30 @@ class SupportTicketsControllerTest extends FeatureTestCase
         }
     }
 
+    public function testIndexWithTicketIdFilter()
+    {
+        $supportTicket1 = factory(SupportTicket::class)->create([
+            'user_id' => 80000,
+        ]);
+        $supportTicket2 = factory(SupportTicket::class)->create([
+            'user_id' => 80000,
+        ]);
+        $supportTicket3 = factory(SupportTicket::class)->create([
+            'user_id' => 80000,
+        ]);
+        $body = [
+            'queryTicketIds' => implode(',', [
+                $supportTicket1->ticket_id,
+                $supportTicket2->ticket_id,
+            ]),
+        ];
+        $response = $this->json('GET', 'home/support-tickets', $body);
+        $response->assertStatus(200);
+        $response->assertSee($supportTicket1->id);
+        $response->assertSee($supportTicket2->id);
+        $response->assertDontSee($supportTicket3->id);
+    }
+
     /**
      * @return void
      */

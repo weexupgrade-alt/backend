@@ -105,31 +105,25 @@ class IndexTest extends TestCase
         // 验证下数量是否正确
         $this->assertEquals(16, $content['data']['total']);
 
-        // ok 加上条件筛选，加一个用户id试试, 看看报错情况
+        // 测试传递的不是数字
         $requestData = [
-            'queryUserId' => 80,
+            'queryUserIds' => 'abc',
         ];
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $response->assertStatus(400);
-        $content = json_decode($response->content(), true);
-//        $this->assertEquals('用户id必须大于80000', $content['message']);
 
         // 在来个常见的错误
-        $requestData['queryUserId'] = 'user_id:80000';
+        $requestData['queryUserIds'] = 'user_id:80000';
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $response->assertStatus(400);
-        $content = json_decode($response->content(), true);
-//        $this->assertEquals('用户id必须是数字', $content['message']);
 
         // 在来个传递超大的错误
-        $requestData['queryUserId'] = '80000000';
+        $requestData['queryUserIds'] = '80000000';
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $response->assertStatus(400);
-        $content = json_decode($response->content(), true);
-//        $this->assertEquals('用户id必须小于90000', $content['message']);
 
         // 开始正常传递参数
-        $requestData['queryUserId'] = '80001';
+        $requestData['queryUserIds'] = '80001';
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
         $response->assertOk();
@@ -150,7 +144,17 @@ class IndexTest extends TestCase
         // 查看下仓库是否正确
         $this->assertEquals(1, $content['data']['data'][0]['warehouse_id']);
 
+        // 批量查询，看是否正常， 此时应该查到有16个任务
+        $requestData['queryUserIds'] = '80001,80000';
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        $response->assertOk();
+        $this->assertEquals(16, $content['data']['total']);
+
+
+
         // 继续深入查询，看下状态
+        $requestData['queryUserIds'] = '80001';
         $requestData['status'] = WarehouseStorageTask::STATUS_STARTING;
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
