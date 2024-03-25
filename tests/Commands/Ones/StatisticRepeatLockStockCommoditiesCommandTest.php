@@ -15,9 +15,11 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
+use App\Jobs\Inventory\OrderBacklogLockJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -312,6 +314,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
      **/
     public function testCheckOrderBackLogWhenOrderSuffiencyButItemNotSuffiency()
     {
+        \Queue::fake();
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
@@ -337,6 +340,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $logPath = storage_path('logs/statistic-repeat-lock-stock-commodities.log');
         $this->assertFileExists($logPath);
         $this->assertStringContainsString($order->id, file_get_contents($logPath));
+        \Queue::assertPushedOn(BusinessEventsInventory::getQueue($commodity->user_id), OrderBacklogLockJob::class);
     }
 
     /**

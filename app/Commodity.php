@@ -120,7 +120,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             $instance = static::withTrashed()
                 ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
                 ->setEagerLoads([])
-                ->selectRaw('"SKU"')
+                ->select(['SKU', 'barCode'])
                 ->where('id', $id)
                 ->first();
             if ($instance) {

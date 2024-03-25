@@ -2,11 +2,13 @@
 
 namespace Http\Controllers\Admin\WarehouseStorageTaskControllerTest;
 
+use App\BulkCommodity;
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -17,6 +19,7 @@ class IndexTest extends TestCase
 
     // 方便登陆
     use SignIn;
+    use WithFaker;
 
     public function setUp(): void
     {
@@ -102,31 +105,25 @@ class IndexTest extends TestCase
         // 验证下数量是否正确
         $this->assertEquals(16, $content['data']['total']);
 
-        // ok 加上条件筛选，加一个用户id试试, 看看报错情况
+        // 测试传递的不是数字
         $requestData = [
-            'queryUserId' => 80,
+            'queryUserIds' => 'abc',
         ];
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $response->assertStatus(400);
-        $content = json_decode($response->content(), true);
-//        $this->assertEquals('用户id必须大于80000', $content['message']);
 
         // 在来个常见的错误
-        $requestData['queryUserId'] = 'user_id:80000';
+        $requestData['queryUserIds'] = 'user_id:80000';
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $response->assertStatus(400);
-        $content = json_decode($response->content(), true);
-//        $this->assertEquals('用户id必须是数字', $content['message']);
 
         // 在来个传递超大的错误
-        $requestData['queryUserId'] = '80000000';
+        $requestData['queryUserIds'] = '80000000';
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $response->assertStatus(400);
-        $content = json_decode($response->content(), true);
-//        $this->assertEquals('用户id必须小于90000', $content['message']);
 
         // 开始正常传递参数
-        $requestData['queryUserId'] = '80001';
+        $requestData['queryUserIds'] = '80001';
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
         $response->assertOk();
@@ -147,7 +144,17 @@ class IndexTest extends TestCase
         // 查看下仓库是否正确
         $this->assertEquals(1, $content['data']['data'][0]['warehouse_id']);
 
+        // 批量查询，看是否正常， 此时应该查到有16个任务
+        $requestData['queryUserIds'] = '80001,80000';
+        $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        $response->assertOk();
+        $this->assertEquals(16, $content['data']['total']);
+
+
+
         // 继续深入查询，看下状态
+        $requestData['queryUserIds'] = '80001';
         $requestData['status'] = WarehouseStorageTask::STATUS_STARTING;
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
@@ -194,5 +201,64 @@ class IndexTest extends TestCase
         $date1 = Carbon::parse('2020-01-02 00:00:00');
         $date2 = Carbon::parse($content['data']['data'][0]['created_at']);
         $this->assertTrue($date1->eq($date2));
+    }
+
+    public function testIndexFilterSkuAndBarcode()
+    {
+        $userId = 80000;
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $userId,
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => $bulkCommodity->SKU,
+        ]);
+        // 测试大转小任务
+        $taskBulkToCommodity = factory(WarehouseStorageTask::class)->create([
+            'source_type' => $this->faker->randomElement([
+                WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+                WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+            ]),
+            'user_id' => 80000,
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+        ]);
+        // 大转小任务，按照 大宗 小包商品的 sku / barcode 搜索，应当都能搜索出这个商品
+        $this->getListByBarcodeAndAssertSeeTask($commodity->barCode, $taskBulkToCommodity, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE);
+        $this->getListByBarcodeAndAssertSeeTask($commodity->SKU, $taskBulkToCommodity, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE);
+        $this->getListByBarcodeAndAssertSeeTask($bulkCommodity->barCode, $taskBulkToCommodity, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE);
+        $this->getListByBarcodeAndAssertSeeTask($bulkCommodity->SKU, $taskBulkToCommodity, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE);
+
+        // 测试小转大任务
+        $taskCommodityToBulk = factory(WarehouseStorageTask::class)->create([
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+            'user_id' => 80000,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+        ]);
+        $taskCommodityToBulk->log()->create([
+            'meta' => [
+                'new_barCode' => $bulkCommodity->barCode,
+            ],
+        ]);
+        $this->getListByBarcodeAndAssertSeeTask($commodity->barCode, $taskCommodityToBulk, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE);
+        $this->getListByBarcodeAndAssertSeeTask($commodity->SKU, $taskCommodityToBulk, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE);
+        $this->getListByBarcodeAndAssertSeeTask($bulkCommodity->barCode, $taskCommodityToBulk, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE);
+        $this->getListByBarcodeAndAssertSeeTask($bulkCommodity->SKU, $taskCommodityToBulk, WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE);
+    }
+
+    /**
+     * @param mixed $commodity
+     * @param mixed $taskBulkToCommodity
+     * @return \Illuminate\Testing\TestResponse
+     */
+    public function getListByBarcodeAndAssertSeeTask($barcode, $task, $sourceType): \Illuminate\Testing\TestResponse
+    {
+        $response = $this->adminSignIn()->get(route('admin.storage-task.list') . '?' . http_build_query([
+                'barCode' => $barcode,
+                'source_type' => $sourceType,
+            ]));
+        $response->assertOk()->assertSee($task->id);
+        return $response;
     }
 }

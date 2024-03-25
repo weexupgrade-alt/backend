@@ -38,6 +38,7 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
@@ -83,6 +84,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\Export\ExportBulkOutboundOrderHandleData;
+use App\Console\Commands\Sys\Robot\AutoCancelRobotJobs;
 
 class Kernel extends ConsoleKernel
 {
@@ -197,6 +199,7 @@ class Kernel extends ConsoleKernel
         ClassifyWaitingForSortOutboundOrders::class,
         ExportBulkOutboundOrderHandleData::class,
         AddAdminPermissions0229::class,
+        AddPermissionsToRoleNew20240324::class,
 
         // 单次执行数据修复
         ProcessAliOrdersCharge::class,
@@ -231,6 +234,7 @@ class Kernel extends ConsoleKernel
         CheckTimeoutJobs::class,
         RetryFailedRobotPutawayJobs::class,
         RetryRobotCallback::class,
+        AutoCancelRobotJobs::class,
 
         PgStatStatementsCheck::class,
         MoveBulkOutboundNewBarcodeToTableCommand::class,
@@ -323,6 +327,7 @@ class Kernel extends ConsoleKernel
         // 扣费完成后,机器人自动重试上架任务
         // $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
         $schedule->command(CheckTimeoutJobs::class)->dailyAt($scheduleCheckEnd);
+        $schedule->command(AutoCancelRobotJobs::class)->hourly();
 
         //每天使用pg_stat_statements插件统计耗时SQL发出巡查
         $schedule->command(PgStatStatementsCheck::class)->dailyAt('07:10');

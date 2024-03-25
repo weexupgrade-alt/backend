@@ -32,6 +32,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->user->api_token = str_random(10);
         $this->user->save();
     }
+
     /**
      * 测试通过V1 接口创建大宗订单时，产品COUNT错误
      * @group BulkOutboundOrders
@@ -65,7 +66,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 ],
             ]
         )->assertStatus(422)
-        ->assertSeeText('\u521b\u5efa\u5931\u8d25: Box1 \u8d27\u7269\u4fe1\u606f\u4e0d\u5b8c\u6574');// 创建失败: Box1 货物信息不完整
+            ->assertSeeText('\u521b\u5efa\u5931\u8d25: Box1 \u8d27\u7269\u4fe1\u606f\u4e0d\u5b8c\u6574');// 创建失败: Box1 货物信息不完整
     }
 
     /**
@@ -187,7 +188,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v1.bulk-outboundOrders.show', [
-            'orderId' => $order->orderId,
+            'queryValue' => $order->orderId,
             'erp_name' => User::ERP_MABANG
         ]));
         $response->assertStatus(200);
@@ -200,13 +201,24 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('commodity', $data['deliveries'][0]['boxes'][0]['items'][0]);
         $this->assertArrayHasKey('packing_material', $data['deliveries'][0]['boxes'][0]);
         $this->assertArrayHasKey('ship_to', $data['deliveries'][0]);
+
+        // 同样的，换成用 erp_order_id 查询，应当也能查出
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v2.bulk-outboundOrders.show', [
+            'erp_name' => User::ERP_MABANG,
+            'queryValue' => $order->erp_order_id,
+            'query_type' => 'erp_order_id',
+        ]));
+        $response->assertSee($order->orderId);
     }
 
     public function prepareData()
     {
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => $this->user->id,
-            'warehouse_id' => 1
+            'warehouse_id' => 1,
+            'erp_name' => User::ERP_MABANG,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,

@@ -25,7 +25,7 @@ class SupportTicketsController extends BaseController
         ]);
         $userId = $request->input('userId');
         $queryStatus = $request->input('queryStatus');
-        $queryTicketId = $request->input('queryTicketId');
+        $queryTicketIds = $request->input('queryTicketIds');
         $queryDateRange = $request->input('queryDateRange');
         $queryCatgory = $request->input('queryCatgory');
         $query  = SupportTicket::select(
@@ -51,8 +51,8 @@ class SupportTicketsController extends BaseController
             $query->where('status', $queryStatus);
         }
 
-        if ($queryTicketId) {
-            $query->where('ticket_id', $queryTicketId);
+        if ($queryTicketIds) {
+            $query->whereIn('ticket_id', explode(',', $queryTicketIds));
         }
 
         if ($queryCatgory) {

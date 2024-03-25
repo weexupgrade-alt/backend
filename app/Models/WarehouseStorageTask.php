@@ -32,6 +32,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property WarehouseStorageTaskLog $log
  * @property Commodity $commodity
+ * @property BulkCommodity $bulkCommodity
  */
 class WarehouseStorageTask extends Model implements Auditable
 {
@@ -500,6 +501,17 @@ class WarehouseStorageTask extends Model implements Auditable
                 $data['SKU'] = $commonCommodity->SKU;
             }
 
+            // 记录一下小包商品条码到 log 的 meta 中, 方便后续页面进行展示
+            if ($this->log != null) {
+                $this->log->meta = $this->log->meta ? array_merge($this->log->meta, ['new_barCode' => $commonCommodity->barCode]) :
+                    ['new_barCode' => $commonCommodity->barCode];
+                $this->log->save();
+            } else {
+                $this->log()->create([
+                    'meta' => ['new_barCode' => $commonCommodity->barCode],
+                ]);
+            }
+
             // 没有其他人执行，那么就开始锁定
             $storageManager->batchStorageLock($storageNumberList, $warehouseId);
             // 进行尝试占用的判断，查看这批上架是否符合规范
@@ -962,5 +974,42 @@ class WarehouseStorageTask extends Model implements Auditable
             return false;
         }
         return true;
+    }
+
+
+    /**
+     * 小转大、大转小时，需要获得目标条码
+     */
+    public function getTargetBarcodeAttribute()
+    {
+        if (
+            ! in_array($this->source_type, [
+            self::SOURCE_COMMODITIES_CHANGE_TYPE,
+            self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+            self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+            ])
+        ) {
+            return '-';
+        }
+        if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
+            return $this->log->meta['new_barCode'];
+        }
+
+        // 大转小，先看 log 里面有没有，如果没有再看能不能找到对应SKU的小包产品， 如果找不到返回 -
+        if (
+            in_array($this->source_type, [
+            self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+            self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE
+            ])
+        ) {
+            if ($this->log != null && $this->log->meta && isset($this->log->meta['new_barCode'])) {
+                return $this->log->meta['new_barCode'];
+            }
+            $commonCommodity = Commodity::query()->where('SKU', $this->bulkCommodity->SKU)->first();
+            if ($commonCommodity) {
+                return $commonCommodity->barCode;
+            }
+        }
+        return '-';
     }
 }

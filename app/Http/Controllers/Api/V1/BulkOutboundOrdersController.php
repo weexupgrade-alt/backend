@@ -72,9 +72,10 @@ class BulkOutboundOrdersController extends ApiController
         return response()->json($data->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
     }
 
-    public function show($orderId)
+    public function show($queryValue)
     {
         $erpName = request('erp_name');
+        $queryType = request('query_type', 'orderId');
 
         if (!$erpName) {
             return response()->json(['message' => 'ERP名称必须填写'], 400);
@@ -84,7 +85,15 @@ class BulkOutboundOrdersController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $order = $this->baseQuery->where('orderId', $orderId)->first();
+        if ($queryType == 'erp_order_id') {
+            $order = $this->baseQuery->where([
+                'erp_order_id' =>  $queryValue,
+                'erp_name' => $erpName,
+            ])->first();
+        } else {
+            $order = $this->baseQuery->where('orderId', $queryValue)->first();
+        }
+
         if (!$order) {
             return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
         }

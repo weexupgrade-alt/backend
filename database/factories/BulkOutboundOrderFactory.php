@@ -20,5 +20,7 @@ $factory->define(BulkOutboundOrder::class, function (Faker $faker) {
         'warehouse_id' => function () {
             return factory(Warehouse::class)->create()->id;
         },
+        'erp_name' => null,
+        'erp_order_id' => $faker->word(),
     ];
 });

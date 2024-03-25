@@ -507,10 +507,13 @@ class BatchOutboundOrdersController extends BaseController
                     // 拣货类型为机器人时，判断储位 id 是否在允许的范围之内
                     if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith) {
                         // 读出下架方案
-                        $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
-                            'source_id'     => $item->orderable_id,
-                            'commodity_id'  => $item->commodity_id,
-                        ])->first();
+                        $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')
+                            ->where([
+                                'source_id'     => $item->orderable_id,
+                                'commodity_id'  => $item->commodity_id,
+                                'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                            ])
+                            ->first();
 
                         // 流通区：储位id > RobotOrderJob::MAX_RACK_CONTAINER_ID 的不能创建机器人拣货批次
                         if (Warehouse::AREA_RACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_RACK_CONTAINER_ID) {

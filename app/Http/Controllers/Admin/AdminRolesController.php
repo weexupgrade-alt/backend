@@ -40,11 +40,10 @@ class AdminRolesController extends BaseController
     public function store(Request $request)
     {
         $this->validate($request, [
-            'name' => 'required|unique:admin_roles',
-            'permissions' => 'required'
+            'name' => 'required|unique:admin_roles'
         ]);
 
-        $role = new AdminRole($request->only(['name', 'permissions']));
+        $role = new AdminRole($request->only(['name']));
         $role->save();
         $role->syncPermissions($request->input('role_permissions', []));
 
@@ -54,12 +53,11 @@ class AdminRolesController extends BaseController
     public function update(Request $request, $id)
     {
         $this->validate($request, [
-            'name' => 'required',
-            'permissions' => 'required'
+            'name' => 'required'
         ]);
 
         $role = AdminRole::find($id);
-        $role->update($request->only(['name', 'permissions']));
+        $role->update($request->only(['name']));
         $role->syncPermissions($request->input('role_permissions', []));
 
         return $this->response();

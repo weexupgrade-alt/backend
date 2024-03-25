@@ -123,17 +123,23 @@ class RobotTestCase extends FeatureTestCase
                 'orderable_id' => $order->id,
                 'orderable_type' => OutboundOrder::class,
                 'commodity_id' => $commodity->id,
-                'count' => \random_int(1, 100),
+                'count' => 3,
             ]);
             $orderItem->lock_status = OrderItem::SKU_SUFFINCIENCY;
             $orderItem->save();
 
-            if (Warehouse::AREA_RACK == $storageArea) {
-                $this->factoryWarehouseStorage($commodity, $order, $storageArea);
-            } elseif (Warehouse::AREA_STACK == $storageArea) {
-                for ($i = 0; $i < 3; $i++) {
-                    $this->factoryWarehouseStorage($commodity, $order, $storageArea);
+            $container = factory(WarehousesStorage::class)->create([
+                'commodity_id' => $commodity->id,
+                'storage_area' => $storageArea,
+                'warehouse_id' => $order->warehouse->id,
+            ]);
+            for ($i = 0; $i < 3; $i++) {
+                // mock 两个相同储位的下架方案
+                if (0 == $i % 2) {
+                    $this->factoryWarehouseStorage($commodity, $order, $storageArea, $container);
+                    continue;
                 }
+                $this->factoryWarehouseStorage($commodity, $order, $storageArea);
             }
         }
         return $order;
@@ -144,19 +150,23 @@ class RobotTestCase extends FeatureTestCase
      * @param mixed $commodity
      * @param mixed $order
      * @param mixed $storageArea
+     * @param mixed $container 是否指定储位
      * @return void
      * @throws BindingResolutionException
      * @throws InvalidArgumentException
      * @throws InvalidCastException
      */
-    public function factoryWarehouseStorage($commodity, $order, $storageArea)
+    public function factoryWarehouseStorage($commodity, $order, $storageArea, $container = null)
     {
         // 构造仓储货物
-        $container = factory(WarehousesStorage::class)->create([
-            'commodity_id' => $commodity->id,
-            'storage_area' => $storageArea,
-            'warehouse_id' => $order->warehouse->id,
-        ]);
+        if (null === $container) {
+            $container = factory(WarehousesStorage::class)->create([
+                'commodity_id' => $commodity->id,
+                'storage_area' => $storageArea,
+                'warehouse_id' => $order->warehouse->id,
+            ]);
+        }
+
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
