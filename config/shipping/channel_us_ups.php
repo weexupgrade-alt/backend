@@ -21,9 +21,9 @@ return [
             ],
             //  超长附加费、超重附加费、超大件附加费 计算, 注意：此处传入的 $weight 为 g
             'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
-                $OVER_LONG_PRICE = 13; // 超长附加费
-                $OVER_WEIGHT_PRICE = 17.5; // 超重附加费
-                $OVER_LARGE_PRICE = 85; // 超大件附加费
+                $OVER_LONG_PRICE = 14; // 超长附加费
+                $OVER_WEIGHT_PRICE = 19; // 超重附加费
+                $OVER_LARGE_PRICE = 91; // 超大件附加费
 
                 // 几个附加费，初始化为0
                 $priceList = [
@@ -87,7 +87,7 @@ return [
                 }
                 return $price;
             },
-            'sigconPrice' => 6,
+            'sigconPrice' => 6.5,
             'requiredMeta' => ['service'],
         ],
         'vol_weight_parameter' => 7000,
@@ -101,11 +101,11 @@ return [
         'weight_limit_unit' => 'g',
         'remote_extra_table' => 'ups_zone',
         'remote_extra_price' => [
-            'zonea' => 5.5,
-            'zoneb' => 6.5,
-            'mountainous' => 13.5,
-            'alaska' => 38,
-            'hawaii' => 16.5,
+            'zonea' => 6,
+            'zoneb' => 7,
+            'mountainous' => 14.5,
+            'alaska' => 40.5,
+            'hawaii' => 17.5,
         ],
         // 旺季时间段
         // 2024-03-11 旺季附加费改为永久有效，直到手动停止
