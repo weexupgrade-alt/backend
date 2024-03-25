@@ -44,7 +44,7 @@ class ShippingChannelsController extends Controller
 
     /**
      * 批量传入仓库id，返回对应仓库绑定的渠道，如果没有传参，那么返回所有仓库
-     * @param Request $request
+     * @param BatchQueryWarehouseChannelsRequest $request
      * @return \Illuminate\Http\JsonResponse
      */
     public function batchQueryWarehouseChannels(BatchQueryWarehouseChannelsRequest $request)
