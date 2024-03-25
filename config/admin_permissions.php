@@ -325,8 +325,7 @@ return [
             [
                 'name' => '小包储位查询',
                 'values' => [
-                    'admin.warehouse-commodities.index',
-                    'admin.warehouse-commodities.index.export-excel',
+                    'admin.warehouse-commodities.index'
                 ],
             ],
             [
@@ -350,6 +349,12 @@ return [
                     'admin.robot.robot-transfer-stocktake',
                     'admin.robot.robot-transfer-do-put-away-job',
                     'admin.robot.robot-transfer-cancel-put-away-job',
+                ],
+            ],
+            [
+                'name' => '小包储位导出',
+                'values' => [
+                    'admin.warehouse-commodities.index.export-excel'
                 ],
             ],
         ],

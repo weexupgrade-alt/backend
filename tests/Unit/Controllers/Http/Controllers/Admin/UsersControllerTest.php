@@ -2,6 +2,7 @@
 
 namespace Http\Controllers\Admin;
 
+use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -35,6 +36,7 @@ class UsersControllerTest extends \Tests\TestCase
                 'credit' => 10,
                 'wallets' => [],
             ]);
+            $mock->shouldReceive('pushUser')->withAnyArgs();
         });
 
         if (!defined('LARAVEL_START')) {
@@ -52,5 +54,24 @@ class UsersControllerTest extends \Tests\TestCase
         $this->adminSignIn()->get(route('admin.users.index', [
             'currency' => Warehouse::CURRENCY_USD
         ]))->assertOk();
+    }
+
+    public function testIndexWithUsersFilter()
+    {
+        // check if the userIds is not an integer array
+        $this->adminSignIn()->get(route('admin.users.index', [
+            'userIds' => "ajtoew"
+        ]))->assertStatus(400);
+
+        $user1 = factory(User::class)->create();
+        $user2 = factory(User::class)->create();
+
+        // check if query multi users
+        $testResponse = $this->adminSignIn()->get(route('admin.users.index', [
+            'userIds' => implode(',', [$user1->id, 80000])
+        ]));
+        $testResponse->assertSee(80000);
+        $testResponse->assertSee($user1->id);
+        $testResponse->assertDontSee($user2->id);
     }
 }

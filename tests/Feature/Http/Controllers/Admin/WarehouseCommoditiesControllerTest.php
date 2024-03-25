@@ -158,6 +158,12 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $response->assertDownload();
         $expectedFileName = '仓库库存列表.csv';
         $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
+        // 应当能看到流通区储位和库存
+        $response->assertSee($containerRack->container_id);
+        $response->assertSee(100);
+
+        // 应当能看到密集区储位 和 库存
+        $response->assertSee($containerStack->container_id);
     }
 
     public function testContainers()

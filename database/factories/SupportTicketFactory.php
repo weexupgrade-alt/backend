@@ -13,7 +13,7 @@ $factory->define(SupportTicket::class, function (Faker $faker) {
         'content' => $faker->word(),
         'images' => $faker->word(),
         'user_id' => $faker->randomNumber(),
-        'ticket_id' => $faker->randomNumber(),
+        'ticket_id' => SupportTicket::calcTicketId($faker->randomNumber()),
         'catgory' => $faker->word(),
         'subcatgory' => $faker->word(),
         'order_number' => $faker->word(),
