@@ -64,6 +64,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
         $startId = DB::table('outbound_orders')
             ->where('created_at', '>=', date('Y-m-d H:i:s', strtotime('-6 month')))
             ->orderBy('created_at')
+            ->orderBy('id')
             ->first()
             ->id;
 
