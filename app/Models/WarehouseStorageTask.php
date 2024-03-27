@@ -871,7 +871,10 @@ class WarehouseStorageTask extends Model implements Auditable
             $messageArr[] = ".商品：{$existTask->first()->commodity->barCode} 有未完成的待办任务，请完成后再操作";
         }
         if ($existBackLog->isNotEmpty()) {
-            $messageArr[] = ".商品：{$existBackLog->first()->commodity->barCode} 有已锁定库存的出库单，请完成出库后再操作";
+            $orderIds = OutboundOrder::select('orderId')
+                ->whereIn('id', $existBackLog->pluck('source_id'))->pluck('orderId')
+                ->implode(",");
+            $messageArr[] = ".商品：{$existBackLog->first()->commodity->barCode} 已经被 {$orderIds} 锁定，请先完成这些订单";
         }
         if (!empty($messageArr)) {
             $message = '';

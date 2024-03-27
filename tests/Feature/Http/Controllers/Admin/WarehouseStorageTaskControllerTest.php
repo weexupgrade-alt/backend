@@ -121,7 +121,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
         // 假设在有下架任务的情况下，发起补货，应当抛出异常，并明确告知具体的下架任务类型
         $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
-            'source_id' => 1,
+            'source_id' => $order->id,
             'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
             'commodity_id' => $orderItem->commodity->id,
             'warehouse_id' => 1,
@@ -140,7 +140,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(422);
-        $this->assertStringContainsString('有已锁定库存的出库单，请完成出库后再操作', $response->json()['message']);
+        $this->assertStringContainsString("已经被 {$order->orderId} 锁定，请先完成这些订单", $response->json()['message']);
         $backlog->delete(); // 把backlog 删除掉，后面正常测试
 
         $response = $this->adminSignIn()->post(
@@ -322,8 +322,11 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->save();
 
         // 假设在有下架任务的情况下，发起补货，应当抛出异常，并明确告知具体的下架任务类型
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+        ]);
         $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
-            'source_id' => 1,
+            'source_id' => $order,
             'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
@@ -339,7 +342,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'ids' => $containerRack->id,
         ]);
         $response->assertStatus(422);
-        $this->assertStringContainsString('有已锁定库存的出库单', $response->json()['message']);
+        $this->assertStringContainsString("已经被 {$order->orderId} 锁定，请先完成这些订单", $response->json()['message']);
         $backlog->delete(); // 把backlog 删除掉，后面正常测试
 
 
@@ -651,6 +654,36 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $data = $response->json('data');
         $this->assertArrayHasKey('container_rack', $data);
         $this->assertArrayHasKey('container_stack', $data);
+
+        // 假设在有订单锁定的情况下，应当抛出异常，并明确告知具体的订单
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+            'source_id' => $order->id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'count' => 50,
+            'container_id' => $containerRack->container_id,
+            'batch_id' => 123,
+            'warehouses_storages_id' => $containerRack->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-create", [
+            'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $containerRack->container_id,
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+            'count' => 0,
+        ]));
+        $response->assertStatus(422);
+        $this->assertStringContainsString("已经被 {$order->orderId} 锁定，请先完成这些订单", $response->json()['message']);
+        // 删除库存锁定，以便继续测试
+        $backlog->delete();
+        $order->delete();
 
         list($taskId, $targetContainer) = $this->transferRack($commodity, $containerRack, WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, 0);
         // 断言应该算出 getFromContainerAttribute
