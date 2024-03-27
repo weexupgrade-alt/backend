@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\AdminRolesController;
 
 use App\AdminRole;
+use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShowRequest extends FormRequest
@@ -14,6 +15,7 @@ class ShowRequest extends FormRequest
                 'required',
                 'integer',
                 'min:1',
+                new SnowflakeId('id'),
                 'bail',
                 function ($attribute, $value, $fail) {
                     if (!$role = AdminRole::query()->find($value)) {

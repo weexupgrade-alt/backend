@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\BulkOutboundOrders;
 
 use App\BulkOutboundOrder;
+use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PrintPickListRequest extends FormRequest
@@ -14,6 +15,7 @@ class PrintPickListRequest extends FormRequest
                 'required',
                 'integer',
                 'min:1',
+                new SnowflakeId('id'),
                 'bail',
                 function ($attribute, $value, $fail) {
                     if (!$order = BulkOutboundOrder::query()->find($value)) {

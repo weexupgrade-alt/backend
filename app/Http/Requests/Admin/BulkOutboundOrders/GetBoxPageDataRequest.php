@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\BulkOutboundOrders;
 
+use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class GetBoxPageDataRequest extends FormRequest
@@ -12,7 +13,8 @@ class GetBoxPageDataRequest extends FormRequest
             'id' => [
                 'required',
                 'integer',
-                'min:1',
+                new SnowflakeId('id'),
+                'bail',
             ],
         ];
     }

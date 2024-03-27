@@ -797,7 +797,8 @@ class BatchOutboundOrdersController extends BaseController
 
     public function printPickList($id, PrintPickListRequest $request)
     {
-        $batchOutboundOrder = BatchOutboundOrder::query()->findOrFail($id);
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        $batchOutboundOrder = $request->input('order');
 
         if (!\in_array($batchOutboundOrder->state, [BatchOutboundOrder::STATE_SORTED, BatchOutboundOrder::STATE_SORTING])) {
             throw new LogicException('状态为：' . $batchOutboundOrder->state . '，不能查看拣货单');

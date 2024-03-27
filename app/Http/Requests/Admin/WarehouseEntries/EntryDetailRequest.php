@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
+use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class EntryDetailRequest extends FormRequest
@@ -13,6 +14,8 @@ class EntryDetailRequest extends FormRequest
                 'required',
                 'integer',
                 'min:1',
+                'bail',
+                new SnowflakeId('id'),
             ],
         ];
     }

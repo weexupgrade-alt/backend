@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\ShippingChannelsController;
 
+use App\Rules\IntegerArraySnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class BatchQueryWarehouseChannelsRequest extends FormRequest
@@ -12,6 +13,7 @@ class BatchQueryWarehouseChannelsRequest extends FormRequest
             'warehouse_id' => [
                 'nullable',
                 'string',
+                new IntegerArraySnowflakeId('warehouse_id'),
             ],
         ];
     }

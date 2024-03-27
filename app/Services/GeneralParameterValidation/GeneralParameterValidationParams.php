@@ -116,4 +116,26 @@ class GeneralParameterValidationParams
             return $fail('日期格式错误');
         }
     }
+
+    /**
+     * @param $value
+     *
+     * 对于系统内的id进行通用性验证，
+     * 系统内现在是有两种id同时存在的：
+     * 一种是自增的id，通过查询所有表的记录，自增这块的id没有超过百万到达千万的量级
+     * 一种是雪花id，固定18位
+     * 这里是要有两种情况的判断，一种是7位数以内的id 合法，如果超过7位数，那么必须为18位的id
+     */
+    public static function validateSnowflakeId($value): bool
+    {
+        // 首先id 肯定是大于1的，不可能是负数
+        if ($value < 1) {
+            return false;
+        }
+        // id 要么是 7位以内，要么只能是 18位 或者 19位
+        if (strlen($value) > 7 && strlen($value) !== 18 && strlen($value) !== 19) {
+            return false;
+        }
+        return true;
+    }
 }

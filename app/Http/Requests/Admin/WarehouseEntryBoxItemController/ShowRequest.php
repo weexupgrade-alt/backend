@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehouseEntryBoxItemController;
 
+use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShowRequest extends FormRequest
@@ -9,7 +10,13 @@ class ShowRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id' => 'required|integer|min:1'
+            'id' => [
+                'required',
+                'integer',
+                'min:1',
+                'bail',
+                new SnowflakeId('id'),
+            ],
         ];
     }
 

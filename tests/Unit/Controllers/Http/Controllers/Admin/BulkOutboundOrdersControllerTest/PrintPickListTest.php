@@ -32,7 +32,7 @@ class PrintPickListTest extends UnitTestCase
         $this->assertEquals('id 的最小长度为 1 位', $content['message']);
 
         $response = $this->get(route($baseUrl, [
-            'id' => '99999999',
+            'id' => '999999',
         ]));
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);

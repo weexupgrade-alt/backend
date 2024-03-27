@@ -11,7 +11,7 @@ class IndexRequest extends FormRequest
 {
     public function rules(): array
     {
-        $rules = [
+        return [
             'sortWith' => [
                 Rule::in([
                     BatchOutboundOrder::SORT_WITH_MANUAL,
@@ -45,6 +45,5 @@ class IndexRequest extends FormRequest
                 'alpha_dash',
             ]
         ];
-        return $rules;
     }
 }

@@ -50,7 +50,7 @@ class ShowTest extends TestCase
         $response = $this->signIn($user)->get(route('home.outbound-orders.show', ['outbound_order' => 'asd']));
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('id 必须是数字', $content['message']);
+        $this->assertEquals('id 必须是个整数', $content['message']);
 
         $response = $this->signIn($user)->get(route('home.outbound-orders.show', ['outbound_order' => $order->id]));
         $response->assertOk();

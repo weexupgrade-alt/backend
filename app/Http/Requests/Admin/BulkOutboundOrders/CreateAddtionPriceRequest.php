@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\BulkOutboundOrders;
 
+use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreateAddtionPriceRequest extends FormRequest
@@ -13,6 +14,8 @@ class CreateAddtionPriceRequest extends FormRequest
                 'required',
                 'integer',
                 'min:1',
+                new SnowflakeId('id'),
+                'bail',
             ],
         ];
     }

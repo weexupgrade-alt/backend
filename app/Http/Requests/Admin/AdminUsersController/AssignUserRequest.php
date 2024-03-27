@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\AdminUsersController;
 
 use App\AdminUser;
+use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AssignUserRequest extends FormRequest
@@ -14,6 +15,7 @@ class AssignUserRequest extends FormRequest
                 'required',
                 'integer',
                 'min:1',
+                new SnowflakeId('id'),
                 'bail',
                 function ($attribute, $value, $fail) {
                     if (!$adminUser = AdminUser::query()->find($value)) {

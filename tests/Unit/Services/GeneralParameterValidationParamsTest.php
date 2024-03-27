@@ -52,4 +52,33 @@ class GeneralParameterValidationParamsTest extends TestCase
             1,
         ];
     }
+
+    //  ------------------ 验证 123,123 int类型拼接string相关的验证数据
+    public static function validateIntegerArrayError(): array
+    {
+        return [
+            'asd' => ' 参数不合法。',
+            '123,asd' => ' 参数不合法。',
+            'asd,123' => ' 参数不合法。',
+            '123456789,123' => ' 参数不合法。',
+        ];
+    }
+
+    public static function validateIntegerArraySuccess(): array
+    {
+        return [
+            '123',
+            '123,234',
+        ];
+    }
+
+    // -------------- 验证系统内的id， 是否合法
+    public static function validateSnowflakeIdError(): array
+    {
+        return [
+            '-1' => ' 参数不合法。',
+            '100000000' => ' 参数不合法。',
+            '10000000000000000' => ' 参数不合法。',
+        ];
+    }
 }
