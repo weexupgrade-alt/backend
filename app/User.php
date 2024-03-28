@@ -398,6 +398,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             static::ERP_JUNGLE,
             static::ERP_SOGOODSELLER,
             static::ERP_SISHUN,
+            static::ERP_ODOO,
         ];
 
         // 用户自建ERP
