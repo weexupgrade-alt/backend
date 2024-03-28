@@ -33,8 +33,8 @@ class ShippingChannelTest extends FeatureTestCase
         // 文件地址: config/shipping/zone_tables/ups_ground3.csv
         $channel = ShippingChannel::get('UPS_GRD', $this->user_id, $warehouse_id, true);
 
-        $zone = $channel->getZoneOfPostalCode('00602', $warehouse_id);
-        $this->assertEquals('45', $zone);
+        $zone = $channel->getZoneOfPostalCode('99574', $warehouse_id);
+        $this->assertEquals('46', $zone);
         $zone = $channel->getZoneOfPostalCode('96809', $warehouse_id);
         $this->assertEquals('44', $zone);
     }
