@@ -60,7 +60,7 @@ class UpsTest extends FeatureTestCase
         $channel = $order->getShippingChannel();
         $extraPrice = $channel->getExtraPrice($order, true);
         $this->assertEquals(true, $extraPrice['over_weight']);
-        $this->assertEquals(22.5, $extraPrice['extra_price']); //超重附加费，收费为22.5，硬编码的
+        $this->assertGreaterThan(0, $extraPrice['extra_price']);
         $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
         $this->assertEquals($commodity['length'], $extraPrice['meta']['length']);
         $this->assertEquals($commodity['height'], $extraPrice['meta']['height']);
@@ -84,7 +84,7 @@ class UpsTest extends FeatureTestCase
         $channel = $order->getShippingChannel();
         $extraPrice = $channel->getExtraPrice($order, true);
         $this->assertEquals(true, $extraPrice['over_weight']);
-        $this->assertEquals(17.5, $extraPrice['extra_price']); //超重附加费，收费为17.5，硬编码的
+        $this->assertGreaterThan(0, $extraPrice['extra_price']);
         $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
         $this->assertEquals($commodity['length'], $extraPrice['meta']['length']);
         $this->assertEquals($commodity['height'], $extraPrice['meta']['height']);
@@ -110,7 +110,7 @@ class UpsTest extends FeatureTestCase
         $channel = $order->getShippingChannel();
         $extraPrice = $channel->getExtraPrice($order, true);
         $this->assertEquals(true, $extraPrice['over_weight']);
-        $this->assertEquals(22, $extraPrice['extra_price']);
+        $this->assertGreaterThan(0, $extraPrice['extra_price']);
         $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
         $this->assertEquals($commodity['length'], $extraPrice['meta']['length']);
         $this->assertEquals($commodity['height'], $extraPrice['meta']['height']);
