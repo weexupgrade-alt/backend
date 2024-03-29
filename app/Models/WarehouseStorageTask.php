@@ -873,7 +873,7 @@ class WarehouseStorageTask extends Model implements Auditable
         if ($existBackLog->isNotEmpty()) {
             $orderIds = OutboundOrder::select('orderId')
                 ->whereIn('id', $existBackLog->pluck('source_id'))->pluck('orderId')
-                ->implode(",");
+                ->implode(", ");
             $messageArr[] = ".商品：{$existBackLog->first()->commodity->barCode} 已经被 {$orderIds} 锁定，请先完成这些订单";
         }
         if (!empty($messageArr)) {

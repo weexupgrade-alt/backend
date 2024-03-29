@@ -351,7 +351,7 @@ class WarehousesStorage extends Model implements Auditable
         if (isset($orders)) {
             $orderIds = OutboundOrder::select('orderId')
                 ->whereIn('id', $orders->keys())->pluck('orderId')
-                ->implode(",");
+                ->implode(", ");
             $messageArr[] = ".商品：{$barCode} 已经被 {$orderIds} 锁定，请先完成这些订单";
         }
         // 看是否有订单之外的 其他下架任务
