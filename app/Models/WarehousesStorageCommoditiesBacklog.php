@@ -94,6 +94,9 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             case WarehousesStorageCommoditiesBacklog::SOURCE_ORDER:
                 $name = '订单出库';
                 break;
+            case WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD:
+                $name = '小包弃置';
+                break;
         }
         return $name;
     }
@@ -211,6 +214,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     public const STATUS_CONFIRM = 'confirm';
 
     public const SOURCE_ORDER = 'outbound'; // 订单出库
+    public const SOURCE_COMMODITY_DISCARD = 'commodity_discard'; // 小包商品弃置
     public const SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'outbound_rack_commodities_transfer'; // 出库单补货
 
     /**

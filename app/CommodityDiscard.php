@@ -1,0 +1,227 @@
+<?php
+
+namespace App;
+
+use Illuminate\Database\Eloquent\SoftDeletes;
+use OwenIt\Auditing\Contracts\Auditable;
+use App\CommodityDiscardRecord;
+use Illuminate\Support\Facades\DB;
+use App\Commodity;
+use App\Exceptions\LogicException;
+use App\MessageHelper;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Services\Inventory\WarehouseManager;
+use App\Services\Lock\SimpleRoughLock;
+use App\Traits\HasSnowflakePrimary;
+use App\Warehouse;
+
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property int $state
+ * @property int $count
+ * @property \App\Commodity $commodity
+ */
+class CommodityDiscard extends AppModel implements Auditable
+{
+    use \OwenIt\Auditing\Auditable;
+    use SoftDeletes;
+    use HasSnowflakePrimary;
+
+    protected $guarded = [];
+
+    public const STATE_DRAFT = 0;
+    public const STATE_CONFIRM = 1;
+    public const STATE_FINISHED = 2;
+    public const STATE_DELETED = 3;
+
+    public static function getFilters()
+    {
+        return [
+            self::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => '客户ID',
+                'placeholder' => '客户ID',
+                'name' => 'userId',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'SKU/条码',
+                'placeholder' => 'SKU/条码',
+                'name' => 'multiSkuOrBarCode',
+            ],
+            [
+                'type' => 'select',
+                'label' => '订单状态',
+                'placeholder' => '订单状态',
+                'name' => 'state',
+                'options' => 'enums.discard-commodity.state',
+            ],
+        ];
+    }
+
+    protected $appends = ['show_state'];
+
+    public function finish($adminUserId)
+    {
+        Helper::writeLog('commodity-discard', 'into finish');
+        Helper::writeLog('commodity-discard', $this);
+
+        if ($this->state != self::STATE_CONFIRM) {
+            throw new LogicException('当前订单状态无法确认完成');
+        }
+
+        $count = $this->count;
+        $warehouseId = $this->warehouse_id;
+        $commodity = $this->commodity;
+        $warehouseMountedCount = $commodity->totalCountByWarehouse($warehouseId);
+        Helper::writeLog('commodity-discard', 'start: comId=' . $commodity->id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
+        if ($count > $warehouseMountedCount) {
+            throw new LogicException('商品库存不足');
+        }
+
+        DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {
+            $commodity->transferCount = $count;
+
+            if ($warehouseMountedCount > 0) {
+                // 弃置
+                $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'finish-commodity-discard');
+                $manager = new WarehouseManager();
+                $manager->outbound(
+                    $this->commodity_id,
+                    $this->warehouse_id,
+                    $this->count,
+                    InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD,
+                    $this->id,
+                    WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
+                );
+                Commodity::releaseLock($lock, $this->commodity_id, 'finish-commodity-discard');
+            }
+            Helper::writeLog('commodity-discard', sprintf("count: %d, warehouseMountedCount: %d", $count, $warehouseMountedCount));
+
+            // 创建弃置记录
+            CommodityDiscardRecord::create([
+                'entry_id' => CommodityDiscardRecord::createEntryId($commodity->user_id),
+                'user_id' => $commodity->user_id,
+                'barCode' => $commodity->barCode,
+                'warehouse_id' => $warehouseId,
+                'container' => '',
+                'tracking' => '',
+                'number' => $count,
+            ]);
+            $commodity->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
+            $chargeManager = $commodity->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $warehouseId]);
+            $chargeManager->doCharge();
+        });
+        $this->state = self::STATE_FINISHED;
+        $this->save();
+        MessageHelper::notifyUserCommodityDiscardRequest($adminUserId, $commodity->barCode, $count, $warehouseId);
+    }
+
+    public function checkAvailableCount()
+    {
+        $warehouseMountedCount = $this->commodity->totalCountByWarehouse($this->warehouse_id);
+        if ($this->count > $warehouseMountedCount) {
+            throw new LogicException('商品库存不足');
+        }
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class)->withTrashed();
+    }
+
+    /**
+     * 已删除的记录修改状态为 deleted
+     */
+    public function getShowStateAttribute()
+    {
+        $map = [
+            self::STATE_DRAFT => 'draft',
+            self::STATE_CONFIRM => 'confirmed',
+            self::STATE_DELETED => 'deleted',
+            self::STATE_FINISHED => 'finished',
+        ];
+        if ($this->trashed()) {
+            return $map[self::STATE_DELETED];
+        }
+        return $map[$this->state];
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function backlogs()
+    {
+        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'source_id', 'id')
+            ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD)
+            ->where('commodity_id', $this->commodity_id)
+            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+    }
+
+    /**
+     * 确认弃置订单
+     */
+    public function confirm()
+    {
+        Helper::writeLog('commodity-discard', 'into confirm');
+        Helper::writeLog('commodity-discard', $this);
+
+        DB::transaction(function () {
+            $this->state = CommodityDiscard::STATE_CONFIRM;
+            $this->save();
+
+            if ($this->backlogs->count() > 0) {
+                Helper::writeLog('commodity-discard', "弃置单：{$this->id}, sku: {$this->commodity->barCode} 已经存在下架方案，跳过");
+                return;
+            }
+
+            // 判断能否下架对应库存数
+            $this->commodity->canDeduceCount($this->count, $this->warehouse_id);
+            Helper::writeLog('commodity-discard', 'sufficiency');
+
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+            $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'commodity-discard-confirm');
+
+            // 生成下架方案，
+            WarehousesStorageCommoditiesBacklog::generate(
+                $this->commodity_id,
+                $this->warehouse_id,
+                $this->count,
+                $this->id,
+                WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD
+            );
+            Commodity::releaseLock($lock, $this->commodity_id, 'commodity-discard-confirm');
+        });
+    }
+
+    /**
+     * 废除弃置订单
+     */
+    public function cancel()
+    {
+        Helper::writeLog('commodity-discard', 'into cancel');
+        Helper::writeLog('commodity-discard', $this);
+
+        DB::transaction(function () {
+            $this->state = CommodityDiscard::STATE_DELETED;
+            $this->save();
+
+            // 存在下架方案则删除下架方案
+            if ($this->backlogs->count() > 0) {
+                WarehousesStorageCommoditiesBacklog::cancelByCondition([
+                    'commodity_id' => $this->commodity->id,
+                    'warehouse_id' => $this->warehouse_id,
+                    'source_id' => $this->id,
+                    'source' => WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD
+                ]);
+            }
+            $this->delete();
+        });
+    }
+}

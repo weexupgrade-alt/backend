@@ -512,6 +512,54 @@ return [
         ],
     ],
     [
+        'key' => 'outbound-orders',
+        'name' => '一件代发弃置订单管理',
+        'children' => [
+            [
+                'name' => '列表',
+                'values' => [
+                    'admin.commodity-discard.index'
+                ],
+            ],
+            [
+                'name' => '完成',
+                'values' => [
+                    'admin.commodity-discard.finish'
+                ],
+            ],
+            [
+                'name' => '批量完成',
+                'values' => [
+                    'admin.commodity-discard.batch-finish'
+                ],
+            ],
+            [
+                'name' => '批量确认',
+                'values' => [
+                    'home.commodity-discard.batch-confirm'
+                ],
+            ],
+            [
+                'name' => '作废',
+                'values' => [
+                    'admin.commodity-discard.cancel'
+                ],
+            ],
+            [
+                'name' => '批量作废',
+                'values' => [
+                    'admin.commodity-discard.batch-cancel'
+                ],
+            ],
+            [
+                'name' => '弃置记录',
+                'values' => [
+                    'admin.commodities.discard-records'
+                ],
+            ]
+        ],
+    ],
+    [
         'key' => 'outbound-orders-scan',
         'name' => '小包拣货出库',
         'children' => [

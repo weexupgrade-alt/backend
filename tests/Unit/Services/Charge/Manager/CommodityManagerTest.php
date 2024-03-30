@@ -26,7 +26,10 @@ class CommodityManagerTest extends FeatureTestCase
      */
     public function testChargeItemsMutiple()
     {
-        $methods = ['getChangeBarcodeCharge'];
+        $methods = [
+            'getChangeBarcodeCharge',
+            'getDiscardCharge',
+        ];
         $mock = $this->getMockBuilder(CommodityManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
