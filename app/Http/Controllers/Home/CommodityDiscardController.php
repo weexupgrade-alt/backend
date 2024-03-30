@@ -9,7 +9,6 @@ use App\Helper;
 use App\Services\BackendTask\BTaskCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class CommodityDiscardController extends BaseController
 {

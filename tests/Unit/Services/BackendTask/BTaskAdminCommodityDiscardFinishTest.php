@@ -2,12 +2,16 @@
 
 namespace Tests\Services\BackendTask;
 
+use App\AdminUser;
+use App\Commodity;
 use App\CommodityDiscard;
 use App\CommodityWarehouse;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
+use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
+use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
@@ -39,6 +43,33 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
         $btask = new FakeClassCommodityDiscardFinish();
         $this->expectExceptionMessage('未找到订单:' . $targetId);
         $btask->doJobTest($targetId, $target);
+    }
+
+    public function testDoJobSuccess()
+    {
+        $this->mockUserPanel([]);
+        $this->seed(AdminUserSeeder::class);
+        $user = AdminUser::find(1);
+        $warehouse = factory(Warehouse::class)->create();
+        $commodity = factory(Commodity::class)->create();
+        $this->factoryWarehouseStorage($commodity, $user->id, $warehouse->id, Warehouse::AREA_RACK);
+        $discard = factory(CommodityDiscard::class)->create([
+            'commodity_id' => $commodity->id,
+            'user_id' => $user->id,
+            'warehouse_id' => $warehouse->id,
+            'count' => 1,
+            'state' => CommodityDiscard::STATE_CONFIRM
+        ]);
+        $targetId = $discard->id;
+        $target = null;
+        $btask = BTaskAdminCommodityDiscardFinish::makeNew([$targetId], $user);
+        $this->invokePrivateMethod($btask, 'doJob', [$targetId, &$target]);
+        $count = CommodityDiscard::where([
+            'id' => $targetId,
+            'state' => CommodityDiscard::STATE_FINISHED
+        ])
+        ->count();
+        $this->assertEquals(1, $count);
     }
 
     /**

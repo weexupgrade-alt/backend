@@ -22,6 +22,7 @@ use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
+use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 
@@ -29,6 +30,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
     use SignIn;
+    use WithFaker;
 
     private $user = null;
     protected $commodity;
@@ -197,6 +199,25 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         ->assertSee('未找到弃置订单');
     }
 
+    /**
+     * 小包弃置完成 - 状态不正确
+     */
+    public function testDiscardFinishStateErrorFail()
+    {
+        $commodity = factory(Commodity::class)->create();
+        $commodityDiscard = factory(CommodityDiscard::class)->create([
+            'commodity_id' => $commodity->id,
+            'user_id' => $this->userId,
+            'count' => 1,
+            'warehouse_id' => $this->warehouseId,
+            'state' => CommodityDiscard::STATE_DRAFT,
+        ]);
+
+        $this->adminSignIn()->putJson(
+            route('admin.commodity-discard.finish', ['id' => $commodityDiscard->id])
+        )->assertStatus(400)
+        ->assertSee('当前订单状态无法确认完成');
+    }
 
     /**
      * 作废-小包弃置订单-成功
@@ -234,6 +255,26 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             'source' => WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
             'status' => WarehousesStorageCommoditiesBacklog::STATUS_CANCEL,
         ])->count());
+    }
+
+    /**
+     * 作废-小包弃置 - 状态不正确
+     */
+    public function testDiscardCancelStateErrorFail()
+    {
+        $commodity = factory(Commodity::class)->create();
+        $commodityDiscard = factory(CommodityDiscard::class)->create([
+            'commodity_id' => $commodity->id,
+            'user_id' => $this->userId,
+            'count' => 1,
+            'warehouse_id' => $this->warehouseId,
+            'state' => CommodityDiscard::STATE_FINISHED,
+        ]);
+
+        $this->adminSignIn()->delete(
+            route('admin.commodity-discard.cancel', ['id' => $commodityDiscard->id])
+        )->assertStatus(400)
+        ->assertSee('当前状态不能作废');
     }
 
     /**
@@ -381,6 +422,24 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      */
     public function testDiscardSearchDeletedOnlySuccess()
     {
+        // 普通查询
+        $response = $this->adminSignIn()->getJson(
+            route('admin.commodity-discard.index', [
+                'multiSkuOrBarCode' => $this->faker()->randomNumber(),
+                'userId' => 80000,
+                'warehouseId' => 1,
+            ])
+        );
+        $response->assertStatus(200);
+
+        // 多个 barCode
+        $response = $this->adminSignIn()->getJson(
+            route('admin.commodity-discard.index', [
+                'multiSkuOrBarCode' => $this->faker()->randomNumber() . ',' . $this->faker()->randomNumber(),
+            ])
+        );
+        $response->assertStatus(200);
+
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);

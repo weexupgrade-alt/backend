@@ -176,11 +176,6 @@ class CommodityDiscard extends AppModel implements Auditable
             $this->state = CommodityDiscard::STATE_CONFIRM;
             $this->save();
 
-            if ($this->backlogs->count() > 0) {
-                Helper::writeLog('commodity-discard', "弃置单：{$this->id}, sku: {$this->commodity->barCode} 已经存在下架方案，跳过");
-                return;
-            }
-
             // 判断能否下架对应库存数
             $this->commodity->canDeduceCount($this->count, $this->warehouse_id);
             Helper::writeLog('commodity-discard', 'sufficiency');

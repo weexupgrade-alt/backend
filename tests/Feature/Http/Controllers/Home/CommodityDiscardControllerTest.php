@@ -97,6 +97,14 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      */
     public function testIndex()
     {
+        // 多个 barCode
+        $response = $this->json('GET', 'home/commodity-discard', [
+            'state' => '0',
+            'warehouseId' => $this->warehouseId,
+            'multiSkuOrBarCode' => (string)$this->commodity->SKU . ',3432432',
+        ]);
+        $response->assertStatus(200);
+
         $response = $this->json('POST', 'home/commodity-discard', [
             'total_mounted_count' => 1,
             'count' => '1',
@@ -169,6 +177,33 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         // 状态是否变成了已确认
         $commodityDiscard->refresh();
         $this->assertEquals(CommodityDiscard::STATE_CONFIRM, $commodityDiscard->state);
+    }
+
+    /**
+     * 小包商品弃置确认失败 - 状态不正确
+     * @group commodity-discards
+     */
+    public function testConfirmCommodityDiscardsStateErrorFail()
+    {
+        $commodity = factory(Commodity::class)->create();
+        $commodityDiscard = factory(CommodityDiscard::class)->create([
+            'commodity_id' => $commodity->id,
+            'user_id' => $this->userId,
+            'count' => 1,
+            'warehouse_id' => $this->warehouseId,
+            'state' => CommodityDiscard::STATE_CONFIRM
+        ]);
+
+        $response = $this->put(
+            route('home.commodity-discard.confirm', ['id' => $commodityDiscard->id]),
+        );
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'data' => [],
+            'meta' => [],
+            'message' => '当前状态不能确认',
+            'code' => 400,
+        ]);
     }
 
     /**
@@ -418,5 +453,31 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             ]
         )->assertStatus(400)
         ->assertSee('只有草稿状态的弃置订单才能执行批量操作');
+    }
+
+    /**
+     * 小包商品弃置批量取消 - 成功
+     * @group commodity-discards
+     */
+    public function testBatchCancelCommodityDiscardsDraft()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->userId,
+        ]);
+        factory(CommodityDiscard::class, 10)->create([
+            'commodity_id' => $commodity->id,
+            'user_id' => $this->userId,
+            'warehouse_id' => $this->warehouseId,
+            'count' => 1,
+        ]);
+        $discards = CommodityDiscard::all()->pluck('id');
+        Queue::fake();
+        $this->deleteJson(
+            route('home.commodity-discard.batch-cancel'),
+            [
+                'ids' => $discards,
+                'state' => CommodityDiscard::STATE_DRAFT
+            ]
+        )->assertStatus(200);
     }
 }
