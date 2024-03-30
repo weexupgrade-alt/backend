@@ -78,12 +78,17 @@ class OnlineChargeControllerTest extends FeatureTestCase
      */
     public function testJoinpayUnionSuccess()
     {
+        $storage_path = storage_path('logs/payment.log');
+        file_put_contents($storage_path, "");
         $response = $this->signIn($this->user)->post(
             route('home.online-charge.create'),
-            ['amount' => 100, 'payment' => 'joinpay-union', 'currency' => Warehouse::CURRENCY_USD, 'bank' => 'BOC_NET_B2C']
+            ['amount' => 4201.15, 'payment' => 'joinpay-union', 'currency' => Warehouse::CURRENCY_USD, 'bank' => 'BOC_NET_B2C']
         );
         $response->assertStatus(200);
         $checkCount = AccountChargeOrder::query()->where(['payment' => 'joinpay', 'pay_state' => 'unpaid'])->count();
+        $this->assertFileExists($storage_path);
+        $log = file_get_contents($storage_path);
+        $this->assertStringContainsString("80000|4201.15|USD", $log);
         $this->assertEquals($checkCount, 1);
     }
 

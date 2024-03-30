@@ -2,7 +2,6 @@
 
 namespace App\Services\Payment;
 
-use App\AccountChargeOrder;
 use App\Helper;
 use App\Services\ExchangeRate;
 use App\Services\Notify\Feishu;
@@ -51,11 +50,8 @@ class JoinPayBankService
             "callback_url" => route('home.online-charge.joinpay-callback-bank'),
             "page_url" => Helper::frontendUrl() . "/home/user-statements",
             "pay_way_code" => $bank,
-            'callback_param' => json_encode([
-                'user_id' => $userId,
-                'amount' => $originAmount,
-                'currency' => $currency,
-            ]),
+            //callback_param字段是备注的String（50），callback_param过长就会提示：报文参数错误[callback_param过长]错误
+            'callback_param' => $userId . '|' . $originAmount . '|' . $currency,
             "order_desc" => 'Zipto （' . $userId . '）, ' . $exchangeRate,
         ];
 
