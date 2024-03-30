@@ -9,6 +9,7 @@ use App\WarehouseEntryBoxItem;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
+use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Mockery\MockInterface;
@@ -80,7 +81,9 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
 
     public function testPrintWithErrorId()
     {
-        $response = $this->adminSignIn()->json('GET', 'admin/warehouse-entries/' . $this->faker->randomNumber() . '/print');
+        $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
+        $url = 'admin/warehouse-entries/' . $snowflake->id() . '/print';
+        $response = $this->adminSignIn()->json('GET', $url);
         $response->assertStatus(404);
     }
 

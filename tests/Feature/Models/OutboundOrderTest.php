@@ -89,7 +89,7 @@ class OutboundOrderTest extends FeatureTestCase
             'commodity_id' => factory(Commodity::class)->create([
                 'user_id' => $this->user->id,
             ]),
-            'count' => 1,
+            'count' => 11,
         ]);
         $orderItem2 = factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
@@ -104,8 +104,14 @@ class OutboundOrderTest extends FeatureTestCase
         // 库存100，sortingCount 90 ，则该 item 应当标记为有货
         $this->prepareStorage($orderItem2->commodity, $order->warehouse_id, 90);
         $order->getSortDetail();
-        $this->assertEquals(OrderItem::SKU_INSUFFINCIENCY, $order->items[0]->status);
-        $this->assertEquals(OrderItem::SKU_SUFFINCIENCY, $order->items[1]->status);
+
+        foreach ($order->items as $item) {
+            if ($item->id == $orderItem1->id) {
+                $this->assertEquals(OrderItem::SKU_INSUFFINCIENCY, $item->status);
+            } else {
+                $this->assertEquals(OrderItem::SKU_SUFFINCIENCY, $item->status);
+            }
+        }
     }
 
     /**
