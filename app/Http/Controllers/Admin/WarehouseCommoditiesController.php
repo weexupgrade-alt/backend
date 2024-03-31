@@ -62,13 +62,18 @@ class WarehouseCommoditiesController extends BaseController
                 group by warehouse_entry_box_items.commodity_id,warehouse_entries.warehouse_id
         ) as a";
         if ($containerId || $storageArea) {
-            $where = "";
+            $where = " and commodity_id in (select commodity_id from warehouses_storage_commodities where warehouse_id = $warehouseId and %s and released_at is null)";
+            $whereCondition = '';
             if ($containerId) {
-                $where = " and commodity_id in (select commodity_id from warehouses_storage_commodities where warehouse_id = $warehouseId and container_id = $containerId and released_at is null)";
+                $whereCondition = "container_id = $containerId";
             }
             if ($storageArea) {
-                $where .= " and commodity_id in (select commodity_id from warehouses_storage_commodities where warehouse_id = $warehouseId and storage_area = '$storageArea' and released_at is null)";
+                $whereCondition .= "storage_area = '$storageArea'";
             }
+            if ($containerId && $storageArea) {
+                $whereCondition = "container_id = $containerId and storage_area = '$storageArea'";
+            }
+            $where = sprintf($where, $whereCondition);
             $viewSql =
             "(
                 SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null {$where} GROUP BY warehouse_id, commodity_id
