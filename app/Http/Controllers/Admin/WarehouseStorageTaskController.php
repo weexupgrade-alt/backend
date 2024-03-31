@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
 use App\Commodity;
+use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\CanTransferListRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
@@ -556,26 +557,32 @@ class WarehouseStorageTaskController extends BaseController
             throw new LogicException("商品：{$task->commodity->barCode} 有商品转移待办任务，请完成后再操作");
         }
 
-        if (!$task) {
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
-            $task = WarehouseStorageTask::commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers, $fromContainer, $sourceType, $count);
-            $task['exist'] = false;
-        } else {
-            // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
-            // 也许是转另一个储位，这里要更新
-            $task->log->update([
-                'meta' => [
-                    'from_container_id' => $fromContainer->id,
-                ],
-            ]);
+        try {
+            if (!$task) {
+                $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
+                $task = WarehouseStorageTask::commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers, $fromContainer, $sourceType, $count);
+                $task['exist'] = false;
+            } else {
+                // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
+                $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
+                // 也许是转另一个储位，这里要更新
+                $task->log->update([
+                    'meta' => [
+                        'from_container_id' => $fromContainer->id,
+                    ],
+                ]);
 
-            $task->updateRecommendContainer($recommendContainers);
-            $task['containers'] = $recommendContainers;
-            $task['exist'] = true;
+                $task->updateRecommendContainer($recommendContainers);
+                $task['containers'] = $recommendContainers;
+                $task['exist'] = true;
+            }
+            return $this->response($task);
+        } catch (\Exception $e) {
+            throw $e;
+        } finally {
+            // 释放锁
+            Commodity::releaseLock($lock, $commodityId, 'createCommodityTransfer');
         }
-        Commodity::releaseLock($lock, $commodityId, 'createCommodityTransfer');
-        return $this->response($task);
     }
 
     public function finishTransfer()
