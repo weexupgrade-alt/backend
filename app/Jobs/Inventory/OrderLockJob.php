@@ -33,24 +33,32 @@ class OrderLockJob implements ShouldQueue
     private mixed $commodity;
     private $type;
 
+    private $errorCount = 0;
+    public $orderResults = [];
+
     public function __construct($orderIds, $commodity, $type)
     {
         $this->orderIds = $orderIds;
         $this->commodity = $commodity;
         $this->type = $type;
+        Helper::writeLog('inventory', 'OrderLockJob construct: ' . json_encode($this->orderIds) . ' ' . $this->commodity->id . ' ' . $this->type);
     }
 
     public function handle(): void
     {
-        $errorCount = 0;
         foreach ($this->orderIds as $orderId) {
             /** @var OutboundOrder|BulkOutboundOrder $order */
             $order = $this->type == OutboundOrder::class ? OutboundOrder::findOrFail($orderId) : BulkOutboundOrder::findOrFail($orderId);
-            Helper::WriteLog('inventory', 'try to relock' . $order->id);
+
+            Helper::WriteLog('inventory', 'try to relock' . $order->id . ' ' . $order->orderId);
             try {
                 $lockedResult = $order->tryLockStockSufficiency(); //尝试锁订单
-                if (true === $order->isStockSufficiency()) {
-                    Helper::WriteLog('inventory', __CLASS__ . ' LOCKED ONE: ' . $order->id);
+
+                $this->orderResults[$order->id]['result'] = $lockedResult === false ? 'skipped' : $lockedResult;
+                $this->orderResults[$order->id]['err_msg'] = '';
+
+                if ($lockedResult !== false && true === $order->isStockSufficiency()) {
+                    Helper::WriteLog('inventory', __CLASS__ . ' LOCKED ONE: ' . $order->id . ' ' . $order->orderId);
                     $availableCount = $lockedResult[$this->commodity->id]['leftAvailableCount'];
 
                     // 订单层面库存充足，则开始生成下架方案
@@ -58,7 +66,7 @@ class OrderLockJob implements ShouldQueue
                         try {
                             $order->tryLockItems();
                         } catch (\Exception $e) {
-                            Helper::writeLog('item_lock', "relock item in available increase job, order_id: {$order->id}, error message: {$e->getMessage()}, error stack: {$e->getTraceAsString()}");
+                            Helper::writeLog('item_lock', "relock item in available increase job, order_id: {$order->id}, {$order->orderId}, error message: {$e->getMessage()}, error stack: {$e->getTraceAsString()}");
                             Feishu::sendNotifyText("tryLockItems 出现异常，请排查，异常信息：{$e->getMessage()} ；调用栈：{$e->getTraceAsString()} ", Feishu::LEVEL_ERROR);
                         }
                     }
@@ -67,8 +75,11 @@ class OrderLockJob implements ShouldQueue
                     }
                 }
             } catch (\Exception $e) {
-                Helper::WriteLog('inventory', __CLASS__ . ' ERROR: ' . Helper::exceptionSimpleMsg($e));
-                $errorCount++;
+                $this->orderResults[$order->id]['result'] = 'exception';
+                $this->orderResults[$order->id]['err_msg'] = $e->getMessage();
+
+                Helper::WriteLog('inventory', __CLASS__ . "{$order->orderId} ERROR: " . Helper::exceptionSimpleMsg($e));
+                $this->errorCount++;
                 //如果是DB上锁或Cache上锁失败，或提示性错误，就跳过；否则就发飞书通知
                 if (!$e instanceof QueryException && !$e instanceof LogicException && !$e instanceof InventoryException) {
                     NotifyServer::sendError($e, [Feishu::TAG_STORAGE], Feishu::LEVEL_ERROR);
@@ -79,11 +90,12 @@ class OrderLockJob implements ShouldQueue
             }
         }
 
+        Helper::writeLog('inventory', $this->orderResults);
 
-        if ($errorCount > 0) {
+        if ($this->errorCount > 0) {
             // 有错且有货，就继续试下一次，反正下一次是重新查询出只符合条件的订单
             // 要注意不能死循环。用$tries控制
-            $msg = 'try again with errorCount=' . $errorCount;
+            $msg = 'try again with errorCount=' . $this->errorCount;
             Helper::WriteLog('inventory', __CLASS__ . ' AGAIN: ' . $msg);
             throw new LogicException($msg);
         }
