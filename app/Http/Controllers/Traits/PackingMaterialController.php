@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Traits;
 
 use App\Http\Requests\Admin\PackingMaterials\IndexRequest;
 use App\Http\Requests\PackingMaterialsRequest;
+use App\Http\Requests\Traits\PackingMaterialController\EditRequest;
 use App\PackingMaterial;
 
 trait PackingMaterialController
@@ -54,7 +55,7 @@ trait PackingMaterialController
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
     }
 
-    public function edit($id)
+    public function edit($id, EditRequest $request)
     {
         $material = $this->findResourceById($id);
         return $this->response($material);

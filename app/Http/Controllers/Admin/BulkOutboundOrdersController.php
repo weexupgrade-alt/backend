@@ -9,6 +9,14 @@ use App\BulkOutboundOrderDeliveryBox;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
+use App\Http\Requests\Admin\BulkOutboundOrders\CreateAddtionPriceRequest;
+use App\Http\Requests\Admin\BulkOutboundOrders\EditTrackingRequest;
+use App\Http\Requests\Admin\BulkOutboundOrders\GetBoxPageDataRequest;
+use App\Http\Requests\Admin\BulkOutboundOrders\GetLastPrintedAtRequest;
+use App\Http\Requests\Admin\BulkOutboundOrders\IndexRequest;
+use App\Http\Requests\Admin\BulkOutboundOrders\PrintPickListRequest;
+use App\Http\Requests\Admin\BulkOutboundOrders\PrintSubBoxListRequest;
+use App\Http\Requests\Admin\BulkOutboundOrders\ShowRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\PackingMaterial;
@@ -105,7 +113,7 @@ class BulkOutboundOrdersController extends BaseController
         return $query;
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $search         = $request->all();
         $exportExcel    = $request->input('exportExcel', false);
@@ -227,13 +235,13 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
-    public function editTracking($id)
+    public function editTracking($id, EditTrackingRequest $request)
     {
         $order = BulkOutboundOrder::find($id);
         return $this->response($order);
     }
 
-    public function createAddtionPrice($id)
+    public function createAddtionPrice($id, CreateAddtionPriceRequest $request)
     {
         $order = BulkOutboundOrder::find($id);
         return $this->response($order);
@@ -268,11 +276,11 @@ class BulkOutboundOrdersController extends BaseController
     /**
      * 分页返回箱子数据
      * @param $id
-     * @param Request $request
+     * @param GetBoxPageDataRequest $request
      * @return \Illuminate\Http\JsonResponse
      * @throws LogicException
      */
-    public function getBoxPageData($id, Request $request)
+    public function getBoxPageData($id, GetBoxPageDataRequest $request)
     {
         $order = BulkOutboundOrder::query()->withTrashed()->find($id);
 
@@ -291,51 +299,53 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response($boxes);
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
-        $order = BulkOutboundOrder::query()->withTrashed()->find($id);
+        /** @var BulkOutboundOrder $order */
+        $order = $request->input('order');
 
-        if ($order) {
-            $order->load(
-                [
-                    'deliveries.items.newBarcodes',
-                    'deliveries.items.commodity.storageItems.box.container',
-                    'deliveries.boxes.packingMaterial',
-                    'deliveries.shipTo',
-                ]
-            );
+        $order->load(
+            [
+                'deliveries.items.newBarcodes',
+                'deliveries.items.commodity.storageItems.box.container',
+                'deliveries.boxes.packingMaterial',
+                'deliveries.shipTo',
+            ]
+        );
 
-            $warehouseId = $order->warehouse_id;
+        $warehouseId = $order->warehouse_id;
 
-            $order->deliveries->each(function ($delivery) use ($order, $warehouseId) {
-                // 分页拿取箱子内的 items
-                $delivery->boxesItemsBatch();
-                $delivery->current_order = $order;
+        $order->deliveries->each(function ($delivery) use ($order, $warehouseId) {
+            // 分页拿取箱子内的 items
+            $delivery->boxesItemsBatch();
+            $delivery->current_order = $order;
 
-                $delivery->items->each(function ($item) use ($warehouseId) {
-                    // STC
-                    $item->total_mounted_count = $item->commodity->warehouseMountedCount($warehouseId);
+            $delivery->items->each(function ($item) use ($warehouseId) {
+                // STC
+                $item->total_mounted_count = $item->commodity->warehouseMountedCount($warehouseId);
 
-                    $storageItems = "";
-                    foreach ($item->commodity->storageItems as $storageItem) {
-                        $box = $storageItem->box;
-                        $container = $box->container;
+                $storageItems = "";
+                foreach ($item->commodity->storageItems as $storageItem) {
+                    $box = $storageItem->box;
+                    $container = $box->container;
 
-                        if ($storageItem->count <= 0 || $container->warehouse_id != $warehouseId) {
-                            continue;
-                        }
-                        $storageItems .= $box->tracking_no . ':' . $container->container_id . ':' . $storageItem->count . '; ';
+                    if ($storageItem->count <= 0 || $container->warehouse_id != $warehouseId) {
+                        continue;
                     }
-                    $item->storage_infos = $storageItems;
-                });
-
-                $delivery->boxes->each(function ($box) use ($order, $delivery) {
-                    $box->current_order = $order;
-                    $box->current_delivery = $delivery;
-                });
+                    $storageItems .= $box->tracking_no . ':' . $container->container_id . ':' . $storageItem->count . '; ';
+                }
+                $item->storage_infos = $storageItems;
             });
-            $order->scan_type_but_ignore = $order->scanTypeButIgnore();
-        }
+
+            $delivery->boxes->each(function ($box) use ($order, $delivery) {
+                $box->current_order = $order;
+                $box->current_delivery = $delivery;
+            });
+        });
+        /**
+         * @psalm-suppress UndefinedMagicPropertyAssignment
+         */
+        $order->scan_type_but_ignore = $order->scanTypeButIgnore();
 
         $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
         // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
@@ -539,7 +549,7 @@ class BulkOutboundOrdersController extends BaseController
         return $this->printLabelsByKafka($request);
     }
 
-    public function getLastPrintedAt(Request $request)
+    public function getLastPrintedAt(GetLastPrintedAtRequest $request)
     {
         $ids = $request->input('ids');
         $ids = explode(',', $ids);
@@ -553,7 +563,7 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response($lastPrintedAt);
     }
 
-    public function printPickList($id)
+    public function printPickList($id, PrintPickListRequest $request)
     {
         $order = BulkOutboundOrder::find($id);
 
@@ -566,9 +576,10 @@ class BulkOutboundOrdersController extends BaseController
         return view('admin.bulk.outbound-orders.pick-list', ['order' => $order, 'commodities' => $commodities]);
     }
 
-    public function printSubBoxList($id)
+    public function printSubBoxList($id, PrintSubBoxListRequest $request)
     {
-        $order = BulkOutboundOrder::find($id);
+        /** @var BulkOutboundOrder $order */
+        $order = $request->input('order');
 
         if (!$order->canPrintSubBox()) {
             throw new \Exception(__("invalid-order-state", ['state' => $order->state]));

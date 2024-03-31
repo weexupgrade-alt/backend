@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Traits;
 use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Traits\AdminWarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
+use App\Http\Requests\Traits\AdminWarehouseEntriesController\SearchRequest;
 use App\MessageHelper;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntry;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 trait AdminWarehouseEntriesController
 {
@@ -36,9 +39,6 @@ trait AdminWarehouseEntriesController
 
     protected function dealCommonQueries(Request $request)
     {
-        $this->validate($request, [
-            'userId' => 'integer',
-        ]);
         $entryId = $request->input('entryId', null);
         $userId = $request->input('userId', null);
         $isOfficialShipper = $request->input('isOfficialShipper');
@@ -111,7 +111,7 @@ trait AdminWarehouseEntriesController
         return $resourcesQuery;
     }
 
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $exportExcel = $request->input('exportExcel', false);
         $state = $request->input('state');
@@ -201,6 +201,15 @@ trait AdminWarehouseEntriesController
 
     public function show($id)
     {
+        Validator::make(
+            [
+                'id' => $id
+            ],
+            [
+                'id' => 'required|integer|min:1',
+            ]
+        )->validate();
+
         $warehouseEntry = $this->getResourceQuery()
             ->withTrashed()
             ->with([
@@ -265,7 +274,7 @@ trait AdminWarehouseEntriesController
         return $this->response($ret);
     }
 
-    public function search(Request $request)
+    public function search(SearchRequest $request)
     {
         $entryId = $request->input('id');
 

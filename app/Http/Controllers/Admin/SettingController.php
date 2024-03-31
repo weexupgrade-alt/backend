@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Requests\Admin\SettingController\IndexRequest;
 use App\Setting;
 use Illuminate\Http\Request;
 use App\Http\Requests;
@@ -10,7 +11,7 @@ use Input;
 
 class SettingController extends BaseController
 {
-    public function index($key)
+    public function index($key, IndexRequest $request)
     {
         $value = Setting::get($key);
         if ($value) {

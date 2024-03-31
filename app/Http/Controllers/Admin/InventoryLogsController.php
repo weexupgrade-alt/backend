@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Http\Requests\Admin\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
@@ -11,11 +12,8 @@ use Illuminate\Http\Request;
 
 class InventoryLogsController extends BaseController
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
-        $this->validate($request, [
-            'queryUserId' => 'integer',
-        ]);
         $queryUserId = $request->input('queryUserId');
         $containerId = $request->input('containerId');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');

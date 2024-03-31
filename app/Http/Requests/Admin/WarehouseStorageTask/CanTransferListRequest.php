@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Http\Requests\Admin\WarehouseStorageTask;
+
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class CanTransferListRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        $rules = [
+            'status' => [
+                Rule::in(['draft', 'starting', 'unstart']),
+            ],
+            'barCode' => [
+                'nullable',
+                'string',
+            ],
+            'container_id' => [
+                'nullable',
+                'string',
+            ],
+        ];
+
+        return array_merge(
+            $rules,
+            GeneralParameterValidationParams::$validateWarehouseId['rule']
+        );
+    }
+
+    public function messages(): array
+    {
+        return [
+            'status.in' => '状态必须是 draft, starting, unstart 之一',
+        ];
+    }
+}

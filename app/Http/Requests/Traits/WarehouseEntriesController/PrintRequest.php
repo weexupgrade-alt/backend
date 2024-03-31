@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Traits\WarehouseEntriesController;
 
+use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PrintRequest extends FormRequest
@@ -11,8 +12,10 @@ class PrintRequest extends FormRequest
         return [
             'id' => [
                 'required',
-                'numeric',
+                'integer',
                 'min:1',
+                'bail',
+                new SnowflakeId('id'),
             ],
         ];
     }

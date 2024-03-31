@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Helper;
+use App\Http\Requests\Admin\WarehouseCommoditiesController\BatchRequest;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
@@ -231,7 +232,7 @@ class WarehouseCommoditiesController extends BaseController
      * @author taiguangyin
      * @return \Illuminate\Http\JsonResponse
      */
-    public function batch($id, Request $request)
+    public function batch($id, BatchRequest $request)
     {
         if (empty($id)) {
             return $this->response([], '商品ID必传', 400);
