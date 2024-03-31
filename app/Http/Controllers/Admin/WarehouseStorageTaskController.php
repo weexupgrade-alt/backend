@@ -87,8 +87,8 @@ class WarehouseStorageTaskController extends BaseController
                     $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
                     if (
                         in_array($sourceType, [
-                        WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
-                        WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+                            WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+                            WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
                         ])
                     ) {
                         // 下面这个orWhere, 是为了能查到大转小时，通过小包的 barcode 来查；
@@ -98,9 +98,9 @@ class WarehouseStorageTaskController extends BaseController
                 })->orWhereHas('log', function ($query) use ($sourceType, $barCode) {
                     if (
                         in_array($sourceType, [
-                        WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
-                        WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
-                        WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+                            WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+                            WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+                            WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
                         ])
                     ) {
                         // 对于小转大、大转小 这种有 目标商品的，sku/barcode 还需要查询到目标商品，需要通过 log.meta.new_barCode 这一层关系去查询；
@@ -138,13 +138,18 @@ class WarehouseStorageTaskController extends BaseController
         $barCode = $request->input('barCode', null);
         $containerId = $request->input('container_id', null);
         $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $orderBy = $request->input('orderBy', 'wait_supply_order');
+        $orderDir = $request->input('orderDir', 'desc');
+
         // 接收状态
         $state = $request->input('status', null);
-        $query = WarehousesStorage::with('commodity')->where([
+
+        $commonWhere = [
             'is_full' => false,
             'warehouse_id' => $warehouseId,
-        ])->whereNotNull('commodity_id')
-            ->where('storage_area', Warehouse::AREA_RACK);
+            'storage_area' => Warehouse::AREA_RACK
+        ];
+
         // 必须要密集区有储位, 且密集区的储位的库存没有全部被锁定
         // 这里先得到密集区有货的商品：
         $commodityIdsHasStack = WarehousesStorage::where('warehouse_id', $warehouseId)
@@ -179,13 +184,31 @@ class WarehouseStorageTaskController extends BaseController
             }
         }
 
-        $query->whereIn('commodity_id', $arrayMergeData);
+        $orderSumQuery = WarehousesStorage::query()
+            ->whereIn('warehouses_storages.commodity_id', $arrayMergeData)
+            ->where($commonWhere)
+            ->selectRaw('warehouses_storages.commodity_id, COUNT(order_items.id) AS wait_supply_order')
+            ->leftJoin('order_items', function ($join) {
+                $join->on('order_items.commodity_id', '=', 'warehouses_storages.commodity_id')
+                    ->where('order_items.lock_status', OrderItem::SKU_WAIT_SUPPLY);
+            })
+            ->groupBy('warehouses_storages.commodity_id');
+
+        $query = WarehousesStorage::with('commodity')->where($commonWhere)->whereNotNull('warehouses_storages.commodity_id')
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->when($orderBy == 'wait_supply_order', function ($query) use ($orderSumQuery) {
+                $query->joinSub($orderSumQuery, 'sums', function ($join) {
+                    $join->on('warehouses_storages.commodity_id', '=', 'sums.commodity_id');
+                });
+            });
+
+        $query->whereIn('warehouses_storages.commodity_id', $arrayMergeData);
         if ($barCode) {
             $commodity = Commodity::where('SKU', 'like', "$barCode")
                 ->orWhere('barCode', 'like', "%$barCode%")
                 ->first();
             if ($commodity) {
-                $query->where('commodity_id', $commodity->id);
+                $query->where('warehouses_storages.commodity_id', $commodity->id);
             } else {
                 return $this->response([]);
             }
@@ -193,7 +216,10 @@ class WarehouseStorageTaskController extends BaseController
         if ($containerId) {
             $query->where('container_id', $containerId);
         }
-        $pagination = $query->orderBy('id')->paginate(request('perPage', 20));
+        $pagination = $query->when($orderBy, function ($query) use ($orderDir, $orderBy) {
+            $query->orderBy($orderBy, $orderDir);
+        })->paginate(request('perPage', 20));
+
         /** @psalm-suppress UndefinedInterfaceMethod */
         $containers = $pagination->getCollection();
         foreach ($containers as $container) {
