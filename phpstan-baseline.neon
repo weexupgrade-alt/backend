@@ -2839,3 +2839,8 @@ parameters:
 			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$packing_material.$#"
 			count: 1
 			path: app/Console/Commands/Ones/Temp/Export/ExportBulkOutboundOrderHandleData.php
+
+		-
+			message: "#^Variable \\$entry in empty\\(\\) always exists and is not falsy.$#"
+			count: 1
+			path: app/Services/Inventory/Manager/WarehouseEntryManager.php
