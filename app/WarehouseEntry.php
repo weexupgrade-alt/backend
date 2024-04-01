@@ -555,7 +555,18 @@ class WarehouseEntry extends AppModel implements Auditable
                 // 库存变更
                 /** @var WarehouseEntryManager $manager */
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
-                $manager->setExternalData(array_merge($data, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id' => $this->id, 'stocktake_id' => $stockTakeId, 'entry' => $this]));
+                $manager->setExternalData(
+                    array_merge(
+                        $data,
+                        [
+                            'warehouse_id' => $this->warehouse_id,
+                            'warehouse_entry_id' => $this->id,
+                            'stocktake_id' => $stockTakeId,
+                            'entry' => $this,
+                            'stocktake_item_id' => $data['stocktake_item_id'],
+                        ]
+                    )
+                );
                 $manager->setMeta($this->entryId);
                 $manager->setStorageArea($data['storage_area']); // 设置区域
                 $manager->setMaxcount($data['maxcount']);  // 最大发货数量

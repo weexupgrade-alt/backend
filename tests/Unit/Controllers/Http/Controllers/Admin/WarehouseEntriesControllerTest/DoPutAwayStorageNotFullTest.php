@@ -49,7 +49,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
         $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity1->id,
             'count' => 5,
             'stocktake_id' => $stockTake->id,
@@ -76,6 +76,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
                     'container_id' => $storageRack->container_id,
                     'count' => 5,
                     'maxcount' => '10',
+                    'stocktake_item_id' => $item1->id,
                 ],
             ]
         ];
@@ -100,6 +101,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
                     'container_id' => $storageStack->container_id,
                     'count' => 5,
                     'maxcount' => '10',
+                    'stocktake_item_id' => $item1->id,
                 ],
             ]
         ];
@@ -115,7 +117,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
         $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity1->id,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
@@ -131,6 +133,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
                     'container_id' => $storageStack->container_id,
                     'count' => 5,
                     'maxcount' => '10',
+                    'stocktake_item_id' => $item2->id,
                 ],
                 [
                     'commodity_id' => $commodity1->id,
@@ -139,6 +142,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
                     'container_id' => $storageRack->container_id,
                     'count' => 5,
                     'maxcount' => '10',
+                    'stocktake_item_id' => $item2->id,
                 ],
             ]
         ];
@@ -164,7 +168,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
         $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity1->id,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
@@ -200,6 +204,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
                 'container_id' => $storageRack->container_id,
                 'count' => 5,
                 'maxcount' => '10',
+                'stocktake_item_id' => $item1->id,
             ],
             [
                 'commodity_id' => $commodity1->id,
@@ -208,6 +213,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
                 'container_id' => $storageStack->container_id,
                 'count' => 5,
                 'maxcount' => '5',
+                'stocktake_item_id' => $item1->id,
             ],
         ];
         $requestData['shelves_data'] = $shelvesData;
@@ -228,6 +234,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
                 'container_id' => $storageRack->container_id,
                 'count' => 5,
                 'maxcount' => '5',
+                'stocktake_item_id' => $item1->id,
             ],
             [
                 'commodity_id' => $commodity1->id,
@@ -236,6 +243,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
                 'container_id' => $storageStack->container_id,
                 'count' => 5,
                 'maxcount' => '5',
+                'stocktake_item_id' => $item1->id,
             ],
         ];
         $response = $this->adminSignIn()->post($url, $requestData);
