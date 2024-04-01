@@ -132,6 +132,20 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
+        // 已上架数据
+        $onShelfEntry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $onShelfEntry->id,
+            'boxId' => 1,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $onShelfEntryBox->id,
+        ]);
+        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        // 已上架数据结束
         // 查找一个流通区储位
         $storage = WarehousesStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)

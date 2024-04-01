@@ -10,6 +10,7 @@ use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
 use App\Helper;
+use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -311,6 +312,20 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
             'real_count' => 1,
             'count' => 2,
         ]);
+        // 已上架数据
+        $onShelfEntry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $onShelfEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $onShelfEntry->id,
+            'boxId' => 1,
+        ]);
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $onShelfEntryBox->id,
+        ]);
+        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        // 已上架数据结束
 
         $box = BulkWarehouseBox::putAwayBuild(
             [
@@ -359,6 +374,20 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         $commodity = factory(BulkCommodity::class)->create([
             'user_id' => $userId
         ]);
+        // 已上架数据
+        $onShelfEntry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $onShelfEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $onShelfEntry->id,
+            'boxId' => 1,
+        ]);
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $onShelfEntryBox->id,
+        ]);
+        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        // 已上架数据结束
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
@@ -427,6 +456,20 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         $commodity = factory(BulkCommodity::class)->create([
             'user_id' => $userId
         ]);
+        // 已上架数据
+        $onShelfEntry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $onShelfEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $onShelfEntry->id,
+            'boxId' => 1,
+        ]);
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $onShelfEntryBox->id,
+        ]);
+        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        // 已上架数据结束
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,

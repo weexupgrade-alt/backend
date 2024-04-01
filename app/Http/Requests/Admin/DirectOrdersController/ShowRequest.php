@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\DirectOrdersController;
 
+use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShowRequest extends FormRequest
@@ -12,6 +13,8 @@ class ShowRequest extends FormRequest
             'id' => [
                 'required',
                 'integer',
+                new SnowflakeId('id'),
+                'bail',
             ],
         ];
     }

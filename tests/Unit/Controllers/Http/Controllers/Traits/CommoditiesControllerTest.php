@@ -78,7 +78,7 @@ class CommoditiesControllerTest extends TestCase
         $response = $this->signIn($user)->get(route('home.commodities.edit', ['commodity' => 'asdasd']));
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('id 必须是数字', $content['message']);
+        $this->assertEquals('id 必须是个整数', $content['message']);
 
         $response = $this->signIn($user)->get(route('home.commodities.edit', ['commodity' => '-2']));
         $response->assertStatus(400);
@@ -103,7 +103,7 @@ class CommoditiesControllerTest extends TestCase
         $response = $this->signIn($user)->get(route('home.commodities.show', ['commodity' => 'asdasd']));
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('id 必须是数字', $content['message']);
+        $this->assertEquals('id 必须是个整数', $content['message']);
 
         $response = $this->signIn($user)->get(route('home.commodities.show', ['commodity' => '-2']));
         $response->assertStatus(400);

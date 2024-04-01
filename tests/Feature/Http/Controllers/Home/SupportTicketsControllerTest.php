@@ -78,9 +78,9 @@ class SupportTicketsControllerTest extends FeatureTestCase
         ];
         $response = $this->json('GET', 'home/support-tickets', $body);
         $response->assertStatus(200);
-        $response->assertSee($supportTicket1->id);
-        $response->assertSee($supportTicket2->id);
-        $response->assertDontSee($supportTicket3->id);
+        $response->assertSee($supportTicket1->ticket_id);
+        $response->assertSee($supportTicket2->ticket_id);
+        $response->assertDontSee($supportTicket3->ticket_id);
     }
 
     /**

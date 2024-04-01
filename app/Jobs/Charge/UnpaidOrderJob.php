@@ -85,7 +85,8 @@ class UnpaidOrderJob implements ShouldQueue
                     $panel->changeUserStatus($this->userId, 'limited');
                     $this->updateJobState(true);
                     $this->writeLog("userId {$this->userId} change state to limited");
-                    break;
+                    // 用户受限后，剩余的订单无需继续处理
+                    return 0;
                 }
             }
             $this->writeLog('orderId: ' . $order->orderId . ' finished');

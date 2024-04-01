@@ -59,14 +59,31 @@ class SyncOrdersLogisticsStatusV2 extends Command
         }
         $channelKeys = $this->getChannelKeys();
         $today = date('Y-m-d');
+
+        // 起始 id, 只读取 6月内的订单
+        $startId = DB::table('outbound_orders')
+            ->where('created_at', '>=', date('Y-m-d H:i:s', strtotime('-6 month')))
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->first()
+            ->id;
+
         //要读取的订单，应是：channel_keys 在所属的物流公司的 channel 中； 其次是未有送达的订单
         DB::table('outbound_orders')->where('state', 'finished')
+            ->where('id', '>=', $startId)
             ->whereNotNull('tracking_no')
-            ->where('created_at', '>=', date('Y-m-d H:i:s', strtotime('-6 month'))) // 只读取半年内的订单
-            ->whereIn('shipping_channel_key', array_keys($channelKeys))->where(function ($query) {
+            ->where(function ($query) {
                 $query->whereNull('delivery_info')->orWhere('delivery_info', "<>", "送达");
-            })->orderBy('created_at')->chunk(300, function ($orders) use ($today, $channelKeys) {
+            })
+            ->orderBy('id')->chunkById(300, function ($orders) use ($today, $channelKeys) {
                 Helper::writeLog('memory-sync-logistics', "读取到新一批300个订单, 当前内存占用：" . memory_get_usage(true) / 1024 / 1024 . " MB");
+
+                // 过滤掉不需要的渠道； 这个过滤原本是在 where 条件中，但是因为 where 条件中的 in 较多的选项，会导致查询变慢
+                // 为了不影响查询速度所以先查询出来，再过滤
+                $orders = $orders->filter(function ($order) use ($channelKeys) {
+                    return in_array($order->shipping_channel_key, array_keys($channelKeys));
+                });
+
                 foreach ($orders as $order) {
                     gc_collect_cycles();
                     $diff_time = 0;

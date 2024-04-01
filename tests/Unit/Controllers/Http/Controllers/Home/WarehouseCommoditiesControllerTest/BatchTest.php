@@ -43,6 +43,6 @@ class BatchTest extends TestCase
         $response = $this->get(route('home.warehouse-commodities.batch', ['id' => 'zxc']));
         $response->assertStatus(400);
         $content = json_decode($response->getContent(), true);
-        $this->assertEquals('id 必须是数字', $content['message']);
+        $this->assertEquals('id 必须是个整数', $content['message']);
     }
 }

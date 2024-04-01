@@ -80,7 +80,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
 
     public function testPrintWithErrorId()
     {
-        $response = $this->adminSignIn()->json('GET', 'admin/warehouse-entries/480308596404523008/print');
+        $response = $this->adminSignIn()->json('GET', 'admin/warehouse-entries/' . $this->faker->numberBetween(1, 9999999) . '/print');
         $response->assertStatus(404);
     }
 

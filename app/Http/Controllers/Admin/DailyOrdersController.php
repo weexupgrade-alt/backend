@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Helper;
+use App\Http\Requests\Admin\DailyOrdersController\IndexRequest;
 use App\OutboundOrder;
 use App\StateMachineLog;
 use Carbon\Carbon;
@@ -12,7 +13,7 @@ use DB;
 
 class DailyOrdersController extends BaseController
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
 
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
