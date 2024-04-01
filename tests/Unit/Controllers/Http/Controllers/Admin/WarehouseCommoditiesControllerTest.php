@@ -107,4 +107,81 @@ class WarehouseCommoditiesControllerTest extends TestCase
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
     }
+
+    /**
+     * 测试储位筛选
+     */
+    public function testIndexWithContainerFilter()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'SKU' => 'SKU_001',
+            'barCode' => 'BARCODE_001',
+            'user_id' => 80000,
+        ]);
+        $containerRack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerRack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $containerStack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $containerStack->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+
+        // 查询流通区、密集区 域，应当能查到；
+        $response = $this->adminSignIn()->get('/admin/warehouse-commodities?' . http_build_query([
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(1, $content['data']['total']);
+
+        $response = $this->adminSignIn()->get('/admin/warehouse-commodities?' . http_build_query([
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(1, $content['data']['total']);
+
+        // 查询流通区 + 流通区储位，应当能查到：
+        $response = $this->adminSignIn()->get('/admin/warehouse-commodities?' . http_build_query([
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $containerRack->container_id
+        ]));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(1, $content['data']['total']);
+
+        // 查询流通区 + 密集区储位，应当查不到：
+        $response = $this->adminSignIn()->get('/admin/warehouse-commodities?' . http_build_query([
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $containerStack->container_id
+        ]));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(0, $content['data']['total']);
+    }
 }

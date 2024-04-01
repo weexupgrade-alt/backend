@@ -217,8 +217,8 @@ class WarehousesStorage extends Model implements Auditable
      */
     public static function tryHoldJudge($shelvesData, $warehouseId)
     {
-        $validataManager = new PutAwayValidateManager($shelvesData, $warehouseId);
-        $validataManager->validateMain();
+        $validateManager = new PutAwayValidateManager($shelvesData, $warehouseId);
+        $validateManager->validateMain();
     }
 
     /**
@@ -347,8 +347,12 @@ class WarehousesStorage extends Model implements Auditable
     {
         $backlogBySource = $this->backlogs->groupBy(['source','source_id']);
         $messageArr = [];
-        if (isset($backlogBySource[WarehousesStorageCommoditiesBacklog::SOURCE_ORDER])) {
-            $messageArr[] = ".商品：{$barCode} 有已锁定库存的出库单，请完成出库后再操作";
+        $orders = $backlogBySource[WarehousesStorageCommoditiesBacklog::SOURCE_ORDER];
+        if (isset($orders)) {
+            $orderIds = OutboundOrder::select('orderId')
+                ->whereIn('id', $orders->keys())->pluck('orderId')
+                ->implode(", ");
+            $messageArr[] = ".商品：{$barCode} 已经被 {$orderIds} 锁定，请先完成这些订单";
         }
         // 看是否有订单之外的 其他下架任务
         unset($backlogBySource[WarehousesStorageCommoditiesBacklog::SOURCE_ORDER]);

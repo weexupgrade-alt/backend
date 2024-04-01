@@ -27,6 +27,11 @@ class WarehouseEntryBoxItem extends Model implements Auditable
         return $this->belongsTo(Commodity::class);
     }
 
+    public function entry()
+    {
+        return $this->hasOneThrough(WarehouseEntry::class, WarehouseEntryBox::class, 'id', 'id', 'box_id', 'entry_id');
+    }
+
     public function box()
     {
         return $this->belongsTo(WarehouseEntryBox::class, 'box_id');
@@ -65,6 +70,11 @@ class WarehouseEntryBoxItem extends Model implements Auditable
     public function getIsInOrderAttribute()
     {
         return false;
+    }
+
+    public function getIsFirstEntryAttribute()
+    {
+        return $this->commodity->isFirstEntry($this->entry->warehouse_id);
     }
 
     public function mounted()

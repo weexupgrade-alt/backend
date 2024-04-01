@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\AdminUser;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Admin\WarehouseAddressController\EditRequest;
 use App\OrderAddress;
 use App\Setting;
 use App\Warehouse;
@@ -22,7 +23,7 @@ class WarehouseAddressController extends BaseController
         return $this->response($addresses);
     }
 
-    public function edit($id)
+    public function edit($id, EditRequest $request)
     {
         $address = Warehouse::find($id);
 

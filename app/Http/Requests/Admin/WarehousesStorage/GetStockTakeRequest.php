@@ -21,6 +21,7 @@ class GetStockTakeRequest extends FormRequest
                 'numeric'
             ],
             'order_id' => [
+                'nullable',
                 'string',
             ],
         ];

@@ -16,6 +16,7 @@ use Tests\Traits\SignIn;
 class PaymentTest extends \Tests\TestCase
 {
     use \phpmock\phpunit\PHPMock;
+
     // 回滚测试数据
     use DatabaseTransactions;
 
@@ -134,11 +135,7 @@ class PaymentTest extends \Tests\TestCase
             'data' => json_encode([
                 'bank_code' => 'BOC',
                 'bank_trx_no' => '190000000059812331_0',
-                'callback_param' => [
-                    'user_id' => 80000,
-                    'amount' => 100,
-                    'currency' => 'CAD',
-                ],
+                'callback_param' => '80000|100|CAD',
                 'jp_order_no' => '100320230626556906436853014528',
                 'mch_order_no' => $accountChargeOrder->charge_order_id,
                 'order_amount' => '145.08',

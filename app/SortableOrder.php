@@ -96,14 +96,16 @@ class SortableOrder extends AppModel
         // 如果已经被锁定，则此时不应该再锁定
         $this->refresh();
         if (true === $this->stock_sufficiency && !$forceRecount) {
+            Helper::writeLog('inventory', "订单 {$this->orderId} 已经锁定库存，无需重复锁定");
             return false;
         }
         $orderItems = $this->items()->get();
         if (!$orderItems || $orderItems->count() < 1) {
+            Helper::writeLog('inventory', "订单 {$this->orderId} 不含商品，无需锁定库存");
             return false;
         }
 
-        Helper::WriteLog('inventory', json_encode($orderItems));
+        Helper::WriteLog('inventory', "order_items:" . json_encode($orderItems));
 
         $commodityNeeds = [];
         foreach ($orderItems as $item) {
@@ -119,20 +121,23 @@ class SortableOrder extends AppModel
                 // 判断是否库存足够
                 $commodity = Commodity::find($_cId);
                 if (!$commodity->canDeduceCount($_needCount, $this->warehouse_id, false)) {
+                    Helper::WriteLog('inventory', "小包订单 {$this->orderId} 商品 {$_cId} 可用库存不足，锁库失败");
                     $canLockSufficiency = false;
                     break;
                 }
             }
 
             $availableCount = $this->getAvaiableCount($_cId, $this->warehouse_id);
-            Helper::WriteLog('inventory', 'availableCount:' . $availableCount . 'needCount:' . $_needCount . 'commodity_id:' . $_cId . 'warehouse_id:' . $this->warehouse_id);
+            Helper::WriteLog('inventory', "orderId:{$this->orderId}  availableCount:" . $availableCount . 'needCount:' . $_needCount . 'commodity_id:' . $_cId . 'warehouse_id:' . $this->warehouse_id);
             if ($availableCount < $_needCount) {
+                Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足, 锁库失败");
                 $canLockSufficiency = false;
                 break;
             }
             $lockedResult[$_cId] = [
                 'leftAvailableCount' => $availableCount - $_needCount,
             ];
+            Helper::writeLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 库存充足，锁库后剩余可用库存 {$lockedResult[$_cId]['leftAvailableCount']}");
         }
         \DB::transaction(function () use ($orderItems, $canLockSufficiency) {
             if ($canLockSufficiency) {
@@ -150,11 +155,11 @@ class SortableOrder extends AppModel
         });
 
         if (true === $this->stock_sufficiency) {
-            Helper::WriteLog('inventory', '锁库存成功');
+            Helper::WriteLog('inventory', "{$this->orderId}, 锁库存成功");
             Helper::WriteLog('inventory', $lockedResult);
             return $lockedResult;
         }
-        Helper::WriteLog('inventory', '锁库存失败');
+        Helper::WriteLog('inventory', "{$this->orderId} 锁库存失败");
         return [];
     }
 

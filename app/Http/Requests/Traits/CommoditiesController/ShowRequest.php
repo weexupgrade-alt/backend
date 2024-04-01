@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Traits\CommoditiesController;
 
+use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShowRequest extends FormRequest
@@ -11,8 +12,9 @@ class ShowRequest extends FormRequest
         return [
             'id' => [
                 'required',
-                'numeric',
+                'integer',
                 'min:1',
+                new SnowflakeId('id'),
             ],
         ];
     }

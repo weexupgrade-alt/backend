@@ -27,6 +27,9 @@ class WareHouseEntriesControllerTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
     }
 
     /**
@@ -118,5 +121,31 @@ class WareHouseEntriesControllerTest extends TestCase
         $data = $response->json()['data'];
         $this->assertEquals($data[$commodity->barCode]['real_count'], 200);
         $this->assertEquals($data[$commodity->barCode]['unqualified_count'], 400);
+    }
+    public function testSearchEntry()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+            'entry_type' => WarehouseEntry::TYPE_EXPRESS
+        ]);
+        $box = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $box->id,
+            'real_count' => 100,
+            'unqualified_count' => 200,
+        ]);
+        $entry->changeState(WarehouseEntry::STATE_SHIPPING);
+
+        $this->adminSignIn()->get(route('admin.warehouse-entries.search', ['id' => $entry->entryId]))
+        ->assertStatus(200)
+        ->assertJsonFragment(['isFirstEntry' => true]);
     }
 }

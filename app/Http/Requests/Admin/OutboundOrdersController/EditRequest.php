@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
+use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class EditRequest extends FormRequest
@@ -12,6 +13,8 @@ class EditRequest extends FormRequest
             'id' => [
                 'required',
                 'integer',
+                new SnowflakeId('id'),
+                'bail',
             ],
         ];
     }
