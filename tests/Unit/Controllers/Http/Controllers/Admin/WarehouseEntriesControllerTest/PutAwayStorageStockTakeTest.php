@@ -114,6 +114,7 @@ class PutAwayStorageStockTakeTest extends TestCase
                     'container_id' => $storage->container_id,
                     'count' => 10,
                     'maxcount' => '20',
+                    'stocktake_item_id' => $item2->id,
                 ]
             ],
         ];
@@ -134,6 +135,7 @@ class PutAwayStorageStockTakeTest extends TestCase
                 'container_id' => $storage->container_id,
                 'count' => 3,
                 'maxcount' => '20',
+                'stocktake_item_id' => $item1->id,
             ],
             [
                 'commodity_id' => $commodity2->id,
@@ -142,6 +144,7 @@ class PutAwayStorageStockTakeTest extends TestCase
                 'container_id' => $storage->container_id,
                 'count' => 2,
                 'maxcount' => '20',
+                'stocktake_item_id' => $item2->id,
             ],
             [
                 'commodity_id' => $commodity3->id,
@@ -150,6 +153,7 @@ class PutAwayStorageStockTakeTest extends TestCase
                 'container_id' => $storage->container_id,
                 'count' => 1,
                 'maxcount' => '20',
+                'stocktake_item_id' => $item3->id,
             ],
         ];
         // 这次商品类别够了， 但是上架数量和清点不一致查看是否报错
@@ -157,7 +161,6 @@ class PutAwayStorageStockTakeTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $this->assertEquals($content['message'], '商品：' . $commodity1->barCode . ' 清点和上架数量不一致');
-
         // 进行一次成功的上架，查看上架后的清点单数据是否正常
         $requestData['shelves_data'] = [
             [
@@ -167,6 +170,7 @@ class PutAwayStorageStockTakeTest extends TestCase
                 'container_id' => $storage->container_id,
                 'count' => 1,
                 'maxcount' => '20',
+                'stocktake_item_id' => $item3->id,
             ],
             [
                 'commodity_id' => $commodity2->id,
@@ -175,6 +179,7 @@ class PutAwayStorageStockTakeTest extends TestCase
                 'container_id' => $storage->container_id,
                 'count' => 2,
                 'maxcount' => '20',
+                'stocktake_item_id' => $item2->id,
             ],
             [
                 'commodity_id' => $commodity3->id,
@@ -183,6 +188,7 @@ class PutAwayStorageStockTakeTest extends TestCase
                 'container_id' => $storage->container_id,
                 'count' => 3,
                 'maxcount' => '20',
+                'stocktake_item_id' => $item1->id,
             ],
         ];
         // 进行一次成功的上架，查看上架后的清点单数据是否正常

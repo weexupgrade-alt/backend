@@ -2849,3 +2849,8 @@ parameters:
 			message: "#^Variable \\$entry in empty\\(\\) always exists and is not falsy.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/WarehouseEntryManager.php
+
+		-
+			message: "#^Variable \\$stockTakeItem in empty\\(\\) always exists and is not falsy.$#"
+			count: 1
+			path: app/Services/Inventory/Manager/WarehouseEntryManager.php
