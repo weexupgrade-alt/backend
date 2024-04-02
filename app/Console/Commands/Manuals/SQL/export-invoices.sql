@@ -1,4 +1,4 @@
--- name	cn_name	user_id	warehouse_id	plan_amount	direction	statement_id	remark	created_at
+set statement_timeout to 500000;
 select invoices.name,
        case invoices.name
            when 'CHARGING_ONLINE' then '在线充值'
