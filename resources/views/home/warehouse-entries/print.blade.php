@@ -111,7 +111,7 @@ table, th, td
                     <p style="font-size: 25px;line-height: 40px;">
                         收件人：{{ $address['contact_name'] }}<br>
                         收件电话：+1-{{ $address['phone'] }}<br>
-                        仓库地址：{{ $address['street1'] }}, {{ $address['city'] }}, {{ $address['state'] }}<br>
+                        仓库地址：{{ $address['street1'] }}, @if (!empty($address['street2'])){{ $address['street2'] }}, @endif {{ $address['city'] }}, {{ $address['state'] }}<br>
                         收件邮编：{{ $address['postal_code'] }}
                     </p>
                     <div class="gutter"></div>
@@ -164,10 +164,10 @@ table, th, td
                                 ?>
                                 <td>
                                     <?php
-                                    if($imageUrl) {
-                                    ?>
+                                    if ($imageUrl) {
+                                        ?>
                                     <img src="{{ $imageUrl }}" width="80" style="margin-top: 1px; margin-bottom: 1px"/>
-                                    <?php
+                                        <?php
                                     }
                                     ?>
                                 </td>

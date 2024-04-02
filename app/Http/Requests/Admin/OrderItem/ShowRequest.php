@@ -2,19 +2,21 @@
 
 namespace App\Http\Requests\Admin\OrderItem;
 
+use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShowRequest extends FormRequest
 {
     public function rules(): array
     {
-        $rules = [
+        return [
             'id' => [
                 'required',
                 'integer',
+                new SnowflakeId('id'),
+                'bail',
             ],
         ];
-        return $rules;
     }
 
     protected function prepareForValidation(): void

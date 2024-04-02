@@ -51,6 +51,20 @@ class StockTakeTest extends TestCase
     {
         $url = route('admin.warehouse-storage.stock-take');
         $commodity1 = factory(Commodity::class)->create();
+        // 已上架数据
+        $onShelfEntry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $onShelfEntry->id,
+            'boxId' => 1,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'box_id' => $onShelfEntryBox->id,
+        ]);
+        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        // 已上架数据结束
         $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
         ]);
@@ -143,6 +157,24 @@ class StockTakeTest extends TestCase
         // 整理头程数据
         $commodity1 = factory(Commodity::class)->create();
         $commodity2 = factory(Commodity::class)->create();
+        // 已上架数据
+        $onShelfEntry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $onShelfEntry->id,
+            'boxId' => 1,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'box_id' => $onShelfEntryBox->id,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity2->id,
+            'box_id' => $onShelfEntryBox->id,
+        ]);
+        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        // 已上架数据结束
         $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
         ]);
@@ -244,5 +276,195 @@ class StockTakeTest extends TestCase
         $response->assertOk();
         $stockTake->refresh();
         $this->assertEquals('printed', $stockTake->status);
+    }
+    /**
+     * 首次上架清点没有填写尺寸信息报错
+     * @group test-stock-take-manager-ok
+     */
+    public function testFirstEntryStockTakeFail()
+    {
+        // 整理头程数据
+        $commodity1 = factory(Commodity::class)->create();
+        $this->assertTrue($commodity1->isFirstEntry(1));
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'boxId' => 1,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'box_id' => $entryBox->id,
+        ]);
+        $requestData = [
+            'source_id' => $entry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'container_standard' => '规格数据',
+            'has_live_unloading_charge' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => 1,
+                    'unqualified_count' => 0,
+                    'box_id' => $entryBox->boxId,
+                ]
+            ],
+        ];
+        $this->adminSignIn()
+        ->post(route('admin.warehouse-storage.stock-take'), $requestData)
+        ->assertStatus(422)
+        ->assertSee('\u4ea7\u54c1\u9996\u6b21\u4e0a\u67b6\u9700\u8981\u8f93\u5165\u5c3a\u5bf8\u91cd\u91cf'); // 产品首次上架需要输入尺寸重量
+    }
+    /**
+     * 首次上架清点成功
+     * @group test-stock-take-manager-ok
+     */
+    public function testFirstEntryStockTakeSuccess()
+    {
+        // 整理头程数据
+        $commodity1 = factory(Commodity::class)->create([
+            'length' => 1,
+            'width' => 1,
+            'height' => 1,
+            'weight' => 1,
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'boxId' => 1,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'box_id' => $entryBox->id,
+        ]);
+        $requestData = [
+            'source_id' => $entry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'container_standard' => '规格数据',
+            'has_live_unloading_charge' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => 1,
+                    'unqualified_count' => 0,
+                    'box_id' => $entryBox->boxId,
+                    'length' => 22,
+                    'width' => 11,
+                    'height' => 5,
+                    'weight' => 33,
+                    'confirmed_change' => true
+                ]
+            ],
+        ];
+        $this->adminSignIn()
+        ->post(route('admin.warehouse-storage.stock-take'), $requestData)
+        ->assertStatus(200);
+        $commodity1->refresh();
+        $this->assertEquals(22, $commodity1->length);
+        $this->assertEquals(11, $commodity1->width);
+        $this->assertEquals(5, $commodity1->height);
+        $this->assertEquals(33, $commodity1->weight);
+    }
+    /**
+     * 首次上架清点失败 - 尺寸重量比较后超过30%
+     * @group test-stock-take-manager-ok
+     */
+    public function testFirstEntryStockTakeCompareSizeFail()
+    {
+        // 整理头程数据
+        $commodity1 = factory(Commodity::class)->create([
+            'length' => 33,
+            'width' => 22,
+            'height' => 11,
+            'weight' => 100,
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'boxId' => 1,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'box_id' => $entryBox->id,
+        ]);
+        $requestData = [
+            'source_id' => $entry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'container_standard' => '规格数据',
+            'has_live_unloading_charge' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => 1,
+                    'unqualified_count' => 0,
+                    'box_id' => $entryBox->boxId,
+                    'length' => 22,
+                    'width' => 22,
+                    'height' => 22,
+                    'weight' => 33,
+                ]
+            ],
+        ];
+        $this->adminSignIn()
+        ->post(route('admin.warehouse-storage.stock-take'), $requestData)
+        ->assertStatus(422)
+        ->assertSeeText('\u4ea7\u54c1\u5c3a\u5bf8\u91cd\u91cf\u53d8\u5316\u5927\u4e8e30%'); // 产品尺寸重量变化大于30%
+    }
+    /**
+     * 首次上架清点成功 - 尺寸重量比较后超过30%且保存成功
+     * @group test-stock-take-manager-ok
+     */
+    public function testFirstEntryStockTakeCompareSizeSuccess()
+    {
+        // 整理头程数据
+        $commodity1 = factory(Commodity::class)->create([
+            'length' => 33,
+            'width' => 22,
+            'height' => 11,
+            'weight' => 100,
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'boxId' => 1,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'box_id' => $entryBox->id,
+        ]);
+        $requestData = [
+            'source_id' => $entry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'container_standard' => '规格数据',
+            'has_live_unloading_charge' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => 1,
+                    'unqualified_count' => 0,
+                    'box_id' => $entryBox->boxId,
+                    'length' => 22,
+                    'width' => 22,
+                    'height' => 22,
+                    'weight' => 33,
+                    'confirmed_change' => true
+                ]
+            ],
+        ];
+        $this->adminSignIn()
+        ->post(route('admin.warehouse-storage.stock-take'), $requestData)
+        ->assertStatus(200);
+        $commodity1->refresh();
+        $this->assertEquals(33, $commodity1->length);
+        $this->assertEquals(22, $commodity1->width);
+        $this->assertEquals(22, $commodity1->height);
+        $this->assertEquals(100, $commodity1->weight);
     }
 }

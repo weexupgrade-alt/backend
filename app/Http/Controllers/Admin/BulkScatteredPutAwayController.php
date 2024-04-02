@@ -8,6 +8,7 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Admin\BulkScatteredPutAwayController\QueryRequest;
 use App\InventoryLog;
 use App\ModelLog;
 use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
@@ -28,19 +29,13 @@ class BulkScatteredPutAwayController extends BaseController
     ];
 
     /**
-     * @param Request $request
+     * @param QueryRequest $request
      * 查询
      */
-    public function query(Request $request)
+    public function query(QueryRequest $request)
     {
         $barCode = $request->input('barCode', null);
         $warehouseId = $request->input('warehouseId', null);
-        if (empty($warehouseId)) {
-            return $this->response([], '请选择仓库', 422);
-        }
-        if (empty($barCode)) {
-            return $this->response([], '请填写barCode', 422);
-        }
         $whereCommodity = ['barCode' => $barCode];
         //找到对应商品
         $commodity = BulkCommodity::where($whereCommodity)->first();

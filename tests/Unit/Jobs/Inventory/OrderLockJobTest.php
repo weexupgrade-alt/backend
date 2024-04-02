@@ -2,17 +2,12 @@
 
 namespace Tests\Unit\Jobs\Inventory;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
-use App\Jobs\Inventory\OrderBacklogLockJob;
+use App\Exceptions\LogicException;
 use App\Jobs\Inventory\OrderLockJob;
-use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
-use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -51,6 +46,42 @@ class OrderLockJobTest extends FeatureTestCase
         ]);
     }
 
+    public function testHandleWhileStockUnSuffiency()
+    {
+        list($commodity, $batch, $orderUnsufficiency) = $this->prepareData();
+        $batch->delete();
+
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        $job->handle();
+
+        $this->assertEquals(false, $orderUnsufficiency->refresh()->stock_sufficiency);
+
+        // 没有生成 backlog
+        $this->assertDatabaseMissing('warehouses_storage_commodities_backlogs', [
+            'source_id' => $orderUnsufficiency->id,
+        ]);
+    }
+
+    public function testHandleWhileTryLockItemsException()
+    {
+        list($commodity, $batch, $orderUnsufficiency) = $this->prepareData();
+
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+
+        // 使 TryLockItems 异常
+        Commodity::banByCommodityId($commodity->id);
+
+        $job->handle();
+
+        // 不会影响 stock_sufficiency
+        $this->assertEquals(true, $orderUnsufficiency->refresh()->stock_sufficiency);
+
+        // 但是不会生成 backlog
+        $this->assertDatabaseMissing('warehouses_storage_commodities_backlogs', [
+            'source_id' => $orderUnsufficiency->id,
+        ]);
+    }
+
     /**
      * 测试异常情况下
      */
@@ -70,6 +101,56 @@ class OrderLockJobTest extends FeatureTestCase
 
         $this->assertEquals(true, $orderUnsufficiency->refresh()->stock_sufficiency);
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $orderUnsufficiency->state);
+    }
+
+
+    /**
+     * 测试某个订单已经被锁定的情况
+     */
+    public function testHandleWhileAlreadyLocked()
+    {
+        list($commodity, $batch, $orderUnsufficiency) = $this->prepareData();
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        // 此时假设该订单 已经被锁定了
+        $orderUnsufficiency->stock_sufficiency = true;
+        $orderUnsufficiency->save();
+        $job->handle();
+        // 断言没有异常
+        $this->expectOutputString('');
+    }
+
+    public function testHandleWhileTryLockStockSufficiencyReturnEmptyArray()
+    {
+        list($commodity, $batch, $orderUnsufficiency) = $this->prepareData();
+        $batch->delete();
+        // 因为没有库存，所以 tryLockStockSufficiency 返回空数组
+        $this->assertEmpty($orderUnsufficiency->tryLockStockSufficiency());
+
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        $job->handle();
+
+        // stock_sufficiency 应当为 false
+        $this->assertEquals(false, $orderUnsufficiency->refresh()->stock_sufficiency);
+    }
+
+    public function testHandleWhileRetry()
+    {
+        \Queue::fake();
+        list($commodity, $batch, $orderUnsufficiency) = $this->prepareData();
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+
+        // errorCount 不为0，应当抛出一个异常
+        $this->setPrivateValue($job, 'errorCount', 1);
+        $this->expectException(LogicException::class);
+        $job->handle();
+
+        // 抛出异常后，应当会重试，所以会 push 一个 OrderLockJob
+        \Queue::assertPushedOn('inventory_2', OrderLockJob::class);
+
+        // 假设重试，应当正常运行
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        $job->handle();
+        $this->assertEquals(true, $orderUnsufficiency->refresh()->stock_sufficiency);
     }
 
     /**

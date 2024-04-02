@@ -64,7 +64,8 @@ class BTaskBulkOutboundOrdersConfirm extends BackendTaskService
             $order->confirm();
         }
 
-        // 大宗订单批量确认时打水印为异步任务，默认返回的成功数量为0
-        return 0;
+        // 大宗订单类型需要打水印时，返回成功数量为 0 ，在打水印成功后异步更新成功失败数量
+        // 不需要打水印的订单类型：批量中转 ，返回成功数量为 1
+        return $order->canMarkBarcodes() ? 0 : 1;
     }
 }

@@ -5,7 +5,6 @@ namespace App\Console;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
-use App\Console\Commands\Ones\AddPutOnAtForReturnOrdersCommand;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
@@ -42,7 +41,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
-use App\Console\Commands\Ones\DhlInternationalInitializeCommand;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
@@ -240,8 +238,6 @@ class Kernel extends ConsoleKernel
         MoveBulkOutboundNewBarcodeToTableCommand::class,
 
         BulkOutboundChargingToRunChargeCommand::class,
-        DhlInternationalInitializeCommand::class,
-        AddPutOnAtForReturnOrdersCommand::class,
     ];
 
     /**

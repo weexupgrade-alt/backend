@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
+use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
 use App\Models\WarehouseStorageTask;
 use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
@@ -133,7 +134,7 @@ class WarehouseEntriesController extends BaseController
         }
     }
 
-    public function entryDetail($id)
+    public function entryDetail($id, EntryDetailRequest $request)
     {
         /** @var WarehouseEntry $res */
         $res = WarehouseEntry::find($id);

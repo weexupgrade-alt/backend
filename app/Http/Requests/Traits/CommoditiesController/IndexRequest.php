@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Traits\CommoditiesController;
 
+use App\Rules\IntegerArraySnowflakeId;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;

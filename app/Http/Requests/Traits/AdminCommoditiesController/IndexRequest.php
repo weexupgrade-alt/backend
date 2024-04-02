@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Traits\AdminCommoditiesController;
 
+use App\Rules\IntegerArraySnowflakeId;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -14,6 +15,7 @@ class IndexRequest extends FormRequest
             'ids' => [
                 'nullable',
                 'string',
+                new IntegerArraySnowflakeId('ids'),
             ],
             'barCode' => [
                 'nullable',

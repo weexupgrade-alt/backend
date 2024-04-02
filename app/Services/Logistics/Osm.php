@@ -32,11 +32,13 @@ class Osm extends LogisticsService
         }
         $account = $account[$warehouseId];
 
-        if (in_array($this->order->shipping_channel_key, ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP_PLUS_SP', 'ZIPTO_PS'])) {
-            $mailClass = 1;
-        } else {
-            $mailClass = 2;
-        }
+        // 根据 https://github.com/zipto/vendor-service-api/issues/33 此issues 进行改到， OSM渠道 mailClass 都选择1
+        $mailClass = 1;
+//        if (in_array($this->order->shipping_channel_key, ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP_PLUS_SP', 'ZIPTO_PS'])) {
+//            $mailClass = 1;
+//        } else {
+//            $mailClass = 2;
+//        }
 
         return [
             'default' => [

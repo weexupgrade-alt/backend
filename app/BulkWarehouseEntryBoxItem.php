@@ -26,6 +26,11 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
         return $this->belongsTo(BulkWarehouseEntryBox::class, 'box_id');
     }
 
+    public function entry()
+    {
+        return $this->hasOneThrough(BulkWarehouseEntry::class, BulkWarehouseEntryBox::class, 'id', 'id', 'box_id', 'entry_id');
+    }
+
     public function getIsInOrderAttribute()
     {
         return !!$this->box->order_id;

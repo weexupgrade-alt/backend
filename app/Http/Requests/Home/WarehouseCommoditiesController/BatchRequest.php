@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Home\WarehouseCommoditiesController;
 
+use App\Rules\SnowflakeId;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -12,8 +13,10 @@ class BatchRequest extends FormRequest
         $rule = [
             'id' => [
                 'required',
-                'numeric',
+                'integer',
                 'min:1',
+                'bail',
+                new SnowflakeId('id'),
             ]
         ];
         return array_merge($rule, GeneralParameterValidationParams::$validateWarehouseIdBig['rule']);

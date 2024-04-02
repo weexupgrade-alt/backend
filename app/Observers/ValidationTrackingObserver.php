@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Exceptions\LogicException;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Notify\Feishu;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -22,9 +23,18 @@ class ValidationTrackingObserver
 
         // 参数验证错误
         if ($validator->fails()) {
+            // 增加更详细的数据记录，
+            $user = '命令行运行';
+            $route = '没有路由信息';
+            if (!app()->runningInConsole()) {
+                $user = auth()->user()->id;
+                /** @var Route $route */
+                $route = request()->route();
+                $route = $route->getName();
+            }
             // 短期内记录一下，排查下看看是否有正常的数据也被拦截了
             $className = get_class($model);
-            $sendMsg = "模型： {$className} 创建数据tracking_no 参数验证错误，传递的值为：{$model->tracking_no}，验证后的错误信息为：{$validator->errors()->first()}";
+            $sendMsg = "用户：{$user} \n路由：{$route} \n模型： {$className} \n创建数据 tracking_no 参数验证错误，传递的值为：{$model->tracking_no}，验证后的错误信息为：{$validator->errors()->first()}";
             Feishu::sendNotifyText($sendMsg);
             // 友好返回错误信息
             throw new LogicException($validator->errors()->first());

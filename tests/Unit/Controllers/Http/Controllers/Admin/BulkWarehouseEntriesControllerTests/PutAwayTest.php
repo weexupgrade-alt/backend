@@ -7,7 +7,7 @@ use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
-use App\Commodity;
+use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -54,7 +54,20 @@ class PutAwayTest extends TestCase
         $commodity = factory(BulkCommodity::class)->create([
             'user_id' => 80000,
         ]);
-
+        // 已上架数据
+        $onShelfEntry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $onShelfEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $onShelfEntry->id,
+            'boxId' => 1,
+        ]);
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $onShelfEntryBox->id,
+        ]);
+        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        // 已上架数据结束
         $entry = factory(BulkWarehouseEntry::class)->create([
             'warehouse_id' => 1,
         ]);
@@ -108,7 +121,24 @@ class PutAwayTest extends TestCase
         $commodity2 = factory(BulkCommodity::class)->create([
             'user_id' => 80000,
         ]);
-
+        // 已上架数据
+        $onShelfEntry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $onShelfEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $onShelfEntry->id,
+            'boxId' => 1,
+        ]);
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'box_id' => $onShelfEntryBox->id,
+        ]);
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity2->id,
+            'box_id' => $onShelfEntryBox->id,
+        ]);
+        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        // 已上架数据结束
         $entry = factory(BulkWarehouseEntry::class)->create([
             'warehouse_id' => 1,
         ]);
