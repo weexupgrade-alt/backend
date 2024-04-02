@@ -512,7 +512,7 @@ return [
         ],
     ],
     [
-        'key' => 'outbound-orders',
+        'key' => 'commodity-discard',
         'name' => '一件代发弃置订单管理',
         'children' => [
             [
