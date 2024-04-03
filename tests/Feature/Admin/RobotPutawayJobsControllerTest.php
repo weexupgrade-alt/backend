@@ -230,6 +230,64 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         ->assertSee('\u8be5\u5934\u7a0b\u7684\u6240\u6709\u5546\u54c1\u65e0\u53ef\u7528\u50a8\u4f4d\uff0c\u8bf7\u4f7f\u7528\u4eba\u5de5\u4e0a\u67b6');
     }
     /**
+     * 搜索机器人头程单时获取是否可以使用机器人 - 搜索的BOX无可用储位
+     * @group Robots
+     */
+    public function testRobotWarehouseEntrySearchBoxIdFail()
+    {
+        $userId = 80000;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(WarehouseEntry::class)->create();
+        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry->save();
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $entryBox->id,
+        ]);
+        $entryBox2 = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity2->id,
+            'box_id' => $entryBox2->id,
+        ]);
+        // 构建储位信息, entryBox 有上架信息， entryBox2 没有
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 10,
+            'mounted_count' => 10,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'warehouse_id' => $storage->warehouse_id,
+            'storage_area' => $storage->storage_area,
+            'released_at' => null,
+        ]);
+        // 搜索无可用储位的商品
+        $formEntryId = $entry->entryId . '.' . $entryBox2->boxId;
+        $this->adminSignIn()->getJson(
+            route(
+                "admin.robot.robot-warehouse-entry-search",
+                ['id' => $formEntryId]
+            )
+        )->assertStatus(422)
+        // 该头程的所有商品无可用储位，请使用人工上架
+        ->assertSee('\u8be5\u5934\u7a0b\u7684\u6240\u6709\u5546\u54c1\u65e0\u53ef\u7528\u50a8\u4f4d\uff0c\u8bf7\u4f7f\u7528\u4eba\u5de5\u4e0a\u67b6');
+    }
+    /**
      * 搜索机器人头程单失败
      * @group Robots
      */

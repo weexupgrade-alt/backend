@@ -362,11 +362,12 @@ class RobotPutawayJob extends Model implements Auditable
             throw new LogicException('清点数据不存在');
         }
 
+        // 不管后续逻辑是否成功，先解除料箱占用
+        $this->tote->releaseOccupy();
+
         DB::transaction(function () {
             // 完成清点
             $this->stocktake->runEvent('finished');
-            // 解除料箱占用
-            $this->tote->releaseOccupy();
 
             if ($this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY) {
                 $this->warehouseEntryDoPutaway();

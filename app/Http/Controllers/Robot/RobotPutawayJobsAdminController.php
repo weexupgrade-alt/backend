@@ -132,8 +132,19 @@ class RobotPutawayJobsAdminController extends Controller
     public function warehouseEntrySearch(RobotWarehouseEntrySearchRequest $request)
     {
         $entryId = $request->input('id');
+        $boxId = null;
+        //entryId 传入值可能为 entyId 或者 entryId.boxId
+        $entryArray = explode(".", $entryId);
+        if (count($entryArray) != 1) {
+            //表明传入值是entryId.boxIndexId
+            $entryId = $entryArray[0];
+            $boxId = $entryArray[1];
+        }
         $entry = WarehouseEntry::where('entryId', $entryId)->with([
-            'boxes' => function ($q) {
+            'boxes' => function ($q) use ($boxId) {
+                if ($boxId) {
+                    $q->where('boxId', $boxId);
+                }
                 $q->orderBy('id', 'asc');
             },
             'boxes.items.commodity' => function ($query) {
