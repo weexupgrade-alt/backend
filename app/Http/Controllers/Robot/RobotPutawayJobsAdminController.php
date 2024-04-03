@@ -171,9 +171,10 @@ class RobotPutawayJobsAdminController extends Controller
                 // 根据储位信息判断是否可以使用机器人
                 $warehouseStorage = $shelveManager->getAvailableWarehouseStorage();
                 $item['canUseRobot'] = false;
-                if ($warehouseStorage && $warehouseStorage['can_count'] > 0) {
+                if ($warehouseStorage && $warehouseStorage->sum('can_count') > 0) {
                     $item['canUseRobot'] = true;
-                    $item['warehouseStorage'] = $warehouseStorage;
+                    $item['warehouseStorageAvailable'] = $warehouseStorage->sum('can_count'); //所有储位可上架空间
+                    $item['warehouseStorage'] = $warehouseStorage->toArray();
                     $boxArray['items'][] = $item;
                 }
             }

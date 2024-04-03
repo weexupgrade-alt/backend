@@ -403,6 +403,7 @@ class RobotPutawayJob extends Model implements Auditable
                         'container_id' => $task->container_id,
                         'count' => $task->exec_qty,
                         'maxcount' => $task->warehouseStorage()->maxcount,
+                        'stocktake_item_id' => $task->stocktake_item_id,
                     ];
                 }
             }

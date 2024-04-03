@@ -46,6 +46,7 @@ class RobotPutawayJobTask extends Model implements Auditable
         'user_id',
         'bin_id',
         'commodity_id',
+        'stocktake_item_id',
         'inner_license_plate',
         'orderable_id',
         'order_sn',

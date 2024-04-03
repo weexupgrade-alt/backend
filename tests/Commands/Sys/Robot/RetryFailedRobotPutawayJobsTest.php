@@ -120,11 +120,20 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
             'source_id' => $entry->id,
             'user_id' => $userId,
         ]);
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stocktakeItem = factory(WarehouseEntriesStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
-            'count' => $entryBoxItem->count,
+            'count' => 8,
+            'unqualified_count' => 0,
+            'put_item_count' => $entryBoxItem->count,
+            'entry_max_count' => $entryBoxItem->count,
+        ]);
+        $stocktakeItem2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+            'stocktake_id' => $stocktake->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'count' => 2,
             'unqualified_count' => 0,
             'put_item_count' => $entryBoxItem->count,
             'entry_max_count' => $entryBoxItem->count,
@@ -161,6 +170,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         $task = factory(RobotPutawayJobTask::class)->create([
             'job_id' => $job->id,
             'commodity_id' => $commodity->id,
+            'stocktake_item_id' => $stocktakeItem->id,
             'warehouse_id' => $entry->warehouse_id,
             'container_id' => $storage->container_id,
             'storage_area' => $storage->storage_area,
@@ -168,11 +178,12 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
             'orderable_id' => $entry->id,
             'orderable_type' => WarehouseEntry::class,
             'order_sn' => $entry->entryId,
-            'exec_qty' => 5,
+            'exec_qty' => $stocktakeItem->count,
         ]);
         $task2 = factory(RobotPutawayJobTask::class)->create([
             'job_id' => $job->id,
             'commodity_id' => $commodity->id,
+            'stocktake_item_id' => $stocktakeItem2->id,
             'warehouse_id' => $entry->warehouse_id,
             'container_id' => $storage->container_id,
             'storage_area' => $storage->storage_area,
@@ -180,7 +191,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
             'orderable_id' => $entry->id,
             'orderable_type' => WarehouseEntry::class,
             'order_sn' => $entry->entryId,
-            'exec_qty' => 5,
+            'exec_qty' => $stocktakeItem2->count,
         ]);
         // 创建LOCUS回传完成事件
         factory(RobotEventLog::class)->create([
