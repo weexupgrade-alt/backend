@@ -825,7 +825,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             route("admin.robot.robot-warehouse-entry-retry-put-away-job"),
             ['job_id' => $job->id ]
         )->assertStatus(422)
-        ->assertSeeText('\u975e\u672a\u6263\u8d39\u72b6\u6001\u7684\u4efb\u52a1\u4e0d\u5141\u8bb8\u91cd\u8bd5'); // 非未扣费状态的任务不允许重试
+        ->assertSeeText('\u975e\u4e0a\u67b6\u5931\u8d25\u7684\u4efb\u52a1\u4e0d\u5141\u8bb8\u91cd\u8bd5'); // 非上架失败的任务不允许重试
     }
     /**
      * 请求机器人已清点任务失败 - 未找到
@@ -1318,8 +1318,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         // Stocktake 待上架状态
         $stocktake->status = WarehouseEntriesStocktake::STATUS_WAIT_PUT;
         $stocktake->save();
-        // Job 未扣费状态
-        $job->state = RobotPutawayJob::STATE_UNCHARGED;
+        // Job 上架失败状态
+        $job->state = RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED;
         $job->save();
         // Task 处理中状态
         $task->state = RobotPutawayJobTask::STATE_COMPLETED;

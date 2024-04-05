@@ -746,7 +746,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals($exepctCount, $commodity->totalCountByWarehouse($entry->warehouse_id));
     }
     /**
-     * 测试机器人回调完成头程上架作业失败，转为未扣费
+     * 测试机器人回调完成头程上架作业失败，转为上架失败
      * @group Robots/PutawayJobs
      */
     public function testRobotWarehouseEntryPutawayJobCompleteFailUncharged()
@@ -851,8 +851,8 @@ class RobotPutawayJobCallbackTest extends TestCase
             $xmlData
         );
 
-        // 上架失败，转为未扣费状态
-        $this->assertEquals(RobotPutawayJob::STATE_UNCHARGED, $job->refresh()->currentState());
+        // 上架失败，转为上架失败状态
+        $this->assertEquals(RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED, $job->refresh()->currentState());
         $this->assertNotEmpty($job->refresh()->error_message);
     }
     /**

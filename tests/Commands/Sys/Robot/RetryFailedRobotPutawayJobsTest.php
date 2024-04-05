@@ -63,7 +63,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
     public function testRobotPutawayJobRetrySkipNoEventSuccess()
     {
         $job = factory(RobotPutawayJob::class)->create();
-        $job->state = RobotPutawayJob::STATE_FAILED;
+        $job->state = RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED;
         $job->error_message = '系统正在对该功能进行锁定中，请稍后再试。';
         $job->save();
         // 执行, 跳过没有LOCUS事件的错误作业
@@ -79,7 +79,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         Queue::fake();
         $job = factory(RobotPutawayJob::class)->create();
 
-        $job->state = RobotPutawayJob::STATE_FAILED;
+        $job->state = RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED;
         $job->error_message = '系统正在对该功能进行锁定中，请稍后再试。';
         $job->save();
         // 创建LOCUS回传完成事件
@@ -206,7 +206,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         $stocktake->status = WarehouseEntriesStocktake::STATUS_WAIT_PUT;
         $stocktake->save();
         // Job 和 Task 处理中状态
-        $job->state = RobotPutawayJob::STATE_UNCHARGED;
+        $job->state = RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED;
         $job->error_message = '系统正在对该功能进行锁定中，请稍后再试。';
         $job->save();
         $task->state = RobotPutawayJobTask::STATE_COMPLETED;
@@ -351,7 +351,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         $robotTask->status = WarehouseStorageRobotTask::STATUS_ON_SHELF;
         $robotTask->save();
         // Job 失败状态 和 Task 处理中状态
-        $job->state = RobotPutawayJob::STATE_FAILED;
+        $job->state = RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED;
         $job->error_message = '系统正在对该功能进行锁定中，请稍后再试。';
         $job->save();
         $task->state = RobotPutawayJobTask::STATE_COMPLETED;

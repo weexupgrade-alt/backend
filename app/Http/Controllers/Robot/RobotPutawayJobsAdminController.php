@@ -185,7 +185,7 @@ class RobotPutawayJobsAdminController extends Controller
                 if ($warehouseStorage && $warehouseStorage->sum('can_count') > 0) {
                     $item['canUseRobot'] = true;
                     $item['warehouseStorageAvailable'] = $warehouseStorage->sum('can_count'); //所有储位可上架空间
-                    $item['warehouseStorage'] = $warehouseStorage->toArray();
+                    $item['warehouseStorage'] = array_merge([], $warehouseStorage->toArray()); // 确保返回的json中是数组
                     $boxArray['items'][] = $item;
                 }
             }
@@ -228,10 +228,10 @@ class RobotPutawayJobsAdminController extends Controller
     public function warehouseEntryRetryPutAwayJob(RobotRetryPutAwayRequest $request)
     {
         $job = $this->getJob($request->input('job_id'));
-        if ($job->isState(RobotPutawayJob::STATE_UNCHARGED)) {
+        if ($job->isState(RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED)) {
             $job->completeJob();
         } else {
-            throw new LogicException('非未扣费状态的任务不允许重试');
+            throw new LogicException('非上架失败的任务不允许重试');
         }
         return $this->response();
     }

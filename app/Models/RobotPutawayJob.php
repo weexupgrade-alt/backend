@@ -39,7 +39,7 @@ class RobotPutawayJob extends Model implements Auditable
     public const STATE_UPDATING = 'UPDATING'; // 更新中
     public const STATE_COMPLETED = 'COMPLETED'; // 已完成
     public const STATE_FAILED = 'FAILED'; // 失败
-    public const STATE_UNCHARGED = 'UNCHARGED'; // 未扣费
+    public const STATE_SYSTEM_PUTAWAY_FAILED = 'SYSTEM_PUTAWAY_FAILED'; // 上架失败
 
     public const SOURCE_TYPE_WAREHOUSE_ENTRY = 'WAREHOUSE_ENTRY'; // 头程上架
     public const SOURCE_TYPE_TRANSFER = 'TRANSFER'; // 补货上架
@@ -112,7 +112,7 @@ class RobotPutawayJob extends Model implements Auditable
             ],
             [
                 'name' => 'complete',
-                'from' => [self::STATE_PROCESSING,self::STATE_UNCHARGED,self::STATE_FAILED],
+                'from' => [self::STATE_PROCESSING,self::STATE_SYSTEM_PUTAWAY_FAILED,self::STATE_FAILED],
                 'to' => self::STATE_COMPLETED,
             ],
             [
@@ -149,7 +149,7 @@ class RobotPutawayJob extends Model implements Auditable
             [
                 'name' => 'unfinish',
                 'from' => self::STATE_PROCESSING,
-                'to' => self::STATE_UNCHARGED,
+                'to' => self::STATE_SYSTEM_PUTAWAY_FAILED,
             ],
         ];
         $this->createMachine($states, self::STATE_CREATED, $events);
@@ -192,7 +192,7 @@ class RobotPutawayJob extends Model implements Auditable
             self::STATE_COMPLETED,
             self::STATE_REJECT,
             self::STATE_FAILED,
-            self::STATE_UNCHARGED,
+            self::STATE_SYSTEM_PUTAWAY_FAILED,
         ];
     }
     /**
