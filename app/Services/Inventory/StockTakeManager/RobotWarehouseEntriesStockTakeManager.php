@@ -53,8 +53,9 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
             if (!$allWarehouseStorages || $allWarehouseStorages->sum('can_count') < 1) {
                 throw new LogicException('产品SKU：' . $commodity->SKU . '，没有可用储位');
             }
-            // 检查储位可用上架数量
-            if ($allWarehouseStorages->sum("can_count") < $item['count']) {
+            // 检查储位可用上架数量，若清点多次相同商品，需要把所有相同商品的数量和储位可放数量做比较
+            $itemCount = collect($this->commodities)->where('id', $item['id'])->sum('count');
+            if ($allWarehouseStorages->sum("can_count") < $itemCount) {
                 throw new LogicException('产品SKU：' . $commodity->SKU . '，储位可用上架数量不足');
             }
             foreach ($allWarehouseStorages as $warehouseStorage) {

@@ -351,7 +351,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
-            'count' => 100,
+            'count' => 80,
             'unqualified_count' => 0
         ]);
         $bin = factory(RobotToteBin::class)->create();
@@ -698,15 +698,26 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $entryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
-            'count' => 100,
+            'count' => 14,
         ]);
         $robot = factory(Robot::class)->create();
         $tote = factory(RobotTote::class)->create();
+        $bin1 = factory(RobotToteBin::class)->create([
+            'tote_id' => $tote->id
+        ]);
+        $bin2 = factory(RobotToteBin::class)->create([
+            'tote_id' => $tote->id
+        ]);
 
         // 构建储位信息
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
         $storage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
@@ -723,6 +734,40 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => $storage->storage_area,
             'released_at' => null,
         ]);
+        $storageStack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'storage_area' => Warehouse::AREA_STACK,
+            'release_at' => null,
+            'maxcount' => 15
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 10,
+            'mounted_count' => 10,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storageStack->container_id,
+            'warehouse_id' => $storageStack->warehouse_id,
+            'storage_area' => $storageStack->storage_area,
+            'released_at' => null,
+        ]);
+        $storageStack2 = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'storage_area' => Warehouse::AREA_STACK,
+            'release_at' => null,
+            'maxcount' => 15
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 10,
+            'mounted_count' => 10,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storageStack2->container_id,
+            'warehouse_id' => $storageStack2->warehouse_id,
+            'storage_area' => $storageStack2->storage_area,
+            'released_at' => null,
+        ]);
         $this->adminSignIn()->postJson(
             route("admin.robot.robot-warehouse-entry-stocktake"),
             [
@@ -733,8 +778,19 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                 'commodities' => [
                     [
                         'id' => $commodity->id,
-                        'bin_id' => $this->faker->randomNumber(),
-                        'count' => $entryBoxItem->count,
+                        'bin_id' => $bin1->id,
+                        'count' => 7, // 单个数量小于储位的can_count，总数大于can_count
+                        'unqualified_count' => 0,
+                        'length' => 1,
+                        'width' => 1,
+                        'height' => 1,
+                        'weight' => 1,
+                        'confirmed_change' => true
+                    ],
+                    [
+                        'id' => $commodity->id,
+                        'bin_id' => $bin2->id,
+                        'count' => 7,
                         'unqualified_count' => 0,
                         'length' => 1,
                         'width' => 1,
