@@ -34,8 +34,9 @@ class WarehouseManager
             // 查找到上架储位信息
             $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea);
 
-            $beforeQuantity = WarehousesStorage::currentTotalCount($commodityId, $container->warehouse_id);
-            $afterQuantity = $beforeQuantity + $count;
+            $commodity = Commodity::where('id', $commodityId)->firstOrFail();
+            $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
+            $beforeQuantity = $commodityWarehouse->total_mounted_count;
             $beforeMaxCount = $container->maxcount;
             $afterMaxCount = $maxcount;
             // 设置储位最大容量
@@ -117,22 +118,24 @@ class WarehouseManager
         Helper::writeLog('backlog', $backLogs);
 
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
-        //流通区+密集区总库存，记录日志用
-        $beforeQuantity = $commodity->totalCountByWarehouse($warehouseId);
-        $availableCount = $beforeQuantity - $sortingCount;
 
-        // 剩余库存数 = 当前储位可扣库存数 - 待扣减库存数
-        $remainAvailableCount = $availableCount - $needCount;
+        \DB::transaction(function () use ($needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark) {
 
-        Helper::writeLog('backlog', "sortingCount: $sortingCount,
+            $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
+            $beforeQuantity = $commodityWarehouse->total_mounted_count;
+            $availableCount = $beforeQuantity - $sortingCount;
+
+            // 剩余库存数 = 当前储位可扣库存数 - 待扣减库存数
+            $remainAvailableCount = $availableCount - $needCount;
+
+            Helper::writeLog('backlog', "sortingCount: $sortingCount,
         availableCount: $availableCount, beforeQuantity: $beforeQuantity , remainAvailableCount: $remainAvailableCount");
 
-        // 库存低于产品最低库存数
-        if ($remainAvailableCount < $commodity->lower_than) {
-            MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than, $warehouseId);
-        }
+            // 库存低于产品最低库存数
+            if ($remainAvailableCount < $commodity->lower_than) {
+                MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than, $warehouseId);
+            }
 
-        \DB::transaction(function () use ($backLogs, $beforeQuantity, $changeMethod, $remark) {
             foreach ($backLogs as $backLog) {
                 // 修改下架方案状态
                 $backLog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
@@ -144,7 +147,7 @@ class WarehouseManager
                 $batch = $backLog->batch;
                 Helper::writeLog('backlog', 'current batch: ');
                 Helper::writeLog('backlog', $batch);
-                $batch->mounted_count -=  $backLog->count;
+                $batch->mounted_count -= $backLog->count;
                 $batch->save();
                 $batch->tryRelease();
                 $batch->container->tryRelease();
