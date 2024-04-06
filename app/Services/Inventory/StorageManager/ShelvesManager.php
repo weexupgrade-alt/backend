@@ -138,7 +138,9 @@ class ShelvesManager
                 $searchArea = Warehouse::AREA_STACK;
             }
             // 若有多个密集区，全部返回并按可上架数量排序
-            $warehouseStorage = $collection->where('storage_area', $searchArea)->sortByDesc('can_count');
+            $warehouseStorage = $collection->where('storage_area', $searchArea)
+                                    ->where('can_count', '>', 0)
+                                    ->sortByDesc('can_count');
         }
         return $warehouseStorage;
     }
