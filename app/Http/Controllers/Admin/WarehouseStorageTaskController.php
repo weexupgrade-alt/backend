@@ -603,6 +603,9 @@ class WarehouseStorageTaskController extends BaseController
             'storage_area' => $storageArea,
             'warehouse_id' => $warehouseId
         ])->first(); //目标储位
+        if (!$targetContainer) {
+            throw new LogicException("{$storageArea}的储位{$containerId}不存在");
+        }
         $task = WarehouseStorageTask::find($id);
         $task->finishCommodityTransfer($targetContainer, $orderArea);
         return $this->response([], '操作成功');
