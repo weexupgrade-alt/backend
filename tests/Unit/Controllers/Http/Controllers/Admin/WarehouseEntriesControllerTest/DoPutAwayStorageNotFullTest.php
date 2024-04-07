@@ -33,6 +33,113 @@ class DoPutAwayStorageNotFullTest extends TestCase
     }
 
     /**
+     * 测试一下，一个商品先上架一次，然后第二次上架两个储位，查看第二个储位的上架数量是否会收到第一个储位的牵连
+     * @test
+     * @group test-put-away-one-commodity-two-put
+     */
+    public function testPutAwayOneComodityTwoPut()
+    {
+        $url = route('admin.warehouse-entries.do-put-away');
+        $commodity1 = factory(Commodity::class)->create();
+        // 整理第一次上架数据
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'count' => 20,
+            'stocktake_id' => $stockTake->id,
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        // 查找一个流通区储位
+        $storageRack = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->first();
+
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'storage_area' => $storageRack->storage_area,
+                    'container_id' => $storageRack->container_id,
+                    'count' => 20,
+                    'maxcount' => '100',
+                    'stocktake_item_id' => $item1->id
+                ],
+            ]
+        ];
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+
+        // 查看储位情况
+        $storageRack->fresh();
+        $this->assertEquals(20, $storageRack->total_mounted_count);
+
+        // --------------------- 开始第二次上架
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'count' => 100,
+            'stocktake_id' => $stockTake->id,
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        // 查找一个 密集区储位
+        $storageStack = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->first();
+
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                // 上架一个流通区，在上架一个密集区
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'storage_area' => $storageRack->storage_area,
+                    'container_id' => $storageRack->container_id,
+                    'count' => 80,
+                    'maxcount' => '100',
+                    'stocktake_item_id' => $item1->id
+                ],
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'storage_area' => $storageStack->storage_area,
+                    'container_id' => $storageStack->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $item1->id
+                ],
+            ]
+        ];
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+
+        $storageStack->refresh();
+        $storageRack->fresh();
+        $this->assertEquals(20, $storageStack->total_mounted_count);
+        $this->assertEquals(100, $storageRack->total_mounted_count);
+    }
+
+    /**
      * 1. 后续上架，流通区没放满就去放了密集区，查看是否会报错
      * @test
      * @group test-not-full-do-put-away-two

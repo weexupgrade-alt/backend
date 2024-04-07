@@ -539,15 +539,9 @@ class WarehouseEntry extends AppModel implements Auditable
             $this->item_real_count += $item_real_count;
             $this->save();
 
-            // 批量查询商品， 对于接下来的验证优化
-            $commodityList = Commodity::query()
-                ->whereIn('id', collect($shelvesData)->pluck('commodity_id'))
-                ->get()
-                ->keyBy('id');
-
             // 执行上架，增加库存
             foreach ($shelvesData as $data) {
-                $commodity = $commodityList[$data['commodity_id']] ?? null;
+                $commodity = Commodity::query()->find($data['commodity_id']);
                 if (empty($commodity)) {
                     throw new LogicException($data['commodity_id'] . '，商品不存在');
                 }
