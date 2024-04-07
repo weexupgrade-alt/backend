@@ -7,7 +7,7 @@ use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @property int total_mounted_count
+ * @property int $total_mounted_count
  */
 class CommodityWarehouse extends AppModel implements Auditable
 {
