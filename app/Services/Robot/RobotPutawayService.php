@@ -40,7 +40,7 @@ class RobotPutawayService
             'ItemImageUrl' => $task->item_image_url,
             'LotNo' => $task->lot_no,
             'SerialNo' => $task->serial_no,
-            'Custom1' => $task->custom_1, // 料箱编号
+            'Custom1' => starts_with($task->custom_1, 'T') ? '1' : substr($task->custom_1, -1), // 料箱编号，最末位为料箱位置;
         ];
     }
     protected function formReqeustJobData(RobotPutawayJob $job, string $eventType): array
