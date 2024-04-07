@@ -562,10 +562,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             $stocktakeItems[] = WarehouseEntriesStocktakeItem::find($task->stocktake_item_id);
             $warehouseStorages[] = $task->task_location;
         }
-        $this->assertEquals(3, count($stocktakeItems));
+        $stocktakeItems = collect($stocktakeItems)->unique('id');
+        $this->assertEquals(2, $stocktakeItems->count());
         $this->assertEquals(2, collect($warehouseStorages)->unique()->count());
-        $this->assertEquals($unQualifiedCount, collect($stocktakeItems)->sum('unqualified_count'));
-        $this->assertEquals($entryBoxItem->count, collect($stocktakeItems)->sum('count'));
+        $this->assertEquals($unQualifiedCount, $stocktakeItems->sum('unqualified_count'));
+        $this->assertEquals($entryBoxItem->count, $stocktakeItems->sum('count'));
     }
     /**
      * 创建机器人上架清点任务失败 - 没有可用储位

@@ -56,7 +56,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
             // 检查储位可用上架数量，若清点多次相同商品，需要把所有相同商品的数量和储位可放数量做比较
             $itemCount = collect($this->commodities)->where('id', $item['id'])->sum('count');
             // 同时考虑已清点未上架的产品数量
-            $onTheWayTask = RobotPutawayJobTask::whereIn('state', [RobotPutawayJobTask::STATE_CREATED,RobotPutawayJobTask::STATE_PROCESSING])
+            $onTheWayTask = RobotPutawayJobTask::whereIn('state', RobotPutawayJobTask::getStockingState())
                     ->where("commodity_id", $item['id'])
                     ->get();
             Helper::writeLog('robot_putaway_job', 'stocktake onTheWayTask:' . json_encode($onTheWayTask));
@@ -127,6 +127,21 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
         foreach ($this->commodities as $item) {
             // 检查料箱格是否已被占用、不同商品占用同一个料箱时，此处会报错
             $bin = RobotToteBin::occupy($item['bin_id']);
+            // 创建清点
+            $stocktakeItem = new WarehouseEntriesStocktakeItem();
+            $stocktakeItem->stocktake_id = $this->stockTake->id;
+            $stocktakeItem->commodity_id = $item['id'];
+            $stocktakeItem->warehouse_id = $entry->warehouse_id;
+            $stocktakeItem->count = $item['count'];
+            $stocktakeItem->unqualified_count = $item['unqualified_count'];
+            $stocktakeItem->put_item_count = 0;
+            $stocktakeItem->entry_max_count = $entry->total_items_count;
+            $stocktakeItem->user_id = $user->id;
+            $stocktakeItem->box_id = !empty($item['box_id']) ? $item['box_id'] : 1;
+            if (mb_strlen(strval($stocktakeItem->box_id)) > 2000) {
+                $stocktakeItem->box_id = mb_substr(strval($stocktakeItem->box_id), 0, 2000);
+            }
+            $stocktakeItem->save();
             /**
              * 要支持多个密集区储位上架 根据管理员要上架商品的总数，查询商品已占据的储位
              * 由程序分配每个储位需要上架的数量，拆分出多个上架作业的子任务
@@ -135,13 +150,12 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
              */
             $allWarehouseStorages = $this->warehouseStorages[$item['id']];
             $totalItemCount = $item['count'];
-            $unQualifiedCount = $item['unqualified_count'];
             foreach ($allWarehouseStorages as $warehouseStorage) {
                 // 当前清点批次已占的空间
                 $holdCount = $holdStorages[$warehouseStorage['id']] ?? 0;
                 // 储位可用空间 = 储位总空间 - 其他清点批次已占空间 - 当前清点批次已占空间
                 $canCount = $warehouseStorage['can_count'] - $warehouseStorage['on_the_way'] - $holdCount;
-                Helper::writeLog('robot_putaway_job', 'stocktake create:' . json_encode(compact('holdCount', 'canCount', 'totalItemCount', 'unQualifiedCount', 'warehouseStorage')));
+                Helper::writeLog('robot_putaway_job', "stocktake create: holdCount=$holdCount,canCount=$canCount," . json_encode([$item,$warehouseStorage]));
                 if ($canCount <= 0 || $totalItemCount <= 0) {
                     // 在之前同类产品清点中已放满
                     continue;
@@ -152,23 +166,6 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
                 }
                 $totalItemCount -= $canCount;
                 $holdStorages[$warehouseStorage['id']] = $holdCount + $canCount;
-                // 创建清点
-                $stocktakeItem = new WarehouseEntriesStocktakeItem();
-                $stocktakeItem->stocktake_id = $this->stockTake->id;
-                $stocktakeItem->commodity_id = $item['id'];
-                $stocktakeItem->warehouse_id = $entry->warehouse_id;
-                $stocktakeItem->count = $canCount;
-                $stocktakeItem->unqualified_count = $unQualifiedCount;
-                $stocktakeItem->put_item_count = 0;
-                $stocktakeItem->entry_max_count = $entry->total_items_count;
-                $stocktakeItem->user_id = $user->id;
-                $stocktakeItem->box_id = !empty($item['box_id']) ? $item['box_id'] : 1;
-                if (mb_strlen(strval($stocktakeItem->box_id)) > 2000) {
-                    $stocktakeItem->box_id = mb_substr(strval($stocktakeItem->box_id), 0, 2000);
-                }
-                $stocktakeItem->save();
-                // 若有拆分，只在第一批次中存储不合格数量
-                $unQualifiedCount = 0;
 
                 // 使用区域 - 储位编号作为任务位置
                 $task_location = $warehouseStorage['storage_area'] . '-' . $warehouseStorage['container_id'];
@@ -187,7 +184,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
                     'orderable_type' => WarehouseEntry::class,
                     'cust_owner' => 'ZIPTO',
                     'site_id' => '',
-                    'task_qty' => $stocktakeItem->count,
+                    'task_qty' => $canCount,
                     'task_type' => RobotPutawayJobTask::TASK_TYPE_PUT,
                     'task_location' => $task_location,
                     'item_no' => $warehouseStorage['barCode'],

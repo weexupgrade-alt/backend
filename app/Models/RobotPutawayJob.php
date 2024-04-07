@@ -393,11 +393,12 @@ class RobotPutawayJob extends Model implements Auditable
         $this->tasks()->each(function ($task) use (&$tmpData) {
             // 仅操作完成的 Task
             if ($task->currentState() == RobotPutawayJobTask::STATE_COMPLETED) {
-                if (isset($tmpData[$task->commodity_id])) {
-                    // 不同 Task 但同一个商品，数量相加
-                    $tmpData[$task->commodity_id]['count'] += $task->exec_qty;
+                $contanierId = $task->storage_area . $task->container_id;
+                if (isset($tmpData[$contanierId])) {
+                    // 不同 Task 但同一个储位，数量相加
+                    $tmpData[$contanierId]['count'] += $task->exec_qty;
                 } else {
-                    $tmpData[$task->commodity_id] = [
+                    $tmpData[$contanierId] = [
                         'commodity_id' => $task->commodity_id,
                         'SKU' => $task->item_no,
                         'storage_area' => $task->storage_area,
@@ -410,7 +411,7 @@ class RobotPutawayJob extends Model implements Auditable
             }
         });
         $shelvesData = array_values($tmpData);
-        $storageNumberList = array_column($shelvesData, 'container_id');
+        $storageNumberList = collect($shelvesData)->pluck('container_id')->unique()->toArray();
 
         if (empty($shelvesData)) {
             throw new LogicException('没有需要上架的数据');

@@ -96,6 +96,15 @@ class RobotPutawayJobTask extends Model implements Auditable
         ];
     }
 
+    public static function getStockingState()
+    {
+        return [
+            self::STATE_CREATED,
+            self::STATE_ACCEPT,
+            self::STATE_PROCESSING,
+        ];
+    }
+
     /**
      * Locus 完成执行上架
      */
