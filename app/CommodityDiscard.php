@@ -84,6 +84,16 @@ class CommodityDiscard extends AppModel implements Auditable
         DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {
             $commodity->transferCount = $count;
 
+            // 查询弃置储位
+            $containerStr = '';
+            $contaniers = [];
+            foreach ($this->backlogs as $backLog) {
+                if (!in_array($backLog->batch->container->id, $contaniers)) {
+                    $contaniers[] = $backLog->batch->container->id;
+                    $containerStr .= $backLog->batch->container->storage_area . '-' . $backLog->batch->container->container_id . ';';
+                }
+            }
+
             if ($warehouseMountedCount > 0) {
                 // 弃置
                 $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'finish-commodity-discard');
@@ -106,7 +116,7 @@ class CommodityDiscard extends AppModel implements Auditable
                 'user_id' => $commodity->user_id,
                 'barCode' => $commodity->barCode,
                 'warehouse_id' => $warehouseId,
-                'container' => '',
+                'container' => $containerStr,
                 'tracking' => '',
                 'number' => $count,
             ]);
