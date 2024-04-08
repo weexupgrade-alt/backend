@@ -4,21 +4,14 @@ namespace App\Services\Inventory;
 
 use App\Commodity;
 use App\Exceptions\InventoryException;
-use App\Exceptions\LogicException;
 use App\Helper;
-use App\InventoryLog;
 use App\MessageHelper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\Services\Inventory\Logger\Logger;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
-use App\Services\Inventory\Manager\InventoryManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Lock\SimpleRoughLock;
-use App\Warehouse;
 use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
 
 class WarehouseManager
@@ -81,6 +74,8 @@ class WarehouseManager
             $storageCommodity->source_id = $sourceId;
             $storageCommodity->save();
 
+            // 更新 total_mounted_count
+            $commodity->addWarehouseMountedCount($count, $warehouseId);
             return $container;
         });
 
@@ -162,6 +157,9 @@ class WarehouseManager
                 $log->setRemark($remark);
                 $log->setStorageArea($batch->container->storage_area);
                 $log->saveLog();
+
+                // 更新 total_mounted_count
+                $batch->commodity->deduceWarehouseMountedCount($backLog->count, $warehouseId);
 
                 $beforeQuantity -= $backLog->count;
             }

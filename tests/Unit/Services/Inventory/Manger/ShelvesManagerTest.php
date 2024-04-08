@@ -4,7 +4,6 @@ namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\AdminUser;
 use App\Commodity;
-use App\CommodityWarehouse;
 use App\Warehouse;
 use App\WarehouseEntry;
 use Tests\FeatureTestCase;
@@ -76,10 +75,6 @@ class ShelvesManagerTest extends FeatureTestCase
         $warehouseEntry = factory(WarehouseEntry::class)->create([
             'item_count' => 1,
         ]);
-        factory(CommodityWarehouse::class)->create([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => $warehouseEntry->warehouse_id
-        ]);
         $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
@@ -129,10 +124,6 @@ class ShelvesManagerTest extends FeatureTestCase
         ]);
         $warehouseEntry = factory(WarehouseEntry::class)->create([
             'item_count' => 1,
-        ]);
-        factory(CommodityWarehouse::class)->create([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => $warehouseEntry->warehouse_id
         ]);
         $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
         $warehouseEntry->save();

@@ -312,18 +312,6 @@ class WarehousesStorageCommodity extends Model implements Auditable
                 $container->is_full = false;
             }
             $container->save();
-
-            // 如果 origin 中有 mounted_count 字段，那么则是更新库存
-            if ($batch->getOriginal('mounted_count')) {
-                $diff = abs($batch->mounted_count - $batch->getOriginal('mounted_count'));
-                if ($batch->mounted_count > $batch->getOriginal('mounted_count')) {
-                    $batch->commodity->addWarehouseMountedCount($diff, $batch->warehouse_id);
-                } elseif ($batch->mounted_count < $batch->getOriginal('mounted_count')) {
-                    $batch->commodity->deduceWarehouseMountedCount($diff, $batch->warehouse_id);
-                }
-            } else { // 如果 origin 中没有 mounted_count 字段，那么则是新增了批次，为上架
-                $batch->commodity->addWarehouseMountedCount($batch->mounted_count, $batch->warehouse_id);
-            }
         });
     }
 }
