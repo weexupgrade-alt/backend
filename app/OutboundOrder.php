@@ -1917,6 +1917,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $model->cancelRobotOrderJob();
         });
 
+        // 恢复订单需要重新确定有货|无货状态，并尝试锁库存
+        self::restored(function (OutboundOrder $order){
+            \DB::transaction(function () use ($order) {
+                $order->tryLockStockSufficiency();
+                $order->tryLockItems();
+            });
+        });
+
         self::saving(function (OutboundOrder $model) {
             // Note: 暂时不知道什么原因，更新时会尝试写入这两个不存在的字段，这里删掉
             unset($model['backendTaskMark']);

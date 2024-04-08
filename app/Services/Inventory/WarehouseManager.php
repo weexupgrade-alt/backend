@@ -15,6 +15,7 @@ use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\Inventory\Manager\InventoryManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\Notify\Feishu;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -115,6 +116,11 @@ class WarehouseManager
             'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
         ])->get();
         Helper::writeLog('backlog', $backLogs);
+        if ($backLogs->isEmpty()) {
+            Helper::writeLog('backlog', "订单: {$sourceId}, 未有下架方案");
+            Feishu::sendNotifyText("订单: {$sourceId}, 未有下架方案", Feishu::LEVEL_ERROR);
+            throw new InventoryException("订单: {$sourceId}, 未有下架方案");
+        }
 
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
         //流通区+密集区总库存，记录日志用
