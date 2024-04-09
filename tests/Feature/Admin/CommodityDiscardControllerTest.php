@@ -90,6 +90,8 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
 
+        $commodity->addWarehouseMountedCount(10, $warehouseId);
+
         factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
