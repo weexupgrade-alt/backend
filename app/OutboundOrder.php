@@ -1918,7 +1918,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         });
 
         // 恢复订单需要重新确定有货|无货状态，并尝试锁库存
-        self::restored(function (OutboundOrder $order){
+        self::restored(function (OutboundOrder $order) {
             \DB::transaction(function () use ($order) {
                 $order->tryLockStockSufficiency();
                 $order->tryLockItems();
