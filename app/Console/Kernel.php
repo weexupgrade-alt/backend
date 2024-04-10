@@ -5,7 +5,6 @@ namespace App\Console;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
-use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
@@ -39,14 +38,27 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
+use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\CommodityWarehousesConflict;
+use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\CommodityWarehousesUpdateIds;
+use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\StorageIdConflict;
+use App\Console\Commands\Ones\CommodityStorageMerge\Check\StorageIdConflictCheck;
+use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\StorageUpdateIds;
+use App\Console\Commands\Ones\CommodityStorageMerge\Merge\MergeCommodityWarehouses;
+use App\Console\Commands\Ones\CommodityStorageMerge\Merge\MergeStorage;
+use App\Console\Commands\Ones\CommodityStorageMerge\Merge\MergeStorageBoxes;
+use App\Console\Commands\Ones\CommodityStorageMerge\Merge\MergeStorageBoxItems;
+use App\Console\Commands\Ones\CommodityStorageMerge\Merge\MergeWarehouseInventoryLogs;
+use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
+use App\Console\Commands\Ones\Temp\Export\ExportBulkOutboundOrderHandleData;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions0229;
+use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
@@ -65,6 +77,7 @@ use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
+use App\Console\Commands\Sys\Robot\AutoCancelRobotJobs;
 use App\Console\Commands\Sys\Robot\CheckTimeoutJobs;
 use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
 use App\Console\Commands\Sys\Robot\RetryRobotCallback;
@@ -80,9 +93,6 @@ use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
-use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
-use App\Console\Commands\Ones\Temp\Export\ExportBulkOutboundOrderHandleData;
-use App\Console\Commands\Sys\Robot\AutoCancelRobotJobs;
 
 class Kernel extends ConsoleKernel
 {
@@ -238,6 +248,21 @@ class Kernel extends ConsoleKernel
         MoveBulkOutboundNewBarcodeToTableCommand::class,
 
         BulkOutboundChargingToRunChargeCommand::class,
+
+        // 大宗小包合并脚本 开始
+        // 处理id冲突脚本
+        StorageIdConflict::class, // 处理储位管理id冲突，写入对应关系对照表
+        StorageUpdateIds::class, // 批量修改储位关联id冲突，主要修改小包储位相关的id冲突
+        CommodityWarehousesConflict::class, // 处理库存锁定表id冲突
+        CommodityWarehousesUpdateIds::class, // 批量更新库存锁定表id冲突字段
+        // 合并数据到新表脚本
+        MergeStorage::class, // 合并大小储位表
+        MergeStorageBoxes::class, // 合并大宗储位箱子表
+        MergeStorageBoxItems::class, // 将大宗储位箱子商品表和小包批次表合并到新表当中
+        MergeCommodityWarehouses::class, // 将大宗小包储位出入库日志2024年数据合并到新表当中
+        MergeWarehouseInventoryLogs::class, // 将大宗小包储位变动日志2024年数据合并到新表当中
+        // 大宗小包检查脚本
+        StorageIdConflictCheck::class,
     ];
 
     /**
