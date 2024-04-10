@@ -148,6 +148,15 @@ class OrderItem extends Model implements Auditable
         ])->get();
     }
 
+    public function backlogConfirmed()
+    {
+        return WarehousesStorageCommoditiesBacklog::where([
+            'source_id' => $this->orderable_id,
+            'commodity_id' => $this->commodity_id,
+            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM,
+        ])->get();
+    }
+
     public function getLabelContainers()
     {
         $backlogs = $this->backlogs();
