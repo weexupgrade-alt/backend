@@ -9,6 +9,7 @@ use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
 use App\Models\WarehouseStorageTask;
+use App\Rules\SnowflakeId;
 use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -46,8 +47,23 @@ class WarehouseEntriesController extends BaseController
         // 验证上架数据
         Validator::make(
             $request->all(),
-            StorageManager::validateShelvesArray(),
-            StorageManager::validateShelvesErrorMessageArray()
+            array_merge(
+                StorageManager::validateShelvesArray(),
+                // 新增关于 stocktake_item_id 的验证，此验证只针对小包头程上架
+                [
+                    'shelves_data.*.stocktake_item_id' => [
+                        'required',
+                        'min:1',
+                        new SnowflakeId('清点详情'),
+                    ]
+                ]
+            ),
+            array_merge(
+                StorageManager::validateShelvesErrorMessageArray(),
+                [
+                     'shelves_data.*.stocktake_item_id.required' => '清点详情字段必须填写',
+                ]
+            )
         )->validate();
         // 上架数据
         $shelvesData = $request->input('shelves_data', null);
@@ -226,6 +242,7 @@ class WarehouseEntriesController extends BaseController
                     $shelvesStorageInfo = $manager->shelvesStorageInfo();
                     foreach ($shelvesStorageInfo as $key => $info) {
                         $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
+                        $shelvesStorageInfo[$key]['stocktake_item_id'] = $stockTakeItem->id;
                     }
                     $data['data'] = array_merge_recursive($data['data'], $shelvesStorageInfo);
                     $data['total'] += 1;

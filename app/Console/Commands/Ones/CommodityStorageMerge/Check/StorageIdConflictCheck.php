@@ -28,11 +28,10 @@ class StorageIdConflictCheck extends Command
 
         foreach ($tables as $field => $tableName) {
             $this->pt('开始检查：' . $tableName);
-            if ($resule = DB::table($tableName)->whereIn($field, $oldIdArr)->get()) {
-                if ($resule->count() > 0) {
-                    $this->pt('警告！表：' . $tableName . '：字段：' . $field . '；仍然存在旧的储位id：数量为：' . $resule->count());
-                    $this->pt('具体id列表：' . json_encode($resule->pluck($field)->toArray()));
-                }
+            $result = DB::table($tableName)->whereIn($field, $oldIdArr)->get();
+            if ($result->count() > 0) {
+                $this->pt('警告！表：' . $tableName . '：字段：' . $field . '；仍然存在旧的储位id：数量为：' . $result->count());
+                $this->pt('具体id列表：' . json_encode($result->pluck($field)->toArray()));
             }
             $this->pt($tableName . ' 表，字段：' . $field . '正常');
         }

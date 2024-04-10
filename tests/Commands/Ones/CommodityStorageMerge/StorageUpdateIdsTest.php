@@ -36,31 +36,23 @@ class StorageUpdateIdsTest extends TestCase
         // 执行批量更新ids sql
         $this->artisan(StorageIdConflictTest::$commandUpdateIds)->assertSuccessful();
 
-        $result = DB::table('v2_warehouses_storages')->get()->toArray();
-        // 查看下合并后的数量
-        $this->assertCount(6, $result);
-        // 查看所有的字段是否都能对的上
-        $warehouseStorages = DB::table('warehouses_storages')->get()->toArray();
-        foreach ($warehouseStorages as $storage) {
-            $resultById = collect($result)->keyBy('id');
-            $targetStorage = $resultById[$storage->id];
-            foreach (collect($storage)->keys() as $attribute) {
-                if ($storage->$attribute != $targetStorage->$attribute) {
-                    $this->fail('warehouses_storages 合并后字段对应不上，old->' . $attribute . ' = ' . $storage->$attribute . '；new->' . $attribute . ' = ' . $targetStorage->$attribute);
-                }
-            }
-        }
+        // 查看批量更新后，有没有旧的id数据
+        $idMaps = DB::table('warehouses_storage_old_ids_map')->get();
 
-        $bulkWarehouseStorage = DB::table('bulk_warehouse_storages')->get()->toArray();
-        foreach ($bulkWarehouseStorage as $bulkStorage) {
-            $resultById = collect($result)->keyBy('id');
-            $targetStorage = $resultById[$bulkStorage->id];
-            foreach (collect($bulkStorage)->keys() as $attribute) {
-                if ($bulkStorage->$attribute != $targetStorage->$attribute) {
-                    $this->fail('bulk_warehouse_storages 合并后字段对应不上，old->' . $attribute . ' = ' . $storage->$attribute . '；new->' . $attribute . ' = ' . $targetStorage->$attribute);
-                }
-            }
-        }
+        $oldIds = $idMaps->pluck('id')->toArray();
+        $this->assertCount(0, DB::table('warehouses_storages')->whereIn('id', $oldIds)->get());
+        $this->assertCount(0, DB::table('warehouses_storage_commodities_backlogs')->whereIn('warehouses_storages_id', $oldIds)->get());
+        $this->assertCount(0, DB::table('warehouse_storage_transfer_logs')->whereIn('from_warehouses_storages_id', $oldIds)->get());
+        $this->assertCount(0, DB::table('warehouse_storage_transfer_logs')->whereIn('to_warehouses_storages_id', $oldIds)->get());
+        $this->assertCount(0, DB::table('warehouse_storage_task_logs')->whereIn('meta->from_container_id', $oldIds)->get());
+
+        // 运行检查脚本
+        $this->artisan(StorageIdConflictTest::$commandConflictCheck)->assertSuccessful();
+        $this->expectOutputRegex('/warehouses_storage_commodities_backlogs 表，字段：warehouses_storages_id正常/');
+        $this->expectOutputRegex('/warehouse_storage_transfer_logs 表，字段：from_warehouses_storages_id正常/');
+        $this->expectOutputRegex('/warehouse_storage_transfer_logs 表，字段：to_warehouses_storages_id正常/');
+        $this->expectOutputRegex('/warehouse_storage_task_logs 表，字段：meta->from_container_id正常/');
+        $this->expectOutputRegex('/warehouses_storages 表，字段：id正常/');
 
         // 临时插入一条冲突id的数据，看下出错的情况能否被检查出来，
         DB::table('warehouse_storage_task_logs')->insert([

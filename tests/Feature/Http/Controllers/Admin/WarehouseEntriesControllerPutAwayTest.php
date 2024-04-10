@@ -184,6 +184,8 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(true, WarehouseEntry::TYPE_FULL);
         // 在上架前要进行清单，
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
+        // 获取清点详情
+        $stockTakeItem = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -195,6 +197,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
                     'container_id' => $storage->container_id,
                     'count' => 20,
                     'maxcount' => '2000',
+                    'stocktake_item_id' => $stockTakeItem->id,
                 ]
             ],
         ]);
@@ -208,6 +211,8 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(false, WarehouseEntry::TYPE_FULL);
         // 在上架前要进行清单，
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
+        // 获取清点详情
+        $stockTakeItem = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -219,6 +224,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
                     'container_id' => $storage->container_id,
                     'count' => 20,
                     'maxcount' => '2000',
+                    'stocktake_item_id' => $stockTakeItem->id,
                 ]
             ],
         ]);
@@ -232,6 +238,8 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(true, WarehouseEntry::TYPE_FULL);
         // 在上架前要进行清单，
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
+        // 获取清点详情
+        $stockTakeItem = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -243,6 +251,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
                     'container_id' => $storage->container_id,
                     'count' => 20,
                     'maxcount' => '2000',
+                    'stocktake_item_id' => $stockTakeItem->id,
                 ]
             ],
         ]);
@@ -255,6 +264,8 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(false, WarehouseEntry::TYPE_FULL);
         // 在上架前要进行清单，
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
+        // 获取清点详情
+        $stockTakeItem = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -266,6 +277,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
                     'container_id' => $storage->container_id,
                     'count' => 20,
                     'maxcount' => '2000',
+                    'stocktake_item_id' => $stockTakeItem->id,
                 ]
             ],
         ]);

@@ -8,12 +8,14 @@ use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
 class SyncOrderLogisicsStatusV2Test extends FeatureTestCase
 {
     use DatabaseTransactions;
     use \phpmock\phpunit\PHPMock;
+    use WithFaker;
 
     public function setUp(): void
     {
@@ -64,6 +66,7 @@ class SyncOrderLogisicsStatusV2Test extends FeatureTestCase
         $factoryOutboundOrder = function ($shippingChannelKey, $createdAt) {
             $outboundOrder = factory(OutboundOrder::class)->create([
                 'warehouse_id' => 1,
+                'orderId' => $this->faker->unique()->randomNumber(8),
                 "tracking_no" => rand(1, 10000),
                 "shipping_channel_key" => $shippingChannelKey,
                 "created_at" => $createdAt,

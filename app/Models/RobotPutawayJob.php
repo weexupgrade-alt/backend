@@ -39,7 +39,7 @@ class RobotPutawayJob extends Model implements Auditable
     public const STATE_UPDATING = 'UPDATING'; // 更新中
     public const STATE_COMPLETED = 'COMPLETED'; // 已完成
     public const STATE_FAILED = 'FAILED'; // 失败
-    public const STATE_UNCHARGED = 'UNCHARGED'; // 未扣费
+    public const STATE_SYSTEM_PUTAWAY_FAILED = 'SYSTEM_PUTAWAY_FAILED'; // 上架失败
 
     public const SOURCE_TYPE_WAREHOUSE_ENTRY = 'WAREHOUSE_ENTRY'; // 头程上架
     public const SOURCE_TYPE_TRANSFER = 'TRANSFER'; // 补货上架
@@ -112,7 +112,7 @@ class RobotPutawayJob extends Model implements Auditable
             ],
             [
                 'name' => 'complete',
-                'from' => [self::STATE_PROCESSING,self::STATE_UNCHARGED,self::STATE_FAILED],
+                'from' => [self::STATE_PROCESSING,self::STATE_SYSTEM_PUTAWAY_FAILED,self::STATE_FAILED],
                 'to' => self::STATE_COMPLETED,
             ],
             [
@@ -149,7 +149,7 @@ class RobotPutawayJob extends Model implements Auditable
             [
                 'name' => 'unfinish',
                 'from' => self::STATE_PROCESSING,
-                'to' => self::STATE_UNCHARGED,
+                'to' => self::STATE_SYSTEM_PUTAWAY_FAILED,
             ],
         ];
         $this->createMachine($states, self::STATE_CREATED, $events);
@@ -192,7 +192,7 @@ class RobotPutawayJob extends Model implements Auditable
             self::STATE_COMPLETED,
             self::STATE_REJECT,
             self::STATE_FAILED,
-            self::STATE_UNCHARGED,
+            self::STATE_SYSTEM_PUTAWAY_FAILED,
         ];
     }
     /**
@@ -362,11 +362,12 @@ class RobotPutawayJob extends Model implements Auditable
             throw new LogicException('清点数据不存在');
         }
 
+        // 不管后续逻辑是否成功，先解除料箱占用
+        $this->tote->releaseOccupy();
+
         DB::transaction(function () {
             // 完成清点
             $this->stocktake->runEvent('finished');
-            // 解除料箱占用
-            $this->tote->releaseOccupy();
 
             if ($this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY) {
                 $this->warehouseEntryDoPutaway();
@@ -392,23 +393,25 @@ class RobotPutawayJob extends Model implements Auditable
         $this->tasks()->each(function ($task) use (&$tmpData) {
             // 仅操作完成的 Task
             if ($task->currentState() == RobotPutawayJobTask::STATE_COMPLETED) {
-                if (isset($tmpData[$task->commodity_id])) {
-                    // 不同 Task 但同一个商品，数量相加
-                    $tmpData[$task->commodity_id]['count'] += $task->exec_qty;
+                $contanierId = $task->storage_area . $task->container_id;
+                if (isset($tmpData[$contanierId])) {
+                    // 不同 Task 但同一个储位，数量相加
+                    $tmpData[$contanierId]['count'] += $task->exec_qty;
                 } else {
-                    $tmpData[$task->commodity_id] = [
+                    $tmpData[$contanierId] = [
                         'commodity_id' => $task->commodity_id,
                         'SKU' => $task->item_no,
                         'storage_area' => $task->storage_area,
                         'container_id' => $task->container_id,
                         'count' => $task->exec_qty,
                         'maxcount' => $task->warehouseStorage()->maxcount,
+                        'stocktake_item_id' => $task->stocktake_item_id,
                     ];
                 }
             }
         });
         $shelvesData = array_values($tmpData);
-        $storageNumberList = array_column($shelvesData, 'container_id');
+        $storageNumberList = collect($shelvesData)->pluck('container_id')->unique()->toArray();
 
         if (empty($shelvesData)) {
             throw new LogicException('没有需要上架的数据');

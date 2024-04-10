@@ -856,6 +856,17 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
     public function finishTransferRack($taskId, $fromContainer, $targetContainer)
     {
+        // 测试一个转移到不存在的储位
+        $notExistContainerId = $this->faker->unique()->randomNumber(8);
+        $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-finish", [
+            'id' => $taskId,
+            'storage_area' => $targetContainer->storage_area,
+            'warehouse_id' => 1,
+            'container_id' => $notExistContainerId,
+        ]));
+        $response->assertStatus(422);
+        $this->assertEquals($response->json('message'), "{$targetContainer->storage_area}的储位{$notExistContainerId}不存在");
+
         $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-finish", [
             'id' => $taskId,
             'storage_area' => $targetContainer->storage_area,

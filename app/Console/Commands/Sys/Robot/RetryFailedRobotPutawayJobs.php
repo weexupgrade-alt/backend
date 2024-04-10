@@ -47,7 +47,7 @@ class RetryFailedRobotPutawayJobs extends Command
         $startTime = Carbon::today();
         $query = RobotPutawayJob::query()
                 ->where('created_at', '>=', $startTime)
-                ->whereIn('state', [RobotPutawayJob::STATE_FAILED,RobotPutawayJob::STATE_UNCHARGED]);
+                ->where('state', RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED);
 
         foreach ($query->cursor() as $job) {
             if (!str_contains($job->error_message, '系统正在对该功能进行锁定中，请稍后再试。')) {

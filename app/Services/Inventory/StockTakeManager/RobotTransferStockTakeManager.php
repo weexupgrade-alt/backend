@@ -93,20 +93,6 @@ class RobotTransferStockTakeManager extends StockTakeManager
             // 如果是头程补货，将订单号显示出来
             $outbounOrder = OutboundOrder::find($robotTask->source_id);
         }
-        // 在这里继续存放明细数据，头程能获取到更多的数据，所有在这里进行额外的存储
-        foreach ($this->commodities as $commodity) {
-            $modelItem = new WarehouseEntriesStocktakeItem();
-            $modelItem->stocktake_id = $this->stockTake->id;
-            $modelItem->commodity_id = $commodity['id'];
-            $modelItem->warehouse_id = $this->warehouseId;
-            $modelItem->count = $commodity['count'];
-            $modelItem->unqualified_count = $commodity['unqualified_count'];
-            $modelItem->put_item_count = 0;
-            $modelItem->entry_max_count = $this->getRobotTask()->count;
-            $modelItem->user_id = $this->adminUser->id;
-            $modelItem->box_id = !empty($commodity['box_id']) ? $commodity['box_id'] : 1;
-            $modelItem->save();
-        }
         // 检查料箱是否已被占用
         $tote = RobotTote::occupy($this->toteId, $this->warehouseId);
         $job = RobotPutawayJob::create([
@@ -119,6 +105,18 @@ class RobotTransferStockTakeManager extends StockTakeManager
             'order_sn' => $outbounOrder ? $outbounOrder->getOrderId() : null,
         ]);
         foreach ($this->commodities as $item) {
+            // 创建清点详情
+            $stocktakeItem = new WarehouseEntriesStocktakeItem();
+            $stocktakeItem->stocktake_id = $this->stockTake->id;
+            $stocktakeItem->commodity_id = $item['id'];
+            $stocktakeItem->warehouse_id = $this->warehouseId;
+            $stocktakeItem->count = $item['count'];
+            $stocktakeItem->unqualified_count = $item['unqualified_count'];
+            $stocktakeItem->put_item_count = 0;
+            $stocktakeItem->entry_max_count = $this->getRobotTask()->count;
+            $stocktakeItem->user_id = $this->adminUser->id;
+            $stocktakeItem->box_id = !empty($item['box_id']) ? $item['box_id'] : 1;
+            $stocktakeItem->save();
             // 检查料箱格是否已被占用、不同商品占用同一个料箱时，此处会报错
             $bin = RobotToteBin::occupy($item['bin_id']);
             $warehouseStorage = $this->warehouseStorages[$item['id']];
@@ -132,6 +130,7 @@ class RobotTransferStockTakeManager extends StockTakeManager
                 'user_id' => $warehouseStorage['user_id'],
                 'bin_id' => $bin->id,
                 'commodity_id' => $item['id'],
+                'stocktake_item_id' => $stocktakeItem->id,
                 'inner_license_plate' => '',
                 'orderable_id' => $this->sourceId,
                 'order_sn' => $outbounOrder ? $outbounOrder->getOrderId() : $this->sourceId,

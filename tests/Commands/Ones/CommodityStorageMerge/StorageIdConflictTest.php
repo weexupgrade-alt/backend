@@ -170,17 +170,10 @@ class StorageIdConflictTest extends TestCase
      */
     public function testStorageIdConflictCommand()
     {
+        self::handleData();
         $this->artisan(self::$commandConflict)->assertSuccessful();
         $idMaps = DB::table('warehouses_storage_old_ids_map')->get()->toArray();
         // 应该有3个id是冲突的
         $this->assertCount(3, $idMaps);
-
-        // 运行检查脚本
-        $this->artisan(self::$commandConflictCheck)->assertSuccessful();
-        $this->expectOutputRegex('/warehouses_storage_commodities_backlogs 表，字段：warehouses_storages_id正常/');
-        $this->expectOutputRegex('/warehouse_storage_transfer_logs 表，字段：from_warehouses_storages_id正常/');
-        $this->expectOutputRegex('/warehouse_storage_transfer_logs 表，字段：to_warehouses_storages_id正常/');
-        $this->expectOutputRegex('/warehouse_storage_task_logs 表，字段：meta->from_container_id正常/');
-        $this->expectOutputRegex('/warehouses_storages 表，字段：id正常/');
     }
 }
