@@ -15,8 +15,8 @@ class CommodityWarehousesConflictTest extends TestCase
     use SignIn;
 
     public static string $commandConflict = 'ones:commodity-storage-merge:id-conflict:commodity-warehouses-id-conflict';
-    public static string $commandUpdateIds = 'ones:commodity-storage-merge:id-conflict:commodity-warehouses-update-ids';
-    public static string $commandMerge = 'ones:commodity-storage-merge:merge:merge-commodity-warehouses';
+    public static string $commandUpdateIds = 'ones:commodity-storage-merge:storage-type-update-ids';
+    public static string $commandMerge = 'ones:commodity-storage-merge:merge:merge-storage';
 
     public function setUp(): void
     {

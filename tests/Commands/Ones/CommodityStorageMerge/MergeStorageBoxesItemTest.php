@@ -89,7 +89,7 @@ class MergeStorageBoxesItemTest extends TestCase
         }
 
         // 执行脚本
-        $this->artisan('ones:commodity-storage-merge:merge:merge-storage-items');
+        $this->artisan('ones:commodity-storage-merge:merge:merge-storage');
 
         $this->assertCount(6, DB::table('v2_warehouses_storage_box_commodities')->get());
 

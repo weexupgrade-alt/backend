@@ -17,7 +17,7 @@ class StorageIdConflictTest extends TestCase
 
     public static string $commandConflict = 'ones:commodity-storage-merge:id-conflict:storage-id-conflict';
     public static string $commandConflictCheck = 'ones:commodity-storage-merge:id-conflict-check:storage-id-conflict-check';
-    public static string $commandUpdateIds = 'ones:commodity-storage-merge:id-conflict:storage-update-ids';
+    public static string $commandUpdateIds = 'ones:commodity-storage-merge:storage-type-update-ids';
     public static string $commandMerge = 'ones:commodity-storage-merge:merge:merge-storage';
 
     public function setUp(): void

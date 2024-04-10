@@ -89,7 +89,7 @@ class MergeWarehouseInventoryLogsTest extends TestCase
         }
 
         // 开始进行合并
-        $this->artisan('ones:commodity-storage-merge:merge:merge-warehouse-inventory-logs');
+        $this->artisan('ones:commodity-storage-merge:merge:merge-storage');
 
         // 有两个不是 24年的应该没合并进来，最终合并项应该有4个
         $this->assertCount(4, DB::table('v2_warehouse_inventory_logs')->get());

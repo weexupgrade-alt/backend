@@ -65,6 +65,6 @@ class StorageUpdateIdsTest extends TestCase
             )
         ]);
         $this->artisan(StorageIdConflictTest::$commandConflictCheck)->assertSuccessful();
-        $this->expectOutputRegex('/警告！表：warehouse_storage_task_logs：字段：meta->from_container_id；仍然存在旧的储位id：数量为：1/');
+        $this->expectOutputRegex('/警告！表：warehouse_storage_task_logs：字段：\(meta->>\'from_container_id\'\)::BIGINT；仍然存在旧的储位id：\s*数量为：1/');
     }
 }

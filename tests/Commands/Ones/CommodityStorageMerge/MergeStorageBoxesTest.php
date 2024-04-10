@@ -60,7 +60,7 @@ class MergeStorageBoxesTest extends TestCase
             ],
         ]);
         // 执行合并sql
-        $this->artisan('ones:commodity-storage-merge:merge:merge-storage-boxes')->assertSuccessful();
+        $this->artisan('ones:commodity-storage-merge:merge:merge-storage')->assertSuccessful();
 
         $result = DB::table('v2_warehouses_storage_boxes')->get();
         // 查看下合并后的数量
