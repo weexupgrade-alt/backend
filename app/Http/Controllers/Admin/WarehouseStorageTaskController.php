@@ -116,6 +116,12 @@ class WarehouseStorageTaskController extends BaseController
             });
         }
         $pagination = $query->orderByDesc('id')->paginate(request('perPage', 20));
+        /**
+         * @psalm-suppress UndefinedInterfaceMethod
+         * @phpstan-ignore-next-line
+         */
+        $pagination->append('target_barcode');
+
         /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();
         foreach ($tasks as $task) {
