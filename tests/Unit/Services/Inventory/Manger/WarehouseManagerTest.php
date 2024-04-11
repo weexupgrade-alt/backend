@@ -38,6 +38,9 @@ class WarehouseManagerTest extends FeatureTestCase
 
         $user = User::query()->first();
         $this->user = $user;
+        $this->mock('message_server', function (MockInterface $mock) {
+            $mock->shouldReceive('createMessage')->withAnyArgs()->andReturn([]);
+        });
     }
 
     public function testPutAway()
