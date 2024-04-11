@@ -157,7 +157,6 @@ class ReturnOrdersController extends BaseController
         )->validate();
         $id = $request->input('id');
         $shelvesData = $request->input('shelves_data');
-//        $commodities = $request->input('commodities');
 
         $order = OutboundOrder::query()->find($id);
         $warehouseId = $order->warehouse_id;
@@ -169,18 +168,24 @@ class ReturnOrdersController extends BaseController
         $res = [];
 
         // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
 
         \DB::transaction(function () use ($order, $storageNumberList, $storageManager, $shelvesData, $warehouseId, &$res) {
             try {
-                // 没有其他人执行，那么就开始锁定
-                $storageManager->batchStorageLock($storageNumberList, $warehouseId);
-
                 // 进行尝试占用的判断，查看这批上架是否符合规范
                 WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                // 储位排他锁
+                $storageManager->exclusiveBatchStorageLock(
+                    StorageManager::SOURCE_TYPE_RETURN_PLAN,
+                    $order->id,
+                    OutboundOrder::class,
+                    \auth()->id(),
+                    $warehouseId,
+                    $shelvesData
+                );
 
                 $transferCount = 0;
                 foreach ($shelvesData as $data) {

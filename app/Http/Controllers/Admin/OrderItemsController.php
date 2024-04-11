@@ -172,14 +172,21 @@ class OrderItemsController extends Controller
 
         $res = null;
         // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $order->warehouse_id);
 
         \DB::transaction(function () use ($item, $order, $shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res) {
-            // 没有其他人执行，那么就开始锁定
-            $storageManager->batchStorageLock($storageNumberList, $order->warehouse_id);
+            // 储位排他锁
+            $storageManager->exclusiveBatchStorageLock(
+                StorageManager::SOURCE_TYPE_RETURN_PLAN,
+                $order->id,
+                OutboundOrder::class,
+                \auth()->id(),
+                $order->warehouse_id,
+                $shelvesData
+            );
 
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范

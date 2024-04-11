@@ -91,19 +91,24 @@ class WarehouseEntriesController extends BaseController
          */
 
         // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
 
         try {
             DB::transaction(function () use (&$res, $storageManager, $storageNumberList, $entry, $shelvesData, $stockTakeId) {
-                // 没有其他人执行，那么就开始锁定
-                $storageManager->batchStorageLock($storageNumberList, $entry->warehouse_id);
-
                 // 进行尝试占用的判断，查看这批上架是否符合规范
                 WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
-//            $res = $entry->runCharge([$commodities, $containerStandard, $hasLiveUnloadingCharge, $shelvesData]);
+                // 储位排他锁
+                $storageManager->exclusiveBatchStorageLock(
+                    StorageManager::SOURCE_TYPE_PUTAWAY,
+                    $entry->id,
+                    WarehouseEntry::class,
+                    \auth()->id(),
+                    $entry->warehouse_id,
+                    $shelvesData
+                );
                 $res = $entry->runCharge([$shelvesData, $stockTakeId]);
 
                 // 解除储位锁定

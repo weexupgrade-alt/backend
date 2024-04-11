@@ -1002,16 +1002,17 @@ class DoPutAwayStorageTest extends TestCase
             'warehouse_id' => 1,
         ]);
 
-        $containerRack1 = WarehousesStorage::query()
-            ->where('warehouse_id', 1)
-            ->whereNull('commodity_id')
-            ->where('storage_area', Warehouse::AREA_RACK)
-            ->first();
-        $containerRack2 = WarehousesStorage::query()
-            ->where('warehouse_id', 1)
-            ->whereNull('commodity_id')
-            ->where('storage_area', Warehouse::AREA_RACK)
-            ->first();
+        $containerRack1 = factory(WarehousesStorage::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $containerRack2 = factory(WarehousesStorage::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
         $requestData = [
             'id' => $entry->id,
             'stocktake_id' => $stockTake->id,

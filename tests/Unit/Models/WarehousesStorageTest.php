@@ -22,6 +22,7 @@ use Mockery\MockInterface;
 use Illuminate\Foundation\Testing\WithFaker;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Models\WarehouseStoragePutawayHoldLog;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 class WarehousesStorageTest extends FeatureTestCase
@@ -137,5 +138,25 @@ class WarehousesStorageTest extends FeatureTestCase
         $containerStack->refresh();
         $this->assertNull($containerStack->commodity_id);
         $this->assertNull($containerRack->commodity_id);
+    }
+    /**
+     * 所有储位都是空的，但是有机器人上架的排他锁
+     * 储位不会被释放
+     */
+    public function testTryReleseStackWithAllEmptyButLocked()
+    {
+        $containerRack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => 1,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        factory(WarehouseStoragePutawayHoldLog::class)->create([
+            'warehouse_id' => $containerRack->warehouse_id,
+            'container_id' => $containerRack->container_id,
+            'storage_area' => $containerRack->storage_area
+        ]);
+        $containerRack->tryRelease();
+        $this->assertNotNull($containerRack->refresh()->commodity_id);
     }
 }

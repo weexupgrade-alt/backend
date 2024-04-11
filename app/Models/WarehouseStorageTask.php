@@ -468,7 +468,7 @@ class WarehouseStorageTask extends Model implements Auditable
         $shelvesData = $request->input('shelves_data', null);
 
         // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $shelvesCount = collect($shelvesData)->pluck('count')->sum();
         if ($shelvesCount != intval($count)) {
             throw new LogicException('上架数量和大转小的商品数量不一致');
@@ -512,10 +512,17 @@ class WarehouseStorageTask extends Model implements Auditable
                 ]);
             }
 
-            // 没有其他人执行，那么就开始锁定
-            $storageManager->batchStorageLock($storageNumberList, $warehouseId);
             // 进行尝试占用的判断，查看这批上架是否符合规范
             WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+            // 储位排他锁
+            $storageManager->exclusiveBatchStorageLock(
+                StorageManager::SOURCE_TYPE_TO_COMMODITY,
+                0,
+                '',
+                \auth()->id(),
+                $warehouseId,
+                $shelvesData
+            );
 
             try {
                 $bulkCommodity->toCommodity($count, $warehouseId, $commonCommodity, $shelvesData);

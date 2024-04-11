@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\BusinessEvents\BusinessEventsInventory;
@@ -185,6 +186,14 @@ class WarehousesStorage extends Model implements Auditable
     {
         return $this->storageCommodity()->sum('mounted_count');
     }
+    public function exclusiveLock()
+    {
+        return WarehouseStoragePutawayHoldLog::query()
+                                    ->where('warehouse_id', $this->warehouse_id)
+                                    ->where('container_id', $this->container_id)
+                                    ->where('storage_area', $this->storage_area)
+                                    ->whereNull('released_at');
+    }
 
     public static function currentTotalCount($commodityId, $warehouseId = null)
     {
@@ -263,6 +272,10 @@ class WarehousesStorage extends Model implements Auditable
     public function tryRelease($from = null)
     {
         if ($this->storageCommodity()->sum('mounted_count') > 0) {
+            return;
+        }
+        // 若存在上架中的储位排他锁，不释放
+        if ($this->exclusiveLock()->count() > 0) {
             return;
         }
 

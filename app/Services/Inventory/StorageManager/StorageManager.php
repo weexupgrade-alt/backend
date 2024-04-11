@@ -4,6 +4,7 @@ namespace App\Services\Inventory\StorageManager;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Services\SortedSetTimeService;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
@@ -14,7 +15,27 @@ use Illuminate\Support\Facades\Cache;
 
 class StorageManager
 {
-    public const PUT_AWAY_LOCK = "LOCK_COMMODITY_PUT_AWAY_WAREHOUSE_ID_%s_STORAGE_NUMBER_%s";
+    public const PUT_AWAY_LOCK = "LOCK_COMMODITY_PUT_AWAY_WAREHOUSE_ID_%s_STORAGE_NUMBER_%s_STORAGE_AREA_%s";
+
+    public const SOURCE_TYPE_PUTAWAY = 'PUTAWAY'; // 人工上架
+    public const SOURCE_TYPE_ROBOT_PUTAWAY = 'ROBOT_PUTAWAY'; // 机器人上架
+    public const SOURCE_TYPE_SCATTER_PUTAWAY = 'SCATTER_PUTAWAY'; // 零星上架
+    public const SOURCE_TYPE_TO_COMMODITY = 'TO_COMMODITY'; // 大转小
+    public const SOURCE_TYPE_RETURN_PLAN = 'RETURN_PLAN'; // 退件
+
+    /**
+     * 获取储位上架锁来源类型
+     */
+    public static function getSourceType()
+    {
+        return [
+            self::SOURCE_TYPE_PUTAWAY,
+            self::SOURCE_TYPE_ROBOT_PUTAWAY,
+            self::SOURCE_TYPE_SCATTER_PUTAWAY,
+            self::SOURCE_TYPE_TO_COMMODITY,
+            self::SOURCE_TYPE_RETURN_PLAN,
+        ];
+    }
 
     // 关于上架的参数验证
     public static function validateShelvesArray()
@@ -105,32 +126,54 @@ class StorageManager
      */
     public function batchStorageIsLock(array $storageNumberList, int $warehouseId)
     {
-        foreach ($storageNumberList as $storageNumber) {
-            if (empty($storageNumber)) {
+        foreach ($storageNumberList as $containerId => $storageArea) {
+            if (empty($containerId)) {
                 Helper::writeLog('put-away-lock-error', '头程被锁，但是储位id为空:' . json_encode($storageNumberList));
                 continue;
             }
-            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
+            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
             $lock = Cache::get($lockStr);
             if ($lock) {
-                throw new LogicException('储位：' . $storageNumber . ' 正在执行上架操作，请稍后重试');
+                throw new LogicException('储位：' . $containerId . ' 正在执行上架操作，请稍后重试');
             }
         }
     }
 
-    public function batchStorageLock(array $storageNumberList, int $warehouseId): void
+    /**
+     * 排他锁(包含批量锁定)
+     * 人工上架、机器人上架、零星上架、大转小、退件几个操作互斥
+     */
+    public function exclusiveBatchStorageLock(string $sourceType, int $orderId, string $orderType, int $adminId, int $warehouseId, array $shelvesData): void
     {
-        foreach ($storageNumberList as $storageNumber) {
-            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
+        foreach ($shelvesData as $data) {
+            $containerId = $data['container_id'];
+            $storageArea = $data['storage_area'];
+            $commodityId = $data['commodity_id'];
+            $count = $data['count'];
+            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
             Cache::put($lockStr, 1, 10);
+            WarehouseStoragePutawayHoldLog::holdExclusiveLock([
+                'source_type' => $sourceType,
+                'orderable_id' => $orderId,
+                'orderable_type' => $orderType,
+                'admin_id' => $adminId,
+                'warehouse_id' => $warehouseId,
+                'container_id' => $containerId,
+                'storage_area' => $storageArea,
+                'commodity_id' => $commodityId,
+                'count' => $count,
+            ]);
         }
     }
-
+    /**
+     * 移除储位锁(包含排他锁)
+     */
     public function batchStorageDeleteLock(array $storageNumberList, int $warehouseId): void
     {
-        foreach ($storageNumberList as $storageNumber) {
-            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $storageNumber);
+        foreach ($storageNumberList as $containerId => $storageArea) {
+            $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
             Cache::forget($lockStr);
+            WarehouseStoragePutawayHoldLog::releaseExclusiveLock($warehouseId, $containerId, $storageArea);
         }
     }
 
