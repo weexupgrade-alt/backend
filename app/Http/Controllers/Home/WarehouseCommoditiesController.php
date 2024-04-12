@@ -21,7 +21,8 @@ class WarehouseCommoditiesController extends BaseController
     public function index(IndexRequest $request)
     {
         $userId = \auth()->id();
-        return $this->getIndexList($request, compact('userId'));
+        $isUser = true;
+        return $this->getIndexList($request, compact('userId', 'isUser'));
     }
 
     /**

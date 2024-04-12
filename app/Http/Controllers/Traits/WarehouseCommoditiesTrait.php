@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Traits;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
 use App\Warehouse;
 use App\WarehouseEntry;
@@ -29,6 +30,7 @@ trait WarehouseCommoditiesTrait
 
         // CLIENT 端指定
         $userId = isset($params['userId']) ? $params['userId'] : null;
+        $isUser = isset($params['isUser']) ? $params['isUser'] : false;
         // HOST 端请求参数
         $containerId = isset($params['containerId']) ? $params['containerId'] : null;
         $storageArea = isset($params['storageArea']) ? $params['storageArea'] : null;
@@ -155,6 +157,8 @@ trait WarehouseCommoditiesTrait
             })->toArray();
 
         foreach ($result as $item) {
+            // 冗余字段赋值
+            $item->commodity_id        = $item->id;
             $item->warehouse_id        = $warehouseId;
             // 计算 need_count, shipping_count
             $item->need_count          = key_exists($item->id, $needCounts) ? $needCounts[$item->id] : 0;
@@ -169,11 +173,12 @@ trait WarehouseCommoditiesTrait
         if ($exportExcel) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            $filename = $userId ? (string)$userId . '-库存列表.csv' : '仓库库存列表.csv';
-            return (new WarehouseCommodityWriter(
-                ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
-                $filename
-            ))->download();
+            $filename = $isUser ? (string)$userId . '-库存列表.csv' : '仓库库存列表.csv';
+            $data = ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
+            if ($isUser) {
+                return (new WarehouseCommodityHomeWriter($data, $filename))->download();
+            }
+            return (new WarehouseCommodityWriter($data, $filename))->download();
         }
 
         return $this->response($result);

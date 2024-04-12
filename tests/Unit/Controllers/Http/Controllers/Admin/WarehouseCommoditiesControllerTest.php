@@ -315,6 +315,65 @@ class WarehouseCommoditiesControllerTest extends TestCase
         ->assertStatus(200)
         ->assertJsonFragment(['shipping_count' => $shippingCount]);
     }
+    /**
+     * 测试导出库存显示多个密集区储位
+     * @group WarehouseCommodities
+     * @return void
+     */
+    public function testExport(): void
+    {
+        $commodity = factory(Commodity::class)->create([
+            'state' => 'enabled',
+        ]);
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'container_id' => $container->container_id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'released_at' => null,
+        ]);
+        $stackContainers = [];
+
+        for ($i = 0; $i < 3; $i++) {
+            $stackContainer = factory(WarehousesStorage::class)->create([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_STACK,
+            ]);
+            factory(WarehousesStorageCommodity::class)->create([
+                'user_id' => $commodity->user_id,
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => 1,
+                'container_id' => $stackContainer->container_id,
+                'storage_area' => Warehouse::AREA_STACK,
+                'released_at' => null,
+            ]);
+            $stackContainers[] = $stackContainer;
+        }
+        $response = $this->adminSignIn()->get(
+            route(
+                'admin.warehouse-commodities.index',
+                [
+                    'user_id' => $commodity->user_id,
+                    'exportExcel' => true
+                ]
+            )
+        );
+        $response->assertStatus(200);
+        $response->assertDownload();
+        // 显示流通区储位的ID
+        $response->assertSee($container->conainer_id);
+        // 显示密集区储位的ID
+        foreach ($stackContainers as $stackContainer) {
+            $response->assertSee($stackContainer->conainer_id);
+        }
+    }
 
     /**
      * 测试储位筛选

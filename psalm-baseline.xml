@@ -1545,7 +1545,8 @@
     </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Http/Controllers/Traits/WarehouseCommoditiesTrait.php">
-    <UndefinedMagicPropertyAssignment occurrences="7">
+    <UndefinedMagicPropertyAssignment occurrences="8">
+      <code>$item-&gt;commodity_id</code>
       <code>$item-&gt;warehouse_id</code>
       <code>$item-&gt;need_count</code>
       <code>$item-&gt;sorting_count</code>
