@@ -3,8 +3,10 @@
 namespace Tests\Unit\Models;
 
 use App\Services\RequestCache;
+use App\Services\Sender\SenderService;
 use App\Services\UserPanel\UserPanelService;
 use App\User;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Mail;
 use Mockery;
 use Tests\TestCase;
@@ -18,10 +20,16 @@ class UserTest extends TestCase
 
     public function testSendEmailVerification()
     {
+        $mock = Mockery::mock(SenderService::class)->makePartial();
+        $mock->shouldReceive('email')->withAnyArgs()->andReturn(new Response(200, [], json_encode([
+            'code' => 200,
+            'message' => '调用成功'
+        ])));
+        $this->instance(SenderService::class, $mock);
+
         $user = factory(User::class)->make([
             'email_verify_token' => 'aaa'
         ]);
-
         Mail::fake();
         $user->sendEmailVerification();
         //断言没有抛出异常

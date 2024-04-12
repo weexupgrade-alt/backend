@@ -3,10 +3,9 @@
 namespace App\Console\Commands\Manuals\User;
 
 use App\Helper;
-use App\Mail\UserStrongPwd;
+use App\Services\Sender\SenderService;
 use App\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Redis;
 
 class EmailForStrongPw extends Command
@@ -50,7 +49,14 @@ class EmailForStrongPw extends Command
                 $user = User::findOrFail($_id);
                 if ($user->id === 80000) { //测试一个成功后，再放开群发。
                     Helper::writeLog('scan_strong_pw', 'SEND EMAIL START :' . $_id . '|' . $user->email);
-                    Mail::to($user->email)->send(new UserStrongPwd($user));
+                    $sender = app(SenderService::class);
+                    $sender->email(
+                        $user->email,
+                        'strong-pwd',
+                        $user->username,
+                        'zipto用户安全性建议',
+                        ['username' => $user->username]
+                    );
                     Helper::writeLog('scan_strong_pw', 'SEND EMAIL END :' . $_id);
 
                     $key = ScanStrongPw::KEY_SCAN_STRONG_CLIENTS . '|EMAILED';
