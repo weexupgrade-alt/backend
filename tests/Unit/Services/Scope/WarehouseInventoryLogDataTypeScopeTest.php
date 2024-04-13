@@ -1,0 +1,197 @@
+<?php
+
+namespace Scope;
+
+use App\Commodity;
+use App\User;
+use App\Warehouse;
+use App\WarehouseInventoryLog;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+use Tests\Traits\SignIn;
+
+class WarehouseInventoryLogDataTypeScopeTest extends TestCase
+{
+    use WithFaker;
+    use DatabaseTransactions;
+    use SignIn;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
+        $this->artisan('migrate');
+        $this->seed(TestingSeeder::class);
+    }
+
+    /**
+     * @group commodity-storage-merge
+     * @group data-type-scope-warehouse-inventory-log
+     * @return void
+     */
+    public function testDataTypeScopeWarehouseInventoryLog()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => factory(User::class)->create()->id,
+        ]);
+        // 往旧表中插入数据
+        DB::table('warehouse_inventory_logs')->insert([
+            'id' => 1,
+            'warehouse_id' => 1,
+            'change_method' => 'warehouse-entry',
+            'add_quantity' => 1,
+            'deduce_quantity' => 1,
+            'before_quantity' => 1,
+            'after_quantity' => 1,
+            'commodity_id' => $commodity->id,
+            'container_id' => 1,
+            'user_id' => 80000,
+            'request_id' => 'request_id' . 1,
+            'remark' => 'remark' . 1,
+            'storage_area_old' => Warehouse::AREA_RACK,
+            'total_quantity' => 1,
+            'before_maxcount' => 1,
+            'after_maxcount' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'created_at' => '2023-12-05 00:00:00',
+            'updated_at' => now(),
+        ]);
+        // 正常查询应该是查不到的
+        $result = WarehouseInventoryLog::query()->get();
+        $this->assertCount(0, $result);
+
+        DB::table('v2_warehouse_inventory_logs')->insert([
+            'id' => 1,
+            'data_type' => 'commodity',
+            'warehouse_id' => 1,
+            'change_method' => 'warehouse-entry',
+            'add_quantity' => 1,
+            'deduce_quantity' => 1,
+            'before_quantity' => 1,
+            'after_quantity' => 1,
+            'commodity_id' => $commodity->id,
+            'container_id' => 1,
+            'user_id' => 80000,
+            'request_id' => 'request_id' . 1,
+            'remark' => 'remark' . 1,
+            'storage_area_old' => Warehouse::AREA_RACK,
+            'total_quantity' => 1,
+            'before_maxcount' => 1,
+            'after_maxcount' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'created_at' => '2024-12-05 00:00:00',
+            'updated_at' => now(),
+        ]);
+        // 应该是可以查询到数据的
+        $result = WarehouseInventoryLog::query()->get();
+        $this->assertCount(1, $result);
+
+        // 插入一个大宗的
+        DB::table('v2_warehouse_inventory_logs')->insert([
+            'id' => 2,
+            'data_type' => 'bulk_commodity',
+            'warehouse_id' => 1,
+            'change_method' => 'warehouse-entry',
+            'add_quantity' => 1,
+            'deduce_quantity' => 1,
+            'before_quantity' => 1,
+            'after_quantity' => 1,
+            'commodity_id' => $commodity2->id,
+            'container_id' => 1,
+            'user_id' => 80000,
+            'request_id' => 'request_id' . 1,
+            'remark' => 'remark' . 1,
+            'storage_area_old' => Warehouse::AREA_RACK,
+            'total_quantity' => 1,
+            'before_maxcount' => 1,
+            'after_maxcount' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'created_at' => '2024-12-05 00:00:00',
+            'updated_at' => now(),
+        ]);
+        $result = WarehouseInventoryLog::query()->get();
+        $this->assertCount(1, $result);
+
+        // 测试 factory 创建
+        factory(WarehouseInventoryLog::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity2->id,
+            'user_id' => 1,
+            'change_method' => 'warehouse-entry',
+        ]);
+        $result = WarehouseInventoryLog::query()->get();
+        $this->assertCount(2, $result);
+
+        // 测试 model 创建
+        $model = new WarehouseInventoryLog();
+        $model->id = 3;
+        $model->warehouse_id = 1;
+        $model->data_type = 'commodity';
+        $model->change_method = 'warehouse-entry';
+        $model->add_quantity = 1;
+        $model->deduce_quantity = 1;
+        $model->before_quantity = 1;
+        $model->after_quantity = 1;
+        $model->commodity_id = $commodity2->id;
+        $model->container_id = 1;
+        $model->user_id = 1;
+        $model->request_id = 'request_id' . 1;
+        $model->remark = 'remark' . 1;
+        $model->storage_area_old = Warehouse::AREA_RACK;
+        $model->total_quantity = 1;
+        $model->before_maxcount = 1;
+        $model->after_maxcount = 1;
+        $model->storage_area = Warehouse::AREA_STACK;
+        $model->created_at = '2023-12-05 00:00:00';
+        $model->updated_at = now();
+        $model->save();
+
+        $result = WarehouseInventoryLog::query()->get();
+        $this->assertCount(3, $result);
+    }
+
+    /**
+     * @group commodity-storage-merge
+     * @group data-type-scope-warehouse-inventory-log-admin-api
+     * @return void
+     */
+    public function testAdminInventorLogsApi()
+    {
+        $this->testDataTypeScopeWarehouseInventoryLog();
+
+        // 使用接口进行查询
+        $response = $this->adminSignIn()->get(route('admin.inventory-logs.index'));
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        // 这里查询应该是连老表一起查询了，应该查询出来 4条数据
+        $this->assertEquals(4, $content['data']['total']);
+    }
+
+    /**
+     * @group commodity-storage-merge
+     * @group data-type-scope-warehouse-inventory-log-home-api
+     * @return void
+     */
+    public function testHomeInventorLogsApi()
+    {
+        $user = User::query()->find(80000);
+        $this->testDataTypeScopeWarehouseInventoryLog();
+
+        // 使用接口进行查询
+        $response = $this->signIn($user)->get(route('home.inventory-logs.index', [
+            'warehouse_id' => 1
+        ]));
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        // 这里查询应该是连老表一起查询了，应该查询出来 2条数据
+        $this->assertEquals(2, $content['data']['total']);
+    }
+}

@@ -4,6 +4,8 @@ namespace App;
 
 use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -16,6 +18,8 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use SoftDeletes;
+
+    protected $table = 'v2_commodity_warehouses';
 
     protected $fillable = [
         'id',
@@ -68,11 +72,18 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
     {
         parent::boot();
 
+        self::observe(CreateDataTypeObserver::class);
+
         self::updated(function (BulkCommodityWarehouse $model) {
             if ($model->total_mounted_count > $model->getOriginal('total_mounted_count')) {
                 Helper::writeLog('inventory', 'dispatch by BulkCommodityWarehouse update:' . $model->id . '|' . $model->commodity_id);
                 BusinessEventsInventory::availableIncreaseEvent($model->commodity->user_id, $model->warehouse_id, $model->commodity_id, BulkOutboundOrder::class);
             }
         });
+    }
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 }

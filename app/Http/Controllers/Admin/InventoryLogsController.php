@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Http\Requests\Admin\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
+use App\OldWarehouseInventoryLog;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class InventoryLogsController extends BaseController
 {
@@ -24,7 +26,30 @@ class InventoryLogsController extends BaseController
         $startDate = null;
         $endDate = null;
 
-        $logsQuery = WarehouseInventoryLog::query()->with('commodity')
+        $oldModel = new OldWarehouseInventoryLog();
+        // 新表旧表对齐字段
+        $fields = $oldModel->getConnection()
+            ->getSchemaBuilder()
+            ->getColumnListing(
+                (new OldWarehouseInventoryLog())->getTable()
+            );
+        $logsQuery = WarehouseInventoryLog::query()->select($fields)->with('commodity')
+            ->where('warehouse_id', $warehouseId)
+            ->orderBy('id', 'desc')
+            ->whereHas('commodity', function (Builder $query) use ($queryUserId, $multiSkuOrBarCode) {
+                if ($queryUserId) {
+                    $query->where('user_id', $queryUserId);
+                }
+
+                if ($multiSkuOrBarCode) {
+                    $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
+                    $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
+                        $query->whereIn('barCode', $multiSkuOrBarCode)
+                            ->orWhereIn('SKU', $multiSkuOrBarCode);
+                    });
+                }
+            });
+        $oldLogsQuery = OldWarehouseInventoryLog::query()->select($fields)->with('commodity')
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
             ->whereHas('commodity', function (Builder $query) use ($queryUserId, $multiSkuOrBarCode) {
@@ -43,6 +68,7 @@ class InventoryLogsController extends BaseController
 
         if ($containerId) {
             $logsQuery->where('container_id', $containerId);
+            $oldLogsQuery->where('container_id', $containerId);
         }
 
         if ($queryDateRange) {
@@ -51,17 +77,23 @@ class InventoryLogsController extends BaseController
             $to = Carbon::parse($endDate)->endOfDay();
 
             $logsQuery->whereBetween('created_at', [$from, $to]);
+            $oldLogsQuery->whereBetween('created_at', [$from, $to]);
         }
 
         if ($queryType == 'in') {
             $logsQuery->where('add_quantity', '>', 0);
+            $oldLogsQuery->where('add_quantity', '>', 0);
         }
 
         if ($queryType == 'out') {
             $logsQuery->where('deduce_quantity', '>', 0);
+            $oldLogsQuery->where('deduce_quantity', '>', 0);
         }
 
-        $logs = $logsQuery->paginate(request('perPage', 20));
+        // 合并两张表的查询
+        $newLogsQuery = $logsQuery->unionAll($oldLogsQuery);
+
+        $logs = $newLogsQuery->paginate(request('perPage', 20));
         return $this->response($logs);
     }
 }

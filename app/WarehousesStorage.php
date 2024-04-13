@@ -6,7 +6,8 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
-use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\StorageManager\PutAwayValidateManager;
 use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
@@ -31,6 +32,9 @@ class WarehousesStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+
+    // 设置表名
+    protected $table = 'v2_warehouses_storages';
 
     public const AVAILABLE_STATUS_OCCUPY = 'occupy'; // 储位被占据
     public const AVAILABLE_STATUS_NOT_OCCUPY = 'not_occupy'; // 储位未被占据
@@ -384,6 +388,8 @@ class WarehousesStorage extends Model implements Auditable
     {
         parent::boot();
 
+        self::observe(CreateDataTypeObserver::class);
+
         self::updating(function (WarehousesStorage $container) {
             if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
                 $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,
@@ -398,6 +404,10 @@ class WarehousesStorage extends Model implements Auditable
         });
     }
 
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new DataTypeScope());
+    }
 
     /**
      * 获得商品转移推荐储位

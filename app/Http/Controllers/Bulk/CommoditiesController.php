@@ -16,6 +16,7 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Models\WarehouseStorageTask;
+use App\OldBulkWarehouseInventoryLog;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\User;
@@ -254,20 +255,34 @@ class CommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
 
-        $query = BulkWarehouseInventoryLog::whereIn('event', [
+        $oldModel = new OldBulkWarehouseInventoryLog();
+        // 新表旧表对齐字段
+        $fields = $oldModel->getConnection()
+            ->getSchemaBuilder()
+            ->getColumnListing(
+                (new OldBulkWarehouseInventoryLog())->getTable()
+            );
+
+        $query = BulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
+            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE
+        ])->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
+        $oldQuery = OldBulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE
         ])->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
 
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
             $query->whereIn('commodity_barcode', $multiSkuOrBarCode);
+            $oldQuery->whereIn('commodity_barcode', $multiSkuOrBarCode);
         }
 
         if ($queryType) {
             if (in_array($queryType, array_column(BulkOutboundOrder::types(), 'type'))) {
                 $query->where('order_type', $queryType);
+                $oldQuery->where('order_type', $queryType);
             } else {
                 $query->where('change_method', $queryType);
+                $oldQuery->where('change_method', $queryType);
             }
         }
 
@@ -280,6 +295,7 @@ class CommoditiesController extends BaseController
                 throw new LogicException('导出时间范围不能超过三个月');
             }
             $query->whereBetween('created_at', [$from, $to]);
+            $oldQuery->whereBetween('created_at', [$from, $to]);
         }
 
         if ($exportExcel) {
@@ -287,14 +303,25 @@ class CommoditiesController extends BaseController
                 $to = \now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
                 $query->whereBetween('created_at', [$from, $to]);
+                $oldQuery->whereBetween('created_at', [$from, $to]);
                 $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
             }
             $query->select(BulkCommodityStorageRecordsWriter::selectFields());
-            $records = $query->get();
+            $oldQuery->select(BulkCommodityStorageRecordsWriter::selectFields());
+
+            // 临时进行数据合并，这里要导出了
+            // 合并两张表的查询
+            $newLogsQuery = $query->unionAll($oldQuery);
+            $records = $newLogsQuery->get();
             return (new BulkCommodityStorageRecordsWriter($records, \auth()->id() . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();
         }
 
-        $logs = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
+        $query->orderBy('id', 'desc');
+        $oldQuery->orderBy('id', 'desc');
+        // 合并两张表的查询
+        $newLogsQuery = $query->unionAll($oldQuery);
+
+        $logs = $newLogsQuery->paginate(request('perPage', 20));
 
         // TODO 20200910 中英文临时处理
         $isChinese = \App::getLocale() == 'zh_CN';

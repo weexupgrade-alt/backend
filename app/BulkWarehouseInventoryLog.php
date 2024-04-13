@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Observers\UserDisableObserver;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
 
 /**
@@ -23,7 +25,7 @@ class BulkWarehouseInventoryLog extends ModelLog
 {
     use HasSnowflakePrimary;
 
-    protected $table = 'bulk_warehouse_inventory_logs';
+    protected $table = 'v2_warehouse_inventory_logs';
 
     protected $casts = [
         'meta' => 'array',
@@ -93,6 +95,12 @@ class BulkWarehouseInventoryLog extends ModelLog
     {
         parent::boot();
         self::observe(UserDisableObserver::class);
+        self::observe(CreateDataTypeObserver::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 
     /**

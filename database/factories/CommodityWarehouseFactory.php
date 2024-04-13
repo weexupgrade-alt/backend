@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(CommodityWarehouse::class, function (Faker $faker) {
     return [
+        'data_type' => 'commodity',
         'warehouse_id' => function () {
             return factory(Warehouse::class)->create()->id;
         },

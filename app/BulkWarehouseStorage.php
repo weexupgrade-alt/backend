@@ -4,21 +4,25 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Observers\UserDisableObserver;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
+use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use App\Traits\HasSnowflakePrimary;
-use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+
+    // 设置表名
+    protected $table = 'v2_warehouses_storages';
 
     private $changedStorages = []; //用于缓存变动的储位，static::outbound 函数用
 
@@ -649,9 +653,14 @@ class BulkWarehouseStorage extends Model implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
     }
 
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new DataTypeScope());
+    }
 
     /**
      * @return array
