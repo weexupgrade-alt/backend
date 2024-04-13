@@ -362,11 +362,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\BulkStorageBoxItem\\>\\:\\:\\$storage_batch_id\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ChargeDetail\\:\\:\\$sum\\.$#"
 			count: 2
 			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
@@ -532,11 +527,6 @@ parameters:
 
 		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 99 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Init/InitWarehouse.php
-
-		-
-			message: "#^Property App\\\\BulkWarehouseStorage\\:\\:\\$numeric_container_id \\(int\\) does not accept string\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Init/InitWarehouse.php
 
@@ -2784,11 +2774,6 @@ parameters:
 			message: "#^Property App\\\\WarehouseHandleItem\\:\\:\\$inventoryManager is never read, only written\\.$#"
 			count: 1
 			path: app/WarehouseHandleItem.php
-
-		-
-			message: "#^Property App\\\\WarehousesStorage\\:\\:\\$commodity_id \\(int\\) does not accept null\\.$#"
-			count: 1
-			path: app/WarehousesStorage.php
 
 		-
 			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$commodity\\.$#"

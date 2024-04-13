@@ -47,11 +47,11 @@ class InventoryCheck2 extends Command
     private function getChangedCommodity($type)
     {
         if ($type == 'bulk') {
-            $table = 'bulk_warehouse_inventory_logs';
+            $table = BulkWarehouseInventoryLog::class;
         } else {
-            $table = 'warehouse_inventory_logs';
+            $table = WarehouseInventoryLog::class;
         }
-        return \DB::table($table)->select(['commodity_id', 'warehouse_id'])
+        return $table::query()->select(['commodity_id', 'warehouse_id'])
             ->where('created_at', '>', now()->subDay()->startOfDay())
             ->groupBy(['commodity_id', 'warehouse_id'])->get();
     }

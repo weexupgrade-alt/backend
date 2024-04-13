@@ -48,7 +48,7 @@ class WarehouseCommoditiesController extends BaseController
         $totalSqlData = [];
 
         $viewSql = "(
-        SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id
+        SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM v2_warehouses_storage_box_commodities where deleted_at is null GROUP BY warehouse_id, commodity_id
         union
         select warehouse_entries.warehouse_id,warehouse_entry_box_items.commodity_id,0
                 from warehouse_entry_box_items
@@ -58,12 +58,12 @@ class WarehouseCommoditiesController extends BaseController
                   and warehouse_entries.deleted_at IS NULL
                   and warehouse_entries.warehouse_id = {$warehouseId}
                   and warehouse_entry_box_items.commodity_id not in(
-                  	select distinct commodity_id from warehouses_storage_commodities where warehouse_id={$warehouseId}
+                  	select distinct commodity_id from v2_warehouses_storage_box_commodities where warehouse_id={$warehouseId}
                   )
                 group by warehouse_entry_box_items.commodity_id,warehouse_entries.warehouse_id
         ) as a";
         if ($containerId || $storageArea) {
-            $where = " and commodity_id in (select commodity_id from warehouses_storage_commodities where warehouse_id = $warehouseId and %s and released_at is null)";
+            $where = " and commodity_id in (select commodity_id from v2_warehouses_storage_box_commodities where warehouse_id = $warehouseId and %s and released_at is null)";
             $whereCondition = '';
             if ($containerId) {
                 $whereCondition = "container_id = $containerId";
@@ -77,12 +77,12 @@ class WarehouseCommoditiesController extends BaseController
             $where = sprintf($where, $whereCondition);
             $viewSql =
             "(
-                SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null {$where} GROUP BY warehouse_id, commodity_id
+                SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM v2_warehouses_storage_box_commodities where deleted_at is null {$where} GROUP BY warehouse_id, commodity_id
              ) as a";
         }
 
         $baseSql  = "SELECT a.warehouse_id,a.total as in_stock_count,c.sorting_count,b.created_at,b.id,b.\"SKU\",b.\"barCode\",b.\"declareEnglishName\",b.\"declareChineseName\",b.state,b.user_id FROM  commodities b"
-             . " left join " . $viewSql . " on a.commodity_id=b.id left join commodity_warehouses c on a.commodity_id=c.commodity_id and c.warehouse_id=a.warehouse_id"
+             . " left join " . $viewSql . " on a.commodity_id=b.id left join v2_commodity_warehouses c on a.commodity_id=c.commodity_id and c.warehouse_id=a.warehouse_id"
             . " where b.deleted_at is null";
 
         $totalSql = "SELECT count(*) as total FROM commodities b inner join " . $viewSql . " on a.commodity_id=b.id where b.deleted_at is null";

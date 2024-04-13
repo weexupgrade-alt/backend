@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class InventoryLogsController extends BaseController
 {
@@ -28,11 +29,8 @@ class InventoryLogsController extends BaseController
 
         $oldModel = new OldWarehouseInventoryLog();
         // 新表旧表对齐字段
-        $fields = $oldModel->getConnection()
-            ->getSchemaBuilder()
-            ->getColumnListing(
-                (new OldWarehouseInventoryLog())->getTable()
-            );
+        $fields = Schema::getColumnListing($oldModel->getTable());
+
         $logsQuery = WarehouseInventoryLog::query()->select($fields)->with('commodity')
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')

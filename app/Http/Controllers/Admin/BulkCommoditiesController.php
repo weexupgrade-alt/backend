@@ -13,6 +13,7 @@ use App\OldBulkWarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Schema;
 
 class BulkCommoditiesController extends BaseController
 {
@@ -40,14 +41,9 @@ class BulkCommoditiesController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
 
-        $oldModel = new OldBulkWarehouseInventoryLog();
         // 新表旧表对齐字段
-        $fields = $oldModel->getConnection()
-            ->getSchemaBuilder()
-            ->getColumnListing(
-                (new OldBulkWarehouseInventoryLog())->getTable()
-            );
-
+        $oldModel = new OldBulkWarehouseInventoryLog();
+        $fields = Schema::getColumnListing($oldModel->getTable());
         $query = BulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
             ->where('warehouse_id', $warehouseId);

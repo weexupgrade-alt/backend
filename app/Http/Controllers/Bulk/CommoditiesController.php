@@ -26,6 +26,7 @@ use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
 class CommoditiesController extends BaseController
@@ -257,11 +258,7 @@ class CommoditiesController extends BaseController
 
         $oldModel = new OldBulkWarehouseInventoryLog();
         // 新表旧表对齐字段
-        $fields = $oldModel->getConnection()
-            ->getSchemaBuilder()
-            ->getColumnListing(
-                (new OldBulkWarehouseInventoryLog())->getTable()
-            );
+        $fields = Schema::getColumnListing($oldModel->getTable());
 
         $query = BulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE

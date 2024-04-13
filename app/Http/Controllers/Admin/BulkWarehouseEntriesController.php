@@ -155,9 +155,9 @@ class BulkWarehouseEntriesController extends BaseController
         $orderDir = $request->input('orderDir', 'asc');
 
         $commodityQuery = BulkCommodity::query()
-            ->leftJoin('bulk_commodity_warehouses', function ($join) use ($warehouseId) {
-                $join->on('bulk_commodity_warehouses.commodity_id', '=', 'bulk_commodities.id')
-                    ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId);
+            ->leftJoin('v2_commodity_warehouses', function ($join) use ($warehouseId) {
+                $join->on('v2_commodity_warehouses.commodity_id', '=', 'bulk_commodities.id')
+                    ->where('v2_commodity_warehouses.warehouse_id', $warehouseId);
             })->select([
                 "bulk_commodities.id",
                 "bulk_commodities.SKU",
@@ -165,27 +165,27 @@ class BulkWarehouseEntriesController extends BaseController
                 "bulk_commodities.declareEnglishName",
                 "bulk_commodities.barCode",
                 "bulk_commodities.user_id",
-                "bulk_commodity_warehouses.sorting_count"
+                "v2_commodity_warehouses.sorting_count"
             ]);
 
         // 如果 order_by 在 ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'] 中，则按照对应库存数量排序
         if (in_array($orderBy, ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'])) {
-            $commodityQuery = $commodityQuery->leftJoin('bulk_storage_box_items', function ($join) use ($orderBy, $warehouseId) {
+            $commodityQuery = $commodityQuery->leftJoin('v2_warehouses_storage_box_commodities', function ($join) use ($orderBy, $warehouseId) {
                 $whereSource = "";
                 if ($orderBy != 'in_stock_count') {
-                    $whereSource = "and bulk_warehouse_storages.source = '$orderBy'";
+                    $whereSource = "and v2_warehouses_storages.source = '$orderBy'";
                 }
-                $whereRaw = "bulk_storage_box_items.box_id in (
-                           select id from bulk_storage_boxes where container_id in (
-                           select id from bulk_warehouse_storages where warehouse_id = $warehouseId $whereSource))";
-                $join->on('bulk_storage_box_items.commodity_id', '=', 'bulk_commodities.id')
-                    ->where("bulk_storage_box_items.deleted_at", null)
-                    ->where("bulk_storage_box_items.mounted_count", ">", 0)
+                $whereRaw = "v2_warehouses_storage_box_commodities.box_id in (
+                           select id from v2_warehouses_storage_boxes where container_id in (
+                           select id from v2_warehouses_storages where warehouse_id = $warehouseId $whereSource))";
+                $join->on('v2_warehouses_storage_box_commodities.commodity_id', '=', 'bulk_commodities.id')
+                    ->where("v2_warehouses_storage_box_commodities.deleted_at", null)
+                    ->where("v2_warehouses_storage_box_commodities.mounted_count", ">", 0)
                     ->whereRaw($whereRaw);
             });
-            $orderRaw = "sum(bulk_storage_box_items.mounted_count) $orderDir";
+            $orderRaw = "sum(v2_warehouses_storage_box_commodities.mounted_count) $orderDir";
             $orderRaw .= $orderDir == "desc" ? " nulls last" : " nulls first"; # 正确处理 null 值的顺序
-            $commodityQuery = $commodityQuery->groupBy(['bulk_commodities.id', 'bulk_commodity_warehouses.sorting_count'])
+            $commodityQuery = $commodityQuery->groupBy(['bulk_commodities.id', 'v2_commodity_warehouses.sorting_count'])
                 ->orderByRaw($orderRaw)->orderBy('id');
         }
 

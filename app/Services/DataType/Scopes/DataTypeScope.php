@@ -9,11 +9,14 @@ use Illuminate\Database\Eloquent\Scope;
 
 class DataTypeScope implements Scope
 {
+    /**
+     * @throws \Exception
+     */
     public function apply(Builder $builder, Model $model)
     {
         $className = get_class($model);
         $builder->where(
-            'data_type',
+            $model->getTable() . '.data_type',
             DataTypeSelector::selector($className)
         );
     }

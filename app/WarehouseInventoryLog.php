@@ -33,7 +33,8 @@ class WarehouseInventoryLog extends InventoryLog
         'total_quantity',
         'warehouse_id',
         'user_id',
-        'request_id'
+        'request_id',
+        'data_type',
     ];
 
     protected $hidden = [

@@ -16,6 +16,7 @@ use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
 
 class MoveUserCommodityToStackCommandTest extends FeatureTestCase
@@ -88,12 +89,13 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             $this->assertEquals($oldContainer->getTotalMountedCountAttribute(), 0);
 
             // 断言密集区储位的库存等于原流通区的库存，即库存转移到了密集区了
-            $stackContainer = WarehousesStorage::where([
+            $stackContainer = WarehousesStorage::query()->where([
                 'storage_area' => Warehouse::AREA_STACK,
                 'warehouse_id' => $warehouseId,
                 'commodity_id' => $commodityId,
-            ])->where('container_id', '>=', 51)
-                ->where('container_id', '<=', 100)
+            ])
+                ->whereRaw("CAST(container_id AS BIGINT) >= 51")
+                ->whereRaw("CAST(container_id AS BIGINT) <= 100")
                 ->first();
 
             $this->assertEquals($oldData['mounted_count'], $stackContainer->getTotalMountedCountAttribute());

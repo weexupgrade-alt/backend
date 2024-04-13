@@ -26,7 +26,8 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
         'commodity_id',
         'warehouse_id',
         'total_mounted_count',
-        'sorting_count'
+        'sorting_count',
+        'data_type',
     ];
 
     public static function getFilters()

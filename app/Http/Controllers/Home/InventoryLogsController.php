@@ -14,6 +14,7 @@ use Auth;
 use Excel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class InventoryLogsController extends BaseController
 {
@@ -30,11 +31,7 @@ class InventoryLogsController extends BaseController
 
         $oldModel = new OldWarehouseInventoryLog();
         // 新表旧表对齐字段
-        $fields = $oldModel->getConnection()
-            ->getSchemaBuilder()
-            ->getColumnListing(
-                (new OldWarehouseInventoryLog())->getTable()
-            );
+        $fields = Schema::getColumnListing($oldModel->getTable());
 
         $logsQuery = WarehouseInventoryLog::query()->select($fields)->with('commodity')
             ->where('warehouse_id', $warehouseId)
@@ -89,7 +86,7 @@ class InventoryLogsController extends BaseController
         $newLogsQuery = $logsQuery->unionAll($oldLogsQuery);
 
         if ($exportExcel) {
-            return (new InventoryLogWriter($newLogsQuery->with('warehouse')->get(), Auth::user()->id . '-出入库记录.csv'))->download();
+            return (new InventoryLogWriter($newLogsQuery->with('warehouse')->get(), auth()->user()->id . '-出入库记录.csv'))->download();
         }
 
         $logs = $newLogsQuery->paginate(request('perPage', 20));

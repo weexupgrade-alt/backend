@@ -5,28 +5,11 @@ namespace Scope;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\DB;
-use Tests\TestCase;
-use Tests\Traits\SignIn;
+use Tests\Unit\UnitTestCase;
 
-class WarehousesStorageCommodityDataTypeScopeTest extends TestCase
+class WarehousesStorageCommodityDataTypeScopeTest extends UnitTestCase
 {
-    use WithFaker;
-    use DatabaseTransactions;
-    use SignIn;
-
-    public function setUp(): void
-    {
-        parent::setUp();
-        if (!defined('LARAVEL_START')) {
-            define('LARAVEL_START', microtime(true));
-        }
-
-        $this->artisan('migrate');
-    }
-
     /**
      * @group commodity-storage-merge
      * @group data-type-scope-warehouse-storage-commodity

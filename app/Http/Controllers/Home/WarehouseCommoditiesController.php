@@ -39,7 +39,7 @@ class WarehouseCommoditiesController extends BaseController
         $totalSqlData = [];
 
         $viewSql = "(
-        SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM warehouses_storage_commodities where deleted_at is null and user_id={$userId} GROUP BY warehouse_id, commodity_id
+        SELECT warehouse_id,commodity_id,sum(mounted_count) AS total FROM v2_warehouses_storage_box_commodities where deleted_at is null and user_id={$userId} GROUP BY warehouse_id, commodity_id
         union
         select warehouse_entries.warehouse_id,warehouse_entry_box_items.commodity_id,0
                 from warehouse_entry_box_items
@@ -50,7 +50,7 @@ class WarehouseCommoditiesController extends BaseController
                   and warehouse_entries.deleted_at IS NULL
                   and warehouse_entries.warehouse_id = {$warehouseId}
                   and warehouse_entry_box_items.commodity_id not in(
-                  	select distinct commodity_id from warehouses_storage_commodities where user_id={$userId} and warehouse_id={$warehouseId}
+                  	select distinct commodity_id from v2_warehouses_storage_box_commodities where user_id={$userId} and warehouse_id={$warehouseId}
                   )
                 group by warehouse_entry_box_items.commodity_id,warehouse_entries.warehouse_id
         ) as a";
