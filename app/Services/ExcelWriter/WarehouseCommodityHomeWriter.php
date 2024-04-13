@@ -44,9 +44,9 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
             // 查询批次，按批次返回数据
             $batches = WarehousesStorageCommodity::query()
                 ->where('commodity_id', $item->id)
-                ->where('user_id', \auth()->id())
+                ->whereNull('released_at')
                 ->where('warehouse_id', $warehouseId)
-                ->orderByDesc('created_at')
+                ->orderByDesc('put_on_at')
                 ->get();
 
             /** @var WarehousesStorageCommodity $batch */

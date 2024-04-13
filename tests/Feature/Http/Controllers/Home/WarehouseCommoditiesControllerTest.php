@@ -76,6 +76,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                 'container_id' => $container1->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
                 'mounted_count' => 1,
+                'released_at' => null,
             ]),
             'ware2' => factory(WarehousesStorageCommodity::class)->create([
                 'user_id' => 80000,
@@ -84,6 +85,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                 'container_id' => $container1->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
                 'mounted_count' => 2,
+                'released_at' => null,
             ]),
             'ware3' => factory(WarehousesStorageCommodity::class)->create([
                 'user_id' => 80000,
@@ -92,6 +94,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                 'container_id' => $container2->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
                 'mounted_count' => 3,
+                'released_at' => null,
             ]),
         ];
 

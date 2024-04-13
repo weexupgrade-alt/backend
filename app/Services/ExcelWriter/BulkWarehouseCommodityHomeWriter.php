@@ -39,7 +39,7 @@ class BulkWarehouseCommodityHomeWriter extends DefaultWriter
                         $query->where('warehouse_id', $warehouseId);
                     });
                 })
-                ->orderByDesc('created_at')
+                ->orderByDesc('put_on_at')
                 ->get();
 
             /** @var BulkStorageBoxItem $batch */
