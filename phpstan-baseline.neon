@@ -1727,7 +1727,7 @@ parameters:
 			path: app/Http/Controllers/WeChat/IndexController.php
 
 		-
-			message: "#^Access to an undefined property Overtrue\\\\Socialite\\\\User\\:\\:\\$id\\.$#"
+			message: "#^Access to an undefined property Overtrue\\\\Socialite\\\\Contracts\\\\UserInterface\\:\\:\\$id\\.$#"
 			count: 1
 			path: app/Http/Controllers/WeChat/IndexController.php
 
@@ -2769,16 +2769,6 @@ parameters:
 			message: "#^Property App\\\\WarehouseHandleItem\\:\\:\\$inventoryManager is never read, only written\\.$#"
 			count: 1
 			path: app/WarehouseHandleItem.php
-
-		-
-			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/WarehousesStorageCommodity.php
-
-		-
-			message: "#^Property App\\\\WarehousesStorage\\:\\:\\$commodity_id \\(int\\) does not accept null\\.$#"
-			count: 1
-			path: app/WarehousesStorage.php
 
 		-
 			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$user\\.$#"

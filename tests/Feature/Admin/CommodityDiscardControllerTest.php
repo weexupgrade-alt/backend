@@ -95,7 +95,8 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
-            'sorting_count' => 0
+            'sorting_count' => 0,
+            'total_mounted_count' => 10,
         ]);
 
         factory(WarehouseCommoditiesArea::class)->create([

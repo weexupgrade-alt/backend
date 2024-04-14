@@ -6,11 +6,88 @@ use App\Commodity;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+use Tests\Traits\SignIn;
 use Tests\Unit\UnitTestCase;
 
-class WarehouseInventoryLogDataTypeScopeTest extends UnitTestCase
+class WarehouseInventoryLogDataTypeScopeTest extends TestCase
 {
+    use WithFaker;
+    use DatabaseTransactions;
+    use SignIn;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs();
+            $mock->shouldReceive('getUsers')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => '运费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_SIGCON',
+                    'chinese_name' => '签收费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_HANDLE',
+                    'chinese_name' => '处理费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_PACKING',
+                    'chinese_name' => '包材费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_SERVICE',
+                    'chinese_name' => '服务费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_FUEL',
+                    'chinese_name' => '燃油费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_ADDRESS_REMOTE',
+                    'chinese_name' => '偏远地址附加费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_LONG',
+                    'chinese_name' => '超长附加费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_WEIGHT',
+                    'chinese_name' => '超重附加费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_LARGE',
+                    'chinese_name' => '超大件附加费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_BUSY_SEASON',
+                    'chinese_name' => '旺季附加费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CALSUR',
+                    'chinese_name' => '加州地区附加费',
+                ]
+            ]);
+        });
+
+        $this->artisan('migrate');
+        $this->seed(TestingSeeder::class);
+    }
+
     /**
      * @group commodity-storage-merge
      * @group data-type-scope-warehouse-inventory-log
@@ -18,6 +95,9 @@ class WarehouseInventoryLogDataTypeScopeTest extends UnitTestCase
      */
     public function testDataTypeScopeWarehouseInventoryLog()
     {
+        DB::table('warehouse_inventory_logs')->delete();
+        DB::table('v2_warehouse_inventory_logs')->delete();
+
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);

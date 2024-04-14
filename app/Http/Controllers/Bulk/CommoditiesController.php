@@ -318,6 +318,7 @@ class CommoditiesController extends BaseController
 
             // 临时进行数据合并，这里要导出了
             // 合并两张表的查询
+            /** @psalm-suppress InvalidArgument */
             $newLogsQuery = $query->unionAll($oldQuery);
             $records = $newLogsQuery->get();
             return (new BulkCommodityStorageRecordsWriter($records, \auth()->id() . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();
@@ -326,6 +327,7 @@ class CommoditiesController extends BaseController
         $query->orderBy('id', 'desc');
         $oldQuery->orderBy('id', 'desc');
         // 合并两张表的查询
+        /** @psalm-suppress InvalidArgument */
         $newLogsQuery = $query->unionAll($oldQuery);
 
         $logs = $newLogsQuery->paginate(request('perPage', 20));
@@ -333,6 +335,7 @@ class CommoditiesController extends BaseController
         // TODO 20200910 中英文临时处理
         $isChinese = \App::getLocale() == 'zh_CN';
 
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $collect = $logs->getCollection()->filter(function ($log) use ($isChinese) {
             if ($log->commodity_id) {
                 $log['user_id'] = $log->user_id;
@@ -380,8 +383,7 @@ class CommoditiesController extends BaseController
             return $log;
         });
 
-
-
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $logs->setCollection($collect->values());
 
         return $this->response($logs);

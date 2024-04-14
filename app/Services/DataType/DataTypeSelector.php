@@ -39,7 +39,7 @@ class DataTypeSelector
             case BulkWarehouseInventoryLog::class:
                 return 'bulk_commodity';
             default:
-                throw new \Exception('container', 'Scope 错误：未知的类：' . $modelClassName . ' 使用了 DataTypeScope');
+                throw new \Exception('Scope 错误：未知的类：' . $modelClassName . ' 使用了 DataTypeScope');
         }
     }
 
@@ -157,7 +157,7 @@ class DataTypeSelector
                     'old_table' => 'bulk_warehouse_inventory_logs',
                 ];
             default:
-                throw new \Exception('container', 'OldNewTableMaps 错误：未知的类：' . $modelClassName . ' 使用了 OldNewTableMaps');
+                throw new \Exception('OldNewTableMaps 错误：未知的类：' . $modelClassName . ' 使用了 OldNewTableMaps');
         }
     }
 }

@@ -89,6 +89,9 @@ class BulkCommodityWarehouseDataTypeScopeTest extends TestCase
      */
     public function testDataTypeScopeBulkCommodityWarehouse()
     {
+        DB::table('bulk_commodity_warehouses')->delete();
+        DB::table('v2_commodity_warehouses')->delete();
+
         // 给原本表插下数据
         DB::table('bulk_commodity_warehouses')->insert([
             'id' => 1,

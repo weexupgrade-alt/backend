@@ -33,6 +33,9 @@ class WarehouseStorageDataTypeScopeTest extends TestCase
      */
     public function testDataTypeScopeWarehouseStorage()
     {
+        DB::table('warehouses_storages')->delete();
+        DB::table('v2_warehouses_storages')->delete();
+
         // 给原本表插入数据试下查询
         DB::table('warehouses_storages')->insert([
             'id' => 1,

@@ -89,6 +89,7 @@ class InventoryLogsController extends BaseController
         }
 
         // 合并两张表的查询
+        /** @psalm-suppress InvalidArgument */
         $newLogsQuery = $logsQuery->unionAll($oldLogsQuery);
 
         $logs = $newLogsQuery->paginate(request('perPage', 20));

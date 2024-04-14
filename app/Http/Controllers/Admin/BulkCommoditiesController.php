@@ -100,12 +100,14 @@ class BulkCommoditiesController extends BaseController
         $oldQuery->orderBy('id', 'desc');
 
         // 合并两张表的查询
+        /** @psalm-suppress InvalidArgument */
         $newLogsQuery = $query->unionAll($oldQuery);
 
         $logs = $newLogsQuery->paginate(request('perPage', 20));
         // TODO 20200910 中英文临时处理
         $isChinese = \App::getLocale() == 'zh_CN';
 
+        /** @psalm-suppress UndefinedInterfaceMethod  */
         $collect = $logs->getCollection()->transform(function ($log) use ($isChinese) {
             //获取商品信息
             //$commodity = BulkCommodity::withTrashed()->find($log->meta['commodity_id'] ?? $log->commodity_id);
@@ -157,8 +159,7 @@ class BulkCommoditiesController extends BaseController
             return $log;
         });
 
-
-
+        /** @psalm-suppress UndefinedInterfaceMethod  */
         $logs->setCollection($collect->values());
         // $logs = new LengthAwarePaginator($collect, $collect->count(), 50);
 
