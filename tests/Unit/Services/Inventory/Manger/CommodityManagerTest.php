@@ -40,14 +40,14 @@ class CommodityManagerTest extends FeatureTestCase
             'user_id' => null,
             'source' => null,
         ]);
-        $warehouse_id = 1;
+        $warehouseId = 1;
 
         //构建商品、储位、上架批次
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
 
-        $commodityContainer = WarehousesStorage::where('warehouse_id', $warehouse_id)->first();
+        $commodityContainer = WarehousesStorage::where('warehouse_id', $warehouseId)->first();
         $commodityContainer->commodity_id = $commodity->id;
         $commodityContainer->storage_area = Warehouse::AREA_RACK;
         $commodityContainer->save();
@@ -55,16 +55,18 @@ class CommodityManagerTest extends FeatureTestCase
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
-            'user_id' => $warehouse_id,
+            'user_id' => $warehouseId,
             'commodity_id' => $commodity->id,
             'container_id' => $commodityContainer->container_id,
-            'warehouse_id' => $warehouse_id,
+            'warehouse_id' => $warehouseId,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
         $commodityContainer->take_batch_id = $batch->id;
         $commodityContainer->take_batch_time = $batch->put_on_at;
         $commodityContainer->save();
+
+        $commodity->addWarehouseMountedCount(100, $warehouseId);
 
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => 80000,
@@ -77,13 +79,13 @@ class CommodityManagerTest extends FeatureTestCase
         ]);
         $bulkCommodityWarehouse = BulkCommodityWarehouse::where([
             'commodity_id' => $bulkCommodity->id,
-            'warehouse_id' => $warehouse_id,
+            'warehouse_id' => $warehouseId,
         ])->first();
         $bulkCommodityWarehouse->update([
             'total_mounted_count' => 1
         ]);
 
-        $commodity->toBulkCommodity(1, $warehouse_id, $bulkCommodity->barCode);
+        $commodity->toBulkCommodity(1, $warehouseId, $bulkCommodity->barCode);
         $task = WarehouseStorageTask::latest()->first();
         $task->runEvent('start');
         $task->finish();
@@ -91,5 +93,7 @@ class CommodityManagerTest extends FeatureTestCase
         // 断言小包少了一个库存， 大宗多了一个库存
         $this->assertEquals($commodityContainer->refresh()->getTotalMountedCountAttribute(), 99);
         $this->assertEquals($bulkCommodityWarehouse->refresh()->total_mounted_count, 2);
+        // 小包的 total_mounted_count 也成功更新了
+        $this->assertEquals($commodity->commodityWarehouse(1)->total_mounted_count, 99);
     }
 }
