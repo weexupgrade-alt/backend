@@ -217,6 +217,15 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::resource('warehouse-address', 'WarehouseAddressController', ['as' => 'home']);
         Route::patch('warehouse-address/set-default/{id}', 'WarehouseAddressController@setDefaultAddress')->name('home.warehouse-address.set-default');
         Route::get('task/list', 'WarehouseStorageTaskController@index')->name('home.storage-task.list');
+
+        // 一件代发弃置
+        Route::get('commodity-discard', 'CommodityDiscardController@index')->name('home.commodity-discard.index');
+        Route::post('commodity-discard', 'CommodityDiscardController@create')->name('home.commodity-discard.create');
+        Route::put('commodity-discard/confirm/{id}', 'CommodityDiscardController@confirm')->name('home.commodity-discard.confirm');
+        Route::patch('commodity-discard/{id}', 'CommodityDiscardController@update')->name('home.commodity-discard.update');
+        Route::delete('commodity-discard/{id}', 'CommodityDiscardController@cancel')->name('home.commodity-discard.cancel');
+        Route::put('commodity-discard-batch-confirm', 'CommodityDiscardController@batchConfirm')->name('home.commodity-discard.batch-confirm');
+        Route::delete('commodity-discard-batch-cancel', 'CommodityDiscardController@batchCancel')->name('home.commodity-discard.batch-cancel');
     });
 });
 
@@ -567,6 +576,14 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::delete('bulk-commodity-discard/{id}', 'BulkCommodityDiscardController@cancel')->name('admin.bulk-commodity-discard.cancel');
     Route::delete('bulk-commodity-discard-batch-cancel', 'BulkCommodityDiscardController@batchCancel')->name('admin.bulk-commodity-discard.batch-cancel');
     Route::put('bulk-commodity-discard-batch-finish', 'BulkCommodityDiscardController@batchFinish')->name('admin.bulk-commodity-discard.batch-finish');
+
+    // 一件代发弃置
+    Route::get('commodity-discard', 'CommodityDiscardController@index')->name('admin.commodity-discard.index');
+    Route::put('commodity-discard/finish/{id}', 'CommodityDiscardController@finish')->name('admin.commodity-discard.finish');
+    Route::delete('commodity-discard/{id}', 'CommodityDiscardController@cancel')->name('admin.commodity-discard.cancel');
+    Route::delete('commodity-discard-batch-cancel', 'CommodityDiscardController@batchCancel')->name('admin.commodity-discard.batch-cancel');
+    Route::put('commodity-discard-batch-finish', 'CommodityDiscardController@batchFinish')->name('admin.commodity-discard.batch-finish');
+    Route::get('commodities/discard/records', 'CommoditiesController@discardRecords')->name('admin.commodities.discard-records');
 
     Route::get('return-plan-entries/box/{id}', 'ReturnPlanEntriesController@showBox')->name('admin.return-plan-entries.show-box');
     Route::get('return-plan-entries/search', 'ReturnPlanEntriesController@search')->name('admin.return-plan-entries.search');
