@@ -399,7 +399,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $item->check($boxItem['count']);
                 // TODO:大宗头程，上架阶段更新尺寸重量
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
-                if ($commodity->isFirstEntry($this->warehouse_id)) {
+                // 大宗转运的头程产品首次上架不录入尺寸重量
+                if (!$isTransport && $commodity->isFirstEntry($this->warehouse_id)) {
                     Helper::writeLog(
                         'update_size_and_weight',
                         "大宗头程：{$this->entryId},仓库ID：{$this->warehouse_id},商品ID：{$boxItem['commodity_id']},录入尺寸：{$boxItem['length']}x{$boxItem['width']}x{$boxItem['height']},重量：{$boxItem['weight']}"
