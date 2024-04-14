@@ -319,7 +319,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
 
     public function testPrintWithErrorId()
     {
-        $response = $this->json('GET', 'bulk-service/warehouse-entries/' . $this->faker->randomNumber() . '/print');
+        $response = $this->json('GET', 'bulk-service/warehouse-entries/' . $this->faker->numberBetween(1, 9999999) . '/print');
         $response->assertStatus(404);
     }
 

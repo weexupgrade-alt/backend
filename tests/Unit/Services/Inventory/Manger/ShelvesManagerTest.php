@@ -109,7 +109,7 @@ class ShelvesManagerTest extends FeatureTestCase
         );
         $this->assertEquals(
             ($storage->maxcount - $wsCommodity->mounted_count),
-            $shelveManager->getAvailableWarehouseStorage()['can_count']
+            $shelveManager->getAvailableWarehouseStorage()->sum('can_count')
         );
     }
     /**
@@ -154,8 +154,8 @@ class ShelvesManagerTest extends FeatureTestCase
                 'storage_area' => $area,
             ]);
             if ($i > 0) {
-                // 此处生成的流通区可用储位比密集区多,但优先采用密集区储位
-                $availableCount = max($availableCount, ($storage->maxcount - $wsCommodity->mounted_count));
+                // 取所有密集区可上架数量之和
+                $availableCount += ($storage->maxcount - $wsCommodity->mounted_count);
             }
         }
         $shelveManager = new ShelvesManager(
@@ -165,6 +165,6 @@ class ShelvesManagerTest extends FeatureTestCase
             ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             $warehouseEntry->id
         );
-        $this->assertEquals($availableCount, $shelveManager->getAvailableWarehouseStorage()['can_count']);
+        $this->assertEquals($availableCount, $shelveManager->getAvailableWarehouseStorage()->sum('can_count'));
     }
 }

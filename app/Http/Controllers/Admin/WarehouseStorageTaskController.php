@@ -116,6 +116,12 @@ class WarehouseStorageTaskController extends BaseController
             });
         }
         $pagination = $query->orderByDesc('id')->paginate(request('perPage', 20));
+        /**
+         * @psalm-suppress UndefinedInterfaceMethod
+         * @phpstan-ignore-next-line
+         */
+        $pagination->append('target_barcode');
+
         /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();
         foreach ($tasks as $task) {
@@ -603,6 +609,9 @@ class WarehouseStorageTaskController extends BaseController
             'storage_area' => $storageArea,
             'warehouse_id' => $warehouseId
         ])->first(); //目标储位
+        if (!$targetContainer) {
+            throw new LogicException("{$storageArea}的储位{$containerId}不存在");
+        }
         $task = WarehouseStorageTask::find($id);
         $task->finishCommodityTransfer($targetContainer, $orderArea);
         return $this->response([], '操作成功');
