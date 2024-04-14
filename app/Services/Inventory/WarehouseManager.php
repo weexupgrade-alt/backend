@@ -7,10 +7,14 @@ use App\Exceptions\InventoryException;
 use App\Helper;
 use App\MessageHelper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\OutboundOrder;
+use App\Services\Inventory\Logger\Logger;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\Notify\Feishu;
+use App\Warehouse;
 use App\WarehousesStorage;
 use Illuminate\Support\Facades\Redis;
 
@@ -111,6 +115,17 @@ class WarehouseManager
             'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
         ])->get();
         Helper::writeLog('backlog', $backLogs);
+        if ($backLogs->isEmpty()) {
+            $message = "出库任务 {$sourceId}, {$sourceType} 未有下架方案";
+            if ($sourceType == WarehousesStorageCommoditiesBacklog::SOURCE_ORDER) {
+                /** @var OutboundOrder $order */
+                $order = OutboundOrder::find($sourceId);
+                $message = "订单 {$sourceId}, {$order->orderId} 未有下架方案";
+            }
+            Helper::writeLog('backlog', $message);
+            Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR);
+            throw new InventoryException($message);
+        }
 
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
 

@@ -188,6 +188,9 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
         list(, $order) = $this->factoryCharge($deduce, 0, $commodityId);
         $body = [];
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge', $body);
+        $response->assertStatus(422); //此时没有模拟下架方案，应当无法出库
+        $order->tryLockItems();
+        $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge', $body);
         $response->assertStatus(200);
 
         //验证储位是否有释放
