@@ -80,6 +80,10 @@ return [
         'zh_CN' => '客户 :user_id 请求对:bar_code进行弃置处理，数量:count。',
         'en' => 'Customer :user_id has request to discard :bar_code, number :count'
     ],
+    'user_commodity_discard' => [
+        'zh_CN' => '客户 :user_id 请求对小包商品:bar_code进行弃置处理，数量:count。',
+        'en' => 'Customer :user_id has request to discard commodity:bar_code, number :count'
+    ],
 
     'return_plan_logged_entry_created' => [
         'zh_CN' => '客户:user_id创建了退仓计划:entry_id，包含了:tracking，请处理。',

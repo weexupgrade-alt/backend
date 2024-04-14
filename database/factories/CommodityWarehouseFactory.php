@@ -14,6 +14,7 @@ $factory->define(CommodityWarehouse::class, function (Faker $faker) {
             return factory(Warehouse::class)->create()->id;
         },
         'sorting_count' => $faker->randomNumber(),
+        'total_mounted_count' => $faker->randomNumber(),
         'commodity_id' => function () {
             return factory(Commodity::class)->create()->id;
         },

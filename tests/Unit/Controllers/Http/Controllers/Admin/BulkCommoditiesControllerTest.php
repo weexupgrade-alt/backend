@@ -3,6 +3,7 @@
 namespace Http\Controllers\Admin;
 
 use App\BulkCommodity;
+use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -81,5 +82,62 @@ class BulkCommoditiesControllerTest extends \Tests\TestCase
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(3, $content['data']['total']);
+    }
+    public function testStorageQuery(): void
+    {
+        $arrData = [
+            'commodity1' => factory(BulkCommodity::class)->create([
+                'SKU' => 'SKU_001',
+                'barCode' => 'BARCODE_001',
+                'user_id' => 80000,
+            ]),
+            'commodity2' => factory(BulkCommodity::class)->create([
+                'SKU' => 'SKU_002',
+                'barCode' => 'BARCODE_002',
+                'user_id' => 80000,
+            ]),
+            'commodity3' => factory(BulkCommodity::class)->create([
+                'SKU' => 'SKU_003',
+                'barCode' => 'BARCODE_003',
+                'user_id' => 80000,
+            ]),
+        ];
+        foreach ($arrData as $key => $commodity) {
+            factory(BulkWarehouseInventoryLog::class)->create([
+                'commodity_id' => $commodity->id,
+            ]);
+        }
+
+        $this->adminSignIn();
+
+        // 不存在 SKU
+        $this->get(route('admin.bulk-commodities.storage-records', [
+                'multiSkuOrBarCode' => 'NOTEXIST',
+        ]))->assertStatus(200)
+        ->assertJsonFragment(['total' => 0]);
+
+        // 查询一个 SKU
+        $this->get(route('admin.bulk-commodities.storage-records', [
+                'multiSkuOrBarCode' => $arrData['commodity1']->SKU,
+        ]))->assertStatus(200)
+        ->assertJsonFragment(['total' => 1]);
+
+        // 批量查询 SKU
+        $this->get(route('admin.bulk-commodities.storage-records', [
+            'multiSkuOrBarCode' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU . ',' . $arrData['commodity3']->SKU,
+        ]))->assertStatus(200)
+        ->assertJsonFragment(['total' => 3]);
+
+        // 查询一个 barCode
+        $this->get(route('admin.bulk-commodities.storage-records', [
+            'multiSkuOrBarCode' => $arrData['commodity1']->barCode,
+        ]))->assertStatus(200)
+        ->assertJsonFragment(['total' => 1]);
+
+        // 批量查询 barCode
+        $this->get(route('admin.bulk-commodities.storage-records', [
+            'multiSkuOrBarCode' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode . ',' . $arrData['commodity3']->barCode,
+        ]))->assertStatus(200)
+        ->assertJsonFragment(['total' => 3]);
     }
 }

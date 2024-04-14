@@ -268,9 +268,19 @@ class CommoditiesController extends BaseController
         ])->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
 
         if ($multiSkuOrBarCode) {
-            $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
-            $query->whereIn('commodity_barcode', $multiSkuOrBarCode);
-            $oldQuery->whereIn('commodity_barcode', $multiSkuOrBarCode);
+            $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
+            $commodityQuery = BulkCommodity::query();
+            if (count($multiSkuOrBarCode) > 1) {
+                $commodityQuery->whereIn('barCode', $multiSkuOrBarCode)
+                                ->orWhereIn('SKU', $multiSkuOrBarCode);
+            } else {
+                $multiSkuOrBarCode = array_pop($multiSkuOrBarCode);
+                $commodityQuery->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
+                                ->orWhere('SKU', 'like', '%' . $multiSkuOrBarCode . '%');
+            }
+            $commodityIds = $commodityQuery->pluck('id')->toArray();
+            $query->whereIn('commodity_id', $commodityIds);
+            $oldQuery->whereIn('commodity_id', $commodityIds);
         }
 
         if ($queryType) {

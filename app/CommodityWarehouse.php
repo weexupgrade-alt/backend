@@ -8,6 +8,9 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property int $total_mounted_count
+ */
 class CommodityWarehouse extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -24,6 +27,7 @@ class CommodityWarehouse extends AppModel implements Auditable
         'warehouse_id',
         'sorting_count',
         'data_type',
+        'total_mounted_count',
     ];
 
     public function commodity()

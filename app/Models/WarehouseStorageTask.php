@@ -995,7 +995,7 @@ class WarehouseStorageTask extends Model implements Auditable
             return '-';
         }
         if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
-            return $this->log->meta['new_barCode'];
+            return isset($this->log) && isset($this->log->meta['new_barCode']) ? $this->log->meta['new_barCode'] : '-';
         }
 
         // 大转小，先看 log 里面有没有，如果没有再看能不能找到对应SKU的小包产品， 如果找不到返回 -
@@ -1008,8 +1008,11 @@ class WarehouseStorageTask extends Model implements Auditable
             if ($this->log != null && $this->log->meta && isset($this->log->meta['new_barCode'])) {
                 return $this->log->meta['new_barCode'];
             }
+            if ($this->bulkCommodity == null) {
+                return '-';
+            }
             $commonCommodity = Commodity::query()->where('SKU', $this->bulkCommodity->SKU)->first();
-            if ($commonCommodity) {
+            if ($this->bulkCommodity != null && $commonCommodity) {
                 return $commonCommodity->barCode;
             }
         }

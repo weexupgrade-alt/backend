@@ -68,9 +68,12 @@ class BulkWarehouseEntriesController extends BaseController
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
         try {
-            foreach ($boxItems as $boxItem) {
-                $commodity = BulkCommodity::find($boxItem['commodity_id']);
-                StockTakeManager::validateFirstEntry($entry->warehouse_id, $commodity, $boxItem);
+            if (!$isTransport) {
+                // 大宗转运的头程产品首次上架不录入尺寸重量
+                foreach ($boxItems as $boxItem) {
+                    $commodity = BulkCommodity::find($boxItem['commodity_id']);
+                    StockTakeManager::validateFirstEntry($entry->warehouse_id, $commodity, $boxItem);
+                }
             }
             list($valid, $message) = $entry->validBeforePutAway($isTruck, $isTransport, $arrivedTruckCount, $containerStandard);
             if (!$valid) {

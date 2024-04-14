@@ -9,6 +9,7 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderBatch;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\CommodityDiscard;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\FiltersRequest;
 use App\Message;
@@ -51,6 +52,7 @@ class FiltersController extends BaseController
             'user-statements:1' => UserStatement::class, // 金额流水列表
             'return-plan-entries:3' => ReturnPlanEntry::class, // 退仓入库清单
             'return-plan-entries:5' => ReturnPlanEntryError::class, // 异常货物列表
+            'commodity-discard:0' => CommodityDiscard::class, // 一件代发弃置订单列表
         ];
         $filterId = $request->input('filterId');
         if (!isset($filerModeMap[$filterId])) {

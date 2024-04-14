@@ -105,6 +105,9 @@ class IndexTest extends TestCase
         // 验证下数量是否正确
         $this->assertEquals(16, $content['data']['total']);
 
+        // 顺便校验一下，应当 append 了 target_barcode 字段；
+        $this->assertArrayHasKey('target_barcode', $content['data']['data'][0]);
+
         // 测试传递的不是数字
         $requestData = [
             'queryUserIds' => 'abc',

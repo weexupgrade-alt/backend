@@ -5,6 +5,7 @@ namespace App\Console;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
+use App\Console\Commands\Manuals\Init\AddTotalMountedCountedForCommodityCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
@@ -65,9 +66,11 @@ use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Console\Commands\Sys\Check\CommodityTotalMountedCountCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck2;
 use App\Console\Commands\Sys\Check\InventoryCheck3;
+use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
@@ -243,6 +246,9 @@ class Kernel extends ConsoleKernel
         MoveBulkOutboundNewBarcodeToTableCommand::class,
 
         BulkOutboundChargingToRunChargeCommand::class,
+        AddTotalMountedCountedForCommodityCommand::class,
+        CommodityTotalMountedCountCheck::class,
+        InventoryCheck4::class,
 
         // 大宗小包合并脚本 开始
         // 处理id冲突脚本
@@ -327,6 +333,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');
         $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
         $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
+        $schedule->command(InventoryCheck4::class)->dailyAt('08:40');
 
         $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
 
@@ -342,6 +349,8 @@ class Kernel extends ConsoleKernel
 
         //每天使用pg_stat_statements插件统计耗时SQL发出巡查
         $schedule->command(PgStatStatementsCheck::class)->dailyAt('07:10');
+
+        $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
     }
 
     /**
