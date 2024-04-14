@@ -63,6 +63,7 @@ use App\Console\Commands\Sys\Check\CommodityTotalMountedCountCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck2;
 use App\Console\Commands\Sys\Check\InventoryCheck3;
+use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
@@ -242,6 +243,7 @@ class Kernel extends ConsoleKernel
         BulkOutboundChargingToRunChargeCommand::class,
         AddTotalMountedCountedForCommodityCommand::class,
         CommodityTotalMountedCountCheck::class,
+        InventoryCheck4::class,
     ];
 
     /**
@@ -316,6 +318,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');
         $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
         $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
+        $schedule->command(InventoryCheck4::class)->dailyAt('08:40');
 
         $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
 
