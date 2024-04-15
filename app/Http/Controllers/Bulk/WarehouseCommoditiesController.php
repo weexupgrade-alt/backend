@@ -6,7 +6,7 @@ use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
-use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
+use App\Services\ExcelWriter\BulkWarehouseCommodityHomeWriter;
 use App\Warehouse;
 use App\WarehousesStorageCommodity;
 use Illuminate\Support\Facades\Auth;
@@ -113,7 +113,7 @@ class WarehouseCommoditiesController extends BaseController
         if ($exportExcel) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            return (new BulkWarehouseCommodityWriter(
+            return (new BulkWarehouseCommodityHomeWriter(
                 ['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
                 $warehouse->code . '-' . Auth::user()->id . '-大宗库存列表.csv'
             ))->download();

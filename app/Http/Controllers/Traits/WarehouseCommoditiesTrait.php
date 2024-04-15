@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Http\Controllers\Traits;
+
+use App\Commodity;
+use App\CommodityWarehouse;
+use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
+use App\Services\ExcelWriter\WarehouseCommodityWriter;
+use App\Warehouse;
+use App\WarehouseEntry;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Illuminate\Support\Facades\DB;
+
+trait WarehouseCommoditiesTrait
+{
+    use ResponseJSON;
+
+    public function getIndexList($request, $params = [])
+    {
+        $barCode     = $request->input('barCode');
+        $isEnabled   = $request->input('enabled');
+        $exportExcel = $request->input('exportExcel', false);
+        $chineseName = $request->input('chineseName');
+        $englishName = $request->input('englishName');
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $perPage     = $request->input('perPage', 20);
+        $orderBy     = $request->input('orderBy');
+        $orderDir    = $request->input('orderDir');
+
+        // CLIENT 端指定
+        $userId = isset($params['userId']) ? $params['userId'] : null;
+        $isUser = isset($params['isUser']) ? $params['isUser'] : false;
+        // HOST 端请求参数
+        $containerId = isset($params['containerId']) ? $params['containerId'] : null;
+        $storageArea = isset($params['storageArea']) ? $params['storageArea'] : null;
+
+        $query = Commodity::query();
+
+        // 查询储位时，因为需要返回库存总数，不能直接JOIN查询，所以需要先查询出commodity_id，再做库存总数查询
+        $queryCommodityIds = [];
+        if ($containerId && $storageArea) {
+            $tmpIds = WarehousesStorageCommodity::where('warehouse_id', $warehouseId)
+                ->where('storage_area', $storageArea)
+                ->where('container_id', $containerId)
+                ->whereNull('released_at')
+                ->pluck('commodity_id')
+                ->unique()
+                ->toArray();
+            $queryCommodityIds = $tmpIds;
+        } elseif ($containerId) {
+            $tmpIds = WarehousesStorageCommodity::where('warehouse_id', $warehouseId)
+                ->where('container_id', $containerId)
+                ->whereNull('released_at')
+                ->pluck('commodity_id')
+                ->toArray();
+            $queryCommodityIds = array_unique(array_merge($queryCommodityIds, $tmpIds));
+        } elseif ($storageArea) {
+            $tmpIds = WarehousesStorageCommodity::where('warehouse_id', $warehouseId)
+                ->where('storage_area', $storageArea)
+                ->whereNull('released_at')
+                ->pluck('commodity_id')
+                ->toArray();
+            $queryCommodityIds = array_unique(array_merge($queryCommodityIds, $tmpIds));
+        }
+        if (!empty($queryCommodityIds)) {
+            $query->whereIn('id', $queryCommodityIds);
+        } elseif ($containerId || $storageArea) {
+            // 指定储位信息，没有查到储位，也就没有产品数据，返回空
+            return $this->response(['data' => ['data' => [],'total' => 0]]);
+        }
+
+        if ($userId) {
+            $query->where('user_id', $userId);
+        }
+
+        if ($barCode) {
+            $queryBarCodes = explode(',', $barCode);
+            if (count($queryBarCodes) > 1) {
+                $query->whereIn('barCode', $queryBarCodes)
+                            ->orWhereIn('SKU', $queryBarCodes);
+            } else {
+                // 单个产品 SKU 或条码 使用模糊查询
+                $query->where('barCode', 'like', '%' . $barCode . '%')
+                            ->orWhere('SKU', 'like', '%' . $barCode . '%');
+            }
+        }
+
+        if ($chineseName) {
+            $query->where('declareChineseName', $chineseName);
+        }
+
+        if ($englishName) {
+            $query->where('declareEnglishName', $englishName);
+        }
+
+        if ($isEnabled !== null) {
+            $queryState = $isEnabled == 'true' ? 'enabled' : 'disabled';
+            $query->where('state', $queryState);
+        }
+
+        // 在库查询
+        $storageQuery = WarehousesStorageCommodity::query()
+            ->where('warehouse_id', $warehouseId)
+            ->select('warehouse_id', 'commodity_id', DB::raw('sum(mounted_count) as count'))
+            ->groupBy('warehouse_id', 'commodity_id');
+        $query->leftJoinSub($storageQuery, 'in_stock', function ($join) {
+            // 若commodity表(commodities)改名，此处也要改
+            $join->on('in_stock.commodity_id', '=', 'commodities.id');
+        }) //left join 会有null值的情况，所以用coalesce判断为null返回0，不影响排序判断
+        ->select('commodities.*', DB::raw('coalesce(in_stock.count,0) as in_stock_count'));
+
+        // 库存排序
+        if ($orderBy == 'in_stock_count') {
+            $query->orderBy('in_stock_count', $orderDir);
+        }
+        $result = [];
+        if ($exportExcel) {
+            $result = $query->get();
+        } else {
+            $result = $query->paginate($perPage);
+        }
+
+        // 取出产品ID，后续批量查询用
+        $commodityIds = $result->pluck('id')->toArray();
+        // 计算在途的产品数量
+        $shippingCounts = DB::table('warehouse_entries')
+            ->join('warehouse_entry_boxes', 'warehouse_entries.id', '=', 'warehouse_entry_boxes.entry_id')
+            ->join('warehouse_entry_box_items', 'warehouse_entry_boxes.id', '=', 'warehouse_entry_box_items.box_id')
+            ->where('warehouse_entries.warehouse_id', $warehouseId)
+            ->where('warehouse_entries.state', WarehouseEntry::STATE_SHIPPING)
+            ->whereIn('warehouse_entry_box_items.commodity_id', $commodityIds)
+            ->select('warehouse_entry_box_items.commodity_id', DB::raw('sum(warehouse_entry_box_items.count) as shipping_count'))
+            ->groupBy('warehouse_entry_box_items.commodity_id')
+            ->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id => $item->shipping_count];
+            })->toArray();
+
+        // 计算 need_count, sorting_count 即为当前占用数量
+        $needCounts = CommodityWarehouse::where('warehouse_id', $warehouseId)
+            ->whereIn('commodity_id', $commodityIds)
+            ->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id => $item->sorting_count];
+            })->toArray();
+        // 获取产品的流通区、密集区储位信息
+        $rackContainers = WarehousesStorage::where('warehouse_id', $warehouseId)
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->whereIn('commodity_id', $commodityIds)
+            ->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id => $item];
+            })->toArray();
+        $stackContainers = WarehousesStorage::where('warehouse_id', $warehouseId)
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereIn('commodity_id', $commodityIds)
+            ->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id => $item];
+            })->toArray();
+
+        foreach ($result as $item) {
+            // 冗余字段赋值
+            $item->commodity_id        = $item->id;
+            $item->warehouse_id        = $warehouseId;
+            // 计算 need_count, shipping_count
+            $item->need_count          = key_exists($item->id, $needCounts) ? $needCounts[$item->id] : 0;
+            $item->sorting_count       = $item->need_count;
+            $item->shipping_count      = key_exists($item->id, $shippingCounts) ? $shippingCounts[$item->id] : 0;
+            // 储位信息
+            $item->has_container_rack  = key_exists($item->id, $rackContainers);
+            $item->container_rack      = $item->has_container_rack ? $rackContainers[$item->id] : null;
+            $item->has_container_stack = key_exists($item->id, $stackContainers);
+        }
+
+        if ($exportExcel) {
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
+            $filename = $isUser ? (string)$userId . '-库存列表.csv' : '仓库库存列表.csv';
+            $data = ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
+            if ($isUser) {
+                return (new WarehouseCommodityHomeWriter($data, $filename))->download();
+            }
+            return (new WarehouseCommodityWriter($data, $filename))->download();
+        }
+
+        return $this->response($result);
+    }
+}

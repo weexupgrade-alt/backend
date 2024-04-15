@@ -198,5 +198,9 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
             WarehousesStorageCommoditiesBacklog::sourceToName(WarehousesStorageCommoditiesBacklog::SOURCE_ORDER),
             '订单出库'
         );
+        $this->assertEquals(
+            WarehousesStorageCommoditiesBacklog::sourceToName(WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD),
+            '小包弃置'
+        );
     }
 }

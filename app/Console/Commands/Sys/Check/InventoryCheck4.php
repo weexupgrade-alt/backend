@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Console\Commands\Sys\Check;
+
+use App\BulkOutboundOrder;
+use App\BulkWarehouseInventoryLog;
+use App\Helper;
+use App\InventoryLog;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\OutboundOrder;
+use App\Services\Notify\Feishu;
+use App\WarehouseInventoryLog;
+use Illuminate\Console\Command;
+
+/**
+ * https://github.com/zipto/backend-app/issues/2503
+ * 检查当天扣费的订单所包含的货物数和出入库日志是否总数一致
+ * 思路：读出当天所有扣费的订单，找到其 items , 再找到其 backlogs , 确定每条 backlogs 都有对应的出入库日志
+ */
+class InventoryCheck4 extends Command
+{
+    protected $signature = 'inventory:check-4';
+
+    protected $description = '库存对账检查4';
+
+    public function handle(): void
+    {
+        list($totalCount, $errCount) = $this->checkOrders();
+        list($totalBulkCount, $errBulkCount) = $this->checkBulkOrders();
+        $yesterday = now()->subDay()->toDateString();
+        $message = "$yesterday 订单与出入库日志一致性校验：\n";
+        $message .= "小包订单，共有：$totalCount 个订单出库, 其中：$errCount 条出入库日志异常\n";
+        $message .= "大宗订单，共有：$totalBulkCount 个订单出库, 其中：$errBulkCount 条出入库日志异常\n";
+        $level = $errBulkCount == 0 && $errCount == 0 ? Feishu::LEVEL_INFO : Feishu::LEVEL_ERROR;
+        Feishu::sendNotifyText($message, $level, [
+            Feishu::TAG_STORAGE,
+        ]);
+    }
+
+    /**
+     * 小包订单校验
+     * @return array
+     */
+    public function checkOrders(): array
+    {
+        $totalCount = 0;
+        $errCount = 0;
+
+        // note: 因为当前并没有记录准确的扣费时间。 所以以 更新时间在前一天 + 状态为完成 来筛选订单；
+        // 这样可以筛选到所有 当天扣费的订单。
+        // 这样可能会多查出一些不在当天扣费，但有某些更新的订单，但一定会查出当天扣费的订单。
+        OutboundOrder::where('updated_at', '>=', now()->subDay()->startOfDay())
+            ->where('state', OutboundOrder::STATE_FINISHED)
+            ->chunk(100, function ($orders) use (&$totalCount, &$errCount) {
+                $totalCount += count($orders);
+                foreach ($orders as $order) {
+                    gc_collect_cycles();
+                    $result = $this->checkOneOrder($order);
+                    if (!$result) {
+                        $errCount++;
+                    }
+                }
+            });
+        return array($totalCount, $errCount);
+    }
+
+    /**
+     * @param OutboundOrder $order
+     * @return bool
+     */
+    private function checkOneOrder(OutboundOrder $order)
+    {
+        // 订单不包含商品，属于异常情况
+        if ($order->items->isEmpty()) {
+            Helper::writeLog('inventory-check-4', "订单{$order->orderId}不包含商品");
+            return false;
+        }
+        foreach ($order->items as $item) {
+            $backlogs = $item->backlogConfirmed();
+            // 没有下架方案，属于异常情况
+            if ($backlogs->isEmpty()) {
+                Helper::writeLog('inventory-check-4', "订单{$order->orderId} 商品{$item->commodity_id} 没有下架方案");
+                return false;
+            }
+            foreach ($backlogs as $backlog) {
+                $exists = WarehouseInventoryLog::where([
+                    'deduce_quantity' => $backlog->count,
+                    'commodity_id' => $backlog->commodity_id,
+                    'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+                    'warehouse_id' => $order->warehouse_id,
+                    'remark' => "出库单单号：{$order->orderId}"
+                ])->exists();
+                if (!$exists) {
+                    Helper::writeLog('inventory-check-4', "订单{$order->orderId} 商品{$item->commodity_id} 的下架方案{$backlog->id} 没有对应的出库日志");
+                }
+                return $exists;
+            }
+        }
+        return false;
+    }
+
+
+    public function checkBulkOrders()
+    {
+        $totalCount = 0;
+        $errCount = 0;
+
+        BulkOutboundOrder::where('updated_at', '>=', now()->subDay()->startOfDay())
+            ->where('state', BulkOutboundOrder::STATE_FINISHED)
+            ->chunk(100, function ($orders) use (&$totalCount, &$errCount) {
+                $totalCount += count($orders);
+                foreach ($orders as $order) {
+                    gc_collect_cycles();
+                    $result = $this->checkOneBulkOrder($order);
+                    if (!$result) {
+                        $errCount++;
+                    }
+                }
+            });
+        return array($totalCount, $errCount);
+    }
+
+    /**
+     * @param BulkOutboundOrder $order
+     * @return bool
+     * 对于大宗订单，因为没有下架方案，应当检测订单里面的商品及其数据 是否有对应的出库日志
+     */
+    private function checkOneBulkOrder(BulkOutboundOrder $order)
+    {
+        $orderByCommodity = $order->items->groupBy('commodity_id');
+        if ($orderByCommodity->isEmpty()) {
+            Helper::writeLog('inventory-check-4', "大宗订单{$order->orderId}不包含商品");
+            return false;
+        }
+        foreach ($orderByCommodity as $commodityId => $items) {
+            $count = $items->sum('count');
+            $exists = BulkWarehouseInventoryLog::where([
+                'deduce_quantity' => $count,
+                'commodity_id' => $commodityId,
+                'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
+                'order_id' => $order->id,
+            ])->exists();
+            if (!$exists) {
+                Helper::writeLog('inventory-check-4', "大宗订单 {$order->orderId} 中商品{$commodityId} 没有对应的出库日志");
+            }
+            return $exists;
+        }
+        return false;
+    }
+}

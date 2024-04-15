@@ -53,27 +53,26 @@ class WarehouseCommodityWriter extends DefaultWriter
         $res = [];
         foreach ($this->data['resources'] as $item) {
             $stackContainers = $this->getStackContainerAndCount($item);
-            $firstLine = true;
-            foreach ($stackContainers as $stackContainer) {
-                if ($firstLine) {
-                    $res[] = [
-                        $this->data['warehouseCode'],
-                        $item->barCode,
-                        $item->SKU,
-                        $item->user_id,
-                        $item->declareChineseName,
-                        $item->declareEnglishName,
-                        $item->in_stock_count,
-                        $item->sorting_count,
-                        $this->getStockOutCount($item),
-                        $item->has_container_rack ? $item->container_rack->container_id : '-',
-                        $item->has_container_rack ? $item->container_rack->total_mounted_count : '-',
-                        $stackContainer->container_id,
-                        $stackContainer->total_mounted_count,
-                    ];
-                    $firstLine = false;
-                } else {
-                    // 多个密集区储位的情况，只需第一行显示货物信息，其余行只显示密集区储位和库存
+            // 没有或只有一个密集区储位的情况
+            $res[] = [
+                $this->data['warehouseCode'],
+                $item->barCode,
+                $item->SKU,
+                $item->user_id,
+                $item->declareChineseName,
+                $item->declareEnglishName,
+                $item->in_stock_count,
+                $item->sorting_count,
+                $this->getStockOutCount($item),
+                $item->has_container_rack ? $item->container_rack['container_id'] : '-',
+                $item->has_container_rack ? $item->container_rack['total_mounted_count'] : '-',
+                isset($stackContainers[0]) ? $stackContainers[0]->container_id : '-',
+                isset($stackContainers[0]) ? $stackContainers[0]->total_mounted_count : '-',
+            ];
+            if (count($stackContainers) > 1) {
+                // 多个密集区储位的情况，只需第一行显示货物信息，其余行只显示密集区储位和库存
+                unset($stackContainers[0]); // 第一个密集区储位已在第一行显示
+                foreach ($stackContainers as $stackContainer) {
                     $res[] = [
                         '',
                         '',
@@ -92,7 +91,6 @@ class WarehouseCommodityWriter extends DefaultWriter
                 }
             }
         }
-
         return $res;
     }
 }

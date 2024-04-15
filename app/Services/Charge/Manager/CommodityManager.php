@@ -7,7 +7,7 @@ use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Warehouse;
 
-class CommodityManager extends ChargeManager
+class CommodityManager extends BulkCommodityManager
 {
     public function __construct(Commodity $commodity)
     {
@@ -17,6 +17,7 @@ class CommodityManager extends ChargeManager
     public function chargeItemsMutiple()
     {
         return collect([
+            $this->getDiscardCharge(),
             $this->getChangeBarcodeCharge(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;

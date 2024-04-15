@@ -2,7 +2,14 @@
 
 namespace Tests\Feature\Http\Controllers\Bulk;
 
+use App\BulkCommodity;
+use App\BulkCommodityWarehouse;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\BulkWarehouseStorage;
+use App\User;
 use App\Warehouse;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
@@ -13,14 +20,68 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
 
+    private $user = null;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+
+        $user = User::query()->first();
+        $user->email_verify = 1;
+        $user->confirmed_clause = true;
+        $user->save();
+        $this->user = $user;
+    }
 
     /**
      * @return void
      */
     public function testIndex()
     {
-        $warehouse = factory(Warehouse::class)->create();
-        $this->hostUserLoginBefore();
+        $warehouse = Warehouse::query()->first();
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'barCode' => date('ymdH') . rand(1000, 9999),
+        ]);
+
+        // 初始化非转运库存 100
+        factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => factory(BulkStorageBox::class)->create([
+                'container_id' => factory(BulkWarehouseStorage::class)->create([
+                    'warehouse_id' => $warehouse->id,
+                    'type' => BulkWarehouseStorage::TYPE_BOX,
+                    'user_id' => $this->user->id,
+                    'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+                ]),
+            ]),
+            'mounted_count' => 88,
+        ]);
+
+        // 初始化转运库存 200
+        factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => factory(BulkStorageBox::class)->create([
+                'container_id' => factory(BulkWarehouseStorage::class)->create([
+                    'warehouse_id' => $warehouse->id,
+                    'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+                    'user_id' => $this->user->id,
+                    'source' => BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
+                ]),
+            ]),
+            'mounted_count' => 99,
+        ]);
+
+        // 初始化分拣锁定库存 10
+        BulkCommodityWarehouse::updateOrCreate([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => $warehouse->id,
+        ], [
+            'sorting_count' => 10
+        ]);
+
         $bodyList = array(
             0 =>
                 array(
@@ -37,7 +98,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
              * body = [{"warehouseId":"2","exportExcel":"true","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgwNTY5MDUxLCJleHAiOjE2ODA2NTU0NTEsIm5iZiI6MTY4MDU2OTA1MSwianRpIjoibDd2aEJTdEt4dHVvaHVheCIsInN1YiI6IjgyMjg5IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSJ9.8g_5AAOdnr1K5n9WoDsCqmvQJYCcl3HZ4UeGdAT3Eyg","language":"zh_CN"},{"exportExcel":"true","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL3VzZXJzLzgyNzU1L2xvZ2luIiwiaWF0IjoxNjgxNDU0MTU4LCJleHAiOjE2ODE1NDA1NTgsIm5iZiI6MTY4MTQ1NDE1OCwianRpIjoiVWNyZkZXYXR0N0dkRG54VCIsInN1YiI6IjgyNzU1IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSJ9.65akZcZt8kp4uX3etjNR6khxpXygHVzT8yeDgKwt5xQ","language":"zh_CN"}]
              */
 
-            $response = $this->json('GET', 'bulk-service/warehouse-commodities', $body);
+            $response = $this->signIn($this->user)->json('GET', 'bulk-service/warehouse-commodities', $body);
             $response->assertDownload();
             $expectedFileName = $warehouse->code . '-80000-大宗库存列表.csv';
             $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');

@@ -1308,4 +1308,53 @@ return [
             ]
         ]
     ],
+    [
+        'key' => 'commodity-discard',
+        'name' => '一件代发弃置订单管理',
+        'children' => [
+            [
+                'name' => '创建',
+                'values' => [
+                    'home.commodities.index',
+                    'home.commodity-discard.create'
+                ],
+            ],
+            [
+                'name' => '列表',
+                'values' => [
+                    'home.commodity-discard.index'
+                ],
+            ],
+            [
+                'name' => '修改',
+                'values' => [
+                    'home.commodity-discard.update'
+                ],
+            ],
+            [
+                'name' => '确认订单',
+                'values' => [
+                    'home.commodity-discard.confirm'
+                ],
+            ],
+            [
+                'name' => '批量确认',
+                'values' => [
+                    'home.commodity-discard.batch-confirm'
+                ],
+            ],
+            [
+                'name' => '作废',
+                'values' => [
+                    'home.commodity-discard.cancel'
+                ],
+            ],
+            [
+                'name' => '批量作废',
+                'values' => [
+                    'home.commodity-discard.batch-cancel'
+                ],
+            ]
+        ]
+    ],
 ];
