@@ -127,6 +127,7 @@ trait WarehouseCommoditiesTrait
         $shippingCounts = DB::table('warehouse_entries')
             ->join('warehouse_entry_boxes', 'warehouse_entries.id', '=', 'warehouse_entry_boxes.entry_id')
             ->join('warehouse_entry_box_items', 'warehouse_entry_boxes.id', '=', 'warehouse_entry_box_items.box_id')
+            ->whereNull('warehouse_entries.deleted_at') // 联表查询需要排除已删除的数据
             ->where('warehouse_entries.warehouse_id', $warehouseId)
             ->where('warehouse_entries.state', WarehouseEntry::STATE_SHIPPING)
             ->whereIn('warehouse_entry_box_items.commodity_id', $commodityIds)
