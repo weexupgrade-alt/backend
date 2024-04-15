@@ -18,7 +18,7 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
             trans('warehouse-commodities.in-stock-quantity'),
             trans('warehouse-commodities.shipping-quantity'),
             trans('warehouse-commodities.out-of-stock-quantity'),
-            '批次创建时间',
+            '批次上架时间',
             '批次库存数',
             '批次库龄（天）',
         ];
@@ -65,7 +65,7 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                     $item->in_stock_count,
                     $item->shipping_count,
                     $item->out_of_sotck_count,
-                    $batch->created_at,
+                    $batch->put_on_at,
                     $batch->mounted_count,
                     $batch->storage_age,
                 ];
