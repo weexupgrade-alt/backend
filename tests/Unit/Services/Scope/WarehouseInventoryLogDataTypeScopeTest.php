@@ -110,8 +110,8 @@ class WarehouseInventoryLogDataTypeScopeTest extends TestCase
             'warehouse_id' => 1,
             'change_method' => 'warehouse-entry',
             'add_quantity' => 1,
-            'deduce_quantity' => 1,
-            'before_quantity' => 1,
+            'deduce_quantity' => 0,
+            'before_quantity' => 0,
             'after_quantity' => 1,
             'commodity_id' => $commodity->id,
             'container_id' => 1,
@@ -136,8 +136,8 @@ class WarehouseInventoryLogDataTypeScopeTest extends TestCase
             'warehouse_id' => 1,
             'change_method' => 'warehouse-entry',
             'add_quantity' => 1,
-            'deduce_quantity' => 1,
-            'before_quantity' => 1,
+            'deduce_quantity' => 0,
+            'before_quantity' => 0,
             'after_quantity' => 1,
             'commodity_id' => $commodity->id,
             'container_id' => 1,
@@ -149,7 +149,7 @@ class WarehouseInventoryLogDataTypeScopeTest extends TestCase
             'before_maxcount' => 1,
             'after_maxcount' => 1,
             'storage_area' => Warehouse::AREA_STACK,
-            'created_at' => '2024-12-05 00:00:00',
+            'created_at' => '2024-01-02 00:00:00',
             'updated_at' => now(),
         ]);
         // 应该是可以查询到数据的
@@ -188,6 +188,11 @@ class WarehouseInventoryLogDataTypeScopeTest extends TestCase
             'commodity_id' => $commodity2->id,
             'user_id' => 1,
             'change_method' => 'warehouse-entry',
+            'created_at' => '2024-01-02 00:00:00',
+            'add_quantity' => 0,
+            'deduce_quantity' => 1,
+            'before_quantity' => 1,
+            'after_quantity' => 0,
         ]);
         $result = WarehouseInventoryLog::query()->get();
         $this->assertCount(2, $result);
@@ -198,10 +203,10 @@ class WarehouseInventoryLogDataTypeScopeTest extends TestCase
         $model->warehouse_id = 1;
         $model->data_type = 'commodity';
         $model->change_method = 'warehouse-entry';
-        $model->add_quantity = 1;
+        $model->add_quantity = 0;
         $model->deduce_quantity = 1;
         $model->before_quantity = 1;
-        $model->after_quantity = 1;
+        $model->after_quantity = 0;
         $model->commodity_id = $commodity2->id;
         $model->container_id = 1;
         $model->user_id = 1;
@@ -212,7 +217,7 @@ class WarehouseInventoryLogDataTypeScopeTest extends TestCase
         $model->before_maxcount = 1;
         $model->after_maxcount = 1;
         $model->storage_area = Warehouse::AREA_STACK;
-        $model->created_at = '2023-12-05 00:00:00';
+        $model->created_at = '2024-01-02 00:00:00';
         $model->updated_at = now();
         $model->save();
 
@@ -229,12 +234,40 @@ class WarehouseInventoryLogDataTypeScopeTest extends TestCase
     {
         $this->testDataTypeScopeWarehouseInventoryLog();
 
+        $baseUrl = 'admin.inventory-logs.index';
         // 使用接口进行查询
-        $response = $this->adminSignIn()->get(route('admin.inventory-logs.index'));
-        $response->assertOk();
+        $response = $this->adminSignIn()->get(route($baseUrl))->assertOk();
         $content = json_decode($response->content(), true);
         // 这里查询应该是连老表一起查询了，应该查询出来 4条数据
         $this->assertEquals(4, $content['data']['total']);
+
+        // 添加一些查询条件进行查询
+        // 查询起止日期，查 24年的，应该只有二个
+        $response = $this->adminSignIn()->get(route($baseUrl, [
+            'queryDateRange' => '2024-01-01 - 2024-01-03'
+        ]))->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(3, $content['data']['total']);
+
+        // 查询起止日期，查 23年的，应该会把旧表的也查询出来这里会查出来一个
+        $response = $this->adminSignIn()->get(route($baseUrl, [
+            'queryDateRange' => '2023-12-01 - 2023-12-31'
+        ]))->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(1, $content['data']['total']);
+
+        // 查询 in  或者 out, 应该都会查询出来两个
+        $response = $this->adminSignIn()->get(route($baseUrl, [
+            'queryType' => 'in'
+        ]))->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(2, $content['data']['total']);
+
+        $response = $this->adminSignIn()->get(route($baseUrl, [
+            'queryType' => 'out'
+        ]))->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(2, $content['data']['total']);
     }
 
     /**
