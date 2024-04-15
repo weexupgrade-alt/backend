@@ -6,6 +6,7 @@ use App\AdminUser;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\CommodityWarehouse;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -52,7 +53,7 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
         $user = AdminUser::find(1);
         $warehouse = factory(Warehouse::class)->create();
         $commodity = factory(Commodity::class)->create();
-        $this->factoryWarehouseStorage($commodity, $user->id, $warehouse->id, Warehouse::AREA_RACK);
+        [$container, $batch] = $this->factoryWarehouseStorage($commodity, $user->id, $warehouse->id, Warehouse::AREA_RACK);
         $discard = factory(CommodityDiscard::class)->create([
             'commodity_id' => $commodity->id,
             'user_id' => $user->id,
@@ -60,6 +61,21 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
             'count' => 1,
             'state' => CommodityDiscard::STATE_CONFIRM
         ]);
+        // 构建下架方案，需要有下架方案才能完成出库
+        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+            'source_id' => $discard->id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouse->id,
+            'count' => 1,
+            'container_id' => $container->container_id,
+            'batch_id' => $batch->id,
+            'warehouses_storages_id' => $container->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+
         $targetId = $discard->id;
         $target = null;
         $btask = BTaskAdminCommodityDiscardFinish::makeNew([$targetId], $user);
@@ -78,7 +94,7 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
      * @param mixed $userId
      * @param mixed $warehouseId
      * @param mixed $storageArea
-     * @return void
+     * @return array
      * @throws BindingResolutionException
      * @throws InvalidCastException
      */
@@ -116,6 +132,8 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'storage_area' => $storageArea,
         ]);
+
+        return [$container,$batch];
     }
 }
 // @codingStandardsIgnoreStart
