@@ -14,7 +14,7 @@ class RobotWarehouseEntrySearchRequest extends FormRequest
     public function rules()
     {
         return [
-            'id' => 'required|alpha_num'
+            'id' => 'required|string'
         ];
     }
 

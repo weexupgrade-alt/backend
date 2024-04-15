@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use App\Exceptions\LogicException;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -224,6 +225,9 @@ class WarehouseEntry extends AppModel implements Auditable
         return $this->hasMany(WarehouseEntryBox::class, 'entry_id');
     }
 
+    /**
+     * @return HasManyThrough
+     */
     public function items()
     {
         return $this->hasManyThrough(WarehouseEntryBoxItem::class, WarehouseEntryBox::class, 'entry_id', 'box_id');
@@ -539,15 +543,9 @@ class WarehouseEntry extends AppModel implements Auditable
             $this->item_real_count += $item_real_count;
             $this->save();
 
-            // 批量查询商品， 对于接下来的验证优化
-            $commodityList = Commodity::query()
-                ->whereIn('id', collect($shelvesData)->pluck('commodity_id'))
-                ->get()
-                ->keyBy('id');
-
             // 执行上架，增加库存
             foreach ($shelvesData as $data) {
-                $commodity = $commodityList[$data['commodity_id']] ?? null;
+                $commodity = Commodity::query()->find($data['commodity_id']);
                 if (empty($commodity)) {
                     throw new LogicException($data['commodity_id'] . '，商品不存在');
                 }
@@ -555,7 +553,18 @@ class WarehouseEntry extends AppModel implements Auditable
                 // 库存变更
                 /** @var WarehouseEntryManager $manager */
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
-                $manager->setExternalData(array_merge($data, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id' => $this->id, 'stocktake_id' => $stockTakeId, 'entry' => $this]));
+                $manager->setExternalData(
+                    array_merge(
+                        $data,
+                        [
+                            'warehouse_id' => $this->warehouse_id,
+                            'warehouse_entry_id' => $this->id,
+                            'stocktake_id' => $stockTakeId,
+                            'entry' => $this,
+                            'stocktake_item_id' => $data['stocktake_item_id'],
+                        ]
+                    )
+                );
                 $manager->setMeta($this->entryId);
                 $manager->setStorageArea($data['storage_area']); // 设置区域
                 $manager->setMaxcount($data['maxcount']);  // 最大发货数量

@@ -264,9 +264,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create');
         $response->assertOk();
         $response->assertSee($order->id);
-        // 断言有流通区库存、密集区库存、发货区域
-        $this->assertArrayHasKey('storage_rack', $response->json('data.data.0.items.0'));
-        $this->assertArrayHasKey('storage_stack', $response->json('data.data.0.items.0'));
         $this->assertArrayHasKey('status', $response->json('data.data.0.items.0'));
         $this->assertArrayHasKey('area', $response->json('data.data.0.items.0'));
     }

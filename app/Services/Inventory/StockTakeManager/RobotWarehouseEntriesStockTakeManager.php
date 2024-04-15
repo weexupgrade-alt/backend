@@ -2,6 +2,7 @@
 
 namespace App\Services\Inventory\StockTakeManager;
 
+use App\Helper;
 use App\AdminUser;
 use Carbon\Carbon;
 use App\Commodity;
@@ -20,7 +21,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
 {
     public $adminUser;
     public $toteId;
-    protected $warehouseStorages = [];
+    protected $warehouseStorages;
 
     public function __construct($commodities, $sourceType, $sourceId, $toteId, $containerStandard = null, $hasLiveUnloadingCharge = false)
     {
@@ -39,32 +40,57 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
         $entry = $this->getEntry();
         $shelvesData = [];
         foreach ($this->commodities as $item) {
-            $shelveManager = new ShelvesManager($item['id'], $entry->warehouse_id, $entry->total_items_count, ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES, $entry->id);
-            $warehouseStorage = $shelveManager->getAvailableWarehouseStorage();
-            if (!$warehouseStorage || $warehouseStorage['can_count'] < 1) {
-                throw new LogicException('选中的商品没有可用储位');
+            if (!empty($this->warehouseStorages) && in_array($item['id'], array_keys($this->warehouseStorages))) {
+                // 若重复清点商品，只设置一次储位信息
+                continue;
             }
+            $shelveManager = new ShelvesManager($item['id'], $entry->warehouse_id, $entry->total_items_count, ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES, $entry->id);
             // ShelvesManager中会检查商品是否存在
+            /** @var Commodity $commodity */
             $commodity = Commodity::find($item['id']);
-            // 将商品信息填入到 warehouseStorage
-            $warehouseStorage['barCode'] = $commodity->barCode;
-            $warehouseStorage['SKU'] = $commodity->SKU;
-            $warehouseStorage['length'] = $commodity->length;
-            $warehouseStorage['width'] = $commodity->width;
-            $warehouseStorage['height'] = $commodity->height;
-            $warehouseStorage['weight'] = $commodity->weight;
-            $warehouseStorage['imageUrl'] = $commodity->imageUrl;
-            $warehouseStorage['user_id'] = $commodity->user_id;
-            $this->warehouseStorages[$item['id']] = $warehouseStorage;
+            $allWarehouseStorages = $shelveManager->getAvailableWarehouseStorage();
+            // 检查储位是否可用
+            if (!$allWarehouseStorages || $allWarehouseStorages->sum('can_count') < 1) {
+                throw new LogicException('产品SKU：' . $commodity->SKU . '，没有可用储位');
+            }
+            // 检查储位可用上架数量，若清点多次相同商品，需要把所有相同商品的数量和储位可放数量做比较
+            $itemCount = collect($this->commodities)->where('id', $item['id'])->sum('count');
+            // 同时考虑已清点未上架的产品数量
+            $onTheWayTask = RobotPutawayJobTask::whereIn('state', RobotPutawayJobTask::getStockingState())
+                    ->where("commodity_id", $item['id'])
+                    ->get();
+            Helper::writeLog('robot_putaway_job', 'stocktake onTheWayTask:' . json_encode($onTheWayTask));
+            $onTheWayCount = $onTheWayTask->sum('task_qty');
+            if ($allWarehouseStorages->sum("can_count") < ($itemCount + $onTheWayCount)) {
+                throw new LogicException("产品SKU： {$commodity->SKU}，储位可用上架数量不足");
+            }
+            foreach ($allWarehouseStorages as $warehouseStorage) {
+                $storageOnTheWayCount = $onTheWayTask
+                            ->where('storage_area', $warehouseStorage->storage_area)
+                            ->where('container_id', $warehouseStorage->container_id)
+                            ->sum('task_qty');
+                // 将商品信息填入到 warehouseStorage
+                $warehouseStorage['barCode'] = $commodity->barCode;
+                $warehouseStorage['SKU'] = $commodity->SKU;
+                $warehouseStorage['length'] = $commodity->length;
+                $warehouseStorage['width'] = $commodity->width;
+                $warehouseStorage['height'] = $commodity->height;
+                $warehouseStorage['weight'] = $commodity->weight;
+                $warehouseStorage['imageUrl'] = $commodity->imageUrl;
+                $warehouseStorage['user_id'] = $commodity->user_id;
+                $warehouseStorage['on_the_way'] = $storageOnTheWayCount; // 标记储位在之前清点中分配的数量
+                $this->warehouseStorages[$item['id']][] = $warehouseStorage;
+                $shelvesData[] = $warehouseStorage;
+            }
         }
-        $shelvesData = array_values($this->warehouseStorages);
+        Helper::writeLog('robot_putaway_job', 'stocktake shelvesData:' . json_encode($shelvesData));
         // 检查储位是否被占用
         WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
     }
     /**
      * 后续明细保存数据
      * 机器人清点需要保存清点数据和putawayJob作业数据
-     * 清点数据需要按照产品id做合并后保存清点数据
+     * 清点数据与机器人RobotPutawayJobTask一一对应
      */
     public function stockTakeSave()
     {
@@ -96,78 +122,97 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
             'job_date' => Carbon::now(),
             'order_sn' => $entry->entryId,
         ]);
-        // 创建清点时，需要合并相同产品的item，否则最终上架时会重复更新清点的put_item_count
-        $mergedCommodities = [];
+        // 暂存当前清点批次已占的储位数量
+        $holdStorages = [];
         foreach ($this->commodities as $item) {
             // 检查料箱格是否已被占用、不同商品占用同一个料箱时，此处会报错
             $bin = RobotToteBin::occupy($item['bin_id']);
-            $warehouseStorage = $this->warehouseStorages[$item['id']];
-            // 使用区域 - 储位编号作为任务位置
-            $task_location = $warehouseStorage['storage_area'] . '-' . $warehouseStorage['container_id'];
-            RobotPutawayJobTask::create([
-                'job_id' => $job->id,
-                'warehouse_id' => $entry->warehouse_id,
-                'container_id' => $warehouseStorage['container_id'],
-                'storage_area' => $warehouseStorage['storage_area'],
-                'user_id' => $warehouseStorage['user_id'],
-                'bin_id' => $bin->id,
-                'commodity_id' => $item['id'],
-                'inner_license_plate' => '',
-                'orderable_id' => $entry->id,
-                'order_sn' => $entry->entryId,
-                'orderable_type' => WarehouseEntry::class,
-                'cust_owner' => 'ZIPTO',
-                'site_id' => '',
-                'task_qty' => $item['count'],
-                'task_type' => RobotPutawayJobTask::TASK_TYPE_PUT,
-                'task_location' => $task_location,
-                'item_no' => $warehouseStorage['barCode'],
-                'item_upc' => $warehouseStorage['SKU'],
-                'item_length' => $warehouseStorage['length'],
-                'item_width' => $warehouseStorage['width'],
-                'item_height' => $warehouseStorage['height'],
-                'item_weight' => $warehouseStorage['weight'],
-                'item_image_url' => $warehouseStorage['imageUrl'],
-                'custom_1' => $bin->label_sn, // 料箱编号约定使用 custom1 字段
-            ]);
-            // 合并相同产品
-            if (isset($mergedCommodities[$item['id']])) {
-                $mergedCommodities[$item['id']]['count'] += $item['count'];
-                $mergedCommodities[$item['id']]['unqualified_count'] += $item['unqualified_count'];
-                if (isset($item['box_id'])) {
-                    // 合并box_id, 用逗号分隔
-                    $tmp = isset($mergedCommodities[$item['id']]['box_id']) ? $mergedCommodities[$item['id']]['box_id'] : '';
-                    $tmp .= ',' . ltrim($item['box_id'], ',');
-                    $mergedCommodities[$item['id']]['box_id'] = ltrim($tmp, ',');
+            // 创建清点
+            $stocktakeItem = new WarehouseEntriesStocktakeItem();
+            $stocktakeItem->stocktake_id = $this->stockTake->id;
+            $stocktakeItem->commodity_id = $item['id'];
+            $stocktakeItem->warehouse_id = $entry->warehouse_id;
+            $stocktakeItem->count = $item['count'];
+            $stocktakeItem->unqualified_count = $item['unqualified_count'];
+            $stocktakeItem->put_item_count = 0;
+            $stocktakeItem->entry_max_count = $entry->total_items_count;
+            $stocktakeItem->user_id = $user->id;
+            $stocktakeItem->box_id = !empty($item['box_id']) ? $item['box_id'] : 1;
+            if (mb_strlen(strval($stocktakeItem->box_id)) > 2000) {
+                $stocktakeItem->box_id = mb_substr(strval($stocktakeItem->box_id), 0, 2000);
+            }
+            $stocktakeItem->save();
+            /**
+             * 要支持多个密集区储位上架 根据管理员要上架商品的总数，查询商品已占据的储位
+             * 由程序分配每个储位需要上架的数量，拆分出多个上架作业的子任务
+             * 分配储位时要考虑已清点还未上架的产品数量(通过RobotPutawayJobTask查询)
+             * 同时要考虑当前清点批次中多次清点相同商品，占用不同储位的情况
+             */
+            $allWarehouseStorages = $this->warehouseStorages[$item['id']];
+            $totalItemCount = $item['count'];
+            foreach ($allWarehouseStorages as $warehouseStorage) {
+                // 当前清点批次已占的空间
+                $holdCount = $holdStorages[$warehouseStorage['id']] ?? 0;
+                // 储位可用空间 = 储位总空间 - 其他清点批次已占空间 - 当前清点批次已占空间
+                $canCount = $warehouseStorage['can_count'] - $warehouseStorage['on_the_way'] - $holdCount;
+                Helper::writeLog('robot_putaway_job', "stocktake create: holdCount=$holdCount,canCount=$canCount," . json_encode([$item,$warehouseStorage]));
+                if ($canCount <= 0 || $totalItemCount <= 0) {
+                    // 在之前同类产品清点中已放满
+                    continue;
                 }
-            } else {
-                $mergedCommodities[$item['id']] = $item;
+                if ($totalItemCount <= $canCount) {
+                    // 清点数量小于等于储位可用空间
+                    $canCount = $totalItemCount;
+                }
+                $totalItemCount -= $canCount;
+                $holdStorages[$warehouseStorage['id']] = $holdCount + $canCount;
+
+                // 使用区域 - 储位编号作为任务位置
+                $task_location = $warehouseStorage['storage_area'] . '-' . $warehouseStorage['container_id'];
+                RobotPutawayJobTask::create([
+                    'job_id' => $job->id,
+                    'warehouse_id' => $entry->warehouse_id,
+                    'container_id' => $warehouseStorage['container_id'],
+                    'storage_area' => $warehouseStorage['storage_area'],
+                    'user_id' => $warehouseStorage['user_id'],
+                    'bin_id' => $bin->id,
+                    'commodity_id' => $item['id'],
+                    'stocktake_item_id' => $stocktakeItem->id,
+                    'inner_license_plate' => '',
+                    'orderable_id' => $entry->id,
+                    'order_sn' => $entry->entryId,
+                    'orderable_type' => WarehouseEntry::class,
+                    'cust_owner' => 'ZIPTO',
+                    'site_id' => '',
+                    'task_qty' => $canCount,
+                    'task_type' => RobotPutawayJobTask::TASK_TYPE_PUT,
+                    'task_location' => $task_location,
+                    'item_no' => $warehouseStorage['barCode'],
+                    'item_upc' => $warehouseStorage['SKU'],
+                    'item_length' => $warehouseStorage['length'],
+                    'item_width' => $warehouseStorage['width'],
+                    'item_height' => $warehouseStorage['height'],
+                    'item_weight' => $warehouseStorage['weight'],
+                    'item_image_url' => $warehouseStorage['imageUrl'],
+                    'custom_1' => $bin->label_sn, // 料箱编号约定使用 custom1 字段
+                ]);
             }
         }
-        // 在这里继续存放明细数据，头程能获取到更多的数据，所有在这里进行额外的存储
-        foreach ($mergedCommodities as $commodity) {
-            $modelItem = new WarehouseEntriesStocktakeItem();
-            $modelItem->stocktake_id = $this->stockTake->id;
-            $modelItem->commodity_id = $commodity['id'];
-            $modelItem->warehouse_id = $entry->warehouse_id;
-            $modelItem->count = $commodity['count'];
-            $modelItem->unqualified_count = $commodity['unqualified_count'];
-            $modelItem->put_item_count = 0;
-            $modelItem->entry_max_count = $entry->total_items_count;
-            $modelItem->user_id = $user->id;
-            $modelItem->box_id = !empty($commodity['box_id']) ? $commodity['box_id'] : 1;
-            if (mb_strlen(strval($modelItem->box_id)) > 2000) {
-                $modelItem->box_id = mb_substr(strval($modelItem->box_id), 0, 2000);
-            }
-            $modelItem->save();
-            // 保存不合格数量
-            foreach ($entry->items as $item) {
-                if ($item->commodity_id == $commodity['id']) {
-                    $item->unqualified_count += $commodity['unqualified_count'];
-                    $item->save();
-                    break;
-                }
-            }
+    }
+
+    /**
+     * 保存后的处理
+     * 将清点产品的不合格数量回写到头程中
+     */
+    public function stockTakeAfter()
+    {
+        // 拿取头程数据
+        $entry = $this->getEntry();
+        $commodities = collect($this->commodities);
+        foreach ($entry->items as $item) {
+            $unQualifiedCount = $commodities->where('id', $item->commodity_id)->sum('unqualified_count');
+            $item->unqualified_count += $unQualifiedCount;
+            $item->save();
         }
     }
 }

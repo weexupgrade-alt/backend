@@ -146,6 +146,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $this->hasMany(CommodityWarehouse::class);
     }
 
+
+
     public function handleItems()
     {
         return $this->morphMany(WarehouseHandleItem::class, 'handleable');
@@ -228,6 +230,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             $this->warehouses()->create([
                 'warehouse_id' => $warehouse->id,
                 'sorting_count' => 0,
+                'total_mounted_count' => 0,
             ]);
         }
     }
@@ -815,5 +818,73 @@ class Commodity extends AppModel implements PrintAble, Auditable
             );
             $this->save();
         }
+    }
+
+    // 增加库存
+    public function addWarehouseMountedCount($count, $warehouseId)
+    {
+        $warehouse = $this->commodityWarehouse($warehouseId, true);
+
+        $beforeCount = $warehouse->total_mounted_count ?? 0;
+        $newCount = $beforeCount + $count;
+
+        $warehouse->total_mounted_count = $newCount;
+        if (!$warehouse->save()) {
+            throw new InventoryException('Warehouse TotalMountedCount 保存失败');
+        }
+
+        return [$beforeCount, $newCount];
+    }
+
+
+    // 减少库存
+    public function deduceWarehouseMountedCount($count, $warehouseId)
+    {
+        $count = $count > 0 ? $count : 0;
+        $warehouse = $this->commodityWarehouse($warehouseId, true);
+
+        $beforeCount = $warehouse->total_mounted_count ?? 0;
+        $newCount = $beforeCount - $count;
+
+        $warehouse->total_mounted_count = $newCount;
+        if (!$warehouse->save()) {
+            throw new InventoryException('Warehouse TotalMountedCount 保存失败');
+        }
+
+        return [$beforeCount, $newCount];
+    }
+
+    /**
+     * @param $warehouseId
+     * @param $lockForUpdate
+     * @return CommodityWarehouse|\Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Relations\HasMany|\LaravelIdea\Helper\App\_IH_CommodityWarehouse_QB|object
+     * @throws InventoryException
+     */
+    public function commodityWarehouse($warehouseId, $lockForUpdate = false)
+    {
+        $query = $this->warehouses()
+            ->where('warehouse_id', $warehouseId);
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
+        $warehouse = $query->first();
+
+        if (!$warehouse) {
+            throw new InventoryException(__("exceptions.commodity-not-found-in-warehouse", [
+                'warehouseId' => $warehouseId,
+                'commodityId' => $this->id
+            ]));
+        }
+        return $warehouse;
+    }
+
+    /**
+     * 从 (bulk_)commodity_warehouses 表取出来的库存总数
+     * 注意：如果要做增删改使用，应该从储位中实时统计
+     */
+    public function warehouseMountedCount($warehouseId)
+    {
+        $warehouse = $this->commodityWarehouse($warehouseId);
+        return $warehouse->total_mounted_count ?? 0;
     }
 }

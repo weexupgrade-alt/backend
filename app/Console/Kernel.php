@@ -5,6 +5,7 @@ namespace App\Console;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
+use App\Console\Commands\Manuals\Init\AddTotalMountedCountedForCommodityCommand;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
@@ -58,9 +59,11 @@ use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Console\Commands\Sys\Check\CommodityTotalMountedCountCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck2;
 use App\Console\Commands\Sys\Check\InventoryCheck3;
+use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
@@ -242,6 +245,9 @@ class Kernel extends ConsoleKernel
         MoveBulkOutboundNewBarcodeToTableCommand::class,
 
         BulkOutboundChargingToRunChargeCommand::class,
+        AddTotalMountedCountedForCommodityCommand::class,
+        CommodityTotalMountedCountCheck::class,
+        InventoryCheck4::class,
     ];
 
     /**
@@ -316,6 +322,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');
         $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
         $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
+        $schedule->command(InventoryCheck4::class)->dailyAt('08:40');
 
         $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
 
@@ -325,12 +332,14 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:check-warehouse-storage-rack')->everyTwoHours();
         $schedule->command('sys:check-warehouse3-storage-commodity')->everyThirtyMinutes();
         // 扣费完成后,机器人自动重试上架任务
-        // $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
+        $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
         $schedule->command(CheckTimeoutJobs::class)->dailyAt($scheduleCheckEnd);
         $schedule->command(AutoCancelRobotJobs::class)->hourly();
 
         //每天使用pg_stat_statements插件统计耗时SQL发出巡查
         $schedule->command(PgStatStatementsCheck::class)->dailyAt('07:10');
+
+        $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
     }
 
     /**

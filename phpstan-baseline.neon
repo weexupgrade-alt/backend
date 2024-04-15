@@ -2172,11 +2172,6 @@ parameters:
 			path: app/Services/Charge/Manager/ChargeManager.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/Services/Charge/Manager/CommodityStorageManager.php
-
-		-
 			message: "#^Method App\\\\Services\\\\Charge\\\\Manager\\\\CommodityStorageManager\\:\\:extraCharge\\(\\) with return type void returns App\\\\Services\\\\Charge\\\\ChargeItem but should not return anything\\.$#"
 			count: 1
 			path: app/Services/Charge/Manager/CommodityStorageManager.php
@@ -2791,11 +2786,6 @@ parameters:
 			path: app/WarehousesStorage.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/WarehousesStorageCommodity.php
-
-		-
 			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$user\\.$#"
 			count: 2
 			path: app/WarehousesStorageCommodity.php
@@ -2847,5 +2837,10 @@ parameters:
 
 		-
 			message: "#^Variable \\$entry in empty\\(\\) always exists and is not falsy.$#"
+			count: 1
+			path: app/Services/Inventory/Manager/WarehouseEntryManager.php
+
+		-
+			message: "#^Variable \\$stockTakeItem in empty\\(\\) always exists and is not falsy.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/WarehouseEntryManager.php

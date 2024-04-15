@@ -119,6 +119,13 @@ trait CommoditiesController
             }
         }
 
+        // 小包查询库数量
+        if ($this->getResourceModelName() == Commodity::class) {
+            foreach ($commodities as $commodity) {
+                $commodity->total_mounted_count = $commodity->totalCountByWarehouse($warehouseId);
+            }
+        }
+
         return $this->response($commodities);
     }
 

@@ -1850,12 +1850,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         /** @phpstan-ignore-next-line */
         $this->items = $this->items->map(function ($item) use (&$skuStatus) {
             $item['area'] = $item->commodity->getOutboundArea($this->warehouse_id);
-            $item['storage_rack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_RACK);
-            $item['storage_stack'] = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_STACK);
-
             if ($this->stock_sufficiency === false) {
-                // 如果订单本身缺货，那 sku 也缺货。（因为缺货未有生成下架方案，所以其 status 为 null, 这里赋值为 OrderItem::SKU_INSUFFINCIENCY）
-                $item['status'] = OrderItem::SKU_INSUFFINCIENCY;
+                // 计算一下，如果 sorting_count + 当前需要数量 > 库存数量，那么就是缺货； 不然就显示为有货;
+                // https://github.com/zipto/backend-app/issues/2426#issuecomment-2025239131
+                $totalCount = $item->commodity->totalCountByWarehouse($this->warehouse_id);
+                $sortingCount = $item->commodity->sortingCountByWarehouse($this->warehouse_id);
+                $item['status'] = $totalCount < $sortingCount  + $item->count ? OrderItem::SKU_INSUFFINCIENCY : OrderItem::SKU_SUFFINCIENCY;
             } else {
                 $item['status'] = $item['lock_status'] ? $item['lock_status'] : OrderItem::SKU_INSUFFINCIENCY;
             }
@@ -1915,6 +1915,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             // 取消对应的机器人拣货作业
             $model->cancelRobotOrderJob();
+        });
+
+        // 恢复订单需要重新确定有货|无货状态，并尝试锁库存
+        self::restored(function (OutboundOrder $order) {
+            \DB::transaction(function () use ($order) {
+                $order->tryLockStockSufficiency();
+                $order->tryLockItems();
+            });
         });
 
         self::saving(function (OutboundOrder $model) {

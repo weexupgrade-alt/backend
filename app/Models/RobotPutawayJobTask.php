@@ -46,6 +46,7 @@ class RobotPutawayJobTask extends Model implements Auditable
         'user_id',
         'bin_id',
         'commodity_id',
+        'stocktake_item_id',
         'inner_license_plate',
         'orderable_id',
         'order_sn',
@@ -92,6 +93,15 @@ class RobotPutawayJobTask extends Model implements Auditable
         return [
             self::TASK_TYPE_PUT,
             self::TASK_TYPE_PUTDROP,
+        ];
+    }
+
+    public static function getStockingState()
+    {
+        return [
+            self::STATE_CREATED,
+            self::STATE_ACCEPT,
+            self::STATE_PROCESSING,
         ];
     }
 

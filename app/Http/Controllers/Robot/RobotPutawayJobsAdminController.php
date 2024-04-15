@@ -132,8 +132,19 @@ class RobotPutawayJobsAdminController extends Controller
     public function warehouseEntrySearch(RobotWarehouseEntrySearchRequest $request)
     {
         $entryId = $request->input('id');
+        $boxId = null;
+        //entryId 传入值可能为 entyId 或者 entryId.boxId
+        $entryArray = explode(".", $entryId);
+        if (count($entryArray) != 1) {
+            //表明传入值是entryId.boxIndexId
+            $entryId = $entryArray[0];
+            $boxId = $entryArray[1];
+        }
         $entry = WarehouseEntry::where('entryId', $entryId)->with([
-            'boxes' => function ($q) {
+            'boxes' => function ($q) use ($boxId) {
+                if ($boxId) {
+                    $q->where('boxId', $boxId);
+                }
                 $q->orderBy('id', 'asc');
             },
             'boxes.items.commodity' => function ($query) {
@@ -171,9 +182,10 @@ class RobotPutawayJobsAdminController extends Controller
                 // 根据储位信息判断是否可以使用机器人
                 $warehouseStorage = $shelveManager->getAvailableWarehouseStorage();
                 $item['canUseRobot'] = false;
-                if ($warehouseStorage && $warehouseStorage['can_count'] > 0) {
+                if ($warehouseStorage && $warehouseStorage->sum('can_count') > 0) {
                     $item['canUseRobot'] = true;
-                    $item['warehouseStorage'] = $warehouseStorage;
+                    $item['warehouseStorageAvailable'] = $warehouseStorage->sum('can_count'); //所有储位可上架空间
+                    $item['warehouseStorage'] = array_merge([], $warehouseStorage->toArray()); // 确保返回的json中是数组
                     $boxArray['items'][] = $item;
                 }
             }
@@ -216,10 +228,10 @@ class RobotPutawayJobsAdminController extends Controller
     public function warehouseEntryRetryPutAwayJob(RobotRetryPutAwayRequest $request)
     {
         $job = $this->getJob($request->input('job_id'));
-        if ($job->isState(RobotPutawayJob::STATE_UNCHARGED)) {
+        if ($job->isState(RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED)) {
             $job->completeJob();
         } else {
-            throw new LogicException('非未扣费状态的任务不允许重试');
+            throw new LogicException('非上架失败的任务不允许重试');
         }
         return $this->response();
     }
