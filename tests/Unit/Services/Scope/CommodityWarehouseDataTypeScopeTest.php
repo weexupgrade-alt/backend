@@ -129,9 +129,12 @@ class CommodityWarehouseDataTypeScopeTest extends TestCase
         $result = CommodityWarehouse::query()->get();
         $this->assertCount(1, $result);
 
-        factory(CommodityWarehouse::class)->create();
+        factory(CommodityWarehouse::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => 1,
+        ]);
         $result = CommodityWarehouse::query()->get();
-        $this->assertCount(4, $result);
+        $this->assertCount(2, $result);
 
         $model = new CommodityWarehouse();
         $model->id = 3;
@@ -143,7 +146,7 @@ class CommodityWarehouseDataTypeScopeTest extends TestCase
         $model->save();
 
         $result = CommodityWarehouse::query()->get();
-        $this->assertCount(5, $result);
+        $this->assertCount(3, $result);
 
         $result = CommodityWarehouse::query()->where('id', 3)->first();
         $this->assertEquals('commodity', $result->data_type);

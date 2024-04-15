@@ -100,7 +100,9 @@ class BulkWarehouseInventoryLogDataTypeScopeTest extends TestCase
             'user_id' => 80000,
         ]);
         $commodity2 = factory(Commodity::class)->create([
-            'user_id' => factory(User::class)->create()->id,
+            'user_id' => factory(User::class)->create([
+                'default_warehouse' => 1,
+            ])->id,
         ]);
         // 首先往旧表中插入数据
         DB::table('bulk_warehouse_inventory_logs')->insert([
@@ -204,6 +206,7 @@ class BulkWarehouseInventoryLogDataTypeScopeTest extends TestCase
             'user_id' => 1,
             'event' => 'bulk-commodity-storage-change',
             'commodity_id' => $commodity2->id,
+            'warehouse_id' => 1,
         ]);
         $result = BulkWarehouseInventoryLog::query()->get();
         $this->assertCount(2, $result);

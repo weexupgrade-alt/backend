@@ -134,9 +134,12 @@ class BulkCommodityWarehouseDataTypeScopeTest extends TestCase
         $this->assertCount(1, $result);
 
         // 尝试 factory 创建
-        factory(BulkCommodityWarehouse::class)->create();
+        factory(BulkCommodityWarehouse::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => 1,
+        ]);
         $result = BulkCommodityWarehouse::query()->get();
-        $this->assertCount(4, $result);
+        $this->assertCount(2, $result);
 
         // model 创建
         $model = new BulkCommodityWarehouse();
@@ -150,7 +153,7 @@ class BulkCommodityWarehouseDataTypeScopeTest extends TestCase
         $model->save();
 
         $result = BulkCommodityWarehouse::query()->get();
-        $this->assertCount(5, $result);
+        $this->assertCount(3, $result);
 
         $result = BulkCommodityWarehouse::query()->find(3);
         $this->assertEquals('bulk_commodity', $result->data_type);
