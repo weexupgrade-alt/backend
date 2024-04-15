@@ -250,6 +250,8 @@ class Kernel extends ConsoleKernel
         CommodityTotalMountedCountCheck::class,
         InventoryCheck4::class,
 
+        CommodityTotalMountedCountCheck::class,
+        InventoryCheck4::class,
         // 大宗小包合并脚本 开始
         // 处理id冲突脚本
         StorageIdConflict::class, // 处理储位管理id冲突，写入对应关系对照表
