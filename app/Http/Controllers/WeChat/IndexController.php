@@ -130,6 +130,7 @@ class IndexController extends Controller
             return $this->response([], '获取微信认证信息失败', 400);
         }
 
+        /** @psalm-suppress NoInterfaceProperties */
         $wxUser = WxUser::where('openid', $wechatUser->id)->first();
 
         if ($wxUser) {

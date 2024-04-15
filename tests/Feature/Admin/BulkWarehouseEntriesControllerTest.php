@@ -18,6 +18,7 @@ use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
 
 class BulkWarehouseEntriesControllerTest extends FeatureTestCase
@@ -181,6 +182,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         BulkCommodityWarehouse::updateOrCreate([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
+            'data_type' => 'bulk_commodity',
         ], [
             'sorting_count' => 10
         ]);

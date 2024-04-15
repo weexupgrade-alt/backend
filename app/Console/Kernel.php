@@ -247,6 +247,8 @@ class Kernel extends ConsoleKernel
 
         BulkOutboundChargingToRunChargeCommand::class,
         AddTotalMountedCountedForCommodityCommand::class,
+        CommodityTotalMountedCountCheck::class,
+        InventoryCheck4::class,
 
         CommodityTotalMountedCountCheck::class,
         InventoryCheck4::class,

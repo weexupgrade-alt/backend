@@ -54,10 +54,10 @@ trait CommoditiesController
         if ($this->getResourceModelName() == BulkCommodity::class) {
             $query = $query->select(DB::raw("*,
         (
-            select COALESCE(SUM(total_mounted_count), 0) from bulk_commodity_warehouses
-            where bulk_commodity_warehouses.commodity_id = bulk_commodities.id
-            and bulk_commodity_warehouses.deleted_at IS NULL
-            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
+            select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
+            where v2_commodity_warehouses.commodity_id = bulk_commodities.id
+            and v2_commodity_warehouses.deleted_at IS NULL
+            and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
         }
 
         $commoditiesQuery = $query->where('user_id', Auth::user()->id)->orderBy('id');

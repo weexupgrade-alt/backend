@@ -9,9 +9,11 @@ use App\BulkWarehouseInventoryLog;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\InventoryLog;
 use App\ModelLog;
+use App\OldBulkWarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Schema;
 
 class BulkCommoditiesController extends BaseController
 {
@@ -39,7 +41,14 @@ class BulkCommoditiesController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
 
-        $query = BulkWarehouseInventoryLog::whereIn('event', [
+        // 新表旧表对齐字段
+        $oldModel = new OldBulkWarehouseInventoryLog();
+        $fields = Schema::getColumnListing($oldModel->getTable());
+        $query = BulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
+            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
+            ->where('warehouse_id', $warehouseId);
+
+        $oldQuery = OldBulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
             ->where('warehouse_id', $warehouseId);
 
@@ -56,13 +65,16 @@ class BulkCommoditiesController extends BaseController
             }
             $commodityIds = $commodityQuery->pluck('id')->toArray();
             $query->whereIn('commodity_id', $commodityIds);
+            $oldQuery->whereIn('commodity_id', $commodityIds);
         }
 
         if ($queryType) {
             if (in_array($queryType, array_column(BulkOutboundOrder::types(), 'type'))) {
                 $query->where('order_type', $queryType);
+                $oldQuery->where('order_type', $queryType);
             } else {
                 $query->where('change_method', $queryType);
+                $oldQuery->where('change_method', $queryType);
             }
         }
 
@@ -71,20 +83,31 @@ class BulkCommoditiesController extends BaseController
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
             $query->whereBetween('created_at', [$from, $to]);
+            $oldQuery->whereBetween('created_at', [$from, $to]);
         }
 
         if ($queryUserId) {
             $query->where('user_id', $queryUserId);
+            $oldQuery->where('user_id', $queryUserId);
         }
 
         if ($containerId) {
             $query->where('container_id', $containerId);
+            $oldQuery->where('container_id', $containerId);
         }
 
-        $logs = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
+        $query->orderBy('id', 'desc');
+        $oldQuery->orderBy('id', 'desc');
+
+        // 合并两张表的查询
+        /** @psalm-suppress InvalidArgument */
+        $newLogsQuery = $query->unionAll($oldQuery);
+
+        $logs = $newLogsQuery->paginate(request('perPage', 20));
         // TODO 20200910 中英文临时处理
         $isChinese = \App::getLocale() == 'zh_CN';
 
+        /** @psalm-suppress UndefinedInterfaceMethod  */
         $collect = $logs->getCollection()->transform(function ($log) use ($isChinese) {
             //获取商品信息
             //$commodity = BulkCommodity::withTrashed()->find($log->meta['commodity_id'] ?? $log->commodity_id);
@@ -136,8 +159,7 @@ class BulkCommoditiesController extends BaseController
             return $log;
         });
 
-
-
+        /** @psalm-suppress UndefinedInterfaceMethod  */
         $logs->setCollection($collect->values());
         // $logs = new LengthAwarePaginator($collect, $collect->count(), 50);
 

@@ -219,7 +219,7 @@ class InitWarehouse extends Command
                         $container->container_id = $containerId;
                         $container->warehouse_id = $warehouseId;
                         $container->type = BulkWarehouseStorage::TYPE_BOX;
-                        $container->numeric_container_id = $numericContainerID;
+                        $container->numeric_container_id = intval($numericContainerID);
                         $container->save();
                     }
                 }
