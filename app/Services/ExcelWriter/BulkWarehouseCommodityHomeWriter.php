@@ -19,7 +19,7 @@ class BulkWarehouseCommodityHomeWriter extends DefaultWriter
             '小包转存数',
             '退仓数',
             '在库总数量',
-            '批次创建时间',
+            '批次上架时间',
             '批次库存数',
             '批次库龄（天）',
         ];
@@ -59,7 +59,7 @@ class BulkWarehouseCommodityHomeWriter extends DefaultWriter
                     $item->in_stock_count_detail['from_commodity'],
                     $item->in_stock_count_detail['return_plan_entry'],
                     $item->in_stock_count,
-                    $batch->created_at,
+                    $batch->put_on_at,
                     $batch->mounted_count,
                     $batch->storage_age,
                 ];
