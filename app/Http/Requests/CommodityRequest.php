@@ -28,7 +28,7 @@ class CommodityRequest extends FormRequest
         $rules = Commodity::$rules;
 
         if ($this->method() == 'PUT') {
-            $rules['SKU'] = Rule::unique('commodities')->ignore($this->commodity->id);
+            $rules['SKU'] = Rule::unique('v2_commodities')->ignore($this->commodity->id);
         }
 
         return $rules;

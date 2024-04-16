@@ -159,15 +159,15 @@ class BulkWarehouseEntriesController extends BaseController
 
         $commodityQuery = BulkCommodity::query()
             ->leftJoin('v2_commodity_warehouses', function ($join) use ($warehouseId) {
-                $join->on('v2_commodity_warehouses.commodity_id', '=', 'bulk_commodities.id')
+                $join->on('v2_commodity_warehouses.commodity_id', '=', 'v2_commodities.id')
                     ->where('v2_commodity_warehouses.warehouse_id', $warehouseId);
             })->select([
-                "bulk_commodities.id",
-                "bulk_commodities.SKU",
-                "bulk_commodities.declareChineseName",
-                "bulk_commodities.declareEnglishName",
-                "bulk_commodities.barCode",
-                "bulk_commodities.user_id",
+                "v2_commodities.id",
+                "v2_commodities.SKU",
+                "v2_commodities.declareChineseName",
+                "v2_commodities.declareEnglishName",
+                "v2_commodities.barCode",
+                "v2_commodities.user_id",
                 "v2_commodity_warehouses.sorting_count"
             ]);
 
@@ -181,14 +181,14 @@ class BulkWarehouseEntriesController extends BaseController
                 $whereRaw = "v2_warehouses_storage_box_commodities.box_id in (
                            select id from v2_warehouses_storage_boxes where container_id in (
                            select id from v2_warehouses_storages where warehouse_id = $warehouseId $whereSource))";
-                $join->on('v2_warehouses_storage_box_commodities.commodity_id', '=', 'bulk_commodities.id')
+                $join->on('v2_warehouses_storage_box_commodities.commodity_id', '=', 'v2_commodities.id')
                     ->where("v2_warehouses_storage_box_commodities.deleted_at", null)
                     ->where("v2_warehouses_storage_box_commodities.mounted_count", ">", 0)
                     ->whereRaw($whereRaw);
             });
             $orderRaw = "sum(v2_warehouses_storage_box_commodities.mounted_count) $orderDir";
             $orderRaw .= $orderDir == "desc" ? " nulls last" : " nulls first"; # 正确处理 null 值的顺序
-            $commodityQuery = $commodityQuery->groupBy(['bulk_commodities.id', 'v2_commodity_warehouses.sorting_count'])
+            $commodityQuery = $commodityQuery->groupBy(['v2_commodities.id', 'v2_commodity_warehouses.sorting_count'])
                 ->orderByRaw($orderRaw)->orderBy('id');
         }
 

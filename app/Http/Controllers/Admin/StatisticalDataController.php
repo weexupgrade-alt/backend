@@ -69,7 +69,7 @@ class StatisticalDataController extends BaseController
         $warehouseId = $request->get('warehouseId', '');
 
         $returnPlanEntry = $this->service->getData("return_plan_entries", ['user_id' => $userId, 'warehouse_id' => $warehouseId]);
-        $warehouseStorage = $this->service->getData("v2_warehouses_storages", ['user_id' => $userId, 'warehouse_id' => $warehouseId]);
+        $warehouseStorage = $this->service->getData("bulk_warehouse_storages", ['user_id' => $userId, 'warehouse_id' => $warehouseId]);
 
         $status = $this->service->getStatus();
 

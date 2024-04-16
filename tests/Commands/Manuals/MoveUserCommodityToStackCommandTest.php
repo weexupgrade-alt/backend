@@ -56,6 +56,10 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
     }
 
 
+    /**
+     * @group zxczxczxcxzc
+     * @return void
+     */
     public function testHandle()
     {
         $commodities = factory(Commodity::class, 10)->create([
@@ -111,6 +115,16 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
         }
         $this->assertFileExists('move-user-commodity-to-stack-list.csv');
         $logContent = file_get_contents('move-user-commodity-to-stack-list.csv');
+
+        $stackContainer = WarehousesStorage::query()->where([
+            'storage_area' => Warehouse::AREA_STACK,
+            'warehouse_id' => $warehouseId,
+        ])
+            ->whereIn('commodity_id', array_keys($oldDatas))
+            ->whereRaw("CAST(container_id AS BIGINT) >= 51")
+            ->whereRaw("CAST(container_id AS BIGINT) <= 100")
+            ->orderByRaw("CAST(container_id AS BIGINT) DESC")
+            ->first();
         $this->assertStringContainsString($stackContainer->container_id, $logContent);
     }
 

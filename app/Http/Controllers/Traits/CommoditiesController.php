@@ -55,7 +55,7 @@ trait CommoditiesController
             $query = $query->select(DB::raw("*,
         (
             select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-            where v2_commodity_warehouses.commodity_id = bulk_commodities.id
+            where v2_commodity_warehouses.commodity_id = v2_commodities.id
             and v2_commodity_warehouses.deleted_at IS NULL
             and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
         }
@@ -219,10 +219,16 @@ trait CommoditiesController
                 'max:20',
                 Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id),
             ];
+            $rules['barCode'] = [
+                'letters',
+                'max:20',
+                Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id),
+            ];
         }
 
         if ($modelName == BulkCommodity::class) {
             $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+            $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
         }
 
         $this->validate($request, $rules);
