@@ -143,14 +143,20 @@ trait AdminCommoditiesController
         $modelName = $this->getResourceModelName();
         $rules = $this->getResourceModel()::$rules;
         if ($modelName == Commodity::class) {
-            $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+            $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                return $query->where('data_type', 'commodity');
+            });
         }
         if ($modelName == BulkCommodity::class) {
-            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                return $query->where('data_type', 'commodity');
+            });
 
             // 如果是特殊管理员，且修改了SKU
             if (RoleUser::isSpecialAdmin() && $request->input('SKU') && $request->input('SKU') != $commodity->SKU) {
-                $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+                $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                    return $query->where('data_type', 'commodity');
+                });
             }
         }
 

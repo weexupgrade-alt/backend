@@ -160,7 +160,9 @@ class BulkWarehouseEntriesController extends BaseController
         $commodityQuery = BulkCommodity::query()
             ->leftJoin('v2_commodity_warehouses', function ($join) use ($warehouseId) {
                 $join->on('v2_commodity_warehouses.commodity_id', '=', 'v2_commodities.id')
-                    ->where('v2_commodity_warehouses.warehouse_id', $warehouseId);
+                    ->where('v2_commodity_warehouses.warehouse_id', $warehouseId)
+                    ->whereNull('v2_commodities.deleted_at')
+                    ->whereIn('v2_commodity_warehouses.data_type', ['bulk_commodity']);
             })->select([
                 "v2_commodities.id",
                 "v2_commodities.SKU",

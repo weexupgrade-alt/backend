@@ -31,12 +31,15 @@ class InventoryLogsController extends BaseController
         // 新表旧表对齐字段
         $fields = Schema::getColumnListing($oldModel->getTable());
 
+        // 此变量标识是否连表查询，如果有查询条件那么就连表查询
+        $isUnionAll = false;
         $logsQuery = WarehouseInventoryLog::query()->select($fields)->with('commodity')
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc')
-            ->whereHas('commodity', function (Builder $query) use ($queryUserId, $multiSkuOrBarCode) {
+            ->whereHas('commodity', function (Builder $query) use ($queryUserId, $multiSkuOrBarCode, &$isUnionAll) {
                 if ($queryUserId) {
                     $query->where('user_id', $queryUserId);
+                    $isUnionAll = true;
                 }
 
                 if ($multiSkuOrBarCode) {
@@ -45,6 +48,7 @@ class InventoryLogsController extends BaseController
                         $query->whereIn('barCode', $multiSkuOrBarCode)
                             ->orWhereIn('SKU', $multiSkuOrBarCode);
                     });
+                    $isUnionAll = true;
                 }
             });
         $oldLogsQuery = OldWarehouseInventoryLog::query()->select($fields)->with('commodity')
@@ -62,11 +66,12 @@ class InventoryLogsController extends BaseController
                               ->orWhereIn('SKU', $multiSkuOrBarCode);
                     });
                 }
-            });
+            })->where('created_at', '<', '2024-01-01 00:00:00');
 
         if ($containerId) {
             $logsQuery->where('container_id', $containerId);
             $oldLogsQuery->where('container_id', $containerId);
+            $isUnionAll = true;
         }
 
         if ($queryDateRange) {
@@ -76,21 +81,28 @@ class InventoryLogsController extends BaseController
 
             $logsQuery->whereBetween('created_at', [$from, $to]);
             $oldLogsQuery->whereBetween('created_at', [$from, $to]);
+            $isUnionAll = true;
         }
 
         if ($queryType == 'in') {
             $logsQuery->where('add_quantity', '>', 0);
             $oldLogsQuery->where('add_quantity', '>', 0);
+            $isUnionAll = true;
         }
 
         if ($queryType == 'out') {
             $logsQuery->where('deduce_quantity', '>', 0);
             $oldLogsQuery->where('deduce_quantity', '>', 0);
+            $isUnionAll = true;
         }
 
         // 合并两张表的查询
-        /** @psalm-suppress InvalidArgument */
-        $newLogsQuery = $logsQuery->unionAll($oldLogsQuery);
+        if ($isUnionAll) {
+            /** @psalm-suppress InvalidArgument */
+            $newLogsQuery = $logsQuery->unionAll($oldLogsQuery);
+        } else {
+            $newLogsQuery = $logsQuery;
+        }
 
         $logs = $newLogsQuery->paginate(request('perPage', 20));
         return $this->response($logs);

@@ -50,8 +50,11 @@ class BulkCommoditiesController extends BaseController
 
         $oldQuery = OldBulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
-            ->where('warehouse_id', $warehouseId);
+            ->where('warehouse_id', $warehouseId)
+            ->where('created_at', '<', '2024-01-01 00:00:00');
 
+        // 此变量标识是否连表查询，如果有查询条件那么就连表查询
+        $isUnionAll = false;
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
             $commodityQuery = BulkCommodity::query();
@@ -66,6 +69,7 @@ class BulkCommoditiesController extends BaseController
             $commodityIds = $commodityQuery->pluck('id')->toArray();
             $query->whereIn('commodity_id', $commodityIds);
             $oldQuery->whereIn('commodity_id', $commodityIds);
+            $isUnionAll = true;
         }
 
         if ($queryType) {
@@ -76,6 +80,7 @@ class BulkCommoditiesController extends BaseController
                 $query->where('change_method', $queryType);
                 $oldQuery->where('change_method', $queryType);
             }
+            $isUnionAll = true;
         }
 
         if ($queryDateRange) {
@@ -84,24 +89,31 @@ class BulkCommoditiesController extends BaseController
             $to = Carbon::parse($endDate)->endOfDay();
             $query->whereBetween('created_at', [$from, $to]);
             $oldQuery->whereBetween('created_at', [$from, $to]);
+            $isUnionAll = true;
         }
 
         if ($queryUserId) {
             $query->where('user_id', $queryUserId);
             $oldQuery->where('user_id', $queryUserId);
+            $isUnionAll = true;
         }
 
         if ($containerId) {
             $query->where('container_id', $containerId);
             $oldQuery->where('container_id', $containerId);
+            $isUnionAll = true;
         }
 
         $query->orderBy('id', 'desc');
         $oldQuery->orderBy('id', 'desc');
 
         // 合并两张表的查询
-        /** @psalm-suppress InvalidArgument */
-        $newLogsQuery = $query->unionAll($oldQuery);
+        if ($isUnionAll) {
+            /** @psalm-suppress InvalidArgument */
+            $newLogsQuery = $query->unionAll($oldQuery);
+        } else {
+            $newLogsQuery = $query;
+        }
 
         $logs = $newLogsQuery->paginate(request('perPage', 20));
         // TODO 20200910 中英文临时处理

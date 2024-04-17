@@ -64,7 +64,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     ];
 
     public static $rules = [
-        'barCode' => 'letters|unique:v2_commodities',
         'SKU' => 'required|letters|max:35|unique:v2_commodities',
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',

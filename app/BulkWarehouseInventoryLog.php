@@ -95,7 +95,6 @@ class BulkWarehouseInventoryLog extends ModelLog
     {
         parent::boot();
         self::observe(UserDisableObserver::class);
-        self::observe(CreateDataTypeObserver::class);
     }
 
     protected static function booted(): void

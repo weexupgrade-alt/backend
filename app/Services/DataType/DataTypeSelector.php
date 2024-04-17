@@ -49,6 +49,19 @@ class DataTypeSelector
         }
     }
 
+    public static function createSelector($modelClassName)
+    {
+        $identification = self::selector($modelClassName);
+        // 一些模型创建的标识需要时 common 类型的
+//        if (in_array($modelClassName, [
+//            Commodity::class,
+//            BulkCommodity::class
+//        ])) {
+//            return 'common';
+//        }
+        return $identification;
+    }
+
     /**
      * 获取多个模型旧表对应字段
      * @throws \Exception

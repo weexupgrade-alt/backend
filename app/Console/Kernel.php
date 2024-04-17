@@ -39,6 +39,7 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
+use App\Console\Commands\Ones\CommodityStorageMerge\Check\MergeStorageCheck;
 use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\CommodityWarehousesConflict;
 use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\StorageIdConflict;
 use App\Console\Commands\Ones\CommodityStorageMerge\Check\StorageIdConflictCheck;
@@ -261,6 +262,7 @@ class Kernel extends ConsoleKernel
         MergeStorage::class, // 合并大小储位表
         // 大宗小包检查脚本
         StorageIdConflictCheck::class,
+        MergeStorageCheck::class,
     ];
 
     /**

@@ -17,6 +17,7 @@ class StorageIdConflictTest extends TestCase
 
     public static string $commandConflict = 'ones:commodity-storage-merge:id-conflict:storage-id-conflict';
     public static string $commandConflictCheck = 'ones:commodity-storage-merge:id-conflict-check:storage-id-conflict-check';
+    public static string $commandConflictCheck2 = 'ones:commodity-storage-merge:id-conflict-check:merge-storage-check';
     public static string $commandUpdateIds = 'ones:commodity-storage-merge:storage-type-update-ids';
     public static string $commandMerge = 'ones:commodity-storage-merge:merge:merge-storage';
 
@@ -26,6 +27,63 @@ class StorageIdConflictTest extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs();
+            $mock->shouldReceive('getUsers')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => '运费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_SIGCON',
+                    'chinese_name' => '签收费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_HANDLE',
+                    'chinese_name' => '处理费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_PACKING',
+                    'chinese_name' => '包材费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_SERVICE',
+                    'chinese_name' => '服务费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_FUEL',
+                    'chinese_name' => '燃油费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_ADDRESS_REMOTE',
+                    'chinese_name' => '偏远地址附加费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_LONG',
+                    'chinese_name' => '超长附加费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_WEIGHT',
+                    'chinese_name' => '超重附加费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_LARGE',
+                    'chinese_name' => '超大件附加费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_BUSY_SEASON',
+                    'chinese_name' => '旺季附加费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CALSUR',
+                    'chinese_name' => '加州地区附加费',
+                ]
+            ]);
+        });
 
         $this->artisan('migrate');
     }
