@@ -106,9 +106,9 @@ trait WarehouseCommoditiesTrait
             ->groupBy('warehouse_id', 'commodity_id');
         $query->leftJoinSub($storageQuery, 'in_stock', function ($join) {
             // 若commodity表(commodities)改名，此处也要改
-            $join->on('in_stock.commodity_id', '=', 'commodities.id');
+            $join->on('in_stock.commodity_id', '=', 'v2_commodities.id');
         }) //left join 会有null值的情况，所以用coalesce判断为null返回0，不影响排序判断
-        ->select('commodities.*', DB::raw('coalesce(in_stock.count,0) as in_stock_count'));
+        ->select('v2_commodities.*', DB::raw('coalesce(in_stock.count,0) as in_stock_count'));
 
         // 库存排序
         if ($orderBy == 'in_stock_count') {

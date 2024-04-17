@@ -177,8 +177,6 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
         foreach ($bodyList as $k => $body) {
             $bulkCommodity = factory(BulkCommodity::class)->create([
                 'id' => $body['id'],
-                'SKU' => $body['SKU'],
-                'barCode' => $body['barCode'],
             ]);
             $bodyList[$k]['model'] = $bulkCommodity;
         }

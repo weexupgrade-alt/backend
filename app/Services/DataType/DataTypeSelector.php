@@ -2,11 +2,13 @@
 
 namespace App\Services\DataType;
 
+use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\CommodityWarehouse;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
@@ -26,6 +28,8 @@ class DataTypeSelector
             case CommodityWarehouse::class:
                 // warehouse_inventory_logs
             case WarehouseInventoryLog::class:
+                // commodities
+            case Commodity::class:
                 return 'commodity';
             // bulk_warehouse_storages
             case BulkWarehouseStorage::class:
@@ -37,6 +41,8 @@ class DataTypeSelector
             case BulkCommodityWarehouse::class:
                 // bulk_warehouse_inventory_logs
             case BulkWarehouseInventoryLog::class:
+                // bulk_commodities
+            case BulkCommodity::class:
                 return 'bulk_commodity';
             default:
                 throw new \Exception('Scope 错误：未知的类：' . $modelClassName . ' 使用了 DataTypeScope');
@@ -155,6 +161,16 @@ class DataTypeSelector
                 return [
                     'new_table' => 'v2_warehouse_inventory_logs',
                     'old_table' => 'bulk_warehouse_inventory_logs',
+                ];
+            case Commodity::class:
+                return [
+                    'new_table' => 'v2_commodities',
+                    'old_table' => 'commodities',
+                ];
+            case BulkCommodity::class:
+                return [
+                    'new_table' => 'v2_commodities',
+                    'old_table' => 'bulk_commodities',
                 ];
             default:
                 throw new \Exception('OldNewTableMaps 错误：未知的类：' . $modelClassName . ' 使用了 OldNewTableMaps');

@@ -6,6 +6,8 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\Logger\BulkCommodityDiscardLogBuilder;
 use App\Services\Inventory\Logger\BulkReturnErrorMatchedLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
@@ -26,7 +28,7 @@ class BulkCommodity extends Commodity implements Auditable
     public $transferCount = 0;
     public $currency;
 
-    protected $table = 'bulk_commodities';
+    protected $table = 'v2_commodities';
 
     protected $fillable = [
         'SKU',
@@ -53,8 +55,8 @@ class BulkCommodity extends Commodity implements Auditable
     ];
 
     public static $rules = [
-        'barCode' => 'required|letters|unique:bulk_commodities',
-        'SKU' => 'required|letters|max:35',
+        'barCode' => 'required|letters|unique:v2_commodities',
+        'SKU' => 'required|letters|max:35|unique:v2_commodities',
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
@@ -570,7 +572,13 @@ class BulkCommodity extends Commodity implements Auditable
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
         });
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
+    }
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
     /**
      * 获取换标费（大转小）折扣

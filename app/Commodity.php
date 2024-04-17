@@ -9,6 +9,8 @@ use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
@@ -28,6 +30,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
     use SoftDeletes;
     use CurrentWarehouse;
     use HasSnowflakePrimary;
+
+    protected $table = 'v2_commodities';
 
     private $chargeManager = null;
     private $inventoryManager = null;
@@ -60,7 +64,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
     ];
 
     public static $rules = [
-        'SKU' => 'required|letters|max:35|unique:commodities',
+        'barCode' => 'letters|unique:v2_commodities',
+        'SKU' => 'required|letters|max:35|unique:v2_commodities',
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
@@ -586,7 +591,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
             RobotTrait::checkBarcodeIsReserve($model->barCode);
         });
 
+        self::observe(CreateDataTypeObserver::class);
         Commodity::observe(UserDisableObserver::class);
+    }
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 
     /**
