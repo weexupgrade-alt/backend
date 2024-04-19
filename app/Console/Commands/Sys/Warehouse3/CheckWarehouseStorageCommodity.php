@@ -8,6 +8,7 @@ use App\Services\Notify\NotifyServer;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use OSS\Model\Tag;
 
 class CheckWarehouseStorageCommodity extends Command
@@ -46,7 +47,7 @@ class CheckWarehouseStorageCommodity extends Command
                 'distinct v2_warehouses_storages.commodity_id,v2_warehouses_storages.container_id,v2_warehouses_storages.warehouse_id,v2_warehouses_storages.storage_area'
             )
             ->leftJoin("v2_warehouses_storage_box_commodities as c", function ($join) {
-                $join->on("v2_warehouses_storages.container_id", '=', 'c.container_id')
+                $join->on(DB::raw('CAST(v2_warehouses_storages.container_id AS BIGINT)'), '=', 'c.container_id')
                     ->on("v2_warehouses_storages.storage_area", '=', 'c.storage_area')
                     ->on("v2_warehouses_storages.warehouse_id", '=', 'c.warehouse_id')
                     ->whereNull("c.released_at")

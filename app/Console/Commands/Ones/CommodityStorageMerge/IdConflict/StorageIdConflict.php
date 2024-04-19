@@ -16,6 +16,9 @@ class StorageIdConflict extends Command
 
     public function handle(): void
     {
+        // 所有的表数据都给清了，重新写入
+        DB::statement("TRUNCATE TABLE warehouses_storage_old_ids_map;");
+
         $this->info('开始进行数据处理：');
         $idMaps = [];
         // 查询冲突id数量

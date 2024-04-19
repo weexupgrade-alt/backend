@@ -217,18 +217,16 @@ trait CommoditiesController
                 'required',
                 'letters',
                 'max:20',
-                Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id),
-            ];
-            $rules['barCode'] = [
-                'letters',
-                'max:20',
-                Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id),
+                Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                    return $query->where('data_type', 'commodity');
+                }),
             ];
         }
 
         if ($modelName == BulkCommodity::class) {
-            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
-            $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                return $query->where('data_type', 'bulk_commodity');
+            });
         }
 
         $this->validate($request, $rules);

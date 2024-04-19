@@ -201,7 +201,6 @@ class WarehouseInventoryLogDataTypeScopeTest extends TestCase
         $model = new WarehouseInventoryLog();
         $model->id = 3;
         $model->warehouse_id = 1;
-        $model->data_type = 'commodity';
         $model->change_method = 'warehouse-entry';
         $model->add_quantity = 0;
         $model->deduce_quantity = 1;
@@ -238,8 +237,8 @@ class WarehouseInventoryLogDataTypeScopeTest extends TestCase
         // 使用接口进行查询
         $response = $this->adminSignIn()->get(route($baseUrl))->assertOk();
         $content = json_decode($response->content(), true);
-        // 这里查询应该是连老表一起查询了，应该查询出来 4条数据
-        $this->assertEquals(4, $content['data']['total']);
+        // 这里查询应该是连老表一起查询了，不加查询条件应该查询出来 3条数据
+        $this->assertEquals(3, $content['data']['total']);
 
         // 添加一些查询条件进行查询
         // 查询起止日期，查 24年的，应该只有二个
@@ -286,7 +285,17 @@ class WarehouseInventoryLogDataTypeScopeTest extends TestCase
         ]));
         $response->assertOk();
         $content = json_decode($response->content(), true);
-        // 这里查询应该是连老表一起查询了，应该查询出来 2条数据
+        // 这里正常查询是不查老表的，应该查询出来 1条数据
+        $this->assertEquals(1, $content['data']['total']);
+
+        // 加个查询条件
+        $response = $this->signIn($user)->get(route('home.inventory-logs.index', [
+            'warehouse_id' => 1,
+            'queryType' => 'in',
+        ]));
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        // 带条件查询 应该出来两个
         $this->assertEquals(2, $content['data']['total']);
     }
 }

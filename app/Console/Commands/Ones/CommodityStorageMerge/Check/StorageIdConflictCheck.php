@@ -17,7 +17,7 @@ class StorageIdConflictCheck extends Command
 
         // 以下为需要检查的表名，和字段
         $tables = [
-            'id' => 'warehouses_storages',
+            'id' => 'temp_warehouses_storages',
             'warehouses_storages_id' => 'warehouses_storage_commodities_backlogs',
             'from_warehouses_storages_id' => 'warehouse_storage_transfer_logs',
             'to_warehouses_storages_id' => 'warehouse_storage_transfer_logs',
@@ -31,6 +31,26 @@ class StorageIdConflictCheck extends Command
             $result = DB::table($tableName)
                 ->whereIn($fieldRow, function ($query) {
                     $query->select('id')->from('warehouses_storage_old_ids_map');
+                })->get();
+            if ($result->count() > 0) {
+                $this->pt('警告！表：' . $tableName . '：字段：' . $field . '；仍然存在旧的储位id：数量为：' . $result->count());
+                $this->pt('具体id列表：' . json_encode($result->pluck($field)->toArray()));
+                continue;
+            }
+            $this->pt($tableName . ' 表，字段：' . $field . '正常');
+        }
+
+        $tables = [
+            'id' => 'temp_bulk_commodity_warehouses',
+        ];
+
+        foreach ($tables as $field => $tableName) {
+            $this->pt('开始检查：' . $tableName);
+            /** @var string $fieldRow */
+            $fieldRow = DB::raw($field);
+            $result = DB::table($tableName)
+                ->whereIn($fieldRow, function ($query) {
+                    $query->select('id')->from('commodity_warehouse_old_ids_map');
                 })->get();
             if ($result->count() > 0) {
                 $this->pt('警告！表：' . $tableName . '：字段：' . $field . '；仍然存在旧的储位id：数量为：' . $result->count());

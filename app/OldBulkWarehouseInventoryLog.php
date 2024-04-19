@@ -24,9 +24,6 @@ class OldBulkWarehouseInventoryLog extends BulkWarehouseInventoryLog
 
     protected static function booted(): void
     {
-        // 禁用 data_type 追加查询
-        static::withoutGlobalScopes([
-            new DataTypeScope()
-        ])->get();
+        // 重写 覆盖
     }
 }

@@ -8,6 +8,6 @@ class CreateDataTypeObserver
 {
     public function creating($model)
     {
-        $model->data_type = DataTypeSelector::selector(get_class($model));
+        $model->data_type = DataTypeSelector::createSelector(get_class($model));
     }
 }

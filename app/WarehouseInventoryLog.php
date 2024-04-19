@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\DataType\DataTypeSelector;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -101,12 +102,6 @@ class WarehouseInventoryLog extends InventoryLog
             ->where('warehouse_id', $this->warehouse_id)
             ->where('id', '<', $this->id)
             ->latest('id')->first();
-    }
-
-    public static function boot()
-    {
-        parent::boot();
-        self::observe(CreateDataTypeObserver::class);
     }
 
     protected static function booted(): void

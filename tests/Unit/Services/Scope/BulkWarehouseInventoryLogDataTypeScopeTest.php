@@ -107,7 +107,7 @@ class BulkWarehouseInventoryLogDataTypeScopeTest extends TestCase
         // 首先往旧表中插入数据
         DB::table('bulk_warehouse_inventory_logs')->insert([
             'id' => 1,
-            'logable_type' => 'logable_type' . 1,
+            'logable_type' => 'old_logable_type' . 1,
             'logable_id' => 1,
             'event' => 'bulk-commodity-storage-change',
             'meta' => json_encode([1]),
@@ -140,7 +140,7 @@ class BulkWarehouseInventoryLogDataTypeScopeTest extends TestCase
         DB::table('v2_warehouse_inventory_logs')->insert([
             'id' => 1,
             'data_type' => 'bulk_commodity',
-            'logable_type' => 'logable_type' . 1,
+            'logable_type' => 'new_logable_type' . 1,
             'logable_id' => 1,
             'event' => 'bulk-commodity-storage-change',
             'meta' => json_encode([1]),
@@ -206,6 +206,7 @@ class BulkWarehouseInventoryLogDataTypeScopeTest extends TestCase
             'user_id' => 1,
             'event' => 'bulk-commodity-storage-change',
             'commodity_id' => $commodity2->id,
+            'created_at' => '2023-12-05 00:00:00',
             'warehouse_id' => 1,
         ]);
         $result = BulkWarehouseInventoryLog::query()->get();
@@ -214,7 +215,6 @@ class BulkWarehouseInventoryLogDataTypeScopeTest extends TestCase
         // 尝试 model 创建
         $model = new BulkWarehouseInventoryLog();
         $model->id = 3;
-        $model->data_type = 'bulk_commodity';
         $model->logable_type = 'logable_type' . 1;
         $model->logable_id = 1;
         $model->event = 'bulk-commodity-storage-change';
@@ -260,7 +260,22 @@ class BulkWarehouseInventoryLogDataTypeScopeTest extends TestCase
         $response->assertOk();
 
         $content = json_decode($response->content(), true);
-        // 应该是把旧表的也查出来了，应该查出来了 4条数据
+        // 不带查询条件是不查旧表的，应该查出来3条
+        $this->assertEquals(3, $content['data']['total']);
+
+        // 添加一些查询条件进行查询
+        // 查询起止日期，查 24年的
+        $response = $this->adminSignIn()->get(route($baseUrl, [
+            'queryDateRange' => '2024-01-01 - 2024-01-03'
+        ]))->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(0, $content['data']['total']);
+
+        // 查询起止日期，查 23年的
+        $response = $this->adminSignIn()->get(route($baseUrl, [
+            'queryDateRange' => '2023-12-01 - 2023-12-31'
+        ]))->assertOk();
+        $content = json_decode($response->content(), true);
         $this->assertEquals(4, $content['data']['total']);
     }
 
@@ -280,7 +295,14 @@ class BulkWarehouseInventoryLogDataTypeScopeTest extends TestCase
         $response->assertOk();
 
         $content = json_decode($response->content(), true);
-        // 应该是把旧表的也查出来了，应该查出来了 2条数据
+        // 直接查询应该是 不带 23年的
+        $this->assertEquals(1, $content['data']['total']);
+
+        // 查询起止日期，查 23年的
+        $response = $this->signIn($user)->get(route($baseUrl, [
+            'queryDateRange' => '2023-12-01 - 2023-12-31'
+        ]))->assertOk();
+        $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
     }
 }
