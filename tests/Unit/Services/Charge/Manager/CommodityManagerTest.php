@@ -28,13 +28,28 @@ class CommodityManagerTest extends FeatureTestCase
     {
         $methods = [
             'getChangeBarcodeCharge',
-            'getDiscardCharge',
         ];
         $mock = $this->getMockBuilder(CommodityManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
         $mock->chargeItemsMutiple();
+    }
+    /**
+     * @test
+     * @group Unit/Services/Charge/Manager
+     * 测试单次扣费调用的费用
+     */
+    public function testChargeItemsAtOnce()
+    {
+        $methods = [
+            'getDiscardCharge',
+        ];
+        $mock = $this->getMockBuilder(CommodityManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
+        foreach ($methods as $methodName) {
+            $mock->expects($this->once())->method($methodName);
+        }
+        $mock->chargeItemsAtOnce();
     }
     /**
      * @test
