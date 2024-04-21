@@ -13,6 +13,8 @@ use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\WarehouseManager;
+use App\Services\Notify\Feishu;
+use App\Services\Notify\NotifyServer;
 use App\Services\UserPanel\UserPanelService;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
@@ -129,6 +131,28 @@ class Commodity extends AppModel implements PrintAble, Auditable
             static::$miniPool[$id] = $instance;
         }
         return static::$miniPool[$id];
+    }
+
+    public static function watchPropertyChange($commodity)
+    {
+        $message = "";
+        $propertyList = ['weight','length','width','height'];
+        foreach ($propertyList as $property) {
+            $origin = $commodity->getOriginal($property);
+            $changePercent = ($commodity->$property - $origin) / max(1, $origin) * 100;
+            if (abs($changePercent) > 49) {
+                // 整理格式，有多个值变动时对齐显示
+                $message .= sprintf("%s 变动 %d %%, 原值：%d, 变动：%d", $property, $changePercent, $origin, $commodity->$property) . PHP_EOL;
+            }
+        }
+        if (!empty($message)) {
+            $request = request();
+            NotifyServer::sendInfo(
+                "商品 BarCode:{$commodity->barCode}, SKU:{$commodity->SKU}" . PHP_EOL . " 请求地址：{$request->url()};" . PHP_EOL . $message,
+                [Feishu::TAG_SYSTEM],
+                Feishu::LEVEL_WARN
+            );
+        }
     }
 
     public function user()
@@ -584,6 +608,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+            self::watchPropertyChange($model);
         });
 
         Commodity::observe(UserDisableObserver::class);
