@@ -45,7 +45,7 @@ class InventoryLogsController extends BaseController
                     $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
                     $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
                         $query->whereIn('barCode', $multiSkuOrBarCode)
-                              ->orWhereIn('SKU', $multiSkuOrBarCode);
+                            ->orWhereIn('SKU', $multiSkuOrBarCode);
                     });
                     $isUnionAll = true;
                 }
@@ -88,12 +88,14 @@ class InventoryLogsController extends BaseController
             $isUnionAll = true;
         }
 
-        if ($isUnionAll) {
-            // 合并两张表的查询
-            $newLogsQuery = $logsQuery->unionAll($oldLogsQuery);
-        } else {
-            $newLogsQuery = $logsQuery;
-        }
+        // 合并两张表的查询
+        $newLogsQuery = $logsQuery->unionAll($oldLogsQuery);
+//        if ($isUnionAll) {
+//            // 合并两张表的查询
+//            $newLogsQuery = $logsQuery->unionAll($oldLogsQuery);
+//        } else {
+//            $newLogsQuery = $logsQuery;
+//        }
 
         if ($exportExcel) {
             return (new InventoryLogWriter($newLogsQuery->with('warehouse')->get(), auth()->user()->id . '-出入库记录.csv'))->download();

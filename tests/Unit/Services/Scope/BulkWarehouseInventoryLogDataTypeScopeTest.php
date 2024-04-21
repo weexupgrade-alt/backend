@@ -260,8 +260,7 @@ class BulkWarehouseInventoryLogDataTypeScopeTest extends TestCase
         $response->assertOk();
 
         $content = json_decode($response->content(), true);
-        // 不带查询条件是不查旧表的，应该查出来3条
-        $this->assertEquals(3, $content['data']['total']);
+        $this->assertEquals(4, $content['data']['total']);
 
         // 添加一些查询条件进行查询
         // 查询起止日期，查 24年的
@@ -295,8 +294,7 @@ class BulkWarehouseInventoryLogDataTypeScopeTest extends TestCase
         $response->assertOk();
 
         $content = json_decode($response->content(), true);
-        // 直接查询应该是 不带 23年的
-        $this->assertEquals(1, $content['data']['total']);
+        $this->assertEquals(2, $content['data']['total']);
 
         // 查询起止日期，查 23年的
         $response = $this->signIn($user)->get(route($baseUrl, [

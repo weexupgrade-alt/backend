@@ -238,7 +238,7 @@ class WarehouseInventoryLogDataTypeScopeTest extends TestCase
         $response = $this->adminSignIn()->get(route($baseUrl))->assertOk();
         $content = json_decode($response->content(), true);
         // 这里查询应该是连老表一起查询了，不加查询条件应该查询出来 3条数据
-        $this->assertEquals(3, $content['data']['total']);
+        $this->assertEquals(4, $content['data']['total']);
 
         // 添加一些查询条件进行查询
         // 查询起止日期，查 24年的，应该只有二个
@@ -285,8 +285,7 @@ class WarehouseInventoryLogDataTypeScopeTest extends TestCase
         ]));
         $response->assertOk();
         $content = json_decode($response->content(), true);
-        // 这里正常查询是不查老表的，应该查询出来 1条数据
-        $this->assertEquals(1, $content['data']['total']);
+        $this->assertEquals(2, $content['data']['total']);
 
         // 加个查询条件
         $response = $this->signIn($user)->get(route('home.inventory-logs.index', [

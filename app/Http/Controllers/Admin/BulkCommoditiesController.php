@@ -107,15 +107,18 @@ class BulkCommoditiesController extends BaseController
         $query->orderBy('id', 'desc');
         $oldQuery->orderBy('id', 'desc');
 
+        /** @psalm-suppress InvalidArgument */
+        $newLogsQuery = $query->unionAll($oldQuery);
         // 合并两张表的查询
-        if ($isUnionAll) {
-            /** @psalm-suppress InvalidArgument */
-            $newLogsQuery = $query->unionAll($oldQuery);
-        } else {
-            $newLogsQuery = $query;
-        }
+//        if ($isUnionAll) {
+//            /** @psalm-suppress InvalidArgument */
+//            $newLogsQuery = $query->unionAll($oldQuery);
+//        } else {
+//            $newLogsQuery = $query;
+//        }
 
-        $logs = $newLogsQuery->paginate(request('perPage', 20));
+        $logs = $this->paginate($newLogsQuery, request('page', 1), request('perPage', 20));
+//        $logs = $newLogsQuery->paginate(request('perPage', 20));
         // TODO 20200910 中英文临时处理
         $isChinese = \App::getLocale() == 'zh_CN';
 
