@@ -24,6 +24,10 @@ class InventoryLogsController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
+        if (empty($warehouseId)) {
+            $warehouseId = Commodity::currentWarehouse();
+        }
+
         $startDate = null;
         $endDate = null;
 

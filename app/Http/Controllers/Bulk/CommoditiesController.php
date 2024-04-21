@@ -256,6 +256,10 @@ class CommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
 
+        if (empty($warehouseId)) {
+            $warehouseId = BulkCommodity::currentWarehouse();
+        }
+
         $oldModel = new OldBulkWarehouseInventoryLog();
         // 新表旧表对齐字段
         $fields = Schema::getColumnListing($oldModel->getTable());
