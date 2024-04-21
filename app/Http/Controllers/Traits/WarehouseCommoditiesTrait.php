@@ -118,7 +118,7 @@ trait WarehouseCommoditiesTrait
         if ($orderBy == 'in_stock_count') {
             $query->orderBy('in_stock_count', $orderDir);
         } else {
-            $query->orderByDesc('commodities.id');
+            $query->orderByDesc('v2_commodities.id');
         }
         $result = [];
         if ($exportExcel) {
