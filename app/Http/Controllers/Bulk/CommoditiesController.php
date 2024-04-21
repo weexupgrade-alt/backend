@@ -322,27 +322,31 @@ class CommoditiesController extends BaseController
             $query->select(BulkCommodityStorageRecordsWriter::selectFields());
             $oldQuery->select(BulkCommodityStorageRecordsWriter::selectFields());
 
+            /** @psalm-suppress InvalidArgument */
+            $newLogsQuery = $query->unionAll($oldQuery);
             // 临时进行数据合并，这里要导出了
             // 合并两张表的查询
-            if ($isUnionAll) {
-                /** @psalm-suppress InvalidArgument */
-                $newLogsQuery = $query->unionAll($oldQuery);
-            } else {
-                $newLogsQuery = $query;
-            }
+//            if ($isUnionAll) {
+//                /** @psalm-suppress InvalidArgument */
+//                $newLogsQuery = $query->unionAll($oldQuery);
+//            } else {
+//                $newLogsQuery = $query;
+//            }
             $records = $newLogsQuery->get();
             return (new BulkCommodityStorageRecordsWriter($records, \auth()->id() . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();
         }
 
         $query->orderBy('id', 'desc');
         $oldQuery->orderBy('id', 'desc');
+        /** @psalm-suppress InvalidArgument */
+        $newLogsQuery = $query->unionAll($oldQuery);
         // 合并两张表的查询
-        if ($isUnionAll) {
-            /** @psalm-suppress InvalidArgument */
-            $newLogsQuery = $query->unionAll($oldQuery);
-        } else {
-            $newLogsQuery = $query;
-        }
+//        if ($isUnionAll) {
+//            /** @psalm-suppress InvalidArgument */
+//            $newLogsQuery = $query->unionAll($oldQuery);
+//        } else {
+//            $newLogsQuery = $query;
+//        }
 
         $logs = $newLogsQuery->paginate(request('perPage', 20));
 

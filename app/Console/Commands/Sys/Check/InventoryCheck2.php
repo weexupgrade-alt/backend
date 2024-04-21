@@ -10,6 +10,8 @@ use App\InventoryLog;
 use App\Services\Notify\Feishu;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
+use App\OldBulkWarehouseInventoryLog;
+use App\OldWarehouseInventoryLog;
 
 /**
  * https://github.com/zipto/backend-app/issues/1381#issuecomment-1631708809
@@ -24,22 +26,25 @@ class InventoryCheck2 extends Command
 
     protected $description = '库存对账检查2';
 
-    private function getQueryByType($type, $commodityId, $warehouseId)
+    private function getQueryByType($type, $commodityId, $warehouseId, $oldTable = false)
     {
         if ($type == 'bulk') {
-            $query = BulkWarehouseInventoryLog::query()
+            $model = $oldTable ? OldBulkWarehouseInventoryLog::query() : BulkWarehouseInventoryLog::query();
+            $query = $model
                 ->whereIn('event', [
                     InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                     InventoryLog::EVENT_BULK_SCATTERED_CHANGE
                 ]);
         } else {
-            $query = WarehouseInventoryLog::query();
+            $model = $oldTable ? OldWarehouseInventoryLog::query() : WarehouseInventoryLog::query();
+            $query = $model;
         }
         return $query->where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ]);
     }
+
     /**
      * @param $type
      * @return \Illuminate\Support\Collection
@@ -62,9 +67,14 @@ class InventoryCheck2 extends Command
      */
     private function getLatestBeforeToday($item, $type)
     {
-        $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
+        $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id, false);
         $beforeLog = $query->where('created_at', '<', now()->subDay()->startOfDay())
             ->latest('id')->first();
+        if (!$beforeLog) {
+            $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id, true);
+            $beforeLog = $query->where('created_at', '<', '2024-01-01 00:00:00')
+                ->latest('id')->first();
+        }
         if ($beforeLog && $beforeLog->total_quantity) {
             return $beforeLog->total_quantity;
         } elseif ($beforeLog && $beforeLog->after_quantity) {
@@ -154,8 +164,8 @@ class InventoryCheck2 extends Command
 
     public function handle(): void
     {
-        list($bulkTotalCount,$bulkErrCount) = $this->check('bulk');
-        list($commodityTotalCount,$commodityErrCount) = $this->check('commodity');
+        list($bulkTotalCount, $bulkErrCount) = $this->check('bulk');
+        list($commodityTotalCount, $commodityErrCount) = $this->check('commodity');
         $yesterday = now()->subDay()->toDateString();
         $message = "$yesterday 商品出入库校验：\n";
         $message .= "大宗商品，共：$bulkTotalCount 个商品库存变化, 其中当前库存与变动不匹配：$bulkErrCount 条\n";

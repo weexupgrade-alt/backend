@@ -96,15 +96,17 @@ class InventoryLogsController extends BaseController
             $isUnionAll = true;
         }
 
+        /** @psalm-suppress InvalidArgument */
+        $newLogsQuery = $logsQuery->unionAll($oldLogsQuery);
         // 合并两张表的查询
-        if ($isUnionAll) {
-            /** @psalm-suppress InvalidArgument */
-            $newLogsQuery = $logsQuery->unionAll($oldLogsQuery);
-        } else {
-            $newLogsQuery = $logsQuery;
-        }
+//        if ($isUnionAll) {
+//            /** @psalm-suppress InvalidArgument */
+//            $newLogsQuery = $logsQuery->unionAll($oldLogsQuery);
+//        } else {
+//            $newLogsQuery = $logsQuery;
+//        }
 
-        $logs = $newLogsQuery->paginate(request('perPage', 20));
+        $logs = $this->paginate($newLogsQuery, request('page', 1), request('perPage', 20));
         return $this->response($logs);
     }
 }

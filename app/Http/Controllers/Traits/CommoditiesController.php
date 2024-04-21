@@ -60,7 +60,9 @@ trait CommoditiesController
             and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
         }
 
-        $commoditiesQuery = $query->where('user_id', Auth::user()->id)->orderBy('id');
+        $commoditiesQuery = $query->where('user_id', Auth::user()->id)
+            ->orderBy('created_at')
+            ->orderBy('id');
 
         if ($isEnabled == 'true') {
             $commoditiesQuery = $commoditiesQuery->where('state', 'enabled');
