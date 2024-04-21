@@ -211,7 +211,7 @@ class StorageManager
             $query = $this->setStackContainerArea($userId, $warehouseId, $query);
         }
         $container = $query
-            ->orderBy('container_id', 'asc')
+            ->orderByRaw("CAST(container_id AS BIGINT) ASC")
             ->first();
         if (is_null($container)) {
             throw new LogicException('系统中没有新的闲置储位了');

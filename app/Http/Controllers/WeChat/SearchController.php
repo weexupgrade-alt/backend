@@ -46,7 +46,7 @@ class SearchController extends Controller
             ->select(DB::raw("*,
             ( select sum(count) from order_items
               left join outbound_orders on order_items.orderable_id = outbound_orders.id
-              where order_items.commodity_id = commodities.id
+              where order_items.commodity_id = v2_commodities.id
               and outbound_orders.state = 'waiting_for_sort'
               and outbound_orders.deleted_at IS NULL
               and order_items.orderable_type = 'App\OutboundOrder'

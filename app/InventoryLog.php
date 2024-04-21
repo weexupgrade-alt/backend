@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Observers\UserDisableObserver;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Traits\HasSnowflakePrimary;
 
 /**
@@ -181,6 +182,7 @@ class InventoryLog extends AppModel
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
     }
 

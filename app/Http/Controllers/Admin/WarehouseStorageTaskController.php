@@ -192,30 +192,30 @@ class WarehouseStorageTaskController extends BaseController
         }
 
         $orderSumQuery = WarehousesStorage::query()
-            ->whereIn('warehouses_storages.commodity_id', $arrayMergeData)
+            ->whereIn('v2_warehouses_storages.commodity_id', $arrayMergeData)
             ->where($commonWhere)
-            ->selectRaw('warehouses_storages.commodity_id, COUNT(order_items.id) AS wait_supply_order')
+            ->selectRaw('v2_warehouses_storages.commodity_id, COUNT(order_items.id) AS wait_supply_order')
             ->leftJoin('order_items', function ($join) {
-                $join->on('order_items.commodity_id', '=', 'warehouses_storages.commodity_id')
+                $join->on('order_items.commodity_id', '=', 'v2_warehouses_storages.commodity_id')
                     ->where('order_items.lock_status', OrderItem::SKU_WAIT_SUPPLY);
             })
-            ->groupBy('warehouses_storages.commodity_id');
+            ->groupBy('v2_warehouses_storages.commodity_id');
 
-        $query = WarehousesStorage::with('commodity')->where($commonWhere)->whereNotNull('warehouses_storages.commodity_id')
+        $query = WarehousesStorage::with('commodity')->where($commonWhere)->whereNotNull('v2_warehouses_storages.commodity_id')
             ->where('storage_area', Warehouse::AREA_RACK)
             ->when($orderBy == 'wait_supply_order', function ($query) use ($orderSumQuery) {
                 $query->joinSub($orderSumQuery, 'sums', function ($join) {
-                    $join->on('warehouses_storages.commodity_id', '=', 'sums.commodity_id');
+                    $join->on('v2_warehouses_storages.commodity_id', '=', 'sums.commodity_id');
                 });
             });
 
-        $query->whereIn('warehouses_storages.commodity_id', $arrayMergeData);
+        $query->whereIn('v2_warehouses_storages.commodity_id', $arrayMergeData);
         if ($barCode) {
             $commodity = Commodity::where('SKU', 'like', "$barCode")
                 ->orWhere('barCode', 'like', "%$barCode%")
                 ->first();
             if ($commodity) {
-                $query->where('warehouses_storages.commodity_id', $commodity->id);
+                $query->where('v2_warehouses_storages.commodity_id', $commodity->id);
             } else {
                 return $this->response([]);
             }

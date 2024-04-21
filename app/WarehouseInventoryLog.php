@@ -2,6 +2,9 @@
 
 namespace App;
 
+use App\Services\DataType\DataTypeSelector;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -16,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class WarehouseInventoryLog extends InventoryLog
 {
-    protected $table = 'warehouse_inventory_logs';
+    protected $table = 'v2_warehouse_inventory_logs';
 
     protected $fillable = [
         'storage_area',
@@ -31,7 +34,8 @@ class WarehouseInventoryLog extends InventoryLog
         'total_quantity',
         'warehouse_id',
         'user_id',
-        'request_id'
+        'request_id',
+        'data_type',
     ];
 
     protected $hidden = [
@@ -98,5 +102,10 @@ class WarehouseInventoryLog extends InventoryLog
             ->where('warehouse_id', $this->warehouse_id)
             ->where('id', '<', $this->id)
             ->latest('id')->first();
+    }
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 }
