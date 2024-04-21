@@ -17,7 +17,6 @@ class CommodityManager extends BulkCommodityManager
     public function chargeItemsMutiple()
     {
         return collect([
-            $this->getDiscardCharge(),
             $this->getChangeBarcodeCharge(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
