@@ -26,6 +26,10 @@ class InventoryLogsController extends BaseController
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
 
+        if (empty($warehouseId)) {
+            $warehouseId = Commodity::currentWarehouse();
+        }
+
         $startDate = null;
         $endDate = null;
 

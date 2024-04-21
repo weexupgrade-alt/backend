@@ -154,6 +154,10 @@ class BulkWarehouseEntriesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $userId = $request->input('userId');
 
+        if (empty($warehouseId)) {
+            $warehouseId = BulkCommodity::currentWarehouse();
+        }
+
         $orderBy = $request->input('orderBy', 'id');
         $orderDir = $request->input('orderDir', 'asc');
 

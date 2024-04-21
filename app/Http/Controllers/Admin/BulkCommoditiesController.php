@@ -41,6 +41,10 @@ class BulkCommoditiesController extends BaseController
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
 
+        if (empty($warehouseId)) {
+            $warehouseId = BulkCommodity::currentWarehouse();
+        }
+
         // 新表旧表对齐字段
         $oldModel = new OldBulkWarehouseInventoryLog();
         $fields = Schema::getColumnListing($oldModel->getTable());
