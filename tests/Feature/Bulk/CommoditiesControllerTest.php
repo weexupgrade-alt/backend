@@ -381,7 +381,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             ->post(route('bulk.commodities.store', $commodity->toArray()));
 
         // 断言有一条出入库日志， 且出入库日志各项字段都能对上：
-        $this->assertDatabaseHas('bulk_warehouse_inventory_logs', [
+        $this->assertDatabaseHas('v2_warehouse_inventory_logs', [
             'warehouse_id' => 1,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
             'add_quantity' => 1,

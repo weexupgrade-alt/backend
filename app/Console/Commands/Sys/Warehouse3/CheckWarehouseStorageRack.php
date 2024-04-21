@@ -125,11 +125,11 @@ class CheckWarehouseStorageRack extends Command
         $list = WarehouseCommoditiesArea::query()
             ->selectRaw(
                 'distinct "warehouses_commodities_areas".commodity_id, "warehouses_commodities_areas".warehouse_id,"warehouses_commodities_areas".storage_area'
-            )->leftJoin('warehouses_storages as w', function ($join) {
+            )->leftJoin('v2_warehouses_storages as w', function ($join) {
                 $join->on('w.commodity_id', '=', 'warehouses_commodities_areas.commodity_id')
                     ->on('w.warehouse_id', '=', 'warehouses_commodities_areas.warehouse_id')
                     ->on('w.storage_area', '=', 'warehouses_commodities_areas.storage_area');
-            })->rightJoin('warehouses_storages as ws', function ($join) use ($otherArea) {
+            })->rightJoin('v2_warehouses_storages as ws', function ($join) use ($otherArea) {
                 $join->on('ws.commodity_id', '=', 'warehouses_commodities_areas.commodity_id')
                     ->on('ws.warehouse_id', '=', 'warehouses_commodities_areas.warehouse_id')
                     ->where('ws.storage_area', '=', $otherArea);

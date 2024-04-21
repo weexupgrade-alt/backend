@@ -54,13 +54,15 @@ trait CommoditiesController
         if ($this->getResourceModelName() == BulkCommodity::class) {
             $query = $query->select(DB::raw("*,
         (
-            select COALESCE(SUM(total_mounted_count), 0) from bulk_commodity_warehouses
-            where bulk_commodity_warehouses.commodity_id = bulk_commodities.id
-            and bulk_commodity_warehouses.deleted_at IS NULL
-            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
+            select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
+            where v2_commodity_warehouses.commodity_id = v2_commodities.id
+            and v2_commodity_warehouses.deleted_at IS NULL
+            and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
         }
 
-        $commoditiesQuery = $query->where('user_id', Auth::user()->id)->orderBy('id');
+        $commoditiesQuery = $query->where('user_id', Auth::user()->id)
+            ->orderBy('created_at')
+            ->orderBy('id');
 
         if ($isEnabled == 'true') {
             $commoditiesQuery = $commoditiesQuery->where('state', 'enabled');
@@ -217,12 +219,16 @@ trait CommoditiesController
                 'required',
                 'letters',
                 'max:20',
-                Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id),
+                Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                    return $query->where('data_type', 'commodity');
+                }),
             ];
         }
 
         if ($modelName == BulkCommodity::class) {
-            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                return $query->where('data_type', 'bulk_commodity');
+            });
         }
 
         $this->validate($request, $rules);

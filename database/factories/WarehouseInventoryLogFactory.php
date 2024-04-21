@@ -12,6 +12,7 @@ $factory->define(WarehouseInventoryLog::class, function (Faker $faker) {
     return [
         'warehouse_id' => $warehouse_id,
         'change_method' => $faker->word(),
+        'data_type' => 'commodity',
         'add_quantity' => 1,
         'deduce_quantity' => 2,
         'before_quantity' => 3,

@@ -422,7 +422,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertNotNull($batch->refresh()->released_at);
         $this->assertNull($container->refresh()->commodity_id);
         // 断言有写入出入库日志
-        $this->assertDatabaseHas('warehouse_inventory_logs', [
+        $this->assertDatabaseHas('v2_warehouse_inventory_logs', [
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'deduce_quantity' => 10,
@@ -459,7 +459,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertNotNull($batch->refresh()->released_at);
         $this->assertNull($container->refresh()->commodity_id);
         // 断言有写入出入库日志
-        $this->assertDatabaseHas('warehouse_inventory_logs', [
+        $this->assertDatabaseHas('v2_warehouse_inventory_logs', [
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'deduce_quantity' => 10,
