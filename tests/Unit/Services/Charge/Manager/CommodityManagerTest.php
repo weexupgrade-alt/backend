@@ -76,7 +76,7 @@ class CommodityManagerTest extends FeatureTestCase
             $manager->chargeable = $commodity;
             $manager->setMeta(['warehouse_id' => $item['warehouseId']]);
             $charge = $manager->getChangeBarcodeCharge();
-            $this->assertEquals($item['base'], $charge->price());
+            $this->assertEquals($item['base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
 }

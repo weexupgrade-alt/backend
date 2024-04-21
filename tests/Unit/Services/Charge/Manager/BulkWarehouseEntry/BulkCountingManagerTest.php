@@ -55,7 +55,7 @@ class BulkCountingManagerTest extends FeatureTestCase
             $entry->shouldReceive('items->with->with->whereHas->whereHas->orderBy->get')->andReturn([$boxItem]);
             $manager = new CountingManager($entry);
             $chargeItem = $manager->getCheckCharge();
-            $this->assertEquals($item['charge_base'], $chargeItem->price());
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
         }
     }
 }

@@ -78,7 +78,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
             $manager->setMeta(['warehouse_id' => $commodityBatch->warehouse_id]);
             $this->setPrivateValue($manager, 'scheduleService', $schedule);
             $charge = $manager->getStorageCharge();
-            $this->assertEquals($item['charge_base'], $charge->price());
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -232,7 +232,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
                 Carbon::tomorrow()
             ]);
             $charge = $manager->extraCharge();
-            $this->assertEquals($item['charge_base'], $charge->price());
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
 }

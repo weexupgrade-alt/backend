@@ -44,7 +44,7 @@ class TruckServiceManagerTest extends FeatureTestCase
         $manager->shouldReceive('getChargeTable')->andReturn($testList);
         $chargeItems = $manager->chargeTableToChargeItems();
         foreach ($chargeItems as $key => $charge) {
-            $this->assertEquals($testList[$key]['base'], $charge->price());
+            $this->assertEquals($testList[$key]['base'], $charge->price(), "测试数据:" . json_encode($testList[$key]));
         }
     }
 }
