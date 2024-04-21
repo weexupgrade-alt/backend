@@ -76,13 +76,17 @@ trait WarehouseCommoditiesTrait
 
         if ($barCode) {
             $queryBarCodes = explode(',', $barCode);
+            // 查询时注意用户隔离，ORWHERE 不能放在外层，会使其他条件失效
             if (count($queryBarCodes) > 1) {
-                $query->whereIn('barCode', $queryBarCodes)
-                            ->orWhereIn('SKU', $queryBarCodes);
+                $query->where(function ($query) use ($queryBarCodes) {
+                    $query->whereIn('barCode', $queryBarCodes)->orWhereIn('SKU', $queryBarCodes);
+                });
             } else {
                 // 单个产品 SKU 或条码 使用模糊查询
-                $query->where('barCode', 'like', '%' . $barCode . '%')
+                $query->where(function ($query) use ($barCode) {
+                    $query->where('barCode', 'like', '%' . $barCode . '%')
                             ->orWhere('SKU', 'like', '%' . $barCode . '%');
+                });
             }
         }
 
@@ -113,6 +117,8 @@ trait WarehouseCommoditiesTrait
         // 库存排序
         if ($orderBy == 'in_stock_count') {
             $query->orderBy('in_stock_count', $orderDir);
+        } else {
+            $query->orderByDesc('commodities.id');
         }
         $result = [];
         if ($exportExcel) {
@@ -127,6 +133,7 @@ trait WarehouseCommoditiesTrait
         $shippingCounts = DB::table('warehouse_entries')
             ->join('warehouse_entry_boxes', 'warehouse_entries.id', '=', 'warehouse_entry_boxes.entry_id')
             ->join('warehouse_entry_box_items', 'warehouse_entry_boxes.id', '=', 'warehouse_entry_box_items.box_id')
+            ->whereNull('warehouse_entries.deleted_at') // 联表查询需要排除已删除的数据
             ->where('warehouse_entries.warehouse_id', $warehouseId)
             ->where('warehouse_entries.state', WarehouseEntry::STATE_SHIPPING)
             ->whereIn('warehouse_entry_box_items.commodity_id', $commodityIds)
