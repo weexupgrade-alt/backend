@@ -61,6 +61,7 @@ class InventoryCheck4 extends Command
                 // 一次性查出所有订单的下架方案，减少查询次数
                 $backlogs = WarehousesStorageCommoditiesBacklog::whereIn('source_id', $orders->pluck('id'))
                     ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_ORDER)
+                    ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM)
                     ->get()->groupBy('source_id');
 
                 foreach ($orders as $order) {
