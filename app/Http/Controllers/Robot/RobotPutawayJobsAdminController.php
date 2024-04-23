@@ -189,12 +189,10 @@ class RobotPutawayJobsAdminController extends Controller
                             ->where("commodity_id", $item->commodity_id)
                             ->sum('task_qty');
                     $canCount = $canCount - $onTheWayCount;
-                    if ($canCount > 0) {
-                        $item['canUseRobot'] = true;
-                        $item['warehouseStorage'] = array_merge([], $warehouseStorage->toArray()); // 确保返回的json中是数组
-                        $item['warehouseStorageAvailable'] = $canCount; //所有储位可上架空间
-                        $boxArray['items'][] = $item;
-                    }
+                    $item['canUseRobot'] = boolval($canCount > 0);
+                    $item['warehouseStorage'] = array_merge([], $warehouseStorage->toArray()); // 确保返回的json中是数组
+                    $item['warehouseStorageAvailable'] = $canCount; //所有储位可上架空间
+                    $boxArray['items'][] = $item;
                 }
             }
             if (!empty($boxArray['items'])) {

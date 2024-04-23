@@ -306,7 +306,7 @@ class RobotPutawayJob extends Model implements Auditable
     {
         $storageNumberList = $this->tasks()->pluck('storage_area', 'container_id')->unique()->toArray();
         $storageManager = new StorageManager();
-        $storageManager->batchStorageDeleteLock($storageNumberList, $this->warehouse_id);
+        $storageManager->batchStorageDeleteLock($storageNumberList, $this->warehouse_id, StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY);
         /**
          * 储位在没有产品的时候会释放，释放前会检查排他锁
          * 此处释放了储位的排他锁，需要主动检查一下储位上的产品数量是否为 0
@@ -458,7 +458,7 @@ class RobotPutawayJob extends Model implements Auditable
             $entry->runCharge([$shelvesData, $this->stocktake_id]);
 
             // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
+            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY);
         } catch (\Exception $exception) {
             Helper::writeLog('robot_putaway_job_error', $exception->getTraceAsString());
             throw $exception;

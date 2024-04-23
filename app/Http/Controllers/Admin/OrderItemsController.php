@@ -220,10 +220,10 @@ class OrderItemsController extends Controller
                     $manager->doInventory();
                     $res = $manager->result;
                 }
-                $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id);
+                $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id, StorageManager::SOURCE_TYPE_RETURN_PLAN);
             } catch (\Throwable $e) {
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id);
+                $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id, StorageManager::SOURCE_TYPE_RETURN_PLAN);
                 // 记录下系统级异常错误信息
                 if ($e instanceof \Exception) {
                     Helper::writeLog('warehouse_3_0_error_info', json_encode(['退件上架异常', $e->getMessage(), $e->getTraceAsString()]));

@@ -213,7 +213,7 @@ class ReturnOrdersController extends BaseController
                 }
 
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN);
 
                 // 指定使用退件订单类型的扣费
                 $order->chargeOrderType = OutboundOrder::TYPE_RETURN_ORDER;
@@ -223,7 +223,7 @@ class ReturnOrdersController extends BaseController
                 $chargeManager->doCharge();
             } catch (\Throwable $e) {
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN);
                 // 记录下系统级异常错误信息
                 if ($e instanceof \Exception) {
                     Helper::writeLog('warehouse_3_0_error_info', json_encode(['退件上架异常', $e->getMessage(), $e->getTraceAsString()]));

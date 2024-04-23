@@ -530,7 +530,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 throw new LogicException($exception->getMessage());
             }
             // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_TO_COMMODITY);
 
             // 站内信
             MessageHelper::sendMessage('client_commodity_change_type', $bulkCommodity->user_id, [
@@ -543,7 +543,7 @@ class WarehouseStorageTask extends Model implements Auditable
             ]);
         } catch (\Throwable $e) {
             // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_TO_COMMODITY);
             // 记录下系统级异常错误信息
             if ($e instanceof \Exception) {
                 Helper::writeLog('warehouse_3_0_error_info', json_encode(['大转小异常', $e->getMessage(), $e->getTraceAsString()]));

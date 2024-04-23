@@ -86,10 +86,10 @@ class WarehouseStoragePutawayHoldLog extends Model implements Auditable
     /**
      * 释放储位上架排他锁
      */
-    public static function releaseExclusiveLock($warehouseId, $containerId, $storageArea)
+    public static function releaseExclusiveLock($warehouseId, $containerId, $storageArea, $sourceType)
     {
         $lock = self::getLockQuery($warehouseId, $containerId, $storageArea)->first();
-        if ($lock) {
+        if ($lock && $lock->source_type == $sourceType) {
             $lock->released_at = Carbon::now();
             $lock->save();
         }

@@ -90,11 +90,11 @@ class ScatteredPutAwayController extends BaseController
                 $res = ScatteredShelvesManager::putAway($shelvesData, $warehouseId);
 
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_SCATTER_PUTAWAY);
             });
         } catch (\Throwable $e) {
             // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_SCATTER_PUTAWAY);
             // 记录下系统级异常错误信息
             if ($e instanceof \Exception) {
                 Helper::writeLog('warehouse_3_0_error_info', json_encode(['小包零星上架异常', $e->getMessage(), $e->getTraceAsString()]));

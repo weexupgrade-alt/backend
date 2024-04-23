@@ -168,12 +168,12 @@ class StorageManager
     /**
      * 移除储位锁(包含排他锁)
      */
-    public function batchStorageDeleteLock(array $storageNumberList, int $warehouseId): void
+    public function batchStorageDeleteLock(array $storageNumberList, int $warehouseId, string $sourceType): void
     {
         foreach ($storageNumberList as $containerId => $storageArea) {
             $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
             Cache::forget($lockStr);
-            WarehouseStoragePutawayHoldLog::releaseExclusiveLock($warehouseId, $containerId, $storageArea);
+            WarehouseStoragePutawayHoldLog::releaseExclusiveLock($warehouseId, $containerId, $storageArea, $sourceType);
         }
     }
 

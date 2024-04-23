@@ -112,11 +112,11 @@ class WarehouseEntriesController extends BaseController
                 $res = $entry->runCharge([$shelvesData, $stockTakeId]);
 
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
+                $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_PUTAWAY);
             });
         } catch (\Throwable $e) {
             // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
+            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_PUTAWAY);
             // 记录下系统级异常错误信息
             if ($e instanceof \Exception) {
                 Helper::writeLog('warehouse_3_0_error_info', json_encode(['小包头程上架异常', $e->getMessage(), $e->getTraceAsString()]));
