@@ -27,17 +27,17 @@ class UserDisableObserver
 
     public function creating($obj)
     {
-        return $this->onlySpecialAdminCanDealWithDisabledUser($obj);
+        $this->onlySpecialAdminCanDealWithDisabledUser($obj);
     }
 
     public function updating($obj)
     {
-        return $this->onlySpecialAdminCanDealWithDisabledUser($obj);
+        $this->onlySpecialAdminCanDealWithDisabledUser($obj);
     }
 
     public function deleting($obj)
     {
-        return $this->onlySpecialAdminCanDealWithDisabledUser($obj);
+        $this->onlySpecialAdminCanDealWithDisabledUser($obj);
     }
 
     public function onlySpecialAdminCanDealWithDisabledUser($obj)
