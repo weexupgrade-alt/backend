@@ -1168,7 +1168,14 @@ class UserPanelController extends BaseController
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             $query = $request->validated();
             $res = $this->userPanel->postExportStatementsForTransfer($query);
-            return (new UserPanelExportWriter([], date("Y-m-d") . "-statements.csv"))->downloadWithRes($res);
+            $fileName = isset($query['user_id']) ? $query['user_id'] : 'export';
+            foreach ($query as $k => $v) {
+                if (!in_array($k, ['page', 'per_page', 'user_id'])) {
+                    $fileName .= '-' . $v;
+                }
+            }
+            $fileName .= '-statements.csv';
+            return (new UserPanelExportWriter([], $fileName))->downloadWithRes($res);
         } catch (LogicException $e) {
             return $this->response([], $e->getMessage(), 403);
         }
