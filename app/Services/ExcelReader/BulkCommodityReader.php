@@ -5,6 +5,7 @@ namespace App\Services\ExcelReader;
 use App\BulkCommodity;
 use App\Exceptions\LogicException;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithEvents;
@@ -96,6 +97,13 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
     public function rules(): array
     {
         $rules = BulkCommodity::$rules;
+        $rules['barCode'] = [
+            'required',
+            'letters',
+            Rule::unique((new BulkCommodity())->getTable())->where(function ($query) {
+                return $query->where('data_type', 'bulk_commodity');
+            }),
+        ];
         // 因为 category 需要根据中文名字来找到对应的 id，所以这里不需要验证 category_id，交给 onRow() 来处理
         unset($rules['category_id']);
         return $rules;

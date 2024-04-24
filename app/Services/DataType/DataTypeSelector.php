@@ -103,15 +103,15 @@ class DataTypeSelector
     public static function newOldTableNameMaps()
     {
         return [
-            'warehouses_storages' => 'v2_warehouses_storages',
-            'warehouses_storage_commodities' => 'v2_warehouses_storage_box_commodities',
-            'commodity_warehouses' => 'v2_commodity_warehouses',
-            'warehouse_inventory_logs' => 'v2_warehouse_inventory_logs',
-            'bulk_warehouse_storages' => 'v2_warehouses_storages',
-            'bulk_storage_boxes' => 'v2_warehouses_storage_boxes',
-            'bulk_storage_box_items' => 'v2_warehouses_storage_box_commodities',
-            'bulk_commodity_warehouses' => 'v2_commodity_warehouses',
-            'bulk_warehouse_inventory_logs' => 'v2_warehouse_inventory_logs',
+            'v1_warehouses_storages' => 'v2_warehouses_storages',
+            'v1_warehouses_storage_commodities' => 'v2_warehouses_storage_box_commodities',
+            'v1_commodity_warehouses' => 'v2_commodity_warehouses',
+            'v1_warehouse_inventory_logs' => 'v2_warehouse_inventory_logs',
+            'v1_bulk_warehouse_storages' => 'v2_warehouses_storages',
+            'v1_bulk_storage_boxes' => 'v2_warehouses_storage_boxes',
+            'v1_bulk_storage_box_items' => 'v2_warehouses_storage_box_commodities',
+            'v1_bulk_commodity_warehouses' => 'v2_commodity_warehouses',
+            'v1_bulk_warehouse_inventory_logs' => 'v2_warehouse_inventory_logs',
         ];
     }
 
@@ -125,65 +125,65 @@ class DataTypeSelector
             case WarehousesStorage::class:
                 return [
                     'new_table' => 'v2_warehouses_storages',
-                    'old_table' => 'warehouses_storages',
+                    'old_table' => 'v1_warehouses_storages',
                 ];
             // warehouses_storage_commodities
             case WarehousesStorageCommodity::class:
                 return [
                     'new_table' => 'v2_warehouses_storage_box_commodities',
-                    'old_table' => 'warehouses_storage_commodities',
+                    'old_table' => 'v1_warehouses_storage_commodities',
                 ];
             // commodity_warehouses
             case CommodityWarehouse::class:
                 return [
                     'new_table' => 'v2_commodity_warehouses',
-                    'old_table' => 'commodity_warehouses',
+                    'old_table' => 'v1_commodity_warehouses',
                 ];
             // warehouse_inventory_logs
             case WarehouseInventoryLog::class:
                 return [
                     'new_table' => 'v2_warehouse_inventory_logs',
-                    'old_table' => 'warehouse_inventory_logs',
+                    'old_table' => 'v1_warehouse_inventory_logs',
                 ];
             // bulk_warehouse_storages
             case BulkWarehouseStorage::class:
                 return [
                     'new_table' => 'v2_warehouses_storages',
-                    'old_table' => 'bulk_warehouse_storages',
+                    'old_table' => 'v1_bulk_warehouse_storages',
                 ];
             // bulk_storage_boxes
             case BulkStorageBox::class:
                 return [
                     'new_table' => 'v2_warehouses_storage_boxes',
-                    'old_table' => 'bulk_storage_boxes',
+                    'old_table' => 'v1_bulk_storage_boxes',
                 ];
             // bulk_storage_box_items
             case BulkStorageBoxItem::class:
                 return [
                     'new_table' => 'v2_warehouses_storage_box_commodities',
-                    'old_table' => 'bulk_storage_box_items',
+                    'old_table' => 'v1_bulk_storage_box_items',
                 ];
             // bulk_commodity_warehouses
             case BulkCommodityWarehouse::class:
                 return [
                     'new_table' => 'v2_commodity_warehouses',
-                    'old_table' => 'bulk_commodity_warehouses',
+                    'old_table' => 'v1_bulk_commodity_warehouses',
                 ];
             // bulk_warehouse_inventory_logs
             case BulkWarehouseInventoryLog::class:
                 return [
                     'new_table' => 'v2_warehouse_inventory_logs',
-                    'old_table' => 'bulk_warehouse_inventory_logs',
+                    'old_table' => 'v1_bulk_warehouse_inventory_logs',
                 ];
             case Commodity::class:
                 return [
                     'new_table' => 'v2_commodities',
-                    'old_table' => 'commodities',
+                    'old_table' => 'v1_commodities',
                 ];
             case BulkCommodity::class:
                 return [
                     'new_table' => 'v2_commodities',
-                    'old_table' => 'bulk_commodities',
+                    'old_table' => 'v1_bulk_commodities',
                 ];
             default:
                 throw new \Exception('OldNewTableMaps 错误：未知的类：' . $modelClassName . ' 使用了 OldNewTableMaps');

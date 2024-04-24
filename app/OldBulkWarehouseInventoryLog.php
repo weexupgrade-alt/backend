@@ -20,7 +20,7 @@ use App\Services\DataType\Scopes\DataTypeScope;
  */
 class OldBulkWarehouseInventoryLog extends BulkWarehouseInventoryLog
 {
-    protected $table = 'bulk_warehouse_inventory_logs';
+    protected $table = 'v1_bulk_warehouse_inventory_logs';
 
     protected static function booted(): void
     {
