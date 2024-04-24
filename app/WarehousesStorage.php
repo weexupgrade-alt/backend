@@ -9,6 +9,7 @@ use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Inventory\StorageManager\PutAwayValidateManager;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
@@ -188,11 +189,20 @@ class WarehousesStorage extends Model implements Auditable
     }
     public function exclusiveLock()
     {
+        // 仅查询机器人上架时产生的排他锁
         return WarehouseStoragePutawayHoldLog::query()
+                                    ->where('source_type', StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY)
                                     ->where('warehouse_id', $this->warehouse_id)
                                     ->where('container_id', $this->container_id)
                                     ->where('storage_area', $this->storage_area)
                                     ->whereNull('released_at');
+    }
+    /**
+     * 检查是否有(机器人上架)排他锁
+     */
+    public function isLocked()
+    {
+        return $this->exclusiveLock()->count() > 0;
     }
 
     public static function currentTotalCount($commodityId, $warehouseId = null)
@@ -274,8 +284,10 @@ class WarehousesStorage extends Model implements Auditable
         if ($this->storageCommodity()->sum('mounted_count') > 0) {
             return;
         }
+
+        // 当前仅机器人上架时，锁定储位不释放
         // 若存在上架中的储位排他锁，不释放
-        if ($this->exclusiveLock()->count() > 0) {
+        if ($this->isLocked()) {
             return;
         }
 

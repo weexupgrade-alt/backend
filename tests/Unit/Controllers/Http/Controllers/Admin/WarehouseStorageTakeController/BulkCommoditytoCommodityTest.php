@@ -8,6 +8,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Lock\SimpleRoughLock;
 use App\User;
@@ -242,5 +243,42 @@ class BulkCommoditytoCommodityTest extends TestCase
         // 所以这里断言，储位的最老批次时间应该更新为   2008-08-08 08:08:08
         $storage->refresh();
         $this->assertEquals('2008-08-08 08:08:08', $storage->take_batch_time);
+    }
+    /**
+     * 大转小上架异常释放排他锁
+     * @group test-bulk-commodity-to-commodity-fail
+     * @return void
+     */
+    public function testBulkCommodityToCommodityException()
+    {
+        // 整理出来一个大宗的商品
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000
+        ]);
+        $task = factory(WarehouseStorageTask::class)->create([
+            'status' => WarehouseStorageTask::STATUS_STARTING,
+            'commodity_id' => $bulkCommodity->id,
+            'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+        ]);
+        // 已被占用的储位
+        $storage = factory(WarehousesStorage::class)->create([
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => 111,
+        ]);
+
+        $this->adminSignIn()->post(route('admin.storage-task.finish-bulk-commodity', [
+            'id' => $task->id,
+        ]), [
+            'shelves_data' => [
+                [
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => 100,
+                    'maxcount' => '300',
+                ]
+            ]
+        ])->assertStatus(422);
+        // 没有未释放的排他锁
+        $this->assertEquals(0, WarehouseStoragePutawayHoldLog::whereNull('released_at')->count());
     }
 }
