@@ -134,7 +134,9 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             // 根据订单包裹边长多收取服务费
-            $order->actual_length = 55;
+            $order->actual_length = $item['length'];
+            $order->actual_width = $item['width'];
+            $order->actual_height = $item['height'];
             $order->warehouse_id = $item['warehouse_id'];
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
