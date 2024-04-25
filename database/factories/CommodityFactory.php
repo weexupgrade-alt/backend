@@ -11,7 +11,7 @@ $factory->define(Commodity::class, function (Faker $faker) {
     return [
         'data_type' => 'commodity',
         'SKU' => $faker->numberBetween(500000, 50000000),
-        'barCode' => $faker->word(),
+        'barCode' => $faker->numerify('#####'),
         'declareEnglishName' => $faker->name(),
         'declareChineseName' => $faker->name(),
         'description' => $faker->word(),

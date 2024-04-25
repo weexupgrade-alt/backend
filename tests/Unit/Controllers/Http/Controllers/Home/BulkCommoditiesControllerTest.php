@@ -8,12 +8,14 @@ use App\Commodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Tests\Traits\SignIn;
 
 class BulkCommoditiesControllerTest extends \Tests\TestCase
 {
     use DatabaseTransactions;
     use SignIn;
+    use WithFaker;
 
     public function setUp(): void
     {
@@ -142,5 +144,35 @@ class BulkCommoditiesControllerTest extends \Tests\TestCase
             'multiSkuOrBarCode' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode . ',' . $arrData['commodity3']->barCode,
         ]))->assertStatus(200)
         ->assertJsonFragment(['total' => 3]);
+    }
+    public function testStoreBulkCommodityFail()
+    {
+        $user = User::query()->where(['id' => 80000])->first();
+        $this->signIn($user);
+        $validData = [
+            'state' => 'enabled',
+            'hasBattery' => true,
+            'barCode' => 'X0021',
+            'SKU' => 'TOYSTRAPS',
+            'category_id' => 20,
+            'declareChineseName' => '玩具链',
+            'declareEnglishName' => 'toys straps',
+            'declareValue' => '1',
+            'weight' => '100',
+            'length' => '5',
+            'width' => '10',
+            'height' => '8',
+            'image' => null,
+        ];
+        $dataList = [
+            ['SKU' => 'TOYS'], // SKU 长度小于5
+            ['barCode' => 'X002'], // 条码长度小于5
+            ['barCode' => 'FkxJXPCheQ3xqbkTsXmDnuKPDjin483GMkbntGqG'], // 条码长度大于限制
+        ];
+        foreach ($dataList as $data) {
+            $tmp = array_merge($validData, $data);
+            $this->postJson(route('bulk.commodities.store'), $tmp)
+                ->assertStatus(400);
+        }
     }
 }

@@ -64,7 +64,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     ];
 
     public static $rules = [
-        'SKU' => 'required|letters|max:35|unique:v2_commodities',
+        'SKU' => 'required|letters|min:5|max:35|unique:v2_commodities',
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
@@ -582,8 +582,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
             if ($model->warehouses() && $model->warehouses->isEmpty()) {
                 $model->fillWarehouse();
             }
-        });
-        self::creating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
         });
         self::updating(function ($model) {
@@ -731,7 +729,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
             throw new LogicException("商品：{$barcode} 有商品转移待办任务，请完成后再操作");
         }
     }
-
 
     /**
      * 判断一个商品能否下架对应库存数

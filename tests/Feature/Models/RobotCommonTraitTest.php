@@ -47,7 +47,7 @@ class RobotCommonTraitTest extends FeatureTestCase
      */
     public function testCommodityCreateFail()
     {
-        $barcode = 'T010';
+        $barcode = 'X1001';
         $this->expectExceptionMessage("商品条码{$barcode}已经被占用");
         Commodity::create([
             'SKU' => $this->faker->numberBetween(500000, 50000000),
