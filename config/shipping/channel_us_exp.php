@@ -206,7 +206,7 @@ return [
         'vol_weight_parameter' => 6700, // 体积重=长*宽*高/6700，实重与体积重取大值
         'fule_rate' => 0.392,
         'price_table' => 'zipto_ltl',
-        'price_table_weight_unit' => 'lb',
+        'price_table_weight_unit' => 'kg',
         'zone_table' => 'zipto_ltl_zone',
         'use_warehouse_zone' => 'true',
         'use_price_unit' => true, // 价格表每个区间的价格都是单价，需要乘以克数
@@ -222,34 +222,36 @@ return [
         // TODO 2024年修报价，此处服务费改到附加费中
         'charge_service' => [
             'postal_code' => [
-                '10000-10499' => 75, // 满足邮编范围，多收服务费 $75
-                '11000-11999' => 75, // 满足邮编范围，多收服务费 $75
+                // 纽约城区政府附加费
+                '10000-10499' => 75,
+                // 纽约城区政府附加费
+                '11000-11999' => 75,
             ],
             'longest_side' => [ // 单位厘米
-                '243.84-304.8' => 100, // 最长边大于等于243.84cm，小于304.8cm，多收服务费 $100
-                '304.8-487.68' => 150,
-                '487.68-609.6' => 200,
-                '609.6-1016' => 350,
+                '243-304' => 100, // 最长边大于等于243.84cm，小于304.8cm，多收服务费 $100
+                '304-487' => 150,
+                '487-609' => 200,
+                '609-99999' => 350,
             ],
         ], // 服务费
-        'remote_extra_price_type' => 'weight', //偏远地区附加费类型 weight 按重量 fixed 按固定值
+        'remote_extra_price_type' => 'by_weight', //偏远地区附加费类型 by_weight 按重量 with_fixed 按固定值
         'remote_extra_table' => 'exp_zone',
         'remote_extra_price' => [ //偏远地区附加费
             'zonea' => [
-                'per_pound' => 0.17, //每磅附加费
+                'per_kg' => 0.38, //每kg附加费
                 'min_price' => 50, //最小附加费金额
             ],
             'zoneb' => [
-                'per_pound' => 0.25,
+                'per_kg' => 0.55,
                 'min_price' => 75,
             ],
         ],
         'province_extra_price' => [ //特定发件或收件省/州附加运费
             'shipTo' => [
-                'CA' => 17,
+                'CA' => 18,
             ],
             'shipFrom' => [
-                'CA' => 17,
+                'CA' => 18,
             ]
         ]
     ],
