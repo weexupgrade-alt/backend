@@ -124,7 +124,14 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
      */
     public function testCommodityChangeToBulk()
     {
+        $this->withExceptionHandling();
         [$commodity, $container, $batch] = $this->factoryChangeType(10);
+
+        $body = $this->formatGetChangeTypeBody(1, "barcode_中文");
+        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
+        $response->assertStatus(400);
+        $this->assertEquals($response->json('message'), '大宗条码 必须全部由字母、数字、中划线或下划线字符构成');
+
         $newBarcode = $this->faker->word;
         $body = $this->formatGetChangeTypeBody(1, $newBarcode);
         $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);

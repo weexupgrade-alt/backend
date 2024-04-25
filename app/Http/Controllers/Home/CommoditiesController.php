@@ -22,6 +22,11 @@ class CommoditiesController extends BaseController
         $changeCount = $request->input('count');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
+        // 验证大宗条码是否符合规则，避免出现条码为中文的情况
+        $this->validate($request, [
+            'newBarCode' => BulkCommodity::$rules['barCode'],
+        ]);
+
         $commodity = $this->findResourceById($id);
 
         if (!$changeCount || $changeCount <= 0 || !$newBarCode) {
