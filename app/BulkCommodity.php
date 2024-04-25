@@ -55,7 +55,7 @@ class BulkCommodity extends Commodity implements Auditable
     ];
 
     public static $rules = [
-        'barCode' => 'required|letters|unique:v2_commodities,barCode',
+        'barCode' => 'required|letters|unique:v2_commodities',
         'SKU' => 'required|letters|max:35',
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',

@@ -24,7 +24,7 @@ class CommoditiesController extends BaseController
 
         // 验证大宗条码是否符合规则，避免出现条码为中文的情况
         $this->validate($request, [
-            'newBarCode' => BulkCommodity::$rules['barCode'],
+            'newBarCode' => ['required', 'letters'],
         ]);
 
         $commodity = $this->findResourceById($id);
