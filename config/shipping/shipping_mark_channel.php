@@ -6,4 +6,5 @@ return [
     'FedEx_GRD',
     'UPS_CAD_GRD',
     'POST_CAD',
+    'FedEx_GRD_LARGE',
 ];
