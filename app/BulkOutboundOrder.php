@@ -1648,7 +1648,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                     }
                     foreach ($item['newBarcodes'] as $newBarcode) {
                         // 验证新条码，与系统中输入条码规则一致
-                        $this->validate($newBarcode, ['new_barcode' => 'letters|min:5,max:35', 'count' => 'gte:1']);
+                        $this->validate($newBarcode, ['new_barcode' => 'letters|min:5|max:35', 'count' => 'gte:1']);
 
                         $deliveryItem->newBarcodes()->save(new BulkOutboundOrderDeliveryItemNewBarcode([
                             'new_barcode' => $newBarcode['new_barcode'],
