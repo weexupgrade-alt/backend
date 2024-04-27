@@ -62,7 +62,7 @@ class BulkCommodity extends Commodity implements Auditable
          * 中对 barCode 的校验添加了唯一性检查
          */
         'barCode' => ['required','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
-        'SKU' => 'required|letters|min:5|max:35',
+        'SKU' => ['required','letters','min:5','max:35'],
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',

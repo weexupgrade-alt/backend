@@ -175,4 +175,28 @@ class BulkCommoditiesControllerTest extends \Tests\TestCase
                 ->assertStatus(400);
         }
     }
+    /**
+     * 历史数据SKU或BarCode长度小于5的，仍然可以更新
+     */
+    public function testUpdateBulkCommoditySuccess()
+    {
+        $user = User::query()->where(['id' => 80000])->first();
+        $commodityShortSKU = factory(BulkCommodity::class)->create([
+                'SKU' => 'SKU',
+                'user_id' => $user->id,
+        ]);
+        $commodityShortBarCode = factory(BulkCommodity::class)->create([
+                'barCode' => 'BAR',
+                'user_id' => $user->id,
+        ]);
+        $this->signIn($user);
+        foreach ([$commodityShortSKU,$commodityShortBarCode] as $commodity) {
+            $declareValue = $this->faker->randomNumber(2);
+            $data = $commodity->toArray();
+            $data['declareValue'] = $declareValue;
+            $this->patchJson(route('bulk.commodities.update', ['commodity' => $commodity->id]), $data)
+                ->assertStatus(200);
+            $this->assertEquals($declareValue, $commodity->fresh()->declareValue);
+        }
+    }
 }

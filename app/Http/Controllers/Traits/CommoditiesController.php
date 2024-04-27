@@ -237,6 +237,13 @@ trait CommoditiesController
                 return $query->where('data_type', 'bulk_commodity');
             });
         }
+        // 兼容历史数据，历史长度小于5的仍然可以提交
+        if (strlen($commodity->barCode) < 5) {
+            $rules['barCode'] = array_diff($rules['barCode'], ['min:5']);
+        }
+        if (strlen($commodity->SKU) < 5) {
+            $rules['SKU'] = array_diff($rules['SKU'], ['min:5']);
+        }
 
         $this->validate($request, $rules);
 
