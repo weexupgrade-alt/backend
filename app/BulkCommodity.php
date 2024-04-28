@@ -571,6 +571,7 @@ class BulkCommodity extends Commodity implements Auditable
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+            self::watchPropertyChange($model);
         });
         self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
