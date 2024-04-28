@@ -96,6 +96,50 @@ class InventoryCheck4Test extends FeatureTestCase
         );
     }
 
+    /**
+     * 曾有过下架方案，但是取消了的情况，也是异常情况
+     */
+    public function testOubountOrderWithBacklogCanceled()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        $order->changeState('finished');
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->make([
+            'id' => $this->faker->unique()->randomNumber(),
+            'source_id' => $order->id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse_id,
+            'count' => 1,
+            'container_id' => 1,
+            'batch_id' => 1,
+            'warehouses_storages_id' => 1,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $backlog->saveQuietly();
+        $this->artisan('inventory:check-4');
+        $this->assertStringContainsString(
+            "订单{$order->orderId} 商品{$item->commodity_id} 没有下架方案",
+            file_get_contents(storage_path('logs/inventory-check-4.log'))
+        );
+    }
+
     public function testOubountOrderWithoutInventoryLog()
     {
         $order = factory(OutboundOrder::class)->create([
