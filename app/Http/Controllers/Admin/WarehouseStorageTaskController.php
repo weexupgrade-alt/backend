@@ -199,15 +199,10 @@ class WarehouseStorageTaskController extends BaseController
                 $join->on('order_items.commodity_id', '=', 'v2_warehouses_storages.commodity_id')
                     ->where('order_items.lock_status', OrderItem::SKU_WAIT_SUPPLY);
             })
-            ->groupBy('v2_warehouses_storages.commodity_id');
+            ->groupBy('v2_warehouses_storages.commodity_id')->get()->keyBy('commodity_id');
 
         $query = WarehousesStorage::with('commodity')->where($commonWhere)->whereNotNull('v2_warehouses_storages.commodity_id')
-            ->where('storage_area', Warehouse::AREA_RACK)
-            ->when($orderBy == 'wait_supply_order', function ($query) use ($orderSumQuery) {
-                $query->joinSub($orderSumQuery, 'sums', function ($join) {
-                    $join->on('v2_warehouses_storages.commodity_id', '=', 'sums.commodity_id');
-                });
-            });
+            ->where('storage_area', Warehouse::AREA_RACK);
 
         $query->whereIn('v2_warehouses_storages.commodity_id', $arrayMergeData);
         if ($barCode) {
@@ -223,8 +218,14 @@ class WarehouseStorageTaskController extends BaseController
         if ($containerId) {
             $query->where('container_id', $containerId);
         }
-        $pagination = $query->when($orderBy, function ($query) use ($orderDir, $orderBy) {
-            $query->orderBy($orderBy, $orderDir);
+        $pagination = $query->when($orderBy, function ($query) use ($orderSumQuery, $orderDir, $orderBy) {
+            if ($orderBy == 'wait_supply_order') {
+                $collection = $orderDir == 'asc' ? $orderSumQuery->sortBy('wait_supply_order') : $orderSumQuery->sortByDesc('wait_supply_order');
+                $idsString = $collection->pluck('commodity_id')->implode(',');
+                $query->orderByRaw("array_position(ARRAY[$idsString]::bigint[], v2_warehouses_storages.commodity_id)");
+            } else {
+                $query->orderBy($orderBy, $orderDir);
+            }
         })->paginate(request('perPage', 20));
 
         /** @psalm-suppress UndefinedInterfaceMethod */
@@ -240,6 +241,7 @@ class WarehouseStorageTaskController extends BaseController
                     }
                 })->first();
             $container['transfer_status'] = $transferTask ? $transferTask->status : null;
+            $container['wait_supply_order'] = $orderSumQuery[$container->commodity_id]->wait_supply_order ?? 0;
         }
         /** @psalm-suppress UndefinedInterfaceMethod */
         $pagination->setCollection($containers);
