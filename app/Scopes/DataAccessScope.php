@@ -36,6 +36,7 @@ class DataAccessScope implements Scope
         $isUserClass = get_class($model) == User::class;
         $isUserOrCommodityClass = in_array(get_class($model), [User::class, Commodity::class, BulkCommodity::class]);
         $key = $isUserClass ? "id" : "user_id";
+        $key = $model->getTable() . '.' . $key;
 
         $hasUserID = DataSchema::hasColumn($model, "user_id", true);
 

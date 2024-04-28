@@ -203,7 +203,7 @@ class BulkWarehouseEntriesController extends BaseController
                 return $query->where('state', $isEnabled === 'true' ? 'enabled' : 'disabled');
             })
             ->when($userId, function ($query, $userId) {
-                return $query->where('user_id', $userId);
+                return $query->where('v2_commodities.user_id', $userId);
             })
             ->when($multiSkuOrBarCode, function ($query, $multiSkuOrBarCode) {
                 $queryMultiSkuOrBarCode = explode(',', $multiSkuOrBarCode);

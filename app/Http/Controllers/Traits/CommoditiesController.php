@@ -160,6 +160,25 @@ trait CommoditiesController
         $modelName = $this->getResourceModelName();
         $rules = $modelName::$rules;
 
+        if ($modelName == BulkCommodity::class) {
+            $rules['barCode'] = [
+                'required',
+                'letters',
+                Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
+                    return $query->where('data_type', 'bulk_commodity');
+                }),
+            ];
+        } else {
+            $rules['SKU'] = [
+                'required',
+                'letters',
+                'max:35',
+                Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
+                    return $query->where('data_type', 'commodity');
+                }),
+            ];
+        }
+
         $this->validate($request, $rules);
 
         $data = $request->all();

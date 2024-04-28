@@ -5,6 +5,7 @@ namespace App\Services\ExcelReader;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -99,6 +100,14 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
     {
         $rules = Commodity::$rules;
         // 因为 category 需要根据中文名字来找到对应的 id，所以这里不需要验证 category_id，交给 onRow() 来处理
+        $rules['SKU'] = [
+            'required',
+            'letters',
+            'max:35',
+            Rule::unique((new Commodity())->getTable())->where(function ($query) {
+                return $query->where('data_type', 'commodity');
+            }),
+        ];
         unset($rules['category_id']);
         return $rules;
     }

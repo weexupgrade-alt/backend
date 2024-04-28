@@ -16,7 +16,7 @@ use App\Services\DataType\Scopes\DataTypeScope;
  */
 class OldWarehouseInventoryLog extends WarehouseInventoryLog
 {
-    protected $table = 'warehouse_inventory_logs';
+    protected $table = 'v1_warehouse_inventory_logs';
 
     protected static function booted(): void
     {
