@@ -258,12 +258,12 @@ class ShippingChannel
         }
 
         // 判断偏远附加费类型是否为按重量
-        if ($remoteExtraPriceType == 'weight') {
+        if ($remoteExtraPriceType == 'by_weight') {
             //取体积重、产品重、超长重中的最大值，单位磅
-            $weight = $this->shippingWeight($order, 'lb');
+            $weight = $this->shippingWeight($order, 'kg');
 
-            //按照每磅价格计算偏远附加费
-            $extraPriceByWeight = $remoteExtraPrice[$zone]['per_pound'] * $weight;
+            //按照每kg价格计算偏远附加费
+            $extraPriceByWeight = $remoteExtraPrice[$zone]['per_kg'] * $weight;
             $extraPriceByWeight = round($extraPriceByWeight, 2);
 
             //最小附加费金额
