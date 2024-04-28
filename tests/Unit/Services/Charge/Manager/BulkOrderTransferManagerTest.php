@@ -87,7 +87,7 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             $order->user = $this->user;
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
-            $this->assertEquals($item['charge_base'], $charge->price());
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -120,7 +120,7 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
             $manager->chargeable = $order;
             $charge = $manager->getPickUpSelfCharge();
-            $this->assertEquals($item['charge_base'], $charge->price());
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -153,9 +153,9 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             $manager->chargeable = $order;
             $charge = $manager->getCategoryCharge();
             if ($item['is_transport']) {
-                $this->assertNull($charge);
+                $this->assertNull($charge, "测试数据:" . json_encode($item));
             } else {
-                $this->assertEquals($item['charge_base'], $charge->price());
+                $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
             }
         }
     }
