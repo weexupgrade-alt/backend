@@ -8,6 +8,8 @@ use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
@@ -20,6 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property WarehousesStorage $container
  * @property string $put_on_at
+ * @property Commodity $commodity
  */
 class WarehousesStorageCommodity extends Model implements Auditable
 {
@@ -28,6 +31,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
     use SoftDeletes;
 
     use CurrencyStorage;
+
+    protected $table = 'v2_warehouses_storage_box_commodities';
 
     protected $fillable = [
         'container_id',
@@ -266,6 +271,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
     {
         parent::boot();
         self::currencyBoot();
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
 
         self::created(function (WarehousesStorageCommodity $model) {
@@ -312,5 +318,10 @@ class WarehousesStorageCommodity extends Model implements Auditable
             }
             $container->save();
         });
+    }
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 }

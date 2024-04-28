@@ -2,8 +2,7 @@
 
 namespace App\Services\ExcelWriter;
 
-use Illuminate\Http\Response;
-use League\Csv\Writer;
+use App\WarehousesStorageCommodity;
 
 class WarehouseCommodityHomeWriter extends DefaultWriter
 {
@@ -18,7 +17,10 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
             trans('warehouse-commodities.weight'),
             trans('warehouse-commodities.in-stock-quantity'),
             trans('warehouse-commodities.shipping-quantity'),
-            trans('warehouse-commodities.out-of-stock-quantity')
+            trans('warehouse-commodities.out-of-stock-quantity'),
+            '批次上架时间',
+            '批次库存数',
+            '批次库龄（天）',
         ];
     }
 
@@ -37,17 +39,37 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
         $warehouseId = $this->data['warehouseId'];
 
         foreach ($this->data['resources'] as $item) {
-            $res[] = [
-                $this->data['warehouseCode'],
-                $item->barCode,
-                $item->SKU,
-                $item->declareChineseName,
-                $item->declareEnglishName,
-                $item->weight,
-                $item->in_stock_count,
-                $item->shipping_count,
-                $this->getStockOutCount($item)
-            ];
+            $item->out_of_sotck_count = $this->getStockOutCount($item);
+
+            // 查询批次，按批次返回数据
+            $batches = WarehousesStorageCommodity::query()
+                ->where('commodity_id', $item->id)
+                ->whereNull('released_at')
+                ->where('warehouse_id', $warehouseId)
+                ->orderByDesc('put_on_at')
+                ->get();
+
+            /** @var WarehousesStorageCommodity $batch */
+            foreach ($batches as $batch) {
+                // 计算库龄
+                /** @psalm-suppress UndefinedMagicPropertyAssignment */
+                $batch->storage_age =  $batch->putOnDays(); /** @phpstan-ignore-line */
+
+                $res[] = [
+                    $this->data['warehouseCode'],
+                    $item->barCode,
+                    $item->SKU,
+                    $item->declareChineseName,
+                    $item->declareEnglishName,
+                    $item->weight,
+                    $item->in_stock_count,
+                    $item->shipping_count,
+                    $item->out_of_sotck_count,
+                    $batch->put_on_at,
+                    $batch->mounted_count,
+                    $batch->storage_age,
+                ];
+            }
         }
 
         return $res;

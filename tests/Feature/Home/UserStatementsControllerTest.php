@@ -46,7 +46,7 @@ class UserStatementsControllerTest extends FeatureTestCase
     public function testExportStatementsSuccess()
     {
         $user = User::query()->first();
-        $this->signIn($user)->getJson(
+        $response = $this->signIn($user)->getJson(
             route('home.user-statements.index', [
                 'warehouseId'      => 7,
                 'statementId'      => 'W800002304110031',
@@ -58,6 +58,11 @@ class UserStatementsControllerTest extends FeatureTestCase
                 'queryDateRange'   => '1704038400 - 1706630400',
             ])
         )->assertStatus(200);
+
+        // 响应的应该是文件
+        $disposition = $response->headers->get('content-disposition');
+        $this->assertStringContainsString('attachment; filename=', $disposition);
+        $this->assertStringContainsString('statements.csv', $disposition);
     }
 
     /**

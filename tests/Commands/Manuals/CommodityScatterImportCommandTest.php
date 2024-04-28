@@ -48,8 +48,8 @@ class CommodityScatterImportCommandTest extends FeatureTestCase
         $data = [
             [
                 80000,
-                'abc',
-                'def',
+                'BARCODE001',
+                'SKU001',
                 2,
                 1,
                 'rack',
@@ -69,8 +69,8 @@ class CommodityScatterImportCommandTest extends FeatureTestCase
         // 商品存在, 没有库存，校验不过
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
-            'barCode' => 'abc',
-            'SKU' => 'def',
+            'barCode' => 'BARCODE001',
+            'SKU' => 'SKU001',
         ]);
         $this->assertFalse($command->check($data));
 
@@ -115,14 +115,14 @@ class CommodityScatterImportCommandTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
-            'barCode' => 'abc',
-            'SKU' => 'def',
+            'barCode' => 'BARCODE001',
+            'SKU' => 'SKU001',
         ]);
         $data = [
             [
                 80000,
-                'abc',
-                'def',
+                'BARCODE001',
+                'SKU001',
                 10,
                 1,
                 'rack',
@@ -152,8 +152,8 @@ class CommodityScatterImportCommandTest extends FeatureTestCase
         $data = [
             [
                 80000,
-                'abc',
-                'def',
+                'BARCODE001',
+                'SKU001',
                 10,
                 $inventoryLogs->first()->container_id,
                 'rack',

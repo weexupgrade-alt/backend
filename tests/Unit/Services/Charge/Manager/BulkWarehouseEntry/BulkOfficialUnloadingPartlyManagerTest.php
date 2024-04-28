@@ -50,7 +50,7 @@ class BulkOfficialUnloadingPartlyManagerTest extends FeatureTestCase
             $manager = new UnloadingPartlyManager($entry);
             $chargeItem = $manager->getUnloadingBoxes();
             // 实际计算时是单价 * 超出箱数，此处比较的 charge_base 是计算后的价格
-            $this->assertEquals($item['charge_base'], $this->getPrivateValue($chargeItem, 'base'));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -68,7 +68,7 @@ class BulkOfficialUnloadingPartlyManagerTest extends FeatureTestCase
             $manager = new UnloadingPartlyManager($entry);
             $chargeItem = $manager->getUnloadingSkus();
             // 实际计算时是单价 * 超出品类（商品）数，此处比较的 charge_base 是计算后的价格
-            $this->assertEquals($item['charge_base'], $this->getPrivateValue($chargeItem, 'base'));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
         }
     }
 }

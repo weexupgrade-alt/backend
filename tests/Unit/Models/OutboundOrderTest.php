@@ -422,7 +422,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertNotNull($batch->refresh()->released_at);
         $this->assertNull($container->refresh()->commodity_id);
         // 断言有写入出入库日志
-        $this->assertDatabaseHas('warehouse_inventory_logs', [
+        $this->assertDatabaseHas('v2_warehouse_inventory_logs', [
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'deduce_quantity' => 10,
@@ -459,7 +459,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertNotNull($batch->refresh()->released_at);
         $this->assertNull($container->refresh()->commodity_id);
         // 断言有写入出入库日志
-        $this->assertDatabaseHas('warehouse_inventory_logs', [
+        $this->assertDatabaseHas('v2_warehouse_inventory_logs', [
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'deduce_quantity' => 10,
@@ -869,5 +869,71 @@ class OutboundOrderTest extends FeatureTestCase
         Queue::assertPushed(function (AvaiInventoryIncreaseJob $job) {
             return $job->delay < now()->addSeconds(10) && $job->delay > now()->addSeconds(9);
         });
+    }
+
+    /**
+     * 测试订单删除和恢复
+     */
+    public function testDeletedAndRestore()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $order->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $order->warehouse->id,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+
+        $order->tryLockStockSufficiency();
+        $order->tryLockItems();
+
+        // 此时库存充足，stock_sufficiency 为 true ，且生成了下架方案
+        $this->assertEquals(true, $order->stock_sufficiency);
+        $this->assertTrue($item->backlogs()->isNotEmpty());
+        ;
+
+        // 删除订单，那么订单的库存充足状态应该为 false， 且下架方案应该被删除
+        $order->delete();
+        $this->assertEquals(false, $order->stock_sufficiency);
+        $this->assertTrue($item->backlogs()->isEmpty());
+
+        // 恢复订单， 库存充足状态应该为 true，且下架方案应该被重新生成
+        $order->restore();
+        $this->assertEquals(true, $order->stock_sufficiency);
+        $this->assertTrue($item->backlogs()->isNotEmpty());
     }
 }

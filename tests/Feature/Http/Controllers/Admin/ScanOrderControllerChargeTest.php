@@ -113,6 +113,7 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
             $container->take_batch_id = $batch->id;
             $container->take_batch_time = $batch->put_on_at;
             $container->save();
+            $commodity->addWarehouseMountedCount($mountedCount, $warehouseId);
         }
         return [$commodityId, $order];
     }
@@ -186,6 +187,9 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
         $deduce = 9;
         list(, $order) = $this->factoryCharge($deduce, 0, $commodityId);
         $body = [];
+        $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge', $body);
+        $response->assertStatus(422); //此时没有模拟下架方案，应当无法出库
+        $order->tryLockItems();
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge', $body);
         $response->assertStatus(200);
 

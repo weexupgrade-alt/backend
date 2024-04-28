@@ -2,12 +2,12 @@
 
 namespace App;
 
-use App\Services\Charge\Manager\BulkStorageBoxItemManager;
 use App\Services\Charge\Manager\BulkStorageBoxManager;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
+use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkStorageBox extends Model implements Auditable
@@ -16,6 +16,8 @@ class BulkStorageBox extends Model implements Auditable
 
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
+
+    protected $table = 'v2_warehouses_storage_boxes';
 
     protected $fillable = [
         'container_id',
@@ -131,5 +133,17 @@ class BulkStorageBox extends Model implements Auditable
     {
         $this->items()->delete();
         $this->delete();
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        // 注册观察者，处理创建数据的时候 添加 data_type 的值
+        self::observe(CreateDataTypeObserver::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 }

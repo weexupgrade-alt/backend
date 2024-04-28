@@ -3,6 +3,7 @@
 namespace Http\Controllers\Admin;
 
 use App\Commodity;
+use App\CommodityDiscardRecord;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -82,5 +83,21 @@ class CommoditiesControllerTest extends TestCase
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(3, $content['data']['total']);
+    }
+
+    public function testDiscardRecords()
+    {
+        // 测试 hasFullDataAccess
+        $commodityDsicardRecord = new CommodityDiscardRecord();
+        $commodityDsicardRecord->hasFullDataAccess(1);
+
+        $response = $this->adminSignIn()->json('GET', route('admin.commodities.discard-records'), [
+            'user_id' => '80000',
+            'warehouseId' => '1',
+            'container' => '81224',
+            'tracking' => '81224',
+            'multiSkuOrBarCode' => '81224',
+        ]);
+        $response->assertStatus(200);
     }
 }

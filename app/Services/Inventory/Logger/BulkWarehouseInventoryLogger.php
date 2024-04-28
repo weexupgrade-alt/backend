@@ -274,6 +274,7 @@ class BulkWarehouseInventoryLogger
             'entry_id' => $this->getEntryId(),
             'entry_no' => $this->getEntryNo(),
             'request_id' => $this->requestId,
+            'data_type' => 'bulk_commodity',
         ];
     }
 }

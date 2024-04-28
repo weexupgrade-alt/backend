@@ -6,6 +6,8 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\Logger\BulkCommodityDiscardLogBuilder;
 use App\Services\Inventory\Logger\BulkReturnErrorMatchedLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
@@ -26,7 +28,7 @@ class BulkCommodity extends Commodity implements Auditable
     public $transferCount = 0;
     public $currency;
 
-    protected $table = 'bulk_commodities';
+    protected $table = 'v2_commodities';
 
     protected $fillable = [
         'SKU',
@@ -52,9 +54,15 @@ class BulkCommodity extends Commodity implements Auditable
         'warehouse_id',
     ];
 
+
     public static $rules = [
-        'barCode' => 'required|letters|unique:bulk_commodities',
-        'SKU' => 'required|letters|max:35',
+        /**
+         * app/Http/Controllers/Traits/CommoditiesController.php
+         * app/Services/ExcelReader/BulkCommodityReader.php
+         * 中对 barCode 的校验添加了唯一性检查
+         */
+        'barCode' => ['required','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
+        'SKU' => ['required','letters','min:5','max:35'],
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
@@ -109,29 +117,6 @@ class BulkCommodity extends Commodity implements Auditable
         return $this->hasMany(BulkCommodityWarehouse::class, 'commodity_id');
     }
 
-    /**
-     * @param $warehouseId
-     * @param $lockForUpdate
-     * @return CommodityWarehouse|\Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Relations\HasMany|\LaravelIdea\Helper\App\_IH_CommodityWarehouse_QB|object
-     * @throws InventoryException
-     */
-    public function commodityWarehouse($warehouseId, $lockForUpdate = false)
-    {
-        $query = $this->warehouses()
-            ->where('warehouse_id', $warehouseId);
-        if ($lockForUpdate) {
-            $query->lockForUpdate();
-        }
-        $warehouse = $query->first();
-
-        if (!$warehouse) {
-            throw new InventoryException(__("exceptions.commodity-not-found-in-warehouse", [
-                'warehouseId' => $warehouseId,
-                'commodityId' => $this->id
-            ]));
-        }
-        return $warehouse;
-    }
 
     public function logs()
     {
@@ -199,48 +184,7 @@ class BulkCommodity extends Commodity implements Auditable
         $this->save();
     }
 
-    // 增加库存
-    public function addWarehouseMountedCount($count, $warehouseId)
-    {
-        $warehouse = $this->commodityWarehouse($warehouseId, true);
 
-        $beforeCount = $warehouse->total_mounted_count ?? 0;
-        $newCount = $beforeCount + $count;
-
-        $warehouse->total_mounted_count = $newCount;
-        if (!$warehouse->save()) {
-            throw new InventoryException('Warehouse TotalMountedCount 保存失败');
-        }
-
-        return [$beforeCount, $newCount];
-    }
-
-    // 减少库存
-    public function deduceWarehouseMountedCount($count, $warehouseId)
-    {
-        $count = $count > 0 ? $count : 0;
-        $warehouse = $this->commodityWarehouse($warehouseId, true);
-
-        $beforeCount = $warehouse->total_mounted_count ?? 0;
-        $newCount = $beforeCount - $count;
-
-        $warehouse->total_mounted_count = $newCount;
-        if (!$warehouse->save()) {
-            throw new InventoryException('Warehouse TotalMountedCount 保存失败');
-        }
-
-        return [$beforeCount, $newCount];
-    }
-
-    /**
-     * 从bulk_commodity_warehouses表取出来的库存总数
-     * 注意：如果要做增删改使用，应该用warehouseMountedCountRealTime()
-     */
-    public function warehouseMountedCount($warehouseId)
-    {
-        $warehouse = $this->commodityWarehouse($warehouseId);
-        return $warehouse->total_mounted_count ?? 0;
-    }
 
     /**
      * @param $warehouseId
@@ -633,8 +577,15 @@ class BulkCommodity extends Commodity implements Auditable
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+            self::watchPropertyChange($model);
         });
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
+    }
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
     /**
      * 获取换标费（大转小）折扣

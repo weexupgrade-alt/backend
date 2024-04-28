@@ -164,6 +164,7 @@ class WarehouseInventoryLogger extends Logger
             'total_quantity' => $this->getAfterQuantity(),
             'before_maxcount' => $this->getBeforeMaxCount(),
             'after_maxcount' => $this->getAfterMaxCount(),
+            'data_type' => 'commodity',
         ];
     }
 }

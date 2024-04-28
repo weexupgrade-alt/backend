@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(\App\BulkWarehouseInventoryLog::class, function (Faker $faker) {
     return [
+        'data_type' => 'bulk_commodity',
         'logable_type' => $faker->word(),
         'logable_id' => $faker->word(),
         'event' => $faker->randomElement(['bulk-commodity-storage-change','bulk-scattered-change']),

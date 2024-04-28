@@ -38,8 +38,8 @@ class OutboundOrderReaderTest extends FeatureTestCase
         factory(Commodity::class)->createMany([
             [
                 'user_id' => $user->id,
-                'SKU' => '8888',
-                'barCode' => 'rem',
+                'SKU' => '88888',
+                'barCode' => 'BARCODE001',
                 'state' => 'enabled',
             ]
         ]);

@@ -4,21 +4,26 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Observers\UserDisableObserver;
+use App\Services\DataType\DataTypeSelector;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
+use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use App\Traits\HasSnowflakePrimary;
-use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+
+    // 设置表名
+    protected $table = 'v2_warehouses_storages';
 
     private $changedStorages = []; //用于缓存变动的储位，static::outbound 函数用
 
@@ -215,27 +220,27 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         $sources = BulkWarehouseStorage::outboundOrderBySource();
-        $selectSpecific1 = $useOtherAttributeName ? 'bulk_warehouse_storages.container_id as storage_container_id' : 'bulk_warehouse_storages.container_id';
+        $selectSpecific1 = $useOtherAttributeName ? 'v2_warehouses_storages.container_id as storage_container_id' : 'v2_warehouses_storages.container_id';
         $query = BulkStorageBoxItem::query()
-            ->join('bulk_storage_boxes', 'bulk_storage_box_items.box_id', '=', 'bulk_storage_boxes.id')
-            ->join('bulk_warehouse_storages', 'bulk_storage_boxes.container_id', '=', 'bulk_warehouse_storages.id')
-            ->select('bulk_storage_box_items.*', $selectSpecific1, 'bulk_warehouse_storages.source', 'bulk_storage_boxes.tracking_no as box_tracking_no')
-            ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
-            ->where('commodity_id', $commodityId)
-            ->orderBy('bulk_warehouse_storages.numeric_container_id', 'asc');
+            ->join('v2_warehouses_storage_boxes', 'v2_warehouses_storage_box_commodities.box_id', '=', 'v2_warehouses_storage_boxes.id')
+            ->join('v2_warehouses_storages', 'v2_warehouses_storage_boxes.container_id', '=', 'v2_warehouses_storages.id')
+            ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
+            ->where('v2_warehouses_storages.warehouse_id', $warehouseId)
+            ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId)
+            ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
 
         if ($ignoreMountedEmpty === false) {
             // 默认只从该产品还有库存的储位批次中，按先进先出原则取
-            $query = $query->where('mounted_count', '>', 0)->orderBy('bulk_storage_box_items.put_on_at', 'asc');
+            $query = $query->where('mounted_count', '>', 0)->orderBy('v2_warehouses_storage_box_commodities.put_on_at', 'asc');
         } else {
             // 强制忽略该产品是否有库存，取最后一次上架的批次
-            $query = $query->orderBy('bulk_storage_box_items.put_on_at', 'desc');
+            $query = $query->orderBy('v2_warehouses_storage_box_commodities.put_on_at', 'desc');
         }
 
 
         // 提拣货物最后更新时间必须早于该订单最早可打印拣货单的时间
         if ($pickBefore) {
-            $query = $query->where('bulk_storage_box_items.created_at', '<=', $pickBefore);
+            $query = $query->where('v2_warehouses_storage_box_commodities.created_at', '<=', $pickBefore);
         }
 
         // 小转大，大宗头程，退仓扫描 按顺序提取
@@ -649,9 +654,14 @@ class BulkWarehouseStorage extends Model implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
     }
 
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new DataTypeScope());
+    }
 
     /**
      * @return array
@@ -660,17 +670,29 @@ class BulkWarehouseStorage extends Model implements Auditable
      */
     public static function getCountGroupByType($commodityIds, $warehouseId)
     {
+        /**
+         * 由于v2_warehouses_storage_box_commodities 和 v2_warehouses_storages 表都有 source 字段
+         * 这里需要使用旧表的select
+         */
+        $select = DataTypeSelector::getMultipleModelOldTableFields([
+            BulkStorageBox::class,
+            BulkStorageBoxItem::class,
+            BulkCommodityWarehouse::class,
+            BulkWarehouseStorage::class,
+        ]);
         $storagesByCommodity = self::query()
-            ->join('bulk_storage_boxes', 'bulk_storage_boxes.container_id', '=', 'bulk_warehouse_storages.id')
-            ->join('bulk_storage_box_items', 'bulk_storage_box_items.box_id', '=', 'bulk_storage_boxes.id')
-            ->join('bulk_commodity_warehouses', 'bulk_storage_box_items.commodity_id', '=', 'bulk_commodity_warehouses.commodity_id')
-            ->where('bulk_storage_boxes.deleted_at', null)
-            ->whereIn('bulk_storage_box_items.commodity_id', $commodityIds)
-            ->where('bulk_warehouse_storages.warehouse_id', $warehouseId)
-            ->where('bulk_storage_box_items.mounted_count', '>', 0)
-            ->where('bulk_commodity_warehouses.warehouse_id', $warehouseId)
+            ->select($select)
+            ->join('v2_warehouses_storage_boxes', 'v2_warehouses_storage_boxes.container_id', '=', 'v2_warehouses_storages.id')
+            ->join('v2_warehouses_storage_box_commodities', 'v2_warehouses_storage_box_commodities.box_id', '=', 'v2_warehouses_storage_boxes.id')
+            ->join('v2_commodity_warehouses', 'v2_warehouses_storage_box_commodities.commodity_id', '=', 'v2_commodity_warehouses.commodity_id')
+            ->where('v2_warehouses_storage_boxes.deleted_at', null)
+            ->whereIn('v2_warehouses_storage_box_commodities.commodity_id', $commodityIds)
+            ->where('v2_warehouses_storages.warehouse_id', $warehouseId)
+            ->where('v2_warehouses_storage_box_commodities.mounted_count', '>', 0)
+            ->where('v2_commodity_warehouses.warehouse_id', $warehouseId)
             ->get()
             ->groupBy('commodity_id');
+
         $result = [];
         foreach ($commodityIds as $commodityId) {
             $commodityStorages = $storagesByCommodity->get($commodityId);

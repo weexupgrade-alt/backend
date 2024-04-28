@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Observers\UserDisableObserver;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Traits\HasSnowflakePrimary;
 
 /**
@@ -37,8 +38,11 @@ class InventoryLog extends AppModel
     //退仓计划删除
     public const CHANGE_METHOD_RETURN_PLAN_DELETE = 'return-plan-delete';
 
-    //弃置
+    // 大宗弃置
     public const CHANGE_METHOD_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
+
+    // 一件代发弃置
+    public const CHANGE_METHOD_COMMODITY_DISCARD = 'commodity-discard';
 
     //异常货物认领
     public const CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED = 'error-commodity-matched';
@@ -178,6 +182,7 @@ class InventoryLog extends AppModel
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
     }
 

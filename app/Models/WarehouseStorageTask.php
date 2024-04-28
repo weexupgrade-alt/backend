@@ -402,6 +402,14 @@ class WarehouseStorageTask extends Model implements Auditable
         $bulkCommodity = BulkCommodity::where('barCode', $newBarCode)->first();
 
         if (!$bulkCommodity) {
+            // 判断下当前商品是否为 common，如果不是通用产品 则转为通用产品，这样就不在新增产品了
+//            if ($commodity->data_type != 'common') {
+//                $commodity->data_type = 'common';
+//                $commodity->save();
+//                // 赋值返回
+//                $bulkCommodity = $commodity;
+//            } else {
+                // 根据小包商品数据，创建大宗的产品
             $data = $commodity->toArray();
             $attributes = Commodity::changeAbleColumns();
 
@@ -413,6 +421,7 @@ class WarehouseStorageTask extends Model implements Auditable
             $bulkCommodity = new BulkCommodity($data);
             $bulkCommodity->barCode = $newBarCode;
             $bulkCommodity->save();
+//            }
         }
         return $bulkCommodity;
     }
@@ -492,8 +501,17 @@ class WarehouseStorageTask extends Model implements Auditable
 
             // 如果小包商品不存在，则创建商品
             if (!$commonCommodity) {
+                // 判断下当前要转换产品是否是 通用产品
+//                if ($bulkCommodity->data_type != 'common') {
+//                    // 如果不是通用产品，那么只转换产品类型，不创建新的产品
+//                    $bulkCommodity->data_type = 'common';
+//                    $bulkCommodity->save();
+//                    // 赋值返回
+//                    $commonCommodity = $bulkCommodity;
+//                } else {
                 $commonCommodity = new Commodity($data);
                 $commonCommodity->save();
+//                }
             }
             // 更新一下商品id
             foreach ($shelvesData as &$data) {

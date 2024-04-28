@@ -289,7 +289,7 @@ class CommoditiesControllerTest extends FeatureTestCase
                 array(
                     'state' => 'enabled',
                     'hasBattery' => false,
-                    'SKU' => 'H148',
+                    'SKU' => 'H1480',
                     'category_id' => 18,
                     'declareChineseName' => '汽车工具套装',
                     'declareValue' => '5',
