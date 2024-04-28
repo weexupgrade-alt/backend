@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Helper;
-use App\Mail\UserRegister;
 use App\Services\Notify\Feishu;
 use App\ShippingChannel;
 use App\SmsCode;

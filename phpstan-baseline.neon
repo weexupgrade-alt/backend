@@ -701,11 +701,6 @@ parameters:
 			path: app/DataCaches.php
 
 		-
-			message: "#^Result of method Illuminate\\\\Mail\\\\PendingMail\\:\\:send\\(\\) \\(void\\) is used\\.$#"
-			count: 1
-			path: app/EmailCode.php
-
-		-
 			message: "#^Method App\\\\Exceptions\\\\Handler\\:\\:render\\(\\) should return Illuminate\\\\Http\\\\Response but returns Illuminate\\\\Http\\\\JsonResponse\\.$#"
 			count: 4
 			path: app/Exceptions/Handler.php
@@ -2719,11 +2714,6 @@ parameters:
 
 		-
 			message: "#^PHPDoc type array of property App\\\\User\\:\\:\\$fillable is not covariant with PHPDoc type array\\<string\\> of overridden property Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:\\$fillable\\.$#"
-			count: 1
-			path: app/User.php
-
-		-
-			message: "#^Result of method Illuminate\\\\Mail\\\\PendingMail\\:\\:send\\(\\) \\(void\\) is used\\.$#"
 			count: 1
 			path: app/User.php
 

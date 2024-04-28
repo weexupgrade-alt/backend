@@ -173,5 +173,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(App\Observers\UserDisableObserver::class, function () {
             return new App\Observers\UserDisableObserver();
         });
+
+        $this->app->singleton(App\Services\Sender\SenderService::class, function () {
+            return new App\Services\Sender\SenderService();
+        });
     }
 }

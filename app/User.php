@@ -2,18 +2,15 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
 use App\Interfaces\RoleUserContract;
-use App\Mail\UserRegister;
 use App\Observers\UserDisableObserver;
 use App\Services\RequestCache;
+use App\Services\Sender\SenderService;
 use App\Services\UserPanel\UserPanelService;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
-use Cache;
 use Carbon\Carbon;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Mail;
 use Overtrue\Pinyin\Pinyin;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
@@ -677,7 +674,17 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function sendEmailVerification()
     {
         $url = config('app.frontend_url') . "/external/verify-email?code={$this->email_verify_token}";
-        return Mail::to($this->email)->send(new UserRegister($this, $url));
+        $sender = app(SenderService::class);
+        return $sender->email(
+            $this->email,
+            'register',
+            $this->username,
+            'zipto邮箱校验',
+            [
+                'username' => $this->username,
+                'url' => $url
+            ]
+        );
     }
 
     /**
