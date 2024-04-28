@@ -10,8 +10,8 @@ $factory->define(BulkCommodity::class, function (Faker $faker) {
 
     return [
         'data_type' => 'bulk_commodity',
-        'SKU' => $faker->word(),
-        'barCode' => $faker->word(),
+        'SKU' => $faker->numerify('SKU####'),
+        'barCode' => $faker->numerify('#####'),
         'declareEnglishName' => $faker->name(),
         'declareChineseName' => $faker->name(),
         'description' => $faker->word(),

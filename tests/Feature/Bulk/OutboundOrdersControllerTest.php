@@ -365,11 +365,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                             'id' => $this->bulkCommodity->id,
                             'newBarcodes' => [
                                 [
-                                    'new_barcode' => '123',
+                                    'new_barcode' => '12345',
                                     'count' => 1,
                                 ],
                                 [
-                                    'new_barcode' => '456',
+                                    'new_barcode' => '67890',
                                     'count' => 100,
                                 ],
                             ]
@@ -391,7 +391,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ];
 
         // 先校验下数量不一致，应当不能创建成功
-        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData);
         $response = $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData);
         $message = $response->json('message');
         $this->assertStringContainsString('新条码数量与商品数量不一致', $message);
@@ -407,7 +406,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $formData['deliveries'][0]['commodities'][0]['newBarcodes'] = [
             [
-                'new_barcode' => '789',
+                'new_barcode' => '67890',
                 'count' => 1,
             ],
             [
@@ -422,7 +421,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals($order->refresh()->items->first()->newBarcodes->count(), 2);
         foreach ($order->items->first()->newBarcodes as $newBarcode) {
             $this->assertEquals($newBarcode->count, 1);
-            $this->assertTrue(in_array($newBarcode->new_barcode, ['789', '101112']));
+            $this->assertTrue(in_array($newBarcode->new_barcode, ['67890', '101112']));
         }
 
         // 读取这个订单，应当能看到 newBarcodes
@@ -445,8 +444,67 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'count' => 1,
         ]);
         $response = $this->adminSignIn()->getJson(route('admin.bulk-outbound-orders.print-subbox-list', ['id' => $order->id]));
-        $response->assertSee('789');
+        $response->assertSee('67890');
         $response->assertSee('101112');
+    }
+    /**
+     * 大宗 vc/transfer 多条码验证
+     */
+    public function testBulkOutboundOrderWithNewBarcodeFail()
+    {
+        $formData = [
+            // 随机 transfer 或者 vc
+            'type' => $this->faker->randomElement(['transfer', 'vc']),
+            'isTransport' => false,
+            'deliveries' => [
+                [
+                    '_id' => 'kXRsdr',
+                    'commodities' => [
+                        [
+                            'count' => 1,
+                            'id' => $this->bulkCommodity->id,
+                            'newBarcodes' => [
+                                [
+                                    'new_barcode' => '中文',
+                                    'count' => 1,
+                                ]
+                            ]
+                        ]
+                    ],
+                    'boxes' => [],
+                    'formData' => [
+                        'consigneeAddress' => [
+                            'street1' => '4898 Forest Avenue',
+                            'country' => '中国',
+                            'city' => 'New York',
+                            'postal_code' => '10011'
+                        ],
+                        'sub_box_type' => false
+                    ]
+                ]
+            ],
+            "warehouseId" => $this->warehouse->id
+        ];
+
+        // 新条码 必须全部由字母、数字、中划线或下划线字符构成
+        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData)
+        ->assertStatus(400)
+        ->assertSee('\u5fc5\u987b\u5168\u90e8\u7531\u5b57\u6bcd\u3001\u6570\u5b57\u3001\u4e2d\u5212\u7ebf\u6216\u4e0b\u5212\u7ebf\u5b57\u7b26\u6784\u6210');
+
+        // 新条码 最小长度为 5 字符
+        $formData['deliveries'][0]['commodities'][0]['newBarcodes'][0]['new_barcode'] = '1234';
+        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData)
+        ->assertStatus(400)
+        ->assertSee('\u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26');
+
+        // 新条码 数量 不能小于1
+        $formData['deliveries'][0]['commodities'][0]['newBarcodes'][0]['new_barcode'] = '12345';
+        $formData['deliveries'][0]['commodities'][0]['newBarcodes'][0]['count'] = 2;
+        $formData['deliveries'][0]['commodities'][0]['newBarcodes'][1]['new_barcode'] = '67890';
+        $formData['deliveries'][0]['commodities'][0]['newBarcodes'][1]['count'] = -1;
+        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData)
+        ->assertStatus(400)
+        ->assertSee('\u4e0d\u80fd\u5c0f\u4e8e 1');
     }
 
     /**

@@ -160,23 +160,16 @@ trait CommoditiesController
         $modelName = $this->getResourceModelName();
         $rules = $modelName::$rules;
 
+        // 添加唯一性校验
+        if ($modelName == Commodity::class) {
+            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
+                return $query->where('data_type', 'commodity');
+            });
+        }
         if ($modelName == BulkCommodity::class) {
-            $rules['barCode'] = [
-                'required',
-                'letters',
-                Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
-                    return $query->where('data_type', 'bulk_commodity');
-                }),
-            ];
-        } else {
-            $rules['SKU'] = [
-                'required',
-                'letters',
-                'max:35',
-                Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
-                    return $query->where('data_type', 'commodity');
-                }),
-            ];
+            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
+                return $query->where('data_type', 'bulk_commodity');
+            });
         }
 
         $this->validate($request, $rules);
@@ -233,21 +226,23 @@ trait CommoditiesController
         $modelName = $this->getResourceModelName();
         $rules = $modelName::$rules;
 
+        // 添加唯一性校验(不包括自己)
         if ($modelName == Commodity::class) {
-            $rules['SKU'] = [
-                'required',
-                'letters',
-                'max:20',
-                Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
-                    return $query->where('data_type', 'commodity');
-                }),
-            ];
+            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                return $query->where('data_type', 'commodity');
+            });
         }
-
         if ($modelName == BulkCommodity::class) {
-            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
                 return $query->where('data_type', 'bulk_commodity');
             });
+        }
+        // 兼容历史数据，历史长度小于5的仍然可以提交
+        if (strlen($commodity->barCode) < 5) {
+            $rules['barCode'] = array_diff($rules['barCode'], ['min:5']);
+        }
+        if (strlen($commodity->SKU) < 5) {
+            $rules['SKU'] = array_diff($rules['SKU'], ['min:5']);
         }
 
         $this->validate($request, $rules);

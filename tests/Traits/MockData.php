@@ -2,8 +2,17 @@
 
 namespace Tests\Traits;
 
+use Illuminate\Foundation\Testing\WithFaker;
+use Maatwebsite\Excel\Concerns\Exportable;
+use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
+use Maatwebsite\Excel\Concerns\WithTitle;
+use Maatwebsite\Excel\Facades\Excel;
+
 trait MockData
 {
+    use WithFaker;
+
     public function getChargeNamesMockData()
     {
         return [
@@ -597,5 +606,81 @@ trait MockData
             'note' => '',
         ],
         ];
+    }
+    public function makeExcel($headers, $data)
+    {
+        // 整理导入的xlsx文件
+        $fileName = $this->faker->uuid() . '.xlsx';
+        $filePath = storage_path($fileName);
+        // 创建一个空文件
+        file_put_contents($filePath, '');
+        // 创建excel文件
+        // 创建xlsx文件类，准备进行数据写入
+        $excelContentTemp = new class ($headers) implements FromCollection, WithTitle {
+            private $headers;
+
+            public function __construct($headers)
+            {
+                $this->headers = [$headers];
+            }
+
+            public function collection()
+            {
+                return collect(
+                    $this->headers,
+                );
+            }
+
+            public function title(): string
+            {
+                return '模板说明页';
+            }
+        };
+        $excelContent = new class ($data) implements FromCollection, WithTitle {
+            private $data;
+
+            public function __construct($data)
+            {
+                $this->data = $data;
+            }
+
+            public function collection()
+            {
+                return collect(
+                    $this->data,
+                );
+            }
+
+            public function title(): string
+            {
+                return '实际填写上传页';
+            }
+        };
+
+        // 生成不同的 sheet
+        $excelSheet = new class ($excelContent, $excelContentTemp) implements WithMultipleSheets {
+            use Exportable;
+
+            private $excelCount;
+            private $excelCountTemp;
+
+            public function __construct($excelCount, $excelCountTemp)
+            {
+                $this->excelCount = $excelCount;
+                $this->excelCountTemp = $excelCountTemp;
+            }
+
+            // 指定两个 sheet
+            public function sheets(): array
+            {
+                $sheet = [];
+                $sheet[] = $this->excelCountTemp;
+                $sheet[] = $this->excelCount;
+                return $sheet;
+            }
+        };
+        // 创建excel文件
+        Excel::store($excelSheet, $filePath);
+        return $filePath;
     }
 }

@@ -32,6 +32,9 @@ class CommoditiesController extends BaseController
         if (!$changeCount || $changeCount <= 0 || !$newBarCode) {
             return $this->response([], '转换失败, 转换数量必须大于0. 大宗条码必填. ', 400);
         }
+        if (strlen($newBarCode) < 5 || strlen($newBarCode) > 35) {
+            return $this->response([], '大宗条码长度必须在5-35之间. ', 400);
+        }
 
         $commodity->canDeduceCount($changeCount, $warehouseId);
 

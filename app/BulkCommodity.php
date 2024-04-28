@@ -54,9 +54,15 @@ class BulkCommodity extends Commodity implements Auditable
         'warehouse_id',
     ];
 
+
     public static $rules = [
-        'barCode' => 'required|letters|unique:v2_commodities',
-        'SKU' => 'required|letters|max:35',
+        /**
+         * app/Http/Controllers/Traits/CommoditiesController.php
+         * app/Services/ExcelReader/BulkCommodityReader.php
+         * 中对 barCode 的校验添加了唯一性检查
+         */
+        'barCode' => ['required','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
+        'SKU' => ['required','letters','min:5','max:35'],
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',

@@ -40,7 +40,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
         // 主要为了确保，切换新表，也能正常读取数据
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
-            'barCode' => 'rem',
+            'barCode' => 'BARCODE001',
             'state' => 'enabled',
         ]);
 
@@ -69,7 +69,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)
             ->get(route('home.inventory-logs.index', [
                 'warehouseId' => 1,
-                'multiSkuOrBarCode' => 'rem,testSku',
+                'multiSkuOrBarCode' => 'BARCODE001,testSku',
             ]));
 
         $response->assertSee($log->id);
@@ -85,7 +85,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
-            'barCode' => 'rem',
+            'barCode' => 'BARCODE001',
             'state' => 'enabled',
         ]);
 
