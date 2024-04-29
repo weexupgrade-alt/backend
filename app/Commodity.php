@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Commodity extends AppModel implements PrintAble, Auditable
@@ -40,6 +41,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public $transferCount = 0;
     public $currency = null;
+    public const PROPERTY_WATCH_LOCK_KEY = 'PROPERTY_CHANGE_LOCK_%s_%s_%d_%d'; // 产品ID，产品属性，原值，变动值
 
     protected $fillable = [
         'SKU',
@@ -149,16 +151,29 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $propertyList = ['weight','length','width','height'];
         foreach ($propertyList as $property) {
             $origin = $commodity->getOriginal($property);
-            $changePercent = ($commodity->$property - $origin) / max(1, $origin) * 100;
+            if ($origin == 0) {
+                // 新建的商品，跳过
+                continue;
+            }
+            $changePercent = ($commodity->$property - $origin) / $origin * 100;
             if (abs($changePercent) > 49) {
-                // 整理格式，有多个值变动时对齐显示
-                $message .= sprintf("%s 变动 %d %%, 原值：%d, 变动：%d", $property, $changePercent, $origin, $commodity->$property) . PHP_EOL;
+                $lockTime = 10; // 设置不重复推送的时间
+                $lockKey = sprintf(self::PROPERTY_WATCH_LOCK_KEY, $commodity->id, $property, $origin, $commodity->$property);// 短时间内，同样产品ID，同属性，同样变动不重复推送
+                $lockVal = Redis::get($lockKey);
+                if ($lockVal != 1) {
+                    Redis::setex($lockKey, $lockTime, 1);
+                    $message .= "{$property} 变动 {$changePercent}%, 原值：{$origin}, 变动：{$commodity->$property}" . PHP_EOL;
+                }
             }
         }
         if (!empty($message)) {
             $request = request();
+            $user = $request->user();
             NotifyServer::sendInfo(
-                "商品 BarCode:{$commodity->barCode}, SKU:{$commodity->SKU}" . PHP_EOL . " 请求地址：{$request->url()};" . PHP_EOL . $message,
+                "商品 BarCode:{$commodity->barCode}, SKU:{$commodity->SKU}" . PHP_EOL .
+                "请求用户：" . (is_null($user) ? "Console" : "{$user->id}({$user->name})") . PHP_EOL .
+                "请求地址：{$request->url()};" . PHP_EOL .
+                $message,
                 [Feishu::TAG_SYSTEM],
                 Feishu::LEVEL_WARN
             );
