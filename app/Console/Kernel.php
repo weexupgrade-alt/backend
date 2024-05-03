@@ -38,6 +38,8 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240503;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew2024050302;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
 use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
@@ -213,6 +215,8 @@ class Kernel extends ConsoleKernel
         ExportBulkOutboundOrderHandleData::class,
         AddAdminPermissions0229::class,
         AddPermissionsToRoleNew20240324::class,
+        AddPermissionsToRoleNew20240503::class,
+        AddPermissionsToRoleNew2024050302::class,
 
         // 单次执行数据修复
         ProcessAliOrdersCharge::class,
