@@ -34,7 +34,7 @@ class ValidationTrackingObserver
             }
             // 短期内记录一下，排查下看看是否有正常的数据也被拦截了
             $className = get_class($model);
-            $sendMsg = "用户：{$user} \n路由：{$route} \n模型： {$className} \n创建数据 tracking_no 参数验证错误，传递的值为：{$model->tracking_no}，验证后的错误信息为：{$validator->errors()->first()}";
+            $sendMsg = "用户：{$user} \n路由：{$route} \n模型： {$className} \n创建数据 tracking_no 参数验证错误，传递的值为：[{$model->tracking_no}]，验证后的错误信息为：{$validator->errors()->first()}";
             Feishu::sendNotifyText($sendMsg);
             // 友好返回错误信息
             throw new LogicException($validator->errors()->first());
