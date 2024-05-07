@@ -66,14 +66,29 @@ class InventoryLogsControllerTest extends FeatureTestCase
             'after_quantity' => 1,
         ]);
 
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => 'testSku2',
+            'state' => 'enabled',
+        ]);
+
+        $log2 = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity2->id,
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
+
         $response = $this->signIn($this->user)
             ->get(route('home.inventory-logs.index', [
                 'warehouseId' => 1,
-                'multiSkuOrBarCode' => 'BARCODE001,testSku',
+                'multiSkuOrBarCode' => 'BARCODE001,testSku,testSku2',
             ]));
 
         $response->assertSee($log->id);
         $response->assertSee($log1->id);
+        $response->assertSee($log2->id);
     }
 
     /**
