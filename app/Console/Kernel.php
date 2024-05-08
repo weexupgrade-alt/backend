@@ -53,6 +53,7 @@ use App\Console\Commands\Ones\CommodityStorageMerge\Merge\MergeStorage;
 use App\Console\Commands\Ones\CommodityStorageMerge\UpdateOldTableName;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
+use App\Console\Commands\Ones\CreateCommodityForChangeTypeCommand;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
@@ -277,6 +278,7 @@ class Kernel extends ConsoleKernel
         // 大宗小包检查脚本
         StorageIdConflictCheck::class,
         MergeStorageCheck::class,
+        CreateCommodityForChangeTypeCommand::class,
     ];
 
     /**
