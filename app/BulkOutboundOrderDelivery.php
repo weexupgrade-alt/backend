@@ -74,6 +74,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public const TYPE_SHIPPING_CHANNEL_UPS = 'UPS_GRD';
     public const TYPE_SHIPPING_CHANNEL_FEDEX = 'FedEx_GRD';
+    public const TYPE_SHIPPING_CHANNEL_FEDEX_LARGE = 'FedEx_GRD_LARGE';
     public const TYPE_SHIPPING_CHANNEL_TRUCK = 'truck';
 
     protected $fillable = [
@@ -330,7 +331,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
 
     public function isFedExChannel()
     {
-        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX;
+        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX || $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX_LARGE;
     }
 
     public function isTruckChannel()
