@@ -5,6 +5,7 @@ namespace Tests\Http\Controllers\Home;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -112,6 +113,9 @@ class CommoditiesControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
+        ]);
+        factory(StorageBox::class)->create([
+            'container_id' => $container->id,
         ]);
         $batches = factory(WarehousesStorageCommodity::class, 2)->create([
             'count' => 1,

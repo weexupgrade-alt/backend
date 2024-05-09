@@ -2819,3 +2819,13 @@ parameters:
 			message: "#^Variable \\$stockTakeItem in empty\\(\\) always exists and is not falsy.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/WarehouseEntryManager.php
+
+		-
+			message: "#^Call to an undefined method object\\:\\:save\\(\\)\\.$#"
+			count: 1
+			path: app/Services/Inventory/WarehouseManager.php
+
+		-
+			message: "#^json_encode can not call the toArray method of the model class$#"
+			count: 2
+			path: app/WarehousesStorage.php

@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\CommodityWarehouse;
+use App\StorageBox;
 use App\WarehouseInventoryLog;
 use App\InventoryLog;
 use App\User;
@@ -74,6 +75,10 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'storage_area' => $storageArea,
             'warehouse_id' => $warehouseId,
+        ]);
+
+        factory(StorageBox::class)->create([
+            'container_id' => $container->id,
         ]);
 
         $batch = factory(WarehousesStorageCommodity::class)->create([

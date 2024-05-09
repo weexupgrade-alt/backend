@@ -8,6 +8,7 @@ use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
 use App\Services\Inventory\WarehouseManager;
 use App\Services\Lock\SimpleRoughLock;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -57,7 +58,6 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
 
 
     /**
-     * @group zxczxczxcxzc
      * @return void
      */
     public function testHandle()
@@ -141,6 +141,9 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => $storageArea,
             'container_id' => $commodity->id,
+        ]);
+        factory(StorageBox::class)->create([
+            'container_id' => $container->id,
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
