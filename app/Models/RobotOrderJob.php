@@ -762,8 +762,14 @@ class RobotOrderJob extends Model implements Auditable
                                     $hasToteFullException = true;
                                 }
 
-                                // SHORT 以外的异常推送飞书
-                                if (!empty($task['ExceptionCode']) && RobotOrderJobTask::EXCEPTION_CODE_SHORT != $task['ExceptionCode']) {
+                                // SHORT & TOTEFULL 以外的异常推送飞书
+                                if (
+                                    !empty($task['ExceptionCode'])
+                                    && !in_array($task['ExceptionCode'], [
+                                        RobotOrderJobTask::EXCEPTION_CODE_SHORT,
+                                        RobotOrderJobTask::EXCEPTION_CODE_TOTEFULL,
+                                    ])
+                                ) {
                                     Feishu::sendNotifyText(
                                         '机器人 orderJobResult 回调异常：'
                                         . \PHP_EOL . '拣选数量' . $task['ExecQty'] . '与任务数量' . $robotOrderJobTask->task_qty . '不一致。'
