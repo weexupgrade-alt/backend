@@ -68,7 +68,7 @@ class RobotOrderJob extends Model implements Auditable
 
     public const BTASK_CONCURRENCY = 50; // BTask 最大进程数
     public const MAX_RACK_CONTAINER_ID = 7000; // 机器人支持的最大储位流通区id
-    public const MAX_STACK_CONTAINER_ID = 2522; // 机器人支持的最大密集区储位id
+    public const MAX_STACK_CONTAINER_ID = 4000; // 机器人支持的最大密集区储位id
 
     protected $casts = [
         'single_unit' => 'bool',
