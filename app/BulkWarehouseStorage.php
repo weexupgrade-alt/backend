@@ -10,6 +10,7 @@ use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
+use App\Services\Inventory\Manager\BulkScatteredPutAwayWithNewContainerManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
@@ -572,7 +573,6 @@ class BulkWarehouseStorage extends Model implements Auditable
             \DB::transaction(function () use ($commodity, $warehouse, $addCount, $logMeta) {
 
                 $putOnAt = Carbon::now();
-                $before_count = $commodity->warehouseMountedCountRealTime($warehouse->id);
 
                 $bulkWarehouseBox = BulkWarehouseBox::putAwayBuild(
                     [
@@ -596,30 +596,12 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $storageBatch->save();
 
                 $bulkWarehouseBox->setMeta('storageBatch', $storageBatch);
+                $bulkWarehouseBox->setMeta('commodity', $commodity);
 
-                // 储位变更
-                // 大宗/退仓 储位/Box/BoxItems的占用
-                $container = BulkWarehouseStorage::putAway($bulkWarehouseBox);
-
-                // log记录
-                $logString = "特殊上架 | 储位:{$container->id},类型:{$container->type},来源:{$container->source},商品:{$commodity->id},上架到大批次:{$storageBatch->id},数量{$addCount}";
-                Helper::writeLog('bulk-scatter', $logString);
-
+                $inventoryManager = new BulkScatteredPutAwayWithNewContainerManager($bulkWarehouseBox, $addCount);
                 $logMeta['storageBatch'] = $storageBatch->id;
-                $logger = new BulkWarehouseInventoryLogger();
-                $logger->setMeta($logMeta);
-                $logger->setBulkCommodity($commodity);
-                $logger->setBeforeQuantity($before_count);
-                $logger->setAddQuantity($addCount);
-                $logger->setContainerId($container->id);
-                $logger->setContainers($container->container_id);
-                $logger->setWarehouseId($warehouse->id);
-                $builder = new BulkScatteredPutAwayLogBuilder();
-                $builder->setChangedLog($logger);
-                $builder->saveLog();
-
-                // 增加仓库统计总数
-                $commodity->addWarehouseMountedCount($addCount, $warehouse->id);
+                $inventoryManager->setMeta($logMeta);
+                $inventoryManager->doInventory();
             });
         } catch (\Exception $e) {
             throw $e;

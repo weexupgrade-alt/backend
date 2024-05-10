@@ -3,16 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
-use App\Exceptions\LogicException;
-use App\Helper;
 use App\Http\Requests\Admin\BulkScatteredPutAwayController\QueryRequest;
-use App\InventoryLog;
-use App\ModelLog;
-use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
-use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
+use App\Services\Inventory\Manager\BulkScatteredOutboundManager;
+use App\Services\Inventory\Manager\BulkScatteredPutAwayManager;
 use App\Traits\RoleUser;
 use Illuminate\Http\Request;
 
@@ -65,6 +60,7 @@ class BulkScatteredPutAwayController extends BaseController
 
         //根据批次提取出储位
         $containers = [];
+        /** @var BulkStorageBoxItem $batch */
         foreach ($batches as $batch) {
             $container_id = $batch->box->container->id;
             if (isset($containers[$container_id])) {
@@ -164,48 +160,10 @@ class BulkScatteredPutAwayController extends BaseController
         if ($current_count < $count) {
             return $this->response([], "没有足够库存，当前库存:{$current_count} ", 422);
         }
-        \DB::transaction(function () use ($container_id, $commodity_id, $box_items, $count) {
-            $commodity = BulkCommodity::findOrFail($commodity_id);
-            /** @var BulkWarehouseStorage $container */
-            $container = $box_items->first()->container();
-            $before_count = $this->beforeCount($commodity_id, $container->warehouse_id);
-            try {
-                $left_count = $count;
-                foreach ($box_items as $box_item) { //按照先进先出原则，减去数量
-                    if ($left_count == 0) {
-                        break;
-                    }
-                    $deduceCount = $box_item->mounted_count > $left_count ? $left_count : $box_item->mounted_count; //这个批次减去的数量
-                    $left_count = $left_count - $deduceCount;
-                    $box_item->mounted_count -= $deduceCount;
-                    $box_item->save();
-                }
-                $this->saveModelLog($commodity_id, $container_id, $before_count, 'deduce', $count);
 
-                $log = "储位:{$container_id},类型:{$container->type},来源:{$container->source},商品:{$commodity_id},下架数量{$count}";
-                Helper::writeLog('bulk-scatter', $log);
+        $inventoryManager = new BulkScatteredOutboundManager($bulkCommodity, $count, $container_id);
+        $inventoryManager->doInventory();
 
-                //如果都已经走完了，尝试释放 box
-                if ($box_items->sum('mounted_count') == 0) {
-                    $box_items->each(function ($item) {
-                        // 因为 box 和 item 为一对多的关系，也许 box 已经被之前的 item 释放了，所以这里判断下，避免出现 box 为 null的情况
-                        if ($item->box) {
-                            $item->box->tryRelease();
-                        }
-                    });
-
-                    //如果 container 里 box 都空了，释放 container
-                    if ($container->storageBoxes()->count() == 0) {
-                        $container->tryRelease();
-                    }
-                }
-
-                // 减少仓库统计总数
-                $commodity->deduceWarehouseMountedCount($count, $container->warehouse_id);
-            } catch (LogicException $exception) {
-                throw new LogicException($exception->getMessage());
-            }
-        });
         return $this->response([], '零星下架成功');
     }
 
@@ -217,73 +175,23 @@ class BulkScatteredPutAwayController extends BaseController
      */
     private function add($commodity_id, $container_id, $count): \Illuminate\Http\JsonResponse
     {
-        \DB::transaction(function () use ($count, $container_id, $commodity_id) {
-            try {
-                $commodity = BulkCommodity::findOrFail($commodity_id);
-                // 找到该储位的 所有box_items，按 put_on_at 倒序，因为要上架到最新的批次中
-                $box_items = BulkStorageBoxItem::where([
-                    'commodity_id' => $commodity_id
-                ])->with('box', 'box.container')
-                    ->where('mounted_count', '>', 0)
-                    ->orderBy('put_on_at', 'desc')->get()
-                    ->filter(function ($item) use ($container_id) {
-                        return $item->container()->id == $container_id;
-                    });
-                $container = $box_items->first()->container();
-                $before_count = $this->beforeCount($commodity_id, $container->warehouse_id);
-                $puton_item = $box_items->first(); //上架到最新一个批次中
-                $puton_item->count += $count;
-                $puton_item->mounted_count += $count;
-                $puton_item->save();
-                $log = "储位:{$container_id},类型:{$container->type},来源:{$container->source},商品:{$commodity_id},上架到批次:{$puton_item->id},数量{$count}";
-                Helper::writeLog('bulk-scatter', $log);
-                // 增加仓库统计总数
-                $commodity->addWarehouseMountedCount($count, $container->warehouse_id);
+        // 找到该储位的 所有box_items，按 put_on_at 倒序，因为要上架到最新的批次中，取第一个做为要上架的 boxItem
+        /** @var BulkStorageBoxItem $putOnItem */
+        $putOnItem = BulkStorageBoxItem::query()
+            ->where([
+                'commodity_id' => $commodity_id
+            ])
+            ->with('box', 'box.container')
+            ->where('mounted_count', '>', 0)
+            ->orderBy('put_on_at', 'desc')->get()
+            ->filter(function ($item) use ($container_id) {
+                return $item->container()->id == $container_id;
+            })
+            ->first();
 
-                //写出入库日志
-                $this->saveModelLog($commodity_id, $container_id, $before_count, 'add', $count);
-            } catch (LogicException $exception) {
-                throw new LogicException($exception->getMessage());
-            }
-        });
+        $inventoryManager = new BulkScatteredPutAwayManager($putOnItem, $count);
+        $inventoryManager->doInventory();
+
         return $this->response([], '零星上架成功');
-    }
-
-    /**
-     * 保存出入库日志
-     */
-    private function saveModelLog($commodity_id, $container_id, $before_count, $type, $count): void
-    {
-        /** @var BulkWarehouseStorage $container */
-        $container = BulkWarehouseStorage::find($container_id);
-
-        /** @var BulkCommodity $bulk_commodity */
-        $bulk_commodity = BulkCommodity::find($commodity_id);
-        $logger = new BulkWarehouseInventoryLogger();
-        $logger->setMeta([]);
-        $logger->setBulkCommodity($bulk_commodity);
-        $logger->setBeforeQuantity($before_count);
-        $type == 'add' && $logger->setAddQuantity($count);
-        $type == 'deduce' && $logger->setDeduceQuantity($count);
-        $logger->setContainerId($container->id);
-        $logger->setContainers($container->container_id);
-        $logger->setWarehouseId($container->warehouse_id);
-        $builder = new BulkScatteredPutAwayLogBuilder();
-        $builder->setChangedLog($logger);
-        $builder->saveLog();
-    }
-
-    /**
-     * 取得上下架之前的数量
-     */
-    public function beforeCount($commodity_id, $warehouse_id)
-    {
-        $box_items = BulkStorageBoxItem::where([
-            'commodity_id' => $commodity_id
-        ])->with('box', 'box.container')->orderBy('put_on_at', 'desc')->get()
-            ->filter(function ($item) use ($warehouse_id) {
-                return $item->container()->warehouse_id == $warehouse_id;
-            });
-        return $box_items->sum('mounted_count');
     }
 }
