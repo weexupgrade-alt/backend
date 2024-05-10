@@ -62,11 +62,6 @@ parameters:
 			path: app/BulkCommodity.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkCommodity\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/BulkCommodity.php
-
-		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
 			path: app/BulkCommodity.php
@@ -74,11 +69,6 @@ parameters:
 		-
 			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
 			count: 6
-			path: app/BulkCommodity.php
-
-		-
-			message: "#^Variable \\$commodity might not be defined\\.$#"
-			count: 1
 			path: app/BulkCommodity.php
 
 		-
@@ -184,11 +174,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
 			count: 5
-			path: app/BulkStorageBoxItem.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$commodity\\.$#"
-			count: 4
 			path: app/BulkStorageBoxItem.php
 
 		-
@@ -2112,11 +2097,6 @@ parameters:
 			path: app/Services/Charge/Manager/BulkPutCommodityBatchManager.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/Services/Charge/Manager/BulkStorageBoxItemManager.php
-
-		-
 			message: "#^Method App\\\\Services\\\\Charge\\\\Manager\\\\BulkStorageBoxItemManager\\:\\:extraCharge\\(\\) with return type void returns App\\\\Services\\\\Charge\\\\ChargeItem but should not return anything\\.$#"
 			count: 1
 			path: app/Services/Charge/Manager/BulkStorageBoxItemManager.php
@@ -2288,11 +2268,6 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/Services/Inventory/Logger/BulkWarehouseStorageOutboundLogBuilder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$commodity\\.$#"
 			count: 1
 			path: app/Services/Inventory/Logger/BulkWarehouseStorageOutboundLogBuilder.php
 

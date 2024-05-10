@@ -19,6 +19,7 @@ use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 use App\BackendTask;
 use App\Jobs\BackendTaskProcessJob;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
+use App\Services\Inventory\Manager\BulkDiscardManager;
 use Illuminate\Support\Facades\Queue;
 
 class BulkCommodityDiscardControllerTest extends FeatureTestCase
@@ -143,7 +144,9 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             'from' => 'special_admin_scatter_putaway',
         ]);
 
-        BulkCommodity::discard($bulkCommodity->id, 1, 1, 'random');
+        $inventoryManager = new BulkDiscardManager($bulkCommodity, 1, 2432432, 1);
+        $inventoryManager->doInventory();
+
         // 找到对应的一条出入库日志，before_quantity 应当为 2
         $log = BulkWarehouseInventoryLog::where([
             'commodity_id' => $bulkCommodity->id,
@@ -185,6 +188,22 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         $this->adminSignIn()->putJson(
             route('admin.bulk-commodity-discard.finish', ['id' => $discard->id])
         )->assertStatus(200);
+
+        // 断言出库日志
+        $log = BulkWarehouseInventoryLog::query()
+            ->where('commodity_id', $bulkCommodity->id)
+            ->latest()
+            ->first();
+
+        $this->assertEquals(InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD, $log->change_method);
+        $this->assertEquals(1, $log->deduce_quantity);
+        $this->assertEquals(1, $log->before_quantity);
+        $this->assertEquals(0, $log->after_quantity);
+        $this->assertEquals($bulkCommodity->user_id, $log->user_id);
+
+        // 断言库存
+        $bulkCommodity->refresh();
+        $this->assertEquals(0, $bulkCommodity->availableCount(1));
     }
 
     /**

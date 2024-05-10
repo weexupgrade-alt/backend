@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use App\BulkCommodity;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
+use App\Services\Inventory\Manager\BulkDiscardManager;
 use App\Warehouse;
 
 /**
@@ -80,22 +81,12 @@ class BulkCommodityDiscard extends AppModel implements Auditable
                 if ($deduceCount > $warehouseMountedCount) {
                     $deduceCount = $warehouseMountedCount;
                 }
-                BulkCommodity::discard($commodity->id, $warehouseId, $deduceCount, $discardId);
+                $inventoryManager = new BulkDiscardManager($commodity, $deduceCount, $discardId, $warehouseId);
+                $inventoryManager->doInventory();
             }
 
             Helper::writeLog('debug', 'DISCARD ' . sprintf("count: %d, deduceCount: %d, warehouseMountedCount: %d", $count, $deduceCount, $warehouseMountedCount));
 
-            if ($count > $deduceCount) {
-                BulkCommodityDiscardRecord::create([
-                    'entry_id' => BulkCommodityDiscardRecord::createEntryId($commodity->user_id),
-                    'user_id' => $commodity->user_id,
-                    'barCode' => $commodity->barCode,
-                    'warehouse_id' => $warehouseId,
-                    'container' => '',
-                    'tracking' => '',
-                    'number' => $count - $deduceCount,
-                ]);
-            }
             $commodity->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
             $chargeManager = $commodity->getChargeManager();
             $chargeManager->setMeta(['warehouse_id' => $warehouseId]);
