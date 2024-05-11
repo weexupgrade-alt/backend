@@ -6,6 +6,7 @@ use App\Commodity;
 use App\OrderAddress;
 use App\OrderItem;
 use App\ReturnOrder;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorage;
@@ -200,6 +201,22 @@ class PutAwayShelvesTest extends TestCase
 
         // 验证记录了上架时间
         $this->assertNotNull($returnOrder->refresh()->put_on_at);
+
+        $warehouseStorageCommodity = WarehousesStorageCommodity::query()
+            ->where('container_id', $storage->container_id)
+            ->where('commodity_id', $storage->commodity_id)
+            ->first();
+
+        // 查看箱子数据是否正常写入
+        $storage->refresh();
+        $box = StorageBox::query()->where('container_id', $storage->id)->first();
+        if (empty($box)) {
+            throw new \Exception('创建箱子失败');
+        }
+        $this->assertEquals($box->tracking_no, 'commodity-' . $storage->commodity_id);
+        $this->assertEquals($box->tracking_no, 'commodity-' . $warehouseStorageCommodity->commodity_id);
+        $this->assertEquals($box->id, $warehouseStorageCommodity->box_id);
+        $this->assertEquals('commodity', $box->data_type);
 
         // 测试费用
         $chargeDetails = $returnOrder->chargeDetails()->getResults()->toArray();

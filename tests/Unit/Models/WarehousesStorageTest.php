@@ -9,6 +9,7 @@ use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -101,11 +102,17 @@ class WarehousesStorageTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        factory(StorageBox::class)->create([
+            'container_id' => $containerRack->id,
+        ]);
         $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => 1,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        factory(StorageBox::class)->create([
+            'container_id' => $containerStack->id,
         ]);
         $containerStack->tryRelease(WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER);
         $containerRack->refresh();
@@ -126,11 +133,17 @@ class WarehousesStorageTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        factory(StorageBox::class)->create([
+            'container_id' => $containerRack->id,
+        ]);
         $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => 1,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        factory(StorageBox::class)->create([
+            'container_id' => $containerStack->id,
         ]);
         $containerStack->tryRelease();
         $containerRack->refresh();

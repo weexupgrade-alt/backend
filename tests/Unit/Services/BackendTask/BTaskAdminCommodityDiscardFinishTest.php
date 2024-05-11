@@ -8,6 +8,7 @@ use App\CommodityDiscard;
 use App\CommodityWarehouse;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
@@ -106,7 +107,9 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
             'storage_area' => $storageArea,
             'warehouse_id' => $warehouseId,
         ]);
-
+        factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,

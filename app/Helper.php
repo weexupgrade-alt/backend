@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Services\Notify\Feishu;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -646,5 +647,24 @@ class Helper
             static::writeLog('audit-dimension-fix', $log);
         }
         return [$length, $width, $height];
+    }
+
+    /**
+     * 飞书推送模版
+     * @param $model
+     * @return string
+     */
+    public static function sendNorm($model, string $content)
+    {
+        $user = '命令行运行';
+        $route = '没有路由信息';
+        if (!app()->runningInConsole()) {
+            $user = auth()->user()->id;
+            /** @var Route $route */
+            $route = request()->route();
+            $route = $route->getName();
+        }
+        $className = get_class($model);
+        return sprintf("用户：{$user} \n路由：{$route} \n模型： {$className} \n%s", $content);
     }
 }
