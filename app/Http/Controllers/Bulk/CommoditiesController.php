@@ -65,7 +65,7 @@ class CommoditiesController extends BaseController
         )->validate();
 
         $changeCount = $request->input('count');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $type = $request->input('type', null);
         if (!in_array($type, WarehouseStorageTask::putAwaySource())) {
             return $this->response([], '请传入转换类型', 400);
@@ -252,13 +252,9 @@ class CommoditiesController extends BaseController
     {
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $queryType = $request->input('queryType', '');
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
-
-        if (empty($warehouseId)) {
-            $warehouseId = BulkCommodity::currentWarehouse();
-        }
 
         $oldModel = new OldBulkWarehouseInventoryLog();
         // 新表旧表对齐字段

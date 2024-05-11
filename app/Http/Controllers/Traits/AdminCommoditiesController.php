@@ -48,7 +48,7 @@ trait AdminCommoditiesController
         $name = $request->input('name');
         $q = $request->input('q');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $commoditiesQuery = $this->getResourceQuery()
             ->orderBy('created_at')
@@ -129,7 +129,7 @@ trait AdminCommoditiesController
 
     public function show($id, ShowRequest $request)
     {
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $commodity = $this->findResourceById($id);
         if ($this->getResourceModelName() == BulkCommodity::class) {

@@ -23,12 +23,8 @@ class InventoryLogsController extends BaseController
         $queryType = $request->input('queryType');
         $queryDateRange = $request->input('queryDateRange');
         $exportExcel = $request->input('exportExcel', false);
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
-
-        if (empty($warehouseId)) {
-            $warehouseId = Commodity::currentWarehouse();
-        }
 
         $startDate = null;
         $endDate = null;

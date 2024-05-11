@@ -40,7 +40,7 @@ trait CommoditiesController
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $needStorage = $request->input('needStorage');
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
@@ -271,7 +271,7 @@ trait CommoditiesController
 
     public function show($id, ShowRequest $request)
     {
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $commodity = $this->findCommodity($id);
         if ($commodity && $this->getResourceModelName() == BulkCommodity::class) {

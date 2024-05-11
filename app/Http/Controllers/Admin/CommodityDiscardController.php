@@ -21,7 +21,7 @@ class CommodityDiscardController extends BaseController
             }
             $query->whereIn('id', $ids);
         } else {
-            $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
             $state = $request->input('state');
             if ($state != CommodityDiscard::STATE_CONFIRM) {
                 throw new LogicException('只有确认状态的弃置订单才能执行批量操作');
@@ -51,7 +51,7 @@ class CommodityDiscardController extends BaseController
         ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $userId = $request->input('userId', null);
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $query = CommodityDiscard::where('state', '>=', CommodityDiscard::STATE_CONFIRM)
             ->where('warehouse_id', $warehouseId)
             ->with('commodity');

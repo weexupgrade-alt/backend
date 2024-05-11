@@ -28,7 +28,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode', null);
         $tracking = $request->input('tracking', null);
         $containerId = $request->input('container_id', null);
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $commodityTotal = 0;
 
         if ($request->has('commit')) {
@@ -81,7 +81,7 @@ class ReturnPlanEntryStoragesController extends BaseController
     public function warehouseStorage(Request $request)
     {
         $containerId = $request->get('container_id', '');
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $query = BulkStorageBox::with(['items.commodity'])->whereHas('container', function ($query) use ($warehouseId) {
             return $query->where('warehouse_id', $warehouseId);

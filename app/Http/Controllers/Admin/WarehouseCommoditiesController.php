@@ -43,7 +43,7 @@ class WarehouseCommoditiesController extends BaseController
             return $this->response([], '商品ID必传', 400);
         }
 
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $userId =  $request->input('userId');
 
         $query = WarehousesStorageCommodity::query()
