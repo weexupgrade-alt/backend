@@ -105,6 +105,7 @@ class InventoryLog extends AppModel
         self::CHANGE_METHOD_INVENTORY_CHECK,
         self::MIGRATION, // 数据库老数据，可考虑去掉
         self::MIGRATE, // 数据库老数据，可考虑去掉
+        self::CHANGE_METHOD_COMMODITY_DISCARD, // 一件代发弃置
     ];
 
     public function commodity()
@@ -151,6 +152,8 @@ class InventoryLog extends AppModel
                 return '大宗货物转移';
             case static::CHANGE_METHOD_TO_BULK_COMMODITY:
                 return '小转大';
+            case static::CHANGE_METHOD_COMMODITY_DISCARD:
+                return '弃置';
             default:
                 return $this->change_method;
         }
