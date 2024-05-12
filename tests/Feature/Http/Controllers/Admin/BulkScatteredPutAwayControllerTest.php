@@ -40,7 +40,7 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
         $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => $warehouseId,
             'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => 80000
+            'user_id' => $commodity->user_id
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
@@ -75,20 +75,36 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
     public function testChangeAddNormal()
     {
         $warehouseId = 1;
+        /** @var BulkCommodity $commodity */
         $commodity = factory(BulkCommodity::class)->create();
+
         $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => 80000,
+            'user_id' => $commodity->user_id,
             'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
             'box_id' => $bulkStorageBox->id,
             'commodity_id' => $commodity->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'put_on_at' => now()
         ]);
+
+        $bulkStorageBoxItem1 = factory(BulkStorageBoxItem::class)->create([
+            'box_id' => $bulkStorageBox->id,
+            'commodity_id' => $commodity->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'put_on_at' => now()->addDays(-1)
+        ]);
+
+        // 因为这里是 mock 的 BulkStorageBoxItem 需要给 BulkCommodityWarehouse 也增加对应的数量
+        $commodity->addWarehouseMountedCount(200, $warehouseId);
 
         $response = $this->adminSignIn()->json('POST', 'admin/bulk-scattered-change', [
             'container_id' => $bulkWarehouseStorage->id,
@@ -107,13 +123,22 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
         $this->assertEquals(BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY, $log->change_method);
         $this->assertEquals(InventoryLog::EVENT_BULK_SCATTERED_CHANGE, $log->event);
         $this->assertEquals(1, $log->add_quantity);
-        $this->assertEquals(100, $log->before_quantity);
-        $this->assertEquals(101, $log->after_quantity);
+        $this->assertEquals(200, $log->before_quantity);
+        $this->assertEquals(201, $log->after_quantity);
         $this->assertEquals($commodity->user_id, $log->user_id);
 
         // 断言库存
         $commodity->refresh();
-        $this->assertEquals(101, $commodity->availableCount($warehouseId));
+        $this->assertEquals(201, $commodity->availableCount($warehouseId));
+
+        // 断言是否上架到最新的 boxItem
+        $bulkStorageBoxItem->refresh();
+        $this->assertEquals(101, $bulkStorageBoxItem->mounted_count);
+        $this->assertEquals(101, $bulkStorageBoxItem->count);
+
+        $bulkStorageBoxItem1->refresh();
+        $this->assertEquals(100, $bulkStorageBoxItem1->mounted_count);
+        $this->assertEquals(100, $bulkStorageBoxItem1->count);
     }
 
     /**
@@ -175,16 +200,30 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
         $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => 80000,
+            'user_id' => $commodity->user_id,
             'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
             'box_id' => $bulkStorageBox->id,
             'commodity_id' => $commodity->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'put_on_at' => now()->addDays(-1)
         ]);
+
+        $bulkStorageBoxItem1 = factory(BulkStorageBoxItem::class)->create([
+            'box_id' => $bulkStorageBox->id,
+            'commodity_id' => $commodity->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'put_on_at' => now()
+        ]);
+
+        // 因为这里是 mock 的 BulkStorageBoxItem 需要给 BulkCommodityWarehouse 也增加对应的数量
+        $commodity->addWarehouseMountedCount(200, $warehouseId);
 
         $response = $this->adminSignIn()->json('POST', 'admin/bulk-scattered-change', [
             'container_id' => $bulkWarehouseStorage->id,
@@ -203,12 +242,21 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
         $this->assertEquals(BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY, $log->change_method);
         $this->assertEquals(InventoryLog::EVENT_BULK_SCATTERED_CHANGE, $log->event);
         $this->assertEquals(2, $log->deduce_quantity);
-        $this->assertEquals(100, $log->before_quantity);
-        $this->assertEquals(98, $log->after_quantity);
+        $this->assertEquals(200, $log->before_quantity);
+        $this->assertEquals(198, $log->after_quantity);
         $this->assertEquals($commodity->user_id, $log->user_id);
 
         // 断言库存
         $commodity->refresh();
-        $this->assertEquals(98, $commodity->availableCount($warehouseId));
+        $this->assertEquals(198, $commodity->availableCount($warehouseId));
+
+        // 断言是否下架的最早上架的 boxItem
+        $bulkStorageBoxItem->refresh();
+        $this->assertEquals(98, $bulkStorageBoxItem->mounted_count);
+        $this->assertEquals(98, $bulkStorageBoxItem->count);
+
+        $bulkStorageBoxItem1->refresh();
+        $this->assertEquals(100, $bulkStorageBoxItem1->mounted_count);
+        $this->assertEquals(100, $bulkStorageBoxItem1->count);
     }
 }

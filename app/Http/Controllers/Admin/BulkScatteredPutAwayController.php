@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
 use App\BulkStorageBoxItem;
+use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
 use App\Http\Requests\Admin\BulkScatteredPutAwayController\QueryRequest;
-use App\Services\Inventory\Manager\BulkScatteredOutboundManager;
 use App\Services\Inventory\Manager\BulkScatteredPutAwayManager;
 use App\Traits\RoleUser;
 use Illuminate\Http\Request;
@@ -141,7 +141,10 @@ class BulkScatteredPutAwayController extends BaseController
     public function deduce($commodity_id, $container_id, $count): \Illuminate\Http\JsonResponse
     {
         // 先校验，除去锁定的库存，够不够扣减
+        /** @var BulkCommodity $bulkCommodity */
         $bulkCommodity = BulkCommodity::findOrFail($commodity_id);
+
+        /** @var BulkWarehouseStorage $container */
         $container = BulkWarehouseStorage::find($container_id);
         $availableCount = $bulkCommodity->availableCount($container->warehouse_id);
         if ($count > $availableCount) {
@@ -161,7 +164,16 @@ class BulkScatteredPutAwayController extends BaseController
             return $this->response([], "没有足够库存，当前库存:{$current_count} ", 422);
         }
 
-        $inventoryManager = new BulkScatteredOutboundManager($bulkCommodity, $count, $container_id);
+        $bulkWarehouseBox = BulkWarehouseBox::outboundBuild(
+            ['commodity' => $bulkCommodity, 'count' => $count],
+            $container->warehouse_id,
+            BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
+            false,
+            $container->id
+        );
+        $bulkWarehouseBox->setMeta('commodity', $bulkCommodity);
+
+        $inventoryManager = new BulkScatteredPutAwayManager($bulkWarehouseBox, 'outbound');
         $inventoryManager->doInventory();
 
         return $this->response([], '零星下架成功');
@@ -189,7 +201,31 @@ class BulkScatteredPutAwayController extends BaseController
             })
             ->first();
 
-        $inventoryManager = new BulkScatteredPutAwayManager($putOnItem, $count);
+
+        /** @var BulkWarehouseStorage $container */
+        $container = $putOnItem->container();
+
+        /** @var BulkCommodity $commodity */
+        $commodity = $putOnItem->commodity;
+
+        $bulkWarehouseBox = BulkWarehouseBox::putAwayBuild(
+            [
+                'commodity' => $commodity,
+                'count' => $count
+            ],
+            $container->warehouse_id,
+            BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
+            null,
+            false,
+            false,
+            $container->id
+        );
+
+        // 标记 boxId
+        $bulkWarehouseBox->setMeta('boxId', $putOnItem->box_id);
+        $bulkWarehouseBox->setMeta('commodity', $commodity);
+
+        $inventoryManager = new BulkScatteredPutAwayManager($bulkWarehouseBox, 'putAway');
         $inventoryManager->doInventory();
 
         return $this->response([], '零星上架成功');

@@ -17,10 +17,13 @@ class BulkWarehouseBox
     protected $warehouseId;
     protected $items;
 
+    // 处理指定储位
+    protected $containerId = null;
+
     private $meta = [];
     private $inventoryManager = null;
 
-    public function __construct($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes = [], $isTruck = false, $isTransport = false)
+    public function __construct($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes = [], $isTruck = false, $isTransport = false, $containerId = null)
     {
         $this->tracking = $tracking;
         $this->source = $source;
@@ -31,6 +34,7 @@ class BulkWarehouseBox
 
         $this->barcodes = collect($barcodes);
         $this->unExistBarcodes = collect($unExistBarcodes);
+        $this->containerId = $containerId;
 
         $this->validate();
 
@@ -38,17 +42,17 @@ class BulkWarehouseBox
     }
 
     // 出库箱子 只包含一种产品*数量 无来源
-    public static function outboundBuild($barcode, $warehouseId, $source = '', $isTransport = false)
+    public static function outboundBuild($barcode, $warehouseId, $source = '', $isTransport = false, $containerId = null)
     {
         $barcode = static::wrapBarcodes($barcode);
-        return new static(null, $barcode, $warehouseId, $source, [], false, $isTransport);
+        return new static(null, $barcode, $warehouseId, $source, [], false, $isTransport, $containerId);
     }
 
     // 上架箱子 只包含一种产品*数量 有来源
-    public static function putAwayBuild($barcode, $warehouseId, $source, $tracking = null, $isTruck = false, $isTransport = false)
+    public static function putAwayBuild($barcode, $warehouseId, $source, $tracking = null, $isTruck = false, $isTransport = false, $containerId = null)
     {
         $barcode = static::wrapBarcodes($barcode);
-        return new static($tracking, $barcode, $warehouseId, $source, [], $isTruck, $isTransport);
+        return new static($tracking, $barcode, $warehouseId, $source, [], $isTruck, $isTransport, $containerId);
     }
 
     // 完整构建
@@ -198,6 +202,12 @@ class BulkWarehouseBox
     public function isTransport()
     {
         return $this->isTransport;
+    }
+
+
+    public function getContainerId()
+    {
+        return $this->containerId;
     }
 
     public function trackingNumber()

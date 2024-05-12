@@ -2,84 +2,42 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkCommodity;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
-use App\Helper;
+use App\BulkWarehouseBox;
+use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
-use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
-use Illuminate\Support\Facades\DB;
-use LogicException;
 
 class BulkScatteredPutAwayManager extends InventoryManager
 {
-    // 库存变更业务: 大宗零星上架
-    public function __construct(BulkStorageBoxItem $boxItem, int $count)
+    private string $type;
+
+    // 库存变更业务: 大宗零星上架「指定储位、不定指定储位」、大宗零星下架「指定储位」
+    public function __construct(BulkWarehouseBox $box, string $type)
     {
-        $this->inventoryable = $boxItem;
-        $this->inventoryChangeCount = $count;
+        $this->inventoryable = $box;
+        $this->loggerBuilder = new BulkScatteredPutAwayLogBuilder();
+        $this->type = $type;
+    }
+
+    public function saveInventoryLog()
+    {
+        /** @var BulkScatteredPutAwayLogBuilder $loggerBuilder */
+        $loggerBuilder = $this->loggerBuilder;
+        $loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]);
+        $loggerBuilder->saveLog();
     }
 
     public function saveInventories()
     {
-        DB::transaction(function () {
-            try {
-                /** @var BulkStorageBoxItem $putOnItem */
-                $putOnItem = $this->inventoryable;
+        /** @var BulkWarehouseBox $bulkWarehouseBox */
+        $bulkWarehouseBox = $this->inventoryable;
 
-                /** @var BulkWarehouseStorage $container */
-                $container = $putOnItem->container();
+        $inventoryManager = new BulkWarehouseManager($bulkWarehouseBox);
+        $inventoryManager->setLogBuilder($this->loggerBuilder);
 
-                /** @var BulkCommodity $commodity */
-                $commodity = $putOnItem->commodity;
-
-                $before_count = self::beforeCount($commodity->id, $container->warehouse_id);
-                $putOnItem->count += $this->inventoryChangeCount;
-                $putOnItem->mounted_count += $this->inventoryChangeCount;
-                $putOnItem->save();
-
-                $log = "储位:{$container->id},类型:{$container->type},来源:{$container->source},商品:{$putOnItem->commodity_id},上架到批次:{$putOnItem->id},数量{$this->inventoryChangeCount}";
-                Helper::writeLog('bulk-scatter', $log);
-                // 增加仓库统计总数
-                $commodity->addWarehouseMountedCount($this->inventoryChangeCount, $container->warehouse_id);
-
-                //写出入库日志
-                $logger = new BulkWarehouseInventoryLogger();
-                $logger->setMeta([]);
-                $logger->setBulkCommodity($commodity);
-                $logger->setBeforeQuantity($before_count);
-                $logger->setAddQuantity($this->inventoryChangeCount);
-                $logger->setContainerId((string)$container->id);
-                $logger->setContainers($container->container_id);
-                $logger->setWarehouseId($container->warehouse_id);
-                $builder = new BulkScatteredPutAwayLogBuilder();
-                $builder->setChangedLog($logger);
-                $builder->saveLog();
-            } catch (LogicException $exception) {
-                throw new LogicException($exception->getMessage());
-            }
-        });
-    }
-
-    /**
-     * 取得上架之前的数量
-     */
-    public static function beforeCount($commodity_id, $warehouse_id)
-    {
-        $box_items = BulkStorageBoxItem::query()
-            ->where([
-                'commodity_id' => $commodity_id
-            ])
-            ->with([
-                'box',
-                'box.container'
-            ])
-            ->orderBy('put_on_at', 'desc')
-            ->get()
-            ->filter(function ($item) use ($warehouse_id) {
-                return $item->container()->warehouse_id == $warehouse_id;
-            });
-
-        return $box_items->sum('mounted_count');
+        if ('putAway' == $this->type) {
+            return $inventoryManager->putAway();
+        } elseif ('outbound' == $this->type) {
+            return $inventoryManager->outbound();
+        }
     }
 }
