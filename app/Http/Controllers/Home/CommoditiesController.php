@@ -50,6 +50,20 @@ class CommoditiesController extends BaseController
                 throw new LogicException("Barcode is exists, please choose new one.");
             }
 
+            // 如果大宗商品不存在，在此新建
+            if (!$bulkCommodity) {
+                $data = $commodity->toArray();
+                $attributes = Commodity::changeAbleColumns();
+
+                // 筛选能够作为转化参数的数据
+                $data = array_filter($data, function ($v, $key) use ($attributes) {
+                    return in_array($key, $attributes);
+                }, ARRAY_FILTER_USE_BOTH);
+                $bulkCommodity = new BulkCommodity($data);
+                $bulkCommodity->barCode = $newBarCode;
+                $bulkCommodity->save();
+            }
+
             try {
                 $commodity->toBulkCommodity($changeCount, $warehouseId, $newBarCode);
             } catch (UserStatementException $exception) {

@@ -89,45 +89,32 @@ class CommoditiesController extends BaseController
             throw new LogicException("SKU is exists, please choose new one.");
         }
 
+        // 如果小包商品不存在，在此新建
+        if (!$commonCommodity) {
+            $data = $bulkCommodity->toArray();
+            $attributes = BulkCommodity::changeAbleColumns();
+
+            // 筛选能够作为转化参数的数据
+            $data = array_filter($data, function ($v, $key) use ($attributes) {
+                return in_array($key, $attributes);
+            }, ARRAY_FILTER_USE_BOTH);
+
+            $commonCommodity = new Commodity($data);
+            $commonCommodity->save();
+        }
+
         // 到这里就行，创建一个任务就结束
         // 2. 找一个地方，任务开始执行，给个推荐储位，去查找商品，如果能找到商品，那么走后续上架的推荐， 如果是新商品，那么走新商品首次上架的推荐，在这一步创建商品
         // 2. 在这里要再次判断库存是否充足。
         $task = WarehouseStorageTask::generate($id, $changeCount, $warehouseId, $id, $type, false);
         MessageHelper::notifyCreateCommodityChangeType(WarehouseStorageTask::getChangeTypeName($type), $bulkCommodity->user_id, $warehouseId);
         return $this->response($task);
-
-        // 开始上架， 拿到任务id，可以获取商品数量，根据接口获取参数，还是上架的那套参数，走上架逻辑，
-
-//        DB::transaction(function () use ($bulkCommodity, $changeCount, $warehouseId) {
-//
-//
-//            $data = $bulkCommodity->toArray();
-//            $attributes = BulkCommodity::changeAbleColumns();
-//
-//            // 筛选能够作为转化参数的数据
-//            $data = array_filter($data, function ($v, $key) use ($attributes) {
-//                return in_array($key, $attributes);
-//            }, ARRAY_FILTER_USE_BOTH);
-//
-//            if (!$commonCommodity) {
-//                $commonCommodity = new Commodity($data);
-//                $commonCommodity->save();
-//            }
-//
-//            try {
-//                $bulkCommodity->toCommodity($changeCount, $warehouseId, $commonCommodity);
-//            } catch (UserStatementException | \Exception $exception) {
-//                throw new LogicException($exception->getMessage());
-//            }
-//        });
-
-//        return $this->response();
     }
 
     public function addBarcodes(Request $request)
     {
         $commodity = $this->findResourceById($request->input('id'));
-        $barcodes  = $request->input('barcodes');
+        $barcodes = $request->input('barcodes');
 
         $barcodes = explode("\n", $barcodes);
 
@@ -279,11 +266,11 @@ class CommoditiesController extends BaseController
             $commodityQuery = BulkCommodity::query();
             if (count($multiSkuOrBarCode) > 1) {
                 $commodityQuery->whereIn('barCode', $multiSkuOrBarCode)
-                                ->orWhereIn('SKU', $multiSkuOrBarCode);
+                    ->orWhereIn('SKU', $multiSkuOrBarCode);
             } else {
                 $multiSkuOrBarCode = array_pop($multiSkuOrBarCode);
                 $commodityQuery->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
-                                ->orWhere('SKU', 'like', '%' . $multiSkuOrBarCode . '%');
+                    ->orWhere('SKU', 'like', '%' . $multiSkuOrBarCode . '%');
             }
             $commodityIds = $commodityQuery->pluck('id')->toArray();
             $query->whereIn('commodity_id', $commodityIds);
@@ -368,35 +355,35 @@ class CommoditiesController extends BaseController
                 switch ($log->change_method) {
                     case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY:
                         $name = $log['add_quantity'] > 0 ? '零星上架' : '零星下架';
-                        $log['type'] =  $isChinese ? $name : 'BULK SCATTER PUTAWAY';
+                        $log['type'] = $isChinese ? $name : 'BULK SCATTER PUTAWAY';
                         break;
                     case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
-                        $log['type'] =  $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
+                        $log['type'] = $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
                         break;
                     case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
-                        $log['type'] =  $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
+                        $log['type'] = $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
                         break;
                     case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
-                        $log['type'] =  $isChinese ? '头程入库' : 'BULK WAREHOUSE ENTRY';
+                        $log['type'] = $isChinese ? '头程入库' : 'BULK WAREHOUSE ENTRY';
                         break;
                     case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY:
-                        $log['type'] =  $isChinese ? '退仓入库' : 'RETURN PLAN ENTRY';
+                        $log['type'] = $isChinese ? '退仓入库' : 'RETURN PLAN ENTRY';
                         break;
                     case InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE:
-                        $log['type'] =  $isChinese ? '退仓计划删除' : 'RETURN PLAN DELETE';
+                        $log['type'] = $isChinese ? '退仓计划删除' : 'RETURN PLAN DELETE';
                         break;
                     case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
-                        $log['type'] =  $isChinese ? '弃置' : 'BULK COMMODITY DISCARD';
+                        $log['type'] = $isChinese ? '弃置' : 'BULK COMMODITY DISCARD';
                         break;
                     case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER:
-                        $log['type'] =  $isChinese ? '出库' : 'BULK OUTBOUND ORDER' . "({$log->order_type})";
-                        $log['type'] .=  '(' . $log->order_type . ')';
+                        $log['type'] = $isChinese ? '出库' : 'BULK OUTBOUND ORDER' . "({$log->order_type})";
+                        $log['type'] .= '(' . $log->order_type . ')';
                         break;
                     case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
-                        $log['type'] =  $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
+                        $log['type'] = $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
                         break;
                     case InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED:
-                        $log['type'] =  $isChinese ? '异常货物认领' : 'ERROR COMMODITY MATCHED';
+                        $log['type'] = $isChinese ? '异常货物认领' : 'ERROR COMMODITY MATCHED';
                         break;
                     default:
                         $log['type'] = $log->change_method;
