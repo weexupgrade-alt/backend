@@ -17,6 +17,7 @@ use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 use App\BackendTask;
+use App\BulkWarehouseBox;
 use App\Jobs\BackendTaskProcessJob;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
 use App\Services\Inventory\Manager\BulkDiscardManager;
@@ -144,7 +145,14 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             'from' => 'special_admin_scatter_putaway',
         ]);
 
-        $inventoryManager = new BulkDiscardManager($bulkCommodity, 1, 2432432, 1);
+        $bulkWarehouseBox = BulkWarehouseBox::outboundBuild(
+            ['commodity' => $bulkCommodity, 'count' => 1],
+            1,
+            BulkWarehouseStorage::SOURCE_BULK_COMMODITY_DISCARD
+        );
+        $bulkWarehouseBox->setMeta('commodity', $bulkCommodity);
+
+        $inventoryManager = new BulkDiscardManager($bulkWarehouseBox);
         $inventoryManager->doInventory();
 
         // 找到对应的一条出入库日志，before_quantity 应当为 2

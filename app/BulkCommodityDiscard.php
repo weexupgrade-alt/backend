@@ -76,12 +76,35 @@ class BulkCommodityDiscard extends AppModel implements Auditable
             $commodity->transferCount = $count;
             $deduceCount = 0;
 
+            // 可扣减的库存
+            $totalCount = 0;
+            $items = BulkWarehouseStorage::getOrderedContainers($commodity->id, $warehouseId, false);
+            foreach ($items as $item) {
+                $totalCount += $item->mounted_count;
+            }
+
+            if ($count > $totalCount) {
+                throw new LogicException("商品实际库存不足");
+            }
+
             if ($warehouseMountedCount > 0) {
                 $deduceCount = $count;
                 if ($deduceCount > $warehouseMountedCount) {
                     $deduceCount = $warehouseMountedCount;
                 }
-                $inventoryManager = new BulkDiscardManager($commodity, $deduceCount, $discardId, $warehouseId);
+
+                $bulkWarehouseBox = BulkWarehouseBox::outboundBuild(
+                    ['commodity' => $commodity, 'count' => $deduceCount],
+                    $warehouseId,
+                    BulkWarehouseStorage::SOURCE_BULK_COMMODITY_DISCARD
+                );
+                $bulkWarehouseBox->setMeta('commodity', $commodity);
+
+                $inventoryManager = new BulkDiscardManager($bulkWarehouseBox);
+                $logMeta = [
+                    'discard_id' => $discardId,
+                ];
+                $inventoryManager->setMeta($logMeta);
                 $inventoryManager->doInventory();
             }
 

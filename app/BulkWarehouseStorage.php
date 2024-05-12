@@ -43,6 +43,8 @@ class BulkWarehouseStorage extends Model implements Auditable
     public const SOURCE_FROM_COMMODITY = 'from_commodity';
     // 零星上架
     public const SOURCE_SCATTERED_PUT_AWAY = 'scattered-put-away';
+    // 大宗弃置
+    public const SOURCE_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
 
     public static function getFilters()
     {
@@ -582,8 +584,13 @@ class BulkWarehouseStorage extends Model implements Auditable
         \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount, $sourceFrom) {
             foreach ($items as $item) {
                 // 这里有点疑问，外层的 manager 已经记录日志了，这里为什么还需要记录一次，
-                // 大宗零星下架这里还记录的会就促出现两条日志，为了保持业务逻辑不变，大宗零星下架跳过这里的日志记录
-                if (self::SOURCE_SCATTERED_PUT_AWAY != $sourceFrom) {
+                // 大宗零星下架这里还记录的会就促出现两条日志，为了保持业务逻辑不变，大宗零星下架、大宗弃置跳过这里的日志记录
+                if (
+                    !in_array($sourceFrom, [
+                    self::SOURCE_SCATTERED_PUT_AWAY,
+                    self::SOURCE_BULK_COMMODITY_DISCARD,
+                    ])
+                ) {
                     $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
                     $logBuilder->setWarehouseId($warehouseId);
                     $logBuilder->setRemainNeedCount($remainNeedCount);
@@ -604,7 +611,9 @@ class BulkWarehouseStorage extends Model implements Auditable
                         $container->container_id,
                         $container->warehouse_id,
                         $box->tracking_no,
-                        $remainNeedCount
+                        $remainNeedCount,
+                        $box->id,
+                        $item->id
                     );
 
                     $item->mounted_count -= $remainNeedCount;
@@ -625,7 +634,9 @@ class BulkWarehouseStorage extends Model implements Auditable
                         $container->container_id,
                         $container->warehouse_id,
                         $box->tracking_no,
-                        $item->mounted_count
+                        $item->mounted_count,
+                        $box->id,
+                        $item->id
                     );
 
                     // 扣完当前位置
@@ -688,7 +699,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
     }
 
-    public function cacheChangedStorage($containerID, $container, $warehouseID, $tracking, $count)
+    public function cacheChangedStorage($containerID, $container, $warehouseID, $tracking, $count, $boxId = null, $itemId = null)
     {
         $key = "{$containerID}-{$container}-{$warehouseID}-{$tracking}";
         if (isset($this->changedStorages[$key])) {
@@ -700,6 +711,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                 'warehouse_id' => $warehouseID,
                 'tracking' => $tracking,
                 'count' => $count,
+                'boxId' => $boxId,
+                'itemId' => $itemId,
             ];
         }
     }
