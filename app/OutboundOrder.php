@@ -2046,6 +2046,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->save();
         });
 
+        // 有可能出现一种情况，在进入这个函数前，订单是正常状态。但是在执行过程中，订单被作废了，会造成了订单作废但是下架方案未删除的情况
+        // 所以下架方案生成后，再次判断订单是否被作废，如果是，则取消下架方案
+        if ($this->refresh()->trashed()) {
+            Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 已经被删除，将取消下架方案");
+            $this->cancelBackLog();
+            return;
+        }
+
         // 如果 所有 sku 都有货，则打水印
         try {
             $allSufficiency = $this->items->every(function ($item) {
