@@ -90,7 +90,7 @@ class WarehouseCommoditiesController extends BaseController
                 $query->where('declareChineseName', $name)
                     ->orWhere('declareEnglishName', $name);
             })
-                ->where('user_id', Auth::user()->id)
+                ->where('v2_commodities.user_id', Auth::user()->id)
                 ->orderBy('id');
         }
 
