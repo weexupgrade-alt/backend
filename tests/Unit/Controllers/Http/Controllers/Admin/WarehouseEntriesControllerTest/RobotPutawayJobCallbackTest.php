@@ -5,6 +5,7 @@ namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
 use Carbon\Carbon;
 use App\Warehouse;
 use App\Commodity;
+use App\Models\WarehouseStoragePutawayHoldLog;
 use App\OrderItem;
 use Tests\TestCase;
 use App\Models\Robot;
@@ -27,6 +28,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Cache;
 use App\WarehouseEntriesStocktakeItem;
 use App\Models\WarehouseStorageRobotTask;
+use App\Services\Inventory\StorageManager\StorageManager;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
@@ -175,6 +177,10 @@ class RobotPutawayJobCallbackTest extends TestCase
      */
     public function testRobotPutawayJobCancelSuccess()
     {
+        $container = factory(WarehousesStorage::class)->create([
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK
+        ]);
         $stocktake = factory(WarehouseEntriesStocktake::class)->create([
             'is_robot_job' => true,
         ]);
@@ -184,15 +190,28 @@ class RobotPutawayJobCallbackTest extends TestCase
         $robotTask = factory(WarehouseStorageRobotTask::class)->create();
         $job = factory(RobotPutawayJob::class)->create([
             'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY,
-            'stocktake_id' => $stocktake->id
+            'stocktake_id' => $stocktake->id,
+            'warehouse_id' => $container->warehouse_id,
         ]);
         $task = factory(RobotPutawayJobTask::class)->create([
             'job_id' => $job->id,
             'orderable_id' => $robotTask->id,
-            'orderable_type' => WarehouseStorageRobotTask::class
+            'orderable_type' => WarehouseStorageRobotTask::class,
+            'container_id' => $container->container_id,
+            'storage_area' => $container->storage_area
         ]);
         $job->state = RobotPutawayJob::STATE_CANCELING_FROM_PROCESSING;
         $job->save();
+        $lock = WarehouseStoragePutawayHoldLog::create([
+            'warehouse_id' => 1,
+            'container_id' => $container->container_id,
+            'storage_area' => $container->storage_area,
+            'commodity_id' => $task->commodity_id,
+            'source_type' => StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY,
+            'admin_id' => 1,
+            'count' => 10,
+            'held_at' => now(),
+        ]);
         $data = [
             'EventType' => 'CANCELCOMPLETE',
             'JobId' => $job->id,
@@ -215,6 +234,8 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJobTask::STATE_CANCELED, $task->refresh()->currentState());
         $this->assertEquals(WarehouseStorageRobotTask::STATUS_CANCELED, $robotTask->refresh()->currentState());
         $this->assertEquals(WarehouseEntriesStocktake::STATUS_CANCELED, $stocktake->refresh()->currentState());
+        $this->assertNotNull($lock->refresh()->released_at);
+        $this->assertNull($container->refresh()->commodity_id);
     }
     /**
      * 测试机器人回调开始上架作业成功

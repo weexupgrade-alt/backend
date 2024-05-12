@@ -462,7 +462,7 @@ class WarehouseStorageTask extends Model implements Auditable
         $shelvesData = $request->input('shelves_data', null);
 
         // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $shelvesCount = collect($shelvesData)->pluck('count')->sum();
         if ($shelvesCount != intval($count)) {
             throw new LogicException('上架数量和大转小的商品数量不一致');
@@ -502,10 +502,17 @@ class WarehouseStorageTask extends Model implements Auditable
                 ]);
             }
 
-            // 没有其他人执行，那么就开始锁定
-            $storageManager->batchStorageLock($storageNumberList, $warehouseId);
             // 进行尝试占用的判断，查看这批上架是否符合规范
             WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+            // 储位排他锁
+            $storageManager->exclusiveBatchStorageLock(
+                StorageManager::SOURCE_TYPE_TO_COMMODITY,
+                0,
+                '',
+                \auth()->id(),
+                $warehouseId,
+                $shelvesData
+            );
 
             try {
                 $bulkCommodity->toCommodity($count, $warehouseId, $commonCommodity, $shelvesData);
@@ -513,7 +520,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 throw new LogicException($exception->getMessage());
             }
             // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_TO_COMMODITY);
 
             // 站内信
             MessageHelper::sendMessage('client_commodity_change_type', $bulkCommodity->user_id, [
@@ -526,7 +533,7 @@ class WarehouseStorageTask extends Model implements Auditable
             ]);
         } catch (\Throwable $e) {
             // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId);
+            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_TO_COMMODITY);
             // 记录下系统级异常错误信息
             if ($e instanceof \Exception) {
                 Helper::writeLog('warehouse_3_0_error_info', json_encode(['大转小异常', $e->getMessage(), $e->getTraceAsString()]));

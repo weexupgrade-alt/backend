@@ -182,10 +182,16 @@ class RobotPutawayJobsAdminController extends Controller
                 // 根据储位信息判断是否可以使用机器人
                 $warehouseStorage = $shelveManager->getAvailableWarehouseStorage();
                 $item['canUseRobot'] = false;
-                if ($warehouseStorage && $warehouseStorage->sum('can_count') > 0) {
-                    $item['canUseRobot'] = true;
-                    $item['warehouseStorageAvailable'] = $warehouseStorage->sum('can_count'); //所有储位可上架空间
+                if ($warehouseStorage) {
+                    $canCount = $warehouseStorage->sum('can_count');
+                    // 同时考虑已清点未上架的产品数量
+                    $onTheWayCount = RobotPutawayJobTask::whereIn('state', RobotPutawayJobTask::getStockingState())
+                            ->where("commodity_id", $item->commodity_id)
+                            ->sum('task_qty');
+                    $canCount = $canCount - $onTheWayCount;
+                    $item['canUseRobot'] = boolval($canCount > 0);
                     $item['warehouseStorage'] = array_merge([], $warehouseStorage->toArray()); // 确保返回的json中是数组
+                    $item['warehouseStorageAvailable'] = $canCount; //所有储位可上架空间
                     $boxArray['items'][] = $item;
                 }
             }

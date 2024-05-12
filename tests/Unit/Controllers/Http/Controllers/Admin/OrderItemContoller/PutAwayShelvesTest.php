@@ -3,6 +3,7 @@
 namespace Http\Controllers\Admin\OrderItemContoller;
 
 use App\Commodity;
+use App\Models\WarehouseStoragePutawayHoldLog;
 use App\OrderAddress;
 use App\OrderItem;
 use App\ReturnOrder;
@@ -206,5 +207,54 @@ class PutAwayShelvesTest extends TestCase
         Assert::assertNotEmpty($chargeDetails);
         $chargeDetails = array_reverse($chargeDetails);
         Assert::assertArraySubset([['name' => "CHARGE_NAME_SHIPPING"]], $chargeDetails);
+    }
+    /**
+     * 测试退件上架异常释放排他锁
+     * @group test-return-order-put-away-shelves-test
+     * @return void
+     */
+    public function testPutAwayShelvesException()
+    {
+        $commodity1 = factory(Commodity::class)->create();
+        $returnOrder = factory(ReturnOrder::class)->create([
+            'warehouse_id' => 1,
+            'orderId' => '123456789',
+            'shipping_channel_key' => 'UPS_GRD',
+            'created_at' => Carbon::now()->subDays(),
+        ]);
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $returnOrder->id,
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity1->id,
+            'count' => 10,
+        ]);
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create();
+        // 已被占用的储位
+        $storage = factory(WarehousesStorage::class)->create([
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => 123,
+        ]);
+
+        $url = route('admin.order-items.put-away-shelves', [
+            'id' => $orderItem->id,
+        ]);
+
+        $requestData = [
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => 10,
+                    'maxcount' => 10,
+                ]
+            ],
+        ];
+        // 上架异常
+        $this->adminSignIn()->patch($url, $requestData)->assertStatus(422);
+        // 没有未释放的排他锁
+        $this->assertEquals(0, WarehouseStoragePutawayHoldLog::whereNull('released_at')->count());
     }
 }

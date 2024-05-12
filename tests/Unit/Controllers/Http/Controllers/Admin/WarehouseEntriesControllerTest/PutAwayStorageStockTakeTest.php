@@ -68,11 +68,21 @@ class PutAwayStorageStockTakeTest extends TestCase
             'user_id' => 80000,
         ]);
         // 查找一个流通区储位
-        $storage = WarehousesStorage::query()
-            ->where('storage_area', Warehouse::AREA_RACK)
-            ->whereNull('commodity_id')
-            ->where('warehouse_id', 1)
-            ->first();
+        $containerRack1 = factory(WarehousesStorage::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $containerRack2 = factory(WarehousesStorage::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $containerRack3 = factory(WarehousesStorage::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
         // 整理一下清点数据
         $stockTake = factory(WarehouseEntriesStocktake::class)->create([
             'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
@@ -110,8 +120,8 @@ class PutAwayStorageStockTakeTest extends TestCase
                 [
                     'commodity_id' => $commodity2->id,
                     'SKU' => $commodity2->SKU,
-                    'storage_area' => $storage->storage_area,
-                    'container_id' => $storage->container_id,
+                    'storage_area' => $containerRack1->storage_area,
+                    'container_id' => $containerRack1->container_id,
                     'count' => 10,
                     'maxcount' => '20',
                     'stocktake_item_id' => $item2->id,
@@ -131,8 +141,8 @@ class PutAwayStorageStockTakeTest extends TestCase
             [
                 'commodity_id' => $commodity1->id,
                 'SKU' => $commodity1->SKU,
-                'storage_area' => $storage->storage_area,
-                'container_id' => $storage->container_id,
+                'storage_area' => $containerRack1->storage_area,
+                'container_id' => $containerRack1->container_id,
                 'count' => 3,
                 'maxcount' => '20',
                 'stocktake_item_id' => $item1->id,
@@ -140,8 +150,8 @@ class PutAwayStorageStockTakeTest extends TestCase
             [
                 'commodity_id' => $commodity2->id,
                 'SKU' => $commodity2->SKU,
-                'storage_area' => $storage->storage_area,
-                'container_id' => $storage->container_id,
+                'storage_area' => $containerRack2->storage_area,
+                'container_id' => $containerRack2->container_id,
                 'count' => 2,
                 'maxcount' => '20',
                 'stocktake_item_id' => $item2->id,
@@ -149,8 +159,8 @@ class PutAwayStorageStockTakeTest extends TestCase
             [
                 'commodity_id' => $commodity3->id,
                 'SKU' => $commodity3->SKU,
-                'storage_area' => $storage->storage_area,
-                'container_id' => $storage->container_id,
+                'storage_area' => $containerRack3->storage_area,
+                'container_id' => $containerRack3->container_id,
                 'count' => 1,
                 'maxcount' => '20',
                 'stocktake_item_id' => $item3->id,
@@ -166,8 +176,8 @@ class PutAwayStorageStockTakeTest extends TestCase
             [
                 'commodity_id' => $commodity1->id,
                 'SKU' => $commodity1->SKU,
-                'storage_area' => $storage->storage_area,
-                'container_id' => $storage->container_id,
+                'storage_area' => $containerRack1->storage_area,
+                'container_id' => $containerRack1->container_id,
                 'count' => 1,
                 'maxcount' => '20',
                 'stocktake_item_id' => $item3->id,
@@ -175,8 +185,8 @@ class PutAwayStorageStockTakeTest extends TestCase
             [
                 'commodity_id' => $commodity2->id,
                 'SKU' => $commodity2->SKU,
-                'storage_area' => $storage->storage_area,
-                'container_id' => $storage->container_id,
+                'storage_area' => $containerRack2->storage_area,
+                'container_id' => $containerRack2->container_id,
                 'count' => 2,
                 'maxcount' => '20',
                 'stocktake_item_id' => $item2->id,
@@ -184,8 +194,8 @@ class PutAwayStorageStockTakeTest extends TestCase
             [
                 'commodity_id' => $commodity3->id,
                 'SKU' => $commodity3->SKU,
-                'storage_area' => $storage->storage_area,
-                'container_id' => $storage->container_id,
+                'storage_area' => $containerRack3->storage_area,
+                'container_id' => $containerRack3->container_id,
                 'count' => 3,
                 'maxcount' => '20',
                 'stocktake_item_id' => $item1->id,

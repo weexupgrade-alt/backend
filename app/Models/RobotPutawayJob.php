@@ -299,6 +299,29 @@ class RobotPutawayJob extends Model implements Auditable
         $service = new RobotPutawayService();
         return $service->newEvent($this);
     }
+    /**
+     * 移除对应储位的锁
+     */
+    public function releaseStorageLock()
+    {
+        $storageNumberList = $this->tasks()->pluck('storage_area', 'container_id')->unique()->toArray();
+        $storageManager = new StorageManager();
+        $storageManager->batchStorageDeleteLock($storageNumberList, $this->warehouse_id, StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY);
+        /**
+         * 储位在没有产品的时候会释放，释放前会检查排他锁
+         * 此处释放了储位的排他锁，需要主动检查一下储位上的产品数量是否为 0
+         * 若为 0 ，则释放储位
+         * */
+        foreach ($storageNumberList as $containerId => $storageArea) {
+            $storage = WarehousesStorage::where('container_id', $containerId)
+                                        ->where('storage_area', $storageArea)
+                                        ->where('warehouse_id', $this->warehouse_id)
+                                        ->first();
+            if ($storage) {
+                $storage->tryRelease();
+            }
+        }
+    }
     public function tryCancelJob()
     {
         if (
@@ -337,6 +360,8 @@ class RobotPutawayJob extends Model implements Auditable
         if ($this->stocktake->canRunEvent('cancel')) {
             $this->stocktake->runEvent('cancel');
         }
+        // 解除储位排他锁
+        $this->releaseStorageLock();
         // 解除料箱占用
         $this->tote->releaseOccupy();
     }
@@ -411,7 +436,7 @@ class RobotPutawayJob extends Model implements Auditable
             }
         });
         $shelvesData = array_values($tmpData);
-        $storageNumberList = collect($shelvesData)->pluck('container_id')->unique()->toArray();
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->unique()->toArray();
 
         if (empty($shelvesData)) {
             throw new LogicException('没有需要上架的数据');
@@ -425,22 +450,16 @@ class RobotPutawayJob extends Model implements Auditable
 
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageManager = new StorageManager();
-        // 查看 是否有其他管理员正在执行上架操作
+        // 机器人上架之前，已经使用排他锁锁定了储位，此处检查的是短时并发锁
         $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
-
         try {
-            // 没有其他人执行，那么就开始锁定
-            $storageManager->batchStorageLock($storageNumberList, $entry->warehouse_id);
-
             // 进行尝试占用的判断，查看这批上架是否符合规范
             WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
             $entry->runCharge([$shelvesData, $this->stocktake_id]);
 
             // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
+            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY);
         } catch (\Exception $exception) {
-            // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id);
             Helper::writeLog('robot_putaway_job_error', $exception->getTraceAsString());
             throw $exception;
         }
