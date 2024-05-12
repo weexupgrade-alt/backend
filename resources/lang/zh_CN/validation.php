@@ -194,6 +194,7 @@ return [
         'returned_at' => '还柜时间',
         'plan_shipping_time' => '计划入库时间',
         'actual_shipping_time' => '实际入库时间',
+        'newBarCode' => '大宗条码',
     ],
 
 ];

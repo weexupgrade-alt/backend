@@ -166,12 +166,12 @@ class ShelvesStorageInfoTest extends TestCase
 
         for ($i = 1; $i < 30; $i++) {
             WarehousesStorage::withoutEvents(function () use ($warehouseId, $i) {
-                $b = WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
+                $b = WarehousesStorage::create(['data_type' => 'commodity', 'container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
                 $b->storage_area = Warehouse::AREA_RACK;
                 $b->save();
             });
             WarehousesStorage::withoutEvents(function () use ($warehouseId, $i) {
-                $a = WarehousesStorage::create(['container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
+                $a = WarehousesStorage::create(['data_type' => 'commodity', 'container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
                 $a->storage_area = Warehouse::AREA_STACK;
                 $a->save();
             });

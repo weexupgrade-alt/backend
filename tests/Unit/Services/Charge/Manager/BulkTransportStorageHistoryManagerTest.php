@@ -91,7 +91,7 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
             $bulkStorageHistory->currency = $item['currency'];
             $bulkStorageHistory->shouldReceive('putOnDays')->andReturn($item['day']);
             $chargePrice = $bulkStorageHistory->getCurrentPrice();
-            $this->assertEquals($item['charge_base'], floatval($chargePrice));
+            $this->assertEquals($item['charge_base'], floatval($chargePrice), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -224,7 +224,7 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
             $this->setPrivateValue($manager, 'boxIds', $boxIds);
             $manager->setMeta(['warehouse_id' => 1]);
             $charge = $manager->extraCharge();
-            $this->assertEquals($item['charge_base'], $charge->price());
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
 }

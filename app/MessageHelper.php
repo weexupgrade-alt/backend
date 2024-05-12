@@ -318,6 +318,19 @@ class MessageHelper
         );
     }
 
+    public static function notifyUserCommodityDiscardRequest($userId, $barCode, $count, $warehouseId)
+    {
+        static::sendMessageToAdmin(
+            'user_commodity_discard',
+            [
+                'user_id' => $userId,
+                'bar_code' => $barCode,
+                'count' => $count,
+            ],
+            $warehouseId
+        );
+    }
+
     public static function notifyUserClaimReturnPlan($userId, $planId, $index, $position, $warehouseId)
     {
         static::sendMessageToAdmin(

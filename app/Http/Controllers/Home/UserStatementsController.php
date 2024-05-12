@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Home;
 
 use App\Http\Requests\Home\UserStatements\GetUserStatementsRequest;
 use App\Http\Requests\Home\UserStatements\UserStatementsBillRequest;
-use App\Services\ExcelWriter\UserStatementFromUserServiceWriter;
+use App\Services\ExcelWriter\UserPanelExportWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -49,7 +49,9 @@ class UserStatementsController extends BaseController
                 }
             }
             $fileName .= '-statements.csv';
-            return (new UserStatementFromUserServiceWriter($query, $fileName))->download();
+            $service = app('user_panel');
+            $res = $service->statementsExport($query);
+            return (new UserPanelExportWriter([], $fileName))->downloadWithRes($res);
         }
 
         return $service->getStatements($query);

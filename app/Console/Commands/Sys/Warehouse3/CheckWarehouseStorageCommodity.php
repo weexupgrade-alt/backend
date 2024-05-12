@@ -8,6 +8,7 @@ use App\Services\Notify\NotifyServer;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use OSS\Model\Tag;
 
 class CheckWarehouseStorageCommodity extends Command
@@ -43,18 +44,18 @@ class CheckWarehouseStorageCommodity extends Command
     {
         $data = WarehousesStorage::query()
             ->selectRaw(
-                'distinct warehouses_storages.commodity_id,warehouses_storages.container_id,warehouses_storages.warehouse_id,warehouses_storages.storage_area'
+                'distinct v2_warehouses_storages.commodity_id,v2_warehouses_storages.container_id,v2_warehouses_storages.warehouse_id,v2_warehouses_storages.storage_area'
             )
-            ->leftJoin("warehouses_storage_commodities as c", function ($join) {
-                $join->on("warehouses_storages.container_id", '=', 'c.container_id')
-                    ->on("warehouses_storages.storage_area", '=', 'c.storage_area')
-                    ->on("warehouses_storages.warehouse_id", '=', 'c.warehouse_id')
+            ->leftJoin("v2_warehouses_storage_box_commodities as c", function ($join) {
+                $join->on(DB::raw('CAST(v2_warehouses_storages.container_id AS BIGINT)'), '=', 'c.container_id')
+                    ->on("v2_warehouses_storages.storage_area", '=', 'c.storage_area')
+                    ->on("v2_warehouses_storages.warehouse_id", '=', 'c.warehouse_id')
                     ->whereNull("c.released_at")
                     ->whereNull("c.deleted_at")
                     ->where("c.mounted_count", '>', 0);
-            })->whereNotNull("warehouses_storages.commodity_id")
-            ->whereNull("warehouses_storages.release_at")
-            ->whereRaw(" warehouses_storages.commodity_id <> c.commodity_id")
+            })->whereNotNull("v2_warehouses_storages.commodity_id")
+            ->whereNull("v2_warehouses_storages.release_at")
+            ->whereRaw(" v2_warehouses_storages.commodity_id <> c.commodity_id")
             ->get();
         $message = '脚本未检测到储位和批次商品数据不一致（正常）' . PHP_EOL;
         $isCommodityError = false;

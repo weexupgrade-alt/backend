@@ -12,7 +12,7 @@ $factory->define(BulkStorageBox::class, function (Faker $faker) {
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
         'boxId' => $faker->word(),
-
+        'data_type' => 'bulk_commodity',
         'container_id' => function () {
             return factory(BulkWarehouseStorage::class)->create()->id;
         },

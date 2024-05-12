@@ -169,5 +169,13 @@ class AppServiceProvider extends ServiceProvider
             list($paymentId, $apiContext) = $parameters;
             return Payment::get($paymentId, $apiContext);
         });
+
+        $this->app->singleton(App\Observers\UserDisableObserver::class, function () {
+            return new App\Observers\UserDisableObserver();
+        });
+
+        $this->app->singleton(App\Services\Sender\SenderService::class, function () {
+            return new App\Services\Sender\SenderService();
+        });
     }
 }

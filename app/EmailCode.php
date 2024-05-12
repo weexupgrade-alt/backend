@@ -4,6 +4,7 @@ namespace App;
 
 use App\Mail\CodeVerify;
 use App\Observers\UserDisableObserver;
+use App\Services\Sender\SenderService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -43,7 +44,17 @@ class EmailCode extends Model
         $model = EmailCode::create($data);
 
         $userName = $user ? $user->username : '亲爱的用户';
-        return Mail::to($model->email)->send(new CodeVerify($userName, $model->code));
+        $sender = app(SenderService::class);
+        return $sender->email(
+            $model->email,
+            'code',
+            $userName,
+            'zipto邮件验证码',
+            [
+                'userName' => $userName,
+                'code' => (string)$code
+            ]
+        );
     }
 
     public static function checkCode($email, $code, $user = null)

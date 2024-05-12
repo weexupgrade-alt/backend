@@ -104,6 +104,9 @@ class FiltersControllerTest extends FeatureTestCase
             [
                 'filterId' => 'return-plan-entries:5', // 异常货物列表
             ],
+            [
+                'filterId' => 'commodity-discard:0', // 一件代发弃置订单列表
+            ],
         ];
 
         foreach ($bodyList as $body) {

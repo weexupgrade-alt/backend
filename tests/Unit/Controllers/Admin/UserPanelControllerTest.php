@@ -215,6 +215,8 @@ class UserPanelControllerTest extends FeatureTestCase
             'name' => 'UPS_Grd',
         ]));
         $response->assertStatus(200);
+        // 应该响应的是文件： "content-disposition":["attachment; filename=zone-UPS_Grd-template.csv"]
+        $response->assertHeader('content-disposition', 'attachment; filename=zone-UPS_Grd-template.csv');
 
         // 判断{请求参数，请求方法，请求路径}是否正确
         $testCaseObj = $this;
@@ -949,6 +951,7 @@ class UserPanelControllerTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
         $response->assertStatus(200);
+        $response->assertHeader('content-disposition', 'attachment; filename="80000-0-123-123-2020-01-01 13:00:00-2020-01-01 14:00:00-in-USD-statements.csv"');
 
         // 判断{请求参数，请求方法，请求路径}是否正确
         $testCaseObj = $this;

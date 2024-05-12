@@ -4,11 +4,13 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\BulkStorageBoxItemManager;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\UserPanel\UserPanelService;
+use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Arr;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -18,6 +20,8 @@ class BulkStorageBoxItem extends Model implements Auditable
 
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
+
+    protected $table = 'v2_warehouses_storage_box_commodities';
 
     private $chargeManager = null;
 
@@ -221,5 +225,16 @@ class BulkStorageBoxItem extends Model implements Auditable
             );
         }
         return $priceTable;
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        self::observe(CreateDataTypeObserver::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 }

@@ -362,11 +362,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\BulkStorageBoxItem\\>\\:\\:\\$storage_batch_id\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ChargeDetail\\:\\:\\$sum\\.$#"
 			count: 2
 			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
@@ -532,11 +527,6 @@ parameters:
 
 		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 99 results in an error\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Init/InitWarehouse.php
-
-		-
-			message: "#^Property App\\\\BulkWarehouseStorage\\:\\:\\$numeric_container_id \\(int\\) does not accept string\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Init/InitWarehouse.php
 
@@ -709,11 +699,6 @@ parameters:
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 228$#"
 			count: 1
 			path: app/DataCaches.php
-
-		-
-			message: "#^Result of method Illuminate\\\\Mail\\\\PendingMail\\:\\:send\\(\\) \\(void\\) is used\\.$#"
-			count: 1
-			path: app/EmailCode.php
 
 		-
 			message: "#^Method App\\\\Exceptions\\\\Handler\\:\\:render\\(\\) should return Illuminate\\\\Http\\\\Response but returns Illuminate\\\\Http\\\\JsonResponse\\.$#"
@@ -1737,7 +1722,7 @@ parameters:
 			path: app/Http/Controllers/WeChat/IndexController.php
 
 		-
-			message: "#^Access to an undefined property Overtrue\\\\Socialite\\\\User\\:\\:\\$id\\.$#"
+			message: "#^Access to an undefined property Overtrue\\\\Socialite\\\\Contracts\\\\UserInterface\\:\\:\\$id\\.$#"
 			count: 1
 			path: app/Http/Controllers/WeChat/IndexController.php
 
@@ -2170,11 +2155,6 @@ parameters:
 			message: "#^Ternary operator condition is always false\\.$#"
 			count: 1
 			path: app/Services/Charge/Manager/ChargeManager.php
-
-		-
-			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/Services/Charge/Manager/CommodityStorageManager.php
 
 		-
 			message: "#^Method App\\\\Services\\\\Charge\\\\Manager\\\\CommodityStorageManager\\:\\:extraCharge\\(\\) with return type void returns App\\\\Services\\\\Charge\\\\ChargeItem but should not return anything\\.$#"
@@ -2738,11 +2718,6 @@ parameters:
 			path: app/User.php
 
 		-
-			message: "#^Result of method Illuminate\\\\Mail\\\\PendingMail\\:\\:send\\(\\) \\(void\\) is used\\.$#"
-			count: 1
-			path: app/User.php
-
-		-
 			message: "#^Method App\\\\UserEmployee\\:\\:getPermissions\\(\\) invoked with 1 parameter, 0 required\\.$#"
 			count: 1
 			path: app/UserEmployee.php
@@ -2784,16 +2759,6 @@ parameters:
 			message: "#^Property App\\\\WarehouseHandleItem\\:\\:\\$inventoryManager is never read, only written\\.$#"
 			count: 1
 			path: app/WarehouseHandleItem.php
-
-		-
-			message: "#^Property App\\\\WarehousesStorage\\:\\:\\$commodity_id \\(int\\) does not accept null\\.$#"
-			count: 1
-			path: app/WarehousesStorage.php
-
-		-
-			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/WarehousesStorageCommodity.php
 
 		-
 			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$user\\.$#"

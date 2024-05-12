@@ -81,7 +81,7 @@ class CommodityStorageManagerTest extends FeatureTestCase
             $manager = new CommodityStorageManager($commodity);
             $this->setPrivateValue($manager, 'scheduleService', $schedule);
             $charge = $manager->getStorageCharge();
-            $this->assertEquals($item['charge_base'], $charge->price());
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -140,9 +140,9 @@ class CommodityStorageManagerTest extends FeatureTestCase
             ]);
             $charge = $manager->extraCharge();
             if ($item['charge_base'] == 0) {
-                $this->assertNull($charge);
+                $this->assertNull($charge, "测试数据:" . json_encode($item));
             } else {
-                $this->assertEquals($item['charge_base'], $charge->price());
+                $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
             }
         }
     }

@@ -48,7 +48,7 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $entry->currency = $item['currency'];
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingCharge();
-            $this->assertEquals($item['charge_base'], $chargeItem->price());
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -65,7 +65,7 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $entry->currency = $item['currency'];
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getLiveUnloadingCharge();
-            $this->assertEquals($item['charge_base'], $chargeItem->price());
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -83,9 +83,9 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingBoxes();
             if ($item['charge_base'] == 0) {
-                $this->assertNull($chargeItem);
+                $this->assertNull($chargeItem, "测试数据:" . json_encode($item));
             } else {
-                $this->assertEquals($item['charge_base'], $chargeItem->price());
+                $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
             }
         }
     }
@@ -104,9 +104,9 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingSkus();
             if ($item['charge_base'] == 0) {
-                $this->assertNull($chargeItem);
+                $this->assertNull($chargeItem, "测试数据:" . json_encode($item));
             } else {
-                $this->assertEquals($item['charge_base'], $chargeItem->price());
+                $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
             }
         }
     }

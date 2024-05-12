@@ -1629,6 +1629,16 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
             // 发货信息中包含的货物
             foreach ($items as $item) {
+                $validateMessages = [
+                    'count.integer' => '商品总数量必须是大于等于1的整数',
+                    'count.gte' => '商品总数量必须是大于等于1的整数',
+                ];
+                Validator::make(
+                    $item,
+                    ['count' => 'integer|gte:1'],
+                    $validateMessages
+                )->validate();
+
                 $deliveryItem = new BulkOutboundOrderDeliveryItem(
                     [
                         'commodity_id' => $item['id'],
@@ -1647,9 +1657,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                         throw new LogicException("新条码数量与商品数量不一致，新条码数量:{$sumNewBarcodes}，商品数量:{$item['count']}");
                     }
                     foreach ($item['newBarcodes'] as $newBarcode) {
-                        if ($newBarcode['count'] <= 0) {
-                            throw new LogicException("新条码数量必须大于0");
-                        }
+                        // 验证新条码，与系统中输入条码规则一致
+                        $this->validate($newBarcode, ['new_barcode' => 'letters|min:5|max:35', 'count' => 'gte:1']);
+
                         $deliveryItem->newBarcodes()->save(new BulkOutboundOrderDeliveryItemNewBarcode([
                             'new_barcode' => $newBarcode['new_barcode'],
                             'count' => $newBarcode['count'],

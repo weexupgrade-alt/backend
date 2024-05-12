@@ -370,7 +370,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             1 =>
                 array(
                     'barCode' => 'MUYI1008',
-                    'SKU' => 'WF07',
+                    'SKU' => 'WF070',
                     'category_id' => 2,
                     'declareChineseName' => '浴帘',
                     'declareEnglishName' => 'Shower curtain',

@@ -54,7 +54,7 @@ class ReturnPlanEntryManagerTest extends FeatureTestCase
             $entry->currency = $item['currency'];
             $manager = new ReturnPlanEntryManager($entry);
             $charge = $manager->getInboundFirstCharge();
-            $this->assertEquals($item['charge_base'], $charge->price());
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -92,7 +92,7 @@ class ReturnPlanEntryManagerTest extends FeatureTestCase
             $entry->currency = $item['currency'];
             $manager = new ReturnPlanEntryManager($entry);
             $charge = $manager->getCheckCharge();
-            $this->assertEquals($item['charge_base'], $charge->price());
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -120,7 +120,7 @@ class ReturnPlanEntryManagerTest extends FeatureTestCase
             $manager = new ReturnPlanEntryManager($entry);
             $charge = $manager->getCategoryCharge();
             // TODO 价格判断取了 ROUND
-            $this->assertEquals($item['charge_base'], round($charge->price(), 2));
+            $this->assertEquals($item['charge_base'], round($charge->price(), 2), "测试数据:" . json_encode($item));
         }
     }
 }

@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Observers\UserDisableObserver;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Traits\HasSnowflakePrimary;
 
 /**
@@ -37,8 +38,11 @@ class InventoryLog extends AppModel
     //退仓计划删除
     public const CHANGE_METHOD_RETURN_PLAN_DELETE = 'return-plan-delete';
 
-    //弃置
+    // 大宗弃置
     public const CHANGE_METHOD_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
+
+    // 一件代发弃置
+    public const CHANGE_METHOD_COMMODITY_DISCARD = 'commodity-discard';
 
     //异常货物认领
     public const CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED = 'error-commodity-matched';
@@ -101,6 +105,7 @@ class InventoryLog extends AppModel
         self::CHANGE_METHOD_INVENTORY_CHECK,
         self::MIGRATION, // 数据库老数据，可考虑去掉
         self::MIGRATE, // 数据库老数据，可考虑去掉
+        self::CHANGE_METHOD_COMMODITY_DISCARD, // 一件代发弃置
     ];
 
     public function commodity()
@@ -147,6 +152,8 @@ class InventoryLog extends AppModel
                 return '大宗货物转移';
             case static::CHANGE_METHOD_TO_BULK_COMMODITY:
                 return '小转大';
+            case static::CHANGE_METHOD_COMMODITY_DISCARD:
+                return '弃置';
             default:
                 return $this->change_method;
         }
@@ -178,6 +185,7 @@ class InventoryLog extends AppModel
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
     }
 

@@ -22,10 +22,18 @@ class CommoditiesController extends BaseController
         $changeCount = $request->input('count');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
+        // 验证大宗条码是否符合规则，避免出现条码为中文的情况
+        $this->validate($request, [
+            'newBarCode' => ['required', 'letters'],
+        ]);
+
         $commodity = $this->findResourceById($id);
 
         if (!$changeCount || $changeCount <= 0 || !$newBarCode) {
             return $this->response([], '转换失败, 转换数量必须大于0. 大宗条码必填. ', 400);
+        }
+        if (strlen($newBarCode) < 5 || strlen($newBarCode) > 35) {
+            return $this->response([], '大宗条码长度必须在5-35之间. ', 400);
         }
 
         $commodity->canDeduceCount($changeCount, $warehouseId);
@@ -40,6 +48,20 @@ class CommoditiesController extends BaseController
 
             if ($bulkCommodity && $bulkCommodity->user_id != \auth()->id()) {
                 throw new LogicException("Barcode is exists, please choose new one.");
+            }
+
+            // 如果大宗商品不存在，在此新建
+            if (!$bulkCommodity) {
+                $data = $commodity->toArray();
+                $attributes = Commodity::changeAbleColumns();
+
+                // 筛选能够作为转化参数的数据
+                $data = array_filter($data, function ($v, $key) use ($attributes) {
+                    return in_array($key, $attributes);
+                }, ARRAY_FILTER_USE_BOTH);
+                $bulkCommodity = new BulkCommodity($data);
+                $bulkCommodity->barCode = $newBarCode;
+                $bulkCommodity->save();
             }
 
             try {

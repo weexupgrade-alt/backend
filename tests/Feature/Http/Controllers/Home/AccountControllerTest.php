@@ -3,11 +3,14 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\EmailCode;
+use App\Services\Sender\SenderService;
 use App\SmsCode;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Mail;
+use Mockery;
 use Tests\FeatureTestCase;
 
 /**
@@ -24,6 +27,13 @@ class AccountControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
         $userInfo = User::where(['id' => 80000])->first();
         $this->signIn($userInfo);
+
+        $mock = Mockery::mock(SenderService::class)->makePartial();
+        $mock->shouldReceive('email')->withAnyArgs()->andReturn(new Response(200, [], json_encode([
+            'code' => 200,
+            'message' => '调用成功'
+        ])));
+        $this->instance(SenderService::class, $mock);
     }
 
     /**
@@ -51,7 +61,6 @@ class AccountControllerTest extends FeatureTestCase
      */
     public function testSendEmailVerify()
     {
-        Mail::fake();
         $userInfo = User::where(['id' => 80000])->first();
         $userInfo->email_verify = 0;
         $userInfo->email_verify_token = "token";
@@ -77,7 +86,6 @@ class AccountControllerTest extends FeatureTestCase
      */
     public function testSendEmailCode()
     {
-        Mail::fake();
         $bodyList = array(
             0 =>
                 array(

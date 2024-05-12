@@ -26,12 +26,30 @@ class CommodityManagerTest extends FeatureTestCase
      */
     public function testChargeItemsMutiple()
     {
-        $methods = ['getChangeBarcodeCharge'];
+        $methods = [
+            'getChangeBarcodeCharge',
+        ];
         $mock = $this->getMockBuilder(CommodityManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
         $mock->chargeItemsMutiple();
+    }
+    /**
+     * @test
+     * @group Unit/Services/Charge/Manager
+     * 测试单次扣费调用的费用
+     */
+    public function testChargeItemsAtOnce()
+    {
+        $methods = [
+            'getDiscardCharge',
+        ];
+        $mock = $this->getMockBuilder(CommodityManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
+        foreach ($methods as $methodName) {
+            $mock->expects($this->once())->method($methodName);
+        }
+        $mock->chargeItemsAtOnce();
     }
     /**
      * @test
@@ -58,7 +76,7 @@ class CommodityManagerTest extends FeatureTestCase
             $manager->chargeable = $commodity;
             $manager->setMeta(['warehouse_id' => $item['warehouseId']]);
             $charge = $manager->getChangeBarcodeCharge();
-            $this->assertEquals($item['base'], $charge->price());
+            $this->assertEquals($item['base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
 }

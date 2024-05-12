@@ -9,8 +9,9 @@ use Illuminate\Support\Carbon;
 $factory->define(BulkCommodity::class, function (Faker $faker) {
 
     return [
-        'SKU' => $faker->word(),
-        'barCode' => $faker->word(),
+        'data_type' => 'bulk_commodity',
+        'SKU' => $faker->numerify('SKU####'),
+        'barCode' => $faker->numerify('#####'),
         'declareEnglishName' => $faker->name(),
         'declareChineseName' => $faker->name(),
         'description' => $faker->word(),

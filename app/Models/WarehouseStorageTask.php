@@ -20,6 +20,7 @@ use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Inventory\WarehouseManager;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
@@ -397,22 +398,15 @@ class WarehouseStorageTask extends Model implements Auditable
         });
     }
 
-    private function getBulkFromNewBarcode($newBarCode, $commodity)
+    private function getBulkFromNewBarcode($newBarCode, $userId)
     {
-        $bulkCommodity = BulkCommodity::where('barCode', $newBarCode)->first();
+        $bulkCommodity = BulkCommodity::where('barCode', $newBarCode)
+            ->where('user_id', $userId)
+            ->first();
 
         if (!$bulkCommodity) {
-            $data = $commodity->toArray();
-            $attributes = Commodity::changeAbleColumns();
-
-            // 筛选能够作为转化参数的数据
-            $data = array_filter($data, function ($v, $key) use ($attributes) {
-                return in_array($key, $attributes);
-            }, ARRAY_FILTER_USE_BOTH);
-
-            $bulkCommodity = new BulkCommodity($data);
-            $bulkCommodity->barCode = $newBarCode;
-            $bulkCommodity->save();
+            Feishu::sendNotifyText("小转大，大宗商品不存在, 条码：{$newBarCode}", Feishu::LEVEL_ERROR);
+            throw new LogicException("条码为{$newBarCode}的大宗商品不存在，无法转换");
         }
         return $bulkCommodity;
     }
@@ -422,7 +416,7 @@ class WarehouseStorageTask extends Model implements Auditable
         \DB::transaction(function () {
             $log = $this->log;
             $commodity = Commodity::find($log->meta['commodity_id']);
-            $bulkCommodity = $this->getBulkFromNewBarcode($log->meta['new_barCode'], $commodity);
+            $bulkCommodity = $this->getBulkFromNewBarcode($log->meta['new_barCode'], $commodity->user_id);
             $commodity->transferCount = $this->count;
 
             // 转移库存，扣减一般库存，增加大宗库存
@@ -480,21 +474,17 @@ class WarehouseStorageTask extends Model implements Auditable
         try {
             // 整理数据
             $bulkCommodity = BulkCommodity::query()->where('id', $bulkCommodityId)->first();
-            $data = $bulkCommodity->toArray();
-            $attributes = BulkCommodity::changeAbleColumns();
 
-            // 筛选能够作为转化参数的数据
-            $data = array_filter($data, function ($v, $key) use ($attributes) {
-                return in_array($key, $attributes);
-            }, ARRAY_FILTER_USE_BOTH);
+            $commonCommodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)
+                ->where('user_id', $bulkCommodity->user_id)
+                ->first();
 
-            $commonCommodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)->first();
-
-            // 如果小包商品不存在，则创建商品
+            // 商品如不存在，应在提交任务时新建
             if (!$commonCommodity) {
-                $commonCommodity = new Commodity($data);
-                $commonCommodity->save();
+                Feishu::sendNotifyText("大转小，小包商品不存在，SKU:{$bulkCommodity->SKU}", Feishu::LEVEL_ERROR);
+                throw new LogicException("SKU为{$bulkCommodity->SKU}的小包产品不存在，无法转换");
             }
+
             // 更新一下商品id
             foreach ($shelvesData as &$data) {
                 $data['commodity_id'] = $commonCommodity->id;

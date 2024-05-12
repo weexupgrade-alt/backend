@@ -34,8 +34,7 @@ class IndexRequest extends FormRequest
                 'string',
             ],
             'orderDir' => [
-                'nullable',
-                'string',
+                Rule::in(['asc','desc']),
             ],
         ];
 
