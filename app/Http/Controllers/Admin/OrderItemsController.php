@@ -15,7 +15,9 @@ use App\ReturnOrder;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Sales\AliExpressService;
+use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class OrderItemsController extends Controller
@@ -171,15 +173,26 @@ class OrderItemsController extends Controller
         StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData);
 
         $res = null;
+        /** @var string $now */
+        $now = Carbon::now();
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $order->warehouse_id);
 
-        \DB::transaction(function () use ($item, $order, $shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res) {
+        \DB::transaction(function () use ($item, $order, $shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res, $now) {
             // 没有其他人执行，那么就开始锁定
             $storageManager->batchStorageLock($storageNumberList, $order->warehouse_id);
+
+            // 大宗小包合并tag，在这里创建批次记录
+            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch->user_id = $order->user_id;
+            $storageBatch->warehouse_id = $order->warehouse_id;
+            $storageBatch->source = InventoryLog::CHANGE_METHOD_RETURN_ORDER;
+            $storageBatch->source_id = $order->id;
+            $storageBatch->put_at = $now;
+            $storageBatch->save();
 
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
@@ -206,6 +219,8 @@ class OrderItemsController extends Controller
                         'warehouse_id' => $order->warehouse_id,
                         'order' => $order,
                         'stocktake_id' => $stockTakeId,
+                        'storageBatch' => $storageBatch,
+                        'now' => $now,
                     ]);
                     $manager->setStorageArea($storageArea); // 设置区域
                     $manager->setMaxcount($maxcount);  // 最大发货数量

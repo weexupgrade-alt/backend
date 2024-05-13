@@ -3,6 +3,7 @@
 namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
 
 use App\Commodity;
+use App\InventoryLog;
 use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -12,6 +13,7 @@ use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseInventoryLog;
+use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
@@ -628,6 +630,7 @@ class DoPutAwayStorageTest extends TestCase
         // 整理测试数据
         $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
+            'user_id' => 80000,
         ]);
 
         // 上架一个不存在的储位
@@ -776,6 +779,32 @@ class DoPutAwayStorageTest extends TestCase
         $this->assertEquals($box->tracking_no, 'commodity-' . $warehouseStorageCommodity->commodity_id);
         $this->assertEquals($box->id, $warehouseStorageCommodity->box_id);
         $this->assertEquals('commodity', $box->data_type);
+
+        // 查看批次数据是否写入
+        $batch = WarehousesPutStorageBatch::query()->where([
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'source_id' => $entry->id,
+        ])->first();
+        $this->assertNotNull($batch);
+        $this->assertEquals('80000', $batch->user_id);
+        $this->assertEquals('1', $batch->warehouse_id);
+
+        // 老批次的 批次id查看是否插入
+        $this->assertEquals($warehouseStorageCommodity->storage_batch_id, $batch->id);
+
+
+        // 查看批次详情是否写入
+        $batchItem = $batch->getCommodityBatch($storage->commodity_id);
+        $this->assertNotNull($batchItem);
+        $this->assertNotNull($batchItem->currency);
+
+        // 查看下储位历史是否正常创建
+        $history = $storage->currentHistory();
+        $this->assertNotNull($history);
+        $this->assertEquals(WarehousesStorage::TYPE_BOX, $history->type);
+        $this->assertEquals(80000, $history->user_id);
+        $this->assertEquals(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY, $history->source);
+        $this->assertEquals('USD', $history->currency);
 
         // 查看发货区域表是否正常创建
         $warehouseCommodityArea = WarehouseCommoditiesArea::query()

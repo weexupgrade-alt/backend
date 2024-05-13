@@ -24,6 +24,8 @@ class WarehouseEntryManager extends InventoryManager
     {
         $this->warehouseManager = new WarehouseManager();
         $sourceId = isset($this->externalData['warehouse_entry_id']) ? $this->externalData['warehouse_entry_id'] : null;
+        $now = $this->externalData['now'];
+        $storageBatch = $this->externalData['storageBatch'];
         $this->result = $this->warehouseManager->putAway(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
@@ -35,6 +37,8 @@ class WarehouseEntryManager extends InventoryManager
             $this->getContainerId(),
             $this->getStorageArea(),
             $this->getMaxcount(),
+            $storageBatch,
+            $now
         );
 
         return $this->result;

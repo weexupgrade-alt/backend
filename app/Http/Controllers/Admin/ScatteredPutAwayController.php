@@ -11,7 +11,9 @@ use App\InventoryLog;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -80,6 +82,7 @@ class ScatteredPutAwayController extends BaseController
 
                 // 进行尝试占用的判断，查看这批上架是否符合规范
                 WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+
                 // 执行上架，增加库存
                 $res = ScatteredShelvesManager::putAway($shelvesData, $warehouseId);
 
