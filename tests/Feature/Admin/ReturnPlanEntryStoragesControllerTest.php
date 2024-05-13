@@ -106,6 +106,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
      */
     public function factoryData($type): array
     {
+        /** @var BulkCommodity $bulkCommodity */
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
@@ -132,6 +133,8 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'count' => 1,
             'mounted_count' => 1,
         ]);
+        // 这里应该增加 BulkCommodityWarehouse 对应的数量
+        $bulkCommodity->addWarehouseMountedCount(1, 1);
         return array($bulkCommodity, $box);
     }
 
@@ -212,6 +215,21 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
                 'ids' => $box1->id,
             ])
         )->assertStatus(200);
+
+        // box1 是否刪除
+        $box1->refresh();
+        $this->assertNotNull($box1->deleted_at);
+
+        // box1 下面的 items 是否删除
+        $this->assertEquals(0, $box1->items()->count());
+
+        // box2 是否未刪除
+        $box2->refresh();
+        $this->assertNull($box2->deleted_at);
+
+        // box2 下面的 items 是否未删除
+        $this->assertEquals(1, $box2->items()->count());
+
         // 断言最新的生成的出入库日志 before_id 为null
         $log = BulkWarehouseInventoryLog::where([
             'commodity_id' => $bulkCommodity->id,

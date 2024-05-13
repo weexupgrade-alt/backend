@@ -45,6 +45,8 @@ class BulkWarehouseStorage extends Model implements Auditable
     public const SOURCE_SCATTERED_PUT_AWAY = 'scattered-put-away';
     // 大宗弃置
     public const SOURCE_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
+    // 大宗退仓入库删除
+    public const SOURCE_RETURN_PLAN_DELETE = 'return-plan-delete';
 
     public static function getFilters()
     {
@@ -524,7 +526,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         return $container;
     }
 
-    public static function outbound($commodityId, $warehouseId, $needCount, $isTransport = false, $entryBoxIds = null, $containerId = null, $sourceFrom = null)
+    public static function outbound($commodityId, $warehouseId, $needCount, $isTransport = false, $entryBoxIds = null, $containerId = null, $sourceFrom = null, $boxId = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
 
@@ -567,6 +569,19 @@ class BulkWarehouseStorage extends Model implements Auditable
                             && $item->container()->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
                         $item->container()->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY || $item->container()->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY;
                 });
+        } elseif ($boxId && self::SOURCE_RETURN_PLAN_DELETE == $sourceFrom) {
+            // 指定 boxId 的大宗退仓库入库删除
+            $items = BulkStorageBoxItem::query()
+                ->where([
+                    'commodity_id' => $commodity->id,
+                    'box_id' => $boxId
+                ])
+                ->with([
+                    'box',
+                    'box.container'
+                ])
+                ->where('mounted_count', '>', 0)
+                ->orderBy('put_on_at', 'asc')->get(); //因为先进先出的原则，先从最老的批次扣减
         } else {
             $items = self::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
         }
@@ -584,11 +599,13 @@ class BulkWarehouseStorage extends Model implements Auditable
         \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount, $sourceFrom) {
             foreach ($items as $item) {
                 // 这里有点疑问，外层的 manager 已经记录日志了，这里为什么还需要记录一次，
-                // 大宗零星下架这里还记录的会就促出现两条日志，为了保持业务逻辑不变，大宗零星下架、大宗弃置跳过这里的日志记录
+                // 大宗零星下架这里还记录的会就促出现两条日志，为了保持业务逻辑不变，
+                // 大宗零星下架、大宗弃置、大宗退仓入库删除跳过这里的日志记录
                 if (
                     !in_array($sourceFrom, [
                     self::SOURCE_SCATTERED_PUT_AWAY,
                     self::SOURCE_BULK_COMMODITY_DISCARD,
+                    self::SOURCE_RETURN_PLAN_DELETE,
                     ])
                 ) {
                     $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();

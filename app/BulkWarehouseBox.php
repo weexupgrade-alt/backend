@@ -20,10 +20,13 @@ class BulkWarehouseBox
     // 处理指定储位
     protected $containerId = null;
 
+    // 处理指定 box
+    protected $boxId = null;
+
     private $meta = [];
     private $inventoryManager = null;
 
-    public function __construct($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes = [], $isTruck = false, $isTransport = false, $containerId = null)
+    public function __construct($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes = [], $isTruck = false, $isTransport = false, $containerId = null, $boxId = null)
     {
         $this->tracking = $tracking;
         $this->source = $source;
@@ -35,6 +38,7 @@ class BulkWarehouseBox
         $this->barcodes = collect($barcodes);
         $this->unExistBarcodes = collect($unExistBarcodes);
         $this->containerId = $containerId;
+        $this->boxId = $boxId;
 
         $this->validate();
 
@@ -42,10 +46,10 @@ class BulkWarehouseBox
     }
 
     // 出库箱子 只包含一种产品*数量 无来源
-    public static function outboundBuild($barcode, $warehouseId, $source = '', $isTransport = false, $containerId = null)
+    public static function outboundBuild($barcode, $warehouseId, $source = '', $isTransport = false, $containerId = null, $boxId = null)
     {
         $barcode = static::wrapBarcodes($barcode);
-        return new static(null, $barcode, $warehouseId, $source, [], false, $isTransport, $containerId);
+        return new static(null, $barcode, $warehouseId, $source, [], false, $isTransport, $containerId, $boxId);
     }
 
     // 上架箱子 只包含一种产品*数量 有来源
@@ -208,6 +212,11 @@ class BulkWarehouseBox
     public function getContainerId()
     {
         return $this->containerId;
+    }
+
+    public function getBoxId()
+    {
+        return $this->boxId;
     }
 
     public function trackingNumber()

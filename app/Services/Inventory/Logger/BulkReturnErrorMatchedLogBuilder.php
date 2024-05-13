@@ -42,28 +42,24 @@ class BulkReturnErrorMatchedLogBuilder extends BulkWarehouseInventoryBuilder
 
         /** @var BulkWarehouseInventoryLogger $logger */
         foreach ($this->getChangedLog() as $logger) {
-            try {
-                $commodity = $logger->getBulkCommodity();
-                $logger->setEvent($this->event);
-                $logger->setChangeMethod($this->method);
+            $commodity = $logger->getBulkCommodity();
+            $logger->setEvent($this->event);
+            $logger->setChangeMethod($this->method);
 
-                $meta = [
-                    'commodity_id' => $commodity->id,
-                    'before_count' => $logger->getBeforeQuantity(),
-                    'after_count' => $logger->getAfterQuantity(),
-                    'container_id' => implode(',', $containerIds),
-                    'change-type' => 'discard',
-                ];
-                $meta = array_merge($meta, $this->getMeta());
-                $logger->setMeta($meta);
-                $logger->setContainerId(implode(',', $containerIds));
-                $logger->setContainers(implode(',', $containers));
-                $log = BulkWarehouseInventoryLog::build($logger->buildLog());
-                $container = BulkWarehouseStorage::find($logger->getContainerId());
-                $container->bulkWarehouseLogs()->save($log);
-            } catch (\Throwable $th) {
-                dd($th->getMessage());
-            }
+            $meta = [
+                'commodity_id' => $commodity->id,
+                'before_count' => $logger->getBeforeQuantity(),
+                'after_count' => $logger->getAfterQuantity(),
+                'container_id' => implode(',', $containerIds),
+                'change-type' => 'discard',
+            ];
+            $meta = array_merge($meta, $this->getMeta());
+            $logger->setMeta($meta);
+            $logger->setContainerId(implode(',', $containerIds));
+            $logger->setContainers(implode(',', $containers));
+            $log = BulkWarehouseInventoryLog::build($logger->buildLog());
+            $container = BulkWarehouseStorage::find($logger->getContainerId());
+            $container->bulkWarehouseLogs()->save($log);
         }
     }
 }
