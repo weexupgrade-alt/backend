@@ -3,8 +3,9 @@
 namespace App\Services\Inventory\Manager;
 
 use App\BulkWarehouseBox;
+use App\InventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkReturnErrorMatchedLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 
 class BulkReturnErrorMatchedManager extends InventoryManager
 {
@@ -12,12 +13,12 @@ class BulkReturnErrorMatchedManager extends InventoryManager
     public function __construct(BulkWarehouseBox $box)
     {
         $this->inventoryable = $box;
-        $this->loggerBuilder = new BulkReturnErrorMatchedLogBuilder();
+        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('container', InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED);
     }
 
     public function saveInventoryLog()
     {
-        /** @var BulkReturnErrorMatchedLogBuilder $loggerBuilder */
+        /** @var BulkWarehousePutAwayLogBuilder $loggerBuilder */
         $loggerBuilder = $this->loggerBuilder;
         $loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]);
         $loggerBuilder->saveLog();

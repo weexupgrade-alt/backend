@@ -3,8 +3,9 @@
 namespace App\Services\Inventory\Manager;
 
 use App\BulkWarehouseBox;
+use App\InventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkCommodityDiscardLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
 
 class BulkDiscardManager extends InventoryManager
 {
@@ -14,12 +15,12 @@ class BulkDiscardManager extends InventoryManager
     public function __construct(BulkWarehouseBox $box)
     {
         $this->inventoryable = $box;
-        $this->loggerBuilder = new BulkCommodityDiscardLogBuilder();
+        $this->loggerBuilder = new BulkWarehouseOutboundLogBuilder('container', InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD, 'discard');
     }
 
     public function saveInventoryLog()
     {
-        /** @var BulkCommodityDiscardLogBuilder $loggerBuilder */
+        /** @var BulkWarehouseOutboundLogBuilder $loggerBuilder */
         $loggerBuilder = $this->loggerBuilder;
         $loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]);
         $loggerBuilder->saveLog();

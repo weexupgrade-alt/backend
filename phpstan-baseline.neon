@@ -2262,11 +2262,6 @@ parameters:
 			path: app/Services/Inventory/BulkWarehouseManager.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$delivery\\.$#"
-			count: 2
-			path: app/Services/Inventory/Logger/BulkOutboundOrderLogBuilder.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
 			count: 1
 			path: app/Services/Inventory/Logger/BulkWarehouseStorageOutboundLogBuilder.php
@@ -2297,55 +2292,9 @@ parameters:
 			path: app/Services/Inventory/Manager/BulkOutboundOrderManager.php
 
 		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/BulkOutboundOrderManager.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:setItem\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/BulkOutboundOrderManager.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/BulkWarehouseEntryManager.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:setMeta\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/BulkWarehouseEntryManager.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/CommodityManager.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:setCommodity\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/CommodityManager.php
-
-		-
 			message: "#^Access to an undefined property object\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/InventoryManager.php
-
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:setBox\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/ReturnPlanEntryManager.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Services\\\\Inventory\\\\Logger\\\\ReturnPlanEntryLogBuilder\\:\\:\\$loggerBuilder\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/ReturnPlanEntryManager.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/ReturnPlanErrorManager.php
 
 		-
 			message: "#^Negated boolean expression is always true\\.$#"

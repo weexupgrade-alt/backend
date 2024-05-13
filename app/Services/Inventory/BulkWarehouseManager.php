@@ -7,7 +7,6 @@ use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
-use App\Services\Inventory\Logger\BulkCommodityLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 

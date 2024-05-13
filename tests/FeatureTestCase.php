@@ -44,15 +44,15 @@ class FeatureTestCase extends TestCase
         $output = new ConsoleOutput();
         $io = new SymfonyStyle($input, $output);
         if (!empty($this->request) && !empty($this->request->getContent())) {
-            $msg = 'Request Url:' . $this->request->getUri() . ',Request Params:' . json_encode($this->request->toArray());
-            $io->note($msg);
-            $io->newLine();
+            // $msg = 'Request Url:' . $this->request->getUri() . ',Request Params:' . json_encode($this->request->toArray());
+            // $io->note($msg);
+            // $io->newLine();
         }
         if (!empty($this->response)) {
-            $io->error("Error Msg:" . $t->getMessage());
-            $msg = "Response Header:" . json_encode($this->response->headers->all()) . " Response Content:" . $this->response->getContent();
-            $io->note($msg);
-            $io->newLine();
+            // $io->error("Error Msg:" . $t->getMessage());
+            // $msg = "Response Header:" . json_encode($this->response->headers->all()) . " Response Content:" . $this->response->getContent();
+            // $io->note($msg);
+            // $io->newLine();
         }
         // 调用父类的 onNotSuccessfulTest 方法
         parent::onNotSuccessfulTest($t);

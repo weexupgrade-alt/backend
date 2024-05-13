@@ -3,8 +3,9 @@
 namespace App\Services\Inventory\Manager;
 
 use App\BulkWarehouseBox;
+use App\InventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkReturnPlanDeleteBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
 
 class BulkReturnPlanDeleteManager extends InventoryManager
 {
@@ -12,12 +13,12 @@ class BulkReturnPlanDeleteManager extends InventoryManager
     public function __construct(BulkWarehouseBox $box)
     {
         $this->inventoryable = $box;
-        $this->loggerBuilder = new BulkReturnPlanDeleteBuilder();
+        $this->loggerBuilder = new BulkWarehouseOutboundLogBuilder('container', InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE);
     }
 
     public function saveInventoryLog()
     {
-        /** @var BulkReturnPlanDeleteBuilder $loggerBuilder */
+        /** @var BulkWarehouseOutboundLogBuilder $loggerBuilder */
         $loggerBuilder = $this->loggerBuilder;
         $loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]);
         $loggerBuilder->saveLog();

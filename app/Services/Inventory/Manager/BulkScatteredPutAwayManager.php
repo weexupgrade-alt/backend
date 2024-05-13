@@ -3,8 +3,9 @@
 namespace App\Services\Inventory\Manager;
 
 use App\BulkWarehouseBox;
+use App\InventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 
 class BulkScatteredPutAwayManager extends InventoryManager
 {
@@ -14,13 +15,13 @@ class BulkScatteredPutAwayManager extends InventoryManager
     public function __construct(BulkWarehouseBox $box, string $type)
     {
         $this->inventoryable = $box;
-        $this->loggerBuilder = new BulkScatteredPutAwayLogBuilder();
+        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('commodity', InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, InventoryLog::EVENT_BULK_SCATTERED_CHANGE, InventoryLog::EVENT_BULK_SCATTERED_CHANGE);
         $this->type = $type;
     }
 
     public function saveInventoryLog()
     {
-        /** @var BulkScatteredPutAwayLogBuilder $loggerBuilder */
+        /** @var BulkWarehousePutAwayLogBuilder $loggerBuilder */
         $loggerBuilder = $this->loggerBuilder;
         $loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]);
         $loggerBuilder->saveLog();

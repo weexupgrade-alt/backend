@@ -3,32 +3,18 @@
 namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
-use App\Commodity;
-use App\Exceptions\LogicException;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkCommodityLogBuilder;
-use App\Services\Inventory\Logger\BulkWarehouseEntryLogBuilder;
-use App\Services\Inventory\Manager\CommodityManager;
-use App\Services\Inventory\WarehouseManager;
+use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 use App\User;
-use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
-use Godruoyi\Snowflake\LaravelSequenceResolver;
-use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Cache;
-use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
 class BulkWarehouseManagerTest extends FeatureTestCase
@@ -75,7 +61,7 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         ]);
         $buildBox->setMeta('storageBatch', $storageBatch);
         $bulkWarehouseManager = new BulkWarehouseManager($buildBox);
-        $bulkWarehouseManager->setLogBuilder(new BulkWarehouseEntryLogBuilder());
+        $bulkWarehouseManager->setLogBuilder(new BulkWarehousePutAwayLogBuilder('commodity', InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY));
         $bulkWarehouseManager->putAway();
 
         // 应当更新了 total_mounted_count
@@ -105,7 +91,7 @@ class BulkWarehouseManagerTest extends FeatureTestCase
             'count' => 1
         ], 1);
         $bulkWarehouseManager = new BulkWarehouseManager($box);
-        $bulkWarehouseManager->setLogBuilder(new BulkCommodityLogBuilder());
+        $bulkWarehouseManager->setLogBuilder(new BulkWarehouseOutboundLogBuilder('commodity', 'test-deduce'));
         $bulkWarehouseManager->outbound();
 
         // 应当更新了 total_mounted_count
