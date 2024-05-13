@@ -5,6 +5,7 @@ namespace App\Services\Inventory;
 use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Helper;
+use App\InventoryLog;
 use App\MessageHelper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OutboundOrder;
@@ -14,22 +15,54 @@ use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
+use App\StorageHistory;
 use App\Warehouse;
+use App\WarehousesPutCommodityBatch;
 use App\WarehousesStorage;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Redis;
 
 class WarehouseManager
 {
     // 库存上架
-    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null, $sourceId = null, $containerId = null, $storageArea = null, $maxcount = 0)
+    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null, $sourceId = null, $containerId = null, $storageArea = null, $maxcount = 0, $storageBatch = null, $now = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
         $lock = Commodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
 
-        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount) {
+        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount, $storageBatch, $now) {
+            // 替换下变量名，更容易理解。
+            $source = $changeMethod;
+            // 占据储位之前，创建批次记录
+            WarehousesPutCommodityBatch::tryGenerate($storageBatch, $commodityId);
+
             // 查找到上架储位信息
             list($container, $isNewStorage) = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea);
+
+            // 如果是首次上架，紧接着就创建储位占据历史
+            if ($isNewStorage) {
+                // 储位占据历史 需要根据来源来进行一些判断处理
+                // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
+                $transportTypes = [WarehousesStorage::TYPE_TRANSPORT_BOX, WarehousesStorage::TYPE_TRANSPORT_TRUCK];
+                // 小包没有退仓入库，所以这里只判断转运的情况 ，但是小包暂时没有转运，所以以下逻辑只是为了未来方便统一放这里
+                if (
+                    $source === InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY && in_array(WarehousesStorage::TYPE_BOX, $transportTypes)
+                ) {
+                    $nextPaidAt = Carbon::now()->startOfHour()->addDays(StorageHistory::FREE_DAYS);
+                } else {
+                    $nextPaidAt = $now;
+                }
+                $container->histories()->create([
+                    'user_id' => $storageBatch->user_id,
+                    'type' => WarehousesStorage::TYPE_BOX,
+                    'source' => $source,
+                    'held_at' => $now,
+                    // 最后扣费时间 null
+                    'last_paid_at' => null,
+                    'next_paid_at' => $nextPaidAt,
+                ]);
+            }
 
             $commodity = Commodity::where('id', $commodityId)->firstOrFail();
             $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
@@ -40,13 +73,12 @@ class WarehouseManager
             $container->setMaxCount($afterMaxCount);
 
             /**
-             * 创建对应的箱子数据 如果储位没有批次id 和 批次时间的话，那么就是首次占据储位
-             * 如果存在批次id ，那么则去查找对应的箱子数据
+             * 创建对应的箱子数据
              */
             $storageBox = $container->createOrFindStorageBox($isNewStorage);
 
             // 创建对应的批次（箱子商品）数据
-            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $putOnAt);
+            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $putOnAt);
 
             // 更新批次id 和 上架时间
             if (empty($container->take_batch_id) || empty($container->take_batch_time)) {

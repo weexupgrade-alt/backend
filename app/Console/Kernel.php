@@ -38,6 +38,8 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
+use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleHistoryInit;
+use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandlePutInit;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleSmallStorageBoxHistory;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
@@ -281,6 +283,8 @@ class Kernel extends ConsoleKernel
 
         // 大宗小包合并二阶段脚本
         HandleSmallStorageBoxHistory::class, // 处理小包储位箱子历史数据
+        HandlePutInit::class,
+        HandleHistoryInit::class,
     ];
 
     /**

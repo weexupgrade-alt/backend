@@ -50,6 +50,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'currency',
         'storage_area',
         'box_id',
+        'storage_batch_id',
     ];
 
     public const FREE_DAYS = 31;

@@ -520,9 +520,10 @@ class WarehouseEntry extends AppModel implements Auditable
     public function runCharge($params)
     {
         $res = [];
+        $now = Carbon::now();
         list($shelvesData, $stockTakeId) = $params;
 
-        DB::transaction(function () use (&$res, $shelvesData, $stockTakeId) {
+        DB::transaction(function () use (&$res, $shelvesData, $stockTakeId, $now) {
             // 保存货柜规格，执行扣费
             // 入库单可重复上架，只有第一次上架需要执行扣费
             if ($this->canRunEvent('finished')) {
@@ -543,6 +544,15 @@ class WarehouseEntry extends AppModel implements Auditable
             $this->item_real_count += $item_real_count;
             $this->save();
 
+            // 大宗小包合并tag，在这里创建批次记录
+            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch->user_id = $this->user_id;
+            $storageBatch->warehouse_id = $this->warehouse_id;
+            $storageBatch->source = InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY;
+            $storageBatch->source_id = $this->id;
+            $storageBatch->put_at = $now;
+            $storageBatch->save();
+
             // 执行上架，增加库存
             foreach ($shelvesData as $data) {
                 $commodity = Commodity::query()->find($data['commodity_id']);
@@ -562,6 +572,8 @@ class WarehouseEntry extends AppModel implements Auditable
                             'stocktake_id' => $stockTakeId,
                             'entry' => $this,
                             'stocktake_item_id' => $data['stocktake_item_id'],
+                            'storageBatch' => $storageBatch,
+                            'now' => $now,
                         ]
                     )
                 );
