@@ -17,6 +17,7 @@ use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 use App\BackendTask;
+use App\BulkCommodityDiscardRecord;
 use App\BulkWarehouseBox;
 use App\Jobs\BackendTaskProcessJob;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
@@ -212,7 +213,87 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         // 断言库存
         $bulkCommodity->refresh();
         $this->assertEquals(0, $bulkCommodity->availableCount(1));
+
+        // 断言弃置记录
+        $this->assertEquals(1, BulkCommodityDiscardRecord::where([
+            'warehouse_id' => $discard->warehouse_id,
+            'user_id' => $discard->user_id,
+            'barCode' => $discard->commodity->barCode,
+            'number' => $discard->count,
+        ])->count());
     }
+
+    /**
+     * 大宗订单弃置成功 - BulkStorageBoxItem 不够减扣
+     * 实际操作中因为控制器中有验证，BulkStorageBoxItem 不够减扣的话直接在减库存之前就终止，走不到 BulkWarehouseStorage@outbound 不够减扣的逻辑分支
+     * 为了方便测试这里跳过了库存验证进行了测试，结果符合预期，提交代码是会注释掉这个测试
+     */
+    // public function testDiscardFinishItemCountLackSuccess()
+    // {
+        // $bulkCommodity = factory(BulkCommodity::class)->create([
+        //     'user_id' => $this->user->id,
+        // ]);
+        // $container = factory(BulkWarehouseStorage::class)->create([
+        //     'type' => 'box',
+        //     'warehouse_id' => 1,
+        //     'user_id' => null,
+        //     'source' => null,
+        // ]);
+        // $this->mockDispatch([], [$container]);
+        // // 通过零星上架 1 个
+        // BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
+        //     'commodity_id' => $bulkCommodity->id,
+        //     'warehouse_id' => 1,
+        //     'count' => 1,
+        //     'from' => 'special_admin_scatter_putaway',
+        // ]);
+
+        // // 通过零星上架 2 个
+        // BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 2, [
+        //     'commodity_id' => $bulkCommodity->id,
+        //     'warehouse_id' => 1,
+        //     'count' => 1,
+        //     'from' => 'special_admin_scatter_putaway',
+        // ]);
+
+        // $discard = factory(BulkCommodityDiscard::class)->create([
+        //     'commodity_id' => $bulkCommodity->id,
+        //     'user_id' => $bulkCommodity->user->id,
+        //     'warehouse_id' => 1,
+        //     'count' => 4,
+        //     'state' => BulkCommodityDiscard::STATE_CONFIRM
+        // ]);
+        // $response = $this->adminSignIn()->putJson(
+        //     route('admin.bulk-commodity-discard.finish', ['id' => $discard->id])
+        // );
+        // $response->assertStatus(200);
+
+        // // 断言出库日志
+        // $log = BulkWarehouseInventoryLog::query()
+        //     ->where('commodity_id', $bulkCommodity->id)
+        //     ->latest()
+        //     ->first();
+
+        // $this->assertEquals(InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD, $log->change_method);
+        // $this->assertEquals(3, $log->deduce_quantity);
+        // $this->assertEquals(3, $log->before_quantity);
+        // $this->assertEquals(0, $log->after_quantity);
+        // $this->assertEquals($bulkCommodity->user_id, $log->user_id);
+
+        // // 断言库存
+        // $bulkCommodity->refresh();
+        // $this->assertEquals(0, $bulkCommodity->availableCount(1));
+
+        // // 断言弃置记录
+        // $this->assertEquals(2, BulkCommodityDiscardRecord::query()
+        //     ->where([
+        //         'warehouse_id' => $discard->warehouse_id,
+        //         'user_id' => $discard->user_id,
+        //         'barCode' => $discard->commodity->barCode,
+        //     ])
+        //     ->latest()
+        //     ->count());
+    // }
 
     /**
      * 大宗弃置完成参数不正确

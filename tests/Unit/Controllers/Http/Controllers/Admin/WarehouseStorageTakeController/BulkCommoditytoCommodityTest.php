@@ -10,6 +10,7 @@ use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
 use App\Services\Lock\SimpleRoughLock;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -224,6 +225,19 @@ class BulkCommoditytoCommodityTest extends TestCase
             'warehouse_id' => 1
         ])->whereNotNull('container_id')->get();
         Assert::assertEquals($containers->count(), 1);
+
+        // 验证是否创建了箱子
+        // 进行一些验证
+        // 查看箱子数据是否正常写入
+        $containers[0]->refresh();
+        $box = StorageBox::query()->where('container_id', $containers[0]->id)->first();
+        if (empty($box)) {
+            throw new \Exception('创建箱子失败');
+        }
+        $this->assertEquals($box->tracking_no, 'commodity-' . $containers[0]->commodity_id);
+        $this->assertEquals($box->tracking_no, 'commodity-' . $warehousesStorageCommoditys[0]->commodity_id);
+        $this->assertEquals($box->id, $warehousesStorageCommoditys[0]->box_id);
+        $this->assertEquals('commodity', $box->data_type);
 
         //验证上架时间转移
         Assert::assertEquals($warehousesStorageCommoditys[0]->put_on_at, $bulkStorageBoxItems[0]->put_on_at);

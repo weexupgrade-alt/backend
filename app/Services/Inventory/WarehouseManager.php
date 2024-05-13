@@ -29,7 +29,7 @@ class WarehouseManager
 
         $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount) {
             // 查找到上架储位信息
-            $container = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea);
+            list($container, $isNewStorage) = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea);
 
             $commodity = Commodity::where('id', $commodityId)->firstOrFail();
             $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
@@ -39,7 +39,14 @@ class WarehouseManager
             // 设置储位最大容量
             $container->setMaxCount($afterMaxCount);
 
-            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $putOnAt);
+            /**
+             * 创建对应的箱子数据 如果储位没有批次id 和 批次时间的话，那么就是首次占据储位
+             * 如果存在批次id ，那么则去查找对应的箱子数据
+             */
+            $storageBox = $container->createOrFindStorageBox($isNewStorage);
+
+            // 创建对应的批次（箱子商品）数据
+            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $putOnAt);
 
             // 更新批次id 和 上架时间
             if (empty($container->take_batch_id) || empty($container->take_batch_time)) {
@@ -159,6 +166,7 @@ class WarehouseManager
                 Helper::writeLog('backlog', $batch);
                 $batch->mounted_count -= $backLog->count;
                 $batch->save();
+                // 释放储位的同时，释放储位箱子
                 $batch->tryRelease();
                 $batch->container->tryRelease();
 

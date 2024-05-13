@@ -89,6 +89,11 @@ class WarehousesStorage extends Model implements Auditable
         ];
     }
 
+    public function storageBox()
+    {
+        return $this->hasOne(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
+    }
+
     /**
      * 储位当前容量状态
      * @return string 容量状态：full 储位已满， not_full 储位未满， empty 储位为空
@@ -232,12 +237,12 @@ class WarehousesStorage extends Model implements Auditable
      * @param $count
      * @param $containerId
      * @param $storageArea
-     * @return WarehousesStorage
      * @throws InventoryException
      * @throws LogicException
      */
     public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null)
     {
+        $isNewStorage = false;
         if ($count == 0) {
             throw new InventoryException('货物数量为0, 不占用储位');
         }
@@ -257,12 +262,13 @@ class WarehousesStorage extends Model implements Auditable
         if (empty($container->commodity_id)) {
             // 占据储位， 检查锁
             self::lockStorageOccupyRelease($container->id);
+            $isNewStorage = true;
         }
 
         $container->commodity_id = $commodityId;
         $container->save();
 
-        return $container;
+        return [$container, $isNewStorage];
     }
 
     public function tryRelease($from = null)
@@ -293,6 +299,17 @@ class WarehousesStorage extends Model implements Auditable
         $this->take_batch_time = null;
         $this->save();
 
+        // 在这里释放储位对应箱子
+        if (empty($this->storageBox)) {
+            // 没拿到箱子说明是意外情况，记录！调查！查！
+            $content = '释放储位箱子不存在，储位信息：' . json_encode($this);
+            Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
+                Feishu::TAG_STORAGE,
+            ]);
+            throw new LogicException('出库箱子未查询到，请稍后重试');
+        }
+        $this->storageBox->tryRelease();
+
         // 反过来，如果当前为释放密集区，释放完成后，要看一下，对应的流通区空了，那么释放掉
         // 但是需要例外： 补货的情况下，也许流通区是空的了，然后补货可能会把密集区库存释放掉，从而释放密集区储位。
         // 如果这时候再释放流通区储位，则库存无法安放，抛出异常。 所以下面需要排除补货的情况
@@ -317,7 +334,36 @@ class WarehousesStorage extends Model implements Auditable
         }
     }
 
-    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $putOnAt = null)
+    /**
+     * 新占据一个储位的时候，创建一个箱子并且返回
+     * @return StorageBox
+     */
+    public function createOrFindStorageBox($isNewStorage)
+    {
+        // 首先判断需要创建箱子还是查找已有箱子
+        if ($isNewStorage) {
+            // 创建箱子, 需要用到的参数 储位表都有，开始创建对应箱子
+            $model = new StorageBox();
+            $model->container_id = $this->id;
+            $model->storage_area = $this->storage_area;
+            $model->tracking_no = 'commodity-' . $this->commodity_id;
+            $model->save();
+        } else {
+            // 查找对应箱子
+            $model = StorageBox::query()->where('container_id', $this->id)->orderBy('id', 'desc')->first();
+            if (empty($model)) {
+                $content = '小包上架获取储位箱子出错！没找到箱子，储位数据为：' . json_encode($this);
+                Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
+                   Feishu::TAG_STORAGE
+                ]);
+                throw new LogicException('获取储位箱子出了点问题，请稍后重试');
+            }
+        }
+
+        return $model;
+    }
+
+    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $putOnAt = null)
     {
         if ($count == 0) {
             throw new LogicException("try to add zero items in warehouse storage.");
@@ -332,7 +378,8 @@ class WarehousesStorage extends Model implements Auditable
             'source' => $changeMethod,
             'count' => $count,
             'commodity_id' => $this->commodity_id,
-            'user_id' => $this->commodity->user_id
+            'user_id' => $this->commodity->user_id,
+            'box_id' => $storageBox->id,
         ]);
     }
 

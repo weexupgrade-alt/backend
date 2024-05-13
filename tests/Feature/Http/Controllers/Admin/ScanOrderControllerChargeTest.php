@@ -6,6 +6,7 @@ use App\Commodity;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehouseInventoryLog;
@@ -102,6 +103,10 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
                 'warehouse_id' => $warehouseId,
                 'storage_area' => Warehouse::AREA_RACK,
             ]);
+            // 构建箱子数据
+            factory(StorageBox::class)->create([
+                'container_id' => $container->id,
+            ]);
             $batch = factory(WarehousesStorageCommodity::class)->create([
                 'count' => 1,
                 'container_id' => $container->container_id,
@@ -179,6 +184,15 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
         ])->whereNotNull('container_id')->get();
         Assert::assertEquals($containers->count(), 1);
 
+        // 查看下储位箱子释放情况
+        $container = WarehousesStorage::query()
+            ->where([
+                'commodity_id' => $commodityId,
+                'warehouse_id' => $this->warehouseId
+            ])->whereNotNull('container_id')
+            ->first();
+        $this->assertNotNull($container->storageBox);
+
         //验证出库单完成
         $order = OutboundOrder::find($order->id);
         Assert::assertEquals(OutboundOrder::STATE_FINISHED, $order->state);
@@ -186,6 +200,14 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
         //所有库存全部出完
         $deduce = 9;
         list(, $order) = $this->factoryCharge($deduce, 0, $commodityId);
+        // 查看下储位箱子释放情况
+        $container = WarehousesStorage::query()
+            ->where([
+                'commodity_id' => $commodityId,
+                'warehouse_id' => $this->warehouseId
+            ])->whereNotNull('container_id')
+            ->orderBy('id', 'desc')
+            ->first();
         $body = [];
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge', $body);
         $response->assertStatus(422); //此时没有模拟下架方案，应当无法出库
@@ -199,5 +221,8 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
             'warehouse_id' => $this->warehouseId
         ])->whereNull('container_id')->count();
         Assert::assertEquals($containerCount, 0);
+
+        // 箱子被释放了
+        $this->assertNull($container->storageBox);
     }
 }

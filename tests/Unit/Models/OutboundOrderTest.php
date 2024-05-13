@@ -11,6 +11,7 @@ use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -317,6 +318,9 @@ class OutboundOrderTest extends FeatureTestCase
     {
         $container = $this->factoryContainer($commodity, $warehouseId, $area);
         $batch = $this->factoryBatch($count, $commodity, $container, $warehouseId, $area);
+        factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
         $container->save();

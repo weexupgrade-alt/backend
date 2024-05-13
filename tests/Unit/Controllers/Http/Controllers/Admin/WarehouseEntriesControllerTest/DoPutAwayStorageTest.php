@@ -3,6 +3,7 @@
 namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
 
 use App\Commodity;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehouseEntriesStocktake;
@@ -764,6 +765,17 @@ class DoPutAwayStorageTest extends TestCase
         $this->assertEquals('warehouse-entry', $warehouseStorageCommodity->source);
         $this->assertEquals(20, $warehouseStorageCommodity->count);
         $this->assertEquals($warehouseStorageCommodity->source_id, $entry->id);
+
+        // 查看箱子数据是否正常写入
+        $storage->refresh();
+        $box = StorageBox::query()->where('container_id', $storage->id)->first();
+        if (empty($box)) {
+            throw new \Exception('创建箱子失败');
+        }
+        $this->assertEquals($box->tracking_no, 'commodity-' . $storage->commodity_id);
+        $this->assertEquals($box->tracking_no, 'commodity-' . $warehouseStorageCommodity->commodity_id);
+        $this->assertEquals($box->id, $warehouseStorageCommodity->box_id);
+        $this->assertEquals('commodity', $box->data_type);
 
         // 查看发货区域表是否正常创建
         $warehouseCommodityArea = WarehouseCommoditiesArea::query()

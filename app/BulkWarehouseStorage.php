@@ -597,6 +597,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         $remainNeedCount = $needCount;
         $cache = new self();
         \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount, $sourceFrom) {
+            /** @var BulkStorageBoxItem $item */
             foreach ($items as $item) {
                 // 这里有点疑问，外层的 manager 已经记录日志了，这里为什么还需要记录一次，
                 // 大宗零星下架这里还记录的会就促出现两条日志，为了保持业务逻辑不变，
@@ -642,8 +643,25 @@ class BulkWarehouseStorage extends Model implements Auditable
                         $box->tryRelease();
                     }
                     $container->tryRelease();
+
+                    // 大宗总弃置增加对应的弃置记录
+                    if (self::SOURCE_BULK_COMMODITY_DISCARD == $sourceFrom) {
+                        BulkCommodityDiscardRecord::create([
+                            'entry_id' => BulkCommodityDiscardRecord::createEntryId(
+                                $item->commodity->user_id
+                            ),
+                            'user_id' => $item->commodity->user_id,
+                            'barCode' => $item->commodity->barCode,
+                            'warehouse_id' => $warehouseId,
+                            'container' => $container->container_id,
+                            'tracking' => $box->tracking_no,
+                            'number' => $remainNeedCount,
+                        ]);
+                    }
+
                     break;
                 } else {
+                    $realDeduceCount = $remainNeedCount - -$itemRemainCount;
                     $remainNeedCount = -$itemRemainCount;
 
                     $cache->cacheChangedStorage(
@@ -663,6 +681,22 @@ class BulkWarehouseStorage extends Model implements Auditable
                     // 尝试释放tracking和container
                     $box->tryRelease();
                     $container->tryRelease();
+
+                    // 大宗总弃置增加对应的弃置记录
+                    if (self::SOURCE_BULK_COMMODITY_DISCARD == $sourceFrom) {
+                        BulkCommodityDiscardRecord::create([
+                            'entry_id' => BulkCommodityDiscardRecord::createEntryId(
+                                $item->commodity->user_id
+                            ),
+                            'user_id' => $item->commodity->user_id,
+                            'barCode' => $item->commodity->barCode,
+                            'warehouse_id' => $warehouseId,
+                            'container' => $container->container_id,
+                            'tracking' => $box->tracking_no,
+                            'number' => $realDeduceCount,
+                        ]);
+                    }
+
                     continue;
                 }
             }
