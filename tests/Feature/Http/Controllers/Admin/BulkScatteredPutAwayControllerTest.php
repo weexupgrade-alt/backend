@@ -5,7 +5,9 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
+use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
+use App\InventoryLog;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -38,7 +40,7 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
         $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => $warehouseId,
             'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => 80000
+            'user_id' => $commodity->user_id
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
@@ -67,43 +69,194 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
     }
 
     /**
+     * 零星上架-普通上架到指定储位
      * @return void
      */
-    public function testChange()
+    public function testChangeAddNormal()
+    {
+        $warehouseId = 1;
+        /** @var BulkCommodity $commodity */
+        $commodity = factory(BulkCommodity::class)->create();
+
+        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $commodity->user_id,
+            'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+        ]);
+        $bulkStorageBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $bulkWarehouseStorage->id,
+        ]);
+        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+            'box_id' => $bulkStorageBox->id,
+            'commodity_id' => $commodity->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'put_on_at' => now()
+        ]);
+
+        $bulkStorageBoxItem1 = factory(BulkStorageBoxItem::class)->create([
+            'box_id' => $bulkStorageBox->id,
+            'commodity_id' => $commodity->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'put_on_at' => now()->addDays(-1)
+        ]);
+
+        // 因为这里是 mock 的 BulkStorageBoxItem 需要给 BulkCommodityWarehouse 也增加对应的数量
+        $commodity->addWarehouseMountedCount(200, $warehouseId);
+
+        $response = $this->adminSignIn()->json('POST', 'admin/bulk-scattered-change', [
+            'container_id' => $bulkWarehouseStorage->id,
+            'count' => 1,
+            'change-method' => 'add',
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+        ]);
+        $response->assertStatus(200);
+
+        // 断言出库日志
+        $log = BulkWarehouseInventoryLog::query()
+            ->where('commodity_id', $commodity->id)
+            ->latest()
+            ->first();
+        $this->assertEquals(BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY, $log->change_method);
+        $this->assertEquals(InventoryLog::EVENT_BULK_SCATTERED_CHANGE, $log->event);
+        $this->assertEquals(1, $log->add_quantity);
+        $this->assertEquals(200, $log->before_quantity);
+        $this->assertEquals(201, $log->after_quantity);
+        $this->assertEquals($commodity->user_id, $log->user_id);
+
+        // 断言库存
+        $commodity->refresh();
+        $this->assertEquals(201, $commodity->availableCount($warehouseId));
+
+        // 断言是否上架到最新的 boxItem
+        $bulkStorageBoxItem->refresh();
+        $this->assertEquals(101, $bulkStorageBoxItem->mounted_count);
+        $this->assertEquals(101, $bulkStorageBoxItem->count);
+
+        $bulkStorageBoxItem1->refresh();
+        $this->assertEquals(100, $bulkStorageBoxItem1->mounted_count);
+        $this->assertEquals(100, $bulkStorageBoxItem1->count);
+    }
+
+    /**
+     * 零星上架-特殊类型上架到新储位
+     * @return void
+     */
+    public function testChangeAddWithOutContainer()
+    {
+        $warehouseId = 1;
+        $commodity = factory(BulkCommodity::class)->create();
+
+        //构建一个空储位
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'type' => 'box',
+            'warehouse_id' => 1,
+            'user_id' => null,
+            'source' => null,
+        ]);
+
+        $response = $this->adminSignIn()->json('POST', 'admin/bulk-scattered-change', [
+            'count' => 1,
+            'change-method' => 'add',
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+        ]);
+        $response->assertStatus(200);
+
+        $container->refresh();
+
+        // 储位是否被占用
+        $this->assertEquals(BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY, $container->source);
+        $this->assertEquals($commodity->user_id, $container->user_id);
+
+        // 断言出库日志
+        $log = BulkWarehouseInventoryLog::query()
+            ->where('commodity_id', $commodity->id)
+            ->latest()
+            ->first();
+        $this->assertEquals(BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY, $log->change_method);
+        $this->assertEquals(InventoryLog::EVENT_BULK_SCATTERED_CHANGE, $log->event);
+        $this->assertEquals(1, $log->add_quantity);
+        $this->assertEquals(0, $log->before_quantity);
+        $this->assertEquals(1, $log->after_quantity);
+        $this->assertEquals($commodity->user_id, $log->user_id);
+
+        // 断言库存
+        $commodity->refresh();
+        $this->assertEquals(1, $commodity->availableCount($warehouseId));
+    }
+
+    /**
+     * 零星下架-从指定储位下架
+     * @return void
+     */
+    public function testChangeDeduceNormal()
     {
         $warehouseId = 1;
         $commodity = factory(BulkCommodity::class)->create();
         $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => 80000,
+            'user_id' => $commodity->user_id,
             'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
             'box_id' => $bulkStorageBox->id,
             'commodity_id' => $commodity->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'put_on_at' => now()->addDays(-1)
         ]);
-        $bodyList = array(
-            0 =>
-                array(
-                    'container_id' => $bulkWarehouseStorage->id,
-                    'count' => 1,
-                    'change-method' => 'add',
-                    'commodity_id' => $commodity->id,
-                    'warehouse_id' => $warehouseId,
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/bulk-scattered-change
-             * method = POST
-             * body = [{"container_id":4727,"count":1,"change-method":"add","commodity_id":"446899636272238592","warehouse_id":2},{"change-method":"add","count":2,"commodity_id":"401193033716076544","warehouse_id":2}]
-             */
-            $response = $this->adminSignIn()->json('POST', 'admin/bulk-scattered-change', $body);
-            $response->assertStatus(200);
-        }
+
+        $bulkStorageBoxItem1 = factory(BulkStorageBoxItem::class)->create([
+            'box_id' => $bulkStorageBox->id,
+            'commodity_id' => $commodity->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'put_on_at' => now()
+        ]);
+
+        // 因为这里是 mock 的 BulkStorageBoxItem 需要给 BulkCommodityWarehouse 也增加对应的数量
+        $commodity->addWarehouseMountedCount(200, $warehouseId);
+
+        $response = $this->adminSignIn()->json('POST', 'admin/bulk-scattered-change', [
+            'container_id' => $bulkWarehouseStorage->id,
+            'count' => 2,
+            'change-method' => 'deduce',
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+        ]);
+        $response->assertStatus(200);
+
+        // 断言出库日志
+        $log = BulkWarehouseInventoryLog::query()
+            ->where('commodity_id', $commodity->id)
+            ->latest()
+            ->first();
+        $this->assertEquals(BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY, $log->change_method);
+        $this->assertEquals(InventoryLog::EVENT_BULK_SCATTERED_CHANGE, $log->event);
+        $this->assertEquals(2, $log->deduce_quantity);
+        $this->assertEquals(200, $log->before_quantity);
+        $this->assertEquals(198, $log->after_quantity);
+        $this->assertEquals($commodity->user_id, $log->user_id);
+
+        // 断言库存
+        $commodity->refresh();
+        $this->assertEquals(198, $commodity->availableCount($warehouseId));
+
+        // 断言是否下架的最早上架的 boxItem
+        $bulkStorageBoxItem->refresh();
+        $this->assertEquals(98, $bulkStorageBoxItem->mounted_count);
+        $this->assertEquals(98, $bulkStorageBoxItem->count);
+
+        $bulkStorageBoxItem1->refresh();
+        $this->assertEquals(100, $bulkStorageBoxItem1->mounted_count);
+        $this->assertEquals(100, $bulkStorageBoxItem1->count);
     }
 }

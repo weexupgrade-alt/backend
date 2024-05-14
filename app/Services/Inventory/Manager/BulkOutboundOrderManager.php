@@ -4,12 +4,10 @@ namespace App\Services\Inventory\Manager;
 
 use App\BulkWarehouseBox;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkWarehouseStorage;
-use App\ModelLog;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkOutboundOrderLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
 
 class BulkOutboundOrderManager extends InventoryManager
 {
@@ -18,7 +16,7 @@ class BulkOutboundOrderManager extends InventoryManager
     // 库存变更业务: 大宗产品 出库订单
     public function __construct(BulkOutboundOrderDeliveryItem $deliveryItem)
     {
-        $this->loggerBuilder = new BulkOutboundOrderLogBuilder();
+        $this->loggerBuilder = new BulkWarehouseOutboundLogBuilder('commodity', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER);
         $this->inventoryable = $deliveryItem;
         $this->inventoryChangeCount = $deliveryItem->count;
 
@@ -27,9 +25,10 @@ class BulkOutboundOrderManager extends InventoryManager
 
     public function saveInventoryLog()
     {
-        $this->loggerBuilder->setItem($this->inventoryable);
-        /** @psalm-suppress UndefinedMethod  */
-        $this->loggerBuilder->saveLog();
+        /** @var BulkWarehouseOutboundLogBuilder $loggerBuilder */
+        $loggerBuilder = $this->loggerBuilder;
+        $loggerBuilder->setItem($this->inventoryable);
+        $loggerBuilder->saveLog();
     }
 
     public function saveInventories()

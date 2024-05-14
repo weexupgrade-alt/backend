@@ -11,7 +11,7 @@ class BulkWarehouseInventoryBuilderTest extends TestCase
 {
     public function testCheckAndSaveOld()
     {
-        $builder = new BulkWarehouseInventoryBuilder();
+        $builder = new BulkWarehouseInventoryBuilder('container', 'test');
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
