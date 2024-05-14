@@ -598,21 +598,11 @@ class BulkWarehouseStorage extends Model implements Auditable
         $cache = new self();
         \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount, $sourceFrom) {
             foreach ($items as $item) {
-                // 这里有点疑问，外层的 manager 已经记录日志了，这里为什么还需要记录一次，
-                // 大宗零星下架这里还记录的会就促出现两条日志，为了保持业务逻辑不变，
-                // 大宗零星下架、大宗弃置、大宗退仓入库删除跳过这里的日志记录
-                if (
-                    !in_array($sourceFrom, [
-                    self::SOURCE_SCATTERED_PUT_AWAY,
-                    self::SOURCE_BULK_COMMODITY_DISCARD,
-                    self::SOURCE_RETURN_PLAN_DELETE,
-                    ])
-                ) {
-                    $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
-                    $logBuilder->setWarehouseId($warehouseId);
-                    $logBuilder->setRemainNeedCount($remainNeedCount);
-                    $logBuilder->saveLog($item);
-                }
+                $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
+                $logBuilder->setWarehouseId($warehouseId);
+                $logBuilder->setRemainNeedCount($remainNeedCount);
+                $logBuilder->saveLog($item);
+
                 // 该位置扣完之后还缺多少
                 $itemRemainCount = $item->mounted_count - $remainNeedCount;
 
