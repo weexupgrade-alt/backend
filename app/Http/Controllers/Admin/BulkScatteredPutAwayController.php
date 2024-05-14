@@ -7,6 +7,7 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
 use App\Http\Requests\Admin\BulkScatteredPutAwayController\QueryRequest;
+use App\Services\Inventory\Manager\BulkScatteredOutboundManager;
 use App\Services\Inventory\Manager\BulkScatteredPutAwayManager;
 use App\Traits\RoleUser;
 use Illuminate\Http\Request;
@@ -173,7 +174,7 @@ class BulkScatteredPutAwayController extends BaseController
         );
         $bulkWarehouseBox->setMeta('commodity', $bulkCommodity);
 
-        $inventoryManager = new BulkScatteredPutAwayManager($bulkWarehouseBox, 'outbound');
+        $inventoryManager = new BulkScatteredOutboundManager($bulkWarehouseBox);
         $inventoryManager->doInventory();
 
         return $this->response([], '零星下架成功');
@@ -225,7 +226,7 @@ class BulkScatteredPutAwayController extends BaseController
         $bulkWarehouseBox->setMeta('boxId', $putOnItem->box_id);
         $bulkWarehouseBox->setMeta('commodity', $commodity);
 
-        $inventoryManager = new BulkScatteredPutAwayManager($bulkWarehouseBox, 'putAway');
+        $inventoryManager = new BulkScatteredPutAwayManager($bulkWarehouseBox);
         $inventoryManager->doInventory();
 
         return $this->response([], '零星上架成功');

@@ -9,14 +9,11 @@ use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 
 class BulkScatteredPutAwayManager extends InventoryManager
 {
-    private string $type;
-
     // 库存变更业务: 大宗零星上架「指定储位、不定指定储位」、大宗零星下架「指定储位」
-    public function __construct(BulkWarehouseBox $box, string $type)
+    public function __construct(BulkWarehouseBox $box)
     {
         $this->inventoryable = $box;
         $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('commodity', InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, InventoryLog::EVENT_BULK_SCATTERED_CHANGE, InventoryLog::EVENT_BULK_SCATTERED_CHANGE);
-        $this->type = $type;
     }
 
     public function saveInventoryLog()
@@ -34,11 +31,6 @@ class BulkScatteredPutAwayManager extends InventoryManager
 
         $inventoryManager = new BulkWarehouseManager($bulkWarehouseBox);
         $inventoryManager->setLogBuilder($this->loggerBuilder);
-
-        if ('putAway' == $this->type) {
-            return $inventoryManager->putAway();
-        } elseif ('outbound' == $this->type) {
-            return $inventoryManager->outbound();
-        }
+        return $inventoryManager->putAway();
     }
 }

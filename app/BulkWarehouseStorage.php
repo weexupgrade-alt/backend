@@ -597,7 +597,6 @@ class BulkWarehouseStorage extends Model implements Auditable
         $remainNeedCount = $needCount;
         $cache = new self();
         \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount, $sourceFrom) {
-            /** @var BulkStorageBoxItem $item */
             foreach ($items as $item) {
                 // 这里有点疑问，外层的 manager 已经记录日志了，这里为什么还需要记录一次，
                 // 大宗零星下架这里还记录的会就促出现两条日志，为了保持业务逻辑不变，
@@ -740,7 +739,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $bulkWarehouseBox->setMeta('storageBatch', $storageBatch);
                 $bulkWarehouseBox->setMeta('commodity', $commodity);
 
-                $inventoryManager = new BulkScatteredPutAwayManager($bulkWarehouseBox, 'putAway');
+                $inventoryManager = new BulkScatteredPutAwayManager($bulkWarehouseBox);
                 $logMeta['storageBatch'] = $storageBatch->id;
                 $inventoryManager->setMeta($logMeta);
                 $inventoryManager->doInventory();
