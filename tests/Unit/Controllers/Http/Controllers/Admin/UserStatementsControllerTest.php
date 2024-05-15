@@ -2,16 +2,18 @@
 
 namespace Http\Controllers\Admin;
 
+use App\BulkOutboundOrder;
+use App\BulkWarehouseEntry;
 use App\OutboundOrder;
+use App\ReturnOrder;
+use App\ReturnPlanEntry;
 use App\User;
 use App\Warehouse;
-use Database\Seeders\AdminUserSeeder;
+use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\Traits\SignIn;
-
-use function AlibabaCloud\Client\json;
 
 class UserStatementsControllerTest extends \Tests\FeatureTestCase
 {
@@ -86,6 +88,8 @@ class UserStatementsControllerTest extends \Tests\FeatureTestCase
         $response->assertStatus(200);
 
         // 断言用户加币扣减金额
+        $outboundOrder->currency = Warehouse::CURRENCY_CAD;
+        $outboundOrder->save();
         $params['currency'] = Warehouse::CURRENCY_CAD;
         $response = $this->adminSignIn()->postJson('/admin/user-statements', $params);
         $response->assertStatus(200);
@@ -94,5 +98,51 @@ class UserStatementsControllerTest extends \Tests\FeatureTestCase
         $params['amount'] = 100;
         $response = $this->adminSignIn()->postJson('/admin/user-statements', $params);
         $response->assertStatus(200);
+    }
+    /**
+     * 测试选择币种错误
+     */
+    public function testStoreWithWrongCurrency()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'currency' => Warehouse::CURRENCY_USD
+        ]);
+        $this->assertEquals('USD', $order->currency);
+        $this->adminSignIn()->postJson(route('admin.user-statements.store'), [
+            'remark' => '订单补扣',
+            'user_id' => $order->user_id,
+            'order_id' => $order->orderId,
+            'amount' => 100,
+            'currency' => Warehouse::CURRENCY_CAD
+        ])->assertStatus(422) //订单号币种与选择的币种不匹配 请核对
+        ->assertSee('\u8ba2\u5355\u53f7\u5e01\u79cd\u4e0e\u9009\u62e9\u7684\u5e01\u79cd\u4e0d\u5339\u914d \u8bf7\u6838\u5bf9');
+    }
+    /**
+     * 从订单号获取用户ID和币种
+     */
+    public function testGetUserIdFromOrderId()
+    {
+        $this->adminSignIn()->get(route('admin.user-statements.get-user-id-from-order-id', [
+            'id' => 123456
+        ]))->assertStatus(422)
+        ->assertSee('\u8ba2\u5355\u67e5\u627e\u5931\u8d25'); // 订单查找失败
+        $orderList = [
+            OutboundOrder::class => 'orderId',
+            BulkOutboundOrder::class => 'orderId',
+            ReturnOrder::class => 'orderId',
+            WarehouseEntry::class => 'entryId',
+            BulkWarehouseEntry::class => 'entryId',
+            ReturnPlanEntry::class => 'entryId',
+        ];
+        foreach ($orderList as $class => $idKey) {
+            $order = factory($class)->create([
+                'currency' => $this->faker->randomElement([Warehouse::CURRENCY_CAD, Warehouse::CURRENCY_USD])
+            ]);
+            $this->adminSignIn()->get(route('admin.user-statements.get-user-id-from-order-id', [
+            'id' => $order->$idKey
+            ]))->assertStatus(200)
+            ->assertJsonFragment(['user_id' => $order->user_id,'currency' => $order->currency]);
+        }
     }
 }
