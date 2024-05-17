@@ -82,6 +82,8 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
             ['day' => 360 ,'charge_base' => 0.3,'currency' => 'CAD'],
             ['day' => 400 ,'charge_base' => 1,'currency' => 'USD'],       // 判断 360 < at  这里拿入库400天时间来判断
             ['day' => 400 ,'charge_base' => 1,'currency' => 'CAD'],
+            ['day' => 99999 ,'charge_base' => 1,'currency' => 'USD'],       // 判断 360 < at  这里拿入库99999天时间来判断
+            ['day' => 99999 ,'charge_base' => 1,'currency' => 'CAD'],
         ];
         foreach ($arrDayAndPrice as $item) {
             $bulkStorageHistory = Mockery::mock(BulkStorageHistory::class)->makePartial();
