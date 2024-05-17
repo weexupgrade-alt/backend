@@ -175,7 +175,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 "请求地址：{$request->url()};" . PHP_EOL .
                 $message,
                 [Feishu::TAG_SYSTEM],
-                Feishu::LEVEL_WARN
+                Feishu::LEVEL_INFO
             );
         }
     }
