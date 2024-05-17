@@ -233,7 +233,7 @@ trait AdminWarehouseEntriesController
             $commodityItems = $warehouseEntry->items()->get()->unique('commodity_id');
             $isFirstEntryMap = [];
             foreach ($commodityItems as $item) {
-                $isFirstEntryMap[$item->commodity_id] = $item->isFirstEntry;
+                $isFirstEntryMap[$item->commodity_id] = $item->getSingletonIsFirstEntry();
             }
             $warehouseEntry->boxes->each(function ($box) use ($isFirstEntryMap) {
                 $box->items->each(function ($item) use ($isFirstEntryMap) {
@@ -246,7 +246,7 @@ trait AdminWarehouseEntriesController
                         'barCode',
                     ]);
                     // 单独统计商品是否是首次入库
-                    $item['isFirstEntry'] = $isFirstEntryMap[$item->commodity_id] ?? false;
+                    $item['isFirstEntry'] = $isFirstEntryMap[$item->commodity_id] ?? true;
                 });
             });
         }
@@ -269,16 +269,19 @@ trait AdminWarehouseEntriesController
         $oneBox = [];
         foreach ($warehouseEntry->boxes as $box) {
             if ($box->boxId == $boxId) {
-                $box->items->each->setAppends([
-                    'declareEnglishName',
-                    'declareChineseName',
-                    'SKU',
-                    'declareValue',
-                    'weight',
-                    'barCode',
-                    'isFirstEntry',
-                ]);
+                $box->items->each(function ($item) {
+                    $item->setAppends([
+                        'declareEnglishName',
+                        'declareChineseName',
+                        'SKU',
+                        'declareValue',
+                        'weight',
+                        'barCode',
+                        'isFirstEntry',
+                    ]);
+                });
                 array_push($oneBox, $box);
+                break;
             }
         }
 
