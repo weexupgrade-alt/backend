@@ -55,6 +55,8 @@ class ReturnPlanEntryStoragesController extends BaseController
             }
 
             if ($containerId) {
+                // 如果有拼接储位取数字储位
+                $containerId = explode('(', $containerId)[0];
                 $query->whereHas('storageItems.box.container', function ($query) use ($containerId) {
                     return $query->where('container_id', $containerId);
                 });
