@@ -2,6 +2,8 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
+use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -41,10 +43,10 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
 //        return $this->belongsTo(BulkWarehousesPutStorageBatch::class, 'parent_batch_id');
 //    }
 
-//    public function commodity()
-//    {
-//        return $this->belongsTo(BulkCommodity::class, 'commodity_id');
-//    }
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class, 'commodity_id');
+    }
 
 //    public function chargeDetails()
 //    {
@@ -56,13 +58,13 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
 //        return $this->parentBatch->user_id;
 //    }
 
-//    public function chargeableBoxItems()
-//    {
-//        $baseQuery = BulkStorageBoxItem::chargeableItemsQuery();
-//        $baseQuery->where('storage_batch_id', $this->parent_batch_id);
-//        $baseQuery->where('commodity_id', $this->commodity_id);
-//        return $baseQuery->get();
-//    }
+    public function chargeableBoxItems()
+    {
+        $baseQuery = WarehousesStorageCommodity::chargeableItemsQuery();
+        $baseQuery->where('storage_batch_id', $this->parent_batch_id);
+        $baseQuery->where('commodity_id', $this->commodity_id);
+        return $baseQuery->get();
+    }
 
 
 //    public function getChargeManager()
