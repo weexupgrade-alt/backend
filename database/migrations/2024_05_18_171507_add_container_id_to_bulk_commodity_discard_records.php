@@ -1,4 +1,5 @@
 <?php
+// phpcs:ignoreFile
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -14,7 +15,7 @@ class AddContainerIdToBulkCommodityDiscardRecords extends Migration
     public function up()
     {
         Schema::table('bulk_commodity_discard_records', function (Blueprint $table) {
-            $table->string('container_id')->nullable()->index()->comment('储位id');
+            $table->bigInteger('container_id')->nullable()->index()->comment('储位id');
         });
     }
 

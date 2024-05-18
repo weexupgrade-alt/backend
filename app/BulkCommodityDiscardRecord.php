@@ -4,6 +4,7 @@ namespace App;
 
 use App\Observers\UserDisableObserver;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -48,10 +49,10 @@ class BulkCommodityDiscardRecord extends AppModel implements Auditable
 
     /**
      * storageContainer
-     * @return HasOne
+     * @return BelongsTo
      */
     public function storageContainer()
     {
-        return $this->hasOne(BulkWarehouseStorage::class, 'container_id');
+        return $this->belongsTo(BulkWarehouseStorage::class, 'container_id');
     }
 }
