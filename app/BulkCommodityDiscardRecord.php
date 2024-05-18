@@ -4,6 +4,7 @@ namespace App;
 
 use App\Observers\UserDisableObserver;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkCommodityDiscardRecord extends AppModel implements Auditable
@@ -15,6 +16,7 @@ class BulkCommodityDiscardRecord extends AppModel implements Auditable
         'entry_id',
         'user_id',
         'barCode',
+        'container_id',
         'container',
         'tracking',
         'number',
@@ -42,5 +44,14 @@ class BulkCommodityDiscardRecord extends AppModel implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::observe(UserDisableObserver::class);
+    }
+
+    /**
+     * storageContainer
+     * @return HasOne
+     */
+    public function storageContainer()
+    {
+        return $this->hasOne(BulkWarehouseStorage::class, 'container_id');
     }
 }

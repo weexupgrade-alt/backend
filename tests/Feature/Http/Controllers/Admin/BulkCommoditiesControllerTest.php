@@ -287,6 +287,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
                     'perPage' => '50',
                     'page' => '1',
                     'multiSkuOrBarCode' => 'barcode1,barcode2',
+                    'container' => '23432432'
                 ),
         );
         foreach ($bodyList as $body) {

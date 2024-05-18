@@ -11,6 +11,7 @@ use App\InventoryLog;
 use App\ModelLog;
 use App\OldBulkWarehouseInventoryLog;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Schema;
@@ -208,7 +209,9 @@ class BulkCommoditiesController extends BaseController
         }
 
         if ($container) {
-            $query->where('container', $container);
+            $query->whereHas('storageContainer', function (Builder $query) use ($container) {
+                $query->where('container_id', $container);
+            });
         }
 
         if ($tracking) {
