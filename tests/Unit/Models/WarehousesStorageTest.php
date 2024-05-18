@@ -5,11 +5,13 @@ namespace Tests\Unit\Models;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\InventoryLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\StorageBox;
+use App\StorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -105,6 +107,12 @@ class WarehousesStorageTest extends FeatureTestCase
         factory(StorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $containerRack->id,
+        ]);
         $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => 1,
             'warehouse_id' => 1,
@@ -112,6 +120,12 @@ class WarehousesStorageTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
         ]);
         factory(StorageBox::class)->create([
+            'container_id' => $containerStack->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerStack->id,
         ]);
         $containerStack->tryRelease(WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER);
@@ -136,6 +150,12 @@ class WarehousesStorageTest extends FeatureTestCase
         factory(StorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $containerRack->id,
+        ]);
         $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => 1,
             'warehouse_id' => 1,
@@ -143,6 +163,12 @@ class WarehousesStorageTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
         ]);
         factory(StorageBox::class)->create([
+            'container_id' => $containerStack->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerStack->id,
         ]);
         $containerStack->tryRelease();

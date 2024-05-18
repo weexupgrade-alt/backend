@@ -2,7 +2,9 @@
 
 namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
 
+use App\InventoryLog;
 use App\StorageBox;
+use App\StorageHistory;
 use Carbon\Carbon;
 use App\Warehouse;
 use App\Commodity;
@@ -654,6 +656,12 @@ class RobotPutawayJobCallbackTest extends TestCase
         ]);
         factory(StorageBox::class)->create([
            'container_id' => $storage->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => $commodity->user_id,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $storage->id,
         ]);
         $storageCommodity = factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,

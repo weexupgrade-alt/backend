@@ -69,7 +69,8 @@ class BulkCommodityManager extends InventoryManager
             $maxCount = $data['maxcount'];  // 最大发货数量
             $containerId = $data['container_id'];  // 储位编号
             $count = $data['count']; // 上架数量
-
+            $storageBatch = $this->externalData['storageBatch'];
+            $now = $this->externalData['now'];
             $res2 = $this->warehouseManager->putAway(
                 $this->commodity->id,
                 $this->externalData['warehouse_id'],
@@ -80,7 +81,9 @@ class BulkCommodityManager extends InventoryManager
                 null,
                 $containerId,
                 $storageArea,
-                $maxCount
+                $maxCount,
+                $storageBatch,
+                $now
             );
         }
 

@@ -3,12 +3,14 @@
 namespace Tests\Commands\Manuals;
 
 use App\Commodity;
+use App\InventoryLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
 use App\Services\Inventory\WarehouseManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\StorageBox;
+use App\StorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -143,6 +145,12 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             'container_id' => $commodity->id,
         ]);
         factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => $commodity->user_id,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $container->id,
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([

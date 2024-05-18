@@ -6,12 +6,14 @@ use App\BatchOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\StorageBox;
+use App\StorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -319,6 +321,12 @@ class OutboundOrderTest extends FeatureTestCase
         $container = $this->factoryContainer($commodity, $warehouseId, $area);
         $batch = $this->factoryBatch($count, $commodity, $container, $warehouseId, $area);
         factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $container->id,
         ]);
         $container->take_batch_id = $batch->id;

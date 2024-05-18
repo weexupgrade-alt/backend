@@ -3,10 +3,12 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\InventoryLog;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\StorageBox;
+use App\StorageHistory;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehouseInventoryLog;
@@ -105,6 +107,12 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
             ]);
             // 构建箱子数据
             factory(StorageBox::class)->create([
+                'container_id' => $container->id,
+            ]);
+            factory(StorageHistory::class)->create([
+                'user_id' => $userId,
+                'type' => WarehousesStorage::TYPE_BOX,
+                'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
                 'container_id' => $container->id,
             ]);
             $batch = factory(WarehousesStorageCommodity::class)->create([

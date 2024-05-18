@@ -293,8 +293,18 @@ class BulkCommodity extends Commodity implements Auditable
     // 大转小
     public function toCommodity($changeCount, $warehouseId, $commonCommodity, $shelvesData)
     {
-        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData) {
+        $now = Carbon::now();
+        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData, $now) {
             $this->transferCount = $changeCount;
+
+            // 创建批次信息
+            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch->user_id = $commonCommodity->user_id;
+            $storageBatch->warehouse_id = $warehouseId;
+            $storageBatch->source = InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY;
+            $storageBatch->source_id = $commonCommodity->id;
+            $storageBatch->put_at = $now;
+            $storageBatch->save();
 
             // 转移库存，扣减大宗库存，增加一般库存
             $inventoryManager = $this->getInventoryManager(
@@ -304,6 +314,8 @@ class BulkCommodity extends Commodity implements Auditable
             $inventoryManager->setExternalData([
                 'warehouse_id' => $warehouseId,
                 'shelvesData' => $shelvesData,
+                'storageBatch' => $storageBatch,
+                'now' => $now,
                 // warehouse total_mounted_count 大于 change_count，则忽略mounted_count的值
                 // 'ignore_mounted_count' => ($changeCount <= $this->warehouseMountedCountRealTime($warehouseId))
             ]);

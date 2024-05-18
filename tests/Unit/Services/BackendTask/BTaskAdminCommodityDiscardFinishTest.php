@@ -6,9 +6,11 @@ use App\AdminUser;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\CommodityWarehouse;
+use App\InventoryLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
 use App\StorageBox;
+use App\StorageHistory;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
@@ -108,6 +110,12 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
         ]);
         factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => $commodity->user_id,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $container->id,
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
