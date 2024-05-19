@@ -45,7 +45,7 @@ class ReturnPlanEntriesController extends BaseController
         $queryState = $request->input('state');
         $queryDateRange = $request->input('queryDateRange');
         $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);

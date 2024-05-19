@@ -54,7 +54,7 @@ class ReturnOrdersController extends BaseController
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $queryState = $request->input('state');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
         $ids = $request->input('ids', null);

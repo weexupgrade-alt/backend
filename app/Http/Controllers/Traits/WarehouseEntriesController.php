@@ -76,7 +76,7 @@ trait WarehouseEntriesController
         $isOfficialShipper = $request->input('isOfficialShipper');
         $entryType = $request->input('entryType');
         $trackingNumber = $request->input('trackingNumber');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
 
         $resourcesQuery = $this->getResourceQuery()

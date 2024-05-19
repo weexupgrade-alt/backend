@@ -23,7 +23,7 @@ trait WarehouseCommoditiesTrait
         $exportExcel = $request->input('exportExcel', false);
         $chineseName = $request->input('chineseName');
         $englishName = $request->input('englishName');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $perPage     = $request->input('perPage', 20);
         $orderBy     = $request->input('orderBy');
         $orderDir    = $request->input('orderDir');

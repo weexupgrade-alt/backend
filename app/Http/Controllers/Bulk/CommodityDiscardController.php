@@ -20,7 +20,7 @@ class CommodityDiscardController extends BaseController
             'multiSkuOrBarCode' => 'string',
         ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $query = BulkCommodityDiscard::with('commodity')->where('warehouse_id', $warehouseId)->where('user_id', Auth::user()->id);
 
         if ($request->has('state')) {
@@ -75,7 +75,7 @@ class CommodityDiscardController extends BaseController
     {
         $query = $this->getQueries($request);
         $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         foreach ($records as &$record) {
             $record['commodity']['total_mounted_count'] = $record->commodity->warehouseMountedCountRealTime($warehouseId);
         }
@@ -105,7 +105,7 @@ class CommodityDiscardController extends BaseController
             'warehouseId' => 'integer',
         ]);
         $count = $request->input('count');
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $commodityDiscard = BulkCommodityDiscard::find($id);
         if (empty($commodityDiscard) || $commodityDiscard->state != BulkCommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != Auth::user()->id) {
             return $this->response([], '当前状态不能修改', 400);
@@ -133,7 +133,7 @@ class CommodityDiscardController extends BaseController
         /** @psalm-var  BulkCommodity $commodity */
         $commodity = BulkCommodity::find($commodityId);
         $count = $request->get('count', 0);
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $warehouseMountedCount = $commodity->availableCount($warehouseId);
         Helper::writeLog('debug', 'DISCARD start: comId=' . $commodityId . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
