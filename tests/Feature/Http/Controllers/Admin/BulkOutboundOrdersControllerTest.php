@@ -612,9 +612,14 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'credit' => 0,
         ]);
         $commodity = factory(BulkCommodity::class)->create();
+
+        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $commodity->id
+        ]);
+
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
-            'warehouse_id' => 1,
+            'warehouse_id' => $bulkStorageBoxItem->box->container->warehouse_id,
         ]);
         $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id
@@ -634,7 +639,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         factory(BulkCommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,
-            'warehouse_id' => 1,
+            'warehouse_id' => $bulkStorageBoxItem->box->container->warehouse_id,
         ]);
         $bodyList = array(
             0 =>
@@ -650,6 +655,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('GET', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id, $body);
             $response->assertStatus(200);
+            $response->assertSee($bulkStorageBoxItem->box->container->join_container_id);
         }
     }
 
