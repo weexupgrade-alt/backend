@@ -75,10 +75,10 @@ class HandlePutInitTest extends UnitTestCase
 
         // 根据两个批次表应该可以查到对应的批次数据表
         $batch->each(function ($item, $index) {
-           $batchItem = WarehousesPutCommodityBatch::query()
-               ->where('parent_batch_id', $item->id)
-               ->get();
-           $this->assertCount(1, $batchItem);
+            $batchItem = WarehousesPutCommodityBatch::query()
+                ->where('parent_batch_id', $item->id)
+                ->get();
+            $this->assertCount(1, $batchItem);
         });
 
         // 初始化一下 储位历史表试试，

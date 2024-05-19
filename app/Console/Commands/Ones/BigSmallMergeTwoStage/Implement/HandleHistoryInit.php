@@ -57,7 +57,7 @@ class HandleHistoryInit extends Command
                             ->first();
                         if (empty($storageCommodity) && $row->storage_area == Warehouse::AREA_STACK) {
                             throw new \Exception($row->id . '；找不到 可以用的最老批次');
-                        } else if (empty($storageCommodity) && $row->storage_area = Warehouse::AREA_RACK) {
+                        } elseif (empty($storageCommodity) && $row->storage_area == Warehouse::AREA_RACK) {
                             // 流通区 批次都释放了， 但是储位还没释放，那么可能这个商品占据的还有密集区
                             $storageCommodity = WarehousesStorageCommodity::query()
                                 ->where([
