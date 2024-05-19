@@ -19,9 +19,13 @@ class HandlePutInit extends Command
     public function handle()
     {
         DB::transaction(function () {
+            // 清楚临时表
+            DB::statement('set statement_timeout=0 ');
+            DB::statement('DROP TABLE IF EXISTS tmp_warehouse_storage_id_storage_batch_id;');
             // 批次处理思路，给现有小包未释放批次都拿出来，每一条都创建一个批次记录 以及批次详情
             $query = WarehousesStorageCommodity::query()
                 ->where('mounted_count', '>', 0)
+                ->whereNull('storage_batch_id')
                 ->whereNull('released_at');
 
             $count = $query->count();
@@ -30,9 +34,10 @@ class HandlePutInit extends Command
 
             $batchPutStorage = [];
             $batchPutCommodity = [];
+            $storageBatchIds = [];
 
             // 开始进行循环创建批量数据的数组
-            $query->chunkById($this->chunkNum, function ($rows) use ($bar, &$batchPutStorage, &$batchPutCommodity) {
+            $query->chunkById($this->chunkNum, function ($rows) use ($bar, &$batchPutStorage, &$batchPutCommodity, &$storageBatchIds) {
                 foreach ($rows as $row) {
                     $bar->advance();
                     // 生成雪花 id
@@ -60,12 +65,45 @@ class HandlePutInit extends Command
                         'updated_at' => $row->created_at,
                         'currency' => $row->currency,
                     ];
+
+                    // 更新老批次对应 storage_batch_id，以插入临时表的形式来处理
+                    $storageBatchIds[] = [
+                        'warehouse_storage_commodity_id' => $row->id,
+                        'storage_batch_id' => $id,
+                    ];
                 }
             });
-
             echo PHP_EOL;
-
             $insertNum = 500;
+            // 创建临时表
+            $this->info('创建临时表处理批量更新');
+            DB::statement('
+            CREATE TABLE IF NOT EXISTS tmp_warehouse_storage_id_storage_batch_id (
+                warehouse_storage_commodity_id bigint NOT NULL,
+                storage_batch_id bigint NOT NULL,
+                PRIMARY KEY (warehouse_storage_commodity_id)
+            );
+        ');
+
+            $this->info('将需要批量更新的数据插入临时表');
+            collect($storageBatchIds)->chunk($insertNum)->each(function ($chunk, $index) use ($insertNum) {
+                $this->line('现在处理：' . ($index * $insertNum) . ' - ' . (($index + 1) * $insertNum));
+                DB::table('tmp_warehouse_storage_id_storage_batch_id')->insert($chunk->toArray());
+            });
+            $this->info('临时表插入完毕，开始批量更新批次id');
+
+            $sql = <<<EOF
+update v2_warehouses_storage_box_commodities as a
+set storage_batch_id = b.storage_batch_id
+from tmp_warehouse_storage_id_storage_batch_id as b where a.id = b.warehouse_storage_commodity_id
+EOF;
+            $this->info('执行sql为：' . $sql);
+            DB::unprepared($sql);
+            $this->info('执行完毕');
+
+            $this->info('删除临时数据表');
+            DB::statement('DROP TABLE IF EXISTS tmp_warehouse_storage_id_storage_batch_id;');
+
             // 这里要循环插入，直接插入会导致超时
             $this->info('开始循环插入批次数据');
             collect($batchPutStorage)->chunk($insertNum)->each(function ($chunk, $index) use ($insertNum) {

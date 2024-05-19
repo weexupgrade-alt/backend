@@ -2,14 +2,17 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
-use App\Services\UserPanel\UserPanelService;
+use App\Services\Charge\Manager\PutCommodityBatchManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\WarehousesPutCommodityBatch
+ * @property Commodity|null $commodity
+ */
 class WarehousesPutCommodityBatch extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -38,25 +41,25 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
         return $new;
     }
 
-//    public function parentBatch()
-//    {
-//        return $this->belongsTo(BulkWarehousesPutStorageBatch::class, 'parent_batch_id');
-//    }
+    public function parentBatch()
+    {
+        return $this->belongsTo(WarehousesPutStorageBatch::class, 'parent_batch_id');
+    }
 
     public function commodity()
     {
         return $this->belongsTo(Commodity::class, 'commodity_id');
     }
 
-//    public function chargeDetails()
-//    {
-//        return $this->morphMany(ChargeDetail::class, 'chargeable');
-//    }
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
 
-//    public function getUserIdAttribute()
-//    {
-//        return $this->parentBatch->user_id;
-//    }
+    public function getUserIdAttribute()
+    {
+        return $this->parentBatch->user_id;
+    }
 
     public function chargeableBoxItems()
     {
@@ -67,13 +70,13 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
     }
 
 
-//    public function getChargeManager()
-//    {
-//        if (!$this->chargeManager) {
-//            $this->chargeManager = new BulkPutCommodityBatchManager($this);
-//        }
-//        return $this->chargeManager;
-//    }
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new PutCommodityBatchManager($this);
+        }
+        return $this->chargeManager;
+    }
 
     public static function boot()
     {
