@@ -2,8 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\AdminRole;
-use App\AdminUser;
 use App\BulkCommodity;
 use App\BulkCommodityDiscard;
 use App\BulkCommodityWarehouse;
@@ -218,6 +216,8 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         $this->assertEquals(1, BulkCommodityDiscardRecord::where([
             'warehouse_id' => $discard->warehouse_id,
             'user_id' => $discard->user_id,
+            'container_id' => $container->id,
+            'container' => $container->container_id,
             'barCode' => $discard->commodity->barCode,
             'number' => $discard->count,
         ])->count());

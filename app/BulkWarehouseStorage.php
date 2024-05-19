@@ -14,6 +14,7 @@ use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseStorage extends Model implements Auditable
@@ -23,6 +24,10 @@ class BulkWarehouseStorage extends Model implements Auditable
 
     // 设置表名
     protected $table = 'v2_warehouses_storages';
+
+    protected $appends = [
+        'join_container_id',
+    ];
 
     private $changedStorages = []; //用于缓存变动的储位，static::outbound 函数用
 
@@ -224,10 +229,12 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         $sources = BulkWarehouseStorage::outboundOrderBySource();
         $selectSpecific1 = $useOtherAttributeName ? 'v2_warehouses_storages.container_id as storage_container_id' : 'v2_warehouses_storages.container_id';
+
+        // 这里需要返回一个拼接 container_id 和 letter_container_id 的字段 join_container_id
         $query = BulkStorageBoxItem::query()
             ->join('v2_warehouses_storage_boxes', 'v2_warehouses_storage_box_commodities.box_id', '=', 'v2_warehouses_storage_boxes.id')
             ->join('v2_warehouses_storages', 'v2_warehouses_storage_boxes.container_id', '=', 'v2_warehouses_storages.id')
-            ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
+            ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, DB::raw("CONCAT(v2_warehouses_storages.container_id, '(', v2_warehouses_storages.letter_container_id, ')') as join_container_id"), 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
             ->where('v2_warehouses_storages.warehouse_id', $warehouseId)
             ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId)
             ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
@@ -642,6 +649,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                             'user_id' => $item->commodity->user_id,
                             'barCode' => $item->commodity->barCode,
                             'warehouse_id' => $warehouseId,
+                            'container_id' => $container->id,
                             'container' => $container->container_id,
                             'tracking' => $box->tracking_no,
                             'number' => $remainNeedCount,
@@ -680,6 +688,7 @@ class BulkWarehouseStorage extends Model implements Auditable
                             'user_id' => $item->commodity->user_id,
                             'barCode' => $item->commodity->barCode,
                             'warehouse_id' => $warehouseId,
+                            'container_id' => $container->id,
                             'container' => $container->container_id,
                             'tracking' => $box->tracking_no,
                             'number' => $realDeduceCount,
@@ -849,5 +858,18 @@ class BulkWarehouseStorage extends Model implements Auditable
             $result[$commodityId] = $inStockCountDetail;
         }
         return $result;
+    }
+
+    /**
+     * 大宗储位获取拼接的储位编号
+     * @return string
+     */
+    public function getJoinContainerIdAttribute()
+    {
+        if ('bulk_commodity' == $this->data_type) {
+            return $this->letter_container_id ? $this->container_id . '(' . $this->letter_container_id . ')' : $this->container_id;
+        }
+
+        return $this->container_id;
     }
 }

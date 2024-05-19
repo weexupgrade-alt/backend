@@ -332,7 +332,7 @@ class BulkOutboundOrdersController extends BaseController
                     if ($storageItem->count <= 0 || $container->warehouse_id != $warehouseId) {
                         continue;
                     }
-                    $storageItems .= $box->tracking_no . ':' . $container->container_id . ':' . $storageItem->count . '; ';
+                    $storageItems .= $box->tracking_no . ':' . $container->join_container_id . ':' . $storageItem->count . '; ';
                 }
                 $item->storage_infos = $storageItems;
             });

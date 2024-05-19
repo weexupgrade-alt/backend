@@ -3,6 +3,8 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BulkCommodity;
+use App\BulkCommodityDiscardRecord;
+use App\BulkWarehouseStorage;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -259,6 +261,19 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
 
     public function testDiscardRecords()
     {
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'container_id' => '23432432',
+            'warehouse_id' => '1'
+        ]);
+
+        factory(BulkCommodityDiscardRecord::class)->create([
+            'container_id' => $container->id,
+            'user_id' => $container->user_id,
+            'warehouse_id' => $container->warehouse_id,
+            'barCode' => 'barcode1',
+            'container' => $container->container_id,
+        ]);
+
         $bodyList = array(
             0 =>
                 array(
@@ -271,15 +286,15 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
                     'g' => '1680743594743',
                     'perPage' => '50',
                     'page' => '1',
-                    'user_id' => '81224',
+                    'user_id' => $container->user_id,
                 ),
             2 =>
                 array(
                     'g' => '1680743594743',
                     'perPage' => '50',
                     'page' => '1',
-                    'user_id' => '81224',
-                    'warehouseId' => '11',
+                    'user_id' => $container->user_id,
+                    'warehouseId' => $container->warehouse_id,
                 ),
             3 =>
                 array(
@@ -287,6 +302,8 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
                     'perPage' => '50',
                     'page' => '1',
                     'multiSkuOrBarCode' => 'barcode1,barcode2',
+                    'warehouseId' => $container->warehouse_id,
+                    'container' => $container->container_id
                 ),
         );
         foreach ($bodyList as $body) {
@@ -297,6 +314,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('GET', 'admin/bulk-commodities/discard/records', $body);
             $response->assertStatus(200);
+            $response->assertSee($container->container_id . '(' . $container->letter_container_id . ')');
         }
     }
 

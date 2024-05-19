@@ -67,7 +67,7 @@ class ReturnPlanEntryStoragesController extends BaseController
             $storageItems = BulkWarehouseStorage::getOrderedContainers($item->id, $warehouseId, '-', null, null, true);
             $rows = [];
             foreach ($storageItems as $key => $val) {
-                $rows[$key]['container_id'] = $val->storage_container_id;
+                $rows[$key]['container_id'] = $val->join_container_id;
                 $rows[$key]['tracking_no'] = $val->box_tracking_no;
                 $rows[$key]['mounted_count'] = $val->mounted_count;
                 $rows[$key]['time'] = $val->created_at->format('Y-m-d H:i:s');
