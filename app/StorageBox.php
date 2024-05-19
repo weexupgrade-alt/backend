@@ -41,10 +41,10 @@ class StorageBox extends Model implements Auditable
 //        return $this->hasMany(BulkStorageBoxItem::class, 'box_id');
 //    }
 //
-//    public function container()
-//    {
-//        return $this->belongsTo(BulkWarehouseStorage::class, 'container_id');
-//    }
+    public function container()
+    {
+        return $this->belongsTo(WarehousesStorage::class, 'container_id');
+    }
 //
 //    public function entryBox()
 //    {

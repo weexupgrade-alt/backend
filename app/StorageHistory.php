@@ -72,7 +72,7 @@ class StorageHistory extends Model implements Auditable
 
     public function isTransport()
     {
-        return $this->type == BulkWarehouseStorage::TYPE_TRANSPORT_BOX || $this->type == BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK;
+        return $this->type == WarehousesStorage::TYPE_TRANSPORT_BOX || $this->type == WarehousesStorage::TYPE_TRANSPORT_TRUCK;
     }
 
     public function isFromCommodity()

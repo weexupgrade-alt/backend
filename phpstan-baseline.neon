@@ -2685,6 +2685,11 @@ parameters:
 			path: app/WarehouseHandleItem.php
 
 		-
+			message: "#^Relation 'box' is not found in App\\\\WarehousesStorageCommodity model\\.$#"
+			count: 1
+			path: app/WarehousesStorageCommodity.php
+
+		-
 			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$user\\.$#"
 			count: 2
 			path: app/WarehousesStorageCommodity.php
