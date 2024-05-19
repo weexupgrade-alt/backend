@@ -281,6 +281,11 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $priceTable = $returnPlanEntryBox2->refresh()->price_table;
         //上架一个产品，数量1个，所有费用应为 $0.5 （优先入库费用0.2 + 清点费0.3 ，没有品类费）
         $this->assertEquals($priceTable['sum'], 0.5);
+
+        // 打印 label
+        $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/print-label/' . $returnPlanEntry->id . '/1');
+        $response->assertStatus(302);
+        $returnPlanEntry->getSortImage($returnPlanEntry->boxes[0], true);
     }
 
     /**
