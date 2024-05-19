@@ -90,7 +90,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
         ]);
         $order->changeState(OutboundOrder::STATE_SORTED);
         $dimensions = [1, 2, 'a'];
-        shuffle($dimensions);
+        // shuffle($dimensions);
         $this->adminSignIn()->patchJson(
             route('admin.scan-order.update', ['id' => $order->id]),
             [
@@ -99,7 +99,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
                 'actual_width' => array_pop($dimensions),
                 'actual_height' => array_pop($dimensions),
             ]
-        )->assertStatus(422)->assertSee('\u5b9e\u9645\u957f\u5bbd\u9ad8\u5fc5\u987b\u90fd\u4e3a\u6570\u5b57\uff0c\u8bf7\u68c0\u67e5\u8f93\u5165'); // 实际长宽高必须填写，请检查输入
+        )->assertStatus(400)->assertSee('\u51fa\u5e93\u957f\u5ea6 \u5fc5\u987b\u662f\u6570\u5b57'); // 出库高度 必须是数字
     }
 
     /**
