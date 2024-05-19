@@ -226,16 +226,28 @@ trait AdminWarehouseEntriesController
             ->first();
 
         if ($warehouseEntry) {
-            $warehouseEntry->boxes->each(function ($box) {
-                $box->items->each->setAppends([
-                    'declareEnglishName',
-                    'declareChineseName',
-                    'SKU',
-                    'declareValue',
-                    'weight',
-                    'barCode',
-                    'isFirstEntry',
-                ]);
+            /**
+             * 若是超大头程有上千个箱子，但实际对应产品不多，需要单独统计产品是否是首次入库
+             * 否则按箱子->产品的顺序遍历，会因数据量过大而超时
+            */
+            $commodityItems = $warehouseEntry->items()->get()->unique('commodity_id');
+            $isFirstEntryMap = [];
+            foreach ($commodityItems as $item) {
+                $isFirstEntryMap[$item->commodity_id] = $item->getSingletonIsFirstEntry();
+            }
+            $warehouseEntry->boxes->each(function ($box) use ($isFirstEntryMap) {
+                $box->items->each(function ($item) use ($isFirstEntryMap) {
+                    $item->setAppends([
+                        'declareEnglishName',
+                        'declareChineseName',
+                        'SKU',
+                        'declareValue',
+                        'weight',
+                        'barCode',
+                    ]);
+                    // 单独统计商品是否是首次入库
+                    $item['isFirstEntry'] = $isFirstEntryMap[$item->commodity_id] ?? true;
+                });
             });
         }
 
@@ -257,16 +269,19 @@ trait AdminWarehouseEntriesController
         $oneBox = [];
         foreach ($warehouseEntry->boxes as $box) {
             if ($box->boxId == $boxId) {
-                $box->items->each->setAppends([
-                    'declareEnglishName',
-                    'declareChineseName',
-                    'SKU',
-                    'declareValue',
-                    'weight',
-                    'barCode',
-                    'isFirstEntry',
-                ]);
+                $box->items->each(function ($item) {
+                    $item->setAppends([
+                        'declareEnglishName',
+                        'declareChineseName',
+                        'SKU',
+                        'declareValue',
+                        'weight',
+                        'barCode',
+                        'isFirstEntry',
+                    ]);
+                });
                 array_push($oneBox, $box);
+                break;
             }
         }
 
