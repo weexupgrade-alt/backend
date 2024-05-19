@@ -23,6 +23,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property WarehousesStorage $container
  * @property string $put_on_at
  * @property Commodity $commodity
+ * @property StorageBox|null $box
  */
 class WarehousesStorageCommodity extends Model implements Auditable
 {

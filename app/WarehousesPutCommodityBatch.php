@@ -2,14 +2,16 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
-use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\WarehousesPutCommodityBatch
+ * @property Commodity|null $commodity
+ */
 class WarehousesPutCommodityBatch extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -38,10 +40,10 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
         return $new;
     }
 
-//    public function parentBatch()
-//    {
-//        return $this->belongsTo(BulkWarehousesPutStorageBatch::class, 'parent_batch_id');
-//    }
+    public function parentBatch()
+    {
+        return $this->belongsTo(WarehousesPutStorageBatch::class, 'parent_batch_id');
+    }
 
     public function commodity()
     {
