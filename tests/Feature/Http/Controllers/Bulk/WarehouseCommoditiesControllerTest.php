@@ -82,6 +82,11 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'sorting_count' => 10
         ]);
 
+        // 初始化一个没有库存的大宗商品
+        $bulkCommodityWithoutStorage = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
         $bodyList = array(
             0 =>
                 array(
@@ -102,6 +107,9 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             $response->assertDownload();
             $expectedFileName = $warehouse->code . '-80000-大宗库存列表.csv';
             $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
+            // 应当把库存为0的产品也导出了
+            $response->assertSeeText($bulkCommodityWithoutStorage->barCode);
+            $response->assertSeeText($bulkCommodityWithoutStorage->SKU);
         }
     }
 }
