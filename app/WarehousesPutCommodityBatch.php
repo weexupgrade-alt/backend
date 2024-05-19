@@ -2,14 +2,16 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
-use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * App\WarehousesPutCommodityBatch
+ * @property Commodity|null $commodity
+ */
 class WarehousesPutCommodityBatch extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

@@ -138,7 +138,7 @@ class PutCommodityBatchManager extends ChargeManager
     private function calcVolume($volumeOfMeter, $count)
     {
         // 体积换算 cm转换成m. 精度取小数4位
-        $originVolume = sprintf("%f", $volumeOfMeter);
+        $originVolume = floatval(sprintf("%f", $volumeOfMeter));
         // 体积计算，不足0.001立方米按0.001立方米计算
         $volume = ceil($originVolume * 1000) / 1000;
         // 计算总体积 ，精度也是按照 0.001 立方米计算
@@ -169,6 +169,17 @@ class PutCommodityBatchManager extends ChargeManager
     public function executeChargePeriodically()
     {
         $meta = $this->priceTable();
+        //{{{  //TODO 此段为硬编码，20220613微信聊天记录：boxItems太多溢出暂时这样处理
+        if (isset($meta['items'])) {
+            foreach ($meta['items'] as $_k => $_v) {
+                if (isset($_v['logMeta']) && count($_v['logMeta']) > 1600) {
+                    Helper::writeLog('debug', 'PUT_BATCH| had unset logMeta |' . $this->chargeable->id);
+                    $meta['items'][$_k]['logMeta'] = [];
+                }
+            }
+        }
+        //}}}
+
         // 递归处理 某些字段精度损失问题，函数有详细说明
         $meta = $this->convertSpecificKeysToStrings($meta);
 
@@ -177,7 +188,7 @@ class PutCommodityBatchManager extends ChargeManager
         if (count($this->newMessage) > 0) {
             $message = implode(";", array_unique($this->newMessage));
         } else {
-            $message = '仓库' . $this->getWarehouseCode() . '小包仓储费扣费' . $this->chargeable->container_id;
+            $message = '仓库' . $this->getWarehouseCode() . '小包仓储费扣费' . $this->chargeable->id;
         }
         return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
     }
@@ -247,9 +258,7 @@ class PutCommodityBatchManager extends ChargeManager
 
     /**
      * @param WarehousesStorageCommodity $boxItem
-     * @param Commodity $bulkCommodity
-     * @param array $priceTable
-     * @param $bulkDiscount
+     * @param Commodity $commodity
      * @return array
      * @throws ChargeException
      * @throws \App\Exceptions\InventoryException
@@ -359,8 +368,6 @@ class PutCommodityBatchManager extends ChargeManager
 
     /**
      * 旺季附加费
-     *
-     * @return void
      */
     public function boxItemExtraCharge(WarehousesStorageCommodity $boxItem, Commodity $commodity)
     {
