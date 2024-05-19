@@ -197,7 +197,9 @@ class BulkCommoditiesController extends BaseController
         $tracking = $request->input('tracking', null);
         $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = BulkCommodityDiscardRecord::query()->where('warehouse_id', $warehouseId);
+        $query = BulkCommodityDiscardRecord::query()
+            ->with('storageContainer')
+            ->where('warehouse_id', $warehouseId);
 
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
@@ -217,7 +219,19 @@ class BulkCommoditiesController extends BaseController
         if ($tracking) {
             $query->where('tracking', $tracking);
         }
-        $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
+
+        /** @psalm-suppress UndefinedInterfaceMethod */
+        $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20))->toArray();
+        $data = $records['data'];
+
+        // 把返回的 container 替换为 join_container_id
+        $formatData = [];
+        foreach ($data as $record) {
+            $record['container'] = $record['storage_container']['join_container_id'];
+            unset($record['storage_container']);
+            $formatData[] = $record;
+        }
+        $records['data'] = $formatData;
 
         return $this->response($records);
     }
