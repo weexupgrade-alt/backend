@@ -161,6 +161,8 @@ class BulkWarehouseStorage extends Model implements Auditable
         // 释放储位
         $this->user_id = null;
         $this->source = null;
+        $this->take_batch_id = null;
+        $this->take_batch_time = null;
         $this->save();
 
         // 保存储位占用历史
@@ -489,6 +491,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                 }
             }
 
+            // 统计新建的 BulkStorageBoxItem 方便确定更新哪一个批次到储位的 take_batch_id
+            $createdBoxItems = [];
             foreach ($box->items() as $boxItem) {
                 if ($storageBatch && !$storageBatch->exists) {
                     $storageBatch->save();
@@ -518,8 +522,17 @@ class BulkWarehouseStorage extends Model implements Auditable
                     'put_on_at' => $putOnAt,
                     'storage_batch_id' => $storageBatch->id,
                 ]);
+                $createdBoxItems[] = $createdBoxItem;
+
                 // 新建上架商品批次记录
                 BulkWarehousesPutCommodityBatch::tryGenerate($storageBatch, $createdBoxItem);
+            }
+
+            // 更新储位的 take_time_id 和 take_batch_id
+            if (!empty($createdBoxItems)) {
+                $container->take_batch_id = $createdBoxItems[0]->id;
+                $container->take_batch_time = $createdBoxItems[0]->put_on_at;
+                $container->save();
             }
         }
 
