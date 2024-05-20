@@ -785,4 +785,19 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
         return $warehouse->currency;
     }
+
+    /**
+     * 获得默认仓库
+     * 如果是子账号，应当获取子账号的默认仓库
+     * 否则就是主用户的默认仓库 #2444
+     */
+    public function getDefaultWarehouseAttribute()
+    {
+        if (\Auth::guard('web')->user() && $emplyeeToken = \Auth::guard('web')->getPayload()['employee_token']) {
+            $employeeUser = \Auth::guard('user_employee')->setToken($emplyeeToken)->user();
+            return $employeeUser->default_warehouse;
+        } else {
+            return $this->attributes['default_warehouse'];
+        }
+    }
 }

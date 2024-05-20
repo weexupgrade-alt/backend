@@ -24,6 +24,7 @@ class UserEmployee extends AuthenticatableUser implements
         'status',
         'user_id',
         'password',
+        'default_warehouse',
     ];
 
     protected $casts = [

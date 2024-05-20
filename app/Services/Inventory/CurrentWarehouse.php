@@ -18,8 +18,18 @@ trait CurrentWarehouse
         } elseif (Auth::check()) {
             /**
              * @psalm-suppress NoInterfaceProperties
+             * @psalm-suppress UndefinedInterfaceMethod
              */
-            return Auth::user()->default_warehouse;
+            // 看是否是子账号，如果是则单独设置子账号的默认仓库 #2444
+            if (\Auth::guard('web')->user() && $emplyeeToken = \Auth::guard('web')->getPayload()['employee_token']) {
+                /**
+                 * @psalm-suppress UndefinedInterfaceMethod
+                 */
+                $employeeUser = \Auth::guard('user_employee')->setToken($emplyeeToken)->user();
+                return $employeeUser->default_warehouse;
+            } else {
+                return Auth::user()->default_warehouse;
+            }
         }
 
         return 1;
