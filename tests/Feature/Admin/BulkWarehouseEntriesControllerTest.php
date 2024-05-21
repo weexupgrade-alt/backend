@@ -640,5 +640,10 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(22, $bulkCommodity->length);
         $this->assertEquals(22, $bulkCommodity->width);
         $this->assertEquals(22, $bulkCommodity->height);
+
+        // 断言储位是否更新了 take_batch_id 和 take_batch_time
+        $bulkWarehouseStorage->refresh();
+        $this->assertNotNull($bulkWarehouseStorage->take_batch_id);
+        $this->assertNotNull($bulkWarehouseStorage->take_batch_time);
     }
 }

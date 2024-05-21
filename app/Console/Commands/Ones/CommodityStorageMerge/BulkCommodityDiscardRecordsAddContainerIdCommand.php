@@ -36,13 +36,17 @@ class BulkCommodityDiscardRecordsAddContainerIdCommand extends Command
                             ->where('container_id', $bulkContainerId->container)
                             ->first();
 
-                        // container_id 为 储位 id
-                        $updateCount = DB::update("
-                            UPDATE bulk_commodity_discard_records
-                            SET container_id = {$container->id}
-                            WHERE container = '{$bulkContainerId->container}'
-                        ");
-                        $this->handelMsg($bulkContainerId->container . ' - updated:' . $updateCount . ' to ' . $container->id);
+                        if ($container) {
+                            // container_id 为 储位 id
+                            $updateCount = DB::update("
+                                UPDATE bulk_commodity_discard_records
+                                SET container_id = {$container->id}
+                                WHERE container = '{$bulkContainerId->container}'
+                            ");
+                            $this->handelMsg($bulkContainerId->container . ' - updated:' . $updateCount . ' to ' . $container->id);
+                        } else {
+                            $this->handelMsg($bulkContainerId->container . ' - cant find container', 'error');
+                        }
                     }
                 });
 

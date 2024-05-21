@@ -185,6 +185,12 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             'count' => 1,
             'from' => 'special_admin_scatter_putaway',
         ]);
+
+        // 断言储位 take_batch_id 和 take_batch_time 是否更新
+        $container->refresh();
+        $this->assertNotNull($container->take_batch_id);
+        $this->assertNotNull($container->take_batch_time);
+
         $discard = factory(BulkCommodityDiscard::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'user_id' => $bulkCommodity->user->id,
@@ -221,6 +227,11 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             'barCode' => $discard->commodity->barCode,
             'number' => $discard->count,
         ])->count());
+
+        // 断言储位 take_batch_id 和 take_batch_time 清除
+        $container->refresh();
+        $this->assertNull($container->take_batch_id);
+        $this->assertNull($container->take_batch_time);
     }
 
     /**
