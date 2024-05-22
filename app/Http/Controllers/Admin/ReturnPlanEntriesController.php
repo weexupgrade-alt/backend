@@ -308,6 +308,7 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         $container->tracking = $tracking;
+        $container->container_id = $container->join_container_id;
 
         return $this->response($container);
     }
