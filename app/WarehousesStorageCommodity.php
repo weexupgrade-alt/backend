@@ -226,15 +226,24 @@ class WarehousesStorageCommodity extends Model implements Auditable
         );
     }
 
-    public function getStorageChargeDiscount($path)
+    public function getStorageChargeDiscount($commodityType, $putOnDays)
     {
-        return $this->user->getDiscount(
+        $discountRange = $this->user->getDiscount(
             $this->container->warehouse_id,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_COMMODITY,
             UserPanelService::MODE_BY_CARGO,
-            $path
+            $commodityType
         );
+        if ($discountRange) {
+            foreach ($discountRange as $dayRange => $value) {
+                $mather = new RangeMatcher($dayRange);
+                if ($mather->matching($putOnDays)) {
+                    return $value;
+                }
+            }
+        }
+        return null;
     }
 
     // 给定储位id, 先找到最早上架的批次所在的储位，找到该储位的所有批次，再找次早上架的所有批次，获得其所有批次，按照这个顺序
