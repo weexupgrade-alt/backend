@@ -316,5 +316,13 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $data = $response->json("data");
         $this->assertEquals(1, $data['total']);
+
+        // 用字母储位编号查询
+        $response = $this->adminSignIn()->get(
+            route('admin.return-plan-entry-storage', ['commit' => 'commit', 'tracking' => $box->tracking_no, 'container_id' => $container->letter_container_id])
+        );
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data['total']);
     }
 }
