@@ -262,9 +262,17 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
     {
         $array = $this->factoryBaseData();
         $entryBox = $array['bulkWarehouseEntryBox'];
+        $container = $array['bulkWarehouseStorage'];
         $this->adminSignIn()->get(
-            route('admin.return-plan-entry.tracking')
-        )->assertStatus(200)->assertSee($entryBox->order_id);
+            route('admin.return-plan-entry.tracking', ['container_id' => $container->container_id])
+        )->assertStatus(200)
+        ->assertSee($entryBox->order_id);
+
+        // 用字母编号查询
+        $this->adminSignIn()->get(
+            route('admin.return-plan-entry.tracking', ['container_id' => $container->letter_container_id])
+        )->assertStatus(200)
+        ->assertSee($entryBox->order_id);
     }
 
     /**
