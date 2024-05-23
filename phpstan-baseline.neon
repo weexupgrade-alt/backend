@@ -272,6 +272,11 @@ parameters:
 			path: app/BulkWarehousesPutCommodityBatch.php
 
 		-
+			message: "#^Access to an undefined property App\\\\WarehousesPutCommodityBatch\\:\\:\\$parentBatch\\.$#"
+			count: 1
+			path: app/WarehousesPutCommodityBatch.php
+
+		-
 			message: "#^Property App\\\\BulkWarehousesPutStorageBatch\\:\\:\\$chargeManager is never read, only written\\.$#"
 			count: 1
 			path: app/BulkWarehousesPutStorageBatch.php
