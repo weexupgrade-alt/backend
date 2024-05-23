@@ -33,7 +33,7 @@ class AddTrayStorage extends Command
 
         $this->info('开始循环整理数据');
         foreach ($warehouses as $warehouse) {
-            for ($i = $start; $i <= $end; $i ++) {
+            for ($i = $start; $i <= $end; $i++) {
                 // 生成雪花 id
                 $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
                 $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
