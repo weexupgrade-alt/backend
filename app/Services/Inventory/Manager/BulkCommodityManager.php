@@ -12,6 +12,7 @@ use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkCommodityLogBuilder;
 use App\Services\Inventory\WarehouseManager;
+use App\Warehouse;
 
 class BulkCommodityManager extends InventoryManager
 {
@@ -71,6 +72,8 @@ class BulkCommodityManager extends InventoryManager
             $count = $data['count']; // 上架数量
             $storageBatch = $this->externalData['storageBatch'];
             $now = $this->externalData['now'];
+            $containerType = $data['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
+
             $res2 = $this->warehouseManager->putAway(
                 $this->commodity->id,
                 $this->externalData['warehouse_id'],
@@ -83,7 +86,8 @@ class BulkCommodityManager extends InventoryManager
                 $storageArea,
                 $maxCount,
                 $storageBatch,
-                $now
+                $now,
+                $containerType,
             );
         }
 

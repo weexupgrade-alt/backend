@@ -79,6 +79,7 @@ class InventoryLog extends AppModel
         'total_quantity',
         'warehouse_id',
         'user_id',
+        'container_type',
     ];
 
     protected $hidden = [

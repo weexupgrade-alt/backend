@@ -24,6 +24,7 @@ use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
 use App\WarehousesStorage;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -229,7 +230,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function backLogs()
     {
-        return WarehousesStorageCommoditiesBacklog::where('source_id', $this->id)->get();
+        return WarehousesStorageCommoditiesBacklog::where('source_id', $this->id)->with(['container'])->get();
     }
 
     /**
@@ -317,6 +318,26 @@ class WarehouseStorageTask extends Model implements Auditable
             if ($targetContainer->maxcount < ($targetContainer->getTotalMountedCountAttribute() + $this->count)) {
                 throw new LogicException("目标储位：{$targetContainer->container_id} 当前容量已超最大容量");
             }
+
+            // 创建储位占据历史
+            $targetContainer->histories()->create([
+                'user_id' => $this->user_id,
+                'type' => WarehousesStorage::TYPE_BOX,
+                'source' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
+                'held_at' => Carbon::now(),
+                // 最后扣费时间 null
+                'last_paid_at' => null,
+                'next_paid_at' => Carbon::now(),
+            ]);
+
+            // 判断一下是否是占据新的储位
+            $isNewStorage = false;
+            if (is_null($targetContainer->commodity)) {
+                $isNewStorage = true;
+            }
+            // 老的箱子不用管， 看情况是否创建新的箱子
+            $storageBox = $targetContainer->createOrFindStorageBox($isNewStorage);
+
             if ($this->source_type == self::SOURCE_COMMODITY_TRANSFER) {
                 // 同区域转移，把原储位的所有批次，储位号都改为目标储位的储位号
                 $batches = $fromContainer->storageCommodity()
@@ -324,6 +345,8 @@ class WarehouseStorageTask extends Model implements Auditable
                     ->whereNull('released_at')->get();
                 foreach ($batches as $batch) {
                     $batch->container_id = $targetContainer->container_id;
+                    // 批次转换到新储位，那么要用新储位的箱子。
+                    $batch->box_id = $storageBox->id;
                     $batch->save();
                     $this->createTransferLog($fromContainer, $targetContainer, $batch, $batch->mounted_count);
                 }
@@ -359,6 +382,8 @@ class WarehouseStorageTask extends Model implements Auditable
                     $targetBatch->container_id = $targetContainer->container_id;
                     $targetBatch->storage_area = $targetContainer->storage_area;
                     $targetBatch->released_at = null;
+                    // 批次转换到新储位，那么要用新储位的箱子。
+                    $targetBatch->box_id = $storageBox->id;
                     $targetBatch->save();
 
                     $this->createTransferLog($fromContainer, $targetContainer, $batch, $backLog->count);

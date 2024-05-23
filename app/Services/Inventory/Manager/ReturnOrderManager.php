@@ -31,6 +31,7 @@ class ReturnOrderManager extends InventoryManager
 
         $storageBatch = $this->externalData['storageBatch'];
         $now = $this->externalData['now'];
+        $containerType = $this->externalData['container_type'] ?? null;
         $this->result = $this->warehouseManager->putAway(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
@@ -43,7 +44,8 @@ class ReturnOrderManager extends InventoryManager
             $this->getStorageArea(),
             $this->getMaxcount(),
             $storageBatch,
-            $now
+            $now,
+            $containerType,
         );
 
         return $this->result;

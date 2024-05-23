@@ -5,6 +5,7 @@ namespace App\Services\Inventory\Manager;
 use App\Commodity;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
+use App\Warehouse;
 use App\WarehousesPutStorageBatch;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ class ScatteredShelvesManager extends InventoryManager
         $sourceId = isset($this->externalData['commodity_id']) ? $this->externalData['commodity_id'] : null;
         $storageBatch = $this->externalData['storageBatch'];
         $now = $this->externalData['now'];
+        $containerType = $this->externalData['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
         $this->result = $this->warehouseManager->putAway(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
@@ -38,6 +40,7 @@ class ScatteredShelvesManager extends InventoryManager
             $this->getMaxcount(),
             $storageBatch,
             $now,
+            $containerType
         );
 
         return $this->result;

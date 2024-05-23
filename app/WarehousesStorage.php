@@ -74,6 +74,7 @@ class WarehousesStorage extends Model implements Auditable
         'maxcount',
         'is_full',
         'data_type',
+        'container_type',
     ];
 
     protected $appends = [
@@ -109,7 +110,7 @@ class WarehousesStorage extends Model implements Auditable
         $histories = $this->histories()->whereNull('released_at')->get();
 
         if (count($histories) == 0) {
-            $content = '【小包储位释放】' . $this->id . '；找不到该储位历史记录';
+            $content = '【小包储位】' . $this->id . '；操作储位时找不到该储位历史记录';
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_STORAGE,
             ]);
@@ -117,7 +118,7 @@ class WarehousesStorage extends Model implements Auditable
         }
 
         if (count($histories) > 1) {
-            $content = '【小包储位释放】' . $this->id . '；未释放的储位历史记录不止1条';
+            $content = '【小包储位】' . $this->id . '；操作储位时发现储位未释放的历史记录不止1条';
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                Feishu::TAG_STORAGE,
             ]);
@@ -278,7 +279,7 @@ class WarehousesStorage extends Model implements Auditable
      * @throws InventoryException
      * @throws LogicException
      */
-    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null)
+    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null)
     {
         $isNewStorage = false;
         if ($count == 0) {
@@ -294,8 +295,13 @@ class WarehousesStorage extends Model implements Auditable
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
+            ->where('container_type', $containerType)
             ->orderBy('id', 'desc')
             ->first();
+
+        if (empty($container)) {
+            throw new InventoryException('系统中未查找到需要上架的储位');
+        }
 
         if (empty($container->commodity_id)) {
             // 占据储位， 检查锁
