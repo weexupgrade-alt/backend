@@ -10,7 +10,7 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkCommodityLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
 
@@ -21,7 +21,7 @@ class BulkCommodityManager extends InventoryManager
     // 库存变更业务: 大宗产品转一般产品
     public function __construct(BulkCommodity $bulkCommodity)
     {
-        $this->loggerBuilder = new BulkCommodityLogBuilder();
+        $this->loggerBuilder = new BulkWarehouseOutboundLogBuilder('commodity', InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY);
         $this->inventoryable = $bulkCommodity;
         $this->inventoryChangeCount = $bulkCommodity->transferCount;
     }

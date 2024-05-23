@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\Charge\Manager\PutCommodityBatchManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,7 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
 
     protected $table = 'warehouses_put_commodity_batch';
 
-//    private $chargeManager = null;
+    private $chargeManager = null;
 
     public static function tryGenerate(WarehousesPutStorageBatch $storageBatch, $commodity_id)
     {
@@ -50,15 +51,15 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
         return $this->belongsTo(Commodity::class, 'commodity_id');
     }
 
-//    public function chargeDetails()
-//    {
-//        return $this->morphMany(ChargeDetail::class, 'chargeable');
-//    }
+    public function chargeDetails()
+    {
+        return $this->morphMany(ChargeDetail::class, 'chargeable');
+    }
 
-//    public function getUserIdAttribute()
-//    {
-//        return $this->parentBatch->user_id;
-//    }
+    public function getUserIdAttribute()
+    {
+        return $this->parentBatch->user_id;
+    }
 
     public function chargeableBoxItems()
     {
@@ -69,13 +70,13 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
     }
 
 
-//    public function getChargeManager()
-//    {
-//        if (!$this->chargeManager) {
-//            $this->chargeManager = new BulkPutCommodityBatchManager($this);
-//        }
-//        return $this->chargeManager;
-//    }
+    public function getChargeManager()
+    {
+        if (!$this->chargeManager) {
+            $this->chargeManager = new PutCommodityBatchManager($this);
+        }
+        return $this->chargeManager;
+    }
 
     public static function boot()
     {

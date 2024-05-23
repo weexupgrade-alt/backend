@@ -356,7 +356,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         if ($realCount) {
             // $box typeof BulkStorageBox
             $trackingNo = $box->tracking_no;
-            $containerId = $box->container->container_id;
+            $containerId = $box->container->join_container_id;
 
             if ($box->entryBox && $box->entryBox->entry->scan_order_at) {
                 $scanedAt = \Carbon\Carbon::parse($box->entryBox->entry->scan_order_at)->format('Y-m-d');
@@ -365,7 +365,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
             // $box typeof ReturnPlanEntryBox
             $trackingNo = $box->trackingNumber;
             $container = BulkStorageBox::where('tracking_no', $trackingNo)->first();
-            $containerId = $container ? $container->container->container_id : '';
+            $containerId = $container ? $container->container->join_container_id : '';
 
             if ($box->entry->scan_order_at) {
                 $scanedAt = \Carbon\Carbon::parse($box->entry->scan_order_at)->format('Y-m-d');

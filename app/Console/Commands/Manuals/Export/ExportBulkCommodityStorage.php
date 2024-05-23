@@ -61,7 +61,14 @@ class ExportBulkCommodityStorage extends Command
         $userIds = [];
         // $userIds = \App\User::whereIn('id', $userIds)->where('state', 'disabled')->get()->pluck('id')->all();
 
-        $bulkCommodityIds = \App\BulkCommodity::whereIn('user_id', $userIds)->get()->pluck('id')->all();
+        $query = \App\BulkCommodity::query();
+
+        /** @psalm-suppress TypeDoesNotContainType */
+        if (!empty($userIds)) { /** @phpstan-ignore-line */
+            $query->whereIn('user_id', $userIds);
+        }
+
+        $bulkCommodityIds = $query->get()->pluck('id')->all();
         $commodityBatch = \App\BulkStorageBoxItem::whereIn('commodity_id', $bulkCommodityIds)->where('mounted_count', '>', 0)->get();
 
         foreach ($commodityBatch as $key => $item) {
@@ -76,7 +83,7 @@ class ExportBulkCommodityStorage extends Command
             $out = [
                 $item->id,
                 $container->id,
-                $container->container_id,
+                $container->join_container_id,
                 $container->warehouse_id,
                 $item->mounted_count,
                 $item->commodity_id,

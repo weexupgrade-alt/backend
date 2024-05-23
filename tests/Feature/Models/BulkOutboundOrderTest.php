@@ -3,10 +3,16 @@
 namespace Tests\Feature\Models;
 
 use App\BulkCommodity;
+use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryItem;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\BulkWarehouseInventoryLog;
+use App\BulkWarehouseStorage;
+use App\InventoryLog;
 use App\PackingMaterial;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -86,5 +92,78 @@ class BulkOutboundOrderTest extends FeatureTestCase
         } else {
             $this->assertEquals($commodity->weight, $box->getAttributes()['weight']);
         }
+    }
+
+    /**
+     * 测试扣减库存
+     */
+    public function testDeduceInventorySuccess()
+    {
+        // 构造大宗数据
+        $bulkCommodityWarehouse = \factory(BulkCommodityWarehouse::class)->create([
+            'sorting_count' => 3,
+            'total_mounted_count' => 100,
+            'warehouse_id' => 1,
+        ]);
+
+        // 构造有货大宗订单
+        /** @var BulkOutboundOrder $bulkOrder */
+        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => $bulkCommodityWarehouse->warehouse_id,
+            'stock_sufficiency' => true,
+        ]);
+        $bulkOrder->changeState(BulkOutboundOrder::STATE_SORTED);
+
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOrder->id
+        ]);
+
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+
+        $deliveryItem = factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $bulkCommodityWarehouse->commodity_id,
+            'count' => 2,
+        ]);
+
+        /** @var BulkCommodity $bulkCommodity */
+        $bulkCommodity = $deliveryItem->commodity;
+
+        factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => factory(BulkStorageBox::class)->create([
+                'container_id' => factory(BulkWarehouseStorage::class)->create([
+                    'warehouse_id' => 1,
+                    'type' => BulkWarehouseStorage::TYPE_BOX,
+                    'user_id' => $this->user->id
+                ]),
+            ]),
+            'mounted_count' => 100,
+        ]);
+        $bulkOrder->deduceInventory();
+
+        // 断言大宗库存
+        $this->assertEquals(98, $bulkCommodityWarehouse->refresh()->total_mounted_count);
+
+        // 断言出库日志
+        $log = BulkWarehouseInventoryLog::query()
+            ->where('commodity_id', $bulkCommodity->id)
+            ->latest()
+            ->first();
+        $this->assertEquals(InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER, $log->change_method);
+        $this->assertEquals(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE, $log->event);
+        $this->assertEquals(2, $log->deduce_quantity);
+        $this->assertEquals(100, $log->before_quantity);
+        $this->assertEquals(98, $log->after_quantity);
+        $this->assertEquals($bulkCommodity->user_id, $log->user_id);
+        $this->assertEquals($bulkOrder->type, $log->order_type);
+        $this->assertNotNull($log->order_id);
+        $this->assertNotNull($log->meta['order_id']);
+        $this->assertNotNull($log->order_no);
+        $this->assertNotNull($log->meta['order_no']);
+        $this->assertNotNull($log->meta['boxes']);
     }
 }

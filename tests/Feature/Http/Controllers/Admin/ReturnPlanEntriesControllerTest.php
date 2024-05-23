@@ -5,7 +5,9 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkWarehouseBox;
+use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
+use App\InventoryLog;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
@@ -168,25 +170,33 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'source' => $warehouseBox->sourceFrom(),
             'user_id' => null
         ]);
-        $bodyList = array(
-            0 =>
-                array(
-                    'isTruck' => $isTruck,
-                    'isInboundFirst' => false,
-                    'tracking' => $tracking,
-                    'barcodes' => $barcodes,
-                    'unExistBarcodes' => $unExistBarcodes
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/return-plan-entries/warehouse
-             * method = PATCH
-             * body = [{"isTruck":true,"isInboundFirst":false,"tracking":"2440060286","barcodes":[{"barcode":"X0039LDC5X","count":22,"height":"14.00","length":"90.00","width":"48.00","weight":"10500.00","return_scan":1}],"unExistBarcodes":[]}]
-             */
-            $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', $body);
-            $response->assertStatus(200);
-        }
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', [
+            'isTruck' => $isTruck,
+            'isInboundFirst' => false,
+            'tracking' => $tracking,
+            'barcodes' => $barcodes,
+            'unExistBarcodes' => $unExistBarcodes
+        ]);
+        $response->assertStatus(200);
+
+        // 断言出库日志
+        $log = BulkWarehouseInventoryLog::query()
+            ->where('commodity_id', $bulkCommodity->id)
+            ->latest()
+            ->first();
+        $this->assertEquals(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY, $log->change_method);
+        $this->assertEquals(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE, $log->event);
+        $this->assertEquals(22, $log->add_quantity);
+        $this->assertEquals(0, $log->before_quantity);
+        $this->assertEquals(22, $log->after_quantity);
+        $this->assertEquals($bulkCommodity->user_id, $log->user_id);
+        $this->assertNotNull($log->entry_id);
+        $this->assertNotNull($log->entry_no);
+
+        // 断言库存
+        $bulkCommodity->refresh();
+        $this->assertEquals(22, $bulkCommodity->availableCount($warehouseId));
     }
 
     /**
@@ -271,6 +281,11 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $priceTable = $returnPlanEntryBox2->refresh()->price_table;
         //上架一个产品，数量1个，所有费用应为 $0.5 （优先入库费用0.2 + 清点费0.3 ，没有品类费）
         $this->assertEquals($priceTable['sum'], 0.5);
+
+        // 打印 label
+        $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/print-label/' . $returnPlanEntry->id . '/1');
+        $response->assertStatus(302);
+        $returnPlanEntry->getSortImage($returnPlanEntry->boxes[0], true);
     }
 
     /**
