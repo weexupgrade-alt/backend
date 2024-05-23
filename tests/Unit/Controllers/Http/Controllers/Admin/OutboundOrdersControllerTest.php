@@ -172,7 +172,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             route('admin.outbound-orders.parcel-img-archive', ['id' => $outboundOrder->id]),
             $queryData,
             [
-                'ziptoSource' => 'pda'
+                'Zipto-Source' => 'PDA'
             ]
         );
         $response->assertStatus(200);
