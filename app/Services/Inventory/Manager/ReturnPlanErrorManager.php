@@ -10,22 +10,24 @@ use App\InventoryLog;
 use App\ModelLog;
 use App\ReturnPlanEntryBox;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\ReturnPlanErrorLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 use Carbon\Carbon;
 
-class ReturnPlanErrorManager extends ReturnPlanEntryManager
+class ReturnPlanErrorManager extends InventoryManager
 {
     // 库存变更业务: 大宗产品 异常货物上架
     public function __construct(BulkCommodity $bulkCommodity)
     {
         $this->inventoryable = $bulkCommodity;
         $this->inventoryChangeCount = $bulkCommodity->transferCount;
-        $this->loggerBuilder = new ReturnPlanErrorLogBuilder();
+        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('commodity', InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR);
     }
 
     public function saveInventoryLog()
     {
-        $this->loggerBuilder->saveLog();
+        /** @var BulkWarehousePutAwayLogBuilder $loggerBuilder */
+        $loggerBuilder = $this->loggerBuilder;
+        $loggerBuilder->saveLog();
     }
 
     public function saveInventories()

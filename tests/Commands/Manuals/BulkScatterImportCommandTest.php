@@ -184,7 +184,7 @@ class BulkScatterImportCommandTest extends FeatureTestCase
         $this->assertEquals(10, $bulkCommodity->warehouseMountedCountRealTime(1));
         $inventoryLogs = BulkWarehouseInventoryLog::where(['commodity_id' => $bulkCommodity->id, 'deduce_quantity' => 10])
             ->get();
-        $this->assertEquals(1, $inventoryLogs->count());
+        $this->assertEquals(2, $inventoryLogs->count());
 
 
         // 测试清零

@@ -47,6 +47,9 @@ use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
+use App\Console\Commands\Ones\CommodityStorageMerge\BulkCommodityDiscardRecordsAddContainerIdCommand;
+use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageAddNumberContainerIdCommand;
+use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageMapingNumberContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\Check\MergeStorageCheck;
 use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\CommodityWarehousesConflict;
 use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\StorageIdConflict;
@@ -227,6 +230,12 @@ class Kernel extends ConsoleKernel
         MergeToV2CommoditiesTable::class,
         UpdateDataCachesCommodityIdAfterMerge::class,
         CreateSqlToUpdateUserPanelInvoices::class,
+
+        // 大宗储位增加数字编号
+        BulkWarehouseStorageAddNumberContainerIdCommand::class,
+        BulkWarehouseStorageMapingNumberContainerIdCommand::class,
+        BulkCommodityDiscardRecordsAddContainerIdCommand::class,
+
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         AddAdminPermissions1222::class,  // 临时处理新增菜单的权限

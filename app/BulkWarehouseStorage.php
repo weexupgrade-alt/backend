@@ -7,14 +7,14 @@ use App\Observers\UserDisableObserver;
 use App\Services\DataType\DataTypeSelector;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
-use App\Services\Inventory\Logger\BulkScatteredPutAwayLogBuilder;
-use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
+use App\Services\Inventory\Manager\BulkScatteredPutAwayManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class BulkWarehouseStorage extends Model implements Auditable
@@ -24,6 +24,10 @@ class BulkWarehouseStorage extends Model implements Auditable
 
     // 设置表名
     protected $table = 'v2_warehouses_storages';
+
+    protected $appends = [
+        'join_container_id',
+    ];
 
     private $changedStorages = []; //用于缓存变动的储位，static::outbound 函数用
 
@@ -44,6 +48,10 @@ class BulkWarehouseStorage extends Model implements Auditable
     public const SOURCE_FROM_COMMODITY = 'from_commodity';
     // 零星上架
     public const SOURCE_SCATTERED_PUT_AWAY = 'scattered-put-away';
+    // 大宗弃置
+    public const SOURCE_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
+    // 大宗退仓入库删除
+    public const SOURCE_RETURN_PLAN_DELETE = 'return-plan-delete';
 
     public static function getFilters()
     {
@@ -153,6 +161,8 @@ class BulkWarehouseStorage extends Model implements Auditable
         // 释放储位
         $this->user_id = null;
         $this->source = null;
+        $this->take_batch_id = null;
+        $this->take_batch_time = null;
         $this->save();
 
         // 保存储位占用历史
@@ -221,10 +231,12 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         $sources = BulkWarehouseStorage::outboundOrderBySource();
         $selectSpecific1 = $useOtherAttributeName ? 'v2_warehouses_storages.container_id as storage_container_id' : 'v2_warehouses_storages.container_id';
+
+        // 这里需要返回一个拼接 container_id 和 letter_container_id 的字段 join_container_id
         $query = BulkStorageBoxItem::query()
             ->join('v2_warehouses_storage_boxes', 'v2_warehouses_storage_box_commodities.box_id', '=', 'v2_warehouses_storage_boxes.id')
             ->join('v2_warehouses_storages', 'v2_warehouses_storage_boxes.container_id', '=', 'v2_warehouses_storages.id')
-            ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
+            ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, DB::raw("CONCAT(v2_warehouses_storages.container_id, '(', v2_warehouses_storages.letter_container_id, ')') as join_container_id"), 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
             ->where('v2_warehouses_storages.warehouse_id', $warehouseId)
             ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId)
             ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
@@ -325,8 +337,17 @@ class BulkWarehouseStorage extends Model implements Auditable
         } else {
             $existsContainerQuery = clone $containerQuery;
             $existsContainerQuery = $existsContainerQuery
-                ->where('user_id', $userId)
-                ->where('source', $source);
+                ->where('user_id', $userId);
+
+            // 不是大宗零星上架时按 source 查询
+            if ($source != self::SOURCE_SCATTERED_PUT_AWAY) {
+                $existsContainerQuery->where('source', $source);
+            }
+
+            // 如果指定了储位加上储位查询条件
+            if ($box->getContainerId()) {
+                $existsContainerQuery->where('id', $box->getContainerId());
+            }
 
             if ($source == self::SOURCE_RETURN_PLAN_ENTRY) {
                 // 退仓储位占用 每个储位放置的箱子不超过30个
@@ -372,6 +393,10 @@ class BulkWarehouseStorage extends Model implements Auditable
                 }
 
                 $existsContainer = $existsContainerList->first();
+            } elseif ($source == self::SOURCE_SCATTERED_PUT_AWAY) {
+                // 大宗零星上架暂时没限制
+                $existsContainer = $existsContainerQuery
+                    ->first();
             }
 
             $container = $existsContainer ?? $containerQuery->whereNull('user_id')
@@ -391,7 +416,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
 
         $storageBatch = $box->getMeta('storageBatch');
-        $putOnAt = $storageBatch->put_at; //上架时间
+        $putOnAt = $storageBatch->put_at ?? null; //上架时间
         $storageBox = null;
 
         // 退仓占用的储位，同一个tracking可以继续往里填充货物（如异常货物上架时）
@@ -441,10 +466,18 @@ class BulkWarehouseStorage extends Model implements Auditable
             // Tracking不存在，或Tracking已存在但所在储位还未装满
             // 重新分配储位或获取可用储位，新建Box以及BoxItem
             $container = self::allocateContainer($box);
-            $storageBox = $container->storageBoxes()->create([
-                'tracking_no' => $box->trackingNumber(),
-                'boxId' => $box->getMeta('boxId'),
-            ]);
+
+            // 指定储位的零星上架查询对应的 BulkStorageBox 直接处理
+            if ($box->getContainerId() && self::SOURCE_SCATTERED_PUT_AWAY == $box->sourceFrom()) {
+                /** @var BulkStorageBox $storageBox */
+                $storageBox = $container->storageBoxes()->find($box->getMeta('boxId'));
+            } else {
+                /** @var BulkStorageBox $storageBox */
+                $storageBox = $container->storageBoxes()->create([
+                    'tracking_no' => $box->trackingNumber(),
+                    'boxId' => $box->getMeta('boxId'),
+                ]);
+            }
 
             // TODO 卡车批次的转运头程不得不拆箱并平均分配货物到储位箱子中
             // 因此需要保存 储位箱子 与 头程箱子 的对应关系
@@ -458,10 +491,29 @@ class BulkWarehouseStorage extends Model implements Auditable
                 }
             }
 
+            // 统计新建的 BulkStorageBoxItem 方便确定更新哪一个批次到储位的 take_batch_id
+            $createdBoxItems = [];
             foreach ($box->items() as $boxItem) {
-                if (!$storageBatch->exists) {
+                if ($storageBatch && !$storageBatch->exists) {
                     $storageBatch->save();
                 }
+
+                // 指定储位的零星上架查询对应的 BulkStorageBoxItem 进行更新，并跳过后续处理
+                if ($box->getContainerId() && self::SOURCE_SCATTERED_PUT_AWAY == $box->sourceFrom()) {
+                    $putOnItem = $storageBox->items()
+                        ->where([
+                            'commodity_id' => $boxItem['commodity_id']
+                        ])
+                        ->where('mounted_count', '>', 0)
+                        ->orderBy('put_on_at', 'desc')
+                        ->first();
+
+                    $putOnItem->count += $boxItem['count'];
+                    $putOnItem->mounted_count += $boxItem['count'];
+                    $putOnItem->save();
+                    continue;
+                }
+
                 $createdBoxItem = $storageBox->items()->create([
                     'commodity_id' => $boxItem['commodity_id'],
                     'commodity_type' => BulkCommodity::class,
@@ -470,19 +522,31 @@ class BulkWarehouseStorage extends Model implements Auditable
                     'put_on_at' => $putOnAt,
                     'storage_batch_id' => $storageBatch->id,
                 ]);
+                $createdBoxItems[] = $createdBoxItem;
+
                 // 新建上架商品批次记录
                 BulkWarehousesPutCommodityBatch::tryGenerate($storageBatch, $createdBoxItem);
+            }
+
+            // 更新储位的 take_time_id 和 take_batch_id
+            if (!empty($createdBoxItems)) {
+                $container->take_batch_id = $createdBoxItems[0]->id;
+                $container->take_batch_time = $createdBoxItems[0]->put_on_at;
+                $container->save();
             }
         }
 
         // 尝试占用储位
-        $container->tryHold($box->userId(), $box->sourceFrom());
+        // 不是指定储位的零星上架时才尝试占用储位
+        if (!($box->getContainerId() && self::SOURCE_SCATTERED_PUT_AWAY == $box->sourceFrom())) {
+            $container->tryHold($box->userId(), $box->sourceFrom());
+        }
 
         // 上架所分配的储位ID
         return $container;
     }
 
-    public static function outbound($commodityId, $warehouseId, $needCount, $isTransport = false, $entryBoxIds = null)
+    public static function outbound($commodityId, $warehouseId, $needCount, $isTransport = false, $entryBoxIds = null, $containerId = null, $sourceFrom = null, $boxId = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
 
@@ -492,7 +556,56 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         $mountedTotalCount = 0;
-        $items = self::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
+
+        // 指定储位的零星下架查询对应的 BulkStorageBoxItem 进行处理
+        if ($containerId && self::SOURCE_SCATTERED_PUT_AWAY == $sourceFrom) {
+            $items = BulkStorageBoxItem::query()
+                ->where([
+                    'commodity_id' => $commodity->id
+                ])
+                ->with([
+                    'box',
+                    'box.container'
+                ])
+                ->where('mounted_count', '>', 0)
+                ->orderBy('put_on_at', 'asc')->get() //因为先进先出的原则，先从最老的批次扣减
+                ->filter(function ($item) use ($containerId) {
+                    return $item->container()->id == $containerId;
+                });
+        } elseif (!$containerId && self::SOURCE_SCATTERED_PUT_AWAY == $sourceFrom) {
+            // 未指定储位的零星下架
+            $items = BulkStorageBoxItem::where([
+                'commodity_id' => $commodity->id,
+            ])->where('mounted_count', '>', 0)
+                ->with(['box', 'box.container'])
+                ->orderBy('put_on_at', 'desc')
+                ->get()->filter(function ($item) use ($warehouseId) {
+                    if ($item->container()->warehouse_id != $warehouseId) {
+                        return false;
+                    }
+                    //只能上下架到非转运头程 或 小转大来源 的储位 或者退仓储位
+                    return $item->container()->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY ||
+                        (in_array($item->container()->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])
+                            && $item->container()->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
+                        $item->container()->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY || $item->container()->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY;
+                });
+        } elseif ($boxId && self::SOURCE_RETURN_PLAN_DELETE == $sourceFrom) {
+            // 指定 boxId 的大宗退仓库入库删除
+            $items = BulkStorageBoxItem::query()
+                ->where([
+                    'commodity_id' => $commodity->id,
+                    'box_id' => $boxId
+                ])
+                ->with([
+                    'box',
+                    'box.container'
+                ])
+                ->where('mounted_count', '>', 0)
+                ->orderBy('put_on_at', 'asc')->get(); //因为先进先出的原则，先从最老的批次扣减
+        } else {
+            $items = self::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
+        }
+
         foreach ($items as $item) {
             $mountedTotalCount += $item->mounted_count;
         }
@@ -503,12 +616,13 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         $remainNeedCount = $needCount;
         $cache = new self();
-        \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount) {
+        \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount, $sourceFrom) {
             foreach ($items as $item) {
                 $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
                 $logBuilder->setWarehouseId($warehouseId);
                 $logBuilder->setRemainNeedCount($remainNeedCount);
                 $logBuilder->saveLog($item);
+
                 // 该位置扣完之后还缺多少
                 $itemRemainCount = $item->mounted_count - $remainNeedCount;
 
@@ -524,10 +638,13 @@ class BulkWarehouseStorage extends Model implements Auditable
                         $container->container_id,
                         $container->warehouse_id,
                         $box->tracking_no,
-                        $remainNeedCount
+                        $remainNeedCount,
+                        $box->id,
+                        $item->id
                     );
 
                     $item->mounted_count -= $remainNeedCount;
+                    $item->count -= $remainNeedCount;
                     $item->save();
 
                     // 尝试释放tracking和container
@@ -535,8 +652,26 @@ class BulkWarehouseStorage extends Model implements Auditable
                         $box->tryRelease();
                     }
                     $container->tryRelease();
+
+                    // 大宗总弃置增加对应的弃置记录
+                    if (self::SOURCE_BULK_COMMODITY_DISCARD == $sourceFrom) {
+                        BulkCommodityDiscardRecord::create([
+                            'entry_id' => BulkCommodityDiscardRecord::createEntryId(
+                                $item->commodity->user_id
+                            ),
+                            'user_id' => $item->commodity->user_id,
+                            'barCode' => $item->commodity->barCode,
+                            'warehouse_id' => $warehouseId,
+                            'container_id' => $container->id,
+                            'container' => $container->container_id,
+                            'tracking' => $box->tracking_no,
+                            'number' => $remainNeedCount,
+                        ]);
+                    }
+
                     break;
                 } else {
+                    $realDeduceCount = $remainNeedCount - -$itemRemainCount;
                     $remainNeedCount = -$itemRemainCount;
 
                     $cache->cacheChangedStorage(
@@ -544,7 +679,9 @@ class BulkWarehouseStorage extends Model implements Auditable
                         $container->container_id,
                         $container->warehouse_id,
                         $box->tracking_no,
-                        $item->mounted_count
+                        $item->mounted_count,
+                        $box->id,
+                        $item->id
                     );
 
                     // 扣完当前位置
@@ -554,6 +691,23 @@ class BulkWarehouseStorage extends Model implements Auditable
                     // 尝试释放tracking和container
                     $box->tryRelease();
                     $container->tryRelease();
+
+                    // 大宗总弃置增加对应的弃置记录
+                    if (self::SOURCE_BULK_COMMODITY_DISCARD == $sourceFrom) {
+                        BulkCommodityDiscardRecord::create([
+                            'entry_id' => BulkCommodityDiscardRecord::createEntryId(
+                                $item->commodity->user_id
+                            ),
+                            'user_id' => $item->commodity->user_id,
+                            'barCode' => $item->commodity->barCode,
+                            'warehouse_id' => $warehouseId,
+                            'container_id' => $container->id,
+                            'container' => $container->container_id,
+                            'tracking' => $box->tracking_no,
+                            'number' => $realDeduceCount,
+                        ]);
+                    }
+
                     continue;
                 }
             }
@@ -572,7 +726,6 @@ class BulkWarehouseStorage extends Model implements Auditable
             \DB::transaction(function () use ($commodity, $warehouse, $addCount, $logMeta) {
 
                 $putOnAt = Carbon::now();
-                $before_count = $commodity->warehouseMountedCountRealTime($warehouse->id);
 
                 $bulkWarehouseBox = BulkWarehouseBox::putAwayBuild(
                     [
@@ -596,37 +749,19 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $storageBatch->save();
 
                 $bulkWarehouseBox->setMeta('storageBatch', $storageBatch);
+                $bulkWarehouseBox->setMeta('commodity', $commodity);
 
-                // 储位变更
-                // 大宗/退仓 储位/Box/BoxItems的占用
-                $container = BulkWarehouseStorage::putAway($bulkWarehouseBox);
-
-                // log记录
-                $logString = "特殊上架 | 储位:{$container->id},类型:{$container->type},来源:{$container->source},商品:{$commodity->id},上架到大批次:{$storageBatch->id},数量{$addCount}";
-                Helper::writeLog('bulk-scatter', $logString);
-
+                $inventoryManager = new BulkScatteredPutAwayManager($bulkWarehouseBox);
                 $logMeta['storageBatch'] = $storageBatch->id;
-                $logger = new BulkWarehouseInventoryLogger();
-                $logger->setMeta($logMeta);
-                $logger->setBulkCommodity($commodity);
-                $logger->setBeforeQuantity($before_count);
-                $logger->setAddQuantity($addCount);
-                $logger->setContainerId($container->id);
-                $logger->setContainers($container->container_id);
-                $logger->setWarehouseId($warehouse->id);
-                $builder = new BulkScatteredPutAwayLogBuilder();
-                $builder->setChangedLog($logger);
-                $builder->saveLog();
-
-                // 增加仓库统计总数
-                $commodity->addWarehouseMountedCount($addCount, $warehouse->id);
+                $inventoryManager->setMeta($logMeta);
+                $inventoryManager->doInventory();
             });
         } catch (\Exception $e) {
             throw $e;
         }
     }
 
-    public function cacheChangedStorage($containerID, $container, $warehouseID, $tracking, $count)
+    public function cacheChangedStorage($containerID, $container, $warehouseID, $tracking, $count, $boxId = null, $itemId = null)
     {
         $key = "{$containerID}-{$container}-{$warehouseID}-{$tracking}";
         if (isset($this->changedStorages[$key])) {
@@ -638,6 +773,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                 'warehouse_id' => $warehouseID,
                 'tracking' => $tracking,
                 'count' => $count,
+                'boxId' => $boxId,
+                'itemId' => $itemId,
             ];
         }
     }
@@ -734,5 +871,18 @@ class BulkWarehouseStorage extends Model implements Auditable
             $result[$commodityId] = $inStockCountDetail;
         }
         return $result;
+    }
+
+    /**
+     * 大宗储位获取拼接的储位编号
+     * @return string
+     */
+    public function getJoinContainerIdAttribute()
+    {
+        if ('bulk_commodity' == $this->data_type) {
+            return $this->letter_container_id ? $this->container_id . '(' . $this->letter_container_id . ')' : $this->container_id;
+        }
+
+        return $this->container_id;
     }
 }

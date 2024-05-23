@@ -7,7 +7,6 @@ use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
-use App\Services\Inventory\Logger\BulkCommodityLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 
@@ -101,7 +100,7 @@ class BulkWarehouseManager
 
                 // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
                 $entryBoxIds = $this->bulkWarehouseBox->getMeta('entryBoxIds');
-                $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount, $isTransport, $entryBoxIds);
+                $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount, $isTransport, $entryBoxIds, $this->bulkWarehouseBox->getContainerId(), $this->bulkWarehouseBox->sourceFrom(), $this->bulkWarehouseBox->getBoxId());
                 $this->changedStorages = array_merge($this->changedStorages, $changed);
                 //构造日志
                 $this->logBuilder->setChangedStorages($this->changedStorages);
