@@ -22,7 +22,11 @@ class StockTakeManager
 
     public $stockTake;
 
-    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false)
+    public $isTransport;
+
+    public $boxes;
+
+    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false, $boxes = [], $isTransport = false)
     {
         $this->commodities = $commodities;
         $this->sourceType = $sourceType;
@@ -30,6 +34,9 @@ class StockTakeManager
         $this->containerStandard = $containerStandard;
         $this->hasLiveUnloadingCharge = $hasLiveUnloadingCharge;
         $this->isRobotJob = $isRobotJob;
+        $this->boxes = $boxes;
+
+        $this->isTransport = $isTransport;
     }
 
     /**
@@ -65,6 +72,7 @@ class StockTakeManager
         $model->has_live_unloading_charge = $this->hasLiveUnloadingCharge;
         $model->is_robot_job = $this->isRobotJob;
         $model->user_id = $user->id;
+        $model->is_transport = $this->isTransport;
         $model->save();
 
         // 记录保存的模型
@@ -77,6 +85,12 @@ class StockTakeManager
      */
     public function validateData(): void
     {
+        // 大宗转运头程，是按照箱子清点的，比较特殊
+        // 放在 BulkWarehouseEntriesTransportStockTakeManager 校验数据
+        if ($this->isTransport) {
+            return;
+        }
+
         if (empty($this->commodities)) {
             throw new LogicException('请传递清点商品数据');
         }

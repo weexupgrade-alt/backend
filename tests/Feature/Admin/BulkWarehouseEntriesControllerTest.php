@@ -14,6 +14,7 @@ use App\BulkWarehouseStorage;
 use App\User;
 use App\Commodity;
 use App\Warehouse;
+use App\WarehouseEntriesStocktake;
 use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -228,6 +229,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         $expectedFileName = Warehouse::query()->find(1)->code . '-' . $this->user->id . '-大宗库存列表.csv';
         $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
     }
+
     /**
      * 测试大宗头程首次上架失败，没有填写尺寸重量信息
      */
@@ -268,8 +270,9 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
                 'containerStandard' => null,
             ])
         )->assertStatus(400)
-        ->assertSee('产品首次上架需要输入尺寸重量');
+            ->assertSee('产品首次上架需要输入尺寸重量');
     }
+
     /**
      * 测试大宗头程上架查询头程信息
      */
@@ -301,8 +304,9 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
                 'id' => $warehouseEntry->entryId,
             ])
         )->assertStatus(200)
-        ->assertJsonFragment(['isFirstEntry' => true]);
+            ->assertJsonFragment(['isFirstEntry' => true]);
     }
+
     /**
      * 测试大宗头程上架查询头程信息(boxId)
      */
@@ -334,8 +338,9 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
                 'id' => $warehouseEntry->entryId . '.' . $warehouseEntryBox->boxId,
             ])
         )->assertStatus(200)
-        ->assertJsonFragment(['isFirstEntry' => true]);
+            ->assertJsonFragment(['isFirstEntry' => true]);
     }
+
     /**
      * 测试大宗头程首次上架失败，尺寸重量超过30%且未确认
      */
@@ -408,8 +413,9 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
                 'containerStandard' => null,
             ])
         )->assertStatus(400)
-        ->assertSeeText('产品尺寸重量变化大于30%');
+            ->assertSeeText('产品尺寸重量变化大于30%');
     }
+
     /**
      * 测试大宗头程首次上架成功，更新商品尺寸重量信息，变化超过30%
      */
@@ -494,11 +500,15 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(10, $bulkCommodity->width);
         $this->assertEquals(10, $bulkCommodity->height);
     }
+
     /**
      * 测试大宗转运头程首次上架成功，不检查商品尺寸重量
+     * @deprecated 大宗转运头程 会记录箱子本身重量，不会记录商品重量，此处无需校验
+     * 且大宗转运头程 已经改为先清点，又上架，本测试已经走不通了，所以注释掉
      */
     public function testBulkWarehouseTransportFirstEntrySuccess()
     {
+        return;
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
             'barCode' => date('ymdH') . rand(1000, 9999),
@@ -561,8 +571,9 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
                 'hasLiveUnloadingCharge' => false,
                 'containerStandard' => null,
             ])
-        )->assertStatus(200);
+        )->dd();
     }
+
     /**
      * 测试大宗头程首次上架成功，保留商品尺寸重量信息
      */
@@ -645,5 +656,91 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         $bulkWarehouseStorage->refresh();
         $this->assertNotNull($bulkWarehouseStorage->take_batch_id);
         $this->assertNotNull($bulkWarehouseStorage->take_batch_time);
+    }
+
+
+    /**
+     * 大宗转运头程清点 和 上架
+     * note: 因为整个大宗清点，仍然还有很多不确定的地方，所以这里先整体测试 大宗清点和上架的流程
+     * 待理清更多信息后，再适时拆分测试用例, 以及更多情况下的校验
+     */
+    public function testBulkTransportEntryStockTakeAndPutaway()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+            'is_transport' => true,
+        ]);
+        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $warehouseEntry->id,
+            'state' => BulkWarehouseEntryBox::STATE_WAIT,
+        ]);
+        $item = factory(BulkWarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $warehouseEntryBox->id,
+            'mounted_count' => 0,
+            'real_count' => 0,
+            'count' => 2,
+        ]);
+        $stockBody = [
+            'boxes' => [[
+                    'id' => $warehouseEntryBox->id,
+                    'weight' => 10,
+                    'length' => 10,
+                    'width' => 10,
+                    'height' => 10,
+            ]],
+            'source_id' => $warehouseEntry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES,
+            'is_transport' => true,
+            'container_standard' => "40GP",
+            'has_live_unloading_charge' => false,
+        ];
+        $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody)->assertOk();
+
+        $warehouseEntryBox->refresh();
+
+        // 断言标记箱子被标记为了清点, 并且记录了长宽高重量
+        $this->assertEquals(BulkWarehouseEntryBox::STATE_STOCKTAKE, $warehouseEntryBox->state);
+        $this->assertEquals(10, $warehouseEntryBox->length);
+        $this->assertEquals(10, $warehouseEntryBox->width);
+        $this->assertEquals(10, $warehouseEntryBox->height);
+        $this->assertEquals(10, $warehouseEntryBox->weight);
+
+        // 同时有创建了清点记录
+        $stock = WarehouseEntriesStocktake::query()->where('source_id', $warehouseEntry->id)
+            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES)
+            ->where('is_transport', true)
+            ->first();
+        $this->assertNotNull($stock);
+
+        // 有记录了清点的箱子明细
+        $stockBox = $stock->boxes()->where('box_id', $warehouseEntryBox->id)->first();
+        $this->assertNotNull($stockBox);
+
+        // 再次清点，应该会报错，已经被清点过了
+        $this->adminSignIn()
+            ->post(route('admin.warehouse-storage.stock-take'), $stockBody)
+            ->assertJsonFragment(["message" => "箱子{$warehouseEntryBox->boxId} 已经被清点过了，不能重复清点"]);
+
+        // 对清点进行上架
+        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => $warehouseEntry->warehouse_id,
+            'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+            'user_id' => null,
+            'source' => null,
+        ]);
+        $response = $this->adminSignIn()->post(route('admin.bulk-warehouse-entries.do-put-away'), [
+            'id' => $stock->id,
+            'isTransport' => true,
+        ])->assertOk();
+        // 看各种数量是否正确：
+        $this->assertEquals($item->refresh()->mounted_count, 2);
+        $this->assertEquals($warehouseEntry->refresh()->item_mounted_count, 2);
+        $this->assertEquals($bulkWarehouseStorage->refresh()->user_id, $warehouseEntry->user_id);
     }
 }

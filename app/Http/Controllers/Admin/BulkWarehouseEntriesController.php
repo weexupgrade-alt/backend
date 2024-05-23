@@ -19,6 +19,7 @@ use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
 use App\Warehouse;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
+use App\WarehouseEntriesStocktake;
 use Illuminate\Http\Request;
 use stdClass;
 use DB;
@@ -42,9 +43,46 @@ class BulkWarehouseEntriesController extends BaseController
         return 'admin.bulk-warehouse-entries';
     }
 
+    private function doPutAwayTransport(Request $request)
+    {
+        $id = $request->input('id'); // 清点的 id
+
+        /** @var WarehouseEntriesStocktake $stockTake */
+        $stockTake = WarehouseEntriesStocktake::findOrFail($id);
+        $stockTakeBoxes = $stockTake->boxes;
+
+        $boxItems = BulkWarehouseEntryBoxItem::select(['id', 'count', 'commodity_id', 'box_id'])
+            ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
+            ->get()
+            ->toArray();
+        $isTransport = $request->input('isTransport', false);
+
+        $isTruck = $request->input('isTruck', false);
+        $arrivedTruckCount = $request->input('arrivedTruckCount');
+        $entry = $stockTakeBoxes->first()->box->entry;
+
+        try {
+            $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $isTruck, $arrivedTruckCount, $isTransport, $stockTake->has_live_unloading_charge]);
+        } catch (\Exception $exception) {
+            if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
+                Helper::writeLog('put_away', Helper::exceptionMsg($exception));
+            }
+            throw new LogicException($exception->getMessage());
+        }
+
+        return $this->response($labels);
+    }
+
     public function doPutAway(Request $request)
     {
         $id = $request->input('id');
+        $isTransport = $request->input('isTransport', false);
+
+        // note: 因为转运头程是先清点后上架， 而非转运头程如何清点还不清楚
+        // 那么转运头程先走独立的 doPutAwayTransport ，非转运头程走之前的逻辑不变
+        if ($isTransport) {
+            return $this->doPutAwayTransport($request);
+        }
 
         // 货柜规格，影响头程计费
         $containerStandard = $request->input('containerStandard');

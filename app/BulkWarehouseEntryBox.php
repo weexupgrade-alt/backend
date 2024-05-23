@@ -11,8 +11,9 @@ class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-    public const STATE_WAIT = 'waiting_check';
-    public const STATE_CHECKED = 'checked';
+    public const STATE_WAIT = 'waiting_check'; // 初始状态：未上架、未清点
+    public const STATE_STOCKTAKE = 'stock_take'; // 已清点
+    public const STATE_CHECKED = 'checked'; // 已上架
     public const STATE_DISABLED = 'disabled';
 
     public static function boot()

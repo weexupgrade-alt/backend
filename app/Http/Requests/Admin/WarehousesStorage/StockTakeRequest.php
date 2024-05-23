@@ -10,7 +10,7 @@ class StockTakeRequest extends FormRequest
 {
     public function rules(): array
     {
-        return [
+        $rules = [
             'source_id' => [
                 'required',
                 'numeric',
@@ -20,24 +20,6 @@ class StockTakeRequest extends FormRequest
                 'string',
                 Rule::in(WarehouseEntriesStocktake::getSourceList())
             ],
-            'commodities' => [
-                'required',
-                'array',
-            ],
-            'commodities.*.id' => [
-                'required',
-                'numeric',
-            ],
-            'commodities.*.unqualified_count' => [
-                'numeric',
-                'min:0',
-            ],
-            'commodities.*.count' => [
-                'required',
-                'numeric',
-                'min:1',
-                'max:100000'
-            ],
             'container_standard' => [
                 'string',
             ],
@@ -45,6 +27,46 @@ class StockTakeRequest extends FormRequest
                 'bool',
             ],
         ];
+        if (!$this->is_transport) {
+            $rules['commodities'] = [
+                'required',
+                'array',
+            ];
+            $rules['commodities.*.id'] = [
+                'required',
+                'numeric',
+            ];
+            $rules['commodities.*.unqualified_count'] = [
+                'numeric',
+                'min:0',
+            ];
+            $rules['commodities.*.count'] = [
+                'required',
+                'numeric',
+                'min:1',
+                'max:100000'
+            ];
+        } else {
+            $rules['boxes'] = [
+                'required',
+                'array',
+            ];
+            $rules['boxes.*.id'] = [
+                'required',
+                'numeric',
+            ];
+            $weightAndLenghtRule = [
+                'required',
+                'numeric',
+                'min:1',
+                'max:100000'
+            ];
+            $rules['boxes.*.weight'] = $weightAndLenghtRule;
+            $rules['boxes.*.length'] = $weightAndLenghtRule;
+            $rules['boxes.*.width'] = $weightAndLenghtRule;
+            $rules['boxes.*.height'] = $weightAndLenghtRule;
+        }
+        return $rules;
     }
 
     public function messages()
