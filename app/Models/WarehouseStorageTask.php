@@ -594,9 +594,7 @@ class WarehouseStorageTask extends Model implements Auditable
         \DB::transaction(function () use ($count, $sourceType, $fromContainer, $recommendContainers, $user, $warehouseId, $commodityId, &$task) {
             self::notBacklogWhenTransfer($commodityId, $warehouseId);
 
-            $commodity = Commodity::find($commodityId);
-            $transferCount = $sourceType == self::SOURCE_COMMODITY_TRANSFER ?
-                $commodity->totalCountByWarehouse($warehouseId, $recommendContainers[0]->storage_area) : $count;
+            $transferCount = $sourceType == self::SOURCE_COMMODITY_TRANSFER ? $fromContainer->total_mounted_count : $count;
             $task = new WarehouseStorageTask([
                 'source_type' => $sourceType,
                 'source_id' => $commodityId,
