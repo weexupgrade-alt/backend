@@ -11,7 +11,12 @@ class BulkWarehouseOutboundLogBuilder extends BulkWarehouseInventoryBuilder
     {
         $boxIds = collect($this->changedStorages)->pluck('boxId')->all();
         $itemIds = collect($this->changedStorages)->pluck('itemId')->all();
-        $containers = collect($this->changedStorages)->pluck('container_id')->all();
+        // 这里需要注意一下，入库和出库有区别，入库返回的是 BulkWarehouseStorage 集合，出库返回的是包含储位相关字段的数组
+        // 获取储位 id
+        $containerIds = collect($this->changedStorages)->pluck('container_id')->all();
+        // 获取储位编号
+        $containers = collect($this->changedStorages)->pluck('container')->all();
+
         $order = null;
         $boxes = [];
         if ($item = $this->getItem()) {
@@ -48,12 +53,12 @@ class BulkWarehouseOutboundLogBuilder extends BulkWarehouseInventoryBuilder
                 'commodity_id' => $commodity->id,
                 'before_count' => $logger->getBeforeQuantity(),
                 'after_count' => $logger->getAfterQuantity(),
-                'container_id' => implode(',', $containers),
+                'container_id' => $containerIds,
                 'container' => $containers,
                 'change-type' => $this->changeType,
             ], $meta);
             $logger->setMeta($meta);
-            $logger->setContainerId(implode(',', $containers));
+            $logger->setContainerId(implode(',', $containerIds));
             $logger->setContainers(implode(',', $containers));
             $params = $logger->buildLog();
 
