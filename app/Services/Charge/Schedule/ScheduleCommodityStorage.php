@@ -24,7 +24,7 @@ class ScheduleCommodityStorage extends ScheduleServer
     public static $chargeableClass = WarehousesPutCommodityBatch::class;
 
     /**
-     * @param $commodityStorage WarehousesStorageCommodity
+     * @param $commodityStorage WarehousesPutCommodityBatch
      * @param $scheduleSymbol
      * @throws \Exception
      */
@@ -35,6 +35,6 @@ class ScheduleCommodityStorage extends ScheduleServer
         }
         $this->chargeable = $commodityStorage;
         $this->typeId = $this->chargeable->id;
-        $this->warehouseId = $this->chargeable->warehouse_id;
+        $this->warehouseId = $this->chargeable->parentBatch->warehouse_id;
     }
 }
