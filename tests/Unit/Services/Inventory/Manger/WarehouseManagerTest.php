@@ -45,6 +45,10 @@ class WarehouseManagerTest extends FeatureTestCase
         });
     }
 
+    /**
+     * @group zxczxczxczxczxc
+     * @return void
+     */
     public function testPutAway()
     {
         $commodity = factory(Commodity::class)->create([
@@ -78,7 +82,8 @@ class WarehouseManagerTest extends FeatureTestCase
             Warehouse::AREA_RACK,
             10000,
             $storageBatch,
-            Carbon::now()
+            Carbon::now(),
+            Warehouse::CONTAINER_AREA_TYPE_DEFAULT
         );
 
         // 应当更新了 total_mounted_count;

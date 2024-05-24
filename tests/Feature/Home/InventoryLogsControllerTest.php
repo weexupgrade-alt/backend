@@ -72,6 +72,9 @@ class InventoryLogsControllerTest extends FeatureTestCase
                 'multiSkuOrBarCode' => 'BARCODE001,testSku',
             ]));
 
+        $content = json_decode($response->content(), true);
+        $result = $content['data']['data'];
+        $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_DEFAULT, $result[0]['container_type']);
         $response->assertSee($log->id);
         $response->assertSee($log1->id);
     }

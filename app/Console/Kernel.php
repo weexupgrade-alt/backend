@@ -38,6 +38,7 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
+use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleHistoryInit;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandlePutInit;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleSmallStorageBoxHistory;
@@ -294,6 +295,7 @@ class Kernel extends ConsoleKernel
         HandleSmallStorageBoxHistory::class, // 处理小包储位箱子历史数据
         HandlePutInit::class,
         HandleHistoryInit::class,
+        AddTrayStorage::class, // 新增卡板区储位
     ];
 
     /**

@@ -153,6 +153,7 @@ class TestingSeeder extends Seeder
                         'storage_area' => Warehouse::AREA_RACK,
                         'maxcount' => 1000,
                         'data_type' => 'commodity',
+                        'container_type' => Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                     ]);
                 } else {
                     WarehousesStorage::create([
@@ -161,6 +162,7 @@ class TestingSeeder extends Seeder
                         'storage_area' => Warehouse::AREA_STACK,
                         'maxcount' => 1000,
                         'data_type' => 'commodity',
+                        'container_type' => Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                     ]);
                 }
             });

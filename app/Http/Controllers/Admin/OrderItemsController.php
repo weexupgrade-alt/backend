@@ -15,6 +15,7 @@ use App\ReturnOrder;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Sales\AliExpressService;
+use App\Warehouse;
 use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
 use Carbon\Carbon;
@@ -216,6 +217,7 @@ class OrderItemsController extends Controller
                     $item->commodity->transferCount = $count;
                     $manager = $item->commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
                     $manager->setExternalData([
+                        'container_type' => $shelves['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                         'warehouse_id' => $order->warehouse_id,
                         'order' => $order,
                         'stocktake_id' => $stockTakeId,

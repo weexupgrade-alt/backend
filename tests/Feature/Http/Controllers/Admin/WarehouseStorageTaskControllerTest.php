@@ -173,6 +173,11 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             ])
         );
         $response->assertOk();
+        $content = json_decode($response->content(), true);
+        // 查看下架方案里面会自动关联 container不
+        $data = $content['data']['backlogs'][0];
+        $this->assertNotNull($data['container']);
+        $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_DEFAULT, $data['container']['container_type']);
         $taskId = $response->json()['data']['id'];
 
         $listResponse = $this->listAndShow($taskId);
