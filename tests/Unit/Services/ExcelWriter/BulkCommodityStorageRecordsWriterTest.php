@@ -67,7 +67,7 @@ class BulkCommodityStorageRecordsWriterTest extends FeatureTestCase
             $log->after_quantity,
             $log->order_no,
             $log->entry_no,
-            $log->container,
+            $log->rawContainer() ?? $log->container,
             $log->warehouse->code,
             $log->created_at . "\t",
         ];

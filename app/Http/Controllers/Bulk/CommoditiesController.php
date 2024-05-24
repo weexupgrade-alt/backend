@@ -402,6 +402,10 @@ class CommoditiesController extends BaseController
                         $log['type'] = $log->change_method;
                 }
             }
+
+            // 将返回的 container 内容替换为 join_container_id
+            $log->container = $log->rawContainer() ?? $log->container;
+
             return $log;
         });
 

@@ -6,7 +6,6 @@ use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\InventoryLog;
 use App\ModelLog;
@@ -178,12 +177,7 @@ class BulkCommoditiesController extends BaseController
             }
 
             // 将返回的 container 内容替换为 join_container_id
-            $containerIds = BulkWarehouseStorage::query()
-                ->whereIn('id', explode(',', $log->container_id))
-                ->orderBy('created_at')
-                ->get()
-                ->pluck('join_container_id');
-            $log->container = implode(',', array_values($containerIds->toArray()));
+            $log->container = $log->rawContainer() ?? $log->container;
 
             return $log;
         });
