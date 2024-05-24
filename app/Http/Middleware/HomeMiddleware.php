@@ -17,6 +17,7 @@ use App\OutboundOrder;
 use App\User;
 use App\UserArrearageNotice;
 use App\UserBill;
+use App\UserEmployee;
 use App\Warehouse;
 use Auth;
 use Carbon\Carbon;
@@ -100,7 +101,7 @@ class HomeMiddleware
         }
 
         // 子账户鉴权
-        if ($emplyeeToken = Auth::guard('web')->getPayload()['employee_token']) {
+        if ($emplyeeToken = UserEmployee::getUserEmployeeToken()) {
             if (!Auth::guard('user_employee')->setToken($emplyeeToken)->check()) {
                 return $this->response([], 'Unauthenticated', 401);
             }

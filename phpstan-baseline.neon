@@ -1952,11 +1952,6 @@ parameters:
 			path: app/RangeMatcher.php
 
 		-
-			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Auth\\\\StatefulGuard\\:\\:getPayload\\(\\)\\.$#"
-			count: 1
-			path: app/Resolvers/UserResolver.php
-
-		-
 			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Auth\\\\StatefulGuard\\:\\:setToken\\(\\)\\.$#"
 			count: 1
 			path: app/Resolvers/UserResolver.php
@@ -2716,11 +2711,6 @@ parameters:
 			message: "#^PHPDoc type array of property App\\\\User\\:\\:\\$fillable is not covariant with PHPDoc type array\\<string\\> of overridden property Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:\\$fillable\\.$#"
 			count: 1
 			path: app/User.php
-
-		-
-			message: "#^Method App\\\\UserEmployee\\:\\:getPermissions\\(\\) invoked with 1 parameter, 0 required\\.$#"
-			count: 1
-			path: app/UserEmployee.php
 
 		-
 			message: "#^Unary operation \"\\-\" on string results in an error\\.$#"
