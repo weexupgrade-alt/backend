@@ -56,7 +56,8 @@ class ReturnPlanEntryStoragesController extends BaseController
 
             if ($containerId) {
                 $query->whereHas('storageItems.box.container', function ($query) use ($containerId) {
-                    return $query->where('container_id', $containerId);
+                    return $query->where('container_id', $containerId)
+                        ->orWhere('letter_container_id', $containerId);
                 });
             }
 
@@ -88,7 +89,8 @@ class ReturnPlanEntryStoragesController extends BaseController
 
         if ($containerId) {
             $query = $query->whereHas('container', function ($query) use ($containerId) {
-                return $query->where('container_id', $containerId);
+                return $query->where('container_id', $containerId)
+                    ->orWhere('letter_container_id', $containerId);
             });
             $trackings = $query->get();
         } else {

@@ -180,6 +180,10 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(200);
 
+        $response->assertJsonFragment([
+            'container_id' => $bulkWarehouseStorage->refresh()->join_container_id
+        ]);
+
         // 断言出库日志
         $log = BulkWarehouseInventoryLog::query()
             ->where('commodity_id', $bulkCommodity->id)

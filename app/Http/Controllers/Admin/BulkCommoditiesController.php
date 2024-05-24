@@ -176,8 +176,12 @@ class BulkCommoditiesController extends BaseController
                 }
             }
 
+            // 将返回的 container 内容替换为 join_container_id
+            $log->container = $log->rawContainer() ?? $log->container;
+
             return $log;
         });
+
 
         /** @psalm-suppress UndefinedInterfaceMethod  */
         $logs->setCollection($collect->values());
