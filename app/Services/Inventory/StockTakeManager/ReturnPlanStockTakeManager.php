@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Services\Inventory\StockTakeManager;
+
+use App\AdminUser;
+use App\BulkCommodity;
+use App\Exceptions\LogicException;
+use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryError;
+use App\WarehouseEntriesStocktakeItem;
+use App\WarehouseEntry;
+
+/**
+ * 退仓计划清点
+ */
+class ReturnPlanStockTakeManager extends StockTakeManager
+{
+    /** @var WarehouseEntry $entry */
+    public $entry = null;
+
+    public $box = null;
+
+    public function validateData(): void
+    {
+        parent::validateData();
+    }
+
+    /*
+     * 获得头程，如果没有
+     */
+    public function getEntry()
+    {
+        $entryBox = ReturnPlanEntryBox::where('trackingNumber', $this->tracking)
+            ->first();
+        if ($entryBox) { // 用户自建计划
+            $this->entry = $entryBox->entry;
+            if ($entryBox->state != ReturnPlanEntryBox::STATE_WAIT) {
+                throw new LogicException('该tracking对应的箱子已经被清点过了，不能重复清点');
+            }
+            $this->box = $entryBox;
+        } else {
+            // 用户未自建计划，则需要先创建计划, 和箱子
+            $commodity = BulkCommodity::find($this->commodities[0]['id']);
+            $warehouseId = BulkCommodity::currentWarehouse();
+            $entryAttributes = [
+                'user_id' => $commodity->user_id,
+                'boxes_count' => 1,
+                'warehouse_id' => $warehouseId,
+            ];
+            $entry = new ReturnPlanEntry($entryAttributes);
+            $entry->save();
+
+            $boxAttributes = [
+                'boxId' => 1,
+                'trackingNumber' => $this->tracking,
+            ];
+            ReturnPlanEntry::build($entry, $boxAttributes, $this->commodities);
+
+            $this->entry = $entry;
+            $this->box = $entry->boxes->first();
+        }
+
+        $this->sourceId = $this->entry->id;
+        return $this->entry;
+    }
+
+
+    public function stockTakeAfter()
+    {
+    }
+
+    /**
+     * 后续明细保存数据
+     */
+    public function stockTakeSave()
+    {
+        // 拿取退仓计划和箱子
+        $entry = $this->getEntry();
+        $box = $this->box;
+
+        parent::stockTakeSave();
+
+        // 记录状态未已清点
+        $box->state = ReturnPlanEntryBox::STATE_STOCKTAKE;
+        $box->save();
+
+        /** @var AdminUser $user */
+        $user = auth('admin')->user();
+
+        // 保存清点明细
+        foreach ($this->commodities as $commodity) {
+            $modelItem = new WarehouseEntriesStocktakeItem();
+            $modelItem->stocktake_id = $this->stockTake->id;
+            $modelItem->commodity_id = $commodity['id'];
+            $modelItem->warehouse_id = $entry->warehouse_id;
+            $modelItem->count = $commodity['count'];
+            $modelItem->unqualified_count = $commodity['unqualified_count'];
+            $modelItem->put_item_count = 0;
+            $modelItem->entry_max_count = $entry->total_items_count;
+            $modelItem->user_id = $user->id;
+            // note:保存 退仓箱子的 id 字段
+            $modelItem->box_id = $box->id;
+            $modelItem->save();
+        }
+
+        // 异常货物记录
+        if (request()->unExistBarcodes) {
+            ReturnPlanEntryError::build(request()->unExistBarcodes, $this->entry->user_id, $this->tracking, $this->entry->warehouse_id);
+        }
+
+        return $this->stockTake;
+    }
+}

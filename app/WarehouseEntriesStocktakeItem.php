@@ -20,4 +20,12 @@ class WarehouseEntriesStocktakeItem extends Model implements Auditable
     {
         return $this->belongsTo(Commodity::class);
     }
+
+    /**
+     * 读取到属于哪个退仓计划的箱子
+     */
+    public function returnBox()
+    {
+        return $this->belongsTo(ReturnPlanEntryBox::class, 'box_id');
+    }
 }

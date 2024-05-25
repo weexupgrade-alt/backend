@@ -5,6 +5,7 @@ namespace App;
 use App\Models\WarehouseEntriesStockTakeBox;
 use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
+use App\Services\Inventory\StockTakeManager\ReturnPlanStockTakeManager;
 use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
 use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Traits\HasSnowflakePrimary;
@@ -19,6 +20,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property Collection $boxes
  * @property string $container_standard
  * @property bool $has_live_unloading_charge
+ * @property ReturnPlanEntryBox $returnBox
  */
 class WarehouseEntriesStocktake extends Model implements Auditable
 {
@@ -142,6 +144,8 @@ class WarehouseEntriesStocktake extends Model implements Auditable
                 return RobotTransferStockTakeManager::class;
             case self::SOURCE_TYPE_BULK_ENTRIES:
                 return BulkWarehouseEntriesTransportStockTakeManager::class;
+            case self::SOURCE_TYPE_RETURN_PLAN:
+                return ReturnPlanStockTakeManager::class;
         }
     }
 

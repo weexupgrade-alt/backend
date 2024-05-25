@@ -22,11 +22,22 @@ class StockTakeManager
 
     public $stockTake;
 
+    /**
+     * 是否转运，大宗转运头程需要标记
+     */
     public $isTransport;
 
+    /**
+     * 清点的箱子，大宗转运头程是按照箱子来清点的
+     */
     public $boxes;
 
-    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false, $boxes = [], $isTransport = false)
+    /**
+     * tracking：退仓计划清点是按照 tracking 来清点的
+     */
+    public $tracking;
+
+    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false, $boxes = [], $isTransport = false, $tracking = null)
     {
         $this->commodities = $commodities;
         $this->sourceType = $sourceType;
@@ -37,6 +48,7 @@ class StockTakeManager
         $this->boxes = $boxes;
 
         $this->isTransport = $isTransport;
+        $this->tracking = $tracking;
     }
 
     /**

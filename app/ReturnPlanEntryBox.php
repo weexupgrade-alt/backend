@@ -25,6 +25,9 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     public $unExistsBarcodes = [];
 
     public const STATE_WAIT = 'waiting_check';
+
+    public const STATE_STOCKTAKE = 'stock_take'; // 已清点
+
     public const STATE_CHECKED = 'checked';
 
     protected $fillable = ['boxId', 'trackingNumber', 'state', 'price_table'];
@@ -60,7 +63,7 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
             ],
             [
                 'name' => 'check',
-                'from' => static::STATE_WAIT,
+                'from' => [static::STATE_WAIT, static::STATE_STOCKTAKE],
                 'to' => static::STATE_CHECKED,
                 'after' => function () {
                 },

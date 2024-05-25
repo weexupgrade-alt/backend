@@ -10,23 +10,29 @@ class StockTakeRequest extends FormRequest
 {
     public function rules(): array
     {
-        $rules = [
-            'source_id' => [
+        $rules['source_type'] = [
+            'required',
+            'string',
+            Rule::in(WarehouseEntriesStocktake::getSourceList())
+        ];
+        // 非退仓头程不需要校验这些
+        if ($this->source_type != WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+            $rules['source_id'] = [
                 'required',
                 'numeric',
-            ],
-            'source_type' => [
+            ];
+            $rules['container_standard'] = [
+                'string',
+            ];
+            $rules['has_live_unloading_charge'] = [
+                'bool',
+            ];
+        } else { // 退仓头程需要校验这些
+            $rules['tracking'] = [
                 'required',
                 'string',
-                Rule::in(WarehouseEntriesStocktake::getSourceList())
-            ],
-            'container_standard' => [
-                'string',
-            ],
-            'has_live_unloading_charge' => [
-                'bool',
-            ],
-        ];
+            ];
+        }
         if (!$this->is_transport) {
             $rules['commodities'] = [
                 'required',

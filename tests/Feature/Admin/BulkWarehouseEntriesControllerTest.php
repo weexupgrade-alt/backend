@@ -571,7 +571,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
                 'hasLiveUnloadingCharge' => false,
                 'containerStandard' => null,
             ])
-        )->dd();
+        )->assertStatus(200);
     }
 
     /**

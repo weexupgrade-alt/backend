@@ -428,7 +428,7 @@ class BulkWarehouseStorage extends Model implements Auditable
 
             if ($storageBox) {
                 $container = $storageBox->container;
-                // Tracking已存在
+                // Tracking 已存在
                 foreach ($box->items() as $boxItem) {
                     $newItem = [
                         'commodity_id' => $boxItem['commodity_id'],

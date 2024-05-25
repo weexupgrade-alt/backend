@@ -451,9 +451,9 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         @unlink($filePath);
 
         $this->label_image_url = $fileKey;
-        $originUrl =  Helper::ossUrl($fileKey);
+        $originUrl = Helper::ossUrl($fileKey);
 
-        return  $originUrl;
+        return $originUrl;
     }
 
     public function trackings()
@@ -477,8 +477,13 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 //                $entryBox->performCheck();
 
                 $userId = null;
+
                 foreach ($boxItems as $item) {
-                    $commodity = BulkCommodity::where('barCode', $item['barcode'])
+                    $commodity = BulkCommodity::when(isset($item['barcode']), function ($query) use ($item) {
+                            $query->where('barCode', $item['barcode']);
+                    })->when(isset($item['id']), function ($query) use ($item) {
+                        $query->where('id', $item['id']);
+                    })
                         ->orderBy('id', 'asc')
                         ->first();
                     $userId = ($userId == null) ? $commodity->user_id : $userId;
@@ -530,7 +535,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
         // 订单创建时，保存客户经理与订单初始状态到分成记录
         self::creating(function (ReturnPlanEntry $model) {
-            $model->boxes_count = (int) $model->boxes_count;
+            $model->boxes_count = (int)$model->boxes_count;
         });
 
         self::created(function (ReturnPlanEntry $model) {

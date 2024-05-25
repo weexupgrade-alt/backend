@@ -1,0 +1,219 @@
+<?php
+
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
+
+use App\BulkCommodity;
+use App\BulkWarehouseStorage;
+use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryError;
+use App\User;
+use App\WarehouseEntriesStocktake;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
+
+/**
+ * 大宗退仓：清点 和 上架 测试
+ */
+class StockTakeAndPutAway extends FeatureTestCase
+{
+    // 重置数据
+    use DatabaseTransactions;
+
+    // 方便登陆
+    use SignIn;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $user = User::query()->first();
+        $user->balance = 100;
+        $user->credit = 100;
+        $user->confirmed_clause = true;
+        $user->save();
+        $this->user = $user;
+        $this->mockUserPanel($user->getAttributes());
+    }
+
+    /**
+     * 测试清点- 用户未自建计划
+     */
+    public function testStockTakeWithoutCreateAndPutAway()
+    {
+        $bulk = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $tracking = (string)time();
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), [
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'tracking' => $tracking,
+            'commodities' => [
+                [
+                    'id' => $bulk->id,
+                    'count' => 10,
+                    'unqualified_count' => 2,
+                    'length' => 1,
+                    'width' => 2,
+                    'height' => 3,
+                    'weight' => 4,
+                ],
+            ],
+        ]);
+        $response->assertOk();
+        $stockId = $response->json('data.id');
+        $stocktake = WarehouseEntriesStocktake::where([
+            'id' => $stockId,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+        ])->first();
+        $this->assertTrue($stocktake->exists());
+
+        // 应当创建了 退仓计划 箱子 以及 box_item
+        $returnPlan = ReturnPlanEntry::where('id', $stocktake->source_id)->first();
+        $this->assertTrue($returnPlan->exists());
+        $this->assertEquals($returnPlan->boxes->count(), 1);
+        $this->assertEquals($returnPlan->boxes->first()->items->count(), 1);
+        $item = $returnPlan->boxes->first()->items->first();
+        $this->assertEquals($item->commodity_id, $bulk->id);
+        $this->assertEquals($item->count, 10);
+
+        // 断言记录了 异常货物
+        $this->assertTrue(ReturnPlanEntryError::where([
+            'tracking' => $tracking,
+            'barcode' => 'unExistBarcode',
+            'count' => 1,
+        ])->exists());
+
+        $this->putAway($stockId, $returnPlan, $returnPlan->boxes->first(), $bulk);
+    }
+
+    /**
+     * 测试清点- 用户已自建计划
+     */
+    public function testStockTakeWithUserCreatedAndPutAway()
+    {
+        $bulk = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $returnPlan = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+        ]);
+        $box = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $returnPlan->id,
+            'trackingNumber' => (string)time(),
+        ]);
+        $box->items()->create([
+            'commodity_id' => $bulk->id,
+            'count' => 10,
+        ]);
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), [
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'tracking' => $box->trackingNumber,
+            'commodities' => [
+                [
+                    'id' => $bulk->id,
+                    'count' => 10,
+                    'unqualified_count' => 2,
+                    'length' => 1,
+                    'width' => 2,
+                    'height' => 3,
+                    'weight' => 4,
+                ],
+            ],
+            "unExistBarcodes" => [
+                [
+                    "barcode" => "unExistBarcode",
+                    "count" => 1,
+                ]
+            ],
+        ]);
+        $response->assertOk();
+        $stockId = $response->json('data.id');
+        $stocktake = WarehouseEntriesStocktake::where([
+            'id' => $stockId,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+        ])->first();
+        $this->assertTrue($stocktake->exists());
+        $this->assertEquals($box->refresh()->state, ReturnPlanEntryBox::STATE_STOCKTAKE);
+
+        // 断言记录了 异常货物
+        $this->assertTrue(ReturnPlanEntryError::where([
+            'tracking' => $box->trackingNumber,
+            'barcode' => 'unExistBarcode',
+            'count' => 1,
+        ])->exists());
+
+        $this->putAway($stockId, $returnPlan, $box, $bulk);
+    }
+
+    /**
+     * 测试：清点后上架
+     */
+    public function putAway($stockId, $returnPlan, $box, $bulk)
+    {
+        // 先初始化储位
+        $storage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => null,
+            'source' => null,
+        ]);
+
+        $response = $this->adminSignIn()->patch(route('admin.return-plan-entries.warehouse'), [
+            'id' => $stockId,
+        ]);
+
+        $response->assertOk();
+
+        // 退仓计划 和 box 状态应该都是已上架 checked
+        $this->assertEquals($returnPlan->refresh()->state, ReturnPlanEntry::STATE_CHECKED);
+        $this->assertEquals($box->refresh()->state, ReturnPlanEntryBox::STATE_CHECKED);
+        $this->assertEquals($storage->refresh()->source, BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+
+        // 库存增加了
+        $this->assertEquals(10, $bulk->totalCountByWarehouse(1));
+
+        // 储位.箱子 的 tracking_no 应该是清点的 tracking_no，这样异常货物认领，才能找到对应的箱子
+        $this->assertEquals($storage->storageBoxes->first()->tracking_no, $box->trackingNumber);
+    }
+
+    /**
+     * 测试异常货物认领
+     */
+    public function testReturnPlanErrorChangeBarcode()
+    {
+        $error = factory(ReturnPlanEntryError::class)->create([
+            'tracking' => 'testTracking',
+            'barcode' => 'testBarcode',
+            'count' => 1,
+            'user_id' => $this->user->id,
+        ]);
+
+        $storage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => null,
+            'source' => null,
+        ]);
+        $storage->storageBoxes()->create([
+            'tracking_no' => 'testTracking',
+        ]);
+
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        $this->signIn($this->user)->patch(route('return-plan.errors.update', [
+            'error' => $error->id,
+        ]), [
+            'action' => 'change-barcode',
+            'new_barcode' => $bulkCommodity->barCode
+        ])->assertOk();
+
+        // 认领成功，库存增加
+        $this->assertEquals($bulkCommodity->totalCountByWarehouse(1), 1);
+    }
+}

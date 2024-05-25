@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\WarehousesStorage\ContainerRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
+use App\ReturnPlanEntryBox;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -46,6 +47,7 @@ class WarehouseStorageController extends BaseController
         $containerStandard = $request->input('container_standard', null);
         $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge', null);
         $isTransport = $request->input('is_transport', false);
+        $tracking = $request->input('tracking', null);
         // 机器人清点任务部分在机器人上架中处理，此处为人工（非机器人）清点部分
         $isRobotJob = false;
 
@@ -53,7 +55,7 @@ class WarehouseStorageController extends BaseController
             /** @var StockTakeManager $managerClass */
             $managerClass = WarehouseEntriesStocktake::getStockTakeManager($sourceType);
             /** @var WarehouseEntriesStockTakeManager $manager */
-            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $isTransport);
+            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $isTransport, $tracking);
             $res = $manager->stockTake();
         } catch (\LogicException $e) {
             return $this->response([], $e->getMessage(), 400);
@@ -65,10 +67,20 @@ class WarehouseStorageController extends BaseController
     {
         $sourceType = $request->input('source_type', null);
         $sourceId = $request->input('source_id', null);
+        $tracking = $request->input('tracking', null);
 
         $query = WarehouseEntriesStocktake::query()
             ->where('source', $sourceType)
-            ->where('source_id', $sourceId)
+            ->when($sourceId, function ($query) use ($sourceId) {
+                $query->where('source_id', $sourceId);
+            })
+            ->when($tracking, function ($query) use ($tracking) {
+                $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
+                if (empty($box)) {
+                    throw new LogicException('未查到该tracking对应的退仓箱子');
+                }
+                $query->where('source_id', $box->entry_id);
+            })
             ->where('is_robot_job', false);
 
         $orderId = $request->input('order_id', null);
