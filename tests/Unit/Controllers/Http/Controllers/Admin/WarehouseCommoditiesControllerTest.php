@@ -316,6 +316,32 @@ class WarehouseCommoditiesControllerTest extends TestCase
         ->assertJsonFragment(['shipping_count' => $shippingCount]);
     }
     /**
+     * 测试库存查询获取在途产品数量 - 已删除的头程要排除
+     * @group WarehouseCommodities
+     * @return void
+     */
+    public function testIndexQueryDeletedShippingCount(): void
+    {
+        $commodity = factory(Commodity::class)->create();
+        $entry = factory(WarehouseEntry::class)->create([
+            'user_id' => $commodity->user_id,
+            'warehouse_id' => 1,
+        ]);
+        $entry->changeState(WarehouseEntry::STATE_SHIPPING);
+        $entry->delete();
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 100,
+            'box_id' => factory(WarehouseEntryBox::class)->create([
+                'entry_id' => $entry->id
+            ])
+        ]);
+        // 查询用户产品库存
+        $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['user_id' => $commodity->user_id]))
+        ->assertStatus(200)
+        ->assertJsonFragment(['shipping_count' => 0]);
+    }
+    /**
      * 测试导出库存显示多个密集区储位
      * @group WarehouseCommodities
      * @return void

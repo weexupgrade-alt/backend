@@ -6,7 +6,6 @@ use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
 use App\Console\Commands\Manuals\Init\AddTotalMountedCountedForCommodityCommand;
-use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
@@ -39,15 +38,33 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240503;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew2024050302;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
+use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
+use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
+use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
+use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
+use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
+use App\Console\Commands\Ones\CommodityStorageMerge\Check\MergeStorageCheck;
+use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\CommodityWarehousesConflict;
+use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\StorageIdConflict;
+use App\Console\Commands\Ones\CommodityStorageMerge\Check\StorageIdConflictCheck;
+use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\StorageTypeUpdateIds;
+use App\Console\Commands\Ones\CommodityStorageMerge\Merge\MergeStorage;
+use App\Console\Commands\Ones\CommodityStorageMerge\UpdateOldTableName;
+use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
+use App\Console\Commands\Ones\CreateCommodityForChangeTypeCommand;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
+use App\Console\Commands\Ones\Temp\Export\ExportBulkOutboundOrderHandleData;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions0229;
+use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
@@ -68,6 +85,7 @@ use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
+use App\Console\Commands\Sys\Robot\AutoCancelRobotJobs;
 use App\Console\Commands\Sys\Robot\CheckTimeoutJobs;
 use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
 use App\Console\Commands\Sys\Robot\RetryRobotCallback;
@@ -83,11 +101,8 @@ use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
-use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
-use App\Console\Commands\Ones\Temp\Export\ExportBulkOutboundOrderHandleData;
 use App\Console\Commands\Ones\UpdateHostAdminUsertPermissionsIndex;
 use App\Console\Commands\Ones\UpdateHostPermissionsIndex;
-use App\Console\Commands\Sys\Robot\AutoCancelRobotJobs;
 
 class Kernel extends ConsoleKernel
 {
@@ -205,10 +220,19 @@ class Kernel extends ConsoleKernel
         AddPermissionsToRoleNew20240324::class,
         UpdateHostPermissionsIndex::class,
         UpdateHostAdminUsertPermissionsIndex::class,
+        AddPermissionsToRoleNew20240503::class,
+        AddPermissionsToRoleNew2024050302::class,
 
         // 单次执行数据修复
         ProcessAliOrdersCharge::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
+
+        // 产品合并
+        CreateConflictIdTempData::class,
+        UpdateBulkCommodityRelatedTable::class,
+        MergeToV2CommoditiesTable::class,
+        UpdateDataCachesCommodityIdAfterMerge::class,
+        CreateSqlToUpdateUserPanelInvoices::class,
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         AddAdminPermissions1222::class,  // 临时处理新增菜单的权限
@@ -248,6 +272,21 @@ class Kernel extends ConsoleKernel
         AddTotalMountedCountedForCommodityCommand::class,
         CommodityTotalMountedCountCheck::class,
         InventoryCheck4::class,
+
+        CommodityTotalMountedCountCheck::class,
+        InventoryCheck4::class,
+        // 大宗小包合并脚本 开始
+        // 处理id冲突脚本
+        StorageIdConflict::class, // 处理储位管理id冲突，写入对应关系对照表
+        CommodityWarehousesConflict::class, // 处理库存锁定表id冲突
+        StorageTypeUpdateIds::class, // 批量修改储位关联id冲突，主要修改小包储位相关以及库存锁定相关的id冲突
+        // 合并数据到新表脚本
+        MergeStorage::class, // 合并大小储位表
+        UpdateOldTableName::class, // 修改弃用表名，加上 v1 前缀
+        // 大宗小包检查脚本
+        StorageIdConflictCheck::class,
+        MergeStorageCheck::class,
+        CreateCommodityForChangeTypeCommand::class,
     ];
 
     /**

@@ -65,9 +65,9 @@ class InventoryCheck3 extends Command
         $query->where('created_at', '>', now()->subDay()->startOfDay())
             ->get()->each(function ($log) use (&$data) {
                 $key = $log->commodity_id . '-' . $log->warehouse_id . '-' . $log->change_method . '-' . $log->request_id
-                    . $log->entry_id . $log->order_id . $log->remark; /** @phpstan-ignore-line */
+                    . $log->entry_id . $log->order_id . $log->remark;
                 // 大宗批量弃置，还需要按照 discard_id 来区分 key
-                if (isset($log->meta) && isset($log->meta['discard_id'])) {
+                if (isset($log->meta['discard_id'])) {
                     $key .= $log->meta['discard_id'];
                 }
                 if (!isset($data[$key])) {

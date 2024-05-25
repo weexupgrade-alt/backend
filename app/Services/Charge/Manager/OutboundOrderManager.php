@@ -6,6 +6,7 @@ use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
+use App\RangeMatcher;
 use App\Warehouse;
 use App\Services\Charge\ChargeItem;
 use Carbon\Carbon;
@@ -251,8 +252,8 @@ class OutboundOrderManager extends ChargeManager
                 if (isset($serviceChargeSetting['longest_side'])) {
                     $longestSide = max($this->chargeable->length, $this->chargeable->width, $this->chargeable->height);
                     foreach ($serviceChargeSetting['longest_side'] as $sideRange => $perCharge) {
-                        $range = explode('-', $sideRange);
-                        if ($longestSide >= $range[0] && $longestSide < $range[1]) {
+                        $mather = new RangeMatcher($sideRange);
+                        if ($mather->matching($longestSide)) {
                             $serviceCharge += $perCharge;
                             break;
                         }

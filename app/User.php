@@ -2,18 +2,15 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
 use App\Interfaces\RoleUserContract;
-use App\Mail\UserRegister;
 use App\Observers\UserDisableObserver;
 use App\Services\RequestCache;
+use App\Services\Sender\SenderService;
 use App\Services\UserPanel\UserPanelService;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
-use Cache;
 use Carbon\Carbon;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Mail;
 use Overtrue\Pinyin\Pinyin;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
@@ -193,6 +190,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_SISHUN = 'sishun';
     public const ERP_ODOO = 'ODOO';// 字母「欧」不是「零」
     public const ERP_YARBO = 'yarbo';
+    public const ERP_WDT = 'WDT';
 
     public const SALES_WAYFAIR = 'wayfair';
     public const SALES_WALMART = 'walmart';
@@ -401,6 +399,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             static::ERP_SISHUN,
             static::ERP_ODOO,
             static::ERP_YARBO,
+            static::ERP_WDT,
         ];
 
         // 用户自建ERP
@@ -566,7 +565,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             return true;
         }
         $user = $this->getUserFromPanel();
-        return isset($user['status']) && $user['status'] == 'limited';
+        return (isset($user['status']) && $user['status'] == 'limited' && $user['balance'] < 0);
     }
 
     //扣减余额 生成流水记录
@@ -675,7 +674,17 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function sendEmailVerification()
     {
         $url = config('app.frontend_url') . "/external/verify-email?code={$this->email_verify_token}";
-        return Mail::to($this->email)->send(new UserRegister($this, $url));
+        $sender = app(SenderService::class);
+        return $sender->email(
+            $this->email,
+            'register',
+            $this->username,
+            'zipto邮箱校验',
+            [
+                'username' => $this->username,
+                'url' => $url
+            ]
+        );
     }
 
     /**

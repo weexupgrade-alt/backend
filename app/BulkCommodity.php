@@ -6,6 +6,8 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\Logger\BulkCommodityDiscardLogBuilder;
 use App\Services\Inventory\Logger\BulkReturnErrorMatchedLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
@@ -26,7 +28,7 @@ class BulkCommodity extends Commodity implements Auditable
     public $transferCount = 0;
     public $currency;
 
-    protected $table = 'bulk_commodities';
+    protected $table = 'v2_commodities';
 
     protected $fillable = [
         'SKU',
@@ -52,9 +54,15 @@ class BulkCommodity extends Commodity implements Auditable
         'warehouse_id',
     ];
 
+
     public static $rules = [
-        'barCode' => 'required|letters|unique:bulk_commodities',
-        'SKU' => 'required|letters|max:35',
+        /**
+         * app/Http/Controllers/Traits/CommoditiesController.php
+         * app/Services/ExcelReader/BulkCommodityReader.php
+         * 中对 barCode 的校验添加了唯一性检查
+         */
+        'barCode' => ['required','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
+        'SKU' => ['required','letters','min:5','max:35'],
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
@@ -569,8 +577,15 @@ class BulkCommodity extends Commodity implements Auditable
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+            self::watchPropertyChange($model);
         });
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
+    }
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
     /**
      * 获取换标费（大转小）折扣

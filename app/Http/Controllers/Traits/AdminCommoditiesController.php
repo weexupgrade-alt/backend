@@ -48,16 +48,18 @@ trait AdminCommoditiesController
         $name = $request->input('name');
         $q = $request->input('q');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
-        $commoditiesQuery = $this->getResourceQuery()->orderBy('id');
+        $commoditiesQuery = $this->getResourceQuery()
+            ->orderBy('created_at')
+            ->orderBy('id');
 
         if ($this->getResourceModelName() == BulkCommodity::class) {
             $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
-            (select COALESCE(SUM(total_mounted_count), 0) from bulk_commodity_warehouses
-            where bulk_commodity_warehouses.commodity_id = bulk_commodities.id
-            and bulk_commodity_warehouses.deleted_at IS NULL
-            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
+            (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
+            where v2_commodity_warehouses.commodity_id = v2_commodities.id
+            and v2_commodity_warehouses.deleted_at IS NULL
+            and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
         }
 
         $exportExcel = $request->input('exportExcel', false);
@@ -127,7 +129,7 @@ trait AdminCommoditiesController
 
     public function show($id, ShowRequest $request)
     {
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $commodity = $this->findResourceById($id);
         if ($this->getResourceModelName() == BulkCommodity::class) {
@@ -143,17 +145,30 @@ trait AdminCommoditiesController
         $modelName = $this->getResourceModelName();
         $rules = $this->getResourceModel()::$rules;
         if ($modelName == Commodity::class) {
-            $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                return $query->where('data_type', 'commodity');
+            });
         }
         if ($modelName == BulkCommodity::class) {
-            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                return $query->where('data_type', 'bulk_commodity');
+            });
 
             // 如果是特殊管理员，且修改了SKU
             if (RoleUser::isSpecialAdmin() && $request->input('SKU') && $request->input('SKU') != $commodity->SKU) {
-                $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+                $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                    return $query->where('data_type', 'bulk_commodity');
+                });
             }
         }
 
+        // 兼容历史数据，历史长度小于5的仍然可以提交
+        if (strlen($commodity->barCode) < 5) {
+            $rules['barCode'] = array_diff($rules['barCode'], ['min:5']);
+        }
+        if (strlen($commodity->SKU) < 5) {
+            $rules['SKU'] = array_diff($rules['SKU'], ['min:5']);
+        }
         $this->validate($request, $rules);
 
         $data = $request->all();

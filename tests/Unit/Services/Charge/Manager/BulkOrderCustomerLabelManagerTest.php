@@ -96,7 +96,7 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
             $order->meta = ['tray_count' => $item['tray_count']];
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
-            $this->assertEquals($item['charge_base'], $charge->price());
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -133,7 +133,7 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
             $charge = $manager->getPackingCharge();
-            $this->assertEquals($item['charge_base'], $charge->price());
+            $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
 }

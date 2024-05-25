@@ -13,14 +13,17 @@ use App\ReturnPlanEntryError;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
+use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
 
 class CommoditiesControllerTest extends FeatureTestCase
 {
     use SignIn;
     use WithFaker;
+    use MockData;
 
     private $user = null;
 
@@ -39,47 +42,47 @@ class CommoditiesControllerTest extends FeatureTestCase
         factory(BulkCommodity::class)->createMany([
             [
                 'user_id' => $user->id,
-                'barCode' => 'rem',
+                'barCode' => 'BARCODE001',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'et',
+                'barCode' => 'BARCODE002',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'ea',
+                'barCode' => 'BARCODE003',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'blanditiis',
+                'barCode' => 'BARCODE004',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'aliquam',
+                'barCode' => 'BARCODE005',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'mollitia',
+                'barCode' => 'BARCODE006',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'aut',
+                'barCode' => 'BARCODE007',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'fuga',
+                'barCode' => 'BARCODE008',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'fuga1',
+                'barCode' => 'BARCODE009',
                 'state' => 'disabled',
             ]
         ]);
@@ -178,7 +181,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      */
     public function testGetBulkCommoditiesMultiSkuOrBarCodeFilterSuccess()
     {
-        $bulkCommodities = BulkCommodity::query()->where(["barCode" => "fuga", "state" => "enabled", "user_id" => $this->user->id])->first();
+        $bulkCommodities = BulkCommodity::query()->where(["barCode" => "BARCODE008", "state" => "enabled", "user_id" => $this->user->id])->first();
         $params = [
             'barCode' => $bulkCommodities->barCode,
             'isEnabled' => 'true',
@@ -203,7 +206,7 @@ class CommoditiesControllerTest extends FeatureTestCase
 
         $response = $this->signIn($this->user)->get(
             route('bulk.commodities.index', [
-                'multiSkuOrBarCode' => 'rem,testss',
+                'multiSkuOrBarCode' => 'BARCDOE001,testss',
             ])
         );
 
@@ -351,7 +354,7 @@ class CommoditiesControllerTest extends FeatureTestCase
     public function testReturnErrorMatch()
     {
         // 创建一条异常货物信息
-        $barcode = 'bulk_fetch_error_' . date('Y-m-d');
+        $barcode = $this->faker->regexify('A-Z\d{9}');
         $error = factory(ReturnPlanEntryError::class)->create([
             'user_id' => $this->user->id,
             'barcode' => $barcode,
@@ -381,7 +384,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             ->post(route('bulk.commodities.store', $commodity->toArray()));
 
         // 断言有一条出入库日志， 且出入库日志各项字段都能对上：
-        $this->assertDatabaseHas('bulk_warehouse_inventory_logs', [
+        $this->assertDatabaseHas('v2_warehouse_inventory_logs', [
             'warehouse_id' => 1,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
             'add_quantity' => 1,
@@ -410,5 +413,54 @@ class CommoditiesControllerTest extends FeatureTestCase
                 'commodityId' => $log->commodity_id,
             ]))
             ->assertSee($log->id);
+    }
+    /**
+     * SKU编码规则 商品创建失败
+     * @return void
+     */
+    public function testFailSkuErrorCommoditiesBatchStore()
+    {
+        $header = [
+            'SKU' ,
+            '分类(必选)' ,
+            '条码' ,
+            '申报中文名称' ,
+            '申报英文名称' ,
+            '描述' ,
+            '申报价值($)' ,
+            '重量(g)' ,
+            '长(cm)' ,
+            '宽(cm)' ,
+            '高(cm)' ,
+            '海关编码' ,
+            '是否带电池' ,
+            '平台SKU' ,
+        ];
+        $data = [
+            $header,
+            [
+                $this->faker->numerify('####'),
+                '其他',
+                $this->faker->numerify('######'),
+                '中文名称',
+                'englishName',
+                'description',
+                1,
+                1,
+                1,
+                1,
+                1,
+                'hsCode',
+                false,
+                ''
+            ],
+        ];
+        $excel = $this->makeExcel($header, $data);
+        $this->signIn($this->user)->postJson(
+            route('bulk.commodities.batch-store'),
+            ['file' => new UploadedFile($excel, 'test.xlsx')]
+        )
+        ->assertStatus(422)
+        ->assertSee('Line: 2 SKU \u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26;'); // Line: 2 SKU 的最小长度为 5 字符;
     }
 }

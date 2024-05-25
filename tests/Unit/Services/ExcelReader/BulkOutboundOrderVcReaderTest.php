@@ -35,47 +35,47 @@ class BulkOutboundOrderVcReaderTest extends FeatureTestCase
         factory(BulkCommodity::class)->createMany([
             [
                 'user_id' => $user->id,
-                'barCode' => 'rem',
+                'barCode' => 'BARCODE001',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'et',
+                'barCode' => 'BARCODE002',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'ea',
+                'barCode' => 'BARCODE003',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'blanditiis',
+                'barCode' => 'BARCODE004',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'aliquam',
+                'barCode' => 'BARCODE005',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'mollitia',
+                'barCode' => 'BARCODE006',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'aut',
+                'barCode' => 'BARCODE007',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'fuga',
+                'barCode' => 'BARCODE008',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'fuga1',
+                'barCode' => 'BARCODE009',
                 'state' => 'disabled',
             ]
         ]);
@@ -182,7 +182,7 @@ class BulkOutboundOrderVcReaderTest extends FeatureTestCase
         $response->assertStatus(422);
         $response->assertJsonFragment(
             [
-                'message' => '条码为「fuga1」的产品已禁用, 请检查后重新上传'
+                'message' => '条码为「BARCODE009」的产品已禁用, 请检查后重新上传'
             ]
         );
     }
@@ -208,7 +208,7 @@ class BulkOutboundOrderVcReaderTest extends FeatureTestCase
         $response->assertStatus(422);
         $response->assertJsonFragment(
             [
-                'message' => '条码为「et」的数量无效, 请检查后重新上传'
+                'message' => '条码为「BARCODE001」的数量无效, 请检查后重新上传'
             ]
         );
     }
@@ -229,7 +229,7 @@ class BulkOutboundOrderVcReaderTest extends FeatureTestCase
         $response->assertStatus(422);
         $response->assertJsonFragment(
             [
-                'message' => '条码为「et」的新条码无效, 格式为【条码*数量,多条码用英文逗号区分】，请参考模板重新上传'
+                'message' => '条码为「BARCODE001」的新条码无效, 格式为【条码*数量,多条码用英文逗号区分】，请参考模板重新上传'
             ]
         );
     }

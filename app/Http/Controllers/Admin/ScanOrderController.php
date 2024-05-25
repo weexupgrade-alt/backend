@@ -23,7 +23,7 @@ class ScanOrderController extends BaseController
     {
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $ordersQuery = OutboundOrder::query()
             ->orderBy('charged_failed_at', 'desc')
@@ -91,6 +91,18 @@ class ScanOrderController extends BaseController
         if (!$order) {
             throw new LogicException("Order not found.");
         }
+
+        $request->validate([
+            'actual_weight' => 'required|numeric|gt:0', //必填
+            'actual_length' => 'nullable|numeric|gt:0', //选填
+            'actual_width' => 'nullable|numeric|gt:0', //选填
+            'actual_height' => 'nullable|numeric|gt:0', //选填
+        ], [], [
+            'actual_weight' => '出库重量',
+            'actual_length' => '出库长度',
+            'actual_width' => '出库宽度',
+            'actual_height' => '出库高度'
+        ]);
 
         //检查商品重量是否匹配渠道要求
         $actualWeight = $request->json('actual_weight');

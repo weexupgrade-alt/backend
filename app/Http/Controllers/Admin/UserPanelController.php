@@ -21,6 +21,7 @@ use App\Http\Requests\Admin\UserPanel\TakeProductsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeStatementsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeTruckChargesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeVendorsTransferRequest;
+use App\Services\ExcelWriter\UserPanelExportWriter;
 use App\Services\UserPanel\UserPanelService;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\JsonResponse;
@@ -1158,7 +1159,6 @@ class UserPanelController extends BaseController
     /**
      * 导出用户流水-转发前端请求
      * @param ExportStatementsTransferRequest $request
-     * @return JsonResponse
      * @throws GuzzleException
      */
     public function exportStatementsTransfer(ExportStatementsTransferRequest $request)
@@ -1166,12 +1166,19 @@ class UserPanelController extends BaseController
         try {
             // 系统扣仓储费时，不允许导出流水
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
-            $data = $request->validated();
-            $retData = $this->userPanel->postExportStatementsForTransfer($data);
+            $query = $request->validated();
+            $res = $this->userPanel->postExportStatementsForTransfer($query);
+            $fileName = isset($query['user_id']) ? $query['user_id'] : 'export';
+            foreach ($query as $k => $v) {
+                if (!in_array($k, ['page', 'per_page', 'user_id'])) {
+                    $fileName .= '-' . $v;
+                }
+            }
+            $fileName .= '-statements.csv';
+            return (new UserPanelExportWriter([], $fileName))->downloadWithRes($res);
         } catch (LogicException $e) {
             return $this->response([], $e->getMessage(), 403);
         }
-        return $this->response($retData);
     }
 
     /**
@@ -1197,13 +1204,12 @@ class UserPanelController extends BaseController
      * 动态显示模板-转发前端请求
      * @param $vendorType
      * @param $name
-     * @return JsonResponse
      * @throws GuzzleException
      */
     public function takeVendorsTemplateTransfer($vendorType, $name)
     {
         $retData = $this->userPanel->getVendorsTemplateForTransfer($vendorType, $name);
-        return $this->response($retData);
+        return (new UserPanelExportWriter([], "{$vendorType}-{$name}-template.csv"))->downloadWithRes($retData);
     }
 
     /**

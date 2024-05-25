@@ -49,7 +49,6 @@ class InventoryCheck extends Command
         }
         /**
          * @psalm-suppress UndefinedMagicPropertyFetch
-         * @phpstan-ignore-next-line
          */
         if ($previous->total_quantity != $log->before_quantity && $previous->after_quantity != $log->before_quantity) {
             Helper::writeLog('inventory-check-1', 'previous not equal' . json_encode($log->toArray()) . json_encode($previous->toArray()));

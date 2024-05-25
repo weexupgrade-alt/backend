@@ -7,6 +7,7 @@ use App\Commodity;
 use App\Helper;
 use App\RecommendWarehouseStorage;
 use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehouseEntriesStocktake;
@@ -165,12 +166,12 @@ class ShelvesStorageInfoTest extends TestCase
 
         for ($i = 1; $i < 30; $i++) {
             WarehousesStorage::withoutEvents(function () use ($warehouseId, $i) {
-                $b = WarehousesStorage::create(['container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
+                $b = WarehousesStorage::create(['data_type' => 'commodity', 'container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
                 $b->storage_area = Warehouse::AREA_RACK;
                 $b->save();
             });
             WarehousesStorage::withoutEvents(function () use ($warehouseId, $i) {
-                $a = WarehousesStorage::create(['container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
+                $a = WarehousesStorage::create(['data_type' => 'commodity', 'container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
                 $a->storage_area = Warehouse::AREA_STACK;
                 $a->save();
             });
@@ -583,5 +584,52 @@ class ShelvesStorageInfoTest extends TestCase
                 $this->assertEquals($container['container_id'], 51);
             }
         }
+    }
+    /**
+     * 测试推荐储位，若被机器人上架锁定，则提示被锁定
+     * @group warehouse-entries-shelves-storage-stock-multiple-test
+     */
+    public function testShelvesStorageStockWithExclusiveLock()
+    {
+        // 初始化出来一个商品
+        $commodity1 = factory(Commodity::class)->create();
+        // 流通区储位
+        $storage1 = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity1->id,
+            'maxcount' => 10,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'is_full' => false,
+        ]);
+        // 请求推荐储位
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity1->barCode,
+            'count' => 6,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+        // 推荐时，默认推荐已有的储位
+        $resp = $this->adminSignIn()->get(route('admin.warehouse-entries.recommend', $requestData));
+        $this->assertEquals($storage1->container_id, $resp->json('data.data.0.container_id'));
+        // 机器人锁定储位
+        $manager = new StorageManager();
+        $manager->exclusiveBatchStorageLock(
+            StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY,
+            1,
+            WarehouseEntry::class,
+            1,
+            1,
+            [[
+                'container_id' => $storage1->container_id,
+                'storage_area' => $storage1->storage_area,
+                'commodity_id' => $storage1->commodity_id,
+                'count' => 1
+            ]]
+        );
+        // 推荐时，提示储位被机器人锁定
+        $this->adminSignIn()->get(route('admin.warehouse-entries.recommend', $requestData))
+            ->assertStatus(422) // 该产品的储位已被机器人上架任务锁定，请稍后再试
+            ->assertSee("\u8be5\u4ea7\u54c1\u7684\u50a8\u4f4d\u5df2\u88ab\u673a\u5668\u4eba\u4e0a\u67b6\u4efb\u52a1\u9501\u5b9a\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5");
     }
 }

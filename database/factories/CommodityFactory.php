@@ -4,21 +4,23 @@ use App\Commodity;
 use App\User;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
+
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(Commodity::class, function (Faker $faker) {
 
     return [
+        'data_type' => 'commodity',
         'SKU' => $faker->numberBetween(500000, 50000000),
-        'barCode' => $faker->word(),
+        'barCode' => $faker->numerify('#####'),
         'declareEnglishName' => $faker->name(),
         'declareChineseName' => $faker->name(),
         'description' => $faker->word(),
         'declareValue' => $faker->numberBetween(100, 2000),
         'weight' => $faker->randomElement([
-            $faker->numberBetween(1,10000),
-            $faker->numberBetween(1,10000),
-            $faker->numberBetween(1,10000),
-            $faker->numberBetween(1,10000),
+            $faker->numberBetween(1, 10000),
+            $faker->numberBetween(1, 10000),
+            $faker->numberBetween(1, 10000),
+            $faker->numberBetween(1, 10000),
             $faker->numberBetween(10001, 55000),
             $faker->numberBetween(10001, 55000),
             $faker->numberBetween(55001, 999999),

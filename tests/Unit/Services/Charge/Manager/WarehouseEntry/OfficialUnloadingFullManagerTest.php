@@ -48,7 +48,7 @@ class OfficialUnloadingFullManagerTest extends FeatureTestCase
             $entry->currency = $item['currency'];
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getUnloadingCharge();
-            $this->assertEquals($item['charge_base'], $this->getPrivateValue($chargeItem, 'base'));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -65,7 +65,7 @@ class OfficialUnloadingFullManagerTest extends FeatureTestCase
             $entry->has_live_unloading_charge = true;
             $manager = new UnloadingFullManager($entry);
             $chargeItem = $manager->getLiveUnloadingCharge();
-            $this->assertEquals($item['charge_base'], $this->getPrivateValue($chargeItem, 'base'));
+            $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
         }
     }
     /**
@@ -84,10 +84,10 @@ class OfficialUnloadingFullManagerTest extends FeatureTestCase
             $chargeItem = $manager->getUnloadingBoxes();
             if ($item['charge_base'] == 0) {
                 // 不计算该价格时，不返回 ChargeItem
-                $this->assertNull($chargeItem);
+                $this->assertNull($chargeItem, "测试数据:" . json_encode($item));
             } else {
                 // 实际计算时是单价 * 超出箱数，此处比较的 charge_base 是计算后的价格
-                $this->assertEquals($item['charge_base'], $this->getPrivateValue($chargeItem, 'base'));
+                $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
             }
         }
     }
@@ -107,10 +107,10 @@ class OfficialUnloadingFullManagerTest extends FeatureTestCase
             $chargeItem = $manager->getUnloadingSkus();
             if ($item['charge_base'] == 0) {
                 // 不计算该价格时，不返回 ChargeItem
-                $this->assertNull($chargeItem);
+                $this->assertNull($chargeItem, "测试数据:" . json_encode($item));
             } else {
                 // 实际计算时是单价 * 超出品类（商品）数，此处比较的 charge_base 是计算后的价格
-                $this->assertEquals($item['charge_base'], $this->getPrivateValue($chargeItem, 'base'));
+                $this->assertEquals($item['charge_base'], $chargeItem->price(), "测试数据:" . json_encode($item));
             }
         }
     }

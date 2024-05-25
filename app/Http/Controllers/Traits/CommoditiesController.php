@@ -40,7 +40,7 @@ trait CommoditiesController
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $needStorage = $request->input('needStorage');
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
@@ -54,13 +54,15 @@ trait CommoditiesController
         if ($this->getResourceModelName() == BulkCommodity::class) {
             $query = $query->select(DB::raw("*,
         (
-            select COALESCE(SUM(total_mounted_count), 0) from bulk_commodity_warehouses
-            where bulk_commodity_warehouses.commodity_id = bulk_commodities.id
-            and bulk_commodity_warehouses.deleted_at IS NULL
-            and bulk_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
+            select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
+            where v2_commodity_warehouses.commodity_id = v2_commodities.id
+            and v2_commodity_warehouses.deleted_at IS NULL
+            and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
         }
 
-        $commoditiesQuery = $query->where('user_id', Auth::user()->id)->orderBy('id');
+        $commoditiesQuery = $query->where('user_id', Auth::user()->id)
+            ->orderBy('created_at')
+            ->orderBy('id');
 
         if ($isEnabled == 'true') {
             $commoditiesQuery = $commoditiesQuery->where('state', 'enabled');
@@ -86,10 +88,10 @@ trait CommoditiesController
         if ($name) {
             $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
                 $query->where('declareChineseName', $name)
-                      ->orWhere('declareEnglishName', $name);
+                    ->orWhere('declareEnglishName', $name);
             })
-            ->where('user_id', Auth::user()->id)
-            ->orderBy('id');
+                ->where('user_id', Auth::user()->id)
+                ->orderBy('id');
         }
 
         if ($exportExcel) {
@@ -139,6 +141,10 @@ trait CommoditiesController
             $sheetsReader = new MutipleSheetReader($commodityReader);
             Excel::import($sheetsReader, $request->file('file'));
             $count = $commodityReader->getRowCount();
+        } catch (\PhpOffice\PhpSpreadsheet\Exception) {
+            // 当用户上传的产品信息为空时，会触发该异常
+            // 异常信息 Start row (2) is beyond highest row (1)
+            throw new LogicException("没找到产品信息，请检查后重新提交");
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();
             $err = "";
@@ -157,6 +163,18 @@ trait CommoditiesController
     {
         $modelName = $this->getResourceModelName();
         $rules = $modelName::$rules;
+
+        // 添加唯一性校验
+        if ($modelName == Commodity::class) {
+            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
+                return $query->where('data_type', 'commodity');
+            });
+        }
+        if ($modelName == BulkCommodity::class) {
+            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
+                return $query->where('data_type', 'bulk_commodity');
+            });
+        }
 
         $this->validate($request, $rules);
 
@@ -212,17 +230,23 @@ trait CommoditiesController
         $modelName = $this->getResourceModelName();
         $rules = $modelName::$rules;
 
+        // 添加唯一性校验(不包括自己)
         if ($modelName == Commodity::class) {
-            $rules['SKU'] = [
-                'required',
-                'letters',
-                'max:20',
-                Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id),
-            ];
+            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                return $query->where('data_type', 'commodity');
+            });
         }
-
         if ($modelName == BulkCommodity::class) {
-            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id);
+            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                return $query->where('data_type', 'bulk_commodity');
+            });
+        }
+        // 兼容历史数据，历史长度小于5的仍然可以提交
+        if (strlen($commodity->barCode) < 5) {
+            $rules['barCode'] = array_diff($rules['barCode'], ['min:5']);
+        }
+        if (strlen($commodity->SKU) < 5) {
+            $rules['SKU'] = array_diff($rules['SKU'], ['min:5']);
         }
 
         $this->validate($request, $rules);
@@ -251,10 +275,10 @@ trait CommoditiesController
 
     public function show($id, ShowRequest $request)
     {
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $commodity = $this->findCommodity($id);
-        if ($this->getResourceModelName() == BulkCommodity::class) {
+        if ($commodity && $this->getResourceModelName() == BulkCommodity::class) {
             $commodity->total_mounted_count = $commodity->warehouseMountedCountRealTime($warehouseId);
         }
 

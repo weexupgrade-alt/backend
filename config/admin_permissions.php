@@ -612,14 +612,6 @@ return [
                 ],
             ],
             [
-                'key' => 'commodity-discard-batch-confirm',
-                'name' => '批量确认',
-                'values' => [
-                    'home.commodity-discard.batch-confirm'
-                ],
-            ],
-            [
-                'key' => 'commodity-discard-cancel',
                 'name' => '作废',
                 'values' => [
                     'admin.commodity-discard.cancel'

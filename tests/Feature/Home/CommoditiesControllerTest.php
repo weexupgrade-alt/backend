@@ -12,7 +12,9 @@ use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Foundation\Testing\WithFaker;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
+use Tests\Traits\MockData;
 
 /**
  *
@@ -20,6 +22,7 @@ use Tests\FeatureTestCase;
 class CommoditiesControllerTest extends FeatureTestCase
 {
     use WithFaker;
+    use MockData;
 
     private $user = null;
 
@@ -66,6 +69,7 @@ class CommoditiesControllerTest extends FeatureTestCase
     {
         $skuRules = [
             $this->faker->realText(),                             //文本200长度
+            $this->faker->numerify('####'),                         //长度小于5
         ];
         foreach ($skuRules as $skuVal) {
             $params = [
@@ -127,7 +131,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $container->save();
 
         $response = $this->signIn($this->user)->patchJson("home/commodities/{$commodity->id}/change-type", [
-            'newBarCode' => $this->faker->numerify('##'),
+            'newBarCode' => $this->faker->numerify('#####'),
             'count' => 2,
             'warehouseId' => 1,
         ]);
@@ -143,5 +147,85 @@ class CommoditiesControllerTest extends FeatureTestCase
         $this->assertGreaterThanOrEqual(2, $logs->count());
         // 断言第一条和第二条，request_id相同
         $this->assertEquals($logs[0]->request_id, $logs[1]->request_id);
+    }
+    /**
+     * SKU编码规则 商品创建失败
+     * @return void
+     */
+    public function testFailSkuErrorCommoditiesBatchStore()
+    {
+        $header = [
+            'SKU' ,
+            '分类(必选)' ,
+            '申报中文名称' ,
+            '申报英文名称' ,
+            '描述' ,
+            '申报价值($)' ,
+            '重量(g)' ,
+            '长(cm)' ,
+            '宽(cm)' ,
+            '高(cm)' ,
+            '海关编码' ,
+            '是否带电池' ,
+            '平台SKU' ,
+        ];
+        $data = [
+            $header,
+            [
+                $this->faker->numerify('####'),
+                '其他',
+                '中文名称',
+                'englishName',
+                'description',
+                1,
+                1,
+                1,
+                1,
+                1,
+                'hsCode',
+                false,
+                ''
+            ],
+        ];
+        $excel = $this->makeExcel($header, $data);
+        $this->signIn($this->user)->postJson(
+            route('home.commodities.batch-store'),
+            ['file' => new UploadedFile($excel, 'test.xlsx')]
+        )
+        ->assertStatus(422)
+        ->assertSee('Line: 2 SKU \u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26;'); // Line: 2 SKU 的最小长度为 5 字符;
+    }
+
+    /**
+     * 测试上传空的产品表格
+     * @return void
+     */
+    public function testEmptyCommoditiesBatchStore()
+    {
+        $header = [
+            'SKU' ,
+            '分类(必选)' ,
+            '申报中文名称' ,
+            '申报英文名称' ,
+            '描述' ,
+            '申报价值($)' ,
+            '重量(g)' ,
+            '长(cm)' ,
+            '宽(cm)' ,
+            '高(cm)' ,
+            '海关编码' ,
+            '是否带电池' ,
+            '平台SKU' ,
+        ];
+        $data = [
+            $header,
+        ];
+        $excel = $this->makeExcel($header, $data);
+        $this->signIn($this->user)->postJson(
+            route('home.commodities.batch-store'),
+            ['file' => new UploadedFile($excel, 'test.xlsx')]
+        )
+        ->assertStatus(422)
+        ->assertSee('\u6ca1\u627e\u5230\u4ea7\u54c1\u4fe1\u606f\uff0c\u8bf7\u68c0\u67e5\u540e\u91cd\u65b0\u63d0\u4ea4'); // 没找到产品信息，请检查后重新提交
     }
 }

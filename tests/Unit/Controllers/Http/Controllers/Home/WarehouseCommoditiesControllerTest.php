@@ -111,4 +111,69 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
     }
+    /**
+     * 测试CLIENT端查询用户隔离
+     */
+    public function testIndexSearchQuery(): void
+    {
+        $user2 = factory(User::class)->create();
+        $arrData = [
+            'commodity1' => factory(Commodity::class)->create([
+                'SKU' => 'SKU_001',
+                'barCode' => 'BARCODE_001',
+                'user_id' => 80000,
+            ]),
+            'commodity2' => factory(Commodity::class)->create([
+                'SKU' => 'SKU_002',
+                'barCode' => 'BARCODE_002',
+                'user_id' => $user2->id,
+            ]),
+        ];
+
+        $container1 = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $arrData['commodity1']->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $container2 = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $arrData['commodity1']->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        $arrWarehouseData = [
+            'ware1' => factory(WarehousesStorageCommodity::class)->create([
+                'user_id' => $arrData['commodity1']->user_id,
+                'commodity_id' => $arrData['commodity1'],
+                'warehouse_id' => 1,
+                'container_id' => $container1->container_id,
+                'storage_area' => Warehouse::AREA_RACK,
+            ]),
+            'ware2' => factory(WarehousesStorageCommodity::class)->create([
+                'user_id' => $arrData['commodity2']->user_id,
+                'commodity_id' => $arrData['commodity2'],
+                'warehouse_id' => 1,
+                'container_id' => $container2->container_id,
+                'storage_area' => Warehouse::AREA_RACK,
+            ]),
+        ];
+
+        // 进行登陆
+        $user = User::query()->where(['id' => 80000])->first();
+        $this->signIn($user);
+
+        $this->get('/home/warehouse-commodities?' . http_build_query([
+                'barCode' => 'SKU',
+        ]))->assertStatus(200)
+        ->assertSee($arrData['commodity1']->id)
+        ->assertDontSee($arrData['commodity2']->id);
+
+        $this->get('/home/warehouse-commodities?' . http_build_query([
+                'barCode' => 'BARCODE',
+        ]))->assertStatus(200)
+        ->assertSee($arrData['commodity1']->id)
+        ->assertDontSee($arrData['commodity2']->id);
+    }
 }

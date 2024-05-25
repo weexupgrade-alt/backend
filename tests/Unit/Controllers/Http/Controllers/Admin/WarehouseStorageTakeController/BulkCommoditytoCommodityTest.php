@@ -8,6 +8,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Lock\SimpleRoughLock;
 use App\User;
@@ -219,10 +220,10 @@ class BulkCommoditytoCommodityTest extends TestCase
 
         //验证小包产品还是有占用到储位
         $containers = WarehousesStorage::query()
-        ->where([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => 1
-        ])->whereNotNull('container_id')->get();
+            ->where([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => 1
+            ])->whereNotNull('container_id')->get();
         Assert::assertEquals($containers->count(), 1);
 
         //验证上架时间转移
@@ -242,5 +243,156 @@ class BulkCommoditytoCommodityTest extends TestCase
         // 所以这里断言，储位的最老批次时间应该更新为   2008-08-08 08:08:08
         $storage->refresh();
         $this->assertEquals('2008-08-08 08:08:08', $storage->take_batch_time);
+    }
+
+
+    /**
+     * 测试大转小时，小包产品不存在，则会创建一个新的小包产品
+     */
+    public function testBulkCommodityToCommodityiWhileCommodityNotExist()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000
+        ]);
+        $bulkStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+            'source' => 'bulk_warehouse_entry',
+            'type' => 'box'
+        ]);
+        $box = factory(BulkStorageBox::class)->create([
+            'container_id' => $bulkStorage->id,
+            'tracking_no' => 'zxczxczxc',
+        ]);
+        factory(BulkStorageBoxItem::class)->create([
+            'commodity_type' => BulkCommodity::class,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 100,
+            'box_id' => $box->id,
+            'mounted_count' => 100,
+            'put_on_at' => '2008-08-08 08:08:08',
+        ]);
+
+        $url = route('bulk.commodities.change-type', [
+            'id' => $bulkCommodity->id,
+        ]);
+        $user = User::query()->find(80000);
+        $response = $this->signIn($user)->patch($url, [
+            'count' => 10,
+            'type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+        ]);
+        $response->assertOk();
+        $this->assertTrue(Commodity::where('user_id', 80000)->where('SKU', $bulkCommodity->SKU)->exists());
+    }
+
+
+    public function testBulkCommodityToCommodityiWhenFinishButCommodityNotExist()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000
+        ]);
+        $bulkStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+            'source' => 'bulk_warehouse_entry',
+            'type' => 'box'
+        ]);
+        $box = factory(BulkStorageBox::class)->create([
+            'container_id' => $bulkStorage->id,
+            'tracking_no' => 'zxczxczxc',
+        ]);
+        factory(BulkStorageBoxItem::class)->create([
+            'commodity_type' => BulkCommodity::class,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 100,
+            'box_id' => $box->id,
+            'mounted_count' => 100,
+            'put_on_at' => '2008-08-08 08:08:08',
+        ]);
+
+        $url = route('bulk.commodities.change-type', [
+            'id' => $bulkCommodity->id,
+        ]);
+        $user = User::query()->find(80000);
+        $response = $this->signIn($user)->patch($url, [
+            'count' => 10,
+            'type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+        ]);
+        $response->assertOk();
+        $taskId = $response->json('data.id');
+
+         // 查找一个流通区储位
+        $storage = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->first();
+        // 假设储位有了最老批次，主要为了后面验证，大转小过来，会更新到储位的最老批次
+        $storage->take_batch_id = 1;
+        $storage->take_batch_time = now();
+        $storage->save();
+
+        // 开始执行任务，拿取推荐储位数据
+        $url = route('admin.storage-task.start', [
+            'id' => $taskId
+        ]);
+        $response = $this->adminSignIn()->post($url);
+        $response->assertOk();
+
+
+        // 把小包产品删除掉，模拟如果此时小包商品不存在，应当抛出异常
+        Commodity::where('user_id', 80000)->where('SKU', $bulkCommodity->SKU)->delete();
+        $url = route('admin.storage-task.finish-bulk-commodity', [
+            'id' => $taskId,
+        ]);
+        $response = $this->adminSignIn()->post($url, [
+            'shelves_data' => [
+                [
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => 10,
+                    'maxcount' => '30',
+                ]
+            ]
+        ]);
+        $response->assertStatus(422);
+        $this->assertEquals($response->json('message'), "SKU为{$bulkCommodity->SKU}的小包产品不存在，无法转换");
+    }
+    /**
+     * 大转小上架异常释放排他锁
+     * @group test-bulk-commodity-to-commodity-fail
+     * @return void
+     */
+    public function testBulkCommodityToCommodityException()
+    {
+        // 整理出来一个大宗的商品
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000
+        ]);
+        $task = factory(WarehouseStorageTask::class)->create([
+            'status' => WarehouseStorageTask::STATUS_STARTING,
+            'commodity_id' => $bulkCommodity->id,
+            'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+        ]);
+        // 已被占用的储位
+        $storage = factory(WarehousesStorage::class)->create([
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => 111,
+        ]);
+
+        $this->adminSignIn()->post(route('admin.storage-task.finish-bulk-commodity', [
+            'id' => $task->id,
+        ]), [
+            'shelves_data' => [
+                [
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => 100,
+                    'maxcount' => '300',
+                ]
+            ]
+        ])->assertStatus(422);
+        // 没有未释放的排他锁
+        $this->assertEquals(0, WarehouseStoragePutawayHoldLog::whereNull('released_at')->count());
     }
 }

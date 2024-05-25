@@ -9,10 +9,14 @@ use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\WarehouseManager;
+use App\Services\Notify\Feishu;
+use App\Services\Notify\NotifyServer;
 use App\Services\UserPanel\UserPanelService;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
@@ -20,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Commodity extends AppModel implements PrintAble, Auditable
@@ -29,11 +34,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
     use CurrentWarehouse;
     use HasSnowflakePrimary;
 
+    protected $table = 'v2_commodities';
+
     private $chargeManager = null;
     private $inventoryManager = null;
 
     public $transferCount = 0;
     public $currency = null;
+    public const PROPERTY_WATCH_LOCK_KEY = 'PROPERTY_CHANGE_LOCK_%s_%s_%d_%d'; // 产品ID，产品属性，原值，变动值
 
     protected $fillable = [
         'SKU',
@@ -59,8 +67,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'warehouse_id',
     ];
 
+
     public static $rules = [
-        'SKU' => 'required|letters|max:35|unique:commodities',
+        /**
+         * app/Http/Controllers/Traits/CommoditiesController.php
+         * app/Services/ExcelReader/CommodityReader.php
+         * 中对 SKU 的校验添加了唯一性检查
+         */
+        'SKU' => ['required','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
@@ -129,6 +143,41 @@ class Commodity extends AppModel implements PrintAble, Auditable
             static::$miniPool[$id] = $instance;
         }
         return static::$miniPool[$id];
+    }
+
+    public static function watchPropertyChange($commodity)
+    {
+        $message = "";
+        $propertyList = ['weight','length','width','height'];
+        foreach ($propertyList as $property) {
+            $origin = $commodity->getOriginal($property);
+            if ($origin == 0) {
+                // 新建的商品，跳过
+                continue;
+            }
+            $changePercent = ($commodity->$property - $origin) / $origin * 100;
+            if (abs($changePercent) > 49) {
+                $lockTime = 10; // 设置不重复推送的时间
+                $lockKey = sprintf(self::PROPERTY_WATCH_LOCK_KEY, $commodity->id, $property, $origin, $commodity->$property);// 短时间内，同样产品ID，同属性，同样变动不重复推送
+                $lockVal = Redis::get($lockKey);
+                if ($lockVal != 1) {
+                    Redis::setex($lockKey, $lockTime, 1);
+                    $message .= "{$property} 变动 {$changePercent}%, 原值：{$origin}, 变动：{$commodity->$property}" . PHP_EOL;
+                }
+            }
+        }
+        if (!empty($message)) {
+            $request = request();
+            $user = $request->user();
+            NotifyServer::sendInfo(
+                "商品 BarCode:{$commodity->barCode}, SKU:{$commodity->SKU}" . PHP_EOL .
+                "请求用户：" . (is_null($user) ? "Console" : "{$user->id}({$user->name})") . PHP_EOL .
+                "请求地址：{$request->url()};" . PHP_EOL .
+                $message,
+                [Feishu::TAG_SYSTEM],
+                Feishu::LEVEL_INFO
+            );
+        }
     }
 
     public function user()
@@ -578,15 +627,20 @@ class Commodity extends AppModel implements PrintAble, Auditable
             if ($model->warehouses() && $model->warehouses->isEmpty()) {
                 $model->fillWarehouse();
             }
-        });
-        self::creating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+            self::watchPropertyChange($model);
         });
 
+        self::observe(CreateDataTypeObserver::class);
         Commodity::observe(UserDisableObserver::class);
+    }
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 
     /**
@@ -721,7 +775,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
             throw new LogicException("商品：{$barcode} 有商品转移待办任务，请完成后再操作");
         }
     }
-
 
     /**
      * 判断一个商品能否下架对应库存数

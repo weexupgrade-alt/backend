@@ -42,7 +42,7 @@ class ShippingChargeCalculateController extends BaseController
         $height = $request->input('height');
         $width = $request->input('width');
         $state = $request->input('state');
-        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         /** @var Warehouse $warehouse */
         $warehouse = Warehouse::query()->find($warehouseId);
         $warehouseCountry = $warehouse->country;

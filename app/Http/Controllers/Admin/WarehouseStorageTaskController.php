@@ -44,7 +44,7 @@ class WarehouseStorageTaskController extends BaseController
         // 任务类型
         $sourceType = $request->input('source_type', null);
         $status = $request->input('status', null);
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $barCode = $request->input('barCode', null);
         $queryUserIds = $request->input('queryUserIds', null);
         // 创建时间搜索
@@ -144,7 +144,7 @@ class WarehouseStorageTaskController extends BaseController
     {
         $barCode = $request->input('barCode', null);
         $containerId = $request->input('container_id', null);
-        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $orderBy = $request->input('orderBy', 'wait_supply_order');
         $orderDir = $request->input('orderDir', 'desc');
 
@@ -192,30 +192,25 @@ class WarehouseStorageTaskController extends BaseController
         }
 
         $orderSumQuery = WarehousesStorage::query()
-            ->whereIn('warehouses_storages.commodity_id', $arrayMergeData)
+            ->whereIn('v2_warehouses_storages.commodity_id', $arrayMergeData)
             ->where($commonWhere)
-            ->selectRaw('warehouses_storages.commodity_id, COUNT(order_items.id) AS wait_supply_order')
+            ->selectRaw('v2_warehouses_storages.commodity_id, COUNT(order_items.id) AS wait_supply_order')
             ->leftJoin('order_items', function ($join) {
-                $join->on('order_items.commodity_id', '=', 'warehouses_storages.commodity_id')
+                $join->on('order_items.commodity_id', '=', 'v2_warehouses_storages.commodity_id')
                     ->where('order_items.lock_status', OrderItem::SKU_WAIT_SUPPLY);
             })
-            ->groupBy('warehouses_storages.commodity_id');
+            ->groupBy('v2_warehouses_storages.commodity_id')->get()->keyBy('commodity_id');
 
-        $query = WarehousesStorage::with('commodity')->where($commonWhere)->whereNotNull('warehouses_storages.commodity_id')
-            ->where('storage_area', Warehouse::AREA_RACK)
-            ->when($orderBy == 'wait_supply_order', function ($query) use ($orderSumQuery) {
-                $query->joinSub($orderSumQuery, 'sums', function ($join) {
-                    $join->on('warehouses_storages.commodity_id', '=', 'sums.commodity_id');
-                });
-            });
+        $query = WarehousesStorage::with('commodity')->where($commonWhere)->whereNotNull('v2_warehouses_storages.commodity_id')
+            ->where('storage_area', Warehouse::AREA_RACK);
 
-        $query->whereIn('warehouses_storages.commodity_id', $arrayMergeData);
+        $query->whereIn('v2_warehouses_storages.commodity_id', $arrayMergeData);
         if ($barCode) {
             $commodity = Commodity::where('SKU', 'like', "$barCode")
                 ->orWhere('barCode', 'like', "%$barCode%")
                 ->first();
             if ($commodity) {
-                $query->where('warehouses_storages.commodity_id', $commodity->id);
+                $query->where('v2_warehouses_storages.commodity_id', $commodity->id);
             } else {
                 return $this->response([]);
             }
@@ -223,8 +218,14 @@ class WarehouseStorageTaskController extends BaseController
         if ($containerId) {
             $query->where('container_id', $containerId);
         }
-        $pagination = $query->when($orderBy, function ($query) use ($orderDir, $orderBy) {
-            $query->orderBy($orderBy, $orderDir);
+        $pagination = $query->when($orderBy, function ($query) use ($orderSumQuery, $orderDir, $orderBy) {
+            if ($orderBy == 'wait_supply_order') {
+                $collection = $orderDir == 'asc' ? $orderSumQuery->sortBy('wait_supply_order') : $orderSumQuery->sortByDesc('wait_supply_order');
+                $idsString = $collection->pluck('commodity_id')->implode(',');
+                $query->orderByRaw("array_position(ARRAY[$idsString]::bigint[], v2_warehouses_storages.commodity_id)");
+            } else {
+                $query->orderBy($orderBy, $orderDir);
+            }
         })->paginate(request('perPage', 20));
 
         /** @psalm-suppress UndefinedInterfaceMethod */
@@ -240,6 +241,7 @@ class WarehouseStorageTaskController extends BaseController
                     }
                 })->first();
             $container['transfer_status'] = $transferTask ? $transferTask->status : null;
+            $container['wait_supply_order'] = $orderSumQuery[$container->commodity_id]->wait_supply_order ?? 0;
         }
         /** @psalm-suppress UndefinedInterfaceMethod */
         $pagination->setCollection($containers);
@@ -462,7 +464,7 @@ class WarehouseStorageTaskController extends BaseController
     public function transferSearch(TransferSearchRequest $request)
     {
         $barCode = $request->input('barCode');
-        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
 
         $commodity = Commodity::where('barCode', $barCode)->first();
         if (!$commodity) {

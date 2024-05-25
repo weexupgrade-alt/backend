@@ -35,47 +35,47 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         factory(BulkCommodity::class)->createMany([
             [
                 'user_id' => $user->id,
-                'barCode' => 'rem',
+                'barCode' => 'BARCODE001',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'et',
+                'barCode' => 'BARCODE002',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'ea',
+                'barCode' => 'BARCODE003',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'blanditiis',
+                'barCode' => 'BARCODE004',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'aliquam',
+                'barCode' => 'BARCODE005',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'mollitia',
+                'barCode' => 'BARCODE006',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'aut',
+                'barCode' => 'BARCODE007',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'fuga',
+                'barCode' => 'BARCODE008',
                 'state' => 'enabled',
             ],
             [
                 'user_id' => $user->id,
-                'barCode' => 'fuga1',
+                'barCode' => 'BARCODE009',
                 'state' => 'disabled',
             ]
         ]);
@@ -88,7 +88,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
      */
     public function testGetBulkWarehouseCommoditiesMultiSkuOrBarCodeFilterSuccess()
     {
-        $bulkCommodities = BulkCommodity::query()->where(["barCode" => "fuga", "state" => "enabled", "user_id" => $this->user->id])->first();
+        $bulkCommodities = BulkCommodity::query()->where(["barCode" => "BARCODE008", "state" => "enabled", "user_id" => $this->user->id])->first();
         $params = [
             'barCode' => $bulkCommodities->barCode,
             'isEnabled' => 'true',
@@ -113,7 +113,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
 
         $response = $this->signIn($this->user)->get(
             route('bulk.warehouse-commodities', [
-                'multiSkuOrBarCode' => 'rem,fuga',
+                'multiSkuOrBarCode' => 'BARCODE001,BARCODE008',
             ])
         );
 

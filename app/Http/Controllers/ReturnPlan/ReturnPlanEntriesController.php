@@ -82,7 +82,7 @@ class ReturnPlanEntriesController extends BaseController
     {
         $state = $request->input('state');
         $entryId = $request->input('entryId', null);
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $resourcesQuery = $this->getResourceQuery()
             ->where(['user_id' => Auth::user()->id])

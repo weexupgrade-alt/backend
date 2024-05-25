@@ -16,18 +16,18 @@ class DailyOrdersController extends BaseController
     public function index(IndexRequest $request)
     {
 
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $ordersQuery = OutboundOrder::query()
             ->with([
                 'items.commodity' => function ($q) use ($warehouseId) {
                     $q->select(
-                        'warehouses_storage_commodities.container_id as container_id',
-                        'warehouses_storage_commodities.count as count',
-                        'commodities.*',
-                    )->leftJoin('warehouses_storage_commodities', function ($join) use ($warehouseId) {
-                        $join->on('warehouses_storage_commodities.commodity_id', '=', 'commodities.id')
-                            ->where('warehouses_storage_commodities.warehouse_id', $warehouseId);
+                        'v2_warehouses_storage_box_commodities.container_id as container_id',
+                        'v2_warehouses_storage_box_commodities.count as count',
+                        'v2_commodities.*',
+                    )->leftJoin('v2_warehouses_storage_box_commodities', function ($join) use ($warehouseId) {
+                        $join->on('v2_warehouses_storage_box_commodities.commodity_id', '=', 'v2_commodities.id')
+                            ->where('v2_warehouses_storage_box_commodities.warehouse_id', $warehouseId);
                     });
                 }
             ])
