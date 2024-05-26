@@ -1629,6 +1629,16 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
             // 发货信息中包含的货物
             foreach ($items as $item) {
+                $validateMessages = [
+                    'count.integer' => '商品总数量必须是大于等于1的整数',
+                    'count.gte' => '商品总数量必须是大于等于1的整数',
+                ];
+                Validator::make(
+                    $item,
+                    ['count' => 'integer|gte:1'],
+                    $validateMessages
+                )->validate();
+
                 $deliveryItem = new BulkOutboundOrderDeliveryItem(
                     [
                         'commodity_id' => $item['id'],

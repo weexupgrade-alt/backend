@@ -124,7 +124,7 @@ class ScanOrderControllerTest extends FeatureTestCase
         $bodyList = array(
             0 =>
                 array(
-                    'actual_weight' => null,
+                    'actual_weight' => 1,
                     'actual_height' => null,
                     'actual_length' => null,
                     'actual_width' => null,

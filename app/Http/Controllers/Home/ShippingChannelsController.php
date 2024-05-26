@@ -19,7 +19,7 @@ class ShippingChannelsController extends BaseController
 {
     public function all(AllRequest $request)
     {
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $shippingMark = $request->input('shipping_mark', false);
 
         $channels = [];

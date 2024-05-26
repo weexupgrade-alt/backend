@@ -411,9 +411,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => static::STATE_UNCHARGED,
                 'to' => static::STATE_SORTED,
                 'after' => function () {
-                    // 扫描时间改为 null
-                    $this->scan_order_at = null;
-                    $this->save();
+                    $this->checkRevert();
                 },
             ],
             [
@@ -1057,6 +1055,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         return $res;
+    }
+    /**
+     * 撤销扫描
+     */
+    public function checkRevert()
+    {
+        // 扫描时间改为 null
+        $this->scan_order_at = null;
+        // 清空扫描时填写的实重实长实宽实高
+        $this->actual_weight = null;
+        $this->actual_length = null;
+        $this->actual_width = null;
+        $this->actual_height = null;
+        $this->save();
     }
 
     // 完成扫描
@@ -2045,6 +2057,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
             $this->save();
         });
+
+        // 有可能出现一种情况，在进入这个函数前，订单是正常状态。但是在执行过程中，订单被作废了，会造成了订单作废但是下架方案未删除的情况
+        // 所以下架方案生成后，再次判断订单是否被作废，如果是，则取消下架方案
+        if ($this->refresh()->trashed()) {
+            Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 已经被删除，将取消下架方案");
+            $this->cancelBackLog();
+            return;
+        }
 
         // 如果 所有 sku 都有货，则打水印
         try {

@@ -38,6 +38,26 @@ class StockTakeRequest extends FormRequest
                 'min:1',
                 'max:100000'
             ],
+            'commodities.*.weight' => [
+                'numeric',
+                'gt:0',
+                'max:100000000',
+            ],
+            'commodities.*.length' => [
+                'numeric',
+                'gt:0',
+                'max:100000000',
+            ],
+            'commodities.*.width' => [
+                'numeric',
+                'gt:0',
+                'max:100000000',
+            ],
+            'commodities.*.height' => [
+                'numeric',
+                'gt:0',
+                'max:100000000',
+            ],
             'container_standard' => [
                 'string',
             ],
@@ -58,6 +78,14 @@ class StockTakeRequest extends FormRequest
             'commodities.*.unqualified_count.min' => '废弃数量必须大等于0',
             'commodities.*.count.min' => '商品数量必须大于1',
             'commodities.*.count.max' => '上架商品数量不能超过10万',
+            'commodities.*.weight.gt' => '重量不能小于等于0',
+            'commodities.*.length.gt' => '长度不能小于等于0',
+            'commodities.*.width.gt' => '宽度不能小于等于0',
+            'commodities.*.height.gt' => '高度不能小于等于0',
+            'commodities.*.weight.max' => '重量最大值为100,000,000，请检查是否超出最大值',
+            'commodities.*.length.max' => '长度最大值为100,000,000，请检查是否超出最大值',
+            'commodities.*.width.max' => '宽度最大值为100,000,000，请检查是否超出最大值',
+            'commodities.*.height.max' => '高度最大值为100,000,000，请检查是否超出最大值',
             'commodities.required' => '请填写清点数据',
             'commodities.array' => '清点数据格式不正确',
         ];

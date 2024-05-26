@@ -26,6 +26,11 @@ use App\Services\BackendTask\BTaskBulkCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskBulkCommodityDiscardConfirm;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
+// 一件代发弃置
+use App\Services\BackendTask\BTaskAdminCommodityDiscardCancel;
+use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
+use App\Services\BackendTask\BTaskCommodityDiscardCancel;
+use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
 // 机器人服务
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
@@ -176,6 +181,23 @@ return [
         BTaskRobotOrderJobUpdate::TYPE => [
             'class' => BTaskRobotOrderJobUpdate::class,
             'name'  => '更新机器人拣货作业',
+        ],
+        // 一件代发弃置任务
+        BTaskCommodityDiscardCancel::TYPE => [
+            'class' => BTaskCommodityDiscardCancel::class,
+            'name'  => 'client 批量作废一件代发弃置单',
+        ],
+        BTaskCommodityDiscardConfirm::TYPE => [
+            'class' => BTaskCommodityDiscardConfirm::class,
+            'name'  => 'client 批量确认一件代发弃置单',
+        ],
+        BTaskAdminCommodityDiscardCancel::TYPE => [
+            'class' => BTaskAdminCommodityDiscardCancel::class,
+            'name'  => 'host 批量作废一件代发弃置单',
+        ],
+        BTaskAdminCommodityDiscardFinish::TYPE => [
+            'class' => BTaskAdminCommodityDiscardFinish::class,
+            'name'  => 'host 批量完成一件代发弃置单',
         ],
     ],
 

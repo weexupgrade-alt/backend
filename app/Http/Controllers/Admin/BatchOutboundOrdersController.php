@@ -249,7 +249,7 @@ class BatchOutboundOrdersController extends BaseController
         $queryIsMultiOrder = $request->input('queryIsMultiOrder');
         $queryHasPackage = $request->input('queryHasPackage');
         $queryShippingChannel = $request->input('queryShippingChannel');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
         $sortArea = $request->input('sortArea');
         $query = OutboundOrder::where('warehouse_id', $warehouseId)
@@ -350,7 +350,7 @@ class BatchOutboundOrdersController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
         $type = $request->input('type'); //类型，必填
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $query = BulkOutboundOrder::where('warehouse_id', $warehouseId)
             ->where('state', BulkOutboundOrder::STATE_WAITING_FOR_SORT)
             ->where('type', $type);

@@ -49,6 +49,26 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                 ->orderByDesc('put_on_at')
                 ->get();
 
+            // 没有批次(库存)的情况，也需要导出，所以这里虚构一条记录
+            // https://github.com/zipto/backend-app/issues/2567
+            if ($batches->isEmpty()) {
+                $res[] = [
+                    $this->data['warehouseCode'],
+                    $item->barCode,
+                    $item->SKU,
+                    $item->declareChineseName,
+                    $item->declareEnglishName,
+                    $item->weight,
+                    $item->in_stock_count,
+                    $item->shipping_count,
+                    $item->out_of_sotck_count,
+                    '-',
+                    '-',
+                    '-',
+                ];
+                continue;
+            }
+
             /** @var WarehousesStorageCommodity $batch */
             foreach ($batches as $batch) {
                 // 计算库龄

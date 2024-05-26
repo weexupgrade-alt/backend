@@ -14,6 +14,7 @@ use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
 use App\Models\RobotPutawayJobTask;
 use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 
@@ -152,21 +153,26 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
             $totalItemCount = $item['count'];
             foreach ($allWarehouseStorages as $warehouseStorage) {
                 // 当前清点批次已占的空间
-                $holdCount = $holdStorages[$warehouseStorage['id']] ?? 0;
+                $holdCount = isset($holdStorages[$warehouseStorage['id']]) ? $holdStorages[$warehouseStorage['id']]['count'] : 0;
                 // 储位可用空间 = 储位总空间 - 其他清点批次已占空间 - 当前清点批次已占空间
                 $canCount = $warehouseStorage['can_count'] - $warehouseStorage['on_the_way'] - $holdCount;
                 Helper::writeLog('robot_putaway_job', "stocktake create: holdCount=$holdCount,canCount=$canCount," . json_encode([$item,$warehouseStorage]));
+                // 在之前同类产品清点中已放满
                 if ($canCount <= 0 || $totalItemCount <= 0) {
-                    // 在之前同类产品清点中已放满
                     continue;
                 }
+                // 清点数量小于等于储位可用空间
                 if ($totalItemCount <= $canCount) {
-                    // 清点数量小于等于储位可用空间
                     $canCount = $totalItemCount;
                 }
                 $totalItemCount -= $canCount;
-                $holdStorages[$warehouseStorage['id']] = $holdCount + $canCount;
-
+                // 用于排他锁
+                $holdStorages[$warehouseStorage['id']] = [
+                    'storage_area' => $warehouseStorage['storage_area'],
+                    'container_id' => $warehouseStorage['container_id'],
+                    'commodity_id' => $item['id'],
+                    'count' => $holdCount + $canCount,
+                ];
                 // 使用区域 - 储位编号作为任务位置
                 $task_location = $warehouseStorage['storage_area'] . '-' . $warehouseStorage['container_id'];
                 RobotPutawayJobTask::create([
@@ -198,6 +204,16 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
                 ]);
             }
         }
+        // 储位排他锁
+        $storageManager = new StorageManager();
+        $storageManager->exclusiveBatchStorageLock(
+            StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY,
+            $entry->id,
+            WarehouseEntry::class,
+            $this->adminUser->id,
+            $entry->warehouse_id,
+            array_values($holdStorages)
+        );
     }
 
     /**

@@ -5,9 +5,12 @@ namespace App\Services\Inventory\StorageManager;
 use App\AdminUser;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\WarehouseStorageTask;
 use App\RecommendWarehouseStorage;
 use App\ReturnOrder;
+use App\Services\Notify\Feishu;
+use App\Services\Notify\NotifyServer;
 use App\Services\SortedSetTimeService;
 use App\Warehouse;
 use App\WarehouseEntry;
@@ -350,6 +353,20 @@ class ShelvesManager
             // 查看储位是否占满， 如果已经占满则跳过
             if (!$container->isNotFull()) {
                 continue;
+            }
+            // 机器人上架产品只上架已有储位的货物，所以只在后续上架中判断锁定
+            if ($container->isLocked()) {
+                // 查看机器人是否锁定了该储位，若已被机器人锁定，则抛出异常
+                /** @var AdminUser|null $user */
+                $user = \Auth::user();
+                $message = "产品SKU：{$this->commodity->SKU}" . PHP_EOL .
+                            "储位:{$container->storage_area}-{$container->container_id}" . PHP_EOL .
+                            "请求来源:{$this->sourceType}" . PHP_EOL .
+                            "管理员:" . (is_null($user) ? 'Console' : $user->id . "({$user->name})"  ) . PHP_EOL .
+                            "推荐时已被机器人锁定，提醒管理员稍后再试";
+                Helper::writeLog('robot_putaway_job', $message);
+                NotifyServer::sendInfo($message, [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO);
+                throw new LogicException('该产品的储位已被机器人上架任务锁定，请稍后再试');
             }
             // 当前储位可以继续存放商品数量，
             $stashCount = $container->getStashCount();

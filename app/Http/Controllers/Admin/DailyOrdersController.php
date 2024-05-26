@@ -16,7 +16,7 @@ class DailyOrdersController extends BaseController
     public function index(IndexRequest $request)
     {
 
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $ordersQuery = OutboundOrder::query()
             ->with([

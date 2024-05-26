@@ -137,7 +137,7 @@ class OutboundOrdersController extends BaseController
         $queryIsMultiOrder = $request->input('queryIsMultiOrder');
         $queryContactName = $request->input('queryContactName');
         $SKU = $request->input('SKU');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         // 导出Excel时设置的参数
         $exportExcel = $request->input('exportExcel', false);
