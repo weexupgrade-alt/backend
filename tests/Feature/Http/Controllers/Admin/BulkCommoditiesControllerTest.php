@@ -305,6 +305,14 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
                     'warehouseId' => $container->warehouse_id,
                     'container' => $container->container_id
                 ),
+            4 =>
+                array(
+                    'g' => '1680743594743',
+                    'perPage' => '50',
+                    'page' => '1',
+                    'warehouseId' => $container->warehouse_id,
+                    'container' => $container->letter_container_id
+                ),
         );
         foreach ($bodyList as $body) {
             /**

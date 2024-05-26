@@ -216,7 +216,8 @@ class BulkCommoditiesController extends BaseController
 
         if ($container) {
             $query->whereHas('storageContainer', function (Builder $query) use ($container) {
-                $query->where('container_id', $container);
+                $query->where('container_id', $container)
+                    ->orWhere('letter_container_id', $container);
             });
         }
 

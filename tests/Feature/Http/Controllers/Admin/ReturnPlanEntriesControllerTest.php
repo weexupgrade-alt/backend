@@ -332,4 +332,48 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
         $this->assertEquals($box->price_table['sum'], 2.8); //上架5个产品，每个产品数量1个，所有费用应为 $2.8
     }
+
+    /**
+     * @return void
+     */
+    public function testSearchSuccess()
+    {
+        $entry = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $entry->state = ReturnPlanEntry::STATE_CHECKING;
+        $entry->save();
+
+        $box = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $entry->id
+        ]);
+
+        $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/search', [
+            'query1' => $box->trackingNumber,
+            'query2' => $box->trackingNumber,
+        ]);
+        $response->assertStatus(200);
+        $response->assertSee($box->trackingNumber);
+    }
+
+    /**
+     * @return void
+     */
+    public function testSearchWarehouseNotMatch()
+    {
+        $entry = factory(ReturnPlanEntry::class)->create([
+            // 退仓入库单仓库设置为 2，管理员默认仓库为 1
+            'warehouse_id' => 2
+        ]);
+
+        $box = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $entry->id
+        ]);
+
+        $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/search', [
+            'query1' => $box->trackingNumber,
+            'query2' => $box->trackingNumber,
+        ]);
+        $response->assertStatus(422);
+    }
 }
