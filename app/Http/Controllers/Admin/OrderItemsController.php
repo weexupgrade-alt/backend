@@ -207,8 +207,9 @@ class OrderItemsController extends Controller
                     $item->meta = ['mount_count' => $count];
                     $item->save();
                     // 库存变更
-                    $item->commodity->transferCount = $count;
-                    $manager = $item->commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
+                    /** @psalm-suppress UndefinedPropertyAssignment    */
+                    $commodity->transferCount = $count;
+                    $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
                     $manager->setExternalData([
                         'warehouse_id' => $order->warehouse_id,
                         'order' => $order,
