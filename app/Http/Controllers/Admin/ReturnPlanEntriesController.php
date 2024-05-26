@@ -125,6 +125,12 @@ class ReturnPlanEntriesController extends BaseController
             return $this->response();
         }
 
+        // box所属退仓入库单是否属于当前仓库
+        $warehouseId = BulkCommodity::currentWarehouse();
+        if ($warehouseId != $box->entry->warehouse_id) {
+            return $this->response([], '退仓计划属于仓库: ' . $box->entry->warehouse_id . ', 当前仓库为：' . $warehouseId, 422);
+        }
+
         if (!$box->canCheck()) {
             return $this->response([], 'Tracking状态不正确: ' . $box->state, 422);
         }
