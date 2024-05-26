@@ -30,7 +30,13 @@ class UserStatementsController extends BaseController
     private function getOrderFromOrderId($id)
     {
         $order = null;
-        if (substr($id, 0, 1) == 'O') {
+        if (substr($id, 0, 2) == 'BA') {
+            $order = BulkWarehouseEntry::where('entryId', $id)->first();
+        }
+        if (!$order && substr($id, 0, 2) == 'RP') {
+            $order = ReturnPlanEntry::where('entryId', $id)->first();
+        }
+        if (!$order && substr($id, 0, 1) == 'O') {
             $order = OutboundOrder::where('orderId', $id)->first();
         }
         if (!$order && substr($id, 0, 1) == 'B') {
@@ -41,12 +47,6 @@ class UserStatementsController extends BaseController
         }
         if (!$order && substr($id, 0, 1) == 'A') {
             $order = WarehouseEntry::where('entryId', $id)->first();
-        }
-        if (!$order && substr($id, 0, 2) == 'BA') {
-            $order = BulkWarehouseEntry::where('entryId', $id)->first();
-        }
-        if (!$order && substr($id, 0, 2) == 'RP') {
-            $order = ReturnPlanEntry::where('entryId', $id)->first();
         }
         return $order;
     }

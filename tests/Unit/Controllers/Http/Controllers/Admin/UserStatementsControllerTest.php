@@ -128,12 +128,12 @@ class UserStatementsControllerTest extends \Tests\FeatureTestCase
         ]))->assertStatus(422)
         ->assertSee('\u8ba2\u5355\u67e5\u627e\u5931\u8d25'); // 订单查找失败
         $orderList = [
+            BulkWarehouseEntry::class => 'entryId',
+            ReturnPlanEntry::class => 'entryId',
             OutboundOrder::class => 'orderId',
             BulkOutboundOrder::class => 'orderId',
             ReturnOrder::class => 'orderId',
             WarehouseEntry::class => 'entryId',
-            BulkWarehouseEntry::class => 'entryId',
-            ReturnPlanEntry::class => 'entryId',
         ];
         foreach ($orderList as $class => $idKey) {
             $order = factory($class)->create([
