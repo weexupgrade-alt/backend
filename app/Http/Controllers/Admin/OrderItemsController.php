@@ -205,6 +205,7 @@ class OrderItemsController extends Controller
                     $maxcount = $shelves['maxcount'];
                     $containerId = $shelves['container_id'];
 
+                    /** @var Commodity|null $commodity */
                     $commodity = Commodity::query()
                         ->find($commodityId);
                     if (empty($commodity)) {
@@ -214,8 +215,8 @@ class OrderItemsController extends Controller
                     $item->meta = ['mount_count' => $count];
                     $item->save();
                     // 库存变更
-                    $item->commodity->transferCount = $count;
-                    $manager = $item->commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
+                    $commodity->transferCount = $count;
+                    $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
                     $manager->setExternalData([
                         'container_type' => $shelves['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                         'warehouse_id' => $order->warehouse_id,

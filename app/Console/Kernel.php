@@ -42,6 +42,7 @@ use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorag
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleHistoryInit;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandlePutInit;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleSmallStorageBoxHistory;
+use App\Console\Commands\Ones\BigSmallMergeTwoStage\Temp\TempSeeChargeCount;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
 use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
@@ -296,6 +297,7 @@ class Kernel extends ConsoleKernel
         HandlePutInit::class,
         HandleHistoryInit::class,
         AddTrayStorage::class, // 新增卡板区储位
+        TempSeeChargeCount::class,
     ];
 
     /**
