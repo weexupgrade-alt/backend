@@ -64,12 +64,18 @@ class InventoryCheck3 extends Command
         $data = []; // 变动的商品 及 库存； 因为一个订单中，同一个商品，可能有多条出入库记录，需要按商品聚合到一起，去校验
         $query->where('created_at', '>', now()->subDay()->startOfDay())
             ->get()->each(function ($log) use (&$data) {
-                $key = $log->commodity_id . '-' . $log->warehouse_id . '-' . $log->change_method . '-' . $log->request_id
+                $key = $log->commodity_id . '-' . $log->warehouse_id . '-' . $log->change_method . '-'
                     . $log->entry_id . $log->order_id . $log->remark;
                 // 大宗批量弃置，还需要按照 discard_id 来区分 key
                 if (isset($log->meta['discard_id'])) {
                     $key .= $log->meta['discard_id'];
                 }
+
+                // 退仓如果多个箱子分批上，那么则不需要按照 request_id 聚合
+                if (!in_array($log->change_method, [InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY])) {
+                    $key .= $log->request_id;
+                }
+
                 if (!isset($data[$key])) {
                     $data[$key] = [
                         'count' => $log->add_quantity - $log->deduce_quantity,
