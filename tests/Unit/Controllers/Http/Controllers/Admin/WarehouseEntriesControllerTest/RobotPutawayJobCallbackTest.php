@@ -44,6 +44,7 @@ class RobotPutawayJobCallbackTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->artisan('migrate');
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs();
@@ -184,6 +185,17 @@ class RobotPutawayJobCallbackTest extends TestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK
         ]);
+
+        factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $container->id,
+        ]);
+
         $stocktake = factory(WarehouseEntriesStocktake::class)->create([
             'is_robot_job' => true,
         ]);
