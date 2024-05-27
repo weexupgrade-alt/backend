@@ -842,9 +842,10 @@
     </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Http/Controllers/Admin/ReturnOrdersController.php">
-    <UndefinedMagicPropertyFetch occurrences="5">
+    <UndefinedMagicPropertyFetch occurrences="6">
       <code>$commodity-&gt;id</code>
       <code>$order-&gt;orderId</code>
+      <code>$order-&gt;id</code>
       <code>$order-&gt;user</code>
       <code>$order-&gt;warehouse_id</code>
       <code>$order-&gt;warehouse_id</code>

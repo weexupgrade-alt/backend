@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use Mockery\MockInterface;
+use App\Services\Notify\Feishu;
 
 class BulkOutboundOrderTest extends TestCase
 {
@@ -57,6 +58,112 @@ class BulkOutboundOrderTest extends TestCase
 
         Queue::assertPushedOn('file-service', AdminBulkOutboundOrderMarkBarcodes::class);
     }
+
+    /**
+     * 大宗订单运费和自提费不可以同时为0
+     */
+    public function testBulkOutboundTransferOrderChargeNotify()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
+            $mock->shouldReceive('charge')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getOneDiscount')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_SIGCON',
+                    'chinese_name' => 'CHARGE_NAME_SIGCON',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_HANDLE',
+                    'chinese_name' => 'CHARGE_NAME_HANDLE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_PACKING',
+                    'chinese_name' => 'CHARGE_NAME_PACKING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_SERVICE',
+                    'chinese_name' => 'CHARGE_NAME_SERVICE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_FUEL',
+                    'chinese_name' => 'CHARGE_NAME_FUEL',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_ADDRESS_REMOTE',
+                    'chinese_name' => 'CHARGE_NAME_ADDRESS_REMOTE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_LONG',
+                    'chinese_name' => 'CHARGE_NAME_OVER_LONG',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_WEIGHT',
+                    'chinese_name' => 'CHARGE_NAME_OVER_WEIGHT',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_OVER_LARGE',
+                    'chinese_name' => 'CHARGE_NAME_OVER_LARGE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_BUSY_SEASON',
+                    'chinese_name' => 'CHARGE_NAME_BUSY_SEASON',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CHANGE_BARCODE',
+                    'chinese_name' => 'CHARGE_NAME_CHANGE_BARCODE',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CATEGORY',
+                    'chinese_name' => 'CHARGE_NAME_CATEGORY',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_PICKUP_SELF',
+                    'chinese_name' => 'CHARGE_NAME_PICKUP_SELF',
+                ],
+
+            ]);
+        });
+
+        // mock Fei Shu 通知
+        $this->mock(Feishu::class, function ($mock) {
+            $mock->shouldReceive('sendNotifyText')->withAnyArgs();
+        });
+
+        $user = factory(User::class)->create();
+
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'user_id' => $user->id,
+        ]);
+
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_UNCHARGED;
+        $bulkOutboundOrder->save();
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+            'shipping_channel_key' => 'truck',
+        ]);
+
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+
+        $bulkOutboundOrder = BulkOutboundOrder::find($bulkOutboundOrder->id);
+        $message =  "大宗订单 " . $bulkOutboundOrder->getOrderId() . " 运费与自提费不可同时为0";
+        $this->expectExceptionMessage($message);
+        $bulkOutboundOrder->charge();
+    }
+
 
     /**
      * 没有箱子的情况

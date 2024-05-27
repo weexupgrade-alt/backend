@@ -447,6 +447,52 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response->assertSee('67890');
         $response->assertSee('101112');
     }
+
+    /**
+     * 大宗 vc/transfer 总数量验证
+     */
+    public function testBulkOutboundOrderWitWrongCount()
+    {
+        $formData = [
+            // 随机 transfer 或者 vc
+            'type' => $this->faker->randomElement(['transfer', 'vc']),
+            'isTransport' => false,
+            'deliveries' => [
+                [
+                    '_id' => 'kXRsdr',
+                    'commodities' => [
+                        [
+                            // 商品总数量必须是大于等于1的整数
+                            'count' => $this->faker->randomElement([null, -1, 0, 1.1]),
+                            'id' => $this->bulkCommodity->id,
+                            'newBarcodes' => [
+                                [
+                                    'new_barcode' => '中文',
+                                    'count' => 1,
+                                ]
+                            ]
+                        ]
+                    ],
+                    'boxes' => [],
+                    'formData' => [
+                        'consigneeAddress' => [
+                            'street1' => '4898 Forest Avenue',
+                            'country' => '中国',
+                            'city' => 'New York',
+                            'postal_code' => '10011'
+                        ],
+                        'sub_box_type' => false
+                    ]
+                ]
+            ],
+            "warehouseId" => $this->warehouse->id
+        ];
+
+        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData)
+            ->assertStatus(400)
+            ->assertSee('\u5546\u54c1\u603b\u6570\u91cf\u5fc5\u987b\u662f\u5927\u4e8e\u7b49\u4e8e1\u7684\u6574\u6570');
+        // 商品总数量必须是大于等于1的整数
+    }
     /**
      * 大宗 vc/transfer 多条码验证
      */

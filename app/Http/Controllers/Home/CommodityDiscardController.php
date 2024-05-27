@@ -19,7 +19,7 @@ class CommodityDiscardController extends BaseController
             'multiSkuOrBarCode' => 'string',
         ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $query = CommodityDiscard::with('commodity')->where('warehouse_id', $warehouseId)->where('user_id', auth()->id());
 
         if ($request->has('state')) {
@@ -76,7 +76,7 @@ class CommodityDiscardController extends BaseController
     {
         $query = $this->getQueries($request);
         $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         foreach ($records as &$record) {
             $record['commodity']['total_mounted_count'] = $record->commodity->totalCountByWarehouse($warehouseId);
         }
@@ -106,7 +106,7 @@ class CommodityDiscardController extends BaseController
             'warehouseId' => 'integer',
         ]);
         $count = $request->input('count');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         /** @var CommodityDiscard $commodityDiscard */
         $commodityDiscard = CommodityDiscard::query()->find($id);
         if (!$commodityDiscard || $commodityDiscard->state != CommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != auth()->id()) { /** @phpstan-ignore-line */
@@ -135,7 +135,7 @@ class CommodityDiscardController extends BaseController
         /** @psalm-var  Commodity $commodity */
         $commodity = Commodity::find($commodityId);
         $count = $request->get('count', 0);
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $warehouseMountedCount = $commodity->totalCountByWarehouse($warehouseId);
         Helper::writeLog('commodity-discard', 'start: comId=' . $commodityId . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);

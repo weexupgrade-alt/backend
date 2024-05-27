@@ -164,6 +164,7 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $response->assertStatus(400);
         $response->assertSee('大宗条码长度必须在5-35之间.');
     }
+
     public function checkStart(WarehouseStorageTask $task, $container, $batch)
     {
         $task->runEvent('start');
@@ -233,5 +234,51 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $chargeDetails = $commodity->chargeDetails()->getResults()->toArray();
         Assert::assertNotEmpty($chargeDetails);
         Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '换标费'));
+    }
+
+
+    /**
+     * 小转大时，如果大宗不存在，则会创建大宗商品
+     */
+    public function testCommodityChangeToBulkWhileBulkNotExist()
+    {
+        [$commodity, ,] = $this->factoryChangeType(10);
+
+        $newBarcode = $this->faker->numerify('#####');
+        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
+        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
+        $response->assertStatus(200);
+
+        // 此时生成了对应的大宗商品
+        $this->assertTrue(BulkCommodity::where(['barCode' => $newBarcode, 'SKU' => $commodity->SKU])->exists());
+    }
+
+    /**
+     * 小转大时，如果完成任务时，大宗商品不存在，应当抛出异常
+     */
+    public function testCommodityChangeToBulkWhenFinishButBulkNotExist()
+    {
+        [$commodity, $container, $batch] = $this->factoryChangeType(10);
+
+        $newBarcode = $this->faker->numerify('#####');
+        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
+        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
+        $response->assertStatus(200);
+
+        $task = WarehouseStorageTask::where([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $this->warehouseId,
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+        ])->first();
+        $this->assertNotEmpty($task);
+
+        $this->checkTaskList($task, $newBarcode);
+
+        $this->checkStart($task, $container, $batch);
+
+        // 删除大宗商品, 无法完成任务，会抛出异常
+        BulkCommodity::where(['barCode' => $newBarcode, 'SKU' => $commodity->SKU])->delete();
+        $this->expectExceptionMessage("条码为{$newBarcode}的大宗商品不存在，无法转换");
+        $task->runEvent('finish');
     }
 }

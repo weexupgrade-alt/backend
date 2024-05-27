@@ -49,7 +49,7 @@ class BulkOutboundOrdersController extends BaseController
 
     protected function dealCommonQueries(Request $request, array $search, bool $isQueryWarehouse)
     {
-        $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId    = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
         $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
