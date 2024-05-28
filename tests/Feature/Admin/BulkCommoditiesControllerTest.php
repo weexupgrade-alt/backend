@@ -58,10 +58,77 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
             'commodity_id' => 1,
         ]);
 
-        $this->adminSignIn()
+        // 查询最新的储位
+        $container = BulkWarehouseStorage::query()->latest()->first();
+        $container->created_at = now()->addDays(-1);
+        $container->save();
+
+        // 给日志再增加一个储位
+        $container1 = factory(BulkWarehouseStorage::class)->create();
+
+        $log->container_id = $log->container_id . ',' . $container1->id;
+        $log->container = $log->container . ',' . $container1->container_id;
+        $log->save();
+
+        $response = $this->adminSignIn()
             ->get(route('admin.bulk-commodities.storage-records', [
                 'warehouseId' => 1,
-            ]))
-            ->assertSee($log->id);
+            ]));
+        $response->assertSee($log->id);
+
+        // 断言是否返回拼接储位编号
+        $response->assertSee($container->join_container_id . ',' . $container1->join_container_id);
+
+        // 测试 container_id 为 json 的情况
+        $log->container_id = json_encode([
+            'a' => 1,
+            'b' => 2,
+            'c' => 3
+        ]);
+        $log->save();
+        $response = $this->adminSignIn()
+            ->get(route('admin.bulk-commodities.storage-records', [
+                'warehouseId' => 1,
+            ]));
+        $response->assertSee($log->id);
+
+        // 断言没有返回拼接储位编号
+        $response->assertDontSee($container->join_container_id . ',' . $container1->join_container_id);
+
+        // 测试 container_id 为 null 的情况
+        $log->container_id = null;
+        $log->save();
+        $response = $this->adminSignIn()
+            ->get(route('admin.bulk-commodities.storage-records', [
+                'warehouseId' => 1,
+            ]));
+        $response->assertSee($log->id);
+
+        // 断言没有返回拼接储位编号
+        $response->assertDontSee($container->join_container_id . ',' . $container1->join_container_id);
+
+        // 测试 container_id 为 空字符串的情况
+        $log->container_id = '';
+        $log->save();
+        $response = $this->adminSignIn()
+            ->get(route('admin.bulk-commodities.storage-records', [
+                'warehouseId' => 1,
+            ]));
+        $response->assertSee($log->id);
+
+        // 断言没有返回拼接储位编号
+        $response->assertDontSee($container->join_container_id . ',' . $container1->join_container_id);
+
+        // 测试 container_id 为包含字母的字符串的情况
+        $log->container_id = 'A1,B3,C3';
+        $log->save();
+        $response = $this->adminSignIn()
+            ->get(route('admin.bulk-commodities.storage-records', [
+                'warehouseId' => 1,
+            ]));
+        $response->assertSee($log->id);
+
+        // 断言没有返回拼接储位编号
+        $response->assertDontSee($container->join_container_id . ',' . $container1->join_container_id);
     }
 }

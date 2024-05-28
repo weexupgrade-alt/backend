@@ -1,5 +1,6 @@
 <?php
 
+use App\BulkWarehouseStorage;
 use App\User;
 use App\Warehouse;
 use Faker\Generator as Faker;
@@ -7,6 +8,7 @@ use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(\App\BulkWarehouseInventoryLog::class, function (Faker $faker) {
+    $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create();
     return [
         'data_type' => 'bulk_commodity',
         'logable_type' => $faker->word(),
@@ -21,8 +23,8 @@ $factory->define(\App\BulkWarehouseInventoryLog::class, function (Faker $faker) 
         'commodity_id' => 5,
         'commodity_name' => $faker->word(),
         'commodity_barcode' => $faker->word(),
-        'container_id' => $faker->word(),
-        'container' => $faker->word(),
+        'container_id' => $bulkWarehouseStorage->id,
+        'container' => $bulkWarehouseStorage->container_id,
         'order_id' => null,
         'order_no' => null,
         'entry_id' => null,

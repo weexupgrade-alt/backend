@@ -272,6 +272,11 @@ parameters:
 			path: app/BulkWarehousesPutCommodityBatch.php
 
 		-
+			message: "#^Access to an undefined property App\\\\WarehousesPutCommodityBatch\\:\\:\\$parentBatch\\.$#"
+			count: 1
+			path: app/WarehousesPutCommodityBatch.php
+
+		-
 			message: "#^Property App\\\\BulkWarehousesPutStorageBatch\\:\\:\\$chargeManager is never read, only written\\.$#"
 			count: 1
 			path: app/BulkWarehousesPutStorageBatch.php
@@ -837,7 +842,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
-			count: 3
+			count: 4
 			path: app/Http/Controllers/Admin/BulkScatteredPutAwayController.php
 
 		-
@@ -2666,12 +2671,12 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\WarehouseEntryBoxItem\\:\\:\\$commodity\\.$#"
-			count: 7
+			count: 8
 			path: app/WarehouseEntryBoxItem.php
 
 		-
 			message: "#^Access to an undefined property App\\\\WarehouseEntryBoxItem\\:\\:\\$entry\\.$#"
-			count: 1
+			count: 2
 			path: app/WarehouseEntryBoxItem.php
 
 		-

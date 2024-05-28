@@ -5,8 +5,9 @@ namespace App\Services\Charge\Manager;
 use App\BulkOutboundOrder;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
-use App\Exceptions\ChargeException;
+use App\Exceptions\LogicException;
 use App\Warehouse;
+use App\Services\Notify\Feishu;
 
 class BulkOrderTransferManager extends BulkOutboundOrderManager
 {
@@ -17,7 +18,11 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
 
         // 运费与自提费必有一个
         if ($shippingCharge->base() <= 0 && $pickupSelfCharge->base() <= 0) {
-            throw new ChargeException(static::class . " 大宗订单 " . $this->chargeable->getOrderId() . " 运费与自提费不可同时为0");
+            $message = "大宗订单 " . $this->chargeable->getOrderId() . " 运费与自提费不可同时为0";
+            Feishu::sendNotifyText($message, Feishu::LEVEL_INFO, [
+                Feishu::TAG_EXCEPTION
+            ]);
+            throw new LogicException($message);
         }
         return true;
     }

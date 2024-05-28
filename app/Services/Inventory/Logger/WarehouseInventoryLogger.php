@@ -3,6 +3,7 @@
 namespace App\Services\Inventory\Logger;
 
 use App\Helper;
+use App\Warehouse;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorageCommodity;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,7 @@ class WarehouseInventoryLogger extends Logger
     protected WarehousesStorageCommodity $storageCommodity;
 
     protected $remark = '';
+    protected $containerType = Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
 
     protected $beforeMaxCount = 0;
     protected $afterMaxCount = 0;
@@ -32,6 +34,16 @@ class WarehouseInventoryLogger extends Logger
     public function getStorageArea(): string
     {
         return $this->storageArea;
+    }
+
+    public function setContainerType(string $containerType): void
+    {
+        $this->containerType = $containerType;
+    }
+
+    public function getContainerType(): string
+    {
+        return $this->containerType;
     }
 
     public function setBeforeMaxCount(int $beforeMaxCount): void
@@ -151,6 +163,7 @@ class WarehouseInventoryLogger extends Logger
         return [
 //            'storage_area' => $this->storageCommodity->id,
             'storage_area' => $this->getStorageArea(),
+            'container_type' => $this->getContainerType(),
             'container_id' => $this->storageCommodity->container_id,
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,

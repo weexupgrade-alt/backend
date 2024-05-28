@@ -183,6 +183,8 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
         $this->assertEquals(0, $log->before_quantity);
         $this->assertEquals(1, $log->after_quantity);
         $this->assertEquals($commodity->user_id, $log->user_id);
+        $this->assertEquals($container->id, $log->container_id);
+        $this->assertEquals($container->container_id, $log->container);
 
         // 断言库存
         $commodity->refresh();
@@ -245,6 +247,8 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
         $this->assertEquals(200, $log->before_quantity);
         $this->assertEquals(198, $log->after_quantity);
         $this->assertEquals($commodity->user_id, $log->user_id);
+        $this->assertEquals($bulkWarehouseStorage->id, $log->container_id);
+        $this->assertEquals($bulkWarehouseStorage->container_id, $log->container);
 
         // 断言库存
         $commodity->refresh();

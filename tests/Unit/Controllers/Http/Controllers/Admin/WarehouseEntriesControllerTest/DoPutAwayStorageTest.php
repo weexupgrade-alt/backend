@@ -35,7 +35,6 @@ class DoPutAwayStorageTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs();
@@ -52,6 +51,7 @@ class DoPutAwayStorageTest extends TestCase
             define('LARAVEL_START', microtime(true));
         }
         $this->artisan('migrate');
+        $this->seed(TestingSeeder::class);
         $this->commodity1 = factory(Commodity::class)->create();
     }
 
@@ -73,6 +73,74 @@ class DoPutAwayStorageTest extends TestCase
         ]);
 
         return [$stockTake->id, $item->id];
+    }
+
+    /**
+     * 普通上架一个卡板区，查看能否上架成功，并且查看出入库日志是否正常
+     * @group test-ordinary-tray-put-away
+     */
+    public function testOrdinaryTrayPutAway()
+    {
+        $url = route('admin.warehouse-entries.do-put-away');
+
+        // 拿取清点数据
+        list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
+
+        $warehouseId = 1;
+        // 整理新的头程数据
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => $warehouseId,
+        ]);
+        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+            'box_id' => $warehouseEntryBox->id,
+            'commodity_id' => $this->commodity1->id,
+        ]);
+
+        // 卡板区
+        factory(WarehousesStorage::class)->create([
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+            'warehouse_id' => $warehouseId,
+            'container_id' => 11,
+            'container_type' => Warehouse::CONTAINER_AREA_TYPE_TRAY
+        ]);
+
+        // 查找一个密集区储位
+        $storage = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', $warehouseId)
+            ->where('container_id', 11)
+            ->orderBy('id')
+            ->first();
+
+        // 整理需要上架的商品数据
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storage->container_id,
+                    'container_type' => $storage->container_type,
+                    'count' => 20,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $itemId,
+                ]
+            ],
+        ];
+
+        $response = $this->adminSignIn()->post($url, $requestData);
+
+        // 查看下出入库日志
+        $log = WarehouseInventoryLog::query()->orderByDesc('id')->first();
+        // 出入库这里记载的应该就是卡板区了
+        $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_TRAY, $log->container_type);
     }
 
     /**
@@ -1043,16 +1111,17 @@ class DoPutAwayStorageTest extends TestCase
             'warehouse_id' => 1,
         ]);
 
-        $containerRack1 = WarehousesStorage::query()
-            ->where('warehouse_id', 1)
-            ->whereNull('commodity_id')
-            ->where('storage_area', Warehouse::AREA_RACK)
-            ->first();
-        $containerRack2 = WarehousesStorage::query()
-            ->where('warehouse_id', 1)
-            ->whereNull('commodity_id')
-            ->where('storage_area', Warehouse::AREA_RACK)
-            ->first();
+        $containerRack1 = factory(WarehousesStorage::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $containerRack2 = factory(WarehousesStorage::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
         $requestData = [
             'id' => $entry->id,
             'stocktake_id' => $stockTake->id,

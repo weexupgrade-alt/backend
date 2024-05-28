@@ -26,7 +26,7 @@ class WarehouseStorageController extends BaseController
      */
     public function container(ContainerRequest $request)
     {
-        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $containerId = $request->input('container_id', null);
         $storageArea = $request->input('storage_area', null);
 

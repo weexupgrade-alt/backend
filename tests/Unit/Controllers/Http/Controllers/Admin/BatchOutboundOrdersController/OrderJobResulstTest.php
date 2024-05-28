@@ -828,6 +828,112 @@ class OrderJobResulstTest extends RobotTestCase
     }
 
     /**
+     * orderJobResult PICKCOMPLETE - UNKNOW EXCEPTION
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testPickCompleteUnknownException()
+    {
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->newRobotCallback($batchOutboundOrder, false, true);
+        $this->toteInDuctSuccess($batchOutboundOrder);
+
+        $batchOutboundOrder->refresh();
+        /** @var RobotOrderJob $orderJob */
+        foreach ($batchOutboundOrder->robotOrderJobs as $orderJob) {
+            $data = [
+                'EventType' => 'PICK',
+                'EventInfo' => '',
+                'JobId' => $orderJob->id,
+                'JobStatus' => 'COMPLETED',
+                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+                'JobStation' => 'LOCUS',
+                'ToteId' => $orderJob->label_sn,
+                'JobRobot' => $orderJob->robot->robot_sn,
+                'JobMethod' => $orderJob->job_method,
+                'RequestId' => null,
+                'JobTasks' => [
+                    'OrderJobResultTask' => []
+                ]
+            ];
+
+            $orderJobResultTasks = [];
+            foreach ($orderJob->tasks as $orderJobTask) {
+                $orderJobResultTasks[] = [
+                    'JobTaskId' => $orderJobTask->id,
+                    'OrderId' => $orderJobTask->order_sn,
+                    'OrderLineId' => $orderJobTask->order_line_id,
+                    'OrderTaskId' => $orderJobTask->order_task_id,
+                    'CustOwner' => $orderJobTask->cust_owner,
+                    'SiteId' => $orderJobTask->site_id,
+                    'TaskStatus' => 'COMPLETED',
+                    'TaskType' => $orderJobTask->task_type,
+                    'TaskLocation' => $orderJobTask->task_location,
+                    'TaskQty' => $orderJobTask->task_qty,
+                    'ExecQty' => 0,
+                    'ExecUser' => 'LOCUS',
+                    'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
+                    'ExecRobot' => $orderJob->robot->robot_sn,
+                    'ItemNo' => $orderJobTask->item_no,
+                    'ExceptionCode' => 'UNKNOW',
+                    'ExceptionReason' => '',
+                ];
+            }
+            $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
+            $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+
+            // pick 回调
+            $response = $this->call(
+                'POST',
+                route('api.robot.orderJobResult'),
+                [],
+                [],
+                [],
+                $this->setHeaders(),
+                $xmlData
+            );
+
+            $response->assertStatus(200);
+            $result = $response->getContent();
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
+
+            // pickComplete 回调
+            $data['EventType'] = 'PICKCOMPLETE';
+            $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+            $response = $this->call(
+                'POST',
+                route('api.robot.orderJobResult'),
+                [],
+                [],
+                [],
+                $this->setHeaders(),
+                $xmlData
+            );
+
+            $response->assertStatus(200);
+            $result = $response->getContent();
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
+
+            $orderJob->refresh();
+
+            foreach ($orderJob->tasks as $task) {
+                $this->assertNotEquals(null, $task->exec_user);
+                $this->assertNotEquals(null, $task->exec_date);
+                $this->assertNotEquals(null, $task->exec_robot);
+                $this->assertEquals(RobotOrderJobTask::STATE_FAILED, $task->state);
+                $this->assertEquals(1, $task->picks()->count());
+            }
+            $this->assertEquals(RobotOrderJob::STATE_CANCELED, $orderJob->state);
+            $this->assertEquals(false, $orderJob->bin->occupied);
+            $this->assertEquals('拣选完成', $orderJob->last_callback_event);
+        }
+
+        // 批次下的拣货作业是否全部完成
+        $batchOutboundOrder->refresh();
+        $this->assertEquals(true, $batchOutboundOrder->robot_completed);
+    }
+
+    /**
      * orderJobResult PICKCOMPLETE - SHORT
      * @test
      * @group Unit/Controllers

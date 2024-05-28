@@ -38,9 +38,12 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
+use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleHistoryInit;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandlePutInit;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleSmallStorageBoxHistory;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240503;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew2024050302;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
 use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
@@ -59,6 +62,7 @@ use App\Console\Commands\Ones\CommodityStorageMerge\Merge\MergeStorage;
 use App\Console\Commands\Ones\CommodityStorageMerge\UpdateOldTableName;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
+use App\Console\Commands\Ones\CreateCommodityForChangeTypeCommand;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
@@ -219,6 +223,8 @@ class Kernel extends ConsoleKernel
         ExportBulkOutboundOrderHandleData::class,
         AddAdminPermissions0229::class,
         AddPermissionsToRoleNew20240324::class,
+        AddPermissionsToRoleNew20240503::class,
+        AddPermissionsToRoleNew2024050302::class,
 
         // 单次执行数据修复
         ProcessAliOrdersCharge::class,
@@ -294,6 +300,8 @@ class Kernel extends ConsoleKernel
         HandleSmallStorageBoxHistory::class, // 处理小包储位箱子历史数据
         HandlePutInit::class,
         HandleHistoryInit::class,
+        AddTrayStorage::class, // 新增卡板区储位
+        CreateCommodityForChangeTypeCommand::class,
     ];
 
     /**

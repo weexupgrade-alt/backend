@@ -48,6 +48,8 @@ class RouteServiceProvider extends ServiceProvider
         $this->mapRobotRoute();
 
         $this->mapApiForRobotRoutes();
+
+        $this->mapMobileRoute();
     }
 
     protected function mapBulkRoute()
@@ -116,5 +118,11 @@ class RouteServiceProvider extends ServiceProvider
     {
         Route::prefix('api/robot')
             ->group(base_path('routes/apiForRobot.php'));
+    }
+    protected function mapMobileRoute()
+    {
+        Route::middleware('web')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/mobile.php'));
     }
 }

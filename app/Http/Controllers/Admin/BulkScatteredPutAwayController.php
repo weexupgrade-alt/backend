@@ -70,6 +70,8 @@ class BulkScatteredPutAwayController extends BaseController
                 $containers[$container_id] = $batch->box->container;
                 $containers[$container_id]['mounted_count'] = $batch->mounted_count;
                 $containers[$container_id]['source_chinese'] = $this->container_source[$batch->box->container->source];
+                // 储位编号返货 join_container_id
+                $containers[$container_id]['container_id'] = $batch->box->container->join_container_id;
             }
         }
         $data = [

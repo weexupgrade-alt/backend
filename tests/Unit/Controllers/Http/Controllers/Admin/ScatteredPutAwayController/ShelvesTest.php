@@ -10,6 +10,7 @@ use App\WarehouseCommoditiesArea;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
+use App\WarehouseInventoryLog;
 use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -157,6 +158,10 @@ class ShelvesTest extends TestCase
         $this->assertEquals(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $history->source);
         $this->assertEquals('USD', $history->currency);
 
+        // 查看一下出入库日志
+        $log = WarehouseInventoryLog::query()->orderByDesc('id')->first();
+        $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_DEFAULT, $log->container_type);
+
         // 查看发货区域表是否正常创建
         $warehouseCommodityArea = WarehouseCommoditiesArea::query()
             ->where('commodity_id', $commodity1->id)
@@ -182,11 +187,13 @@ class ShelvesTest extends TestCase
             'commodity_id' => $commodity1->id,
         ]);
 
+        // 卡板区
         factory(WarehousesStorage::class)->create([
-           'commodity_id' => null,
+            'commodity_id' => null,
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => $warehouseId,
             'container_id' => 11,
+            'container_type' => Warehouse::CONTAINER_AREA_TYPE_TRAY
         ]);
 
         // 查找一个密集区储位
@@ -209,6 +216,7 @@ class ShelvesTest extends TestCase
                 'container_id' => $storage->container_id,
                 'count' => 10,
                 'maxcount' => '30',
+                'container_type' => $storage->container_type,
             ]
         ];
         $requestData['shelves_data'] = $shelvesData;
@@ -235,6 +243,11 @@ class ShelvesTest extends TestCase
         $this->assertEquals(10, $warehouseStorageCommodity->count);
         $this->assertEquals($warehouseStorageCommodity->source_id, $commodity1->id);
 
+        // 查看下出入库日志
+        $log = WarehouseInventoryLog::query()->orderByDesc('id')->first();
+        // 出入库这里记载的应该就是卡板区了
+        $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_TRAY, $log->container_type);
+
         // 查看发货区域表是否正常创建
         $warehouseCommodityArea = WarehouseCommoditiesArea::query()
             ->where('commodity_id', $commodity1->id)
@@ -259,6 +272,7 @@ class ShelvesTest extends TestCase
                 'container_id' => $storage->container_id,
                 'count' => 5,
                 'maxcount' => '40',
+                'container_type' => $storage->container_type,
             ]
         ];
         $requestData['shelves_data'] = $shelvesData;

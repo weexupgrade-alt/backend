@@ -4,11 +4,13 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
+use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\StorageManager\PutAwayValidateManager;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
@@ -74,6 +76,7 @@ class WarehousesStorage extends Model implements Auditable
         'maxcount',
         'is_full',
         'data_type',
+        'container_type',
     ];
 
     protected $appends = [
@@ -109,7 +112,7 @@ class WarehousesStorage extends Model implements Auditable
         $histories = $this->histories()->whereNull('released_at')->get();
 
         if (count($histories) == 0) {
-            $content = '【小包储位释放】' . $this->id . '；找不到该储位历史记录';
+            $content = '【小包储位】' . $this->id . '；操作储位时找不到该储位历史记录';
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_STORAGE,
             ]);
@@ -117,7 +120,7 @@ class WarehousesStorage extends Model implements Auditable
         }
 
         if (count($histories) > 1) {
-            $content = '【小包储位释放】' . $this->id . '；未释放的储位历史记录不止1条';
+            $content = '【小包储位】' . $this->id . '；操作储位时发现储位未释放的历史记录不止1条';
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                Feishu::TAG_STORAGE,
             ]);
@@ -233,6 +236,23 @@ class WarehousesStorage extends Model implements Auditable
     {
         return $this->storageCommodity()->sum('mounted_count');
     }
+    public function exclusiveLock()
+    {
+        // 仅查询机器人上架时产生的排他锁
+        return WarehouseStoragePutawayHoldLog::query()
+                                    ->where('source_type', StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY)
+                                    ->where('warehouse_id', $this->warehouse_id)
+                                    ->where('container_id', $this->container_id)
+                                    ->where('storage_area', $this->storage_area)
+                                    ->whereNull('released_at');
+    }
+    /**
+     * 检查是否有(机器人上架)排他锁
+     */
+    public function isLocked()
+    {
+        return $this->exclusiveLock()->count() > 0;
+    }
 
     public static function currentTotalCount($commodityId, $warehouseId = null)
     {
@@ -278,7 +298,7 @@ class WarehousesStorage extends Model implements Auditable
      * @throws InventoryException
      * @throws LogicException
      */
-    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null)
+    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null)
     {
         $isNewStorage = false;
         if ($count == 0) {
@@ -294,8 +314,13 @@ class WarehousesStorage extends Model implements Auditable
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
+            ->where('container_type', $containerType)
             ->orderBy('id', 'desc')
             ->first();
+
+        if (empty($container)) {
+            throw new InventoryException('系统中未查找到需要上架的储位');
+        }
 
         if (empty($container->commodity_id)) {
             // 占据储位， 检查锁
@@ -312,6 +337,12 @@ class WarehousesStorage extends Model implements Auditable
     public function tryRelease($from = null)
     {
         if ($this->storageCommodity()->sum('mounted_count') > 0) {
+            return;
+        }
+
+        // 当前仅机器人上架时，锁定储位不释放
+        // 若存在上架中的储位排他锁，不释放
+        if ($this->isLocked()) {
             return;
         }
 

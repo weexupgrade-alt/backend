@@ -25,20 +25,20 @@ use Illuminate\Support\Facades\Redis;
 class WarehouseManager
 {
     // 库存上架
-    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null, $sourceId = null, $containerId = null, $storageArea = null, $maxcount = 0, $storageBatch = null, $now = null)
+    public function putAway($commodityId, $warehouseId, $count, $changeMethod, $remark = null, $putOnAt = null, $sourceId = null, $containerId = null, $storageArea = null, $maxcount = 0, $storageBatch = null, $now = null, $containerType = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
         $lock = Commodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
 
-        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount, $storageBatch, $now) {
+        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount, $storageBatch, $now, $containerType) {
             // 替换下变量名，更容易理解。
             $source = $changeMethod;
             // 占据储位之前，创建批次记录
             WarehousesPutCommodityBatch::tryGenerate($storageBatch, $commodityId);
 
             // 查找到上架储位信息
-            list($container, $isNewStorage) = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea);
+            list($container, $isNewStorage) = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType);
 
             // 如果是首次上架，紧接着就创建储位占据历史
             if ($isNewStorage) {
@@ -111,6 +111,7 @@ class WarehouseManager
             $log->setRemark($remark);
             $log->setBeforeMaxCount($beforeMaxCount);
             $log->setAfterMaxCount($afterMaxCount);
+            $log->setContainerType($containerType);
             $log->saveLog();
 
             $storageCommodity->remark = $remark;
