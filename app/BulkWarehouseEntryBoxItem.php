@@ -7,9 +7,6 @@ use App\Traits\HasSnowflakePrimary;
 use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
-/**
- *
- */
 class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

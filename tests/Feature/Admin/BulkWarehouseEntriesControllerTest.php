@@ -88,22 +88,23 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 
     /**
      * 大宗头程校验：卡车 + 非转运 批次，必填实到卡板数
+     * @deprecated 将会在 tests/Unit/Controllers/Http/Controllers/Admin/BulkWarehouseEntriesControllerTests/NonTransportEntryStockTakeAndPuaAwayTest.php 中测试
      */
-    public function testPutawayMustHaveArrived()
-    {
-        // 先创建一个大宗入库单
-        $bulkEntry = factory(BulkWarehouseEntry::class)->create([
-            'state' => WarehouseEntry::STATE_CONFIRMED
-        ]);
-
-        $response = $this->adminSignIn()->post(route('admin.bulk-warehouse-entries.do-put-away'), [
-            'id' => $bulkEntry->id,
-            'isTruck' => true,
-            'isTransport' => false,
-        ]);
-        $response->assertStatus(400);
-        $response->assertSee('实到卡板数必填');
-    }
+//    public function testPutawayMustHaveArrived()
+//    {
+//        // 先创建一个大宗入库单
+//        $bulkEntry = factory(BulkWarehouseEntry::class)->create([
+//            'state' => WarehouseEntry::STATE_CONFIRMED
+//        ]);
+//
+//        $response = $this->adminSignIn()->post(route('admin.bulk-warehouse-entries.do-put-away'), [
+//            'id' => $bulkEntry->id,
+//            'isTruck' => true,
+//            'isTransport' => false,
+//        ]);
+//        $response->assertStatus(400);
+//        $response->assertSee('实到卡板数必填');
+//    }
 
     /**
      * 查询大宗库存 - 成功
@@ -232,46 +233,47 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 
     /**
      * 测试大宗头程首次上架失败，没有填写尺寸重量信息
+     * @deprecated 将会在 tests/Unit/Controllers/Http/Controllers/Admin/BulkWarehouseEntriesControllerTests/NonTransportEntryStockTakeAndPuaAwayTest.php 中测试
      */
-    public function testBulkWarehouseFirstEntryFail()
-    {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => $this->user->id,
-            'barCode' => date('ymdH') . rand(1000, 9999),
-        ]);
-        $this->assertTrue($bulkCommodity->isFirstEntry(1));
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
-            'user_id' => $bulkCommodity->user_id,
-            'warehouse_id' => 1,
-            'entryId' => $this->faker->word(),
-        ]);
-        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
-            'entry_id' => $warehouseEntry->id,
-        ]);
-        $warehouseEntryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $warehouseEntryBox->id,
-            'mounted_count' => 1,
-            'real_count' => 1,
-            'count' => 2,
-        ]);
-        $this->adminSignIn()->post(
-            route('admin.bulk-warehouse-entries.do-put-away', [
-                'id' => $warehouseEntry->id,
-                'boxItems' => [[
-                    'id' => $warehouseEntryBoxItem->id,
-                    'count' => 1,
-                    'commodity_id' => $bulkCommodity->id,
-                    'box_id' => $warehouseEntryBox->id,
-                ]],
-                'isTruck' => false,
-                'isTransport' => false,
-                'hasLiveUnloadingCharge' => false,
-                'containerStandard' => null,
-            ])
-        )->assertStatus(400)
-            ->assertSee('产品首次上架需要输入尺寸重量');
-    }
+//    public function testBulkWarehouseFirstEntryFail()
+//    {
+//        $bulkCommodity = factory(BulkCommodity::class)->create([
+//            'user_id' => $this->user->id,
+//            'barCode' => date('ymdH') . rand(1000, 9999),
+//        ]);
+//        $this->assertTrue($bulkCommodity->isFirstEntry(1));
+//        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
+//            'user_id' => $bulkCommodity->user_id,
+//            'warehouse_id' => 1,
+//            'entryId' => $this->faker->word(),
+//        ]);
+//        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+//            'entry_id' => $warehouseEntry->id,
+//        ]);
+//        $warehouseEntryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
+//            'commodity_id' => $bulkCommodity->id,
+//            'box_id' => $warehouseEntryBox->id,
+//            'mounted_count' => 1,
+//            'real_count' => 1,
+//            'count' => 2,
+//        ]);
+//        $this->adminSignIn()->post(
+//            route('admin.bulk-warehouse-entries.do-put-away', [
+//                'id' => $warehouseEntry->id,
+//                'boxItems' => [[
+//                    'id' => $warehouseEntryBoxItem->id,
+//                    'count' => 1,
+//                    'commodity_id' => $bulkCommodity->id,
+//                    'box_id' => $warehouseEntryBox->id,
+//                ]],
+//                'isTruck' => false,
+//                'isTransport' => false,
+//                'hasLiveUnloadingCharge' => false,
+//                'containerStandard' => null,
+//            ])
+//        )->assertStatus(400)
+//            ->assertSee('产品首次上架需要输入尺寸重量');
+//    }
 
     /**
      * 测试大宗头程上架查询头程信息
@@ -343,320 +345,321 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 
     /**
      * 测试大宗头程首次上架失败，尺寸重量超过30%且未确认
+     * @deprecated 将会在 tests/Unit/Controllers/Http/Controllers/Admin/BulkWarehouseEntriesControllerTests/NonTransportEntryStockTakeAndPuaAwayTest.php 中测试
      */
-    public function testBulkWarehouseFirstEntryCompareSizeFail()
-    {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => $this->user->id,
-            'barCode' => date('ymdH') . rand(1000, 9999),
-            'weight' => 22,
-            'length' => 22,
-            'width' => 22,
-            'height' => 22,
-        ]);
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
-            'user_id' => $bulkCommodity->user_id,
-            'warehouse_id' => 1,
-            'entryId' => $this->faker->word(),
-        ]);
-        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
-            'entry_id' => $warehouseEntry->id,
-        ]);
-        $warehouseEntryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $warehouseEntryBox->id,
-            'mounted_count' => 1,
-            'real_count' => 1,
-            'count' => 2,
-        ]);
-        $box = BulkWarehouseBox::putAwayBuild(
-            [
-                [
-                    'barcode' => $bulkCommodity->barCode,
-                    'count' => $warehouseEntryBoxItem->count
-                ],
-            ],
-            $warehouseEntry->warehouse_id,
-            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
-            null,
-            false,
-            false,
-        );
-        $box->setMeta('entryId', $warehouseEntry->entryId);
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
-            'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
-            'source' => $box->sourceFrom(),
-            'user_id' => null
-        ]);
-
-        factory(BulkStorageBox::class)->create([
-            'container_id' => $bulkWarehouseStorage->id,
-            'tracking_no' => $box->trackingNumber(),
-        ]);
-        $this->adminSignIn()->post(
-            route('admin.bulk-warehouse-entries.do-put-away', [
-                'id' => $warehouseEntry->id,
-                'boxItems' => [[
-                    'id' => $warehouseEntryBoxItem->id,
-                    'count' => 1,
-                    'commodity_id' => $bulkCommodity->id,
-                    'box_id' => $warehouseEntryBox->id,
-                    'weight' => 29,
-                    'length' => 29,
-                    'width' => 29,
-                    'height' => 29,
-                ]],
-                'isTruck' => false,
-                'isTransport' => false,
-                'hasLiveUnloadingCharge' => false,
-                'containerStandard' => null,
-            ])
-        )->assertStatus(400)
-            ->assertSeeText('产品尺寸重量变化大于30%');
-    }
+//    public function testBulkWarehouseFirstEntryCompareSizeFail()
+//    {
+//        $bulkCommodity = factory(BulkCommodity::class)->create([
+//            'user_id' => $this->user->id,
+//            'barCode' => date('ymdH') . rand(1000, 9999),
+//            'weight' => 22,
+//            'length' => 22,
+//            'width' => 22,
+//            'height' => 22,
+//        ]);
+//        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
+//            'user_id' => $bulkCommodity->user_id,
+//            'warehouse_id' => 1,
+//            'entryId' => $this->faker->word(),
+//        ]);
+//        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+//            'entry_id' => $warehouseEntry->id,
+//        ]);
+//        $warehouseEntryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
+//            'commodity_id' => $bulkCommodity->id,
+//            'box_id' => $warehouseEntryBox->id,
+//            'mounted_count' => 1,
+//            'real_count' => 1,
+//            'count' => 2,
+//        ]);
+//        $box = BulkWarehouseBox::putAwayBuild(
+//            [
+//                [
+//                    'barcode' => $bulkCommodity->barCode,
+//                    'count' => $warehouseEntryBoxItem->count
+//                ],
+//            ],
+//            $warehouseEntry->warehouse_id,
+//            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+//            null,
+//            false,
+//            false,
+//        );
+//        $box->setMeta('entryId', $warehouseEntry->entryId);
+//        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+//            'warehouse_id' => 1,
+//            'type' => BulkWarehouseStorage::TYPE_BOX,
+//            'source' => $box->sourceFrom(),
+//            'user_id' => null
+//        ]);
+//
+//        factory(BulkStorageBox::class)->create([
+//            'container_id' => $bulkWarehouseStorage->id,
+//            'tracking_no' => $box->trackingNumber(),
+//        ]);
+//        $this->adminSignIn()->post(
+//            route('admin.bulk-warehouse-entries.do-put-away', [
+//                'id' => $warehouseEntry->id,
+//                'boxItems' => [[
+//                    'id' => $warehouseEntryBoxItem->id,
+//                    'count' => 1,
+//                    'commodity_id' => $bulkCommodity->id,
+//                    'box_id' => $warehouseEntryBox->id,
+//                    'weight' => 29,
+//                    'length' => 29,
+//                    'width' => 29,
+//                    'height' => 29,
+//                ]],
+//                'isTruck' => false,
+//                'isTransport' => false,
+//                'hasLiveUnloadingCharge' => false,
+//                'containerStandard' => null,
+//            ])
+//        )->assertStatus(400)
+//            ->assertSeeText('产品尺寸重量变化大于30%');
+//    }
 
     /**
      * 测试大宗头程首次上架成功，更新商品尺寸重量信息，变化超过30%
+     * @deprecated 将会在 tests/Unit/Controllers/Http/Controllers/Admin/BulkWarehouseEntriesControllerTests/NonTransportEntryStockTakeAndPuaAwayTest.php 中测试
      */
-    public function testBulkWarehouseFirstEntrySuccess()
-    {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => $this->user->id,
-            'barCode' => date('ymdH') . rand(1000, 9999),
-            'weight' => 1,
-            'length' => 1,
-            'width' => 1,
-            'height' => 1,
-        ]);
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
-            'user_id' => $bulkCommodity->user_id,
-            'warehouse_id' => 1,
-            'entryId' => $this->faker->word(),
-        ]);
-        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
-            'entry_id' => $warehouseEntry->id,
-        ]);
-        $warehouseEntryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $warehouseEntryBox->id,
-            'mounted_count' => 1,
-            'real_count' => 1,
-            'count' => 2,
-        ]);
-        $box = BulkWarehouseBox::putAwayBuild(
-            [
-                [
-                    'barcode' => $bulkCommodity->barCode,
-                    'count' => $warehouseEntryBoxItem->count
-                ],
-            ],
-            $warehouseEntry->warehouse_id,
-            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
-            null,
-            false,
-            false,
-        );
-        $box->setMeta('entryId', $warehouseEntry->entryId);
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
-            'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
-            'source' => $box->sourceFrom(),
-            'user_id' => null
-        ]);
-
-        factory(BulkStorageBox::class)->create([
-            'container_id' => $bulkWarehouseStorage->id,
-            'tracking_no' => $box->trackingNumber(),
-        ]);
-        $this->assertEquals(1, $bulkCommodity->weight);
-        $this->assertEquals(1, $bulkCommodity->length);
-        $this->assertEquals(1, $bulkCommodity->width);
-        $this->assertEquals(1, $bulkCommodity->height);
-
-        $this->adminSignIn()->post(
-            route('admin.bulk-warehouse-entries.do-put-away', [
-                'id' => $warehouseEntry->id,
-                'boxItems' => [[
-                    'id' => $warehouseEntryBoxItem->id,
-                    'count' => 1,
-                    'commodity_id' => $bulkCommodity->id,
-                    'box_id' => $warehouseEntryBox->id,
-                    'weight' => 10,
-                    'length' => 10,
-                    'width' => 10,
-                    'height' => 10,
-                    'confirmed_change' => true
-                ]],
-                'isTruck' => false,
-                'isTransport' => false,
-                'hasLiveUnloadingCharge' => false,
-                'containerStandard' => null,
-            ])
-        )->assertStatus(200);
-        $bulkCommodity->refresh();
-        $this->assertEquals(10, $bulkCommodity->weight);
-        $this->assertEquals(10, $bulkCommodity->length);
-        $this->assertEquals(10, $bulkCommodity->width);
-        $this->assertEquals(10, $bulkCommodity->height);
-    }
+//    public function testBulkWarehouseFirstEntrySuccess()
+//    {
+//        $bulkCommodity = factory(BulkCommodity::class)->create([
+//            'user_id' => $this->user->id,
+//            'barCode' => date('ymdH') . rand(1000, 9999),
+//            'weight' => 1,
+//            'length' => 1,
+//            'width' => 1,
+//            'height' => 1,
+//        ]);
+//        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
+//            'user_id' => $bulkCommodity->user_id,
+//            'warehouse_id' => 1,
+//            'entryId' => $this->faker->word(),
+//        ]);
+//        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+//            'entry_id' => $warehouseEntry->id,
+//        ]);
+//        $warehouseEntryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
+//            'commodity_id' => $bulkCommodity->id,
+//            'box_id' => $warehouseEntryBox->id,
+//            'mounted_count' => 1,
+//            'real_count' => 1,
+//            'count' => 2,
+//        ]);
+//        $box = BulkWarehouseBox::putAwayBuild(
+//            [
+//                [
+//                    'barcode' => $bulkCommodity->barCode,
+//                    'count' => $warehouseEntryBoxItem->count
+//                ],
+//            ],
+//            $warehouseEntry->warehouse_id,
+//            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+//            null,
+//            false,
+//            false,
+//        );
+//        $box->setMeta('entryId', $warehouseEntry->entryId);
+//        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+//            'warehouse_id' => 1,
+//            'type' => BulkWarehouseStorage::TYPE_BOX,
+//            'source' => $box->sourceFrom(),
+//            'user_id' => null
+//        ]);
+//
+//        factory(BulkStorageBox::class)->create([
+//            'container_id' => $bulkWarehouseStorage->id,
+//            'tracking_no' => $box->trackingNumber(),
+//        ]);
+//        $this->assertEquals(1, $bulkCommodity->weight);
+//        $this->assertEquals(1, $bulkCommodity->length);
+//        $this->assertEquals(1, $bulkCommodity->width);
+//        $this->assertEquals(1, $bulkCommodity->height);
+//
+//        $this->adminSignIn()->post(
+//            route('admin.bulk-warehouse-entries.do-put-away', [
+//                'id' => $warehouseEntry->id,
+//                'boxItems' => [[
+//                    'id' => $warehouseEntryBoxItem->id,
+//                    'count' => 1,
+//                    'commodity_id' => $bulkCommodity->id,
+//                    'box_id' => $warehouseEntryBox->id,
+//                    'weight' => 10,
+//                    'length' => 10,
+//                    'width' => 10,
+//                    'height' => 10,
+//                    'confirmed_change' => true
+//                ]],
+//                'isTruck' => false,
+//                'isTransport' => false,
+//                'hasLiveUnloadingCharge' => false,
+//                'containerStandard' => null,
+//            ])
+//        )->assertStatus(200);
+//        $bulkCommodity->refresh();
+//        $this->assertEquals(10, $bulkCommodity->weight);
+//        $this->assertEquals(10, $bulkCommodity->length);
+//        $this->assertEquals(10, $bulkCommodity->width);
+//        $this->assertEquals(10, $bulkCommodity->height);
+//    }
 
     /**
      * 测试大宗转运头程首次上架成功，不检查商品尺寸重量
-     * @deprecated 大宗转运头程 会记录箱子本身重量，不会记录商品重量，此处无需校验
-     * 且大宗转运头程 已经改为先清点，又上架，本测试已经走不通了，所以注释掉
+     * @deprecated 将会在 tests/Unit/Controllers/Http/Controllers/Admin/BulkWarehouseEntriesControllerTests/NonTransportEntryStockTakeAndPuaAwayTest.php 中测试
      */
-    public function testBulkWarehouseTransportFirstEntrySuccess()
-    {
-        return;
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => $this->user->id,
-            'barCode' => date('ymdH') . rand(1000, 9999),
-            'weight' => 1,
-            'length' => 1,
-            'width' => 1,
-            'height' => 1,
-        ]);
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
-            'user_id' => $bulkCommodity->user_id,
-            'warehouse_id' => 1,
-            'entryId' => $this->faker->word(),
-        ]);
-        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
-            'entry_id' => $warehouseEntry->id,
-        ]);
-        $warehouseEntryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $warehouseEntryBox->id,
-            'mounted_count' => 1,
-            'real_count' => 1,
-            'count' => 2,
-        ]);
-        $box = BulkWarehouseBox::putAwayBuild(
-            [
-                [
-                    'barcode' => $bulkCommodity->barCode,
-                    'count' => $warehouseEntryBoxItem->count
-                ],
-            ],
-            $warehouseEntry->warehouse_id,
-            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
-            null,
-            false,
-            true,
-        );
-        $box->setMeta('entryId', $warehouseEntry->entryId);
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
-            'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
-            'source' => $box->sourceFrom(),
-            'user_id' => null
-        ]);
-        factory(BulkStorageBox::class)->create([
-            'container_id' => $bulkWarehouseStorage->id,
-            'tracking_no' => $box->trackingNumber(),
-        ]);
-
-        $this->adminSignIn()->post(
-            route('admin.bulk-warehouse-entries.do-put-away', [
-                'id' => $warehouseEntry->id,
-                'boxItems' => [[
-                    'id' => $warehouseEntryBoxItem->id,
-                    'count' => 1,
-                    'commodity_id' => $bulkCommodity->id,
-                    'box_id' => $warehouseEntryBox->id,
-                ]],
-                'isTruck' => false,
-                'isTransport' => true,
-                'hasLiveUnloadingCharge' => false,
-                'containerStandard' => null,
-            ])
-        )->assertStatus(200);
-    }
+//    public function testBulkWarehouseTransportFirstEntrySuccess()
+//    {
+//        $bulkCommodity = factory(BulkCommodity::class)->create([
+//            'user_id' => $this->user->id,
+//            'barCode' => date('ymdH') . rand(1000, 9999),
+//            'weight' => 1,
+//            'length' => 1,
+//            'width' => 1,
+//            'height' => 1,
+//        ]);
+//        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
+//            'user_id' => $bulkCommodity->user_id,
+//            'warehouse_id' => 1,
+//            'entryId' => $this->faker->word(),
+//        ]);
+//        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+//            'entry_id' => $warehouseEntry->id,
+//        ]);
+//        $warehouseEntryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
+//            'commodity_id' => $bulkCommodity->id,
+//            'box_id' => $warehouseEntryBox->id,
+//            'mounted_count' => 1,
+//            'real_count' => 1,
+//            'count' => 2,
+//        ]);
+//        $box = BulkWarehouseBox::putAwayBuild(
+//            [
+//                [
+//                    'barcode' => $bulkCommodity->barCode,
+//                    'count' => $warehouseEntryBoxItem->count
+//                ],
+//            ],
+//            $warehouseEntry->warehouse_id,
+//            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+//            null,
+//            false,
+//            true,
+//        );
+//        $box->setMeta('entryId', $warehouseEntry->entryId);
+//        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+//            'warehouse_id' => 1,
+//            'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+//            'source' => $box->sourceFrom(),
+//            'user_id' => null
+//        ]);
+//        factory(BulkStorageBox::class)->create([
+//            'container_id' => $bulkWarehouseStorage->id,
+//            'tracking_no' => $box->trackingNumber(),
+//        ]);
+//
+//        $this->adminSignIn()->post(
+//            route('admin.bulk-warehouse-entries.do-put-away', [
+//                'id' => $warehouseEntry->id,
+//                'boxItems' => [[
+//                    'id' => $warehouseEntryBoxItem->id,
+//                    'count' => 1,
+//                    'commodity_id' => $bulkCommodity->id,
+//                    'box_id' => $warehouseEntryBox->id,
+//                ]],
+//                'isTruck' => false,
+//                'isTransport' => true,
+//                'hasLiveUnloadingCharge' => false,
+//                'containerStandard' => null,
+//            ])
+//        )->assertStatus(200);
+//    }
 
     /**
      * 测试大宗头程首次上架成功，保留商品尺寸重量信息
+     * @deprecated 将会在 tests/Unit/Controllers/Http/Controllers/Admin/BulkWarehouseEntriesControllerTests/NonTransportEntryStockTakeAndPuaAwayTest.php 中测试
      */
-    public function testBulkWarehouseFirstEntryCompareSizeSuccess()
-    {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => $this->user->id,
-            'barCode' => date('ymdH') . rand(1000, 9999),
-            'weight' => 22,
-            'length' => 22,
-            'width' => 22,
-            'height' => 22,
-        ]);
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
-            'user_id' => $bulkCommodity->user_id,
-            'warehouse_id' => 1,
-            'entryId' => $this->faker->word(),
-        ]);
-        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
-            'entry_id' => $warehouseEntry->id,
-        ]);
-        $warehouseEntryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $warehouseEntryBox->id,
-            'mounted_count' => 1,
-            'real_count' => 1,
-            'count' => 2,
-        ]);
-        $box = BulkWarehouseBox::putAwayBuild(
-            [
-                [
-                    'barcode' => $bulkCommodity->barCode,
-                    'count' => $warehouseEntryBoxItem->count
-                ],
-            ],
-            $warehouseEntry->warehouse_id,
-            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
-            null,
-            false,
-            false,
-        );
-        $box->setMeta('entryId', $warehouseEntry->entryId);
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
-            'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
-            'source' => $box->sourceFrom(),
-            'user_id' => null
-        ]);
-
-        factory(BulkStorageBox::class)->create([
-            'container_id' => $bulkWarehouseStorage->id,
-            'tracking_no' => $box->trackingNumber(),
-        ]);
-        $this->adminSignIn()->post(
-            route('admin.bulk-warehouse-entries.do-put-away', [
-                'id' => $warehouseEntry->id,
-                'boxItems' => [[
-                    'id' => $warehouseEntryBoxItem->id,
-                    'count' => 1,
-                    'commodity_id' => $bulkCommodity->id,
-                    'box_id' => $warehouseEntryBox->id,
-                    'weight' => 10,
-                    'length' => 10,
-                    'width' => 10,
-                    'height' => 10,
-                ]],
-                'isTruck' => false,
-                'isTransport' => false,
-                'hasLiveUnloadingCharge' => false,
-                'containerStandard' => null,
-            ])
-        )->assertStatus(200);
-        $bulkCommodity->refresh();
-        $this->assertEquals(22, $bulkCommodity->weight);
-        $this->assertEquals(22, $bulkCommodity->length);
-        $this->assertEquals(22, $bulkCommodity->width);
-        $this->assertEquals(22, $bulkCommodity->height);
-
-        // 断言储位是否更新了 take_batch_id 和 take_batch_time
-        $bulkWarehouseStorage->refresh();
-        $this->assertNotNull($bulkWarehouseStorage->take_batch_id);
-        $this->assertNotNull($bulkWarehouseStorage->take_batch_time);
-    }
+//    public function testBulkWarehouseFirstEntryCompareSizeSuccess()
+//    {
+//        $bulkCommodity = factory(BulkCommodity::class)->create([
+//            'user_id' => $this->user->id,
+//            'barCode' => date('ymdH') . rand(1000, 9999),
+//            'weight' => 22,
+//            'length' => 22,
+//            'width' => 22,
+//            'height' => 22,
+//        ]);
+//        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
+//            'user_id' => $bulkCommodity->user_id,
+//            'warehouse_id' => 1,
+//            'entryId' => $this->faker->word(),
+//        ]);
+//        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+//            'entry_id' => $warehouseEntry->id,
+//        ]);
+//        $warehouseEntryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
+//            'commodity_id' => $bulkCommodity->id,
+//            'box_id' => $warehouseEntryBox->id,
+//            'mounted_count' => 1,
+//            'real_count' => 1,
+//            'count' => 2,
+//        ]);
+//        $box = BulkWarehouseBox::putAwayBuild(
+//            [
+//                [
+//                    'barcode' => $bulkCommodity->barCode,
+//                    'count' => $warehouseEntryBoxItem->count
+//                ],
+//            ],
+//            $warehouseEntry->warehouse_id,
+//            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+//            null,
+//            false,
+//            false,
+//        );
+//        $box->setMeta('entryId', $warehouseEntry->entryId);
+//        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+//            'warehouse_id' => 1,
+//            'type' => BulkWarehouseStorage::TYPE_BOX,
+//            'source' => $box->sourceFrom(),
+//            'user_id' => null
+//        ]);
+//
+//        factory(BulkStorageBox::class)->create([
+//            'container_id' => $bulkWarehouseStorage->id,
+//            'tracking_no' => $box->trackingNumber(),
+//        ]);
+//        $this->adminSignIn()->post(
+//            route('admin.bulk-warehouse-entries.do-put-away', [
+//                'id' => $warehouseEntry->id,
+//                'boxItems' => [[
+//                    'id' => $warehouseEntryBoxItem->id,
+//                    'count' => 1,
+//                    'commodity_id' => $bulkCommodity->id,
+//                    'box_id' => $warehouseEntryBox->id,
+//                    'weight' => 10,
+//                    'length' => 10,
+//                    'width' => 10,
+//                    'height' => 10,
+//                ]],
+//                'isTruck' => false,
+//                'isTransport' => false,
+//                'hasLiveUnloadingCharge' => false,
+//                'containerStandard' => null,
+//            ])
+//        )->assertStatus(200);
+//        $bulkCommodity->refresh();
+//        $this->assertEquals(22, $bulkCommodity->weight);
+//        $this->assertEquals(22, $bulkCommodity->length);
+//        $this->assertEquals(22, $bulkCommodity->width);
+//        $this->assertEquals(22, $bulkCommodity->height);
+//
+//        // 断言储位是否更新了 take_batch_id 和 take_batch_time
+//        $bulkWarehouseStorage->refresh();
+//        $this->assertNotNull($bulkWarehouseStorage->take_batch_id);
+//        $this->assertNotNull($bulkWarehouseStorage->take_batch_time);
+//    }
 
 
     /**

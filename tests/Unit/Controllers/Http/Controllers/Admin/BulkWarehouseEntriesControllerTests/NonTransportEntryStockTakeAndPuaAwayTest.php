@@ -15,10 +15,12 @@ use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
 /**
- * 大宗转运：清点 和 上架 测试
+ * 大宗非转运头程：清点 和 上架 测试
  * todo: 需要实现 tests/Unit/Controllers/Http/Controllers/Admin/BulkWarehouseEntriesControllerTests/PutAwayTest.php 的测试用例
+ * todo: 需要实现： tests/Feature/Http/Controllers/Admin/BulkWarehouseEntriesControllerTest.php doPutAway 的测试用例
+ * todo: 需要实现： tests/Feature/Admin/BulkWarehouseEntriesControllerTest.php 的测试用例
  */
-class TransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
+class NonTransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
 {
     // 重置数据
     use DatabaseTransactions;
