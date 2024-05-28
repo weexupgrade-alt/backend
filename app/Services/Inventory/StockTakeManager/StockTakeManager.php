@@ -137,6 +137,7 @@ class StockTakeManager
             }
         }
 
+        /** 大宗头程的首次上架修正长宽高重量 */
         if($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT){
             /** @var WarehouseEntry $entry */
             $entry = BulkWarehouseEntry::findOrFail($this->sourceId);

@@ -44,9 +44,65 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
         $this->mockUserPanel($user->getAttributes());
     }
 
+    /**
+     * 首次上架的清点
+     */
+    public function testStockTakeAndFirstEntry()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+            'is_transport' => false,
+            'is_truck' => false,
+        ]);
+        factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $warehouseEntry->id,
+            'state' => BulkWarehouseEntryBox::STATE_WAIT,
+        ]);
+        $oldWeight = $bulkCommodity->weight;
+        $oldLength = $bulkCommodity->length;
+        $oldWidth = $bulkCommodity->width;
+        $oldHeight = $bulkCommodity->height;
+        $stockBody = [
+            'commodities' => [[
+                'id' => $bulkCommodity->id,
+                'weight' => $oldWeight * 1.4,
+                'length' => $oldLength * 1.5,
+                'width' => $oldWidth * 1.6,
+                'height' => $oldHeight * 1.7,
+                'count' => 100,
+                'unqualified_count' => 0,
+            ]],
+            'source_id' => $warehouseEntry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'is_transport' => false,
+            'container_standard' => "40GP",
+            'has_live_unloading_charge' => false,
+        ];
+        // 此时产品 尺寸重量超过30%且未确认，应当无法清点
+        $this->adminSignIn()
+            ->post(route('admin.warehouse-storage.stock-take'), $stockBody)
+            ->assertStatus(422);
+
+        // 尺寸重量超过30% 但是确认过，应当可以清点，并修正了产品尺寸重量
+        $stockBody['commodities'][0]['confirmed_change'] = true;
+        $this->adminSignIn()
+            ->post(route('admin.warehouse-storage.stock-take'), $stockBody)
+            ->assertOk();
+
+        $bulkCommodity->refresh();
+        $this->assertEquals(ceil($bulkCommodity->weight), ceil($oldWeight * 1.4));
+        $this->assertEquals(ceil($bulkCommodity->length), ceil($oldLength * 1.5));
+        $this->assertEquals(ceil($bulkCommodity->width), ceil($oldWidth * 1.6));
+        $this->assertEquals(ceil($bulkCommodity->height), ceil($oldHeight * 1.7));
+    }
 
     /**
-     * 非转运头程： 清点 和 上架
+     * 非转运头程： 清点 和 上架 流程
      */
     public function testStockTakeAndPutaway()
     {
@@ -87,10 +143,7 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
-        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
-        if (!$response->isOk()){
-            $response->dd();
-        }
+        $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody)->assertOk();
 
         $warehouseEntryBox->refresh();
 
