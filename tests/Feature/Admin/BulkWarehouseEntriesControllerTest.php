@@ -695,7 +695,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
                     'height' => 10,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
             'is_transport' => true,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
@@ -713,7 +713,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 
         // 同时有创建了清点记录
         $stock = WarehouseEntriesStocktake::query()->where('source_id', $warehouseEntry->id)
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES)
+            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT)
             ->where('is_transport', true)
             ->first();
         $this->assertNotNull($stock);

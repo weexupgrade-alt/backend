@@ -15,6 +15,7 @@ class StockTakeRequest extends FormRequest
             'string',
             Rule::in(WarehouseEntriesStocktake::getSourceList())
         ];
+
         // 非退仓头程不需要校验这些
         if ($this->source_type != WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
             $rules['source_id'] = [

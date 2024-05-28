@@ -101,6 +101,7 @@ class WarehouseStorageController extends BaseController
             ->with([
                 'items.commodity',
                 'boxes',
+                'items.bulkCommodity'
             ])->get());
     }
 

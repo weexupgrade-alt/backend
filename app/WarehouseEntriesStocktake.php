@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Models\WarehouseEntriesStockTakeBox;
+use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesNotTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnPlanStockTakeManager;
@@ -33,7 +34,8 @@ class WarehouseEntriesStocktake extends Model implements Auditable
     // 来源
     public const SOURCE_TYPE_WAREHOUSE_ENTRIES = 'entries';
     public const SOURCE_TYPE_RETURN_ORDER = 'return';
-    public const SOURCE_TYPE_BULK_ENTRIES = 'bulk_entries';
+    public const SOURCE_TYPE_BULK_ENTRIES_TRANSPORT = 'bulk_entries_transport';
+    public const SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT = 'bulk_entries_non_transport';
     public const SOURCE_TYPE_RETURN_PLAN = 'return_plan';
     public const SOURCE_TYPE_ROBOTTRANSFER = 'robottransfer';
 
@@ -123,8 +125,9 @@ class WarehouseEntriesStocktake extends Model implements Auditable
             self::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             self::SOURCE_TYPE_RETURN_ORDER,
             self::SOURCE_TYPE_ROBOTTRANSFER,
-            self::SOURCE_TYPE_BULK_ENTRIES,
-            self::SOURCE_TYPE_RETURN_PLAN
+            self::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+            self::SOURCE_TYPE_RETURN_PLAN,
+            self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
         ];
     }
 
@@ -142,10 +145,12 @@ class WarehouseEntriesStocktake extends Model implements Auditable
                 return WarehouseEntriesStockTakeManager::class;
             case self::SOURCE_TYPE_ROBOTTRANSFER:
                 return RobotTransferStockTakeManager::class;
-            case self::SOURCE_TYPE_BULK_ENTRIES:
+            case self::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT:
                 return BulkWarehouseEntriesTransportStockTakeManager::class;
             case self::SOURCE_TYPE_RETURN_PLAN:
                 return ReturnPlanStockTakeManager::class;
+            case self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT:
+                return BulkWarehouseEntriesNotTransportStockTakeManager::class;
         }
     }
 

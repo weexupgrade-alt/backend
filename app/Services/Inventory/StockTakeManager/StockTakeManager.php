@@ -3,6 +3,8 @@
 namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
+use App\BulkCommodity;
+use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -129,6 +131,23 @@ class StockTakeManager
                     Helper::writeLog(
                         'update_size_and_weight',
                         "小包头程：{$entry->entryId},仓库ID：{$entry->warehouse_id},商品ID：{$commodityData['id']},录入尺寸：{$commodityData['length']}x{$commodityData['width']}x{$commodityData['height']},重量：{$commodityData['weight']}"
+                    );
+                    $commodity->updateSizeAndWeight($commodityData['length'], $commodityData['width'], $commodityData['height'], $commodityData['weight']);
+                }
+            }
+        }
+
+        if($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT){
+            /** @var WarehouseEntry $entry */
+            $entry = BulkWarehouseEntry::findOrFail($this->sourceId);
+            foreach ($this->commodities as $commodityData) {
+                $commodity = BulkCommodity::find($commodityData['id']);
+                if ($commodity->isFirstEntry($entry->warehouse_id)) {
+                    // 校验头程上架
+                    self::validateFirstEntry($entry->warehouse_id, $commodity, $commodityData);
+                    Helper::writeLog(
+                        'update_size_and_weight',
+                        "大宗头程：{$entry->entryId},仓库ID：{$entry->warehouse_id},商品ID：{$commodityData['id']},录入尺寸：{$commodityData['length']}x{$commodityData['width']}x{$commodityData['height']},重量：{$commodityData['weight']}"
                     );
                     $commodity->updateSizeAndWeight($commodityData['length'], $commodityData['width'], $commodityData['height'], $commodityData['weight']);
                 }

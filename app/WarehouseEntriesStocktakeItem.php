@@ -21,6 +21,11 @@ class WarehouseEntriesStocktakeItem extends Model implements Auditable
         return $this->belongsTo(Commodity::class);
     }
 
+    public function bulkCommodity()
+    {
+        return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+    }
+
     /**
      * 读取到属于哪个退仓计划的箱子
      */

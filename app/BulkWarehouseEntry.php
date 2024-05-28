@@ -89,7 +89,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     }
 
 
-
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
     public function averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport)
     {
@@ -226,6 +225,29 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         return $buildBox;
     }
 
+    /**
+     * 构建非转运箱子： 1个储位 = 1个箱子 = 1个产品
+     */
+    public function buildNonTransportBox($boxitem, $isTruck)
+    {
+        $buildBox = BulkWarehouseBox::putAwayBuild(
+            [
+                [
+                    'barcode' => BulkCommodity::find($boxitem['commodity_id'])->barCode,
+                    'count' => $boxitem['count']
+                ]
+            ],
+            $this->warehouse_id,
+            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            null,
+            $isTruck,
+            false
+        );
+
+        $buildBox->setMeta('entryId', $this->entryId);
+        return $buildBox;
+    }
+
     private function mapBoxesByPrimaryId($boxItems, $withTotalCount = false)
     {
         $totalCount = 0;
@@ -295,7 +317,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         imagecolorallocate($image, 255, 255, 255);
         $textColor = imagecolorallocate($image, 0, 0, 0);
 
-        $this->writeText($image, $textColor, $fontSize, $width, 300, $this->entryId . '.' . $box->boxId);
+        // todo: 修改为 1储位1箱子1产品之后，需要确定打印内容如何变化
+        // $this->writeText($image, $textColor, $fontSize, $width, 300, $this->entryId . '.' . $box->boxId);
         $this->writeText($image, $textColor, $fontSize, $width, 600, ($key + 1) . '/' . count($this->boxes));
         $this->writeText($image, $textColor, $fontSize, $width, 900, $containerId);
 
@@ -310,13 +333,13 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $month = date('m');
         $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->entryId;
         Helper::uploadOss($filePath, $fileKey);
-        $originUrl =  Helper::ossUrl($fileKey);
+        $originUrl = Helper::ossUrl($fileKey);
 
         //清理临时文件
         Helper::writeLog('rm_sort_image', $filePath);
         @unlink($filePath);
 
-        return  $originUrl;
+        return $originUrl;
     }
 
     public function saveStateTable()
@@ -334,8 +357,14 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         list($boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport, $hasLiveUnloadingCharge) = $params;
 
         DB::transaction(function () use (&$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport, $hasLiveUnloadingCharge) {
-            $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
-
+            if ($isTransport) {
+                $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
+            } else {
+                $warehouseBoxCollect = [];
+                foreach ($boxItems as $boxItem) {
+                    $warehouseBoxCollect[] = $this->buildNonTransportBox($boxItem, $isTruck);
+                }
+            }
             if (count($warehouseBoxCollect) > 0) {
                 //创建上架批次记录
                 $storageBatch = new BulkWarehousesPutStorageBatch();
@@ -393,19 +422,29 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $manager->doCharge();
             }
 
-            // 只更新已选择且已上架的箱子中的货物数
-            foreach ($boxItems as $boxItem) {
-                $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
-                $item->check($boxItem['count']);
-                // TODO:大宗头程，上架阶段更新尺寸重量
+            if (!$isTransport) {
                 $commodity = BulkCommodity::find($boxItem['commodity_id']);
-                // 大宗转运的头程产品首次上架不录入尺寸重量
-                if (!$isTransport && $commodity->isFirstEntry($this->warehouse_id)) {
+                // 更新实到数量, 找到第一个item
+                foreach ($this->boxes as $box){
+                    foreach ($box->items as $item){
+                        if($item->commodity_id == $commodity->id){
+                            $item->check($boxItem['count']);
+                            break;
+                        }
+                    }
+                }
+                if ($commodity->isFirstEntry($this->warehouse_id)) {
                     Helper::writeLog(
                         'update_size_and_weight',
                         "大宗头程：{$this->entryId},仓库ID：{$this->warehouse_id},商品ID：{$boxItem['commodity_id']},录入尺寸：{$boxItem['length']}x{$boxItem['width']}x{$boxItem['height']},重量：{$boxItem['weight']}"
                     );
                     $commodity->updateSizeAndWeight($boxItem['length'], $boxItem['width'], $boxItem['height'], $boxItem['weight']);
+                }
+            } else {
+                // 只更新已选择且已上架的箱子中的货物数
+                foreach ($boxItems as $boxItem) {
+                    $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
+                    $item->check($boxItem['count']);
                 }
             }
 
@@ -498,6 +537,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     {
         return new BulkWarehouseEntryBox();
     }
+
     public function getBoxItemInstances()
     {
         return new BulkWarehouseEntryBoxItem();

@@ -78,59 +78,51 @@ class BulkWarehouseEntriesController extends BaseController
         $id = $request->input('id');
         $isTransport = $request->input('isTransport', false);
 
-        // note: 因为转运头程是先清点后上架， 而非转运头程如何清点还不清楚
-        // 那么转运头程先走独立的 doPutAwayTransport ，非转运头程走之前的逻辑不变
-        if ($isTransport) {
-            return $this->doPutAwayTransport($request);
-        }
+        /** @var WarehouseEntriesStocktake $stockTake */
+        $stockTake = WarehouseEntriesStocktake::findOrFail($id);
 
-        // 货柜规格，影响头程计费
-        $containerStandard = $request->input('containerStandard');
-        // 是否有当场卸柜费
-        $hasLiveUnloadingCharge = $request->input('hasLiveUnloadingCharge', false);
-
-        // [{id: 195355,count: 50,commodity_id: 86702,box_id: 191759}]
-        // 实到的箱子以及货物（每20箱占据一个箱子储位）
-        $boxItems = $request->input('boxItems', []);
-
-        // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
         $isTruck = $request->input('isTruck', false);
         $arrivedTruckCount = $request->input('arrivedTruckCount');
-
-        // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位
-        $isTransport = $request->input('isTransport', false);
-
-        /** @var BulkWarehouseEntry $entry */
-        $entry = $this->findResourceById($id);
-        if (!$entry) {
-            return $this->response([], '未找到对应的入库单，请核对', 404);
-        }
-        try {
-            if (!$isTransport) {
-                // 大宗转运的头程产品首次上架不录入尺寸重量
-                foreach ($boxItems as $boxItem) {
-                    $commodity = BulkCommodity::find($boxItem['commodity_id']);
-                    StockTakeManager::validateFirstEntry($entry->warehouse_id, $commodity, $boxItem);
+        if ($isTransport) {
+            $stockTakeBoxes = $stockTake->boxes;
+            $boxItems = BulkWarehouseEntryBoxItem::select(['id', 'count', 'commodity_id', 'box_id'])
+                ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
+                ->get()
+                ->toArray();
+            $entry = $stockTakeBoxes->first()->box->entry;
+            try {
+                $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $isTruck, $arrivedTruckCount, $isTransport, $stockTake->has_live_unloading_charge]);
+            } catch (\Exception $exception) {
+                if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
+                    Helper::writeLog('put_away', Helper::exceptionMsg($exception));
                 }
+                throw new LogicException($exception->getMessage());
             }
-            list($valid, $message) = $entry->validBeforePutAway($isTruck, $isTransport, $arrivedTruckCount, $containerStandard);
-            if (!$valid) {
-                throw new LogicException($message);
-            }
-        } catch (LogicException $e) {
-            return $this->response([], $e->getMessage(), 400);
-        }
 
-        try {
-            $labels = $entry->runCharge([$boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport, $hasLiveUnloadingCharge]);
-        } catch (\Exception $exception) {
-            if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
-                Helper::writeLog('put_away', Helper::exceptionMsg($exception));
-            }
-            throw new LogicException($exception->getMessage());
-        }
+            return $this->response($labels);
+        } else {
+            $entry = BulkWarehouseEntry::findOrFail($stockTake->source_id);
 
-        return $this->response($labels);
+            $boxItems = [];
+            foreach ($stockTake->items as $item){
+                // 1储位1箱子1商品
+                $boxItems[] = [
+                    'commodity_id' => $item->commodity_id,
+                    'count' => $item->count,
+                    'box_id' => $item->box_id
+                ];
+            }
+
+            try {
+                $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $isTruck, $arrivedTruckCount, $isTransport, $stockTake->has_live_unloading_charge]);
+            } catch (\Exception $exception) {
+                if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
+                    Helper::writeLog('put_away', Helper::exceptionMsg($exception));
+                }
+                throw new LogicException($exception->getMessage());
+            }
+            return $this->response($labels);
+        }
     }
 
     // 货物清点
