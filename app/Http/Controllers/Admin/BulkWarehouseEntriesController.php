@@ -43,35 +43,6 @@ class BulkWarehouseEntriesController extends BaseController
         return 'admin.bulk-warehouse-entries';
     }
 
-    private function doPutAwayTransport(Request $request)
-    {
-        $id = $request->input('id'); // 清点的 id
-
-        /** @var WarehouseEntriesStocktake $stockTake */
-        $stockTake = WarehouseEntriesStocktake::findOrFail($id);
-        $stockTakeBoxes = $stockTake->boxes;
-
-        $boxItems = BulkWarehouseEntryBoxItem::select(['id', 'count', 'commodity_id', 'box_id'])
-            ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
-            ->get()
-            ->toArray();
-        $isTransport = $request->input('isTransport', false);
-
-        $isTruck = $request->input('isTruck', false);
-        $arrivedTruckCount = $request->input('arrivedTruckCount');
-        $entry = $stockTakeBoxes->first()->box->entry;
-
-        try {
-            $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $isTruck, $arrivedTruckCount, $isTransport, $stockTake->has_live_unloading_charge]);
-        } catch (\Exception $exception) {
-            if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
-                Helper::writeLog('put_away', Helper::exceptionMsg($exception));
-            }
-            throw new LogicException($exception->getMessage());
-        }
-
-        return $this->response($labels);
-    }
 
     public function doPutAway(Request $request)
     {
@@ -81,7 +52,6 @@ class BulkWarehouseEntriesController extends BaseController
         /** @var WarehouseEntriesStocktake $stockTake */
         $stockTake = WarehouseEntriesStocktake::findOrFail($id);
 
-        $isTruck = $request->input('isTruck', false);
         $arrivedTruckCount = $request->input('arrivedTruckCount');
         if ($isTransport) {
             $stockTakeBoxes = $stockTake->boxes;
@@ -91,18 +61,16 @@ class BulkWarehouseEntriesController extends BaseController
                 ->toArray();
             $entry = $stockTakeBoxes->first()->box->entry;
             try {
-                $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $isTruck, $arrivedTruckCount, $isTransport, $stockTake->has_live_unloading_charge]);
+                $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $entry->is_truck, $arrivedTruckCount, $isTransport, $stockTake->has_live_unloading_charge]);
             } catch (\Exception $exception) {
                 if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
                     Helper::writeLog('put_away', Helper::exceptionMsg($exception));
                 }
                 throw new LogicException($exception->getMessage());
             }
-
             return $this->response($labels);
         } else {
             $entry = BulkWarehouseEntry::findOrFail($stockTake->source_id);
-
             $boxItems = [];
             foreach ($stockTake->items as $item){
                 // 1储位1箱子1商品
@@ -112,9 +80,8 @@ class BulkWarehouseEntriesController extends BaseController
                     'box_id' => $item->box_id
                 ];
             }
-
             try {
-                $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $isTruck, $arrivedTruckCount, $isTransport, $stockTake->has_live_unloading_charge]);
+                $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $entry->is_truck, $arrivedTruckCount, $isTransport, $stockTake->has_live_unloading_charge]);
             } catch (\Exception $exception) {
                 if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
                     Helper::writeLog('put_away', Helper::exceptionMsg($exception));

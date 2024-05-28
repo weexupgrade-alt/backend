@@ -7,6 +7,7 @@ use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\Exceptions\LogicException;
 use App\Models\WarehouseEntriesStockTakeBox;
+use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
 
@@ -19,10 +20,19 @@ class BulkWarehouseEntriesNotTransportStockTakeManager extends StockTakeManager
     /** @var WarehouseEntry $entry  */
     public $entry = null;
 
+    /** 是否卡车属性 */
+    public $isTruck;
+
     public function validateData(): void
     {
         parent::validateData();
-        // 头程要验证一些数据输入传入进来，
+
+        // 只有第一次可以修改 是否卡车属性
+        $this->isTruck = request('is_truck', null);
+        $existStockTake = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->exists();
+        if ($this->isTruck !== null && $existStockTake && $this->getEntry()->is_truck != $this->isTruck) {
+            throw new LogicException('只有第一次清点，才能修改卡车属性');
+        }
 
 //        if (!$this->containerStandard && $this->getEntry()->entry_type == WarehouseEntry::TYPE_FULL) {
 //            throw new LogicException('货柜规格必填');
@@ -52,10 +62,13 @@ class BulkWarehouseEntriesNotTransportStockTakeManager extends StockTakeManager
     {
         $entry = $this->entry;
         $isSave = false;
-        // 如果已经存在箱规属性了，那么就不用在次修改了
-        if (!empty($entry->container_standard)) {
-            return;
+
+        // 如果有提交卡车属性
+        if ($this->isTruck != null) {
+            $entry->is_truck = $this->isTruck;
+            $isSave = true;
         }
+
         // 存储箱规属性， 和 是否有当场卸柜费属性
         if ($this->containerStandard) {
             $entry->container_standard = $this->containerStandard;
