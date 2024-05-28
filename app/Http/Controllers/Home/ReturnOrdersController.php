@@ -43,7 +43,7 @@ class ReturnOrdersController extends BaseController
     {
         $state = $request->input('state');
         $queryOrderId = $request->input('queryOrderId');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
         // 精准查询移除时间限制

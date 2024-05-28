@@ -36,12 +36,14 @@ class WarehouseCommoditiesController extends BaseController
             return $this->response([], '商品ID必传', 400);
         }
 
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $resources = WarehousesStorageCommodity::query()
             ->where('commodity_id', $id)
             ->where('user_id', \auth()->id())
             ->where('warehouse_id', $warehouseId)
+            ->orderBy('mounted_count', 'desc')
+            ->orderBy('put_on_at', 'asc')
             ->paginate(request('perPage', 20));
 
         foreach ($resources as $item) {

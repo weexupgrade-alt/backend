@@ -13,6 +13,7 @@ use App\Services\SingletonPool\SingletonPoolService;
 use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
 use Hashids\Hashids;
+use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
@@ -43,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
             App\Services\Notify\NotifyServer::sendError(Helper::exceptionMsg($e), [App\Services\Notify\Feishu::TAG_SYSTEM], App\Services\Notify\Feishu::LEVEL_ERROR, false);
         }
     }
+
     /**
      * Bootstrap any application services.
      *
@@ -62,7 +64,7 @@ class AppServiceProvider extends ServiceProvider
 
 
         \App::terminating(function () {
- //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
+            //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
             //Helper::logTest('App terminating');
             AppServiceProvider::appBusinessEnd();
             app('AliLog')->sendBatch();
@@ -83,7 +85,20 @@ class AppServiceProvider extends ServiceProvider
             app('AliLog')->sendBatch();
         });
 
-        register_shutdown_function([app('AliLog'),'sendBatch']);
+        /**
+         * 框架的 input 方法获取参数时，如果参数为 null，是不会走到默认值的逻辑；
+         * 这里扩展一个 inputValueEmptyDefault 方法，当参数为 null 或者空字符串时，返回默认值
+        */
+        Request::macro('inputValueEmptyDefault', function ($key, $default = null) {
+            /**
+             * @psalm-suppress UndefinedMethod
+             * @phpstan-ignore-next-line
+             */
+            $value = $this->input($key, $default);
+            return (is_null($value) || empty($value)) ? $default : $value;
+        });
+
+        register_shutdown_function([app('AliLog'), 'sendBatch']);
     }
 
     /**

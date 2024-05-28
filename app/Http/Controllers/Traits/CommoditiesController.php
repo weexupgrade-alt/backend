@@ -40,7 +40,7 @@ trait CommoditiesController
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $needStorage = $request->input('needStorage');
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
@@ -88,10 +88,10 @@ trait CommoditiesController
         if ($name) {
             $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
                 $query->where('declareChineseName', $name)
-                      ->orWhere('declareEnglishName', $name);
+                    ->orWhere('declareEnglishName', $name);
             })
-            ->where('user_id', Auth::user()->id)
-            ->orderBy('id');
+                ->where('user_id', Auth::user()->id)
+                ->orderBy('id');
         }
 
         if ($exportExcel) {
@@ -141,6 +141,10 @@ trait CommoditiesController
             $sheetsReader = new MutipleSheetReader($commodityReader);
             Excel::import($sheetsReader, $request->file('file'));
             $count = $commodityReader->getRowCount();
+        } catch (\PhpOffice\PhpSpreadsheet\Exception) {
+            // 当用户上传的产品信息为空时，会触发该异常
+            // 异常信息 Start row (2) is beyond highest row (1)
+            throw new LogicException("没找到产品信息，请检查后重新提交");
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();
             $err = "";
@@ -271,7 +275,7 @@ trait CommoditiesController
 
     public function show($id, ShowRequest $request)
     {
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $commodity = $this->findCommodity($id);
         if ($commodity && $this->getResourceModelName() == BulkCommodity::class) {

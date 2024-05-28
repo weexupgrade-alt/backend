@@ -44,7 +44,7 @@ class OutboundOrdersController extends BaseController
 
     protected function dealCommonQueries(Request $request, array $search, bool $isQueryWarehouse)
     {
-        $warehouseId    = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId    = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
@@ -378,7 +378,7 @@ class OutboundOrdersController extends BaseController
             'refNo'       => 'string|max:255',
         ]);
 
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $isTransport = $request->input('isTransport', false);
         $billThirdParty = $request->json('billThirdParty', []);
         $refNo = $request->input('refNo');
@@ -437,7 +437,7 @@ class OutboundOrdersController extends BaseController
             'refNo'       => 'string|max:255',
         ]);
 
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $type = $request->input('type');
         $isTransport = $request->input('isTransport', false);
         $billThirdParty = $request->json('billThirdParty', []);
@@ -637,7 +637,7 @@ class OutboundOrdersController extends BaseController
     public function lackLabelOrders(Request $request)
     {
         $onlyCount = 1 == $request->input('onlyCount') ? true : false;
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $user = Auth::user();
         $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
 

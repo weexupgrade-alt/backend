@@ -177,14 +177,21 @@ class OrderItemsController extends Controller
         /** @var string $now */
         $now = Carbon::now();
         // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('container_id')->toArray();
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $order->warehouse_id);
 
         \DB::transaction(function () use ($item, $order, $shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res, $now) {
-            // 没有其他人执行，那么就开始锁定
-            $storageManager->batchStorageLock($storageNumberList, $order->warehouse_id);
+            // 储位排他锁
+            $storageManager->exclusiveBatchStorageLock(
+                StorageManager::SOURCE_TYPE_RETURN_PLAN,
+                $order->id,
+                OutboundOrder::class,
+                \auth()->id(),
+                $order->warehouse_id,
+                $shelvesData
+            );
 
             // 大宗小包合并tag，在这里创建批次记录
             $storageBatch = new WarehousesPutStorageBatch();
@@ -215,6 +222,7 @@ class OrderItemsController extends Controller
                     $item->meta = ['mount_count' => $count];
                     $item->save();
                     // 库存变更
+                    /** @psalm-suppress UndefinedPropertyAssignment    */
                     $commodity->transferCount = $count;
                     $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
                     $manager->setExternalData([
@@ -231,10 +239,10 @@ class OrderItemsController extends Controller
                     $manager->doInventory();
                     $res = $manager->result;
                 }
-                $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id);
+                $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id, StorageManager::SOURCE_TYPE_RETURN_PLAN);
             } catch (\Throwable $e) {
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id);
+                $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id, StorageManager::SOURCE_TYPE_RETURN_PLAN);
                 // 记录下系统级异常错误信息
                 if ($e instanceof \Exception) {
                     Helper::writeLog('warehouse_3_0_error_info', json_encode(['退件上架异常', $e->getMessage(), $e->getTraceAsString()]));

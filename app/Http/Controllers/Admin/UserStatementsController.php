@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
+use App\BulkWarehouseEntry;
 use App\ChargeDetail;
 use App\Exceptions\UserStatementException;
 use App\Http\Requests\Admin\UserStatementsController\BillRequest;
@@ -19,10 +20,36 @@ use App\Exceptions\LogicException;
 use App\Services\ExcelWriter\UserStatementWriter;
 use App\User;
 use App\Commodity;
+use App\ReturnOrder;
+use App\ReturnPlanEntry;
 use App\Services\UserPanel\UserPanelService;
+use App\WarehouseEntry;
 
 class UserStatementsController extends BaseController
 {
+    private function getOrderFromOrderId($id)
+    {
+        $order = null;
+        if (substr($id, 0, 2) == 'BA') {
+            $order = BulkWarehouseEntry::where('entryId', $id)->first();
+        }
+        if (!$order && substr($id, 0, 2) == 'RP') {
+            $order = ReturnPlanEntry::where('entryId', $id)->first();
+        }
+        if (!$order && substr($id, 0, 1) == 'O') {
+            $order = OutboundOrder::where('orderId', $id)->first();
+        }
+        if (!$order && substr($id, 0, 1) == 'B') {
+            $order = BulkOutboundOrder::where('orderId', $id)->first();
+        }
+        if (!$order && substr($id, 0, 1) == 'R') {
+            $order = ReturnOrder::where('orderId', $id)->first();
+        }
+        if (!$order && substr($id, 0, 1) == 'A') {
+            $order = WarehouseEntry::where('entryId', $id)->first();
+        }
+        return $order;
+    }
     public function index(IndexRequest $request)
     {
         $queryOrderId = $request->input('queryOrderId');
@@ -86,16 +113,11 @@ class UserStatementsController extends BaseController
 
     public function getUserIdFromOrderId($id, GetUserIdFromOrderIdRequest $request)
     {
-        $order = OutboundOrder::where('orderId', $id)->first();
-        if ($order) {
-            return $this->response($order->user_id);
-        } else {
-            $order = BulkOutboundOrder::where('orderId', $id)->first();
-            if ($order) {
-                return $this->response($order->user_id);
-            }
+        $order = $this->getOrderFromOrderId($id);
+        if (!$order) {
             throw new LogicException('订单查找失败');
         }
+        return $this->response(['user_id' => $order->user_id,'currency' => $order->currency]);
     }
 
     public function store(Request $request)
@@ -119,16 +141,15 @@ class UserStatementsController extends BaseController
         }
 
         if ($orderId) {
-            $order = OutboundOrder::where('orderId', $orderId)->first();
+            $order = $this->getOrderFromOrderId($orderId);
             if (is_null($order)) {
-                $order = BulkOutboundOrder::where('orderId', $orderId)->first();
-                if (is_null($order)) {
-                    throw new LogicException('无效的订单号 请核对');
-                }
+                throw new LogicException('无效的订单号 请核对');
             }
-
             if ($order->user_id != $userId) {
                 throw new LogicException('订单号与客户ID不匹配 请核对');
+            }
+            if ($order->currency != $currency) {
+                throw new LogicException('订单号币种与选择的币种不匹配 请核对');
             }
         }
 

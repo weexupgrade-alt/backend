@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Exceptions\LogicException;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Carbon\Carbon;
@@ -11,8 +12,16 @@ class EmployeeLoginController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->only(['username', 'password']);
+
+        // 解析 userId
+        try {
+            $decodeUserId = app('hash_id')->decode($request->input('user_id'))[0];
+        } catch (\Throwable $th) {
+            throw new LogicException('无效企业地址');
+        }
+
         $credentials = array_merge($credentials, [
-            'user_id' => app('hash_id')->decode($request->input('user_id'))[0]
+            'user_id' => $decodeUserId
         ]);
 
         if (!$token = auth('user_employee')->attempt($credentials)) {

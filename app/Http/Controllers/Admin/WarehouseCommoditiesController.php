@@ -43,17 +43,21 @@ class WarehouseCommoditiesController extends BaseController
             return $this->response([], '商品ID必传', 400);
         }
 
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $userId =  $request->input('userId');
 
         $query = WarehousesStorageCommodity::query()
             ->where('commodity_id', $id)
             ->where('warehouse_id', $warehouseId);
+
         if ($userId) {
             $query->where('user_id', $userId);
         }
 
-        $resources = $query->paginate(request('perPage', 20));
+        $resources = $query
+                    ->orderBy('mounted_count', 'desc')
+                    ->orderBy('put_on_at', 'asc')
+                    ->paginate(request('perPage', 20));
 
         foreach ($resources as $item) {
             // 计算库龄

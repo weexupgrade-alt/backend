@@ -48,7 +48,7 @@ class BulkWarehousePutAwayLogBuilder extends BulkWarehouseInventoryBuilder
                 'commodity_id' => $commodity->id,
                 'before_count' => $logger->getBeforeQuantity(),
                 'after_count' => $logger->getAfterQuantity(),
-                'container_id' => implode(',', $containerIds),
+                'container_id' => $containerIds,
                 'container' => $containers,
                 'change-type' => $this->changeType,
             ], $meta);

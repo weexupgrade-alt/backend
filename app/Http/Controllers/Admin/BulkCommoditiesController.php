@@ -39,12 +39,8 @@ class BulkCommoditiesController extends BaseController
         $queryType = $request->input('queryType');
         $containerId = $request->input('containerId');
         $queryUserId = $request->input('queryUserId');
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
-
-        if (empty($warehouseId)) {
-            $warehouseId = BulkCommodity::currentWarehouse();
-        }
 
         // 新表旧表对齐字段
         $oldModel = new OldBulkWarehouseInventoryLog();
@@ -176,8 +172,12 @@ class BulkCommoditiesController extends BaseController
                 }
             }
 
+            // 将返回的 container 内容替换为 join_container_id
+            $log->container = $log->rawContainer() ?? $log->container;
+
             return $log;
         });
+
 
         /** @psalm-suppress UndefinedInterfaceMethod  */
         $logs->setCollection($collect->values());
@@ -195,7 +195,7 @@ class BulkCommoditiesController extends BaseController
         $userId = $request->input('user_id', null);
         $container = $request->input('container', null);
         $tracking = $request->input('tracking', null);
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $query = BulkCommodityDiscardRecord::query()
             ->with('storageContainer')
@@ -212,7 +212,8 @@ class BulkCommoditiesController extends BaseController
 
         if ($container) {
             $query->whereHas('storageContainer', function (Builder $query) use ($container) {
-                $query->where('container_id', $container);
+                $query->where('container_id', $container)
+                    ->orWhere('letter_container_id', $container);
             });
         }
 

@@ -109,6 +109,11 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                     'language' => 'zh_CN',
                 ),
         );
+
+        // 一个没有库存的商品
+        $commodityWithoutStorage = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
         foreach ($bodyList as $body) {
             /**
              * url = /home/warehouse-commodities
@@ -120,6 +125,9 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             $response->assertDownload();
             $expectedFileName = '80000-库存列表.csv';
             $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
+            // 应当把库存为0的产品也导出了
+            $response->assertSeeText($commodityWithoutStorage->barCode);
+            $response->assertSeeText($commodityWithoutStorage->SKU);
         }
     }
 
