@@ -398,7 +398,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                 $existsContainer = $existsContainerQuery
                     ->first();
             }
-
+            Helper::writeLog('debug', $containerQuery->toSql());
+            Helper::writeLog('debug', $containerQuery->getBindings());
             $container = $existsContainer ?? $containerQuery->whereNull('user_id')
                 ->first();
         }
