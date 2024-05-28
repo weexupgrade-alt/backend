@@ -917,7 +917,7 @@ parameters:
 
 		-
 			message: "#^Relation 'items' is not found in App\\\\ReturnOrder model\\.$#"
-			count: 1
+			count: 2
 			path: app/Http/Controllers/Admin/ReturnOrdersController.php
 
 		-
@@ -2763,3 +2763,8 @@ parameters:
 			message: "#^json_encode can not call the toArray method of the model class$#"
 			count: 2
 			path: app/WarehousesStorage.php
+
+		-
+			message: "#^Relation 'box' is not found in App\\\\WarehousesStorageCommodity model\\.$#"
+			count: 1
+			path: app/Console/Commands/Ones/BigSmallMergeTwoStage/Temp/TempSeeChargeCount.php
