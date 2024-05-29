@@ -39,7 +39,7 @@ class CommoditiesController extends BaseController
         }
 
         if ($container) {
-            $query->where('container', $container);
+            $query->where('container', 'like', "%-$container;");
         }
 
         if ($tracking) {
