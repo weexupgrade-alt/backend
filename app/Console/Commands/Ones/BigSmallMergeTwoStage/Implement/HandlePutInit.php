@@ -13,7 +13,7 @@ class HandlePutInit extends Command
 {
     protected $signature = 'ones:big-small-merge-two-stage:implement:handle-put-init';
 
-    protected $description = '处理小包储位箱子历史数据';
+    protected $description = '处理小包新的批次、批次详情、储位箱子历史数据';
 
     public $chunkNum = 2000;
     public function handle()
