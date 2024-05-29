@@ -267,5 +267,6 @@ class TransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
         $this->assertEquals($item->refresh()->mounted_count, 2);
         $this->assertEquals($warehouseEntry->refresh()->item_mounted_count, 2);
         $this->assertEquals($bulkWarehouseStorage->refresh()->user_id, $warehouseEntry->user_id);
+
     }
 }

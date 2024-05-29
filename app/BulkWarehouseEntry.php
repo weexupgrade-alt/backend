@@ -13,6 +13,9 @@ use Carbon\Carbon;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @property int $arrived_truck_count
+ */
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -415,8 +418,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 }
                 $this->save();
 
-                // 卡车卡板实到数量在计费的时候 需要用到
-                $this->arrivedTruckCount = $arrivedTruckCount;
                 $manager = $this->getChargeManager();
                 $manager->setMeta(['warehouse_id' => $this->warehouse_id,]);
                 $manager->doCharge();

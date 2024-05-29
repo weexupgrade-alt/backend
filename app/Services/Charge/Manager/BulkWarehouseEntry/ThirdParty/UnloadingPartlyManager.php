@@ -42,8 +42,10 @@ class UnloadingPartlyManager extends UnloadingFullManager
         // 查看头程是否有卡板数量, 如果有卡板数量，那么加币收取 5c 一托，美元不收取费用
         // 现在只有在卡车类型下 才填写的有卡板数量，所以这里加上卡车类型的限制
         $arrivedTruckCount = 0;
-        if ($this->chargeable->is_truck == true) {
-            $arrivedTruckCount = !empty($this->chargeable->arrivedTruckCount) ? intval($this->chargeable->arrivedTruckCount) : 0;
+
+        // 第一次上架才收取
+        if ($this->chargeable->is_truck == true && $this->chargeable->state != BulkWarehouseEntry::STATE_ON_SHELVES) {
+            $arrivedTruckCount = !empty($this->chargeable->arrived_truck_count) ? intval($this->chargeable->arrived_truck_count) : 0;
         }
         $charge = $perBoxCharge * $arrivedTruckCount;
 

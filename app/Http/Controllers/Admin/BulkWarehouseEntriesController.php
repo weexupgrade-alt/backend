@@ -52,16 +52,16 @@ class BulkWarehouseEntriesController extends BaseController
         /** @var WarehouseEntriesStocktake $stockTake */
         $stockTake = WarehouseEntriesStocktake::findOrFail($id);
 
-        $arrivedTruckCount = $request->input('arrivedTruckCount');
         if ($isTransport) {
             $stockTakeBoxes = $stockTake->boxes;
             $boxItems = BulkWarehouseEntryBoxItem::select(['id', 'count', 'commodity_id', 'box_id'])
                 ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
                 ->get()
                 ->toArray();
+            /** @var BulkWarehouseEntry $entry */
             $entry = $stockTakeBoxes->first()->box->entry;
             try {
-                $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $entry->is_truck, $arrivedTruckCount, $isTransport, $stockTake->has_live_unloading_charge]);
+                $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $entry->is_truck, $entry->arrived_truck_count, $isTransport, $stockTake->has_live_unloading_charge]);
             } catch (\Exception $exception) {
                 if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
                     Helper::writeLog('put_away', Helper::exceptionMsg($exception));
@@ -81,7 +81,7 @@ class BulkWarehouseEntriesController extends BaseController
                 ];
             }
             try {
-                $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $entry->is_truck, $arrivedTruckCount, $isTransport, $stockTake->has_live_unloading_charge]);
+                $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $entry->is_truck, $entry->arrived_truck_count, $isTransport, $stockTake->has_live_unloading_charge]);
             } catch (\Exception $exception) {
                 if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
                     Helper::writeLog('put_away', Helper::exceptionMsg($exception));

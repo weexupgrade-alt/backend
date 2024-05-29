@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Models\WarehouseEntriesStockTakeBox;
-use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesNotTransportStockTakeManager;
+use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesNonTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnPlanStockTakeManager;
@@ -150,7 +150,7 @@ class WarehouseEntriesStocktake extends Model implements Auditable
             case self::SOURCE_TYPE_RETURN_PLAN:
                 return ReturnPlanStockTakeManager::class;
             case self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT:
-                return BulkWarehouseEntriesNotTransportStockTakeManager::class;
+                return BulkWarehouseEntriesNonTransportStockTakeManager::class;
         }
     }
 

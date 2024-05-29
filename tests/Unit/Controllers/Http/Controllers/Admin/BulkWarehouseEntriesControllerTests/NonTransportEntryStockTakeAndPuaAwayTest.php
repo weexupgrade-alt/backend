@@ -173,6 +173,8 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
             'entryId' => $this->faker->word(),
             'is_transport' => false,
             'is_truck' => false,
+            'is_official_shipper' => false,
+            'entry_type' => 'express'
         ]);
         $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
             'entry_id' => $warehouseEntry->id,
@@ -185,6 +187,7 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
             'real_count' => 0,
             'count' => 2,
         ]);
+        $warehouseEntry->runEvent('confirm_shipping');
         $stockBody = [
             'commodities' => [[
                 'id' => $bulkCommodity->id,
