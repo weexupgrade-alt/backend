@@ -33,8 +33,27 @@ class StockTakeRequest extends FormRequest
                 'bool',
             ];
         }
-
-        if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT) {
+        // 转运是按照箱子清点的，所以不需要传递商品信息
+        if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT){
+            $rules['boxes'] = [
+                'required',
+                'array',
+            ];
+            $rules['boxes.*.id'] = [
+                'required',
+                'numeric',
+            ];
+            $weightAndLenghtRule = [
+                'required',
+                'numeric',
+                'min:1',
+                'max:100000'
+            ];
+            $rules['boxes.*.weight'] = $weightAndLenghtRule;
+            $rules['boxes.*.length'] = $weightAndLenghtRule;
+            $rules['boxes.*.width'] = $weightAndLenghtRule;
+            $rules['boxes.*.height'] = $weightAndLenghtRule;
+        } else { // 除了转运，其他是按照商品清点的
             $rules['commodities'] = [
                 'required',
                 'array',
@@ -62,25 +81,6 @@ class StockTakeRequest extends FormRequest
             $rules['commodities.*.length'] = $weightAndLenghtRule;
             $rules['commodities.*.width'] = $weightAndLenghtRule;
             $rules['commodities.*.height'] = $weightAndLenghtRule;
-        } else if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT){
-            $rules['boxes'] = [
-                'required',
-                'array',
-            ];
-            $rules['boxes.*.id'] = [
-                'required',
-                'numeric',
-            ];
-            $weightAndLenghtRule = [
-                'required',
-                'numeric',
-                'min:1',
-                'max:100000'
-            ];
-            $rules['boxes.*.weight'] = $weightAndLenghtRule;
-            $rules['boxes.*.length'] = $weightAndLenghtRule;
-            $rules['boxes.*.width'] = $weightAndLenghtRule;
-            $rules['boxes.*.height'] = $weightAndLenghtRule;
         }
         return $rules;
     }

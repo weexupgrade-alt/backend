@@ -94,7 +94,7 @@ class StockTakeManager
     {
         // 大宗转运头程，是按照箱子清点的，比较特殊
         // 放在 BulkWarehouseEntriesTransportStockTakeManager 校验数据
-        if ($this->getEntry()->is_transport) {
+        if ($this->sourceType === WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT) {
             return;
         }
 
