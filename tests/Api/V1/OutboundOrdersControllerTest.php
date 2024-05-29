@@ -3,12 +3,15 @@
 namespace Tests\Api\V1;
 
 use App\Commodity;
+use App\Models\WarehouseBindChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\ShippingChannel;
 use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
@@ -16,6 +19,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 {
     use \phpmock\phpunit\PHPMock;
     use WithFaker;
+    use DatabaseTransactions;
 
     public function setUp(): void
     {
@@ -59,6 +63,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testOutboundOrdersStoreWithPackageType()
     {
         $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
+        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
         $orderData = [
             'warehouse_id' => 1,
             'erp_name' => User::ERP_SISHUN,
@@ -176,5 +181,71 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'orderable_type' => OutboundOrder::class,
         ]);
         return $order;
+    }
+
+    public function testOutboundOrdersStoreFail()
+    {
+        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
+        $orderData = [
+            'warehouse_id' => 1,
+            'erp_name' => User::ERP_SISHUN,
+            'erp_order_id' => $this->faker->randomNumber(),
+            'ref_no' => $this->faker->word(),
+            'shop_name' => $this->faker->word(),
+            'shipping_channel_key' => 'FedEx_GRD',
+            'is_sigcon' => false,
+            'sku_info' => $this->faker->word(),
+            'remark' => $this->faker->sentence(),
+            'is_package' => false,
+            'orderType' => 'outbound_order',
+            'consigneeAddress' => [
+                'country' => 'US',
+                'contact_name' => 'TEST NAME',
+                'street1' => '4101 W 42nd Pl, Chicago',
+                'city' => 'Chicago',
+                'state' => 'IL',
+                'postal_code' => '60632',
+            ],
+            'items' => [
+                [
+                    'key' => $commodity->id,
+                    'count' => $this->faker->numberBetween(1, 100)
+                ],
+            ],
+        ];
+
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route('api.v1.outboundOrders.store'),
+            $orderData
+        )->assertStatus(400) //请选择其他渠道
+
+        ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053');
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route('api.v1.outboundDirectOrders.store'),
+            $orderData
+        )->assertStatus(400) //请选择其他渠道
+        ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053');
+    }
+    public function testGetShippingChannel()
+    {
+        // 清空数据库已有渠道
+        WarehouseBindChannel::where('warehouse_id', 1)->delete();
+        $channels = ShippingChannel::all()->map(function ($channel) {
+            if ($channel->getAttribute('disabled') == false) {
+                return $channel->getAttribute('key');
+            }
+        })->filter();
+        $channelKey = $this->faker->randomElement($channels);
+        // 创建仓库绑定渠道
+        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => $channelKey]);
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v1.shipping-channels.index', ['erp_name' => User::ERP_SISHUN]))
+        ->assertStatus(200)
+        ->assertJsonFragment(['key' => $channelKey]); // 仅返回刚绑定的渠道
     }
 }
