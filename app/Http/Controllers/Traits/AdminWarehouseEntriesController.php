@@ -342,8 +342,14 @@ trait AdminWarehouseEntriesController
     {
         $warehouseEntry = $this->findResourceById($id);
         $data = $request->input('data');
+        // 大宗只有在清点之前，才可以修改 转运属性
+        if ($warehouseEntry instanceof BulkWarehouseEntry && isset($data['is_transport'])) {
+            $existStockTake = WarehouseEntriesStockTake::query()->where('source_id', $id)->exists();
+            if ($existStockTake){
+                throw new LogicException("当前头程已经开始清点，不可修改转运属性");
+            }
+        }
         $warehouseEntry->update($data);
-
         return $this->response();
     }
 

@@ -46,7 +46,6 @@ class WarehouseStorageController extends BaseController
         $sourceType = $request->input('source_type', null);
         $containerStandard = $request->input('container_standard', null);
         $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge', null);
-        $isTransport = $request->input('is_transport', false);
         $tracking = $request->input('tracking', null);
         // 机器人清点任务部分在机器人上架中处理，此处为人工（非机器人）清点部分
         $isRobotJob = false;
@@ -55,7 +54,7 @@ class WarehouseStorageController extends BaseController
             /** @var StockTakeManager $managerClass */
             $managerClass = WarehouseEntriesStocktake::getStockTakeManager($sourceType);
             /** @var WarehouseEntriesStockTakeManager $manager */
-            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $isTransport, $tracking);
+            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $tracking);
             $res = $manager->stockTake();
         } catch (\LogicException $e) {
             return $this->response([], $e->getMessage(), 400);

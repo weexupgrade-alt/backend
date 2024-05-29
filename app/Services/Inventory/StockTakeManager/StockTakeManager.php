@@ -25,11 +25,6 @@ class StockTakeManager
     public $stockTake;
 
     /**
-     * 是否转运，大宗转运头程需要标记
-     */
-    public $isTransport;
-
-    /**
      * 清点的箱子，大宗转运头程是按照箱子来清点的
      */
     public $boxes;
@@ -39,7 +34,7 @@ class StockTakeManager
      */
     public $tracking;
 
-    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false, $boxes = [], $isTransport = false, $tracking = null)
+    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false, $boxes = [], $tracking = null)
     {
         $this->commodities = $commodities;
         $this->sourceType = $sourceType;
@@ -48,8 +43,6 @@ class StockTakeManager
         $this->hasLiveUnloadingCharge = $hasLiveUnloadingCharge;
         $this->isRobotJob = $isRobotJob;
         $this->boxes = $boxes;
-
-        $this->isTransport = $isTransport;
         $this->tracking = $tracking;
     }
 
@@ -86,7 +79,7 @@ class StockTakeManager
         $model->has_live_unloading_charge = $this->hasLiveUnloadingCharge;
         $model->is_robot_job = $this->isRobotJob;
         $model->user_id = $user->id;
-        $model->is_transport = $this->isTransport;
+        $model->is_transport = $this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT ? true : false;
         $model->save();
 
         // 记录保存的模型
@@ -101,7 +94,7 @@ class StockTakeManager
     {
         // 大宗转运头程，是按照箱子清点的，比较特殊
         // 放在 BulkWarehouseEntriesTransportStockTakeManager 校验数据
-        if ($this->isTransport) {
+        if ($this->getEntry()->is_transport) {
             return;
         }
 

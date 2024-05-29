@@ -22,27 +22,8 @@ use Tests\Traits\SignIn;
  * todo: 需要实现 tests/Unit/Controllers/Http/Controllers/Admin/BulkWarehouseEntriesControllerTests/PutAwayTest.php 的测试用例
  * todo: 需要实现： tests/Feature/Http/Controllers/Admin/BulkWarehouseEntriesControllerTest.php doPutAway 的测试用例
  */
-class TransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
+class TransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaAwayTest
 {
-    // 重置数据
-    use DatabaseTransactions;
-
-    // 方便登陆
-    use SignIn;
-
-    public function setUp(): void
-    {
-        parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $user = User::query()->first();
-        $user->balance = 100;
-        $user->credit = 100;
-        $user->confirmed_clause = true;
-        $user->save();
-        $this->user = $user;
-        $this->mockUserPanel($user->getAttributes());
-    }
-
     /**
      * 清点时：需要录入箱子的尺寸和重量
      */
@@ -67,7 +48,6 @@ class TransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
             ]],
             'source_id' => $warehouseEntry->id,
             'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
-            'is_transport' => true,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -113,7 +93,6 @@ class TransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
             ]],
             'source_id' => $warehouseEntry->id,
             'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
-            'is_transport' => true,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -170,7 +149,6 @@ class TransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
             ]],
             'source_id' => $warehouseEntry->id,
             'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
-            'is_transport' => true,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
             "is_truck" => true
@@ -225,7 +203,6 @@ class TransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
             ]],
             'source_id' => $warehouseEntry->id,
             'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
-            'is_transport' => true,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];

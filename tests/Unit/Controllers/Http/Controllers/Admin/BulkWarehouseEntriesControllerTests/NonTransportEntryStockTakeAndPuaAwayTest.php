@@ -23,27 +23,8 @@ use Tests\Traits\SignIn;
  * todo: 需要实现： tests/Feature/Http/Controllers/Admin/BulkWarehouseEntriesControllerTest.php doPutAway 的测试用例
  * todo: 需要实现： tests/Feature/Admin/BulkWarehouseEntriesControllerTest.php 的测试用例
  */
-class NonTransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
+class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaAwayTest
 {
-    // 重置数据
-    use DatabaseTransactions;
-
-    // 方便登陆
-    use SignIn;
-
-    public function setUp(): void
-    {
-        parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $user = User::query()->first();
-        $user->balance = 100;
-        $user->credit = 100;
-        $user->confirmed_clause = true;
-        $user->save();
-        $this->user = $user;
-        $this->mockUserPanel($user->getAttributes());
-    }
-
     /**
      * 首次上架的清点
      */
@@ -79,7 +60,6 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
             ]],
             'source_id' => $warehouseEntry->id,
             'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
-            'is_transport' => false,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -141,10 +121,10 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
             ]],
             'source_id' => $warehouseEntry->id,
             'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
-            'is_transport' => false,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
-            "is_truck" => true
+            "is_truck" => true,
+            "arrivedTruckCount" => 1,
         ];
         $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody)->assertOk();
 
@@ -200,7 +180,6 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends FeatureTestCase
             ]],
             'source_id' => $warehouseEntry->id,
             'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
-            'is_transport' => false,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];

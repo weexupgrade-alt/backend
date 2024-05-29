@@ -16,8 +16,12 @@ class StockTakeRequest extends FormRequest
             Rule::in(WarehouseEntriesStocktake::getSourceList())
         ];
 
-        // 非退仓头程不需要校验这些
-        if ($this->source_type != WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+        if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN){
+            $rules['tracking'] = [
+                'required',
+                'string',
+            ];
+        } else {
             $rules['source_id'] = [
                 'required',
                 'numeric',
@@ -28,13 +32,9 @@ class StockTakeRequest extends FormRequest
             $rules['has_live_unloading_charge'] = [
                 'bool',
             ];
-        } else { // 退仓头程需要校验这些
-            $rules['tracking'] = [
-                'required',
-                'string',
-            ];
         }
-        if (!$this->is_transport) {
+
+        if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT) {
             $rules['commodities'] = [
                 'required',
                 'array',
@@ -62,7 +62,7 @@ class StockTakeRequest extends FormRequest
             $rules['commodities.*.length'] = $weightAndLenghtRule;
             $rules['commodities.*.width'] = $weightAndLenghtRule;
             $rules['commodities.*.height'] = $weightAndLenghtRule;
-        } else {
+        } else if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT){
             $rules['boxes'] = [
                 'required',
                 'array',
