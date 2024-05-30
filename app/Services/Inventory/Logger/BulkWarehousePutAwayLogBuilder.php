@@ -66,7 +66,7 @@ class BulkWarehousePutAwayLogBuilder extends BulkWarehouseInventoryBuilder
 
             $log = BulkWarehouseInventoryLog::build($logger->buildLog());
             if ('container' == $this->saveType) {
-                $container = BulkWarehouseStorage::query()->find($logger->getContainerId());
+                $container = BulkWarehouseStorage::query()->whereIn('id', $containerIds)->first();
                 $container->bulkWarehouseLogs()->save($log);
             } elseif ('commodity' == $this->saveType) {
                 $commodity->warehouseLogs()->save($log);
