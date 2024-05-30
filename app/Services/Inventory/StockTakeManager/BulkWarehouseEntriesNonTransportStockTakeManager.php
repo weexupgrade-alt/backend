@@ -36,7 +36,7 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
         // 如果是卡车，那么第一次清点则必须填写实到卡板数，因为会在第一次上架时扣费
         $this->arrivedTruckCount = request('arrivedTruckCount', null);
         if ($this->isTruck && !$existStockTake && $this->arrivedTruckCount === null) {
-            throw new LogicException('卡车入库，第一次清点必须填写实到卡板数');
+            throw new LogicException('卡车清点，第一次清点必须填写实到卡板数');
         }
 
         if (!$this->containerStandard && $this->getEntry()->entry_type == WarehouseEntry::TYPE_FULL) {
@@ -74,14 +74,14 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
         }
 
         // 如果第一次清点，且是卡车属性，那么需要存储实到卡板数
-        $existStockTake = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->exists();
-        if ($entry->is_truck && !$existStockTake && $this->arrivedTruckCount !== null) {
+        $count = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->count();
+        if ($entry->is_truck && $count === 1 && $this->arrivedTruckCount !== null) {
             $entry->arrived_truck_count = $this->arrivedTruckCount;
             $isSave = true;
         }
 
         // 存储箱规属性， 和 是否有当场卸柜费属性
-        if (empty($entry->container_standard) && $this->containerStandard) {
+        if ($this->containerStandard) {
             $entry->container_standard = $this->containerStandard;
             $isSave = true;
         }

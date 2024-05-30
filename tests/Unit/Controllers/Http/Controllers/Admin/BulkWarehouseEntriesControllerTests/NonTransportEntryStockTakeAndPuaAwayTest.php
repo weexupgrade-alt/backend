@@ -7,15 +7,7 @@ use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
-use App\ReturnPlanEntry;
-use App\ReturnPlanEntryBox;
-use App\ReturnPlanEntryError;
-use App\User;
 use App\WarehouseEntriesStocktake;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\FeatureTestCase;
-use Tests\Traits\SignIn;
 
 /**
  * 大宗非转运头程：清点 和 上架 测试
@@ -25,6 +17,100 @@ use Tests\Traits\SignIn;
  */
 class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaAwayTest
 {
+    /**
+     * 测试：货柜规格相关验证
+     */
+    public function testContainerStandard()
+    {
+        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+            'is_transport' => false,
+            'is_truck' => $this->faker->boolean,
+            'entry_type' => BulkWarehouseEntry::TYPE_FULL
+        ]);
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $stockBody = [
+            'commodities' => [[
+                'id' => $bulkCommodity->id,
+                'weight' => $bulkCommodity->weight,
+                'length' => $bulkCommodity->length,
+                'width' => $bulkCommodity->width,
+                'height' => $bulkCommodity->height,
+                'count' => 100,
+                'unqualified_count' => 0,
+            ]],
+            'source_id' => $warehouseEntry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'has_live_unloading_charge' => $this->faker->boolean,
+        ];
+
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
+        $response->assertStatus(422);
+        $this->assertEquals("货柜规格必填", $response->json('message'));
+
+        // 填写了货柜规格
+        $stockBody['container_standard'] = "40GP";
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
+        $response->assertOk();
+        $this->assertEquals($warehouseEntry->refresh()->container_standard, "40GP");
+
+        // 假设头程已有上架，但清点时修改货柜规格，应当报错
+        $warehouseEntry->state = BulkWarehouseEntry::STATE_ON_SHELVES;
+        $warehouseEntry->save();
+        $stockBody['container_standard'] = "20GP";
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
+        $response->assertStatus(422);
+        $this->assertEquals("该入库单已上架且设置货柜规格为40GP，不可修改为20GP", $response->json('message'));
+    }
+
+    /**
+     * 一个头程可以多次清点
+     */
+    public function testCouldStockTakeMultiTimes()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+            'is_transport' => false,
+            'is_truck' => false,
+        ]);
+        factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $warehouseEntry->id,
+            'state' => BulkWarehouseEntryBox::STATE_WAIT,
+        ]);
+        $stockBody = [
+            'commodities' => [[
+                'id' => $bulkCommodity->id,
+                'weight' => $bulkCommodity->weight,
+                'length' => $bulkCommodity->length,
+                'width' => $bulkCommodity->width,
+                'height' => $bulkCommodity->height,
+                'count' => 100,
+                'unqualified_count' => 0,
+            ]],
+            'source_id' => $warehouseEntry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'container_standard' => "40GP",
+            'has_live_unloading_charge' => false,
+        ];
+        // 第一次清点
+        $this->adminSignIn()
+            ->post(route('admin.warehouse-storage.stock-take'), $stockBody)
+            ->assertOk();
+        // 第二次清点
+        $this->adminSignIn()
+            ->post(route('admin.warehouse-storage.stock-take'), $stockBody)
+            ->assertOk();
+    }
+
     /**
      * 首次上架的清点
      */
@@ -128,8 +214,9 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaA
         ];
         $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody)->assertOk();
 
-        // 此时头程的卡车属性应该被修改了
+        // 此时头程的卡车属性应该被修改了, 以及记录了实到卡板数
         $this->assertEquals($warehouseEntry->refresh()->is_truck, true);
+        $this->assertEquals($warehouseEntry->arrived_truck_count, 1);
 
         // 清点第二个，再次修改卡车属性，应该报错
         $stockBody["is_truck"] = false;
@@ -139,7 +226,7 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaA
     }
 
     /**
-     * 非转运头程： 清点 和 上架 流程
+     * 非转运头程： 一次完整的 清点 和 上架 流程
      */
     public function testStockTakeAndPutaway()
     {

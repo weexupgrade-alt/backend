@@ -2,18 +2,12 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BulkWarehouseEntriesControllerTests;
 
-use App\BulkCommodity;
 use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehouseStorage;
-use App\ReturnPlanEntry;
-use App\ReturnPlanEntryBox;
-use App\ReturnPlanEntryError;
 use App\User;
 use App\WarehouseEntriesStocktake;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
@@ -23,6 +17,7 @@ use Tests\Traits\SignIn;
  */
 class BulkEntryStockTakeAndPuaAwayTest extends FeatureTestCase
 {
+    use WithFaker;
     // 重置数据
     use DatabaseTransactions;
 
@@ -40,6 +35,7 @@ class BulkEntryStockTakeAndPuaAwayTest extends FeatureTestCase
         $user->save();
         $this->user = $user;
         $this->mockUserPanel($user->getAttributes());
+        $this->mockMessageServer();
     }
 
     /**
@@ -67,9 +63,9 @@ class BulkEntryStockTakeAndPuaAwayTest extends FeatureTestCase
 
         // 如果已有清点，则不能修改
         $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-           'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
-           'source_id' => $warehouseEntry->id,
-           'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'source_id' => $warehouseEntry->id,
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
         ]);
         $response = $this->adminSignIn()->patch(route('admin.bulk-warehouse-entries.update', [
             'bulk_warehouse_entry' => $warehouseEntry->id,

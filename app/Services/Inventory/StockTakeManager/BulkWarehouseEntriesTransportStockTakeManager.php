@@ -76,15 +76,14 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
             $isSave = true;
         }
         // 如果第一次清点，且是卡车属性，那么需要存储实到卡板数
-        $existStockTake = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->exists();
-        if ($entry->is_truck && !$existStockTake && $this->arrivedTruckCount !== null) {
+        $count = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->count();
+        if ($entry->is_truck && $count === 1 && $this->arrivedTruckCount !== null) {
             $entry->arrived_truck_count = $this->arrivedTruckCount;
             $isSave = true;
         }
 
-
         // 存储箱规属性， 和 是否有当场卸柜费属性
-        if (empty($entry->container_standard) && $this->containerStandard) {
+        if ($this->containerStandard) {
             $entry->container_standard = $this->containerStandard;
             $isSave = true;
         }

@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
+use App\Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingPartlyManager;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 use App\Traits\CurrencyStorage;
@@ -416,6 +417,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             if ($this->canRunEvent('finished')) {
                 $this->setChargeType(static::CHARGE_UNLOADING);
                 $this->container_standard = $containerStandard;
+
                 if ($this->entry_type == static::TYPE_FULL) {
                     $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
                 }

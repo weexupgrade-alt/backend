@@ -18,7 +18,7 @@ use Tests\Traits\SignIn;
  * 大宗退仓：清点 和 上架 测试
  * @todo: 需要实现 tests/Feature/Http/Controllers/Admin/ReturnPlanEntriesControllerTest.php 的测试用例
  */
-class StockTakeAndPutAway extends FeatureTestCase
+class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
 {
     // 重置数据
     use DatabaseTransactions;
@@ -37,6 +37,7 @@ class StockTakeAndPutAway extends FeatureTestCase
         $user->save();
         $this->user = $user;
         $this->mockUserPanel($user->getAttributes());
+        $this->mockMessageServer();
     }
 
     /**
@@ -61,6 +62,12 @@ class StockTakeAndPutAway extends FeatureTestCase
                     'height' => 3,
                     'weight' => 4,
                 ],
+            ],
+            "unExistBarcodes" => [
+                [
+                    "barcode" => "unExistBarcode",
+                    "count" => 1,
+                ]
             ],
         ]);
         $response->assertOk();
