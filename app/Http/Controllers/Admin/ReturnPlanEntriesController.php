@@ -182,9 +182,10 @@ class ReturnPlanEntriesController extends BaseController
         );
 
         // 检查是否存在用户自建的退仓计划
+        /** @var ReturnPlanEntryBox $entryBox */
         $entryBox = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
 
-        if ($entryBox) {
+        if ($entryBox) { /** @phpstan-ignore-line */
             if (!$entryBox->canCheck()) {
                 return $this->response([], 'Tracking状态不正确: ' . $entryBox->state, 422);
             }
@@ -204,6 +205,10 @@ class ReturnPlanEntriesController extends BaseController
                 }
                 if ($_barcode['commodity']->user_id !== $entryBox->entry->user_id) {
                     throw new LogicException('该商品不属于该用户：条码 ' . $_barcode['barcode']);
+                }
+
+                if (!$entryBox->items()->where('commodity_id', $_barcode['commodity']->id)->exists()) {
+                    throw new LogicException('该商品不在用户创建的退仓计划中：条码 ' . $_barcode['barcode']);
                 }
             }
 

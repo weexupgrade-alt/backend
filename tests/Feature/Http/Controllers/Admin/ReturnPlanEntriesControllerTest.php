@@ -14,7 +14,6 @@ use App\ReturnPlanEntryBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Str;
-use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
 /**
@@ -375,5 +374,84 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'query2' => $box->trackingNumber,
         ]);
         $response->assertStatus(422);
+    }
+
+    /**
+     * 扫描的商品不在用户创建的计划中
+     * @return void
+     */
+    public function testWarehousePlanCommodityNotInPlanFail()
+    {
+        $this->mockMessageServer();
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'barcode' => 'X0039LDC5X',
+            'user_id' => 80000,
+        ]);
+
+        $boxItem = factory(ReturnPlanEntryBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id
+        ]);
+
+        $returnPlanEntry = $boxItem->box->entry;
+        $returnPlanEntry->state = ReturnPlanEntry::STATE_CONFIRMED;
+        $returnPlanEntry->user_id = 80000;
+        $returnPlanEntry->save();
+
+        factory(BulkStorageBox::class)->create();
+        $warehouseId = 1;
+        $isTruck = true;
+        $tracking = $boxItem->box->trackingNumber;
+        $barcodes = array(
+            0 =>
+                array(
+                    'barcode' => $bulkCommodity->barcode,
+                    'count' => 22,
+                    'height' => '14.00',
+                    'length' => '90.00',
+                    'width' => '48.00',
+                    'weight' => '10500.00',
+                    'return_scan' => 1,
+                ),
+        );
+        $unExistBarcodes = [];
+        $warehouseBox = BulkWarehouseBox::build(
+            $barcodes,
+            $warehouseId,
+            BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
+            $tracking,
+            $unExistBarcodes,
+            $isTruck
+        );
+        factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_TRUCK,
+            'source' => $warehouseBox->sourceFrom(),
+            'user_id' => null
+        ]);
+
+        $bulkCommodity2 = factory(BulkCommodity::class)->create([
+            'barcode' => 'X0039LDC5X0001',
+            'user_id' => 80000,
+        ]);
+
+        $barcodes[] = [
+            'barcode' => $bulkCommodity2->barcode,
+            'count' => 23,
+            'height' => '14.00',
+            'length' => '90.00',
+            'width' => '48.00',
+            'weight' => '10500.00',
+            'return_scan' => 1,
+        ];
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', [
+            'isTruck' => $isTruck,
+            'isInboundFirst' => false,
+            'tracking' => $tracking,
+            'barcodes' => $barcodes,
+            'unExistBarcodes' => $unExistBarcodes
+        ]);
+        $response->assertStatus(422);
+        $response->assertSee('\u8be5\u5546\u54c1\u4e0d\u5728\u7528\u6237\u521b\u5efa\u7684\u9000\u4ed3\u8ba1\u5212\u4e2d\uff1a\u6761\u7801 ' . $bulkCommodity2->barCode);
     }
 }
