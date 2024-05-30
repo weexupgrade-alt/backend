@@ -45,7 +45,8 @@ class BulkEntryStockTakeAndPuaAwayTest extends FeatureTestCase
     /**
      * 只有清点之前，才能修改转运属性
      */
-    public function testCanChangeTransportBeforeStockTake(){
+    public function testCanChangeTransportBeforeStockTake()
+    {
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,

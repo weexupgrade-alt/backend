@@ -15,7 +15,7 @@ use App\WarehouseEntry;
  */
 class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
 {
-    /** @var WarehouseEntry $entry  */
+    /** @var BulkWarehouseEntry $entry  */
     public $entry = null;
 
     /** 是否卡车属性 */

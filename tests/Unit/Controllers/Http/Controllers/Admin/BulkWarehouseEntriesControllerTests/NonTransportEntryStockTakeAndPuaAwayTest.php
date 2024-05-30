@@ -96,7 +96,7 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaA
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class,2)->create([
+        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class, 2)->create([
             'entry_id' => $warehouseEntry->id,
             'state' => BulkWarehouseEntryBox::STATE_WAIT,
         ]);
@@ -136,7 +136,6 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaA
         $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
         $response->assertStatus(422);
         $this->assertStringContainsString("只有第一次清点，才能修改卡车属性", $response->json('message'));
-
     }
 
     /**

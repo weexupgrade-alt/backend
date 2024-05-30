@@ -670,5 +670,4 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 //        $this->assertNotNull($bulkWarehouseStorage->take_batch_id);
 //        $this->assertNotNull($bulkWarehouseStorage->take_batch_time);
 //    }
-
 }

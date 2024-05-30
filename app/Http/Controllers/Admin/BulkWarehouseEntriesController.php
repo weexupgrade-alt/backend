@@ -71,7 +71,7 @@ class BulkWarehouseEntriesController extends BaseController
             return $this->response($labels);
         } else {
             $boxItems = [];
-            foreach ($stockTake->items as $item){
+            foreach ($stockTake->items as $item) {
                 // 1储位1箱子1商品
                 $boxItems[] = [
                     'commodity_id' => $item->commodity_id,

@@ -4,9 +4,7 @@ namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
 use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
 use App\Exceptions\LogicException;
-use App\Models\WarehouseEntriesStockTakeBox;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
@@ -16,8 +14,7 @@ use App\WarehouseEntry;
  */
 class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
 {
-
-    /** @var WarehouseEntry $entry  */
+    /** @var BulkWarehouseEntry $entry  */
     public $entry = null;
 
     /** 是否卡车属性 */

@@ -10,11 +10,14 @@ use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $arrived_truck_count
+ * @property Collection $boxes
+ * @property bool $is_truck
  */
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 {
@@ -424,13 +427,15 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             }
 
             if (!$isTransport) {
-                $commodity = BulkCommodity::find($boxItem['commodity_id']);
-                // 更新实到数量, 找到第一个item
-                foreach ($this->boxes as $box){
-                    foreach ($box->items as $item){
-                        if($item->commodity_id == $commodity->id){
-                            $item->check($boxItem['count']);
-                            break;
+                foreach ($boxItems as $boxItem) {
+                    $commodity = BulkCommodity::find($boxItem['commodity_id']);
+                    // 更新实到数量, 找到第一个 item
+                    foreach ($this->boxes as $box) {
+                        foreach ($box->items as $item) {
+                            if ($item->commodity_id == $commodity->id) {
+                                $item->check($boxItem['count']);
+                                break;
+                            }
                         }
                     }
                 }

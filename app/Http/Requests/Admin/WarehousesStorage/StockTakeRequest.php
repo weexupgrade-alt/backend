@@ -16,7 +16,7 @@ class StockTakeRequest extends FormRequest
             Rule::in(WarehouseEntriesStocktake::getSourceList())
         ];
 
-        if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN){
+        if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
             $rules['tracking'] = [
                 'required',
                 'string',
@@ -34,7 +34,7 @@ class StockTakeRequest extends FormRequest
             ];
         }
         // 转运是按照箱子清点的，所以不需要传递商品信息
-        if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT){
+        if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT) {
             $rules['boxes'] = [
                 'required',
                 'array',
