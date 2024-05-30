@@ -326,10 +326,13 @@ class BulkWarehouseStorage extends Model implements Auditable
             throw new InventoryException("尝试获取不支持的储位类型");
         }
 
-        $containerQuery = BulkWarehouseStorage::query()
-            ->where('warehouse_id', $warehouseId)
-            ->where('type', $storageType)
-            ->orderBy('numeric_container_id', 'asc');
+        $containerQuery = BulkWarehouseStorage::query();
+        // 未指定储位id时，增加其他查询条件
+        if (!$box->getContainerId()) {
+            $containerQuery->where('warehouse_id', $warehouseId)
+            ->where('type', $storageType);
+        }
+        $containerQuery->orderBy('numeric_container_id', 'asc');
 
         // 每次分配都获取一个新的储位
         if (BulkWarehouseBox::shouldAlwaysAllocateNewContainer($storageType)) {
