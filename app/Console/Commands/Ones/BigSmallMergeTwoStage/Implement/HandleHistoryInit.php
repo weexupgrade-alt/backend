@@ -15,7 +15,7 @@ class HandleHistoryInit extends Command
 {
     protected $signature = 'ones:big-small-merge-two-stage:implement:handle-history-init';
 
-    protected $description = '处理小包储位箱子历史数据';
+    protected $description = '处理小包储位占据历史的历史数据';
 
     public $chunkNum = 2000;
 

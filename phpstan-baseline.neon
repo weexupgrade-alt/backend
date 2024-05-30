@@ -377,6 +377,11 @@ parameters:
 			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
 
 		-
+			message: "#^Access to an undefined property App\\\\StorageBox\\:\\:\\$container\\.$#"
+			count: 1
+			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
+
+		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Charge/CompareNoSchedules.php

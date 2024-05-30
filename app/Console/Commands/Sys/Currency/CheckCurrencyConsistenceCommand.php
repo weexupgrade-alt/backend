@@ -17,6 +17,7 @@ use App\Services\Notify\Feishu;
 use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use App\WarehouseEntry;
+use App\WarehousesPutCommodityBatch;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -53,7 +54,8 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         ReturnOrder::class,
         ReturnPlanEntry::class,
         BulkStorageHistory::class,
-        BulkWarehousesPutCommodityBatch::class
+        BulkWarehousesPutCommodityBatch::class,
+        WarehousesPutCommodityBatch::class,
     ];
 
     // 每次拿取的数据条数
