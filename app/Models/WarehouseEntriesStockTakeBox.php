@@ -26,9 +26,4 @@ class WarehouseEntriesStockTakeBox extends Model
     {
         return $this->belongsTo(BulkWarehouseEntryBox::class);
     }
-
-    public function stockTake()
-    {
-        return $this->belongsTo(WarehouseEntriesStocktake::class);
-    }
 }

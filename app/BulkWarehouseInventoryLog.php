@@ -8,7 +8,7 @@ use App\Traits\HasSnowflakePrimary;
 use InvalidArgumentException;
 
 /**
- * @property array $meta
+ * @property array<string,mixed> $meta
  * @property int $commodity_id
  * @property int $warehouse_id
  * @property int $add_quantity

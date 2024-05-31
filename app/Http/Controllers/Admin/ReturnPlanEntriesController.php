@@ -149,12 +149,12 @@ class ReturnPlanEntriesController extends BaseController
      */
     public function doPutAway(Request $request)
     {
-        $id = $request->input('id'); // 清点的 id
+        $id = $request->json('id'); // 清点的 id
         /** @var WarehouseEntriesStocktake $stockTake */
         $stockTake = WarehouseEntriesStocktake::findOrFail($id);
 
         if ($stockTake->status != WarehouseEntriesStocktake::STATUS_WAIT_PUT) {
-            throw new LogicException('清点状态不正确');
+            throw new LogicException('该清点记录不是等待上架状态');
         }
 
         $barcodes = $stockTake->items->map(function ($item) {
@@ -182,8 +182,7 @@ class ReturnPlanEntriesController extends BaseController
             BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
             $returnBox->trackingNumber,
             [],
-            [],
-            $isTruck
+            $isTruck,
         );
 
         DB::transaction(function () use ($stockTake, $entry, &$container, $returnBox, $warehouseBox, $isInboundFirst) {

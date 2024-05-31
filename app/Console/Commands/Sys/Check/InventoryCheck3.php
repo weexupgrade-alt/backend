@@ -70,6 +70,7 @@ class InventoryCheck3 extends Command
                 // 大宗批量弃置，还需要按照 discard_id 来区分 key
 
                 /** @var BulkWarehouseInventoryLog|WarehouseInventoryLog $log */
+                /** @psalm-suppress InvalidArrayOffset */
                 if (isset($log->meta['discard_id'])) {
                     $key .= $log->meta['discard_id'];
                 }

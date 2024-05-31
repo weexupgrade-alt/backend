@@ -41,6 +41,7 @@ class ReturnPlanStockTakeManager extends StockTakeManager
             $this->box = $entryBox;
         } else {
             // 用户未自建计划，则需要先创建计划, 和箱子
+            /** @var BulkCommodity $commodity */
             $commodity = BulkCommodity::find($this->commodities[0]['id']);
             $warehouseId = BulkCommodity::currentWarehouse();
             $entryAttributes = [

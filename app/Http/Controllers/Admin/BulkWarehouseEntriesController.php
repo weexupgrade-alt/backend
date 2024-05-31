@@ -61,7 +61,14 @@ class BulkWarehouseEntriesController extends BaseController
             /** @var BulkWarehouseEntry $entry */
             $entry = $stockTakeBoxes->first()->box->entry;
             try {
-                $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $entry->is_truck, $entry->arrived_truck_count, $entry->is_transport, $stockTake->has_live_unloading_charge]);
+                $labels = $entry->runCharge([$boxItems,
+                    $stockTake->container_standard,
+                    $entry->is_truck,
+                    $entry->arrived_truck_count,
+                    $entry->is_transport,
+                    $stockTake->has_live_unloading_charge,
+                    $stockTake
+                ]);
             } catch (\Exception $exception) {
                 if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
                     Helper::writeLog('put_away', Helper::exceptionMsg($exception));
@@ -80,7 +87,15 @@ class BulkWarehouseEntriesController extends BaseController
                 ];
             }
             try {
-                $labels = $entry->runCharge([$boxItems, $stockTake->container_standard, $entry->is_truck, $entry->arrived_truck_count, $entry->is_transport, $stockTake->has_live_unloading_charge]);
+                $labels = $entry->runCharge([
+                    $boxItems,
+                    $stockTake->container_standard,
+                    $entry->is_truck,
+                    $entry->arrived_truck_count,
+                    $entry->is_transport,
+                    $stockTake->has_live_unloading_charge,
+                    $stockTake
+                ]);
             } catch (\Exception $exception) {
                 if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
                     Helper::writeLog('put_away', Helper::exceptionMsg($exception));

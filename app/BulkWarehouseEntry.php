@@ -361,9 +361,17 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     public function runCharge($params)
     {
         $labels = [];
-        list($boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport, $hasLiveUnloadingCharge) = $params;
+        list(
+            $boxItems,
+            $containerStandard,
+            $isTruck,
+            $arrivedTruckCount,
+            $isTransport,
+            $hasLiveUnloadingCharge,
+            $stockTake
+        ) = $params;
 
-        DB::transaction(function () use (&$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport, $hasLiveUnloadingCharge) {
+        DB::transaction(function () use ($stockTake, &$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport, $hasLiveUnloadingCharge) {
             if ($isTransport) {
                 $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
             } else {
@@ -459,6 +467,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             $this->is_transport = $isTransport;
             $this->save();
             $this->saveStateTable();
+
+            $stockTake->runEvent('finished');
 
             // 入库单可重复上架，只有第一次上架需要执行finished
             if ($this->canRunEvent('finished')) {

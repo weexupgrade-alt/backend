@@ -11,9 +11,6 @@ use App\WarehouseEntriesStocktake;
 
 /**
  * 大宗非转运头程：清点 和 上架 测试
- * todo: 需要实现 tests/Unit/Controllers/Http/Controllers/Admin/BulkWarehouseEntriesControllerTests/PutAwayTest.php 的测试用例
- * todo: 需要实现： tests/Feature/Http/Controllers/Admin/BulkWarehouseEntriesControllerTest.php doPutAway 的测试用例
- * todo: 需要实现： tests/Feature/Admin/BulkWarehouseEntriesControllerTest.php 的测试用例
  */
 class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaAwayTest
 {
@@ -240,7 +237,7 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaA
             'is_transport' => false,
             'is_truck' => false,
             'is_official_shipper' => false,
-            'entry_type' => 'express'
+            'entry_type' => BulkWarehouseEntry::TYPE_EXPRESS
         ]);
         $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
             'entry_id' => $warehouseEntry->id,
@@ -300,6 +297,8 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaA
         // 看各种数量是否正确：
         $this->assertEquals($item->refresh()->mounted_count, 100);
         $this->assertEquals($warehouseEntry->refresh()->item_mounted_count, 100);
+        $this->assertEquals($warehouseEntry->state, BulkWarehouseEntry::STATE_ON_SHELVES);
         $this->assertEquals($bulkWarehouseStorage->refresh()->user_id, $warehouseEntry->user_id);
+        $this->assertEquals($stock->refresh()->status, WarehouseEntriesStocktake::STATUS_FINISHED);
     }
 }
