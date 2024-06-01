@@ -375,41 +375,4 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(422);
     }
-//    public function testCanChargeWhenPutAwayDirect()
-//    {
-//        $this->mockMessageServer();
-//        $container = factory(BulkWarehouseStorage::class)->create([
-//            'type' => 'box',
-//            'warehouse_id' => 1,
-//            'user_id' => null,
-//            'source' => null,
-//        ]);
-//        $this->mockDispatch([], [$container->toArray()]);
-//        $barCodes = [];
-//        for ($i = 0; $i < 5; $i++) {
-//            $bulkCommodity = factory(BulkCommodity::class)->create([
-//                'user_id' => 80000,
-//                'barcode' => 'random_barcode' . $i
-//            ]);
-//            $barCodes[] = [
-//                'barcode' => $bulkCommodity->barcode,
-//                'count' => 1,
-//                'height' => $bulkCommodity->height,
-//                'length' => $bulkCommodity->length,
-//                'width' => $bulkCommodity->width,
-//                'weight' => $bulkCommodity->weight,
-//            ];
-//        }
-//        $tracking = Str::random();
-//        $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', [
-//            'isTruck' => false,
-//            'isInboundFirst' => true,
-//            'tracking' => $tracking,
-//            'barcodes' => $barCodes,
-//            'unExistBarcodes' => []
-//        ]);
-//        $response->assertStatus(200);
-//        $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
-//        $this->assertEquals($box->price_table['sum'], 2.8); //上架5个产品，每个产品数量1个，所有费用应为 $2.8
-//    }
 }

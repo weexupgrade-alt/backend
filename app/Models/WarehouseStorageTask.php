@@ -320,23 +320,24 @@ class WarehouseStorageTask extends Model implements Auditable
                 throw new LogicException("目标储位：{$targetContainer->container_id} 当前容量已超最大容量");
             }
 
-            // 创建储位占据历史
-            $targetContainer->histories()->create([
-                'user_id' => $this->user_id,
-                'type' => WarehousesStorage::TYPE_BOX,
-                'source' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
-                'held_at' => Carbon::now(),
-                // 最后扣费时间 null
-                'last_paid_at' => null,
-                'next_paid_at' => Carbon::now(),
-            ]);
-
+            $commodity = $this->commodity;
             // 判断一下是否是占据新的储位
             $isNewStorage = false;
             if (is_null($targetContainer->commodity)) {
+                // 创建储位占据历史
+                $targetContainer->histories()->create([
+                    'user_id' => $commodity->user_id,
+                    'type' => WarehousesStorage::TYPE_BOX,
+                    'source' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
+                    'held_at' => Carbon::now(),
+                    // 最后扣费时间 null
+                    'last_paid_at' => null,
+                    'next_paid_at' => Carbon::now(),
+                ]);
                 $isNewStorage = true;
             }
             // 老的箱子不用管， 看情况是否创建新的箱子
+            $targetContainer->commodity_id = $this->commodity_id;
             $storageBox = $targetContainer->createOrFindStorageBox($isNewStorage);
 
             if ($this->source_type == self::SOURCE_COMMODITY_TRANSFER) {

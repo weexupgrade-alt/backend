@@ -43,6 +43,8 @@ class HandlePutInitTest extends UnitTestCase
             'mounted_count' => 10,
             'released_at' => null,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'box_id' => null,
+            'storage_batch_id' => null,
         ]);
         $batch2 = factory(WarehousesStorageCommodity::class)->create([
             'storage_area' => Warehouse::AREA_RACK,
@@ -53,6 +55,8 @@ class HandlePutInitTest extends UnitTestCase
             'mounted_count' => 10,
             'released_at' => null,
             'source' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+            'box_id' => null,
+            'storage_batch_id' => null,
         ]);
 
         $storage->commodity_id = $commodity->id;

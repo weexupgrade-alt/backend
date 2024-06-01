@@ -91,6 +91,10 @@ class ReturnPlanStockTakeManager extends StockTakeManager
 
         // 保存清点明细
         foreach ($this->commodities as $commodity) {
+            if (!$box->items()->where('commodity_id', $commodity)->exists()) {
+                $bulk = BulkCommodity::find($commodity['id']);
+                throw new LogicException('该商品不在用户创建的退仓计划中：条码' . $bulk['barCode']);
+            }
             $modelItem = new WarehouseEntriesStocktakeItem();
             $modelItem->stocktake_id = $this->stockTake->id;
             $modelItem->commodity_id = $commodity['id'];

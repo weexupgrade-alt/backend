@@ -212,6 +212,7 @@ class OrderItemsController extends Controller
                     $maxcount = $shelves['maxcount'];
                     $containerId = $shelves['container_id'];
 
+                    /** @var Commodity|null $commodity */
                     $commodity = Commodity::query()
                         ->find($commodityId);
                     if (empty($commodity)) {

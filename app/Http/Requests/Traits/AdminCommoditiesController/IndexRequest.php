@@ -22,6 +22,7 @@ class IndexRequest extends FormRequest
                 'string',
             ],
             'categoryId' => [
+                'nullable',
                 'integer'
             ],
             'name' => [

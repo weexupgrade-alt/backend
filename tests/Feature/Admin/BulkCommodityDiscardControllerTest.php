@@ -179,10 +179,10 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         ]);
         $this->mockDispatch([], [$container]);
         // 通过零星上架
-        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
+        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 2, [
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
-            'count' => 1,
+            'count' => 2,
             'from' => 'special_admin_scatter_putaway',
         ]);
 
@@ -195,7 +195,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'user_id' => $bulkCommodity->user->id,
             'warehouse_id' => 1,
-            'count' => 1,
+            'count' => 2,
             'state' => BulkCommodityDiscard::STATE_CONFIRM
         ]);
         $this->adminSignIn()->putJson(
@@ -209,9 +209,10 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             ->first();
 
         $this->assertEquals(InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD, $log->change_method);
-        $this->assertEquals(1, $log->deduce_quantity);
-        $this->assertEquals(1, $log->before_quantity);
+        $this->assertEquals(2, $log->deduce_quantity);
+        $this->assertEquals(2, $log->before_quantity);
         $this->assertEquals(0, $log->after_quantity);
+        $this->assertEquals($container->id, $log->container_id);
         $this->assertEquals($bulkCommodity->user_id, $log->user_id);
 
         // 断言库存

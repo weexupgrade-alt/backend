@@ -187,7 +187,7 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
             'commodity_id' => $bulk->id,
             'count' => 10,
         ]);
-        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), [
+        $data = [
             'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
             'tracking' => $box->trackingNumber,
             'commodities' => [
@@ -207,7 +207,19 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
                     "count" => 1,
                 ]
             ],
-        ]);
+        ];
+
+        // 先测试，如果清点一个不存在该箱子的商品，会抛出异常
+        $data['commodities'][0]['id'] = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ])->id;
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $data);
+        $response->assertStatus(422);
+        $this->assertStringContainsString('该商品不在用户创建的退仓计划中', $response->json('message'));
+
+        // 正常清点
+        $data['commodities'][0]['id'] = $bulk->id;
+        $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $data);
         $response->assertOk();
         $stockId = $response->json('data.id');
         $stocktake = WarehouseEntriesStocktake::where([
