@@ -141,6 +141,7 @@ return [
     'robot' => [
         'server_uri' => env('ROBOT_URI', 'https://###.locusrobotics.com:50001/'),
         'basic_token' => env('ROBOT_BASIC_TOKEN', 'TWNrQ999dG46cHBqM3lmKnE3Slg2YTM4UQ=='),
-        'api_for_robot_token' => env('API_FOR_ROBOT_TOKEN', 'TWNrQ999dG46cHBqM3lmKnE3Slg2YTM4UQ=='),
+        'api_for_robot_token' => env('API_FOR_ROBOT_TOKEN', 'bG9jdXM6IXBHM3pfKTUqREFYbnJ1Rl0wRkY='),
+        'api_for_robot_token_old' => env('API_FOR_ROBOT_TOKEN_OLD', ''),
     ],
 ];
