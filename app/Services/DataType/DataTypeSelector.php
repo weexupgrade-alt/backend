@@ -10,6 +10,7 @@ use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\StorageBox;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -30,6 +31,8 @@ class DataTypeSelector
             case WarehouseInventoryLog::class:
                 // commodities
             case Commodity::class:
+                // 新模型 对应 v2_warehouses_storage_boxes
+            case StorageBox::class:
                 return 'commodity';
             // bulk_warehouse_storages
             case BulkWarehouseStorage::class:

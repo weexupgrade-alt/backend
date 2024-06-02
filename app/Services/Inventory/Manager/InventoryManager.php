@@ -4,9 +4,6 @@ namespace App\Services\Inventory\Manager;
 
 use App\Exceptions\InventoryException;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryBuilder;
-use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
-use App\Services\Inventory\Logger\LogBuilder;
-use App\Services\Inventory\Logger\Logger;
 
 class InventoryManager
 {

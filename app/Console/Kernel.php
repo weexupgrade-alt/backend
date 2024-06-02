@@ -38,6 +38,11 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
+use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
+use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleHistoryInit;
+use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandlePutInit;
+use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleSmallStorageBoxHistory;
+use App\Console\Commands\Ones\BigSmallMergeTwoStage\Temp\TempSeeChargeCount;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240503;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew2024050302;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
@@ -46,6 +51,9 @@ use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
+use App\Console\Commands\Ones\CommodityStorageMerge\BulkCommodityDiscardRecordsAddContainerIdCommand;
+use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageAddNumberContainerIdCommand;
+use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageMapingNumberContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\Check\MergeStorageCheck;
 use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\CommodityWarehousesConflict;
 use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\StorageIdConflict;
@@ -229,6 +237,12 @@ class Kernel extends ConsoleKernel
         MergeToV2CommoditiesTable::class,
         UpdateDataCachesCommodityIdAfterMerge::class,
         CreateSqlToUpdateUserPanelInvoices::class,
+
+        // 大宗储位增加数字编号
+        BulkWarehouseStorageAddNumberContainerIdCommand::class,
+        BulkWarehouseStorageMapingNumberContainerIdCommand::class,
+        BulkCommodityDiscardRecordsAddContainerIdCommand::class,
+
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         AddAdminPermissions1222::class,  // 临时处理新增菜单的权限
@@ -282,6 +296,13 @@ class Kernel extends ConsoleKernel
         // 大宗小包检查脚本
         StorageIdConflictCheck::class,
         MergeStorageCheck::class,
+
+        // 大宗小包合并二阶段脚本
+        HandleSmallStorageBoxHistory::class, // 处理小包储位箱子历史数据
+        HandlePutInit::class,
+        HandleHistoryInit::class,
+        AddTrayStorage::class, // 新增卡板区储位
+        TempSeeChargeCount::class,
         CreateCommodityForChangeTypeCommand::class,
     ];
 

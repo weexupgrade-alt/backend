@@ -13,7 +13,7 @@ use App\ModelLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\CommodityLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 use App\Services\Inventory\WarehouseManager;
 use App\WarehousesStorage;
 
@@ -29,7 +29,7 @@ class CommodityManager extends InventoryManager
     {
         $this->inventoryable = $commodity;
         $this->inventoryChangeCount = $commodity->transferCount;
-        $this->loggerBuilder = new CommodityLogBuilder();
+        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('commodity', InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY);
     }
 
     public function setBulkCommodity(BulkCommodity $bulkCommodity)
@@ -39,8 +39,10 @@ class CommodityManager extends InventoryManager
 
     public function saveInventoryLog()
     {
-        $this->loggerBuilder->setCommodity($this->inventoryable);
-        $this->loggerBuilder->saveLog();
+        /** @var BulkWarehousePutAwayLogBuilder $loggerBuilder */
+        $loggerBuilder = $this->loggerBuilder;
+        $loggerBuilder->setCommodity($this->inventoryable);
+        $loggerBuilder->saveLog();
     }
 
     public function saveInventories()

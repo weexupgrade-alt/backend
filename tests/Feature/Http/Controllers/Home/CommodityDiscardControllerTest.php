@@ -7,6 +7,7 @@ use App\Commodity;
 use App\CommodityDiscard;
 use App\CommodityWarehouse;
 use App\Jobs\BackendTaskProcessJob;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
 use App\User;
 use App\Warehouse;
@@ -42,6 +43,8 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $this->commodity = factory(Commodity::class)->create([
             'user_id' => $this->userId
         ]);
+        // 构造一个密集区储位、一个流通区储位，用于判断是否有限从密集区下架
+        $this->factoryWarehouseStorage($this->commodity, $this->userId, $this->warehouseId, Warehouse::AREA_STACK);
         $this->factoryWarehouseStorage($this->commodity, $this->userId, $this->warehouseId, Warehouse::AREA_RACK);
     }
 
@@ -177,6 +180,15 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         // 状态是否变成了已确认
         $commodityDiscard->refresh();
         $this->assertEquals(CommodityDiscard::STATE_CONFIRM, $commodityDiscard->state);
+
+        // 断言下架方案是否密集区
+        $backLog = WarehousesStorageCommoditiesBacklog::query()
+            ->where('commodity_id', $this->commodity->id)
+            ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD)
+            ->where('source_id', $commodityDiscard->id)
+            ->latest()
+            ->first();
+        $this->assertEquals(Warehouse::AREA_STACK, $backLog->storage_area);
     }
 
     /**
