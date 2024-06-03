@@ -50,6 +50,10 @@ class BulkWarehouseEntriesController extends BaseController
 
         /** @var WarehouseEntriesStocktake $stockTake */
         $stockTake = WarehouseEntriesStocktake::findOrFail($id);
+        if ($stockTake->status != WarehouseEntriesStocktake::STATUS_WAIT_PUT) {
+            throw new LogicException('该清点记录不是等待上架状态');
+        }
+
         $entry = BulkWarehouseEntry::findOrFail($stockTake->source_id);
 
         if ($entry->is_transport) {

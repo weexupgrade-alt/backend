@@ -52,7 +52,7 @@ class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
 
     public function check()
     {
-        if ($this->state == static::STATE_WAIT) {
+        if (in_array($this->state, [static::STATE_WAIT, static::STATE_STOCKTAKE])) {
             $this->state = static::STATE_CHECKED;
             $this->save();
         }

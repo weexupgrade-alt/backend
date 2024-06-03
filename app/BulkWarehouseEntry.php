@@ -469,6 +469,10 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             $this->saveStateTable();
 
             $stockTake->runEvent('finished');
+            $stockTake->boxes->each(function ($box) {
+                // 对于转运头程，需要把清点的箱子 都置为已清点
+                $box->box->check();
+            });
 
             // 入库单可重复上架，只有第一次上架需要执行finished
             if ($this->canRunEvent('finished')) {

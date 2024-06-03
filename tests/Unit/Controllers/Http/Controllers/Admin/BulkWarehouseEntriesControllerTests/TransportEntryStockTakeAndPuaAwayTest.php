@@ -431,5 +431,6 @@ class TransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaAway
         $this->assertEquals($warehouseEntry->state, BulkWarehouseEntry::STATE_ON_SHELVES);
         $this->assertEquals($bulkWarehouseStorage->refresh()->user_id, $warehouseEntry->user_id);
         $this->assertEquals($stock->refresh()->status, WarehouseEntriesStocktake::STATUS_FINISHED);
+        $this->assertEquals($warehouseEntryBox->refresh()->state, BulkWarehouseEntryBox::STATE_CHECKED);
     }
 }
