@@ -377,7 +377,7 @@ class BatchOutboundOrder extends Model implements Auditable
             AdminUser::query()->find($adminId),
             [
                 'robotJobs' => $robotJobs,
-                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY * 2,
             ]
         );
 

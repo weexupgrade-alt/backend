@@ -65,5 +65,7 @@
         <server name="PUSH_LOG_TO_ALIYUN" value="false"/>
         <server name="CURL_HTTP_REQUEST_TIMEOUT" value="1"/>
         <server name="FEISHU_GROUP_ID" value="abc"/>
+        <server name="API_FOR_ROBOT_TOKEN" value="abc"/>
+        <server name="API_FOR_ROBOT_TOKEN_OLD" value="abcold"/>
     </php>
 </phpunit>
