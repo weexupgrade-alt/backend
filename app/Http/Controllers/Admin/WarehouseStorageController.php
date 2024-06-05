@@ -99,7 +99,7 @@ class WarehouseStorageController extends BaseController
         return $this->response($query->orderBy('status', 'desc')
             ->with([
                 'items.commodity',
-                'boxes',
+                'boxes.box.items.commodity',
                 'items.bulkCommodity'
             ])->get());
     }
