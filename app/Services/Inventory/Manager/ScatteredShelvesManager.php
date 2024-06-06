@@ -5,6 +5,9 @@ namespace App\Services\Inventory\Manager;
 use App\Commodity;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
+use App\Warehouse;
+use App\WarehousesPutStorageBatch;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -21,6 +24,9 @@ class ScatteredShelvesManager extends InventoryManager
     {
         $this->warehouseManager = new WarehouseManager();
         $sourceId = isset($this->externalData['commodity_id']) ? $this->externalData['commodity_id'] : null;
+        $storageBatch = $this->externalData['storageBatch'];
+        $now = $this->externalData['now'];
+        $containerType = $this->externalData['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
         $this->result = $this->warehouseManager->putAway(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
@@ -32,6 +38,9 @@ class ScatteredShelvesManager extends InventoryManager
             $this->getContainerId(),
             $this->getStorageArea(),
             $this->getMaxcount(),
+            $storageBatch,
+            $now,
+            $containerType
         );
 
         return $this->result;
@@ -46,7 +55,28 @@ class ScatteredShelvesManager extends InventoryManager
     public static function putAway($shelvesData, $warehouseId)
     {
         $res = [];
-        DB::transaction(function () use ($shelvesData, $warehouseId, &$res) {
+        /** @var string $now */
+        $now = Carbon::now();
+        DB::transaction(function () use ($shelvesData, $warehouseId, &$res, $now) {
+
+            // 零星上下架 每次都是上架一个商品，这里从传入数据中拿到商品信息
+            $commodityId = collect($shelvesData)->pluck('commodity_id')->unique()->toArray()[0];
+            /** @var Commodity|null $commodity */
+            $commodity = Commodity::query()
+                ->find($commodityId);
+            if (!isset($commodity)) {
+                throw new LogicException($commodityId . '，商品不存在');
+            }
+
+            // 大宗小包合并tag，在这里创建批次记录
+            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch->user_id = $commodity->user_id;
+            $storageBatch->warehouse_id = $warehouseId;
+            $storageBatch->source = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
+            $storageBatch->source_id = $commodity->id;
+            $storageBatch->put_at = $now;
+            $storageBatch->save();
+
             foreach ($shelvesData as $data) {
                 $storageArea = $data['storage_area'];
                 $maxcount = $data['maxcount'];
@@ -60,10 +90,21 @@ class ScatteredShelvesManager extends InventoryManager
                 }
                 /** @var Commodity $commodity */
                 $commodity->transferCount = $data['count'];
+
                 // 库存变更
                 /** @var WarehouseEntryManager $manager */
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY);
-                $manager->setExternalData(array_merge($data, ['warehouse_id' => $warehouseId, 'commodity_id' => $commodityId]));
+                $manager->setExternalData(
+                    array_merge(
+                        $data,
+                        [
+                            'warehouse_id' => $warehouseId,
+                            'commodity_id' => $commodityId,
+                            'storageBatch' => $storageBatch,
+                            'now' => $now,
+                        ]
+                    )
+                );
                 $manager->setMeta($commodityId);
                 $manager->setStorageArea($storageArea); // 设置区域
                 $manager->setMaxcount($maxcount);  // 最大发货数量

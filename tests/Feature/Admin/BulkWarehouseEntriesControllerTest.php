@@ -288,9 +288,19 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
+        $warehouseEntryBox2 = factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $warehouseEntry->id,
+        ]);
         factory(BulkWarehouseEntryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $warehouseEntryBox->id,
+            'mounted_count' => 1,
+            'real_count' => 1,
+            'count' => 2,
+        ]);
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $warehouseEntryBox2->id,
             'mounted_count' => 1,
             'real_count' => 1,
             'count' => 2,
@@ -640,5 +650,10 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(22, $bulkCommodity->length);
         $this->assertEquals(22, $bulkCommodity->width);
         $this->assertEquals(22, $bulkCommodity->height);
+
+        // 断言储位是否更新了 take_batch_id 和 take_batch_time
+        $bulkWarehouseStorage->refresh();
+        $this->assertNotNull($bulkWarehouseStorage->take_batch_id);
+        $this->assertNotNull($bulkWarehouseStorage->take_batch_time);
     }
 }

@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
+use App\BulkCommodity;
 use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
+use App\BulkWarehouseStorage;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
 /**
@@ -16,12 +19,15 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
 
+    private $user = null;
+
 
     public function setUp(): void
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
+        $this->user = User::query()->first();
     }
 
     /**
@@ -131,12 +137,33 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
      */
     public function testDeletePlan()
     {
-        $bulkStorageBox = factory(BulkStorageBox::class)->create();
+        /** @var BulkCommodity $bulkCommodity */
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $containerBox = factory(BulkWarehouseStorage::class)->create([
+            'type' => 'box',
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+        ]);
+        $bulkStorageBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $containerBox->id,
+        ]);
         factory(BulkStorageHistory::class)->create([
             'container_id' => $bulkStorageBox->container->id,
             'released_at' => null,
             'user_id' => $bulkStorageBox->container->user_id,
         ]);
+
+        $boxItem = factory(BulkStorageBoxItem::class)->create([
+            'box_id' => $bulkStorageBox->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+            'mounted_count' => 1,
+            'warehouse_id' => 1,
+        ]);
+        $bulkCommodity->addWarehouseMountedCount(1, $boxItem->warehouse_id);
+
         $bodyList = array(
             0 =>
                 array(

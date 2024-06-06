@@ -47,7 +47,7 @@ class LoginController extends ApiController
             return $this->responseXml('Supports Basic token authentication only, please check.');
         }
 
-        if (config('services.robot.api_for_robot_token') != $token) {
+        if (!$token || !in_array($token, [config('services.robot.api_for_robot_token'), config('services.robot.api_for_robot_token_old')])) {
             return $this->responseXml('The Basic token is not matched.');
         }
 

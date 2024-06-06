@@ -23,6 +23,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property WarehousesStorage $container
  * @property string $put_on_at
  * @property Commodity $commodity
+ * @property StorageBox|null $box
  */
 class WarehousesStorageCommodity extends Model implements Auditable
 {
@@ -49,6 +50,8 @@ class WarehousesStorageCommodity extends Model implements Auditable
         'user_id',
         'currency',
         'storage_area',
+        'box_id',
+        'storage_batch_id',
     ];
 
     public const FREE_DAYS = 31;
@@ -274,6 +277,29 @@ class WarehousesStorageCommodity extends Model implements Auditable
     {
         return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'batch_id')
             ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+    }
+
+    public function box()
+    {
+        return $this->belongsTo(StorageBox::class, 'box_id');
+    }
+
+    public static function chargeableItemsQuery(array $select = null)
+    {
+        $query = WarehousesStorageCommodity::query()
+            ->where('mounted_count', '>', 0)
+            ->whereHas('box.container.histories', function ($query) {
+                // 这里有一个 BulkWarehouseStorage的调用，等到三阶段的时候，会将 来源从 InventoryLog 移出来
+                // 到时候在修改下这里的大宗调用
+                $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, WarehousesStorage::TYPE_BOX, WarehousesStorage::TYPE_TRUCK];
+                return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
+            });
+
+        if ($select) {
+            $query->select($select);
+        }
+        $query->setEagerLoads([]);
+        return $query;
     }
 
     public static function boot()

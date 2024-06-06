@@ -23,6 +23,10 @@ class ValidateSourceMiddleware
     public const ENCRYPT_METHOD = 'aes-256-cbc';
     // 请求有效时限(s)
     public const REQUEST_TIME_LIMIT = 60;
+
+    // 设备类型
+    public const TYPE_PDA = 'PDA';
+
     protected $except = [
         'index',
         'user.dashboard',
@@ -144,7 +148,7 @@ class ValidateSourceMiddleware
 
 
         // header 自定义的请求来源
-        $ziptoSource = $request->header('ziptoSource') ?? null;
+        $ziptoSource = $request->header('Zipto-Source') ?? null;
 
         // 白名单用户、白名单路由、redis 临时放行、导出请求、手持设备 放行
         if (
@@ -152,7 +156,7 @@ class ValidateSourceMiddleware
             in_array($routeName, $this->except) ||
             in_array($routeName, $this->tempList) ||
             $request->input('exportExcel') || env('APP_ENV') == 'testing' ||
-            'pda' == $ziptoSource
+            self::TYPE_PDA == $ziptoSource
         ) {
             return $next($request);
         }
@@ -183,7 +187,7 @@ class ValidateSourceMiddleware
             Cache::put('validateSourceRouteTempList', $this->tempList);
             $forbidden = true;
         }
-        return $forbidden ? $this->response([], 'Forbidden ', 403) : $next($request);
+        return $forbidden ? $this->response([], 'Unauthenticated', 401) : $next($request);
     }
 
     public function encryptString($value)

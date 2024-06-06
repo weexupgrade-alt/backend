@@ -80,6 +80,7 @@ class ScheduleDealer
     }
 
     public const BULKSTORAGEBOXITEMNOBATCH = 'BulkStorageBoxItemNoBatch';
+    public const STORAGEBOXITEMNOBATCH = 'StorageBoxItemNoBatch';
 
     public static function setNeedForCheckId($checkType, $id)
     {

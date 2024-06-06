@@ -10,6 +10,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Arr;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -43,6 +44,10 @@ class BulkStorageBoxItem extends Model implements Auditable
         return $this->belongsTo(BulkStorageBox::class, 'box_id');
     }
 
+    /**
+     * commodity
+     * @return BelongsTo
+     */
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class, 'commodity_id');

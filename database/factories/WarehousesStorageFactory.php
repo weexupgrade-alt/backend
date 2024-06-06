@@ -15,6 +15,7 @@ $factory->define(WarehousesStorage::class, function (Faker $faker) {
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
         'commodity_id' => $faker->randomNumber(),
+        'container_type' => Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
         'warehouse_id' => function () {
             return factory(Warehouse::class)->create()->id;
         },

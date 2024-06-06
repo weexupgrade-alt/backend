@@ -220,6 +220,48 @@ class OutboundOrderManager extends ChargeManager
         return new ChargeItem($chargeName, $packingCharge, $options);
     }
 
+    // 2024-06-05 ZIPTO_HD_LTL 超规格附加费
+    private function getLongestSideExtraPrice()
+    {
+        $channel = $this->chargeable->getShippingChannel();
+        $chargeSetting = $channel->getAttribute('charge_service');
+        if (!$chargeSetting) return 0;
+
+        $longestSidePrice = 0;
+        if (isset($chargeSetting['longest_side'])) {
+            $longestSide = max($this->chargeable->length, $this->chargeable->width, $this->chargeable->height);
+            foreach ($chargeSetting['longest_side'] as $sideRange => $perCharge) {
+                $mather = new RangeMatcher($sideRange);
+                if ($mather->matching($longestSide)) {
+                    $longestSidePrice += $perCharge;
+                    break;
+                }
+            }
+        }
+        return $longestSidePrice;
+    }
+
+    // 2024-06-05 ZIPTO_HD_LTL 纽约城区政府附加费
+    private function getPostalCodeExtraPrice()
+    {
+        $channel = $this->chargeable->getShippingChannel();
+        $chargeSetting = $channel->getAttribute('charge_service');
+        if (!$chargeSetting) return 0;
+
+        $postalCodePrice = 0;
+        if (isset($chargeSetting['postal_code'])) {
+            $postalCode = $this->chargeable->shipToAddress()->postal_code;
+            foreach ($chargeSetting['postal_code'] as $codeRange => $perCharge) {
+                $range = explode('-', $codeRange);
+                if ($postalCode >= $range[0] && $postalCode <= $range[1]) {
+                    $postalCodePrice += $perCharge;
+                    break;
+                }
+            }
+        }
+        return $postalCodePrice;
+    }
+
     public function getServiceCharge()
     {
         $chargeName = static::getChargeName('CHARGE_NAME_SERVICE');
@@ -229,48 +271,22 @@ class OutboundOrderManager extends ChargeManager
         if ($this->isManualPriceTable()) {
             $serviceCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
-            $channel = $this->chargeable->getShippingChannel();
+            $serviceCharge = 0;
+            // 根据邮编多收取服务费
+            $serviceCharge += $this->getPostalCodeExtraPrice();
+            // 根据订单包裹边长多收取服务费
+            $serviceCharge += $this->getLongestSideExtraPrice();
 
-            // 单独配置的服务费附加选项
-            $serviceChargeSetting = $channel->getAttribute('charge_service');
-
-            if ($serviceChargeSetting) {
-                $serviceCharge = 0;
-                // 根据邮编多收取服务费
-                if (isset($serviceChargeSetting['postal_code'])) {
-                    $postalCode = $this->chargeable->shipToAddress()->postal_code;
-                    foreach ($serviceChargeSetting['postal_code'] as $codeRange => $perCharge) {
-                        $range = explode('-', $codeRange);
-                        if ($postalCode >= $range[0] && $postalCode <= $range[1]) {
-                            $serviceCharge += $perCharge;
-                            break;
-                        }
-                    }
-                }
-
-                // 根据订单包裹边长多收取服务费
-                if (isset($serviceChargeSetting['longest_side'])) {
-                    $longestSide = max($this->chargeable->length, $this->chargeable->width, $this->chargeable->height);
-                    foreach ($serviceChargeSetting['longest_side'] as $sideRange => $perCharge) {
-                        $mather = new RangeMatcher($sideRange);
-                        if ($mather->matching($longestSide)) {
-                            $serviceCharge += $perCharge;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            // 2024-02-22 去除， https://github.com/zipto/backend-app/issues/2288
-//            if ($channel->getAttribute('service_charge_rate', 0)) {
-//                $serviceCharge = $this->rawShippingCharge();
-//                $options = [
-//                    'rate' => [
-//                        'value' => $this->chargeable->getServiceChargeRate(),
-//                        'operator' => '*'
-//                    ]
-//                ];
-//            }
+            // 2024-02-22 去除，https://github.com/zipto/backend-app/issues/2288
+            // if ($channel->getAttribute('service_charge_rate', 0)) {
+            //    $serviceCharge = $this->rawShippingCharge();
+            //    $options = [
+            //        'rate' => [
+            //            'value' => $this->chargeable->getServiceChargeRate(),
+            //            'operator' => '*'
+            //        ]
+            //    ];
+            // }
         }
 
         return new ChargeItem($chargeName, $serviceCharge, $options);
@@ -300,8 +316,8 @@ class OutboundOrderManager extends ChargeManager
             if ($shippingChannel->isZIPTOHDLTL()) {
                 // 运费
                 $shippingCharge = $this->getShippingCharge()->price() ?? 0;
-                // 服务费
-                $serviceCharge = $this->getServiceCharge()->price() ?? 0;
+                // 纽约城区政府附加费
+                $serviceCharge = $this->getPostalCodeExtraPrice() ?? 0;
                 // 偏远地址附加费
                 $remotePrice = $this->getRemotePrice()->price() ?? 0;
                 // 加州地区附加费

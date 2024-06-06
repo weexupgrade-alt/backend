@@ -106,6 +106,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
      */
     public function factoryData($type): array
     {
+        /** @var BulkCommodity $bulkCommodity */
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
@@ -132,6 +133,8 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'count' => 1,
             'mounted_count' => 1,
         ]);
+        // 这里应该增加 BulkCommodityWarehouse 对应的数量
+        $bulkCommodity->addWarehouseMountedCount(1, 1);
         return array($bulkCommodity, $box);
     }
 
@@ -212,6 +215,21 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
                 'ids' => $box1->id,
             ])
         )->assertStatus(200);
+
+        // box1 是否刪除
+        $box1->refresh();
+        $this->assertNotNull($box1->deleted_at);
+
+        // box1 下面的 items 是否删除
+        $this->assertEquals(0, $box1->items()->count());
+
+        // box2 是否未刪除
+        $box2->refresh();
+        $this->assertNull($box2->deleted_at);
+
+        // box2 下面的 items 是否未删除
+        $this->assertEquals(1, $box2->items()->count());
+
         // 断言最新的生成的出入库日志 before_id 为null
         $log = BulkWarehouseInventoryLog::where([
             'commodity_id' => $bulkCommodity->id,
@@ -244,9 +262,17 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
     {
         $array = $this->factoryBaseData();
         $entryBox = $array['bulkWarehouseEntryBox'];
+        $container = $array['bulkWarehouseStorage'];
         $this->adminSignIn()->get(
-            route('admin.return-plan-entry.tracking')
-        )->assertStatus(200)->assertSee($entryBox->order_id);
+            route('admin.return-plan-entry.tracking', ['container_id' => $container->container_id])
+        )->assertStatus(200)
+        ->assertSee($entryBox->order_id);
+
+        // 用字母编号查询
+        $this->adminSignIn()->get(
+            route('admin.return-plan-entry.tracking', ['container_id' => $container->letter_container_id])
+        )->assertStatus(200)
+        ->assertSee($entryBox->order_id);
     }
 
     /**
@@ -294,6 +320,14 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $container = BulkWarehouseStorage::query()->find($box->container_id);
         $response = $this->adminSignIn()->get(
             route('admin.return-plan-entry-storage', ['commit' => 'commit', 'tracking' => $box->tracking_no, 'container_id' => $container->container_id])
+        );
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data['total']);
+
+        // 用字母储位编号查询
+        $response = $this->adminSignIn()->get(
+            route('admin.return-plan-entry-storage', ['commit' => 'commit', 'tracking' => $box->tracking_no, 'container_id' => $container->letter_container_id])
         );
         $response->assertStatus(200);
         $data = $response->json("data");

@@ -25,7 +25,7 @@ class CommoditiesController extends BaseController
         $userId = $request->input('user_id', null);
         $container = $request->input('container', null);
         $tracking = $request->input('tracking', null);
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $query = CommodityDiscardRecord::query()->where('warehouse_id', $warehouseId);
 
@@ -39,7 +39,7 @@ class CommoditiesController extends BaseController
         }
 
         if ($container) {
-            $query->where('container', $container);
+            $query->where('container', 'like', "%-$container;");
         }
 
         if ($tracking) {

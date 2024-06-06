@@ -126,8 +126,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ->whereNotNull('take_batch_id')
             ->orderBy('take_batch_time', 'asc')
             ->get();
-        // 零星下架 和 小转大，优先从密集区下架 ，不够再从流通区，这里重新排序，把密集区放前面
-        if ($source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY || $source == WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE) {
+        // 一件代发弃置、零星下架 和 小转大，优先从密集区下架 ，不够再从流通区，这里重新排序，把密集区放前面
+        if ($source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY || $source == WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE || $source == WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD) {
             $containers = $containers->sortByDesc(function ($container) {
                 return $container->storage_area == Warehouse::AREA_STACK;
             });
@@ -432,6 +432,9 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             Helper::writeLog('backlog', "储位容量不足：{$container->id}，{$container->total_mounted_count}，{$this->count}, {$container->maxcount}");
             throw new LogicException("储位：{$container->container_id} 当前容量已超最大容量");
         }
+        // 补货并没有占据新的储位，所以不需要创建储位占据历史
+        // 批次信息继承之前批次，以及拿取箱子
+        $storageBox = $container->createOrFindStorageBox(false);
         $toBatch = new WarehousesStorageCommodity([
             'container_id' => $container->container_id,
             'put_on_at' => $batch->put_on_at,
@@ -443,6 +446,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             'user_id' => $batch->user_id,
             'currency' => $batch->currency,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $storageBox->id,
+            'storage_batch_id' => $batch->storage_batch_id,
         ]);
         $toBatch->setAvaiInventoryIncreaseJobDelay(3);
         $toBatch->save();

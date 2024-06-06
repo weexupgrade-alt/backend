@@ -29,7 +29,7 @@ class BulkCommodityDiscardController extends BaseController
             }
             $query->whereIn('id', $ids);
         } else {
-            $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
             $state = $request->input('state');
             if ($state != BulkCommodityDiscard::STATE_CONFIRM) {
                 throw new LogicException('只有确认状态的弃置订单才能执行批量操作');
@@ -53,12 +53,12 @@ class BulkCommodityDiscardController extends BaseController
     {
         $this->validate($request, [
             'state' => 'integer',
-            'multiSkuOrBarCode' => 'string',
+            'multiSkuOrBarCode' => 'nullable|string',
             'userId' => 'integer',
         ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $userId = $request->input('userId', null);
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $query = BulkCommodityDiscard::where('state', '>=', BulkCommodityDiscard::STATE_CONFIRM)
             ->where('warehouse_id', $warehouseId)
             ->with('commodity');

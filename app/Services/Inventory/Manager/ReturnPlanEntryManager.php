@@ -4,9 +4,8 @@ namespace App\Services\Inventory\Manager;
 
 use App\BulkWarehouseBox;
 use App\InventoryLog;
-use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\ReturnPlanEntryLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 
 class ReturnPlanEntryManager extends InventoryManager
 {
@@ -14,15 +13,16 @@ class ReturnPlanEntryManager extends InventoryManager
     public function __construct(BulkWarehouseBox $warehouseBox)
     {
         $this->inventoryable = $warehouseBox;
-        $this->loggerBuilder = new ReturnPlanEntryLogBuilder();
+        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('container', InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
     }
 
     public function saveInventoryLog()
     {
-        $this->loggerBuilder->setBox($this->inventoryable);
-        /** @var ReturnPlanEntryLogBuilder $this->loggerBuilder */
-        $this->loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]); /** @phpstan-ignore-line */
-        $this->loggerBuilder->saveLog();
+        /** @var BulkWarehousePutAwayLogBuilder $loggerBuilder */
+        $loggerBuilder = $this->loggerBuilder;
+        $loggerBuilder->setBox($this->inventoryable);
+        $loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]);
+        $loggerBuilder->saveLog();
     }
 
     public function saveInventories()

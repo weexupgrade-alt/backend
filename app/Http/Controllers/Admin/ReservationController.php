@@ -14,7 +14,7 @@ class ReservationController extends BaseController
 {
     public function index(Request $request)
     {
-        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $start = $request->input('start');
         $end = $request->input('end');
         $entryId = $request->input('entry_id');
@@ -41,7 +41,7 @@ class ReservationController extends BaseController
     {
         $this->validate($request, Reservation::$rules);
 
-        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $data = $request->all();
 
         $warehouseEntry = Reservation::checkEntryIdValid($data['entryId']);

@@ -54,7 +54,7 @@ class ReturnOrdersController extends BaseController
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $queryState = $request->input('state');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
         $ids = $request->input('ids', null);
@@ -103,6 +103,12 @@ class ReturnOrdersController extends BaseController
                             $query->whereHas('stockTake', function ($query2) {
                                 $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
                             });
+                        });
+                    break;
+                case 'confirmed': // 已完成要排除清点中的状态
+                    $orders_query->where('state', ReturnOrder::STATE_CONFIRMED)
+                        ->whereHas('items', function ($query) {
+                            $query->whereDoesntHave('stockTake');
                         });
                     break;
                 default: // 正常查询

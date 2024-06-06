@@ -48,7 +48,7 @@ trait AdminCommoditiesController
         $name = $request->input('name');
         $q = $request->input('q');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $commoditiesQuery = $this->getResourceQuery()
             ->orderBy('created_at')
@@ -129,7 +129,7 @@ trait AdminCommoditiesController
 
     public function show($id, ShowRequest $request)
     {
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $commodity = $this->findResourceById($id);
         if ($this->getResourceModelName() == BulkCommodity::class) {
@@ -145,23 +145,30 @@ trait AdminCommoditiesController
         $modelName = $this->getResourceModelName();
         $rules = $this->getResourceModel()::$rules;
         if ($modelName == Commodity::class) {
-            $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
                 return $query->where('data_type', 'commodity');
             });
         }
         if ($modelName == BulkCommodity::class) {
-            $rules['barCode'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
-                return $query->where('data_type', 'commodity');
+            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                return $query->where('data_type', 'bulk_commodity');
             });
 
             // 如果是特殊管理员，且修改了SKU
             if (RoleUser::isSpecialAdmin() && $request->input('SKU') && $request->input('SKU') != $commodity->SKU) {
-                $rules['SKU'] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
-                    return $query->where('data_type', 'commodity');
+                $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
+                    return $query->where('data_type', 'bulk_commodity');
                 });
             }
         }
 
+        // 兼容历史数据，历史长度小于5的仍然可以提交
+        if (strlen($commodity->barCode) < 5) {
+            $rules['barCode'] = array_diff($rules['barCode'], ['min:5']);
+        }
+        if (strlen($commodity->SKU) < 5) {
+            $rules['SKU'] = array_diff($rules['SKU'], ['min:5']);
+        }
         $this->validate($request, $rules);
 
         $data = $request->all();

@@ -10,6 +10,7 @@ use App\WarehouseEntryBoxItem;
 use Database\Seeders\TestingSeeder;
 use Exception;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -17,8 +18,10 @@ class StockTakeTest extends TestCase
 {
     // 重置数据
     use DatabaseTransactions;
+
     // 方便登陆
     use SignIn;
+    use WithFaker;
 
     protected function setUp(): void
     {
@@ -277,6 +280,7 @@ class StockTakeTest extends TestCase
         $stockTake->refresh();
         $this->assertEquals('printed', $stockTake->status);
     }
+
     /**
      * 首次上架清点没有填写尺寸信息报错
      * @group test-stock-take-manager-ok
@@ -312,10 +316,63 @@ class StockTakeTest extends TestCase
             ],
         ];
         $this->adminSignIn()
-        ->post(route('admin.warehouse-storage.stock-take'), $requestData)
-        ->assertStatus(422)
-        ->assertSee('\u4ea7\u54c1\u9996\u6b21\u4e0a\u67b6\u9700\u8981\u8f93\u5165\u5c3a\u5bf8\u91cd\u91cf'); // 产品首次上架需要输入尺寸重量
+            ->post(route('admin.warehouse-storage.stock-take'), $requestData)
+            ->assertStatus(422)
+            ->assertSee('\u4ea7\u54c1\u9996\u6b21\u4e0a\u67b6\u9700\u8981\u8f93\u5165\u5c3a\u5bf8\u91cd\u91cf'); // 产品首次上架需要输入尺寸重量
     }
+
+    /**
+     * 上架清点失败，长宽高、重量的最大值为100,000,000. 请检查是否超出最大值
+     * @group test-stock-take-manager-ok2
+     */
+    public function testFirstEntryStockTakeMaxFail()
+    {
+        // 整理头程数据
+        $commodity1 = factory(Commodity::class)->create([
+            'length' => 1,
+            'width' => 1,
+            'height' => 1,
+            'weight' => 1,
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'boxId' => 1,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'box_id' => $entryBox->id,
+        ]);
+        $length = $this->faker()->randomElement([22, 100000001]);
+        $width = $this->faker()->randomElement([11, 100000001]);
+        $height = $this->faker()->randomElement([5, 100000001]);
+        $weight = max([$length, $width, $height]) > 100000000 ? 33 : 100000001;
+        $requestData = [
+            'source_id' => $entry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'container_standard' => '规格数据',
+            'has_live_unloading_charge' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => 1,
+                    'unqualified_count' => 0,
+                    'box_id' => $entryBox->boxId,
+                    'length' => $length,
+                    'width' => $width,
+                    'height' => $height,
+                    'weight' => $weight,
+                    'confirmed_change' => true
+                ]
+            ],
+        ];
+        $this->adminSignIn()
+            ->post(route('admin.warehouse-storage.stock-take'), $requestData)
+            ->assertStatus(400)->assertSee('\uff0c\u8bf7\u68c0\u67e5\u662f\u5426\u8d85\u51fa\u6700\u5927\u503c');//请检查是否超出最大值
+    }
+
     /**
      * 首次上架清点成功
      * @group test-stock-take-manager-ok
@@ -360,14 +417,15 @@ class StockTakeTest extends TestCase
             ],
         ];
         $this->adminSignIn()
-        ->post(route('admin.warehouse-storage.stock-take'), $requestData)
-        ->assertStatus(200);
+            ->post(route('admin.warehouse-storage.stock-take'), $requestData)
+            ->assertStatus(200);
         $commodity1->refresh();
         $this->assertEquals(22, $commodity1->length);
         $this->assertEquals(11, $commodity1->width);
         $this->assertEquals(5, $commodity1->height);
         $this->assertEquals(33, $commodity1->weight);
     }
+
     /**
      * 首次上架清点失败 - 尺寸重量比较后超过30%
      * @group test-stock-take-manager-ok
@@ -411,10 +469,11 @@ class StockTakeTest extends TestCase
             ],
         ];
         $this->adminSignIn()
-        ->post(route('admin.warehouse-storage.stock-take'), $requestData)
-        ->assertStatus(422)
-        ->assertSeeText('\u4ea7\u54c1\u5c3a\u5bf8\u91cd\u91cf\u53d8\u5316\u5927\u4e8e30%'); // 产品尺寸重量变化大于30%
+            ->post(route('admin.warehouse-storage.stock-take'), $requestData)
+            ->assertStatus(422)
+            ->assertSeeText('\u4ea7\u54c1\u5c3a\u5bf8\u91cd\u91cf\u53d8\u5316\u5927\u4e8e30%'); // 产品尺寸重量变化大于30%
     }
+
     /**
      * 首次上架清点成功 - 尺寸重量比较后超过30%且保存成功
      * @group test-stock-take-manager-ok
@@ -459,8 +518,8 @@ class StockTakeTest extends TestCase
             ],
         ];
         $this->adminSignIn()
-        ->post(route('admin.warehouse-storage.stock-take'), $requestData)
-        ->assertStatus(200);
+            ->post(route('admin.warehouse-storage.stock-take'), $requestData)
+            ->assertStatus(200);
         $commodity1->refresh();
         $this->assertEquals(33, $commodity1->length);
         $this->assertEquals(22, $commodity1->width);

@@ -4,13 +4,7 @@ namespace App\Services\ExcelWriter;
 
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\Commodity;
-use App\BulkCommodity;
-use App\Helper;
-use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
-use League\Csv\Writer;
+use App\Warehouse;
 use App\Services\Notify\Feishu;
 
 class BulkOutboundOrderWriter extends DefaultWriter
@@ -80,58 +74,38 @@ class BulkOutboundOrderWriter extends DefaultWriter
         return [$sum, collect($priceList)->values()->toArray()];
     }
 
-    private function getPostalCodeAndWeight($orderIds, &$handleData)
+    private function getHandleData($orderIds, &$handleData)
     {
         // 批量去查询 delivery
         $deliveryBatch = BulkOutboundOrderDelivery::query()
             ->whereIn('order_id', $orderIds)
             ->with([
                 'shipTo',
+                'items',
+                'items.commodity',
+                'boxes.items.commodity'
             ])
             ->get()
-            ->keyBy('order_id');
+            ->groupBy('order_id');
 
-        // 将 500条数据循环看下，哪些是完成的，然后找到完成订单的 delivery_id, 然后再拿这些id去查询箱子
-        $finishedOrderId = $this->data->filter(function ($item) {
-            return $item->state == BulkOutboundOrder::STATE_FINISHED;
-        })->pluck('id')->toArray();
-
-        // 首先拿到完成的订单的 delivery_id
-        $finishedDeliveryBatchIds = $deliveryBatch->filter(function ($item2) use ($finishedOrderId) {
-            return in_array($item2->order_id, $finishedOrderId);
-        });
-
-        // 开始去批量查询箱子
-        $boxBatch = BulkOutboundOrderDeliveryBox::query()
-            ->whereIn('delivery_id', $finishedDeliveryBatchIds->pluck('id'))
-            ->with([
-                'packingMaterial',
-                'items.commodity'
-            ])
-            ->get()
-            ->groupBy('delivery_id');
-
-        // 将查询到的箱子的数据 通过 delivery_id 来整理到 handleData 中
-        // 给 deliveryBatch 给转化下 以 自身id为key，方便查询
-        $deliveryBatchById = $deliveryBatch->keyBy('id')->toArray();
-        foreach ($boxBatch as $deliveryId => $boxes) {
-            $delivery = $deliveryBatchById[$deliveryId];
-            if (empty($delivery)) {
-                continue;
-            }
-            $orderId = $delivery['order_id'];
-            if (!empty($handleData[$orderId]['weight'])) {
-                $handleData[$orderId]['weight'] += $boxes->pluck('weight')->sum();
-            } else {
-                $handleData[$orderId] = [
-                    'weight' => $boxes->pluck('weight')->sum(),
-                ];
-            }
-        }
-
-        // 整理所有订单的 邮编
-        foreach ($deliveryBatch->toArray() as $orderId => $batch) {
-            $handleData[$orderId]['postal_code'] = $batch['ship_to']['postal_code'] ?? 0;
+        foreach ($deliveryBatch as $orderId => $deliveries) {
+            $handleData[$orderId]['weight'] = $deliveries->pluck('boxes')->flatten()->sum('weight');
+            $handleData[$orderId]['postal_code'] = $deliveries->first()->shipTo->postal_code ?? 0;
+            $handleData[$orderId]['tracking'] = $deliveries->pluck('boxes')->flatten()->reduce(function ($carry, $box) {
+                return $box->tracking_no ? $carry . $box->tracking_no . "; " : $carry;
+            }, '');
+            $handleData[$orderId]['skus'] = $deliveries->pluck('items')->flatten()->reduce(function ($carry, $item) {
+                return $carry . $item->commodity->SKU . "*" . $item->count . "; ";
+            }, '');
+            $handleData[$orderId]['barcodes'] = $deliveries->pluck('items')->flatten()->reduce(function ($carry, $item) {
+                return $carry . $item->commodity->barCode . "*" . $item->count . "; ";
+            }, '');
+            $handleData[$orderId]['reference_1'] = $deliveries->pluck('reference_1')->reduce(function ($carry, $item) {
+                return $item ? $carry . $item . "; " : $carry;
+            }, '');
+            $handleData[$orderId]['reference_2'] = $deliveries->pluck('reference_2')->reduce(function ($carry, $item) {
+                return $item ? $carry . $item . "; " : $carry;
+            }, '');
         }
     }
 
@@ -145,30 +119,29 @@ class BulkOutboundOrderWriter extends DefaultWriter
         if ($dataCount <= self::HANDLE_EXPORT_DATA) {
             // 直接一次去批量去拿取数据处理完
             $orderIds = $this->data->pluck('id');
-            $this->getPostalCodeAndWeight($orderIds, $handleData);
+            $this->getHandleData($orderIds, $handleData);
         } else {
             for ($i = 0; $i < ($dataCount / self::HANDLE_EXPORT_DATA); $i++) {
                 $orderIds = $this->data->slice($i * self::HANDLE_EXPORT_DATA, self::HANDLE_EXPORT_DATA)->pluck('id');
-                $this->getPostalCodeAndWeight($orderIds, $handleData);
+                $this->getHandleData($orderIds, $handleData);
             }
         }
 
         foreach ($this->data as &$item) {
-            $item->makeCachedTrackings();
             list($sum, $priceList) = $this->getPriceList($item);
 
             $res[] = array_merge([
                 $item->orderId,
                 $item->type,
-                $item->getDeliveryAttributesBy('reference_1'),
-                $item->getDeliveryAttributesBy('reference_2'),
-                $item->cached_trackings,
-                $item->getCachedSkus(false, 2, true),
-                $item->getCachedBarCodes(false, 2, true),
+                $handleData[$item->id]['reference_1'] ?? "",
+                $handleData[$item->id]['reference_2'] ?? "",
+                $handleData[$item->id]['tracking'] ?? "",
+                $handleData[$item->id]['skus'] ?? "",
+                $handleData[$item->id]['barcodes'] ?? "",
                 ($item->state == BulkOutboundOrder::STATE_FINISHED) ? ($handleData[$item->id]['weight'] ?? 0.00) : 0.00,
                 $item->state,
                 $item->deleted_at ? '是' : '否',
-                $item->warehouse->code,
+                Warehouse::singleton($item->warehouse_id)->code,
                 $handleData[$item->id]['postal_code'] ?? 0.00,
                 $item->created_at,
                 $sum,

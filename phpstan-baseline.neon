@@ -62,11 +62,6 @@ parameters:
 			path: app/BulkCommodity.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkCommodity\\:\\:\\$user\\.$#"
-			count: 1
-			path: app/BulkCommodity.php
-
-		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
 			path: app/BulkCommodity.php
@@ -74,11 +69,6 @@ parameters:
 		-
 			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
 			count: 6
-			path: app/BulkCommodity.php
-
-		-
-			message: "#^Variable \\$commodity might not be defined\\.$#"
-			count: 1
 			path: app/BulkCommodity.php
 
 		-
@@ -187,11 +177,6 @@ parameters:
 			path: app/BulkStorageBoxItem.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$commodity\\.$#"
-			count: 4
-			path: app/BulkStorageBoxItem.php
-
-		-
 			message: "#^If condition is always true\\.$#"
 			count: 1
 			path: app/BulkStorageBoxItem.php
@@ -285,6 +270,11 @@ parameters:
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n    \\*\", expected type at offset 48$#"
 			count: 1
 			path: app/BulkWarehousesPutCommodityBatch.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehousesPutCommodityBatch\\:\\:\\$parentBatch\\.$#"
+			count: 1
+			path: app/WarehousesPutCommodityBatch.php
 
 		-
 			message: "#^Property App\\\\BulkWarehousesPutStorageBatch\\:\\:\\$chargeManager is never read, only written\\.$#"
@@ -383,6 +373,11 @@ parameters:
 
 		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
+			count: 1
+			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
+
+		-
+			message: "#^Access to an undefined property App\\\\StorageBox\\:\\:\\$container\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
 
@@ -927,7 +922,7 @@ parameters:
 
 		-
 			message: "#^Relation 'items' is not found in App\\\\ReturnOrder model\\.$#"
-			count: 1
+			count: 2
 			path: app/Http/Controllers/Admin/ReturnOrdersController.php
 
 		-
@@ -2112,11 +2107,6 @@ parameters:
 			path: app/Services/Charge/Manager/BulkPutCommodityBatchManager.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$commodity\\.$#"
-			count: 1
-			path: app/Services/Charge/Manager/BulkStorageBoxItemManager.php
-
-		-
 			message: "#^Method App\\\\Services\\\\Charge\\\\Manager\\\\BulkStorageBoxItemManager\\:\\:extraCharge\\(\\) with return type void returns App\\\\Services\\\\Charge\\\\ChargeItem but should not return anything\\.$#"
 			count: 1
 			path: app/Services/Charge/Manager/BulkStorageBoxItemManager.php
@@ -2282,17 +2272,7 @@ parameters:
 			path: app/Services/Inventory/BulkWarehouseManager.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$delivery\\.$#"
-			count: 2
-			path: app/Services/Inventory/Logger/BulkOutboundOrderLogBuilder.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/Services/Inventory/Logger/BulkWarehouseStorageOutboundLogBuilder.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$commodity\\.$#"
 			count: 1
 			path: app/Services/Inventory/Logger/BulkWarehouseStorageOutboundLogBuilder.php
 
@@ -2322,55 +2302,9 @@ parameters:
 			path: app/Services/Inventory/Manager/BulkOutboundOrderManager.php
 
 		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/BulkOutboundOrderManager.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:setItem\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/BulkOutboundOrderManager.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/BulkWarehouseEntryManager.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:setMeta\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/BulkWarehouseEntryManager.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/CommodityManager.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:setCommodity\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/CommodityManager.php
-
-		-
 			message: "#^Access to an undefined property object\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/InventoryManager.php
-
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:setBox\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/ReturnPlanEntryManager.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Services\\\\Inventory\\\\Logger\\\\ReturnPlanEntryLogBuilder\\:\\:\\$loggerBuilder\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/ReturnPlanEntryManager.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/ReturnPlanErrorManager.php
 
 		-
 			message: "#^Negated boolean expression is always true\\.$#"
@@ -2742,12 +2676,12 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\WarehouseEntryBoxItem\\:\\:\\$commodity\\.$#"
-			count: 7
+			count: 8
 			path: app/WarehouseEntryBoxItem.php
 
 		-
 			message: "#^Access to an undefined property App\\\\WarehouseEntryBoxItem\\:\\:\\$entry\\.$#"
-			count: 1
+			count: 2
 			path: app/WarehouseEntryBoxItem.php
 
 		-
@@ -2759,6 +2693,11 @@ parameters:
 			message: "#^Property App\\\\WarehouseHandleItem\\:\\:\\$inventoryManager is never read, only written\\.$#"
 			count: 1
 			path: app/WarehouseHandleItem.php
+
+		-
+			message: "#^Relation 'box' is not found in App\\\\WarehousesStorageCommodity model\\.$#"
+			count: 1
+			path: app/WarehousesStorageCommodity.php
 
 		-
 			message: "#^Access to an undefined property App\\\\WarehousesStorageCommodity\\:\\:\\$user\\.$#"
@@ -2819,3 +2758,18 @@ parameters:
 			message: "#^Variable \\$stockTakeItem in empty\\(\\) always exists and is not falsy.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/WarehouseEntryManager.php
+
+		-
+			message: "#^Call to an undefined method object\\:\\:save\\(\\)\\.$#"
+			count: 1
+			path: app/Services/Inventory/WarehouseManager.php
+
+		-
+			message: "#^json_encode can not call the toArray method of the model class$#"
+			count: 2
+			path: app/WarehousesStorage.php
+
+		-
+			message: "#^Relation 'box' is not found in App\\\\WarehousesStorageCommodity model\\.$#"
+			count: 1
+			path: app/Console/Commands/Ones/BigSmallMergeTwoStage/Temp/TempSeeChargeCount.php

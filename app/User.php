@@ -565,7 +565,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             return true;
         }
         $user = $this->getUserFromPanel();
-        return isset($user['status']) && $user['status'] == 'limited';
+        return (isset($user['status']) && $user['status'] == 'limited' && $user['balance'] < 0);
     }
 
     //扣减余额 生成流水记录

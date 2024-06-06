@@ -44,7 +44,7 @@ class WarehouseStorageTaskController extends BaseController
         // 任务类型
         $sourceType = $request->input('source_type', null);
         $status = $request->input('status', null);
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $barCode = $request->input('barCode', null);
         $queryUserIds = $request->input('queryUserIds', null);
         // 创建时间搜索
@@ -144,7 +144,7 @@ class WarehouseStorageTaskController extends BaseController
     {
         $barCode = $request->input('barCode', null);
         $containerId = $request->input('container_id', null);
-        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $orderBy = $request->input('orderBy', 'wait_supply_order');
         $orderDir = $request->input('orderDir', 'desc');
 
@@ -464,7 +464,7 @@ class WarehouseStorageTaskController extends BaseController
     public function transferSearch(TransferSearchRequest $request)
     {
         $barCode = $request->input('barCode');
-        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
 
         $commodity = Commodity::where('barCode', $barCode)->first();
         if (!$commodity) {

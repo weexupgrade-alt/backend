@@ -20,7 +20,7 @@ class CommoditiesController extends BaseController
     {
         $newBarCode = $request->input('newBarCode');
         $changeCount = $request->input('count');
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         // 验证大宗条码是否符合规则，避免出现条码为中文的情况
         $this->validate($request, [
