@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\Charge\Manager\BulkStorageBoxItemManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
@@ -36,7 +37,8 @@ class BulkStorageBoxItem extends Model implements Auditable
         'last_executed_at',
         'last_paid_at',
         'next_paid_at',
-        'storage_batch_id'
+        'storage_batch_id',
+        'container_id'
     ];
 
     public function box()
@@ -196,6 +198,16 @@ class BulkStorageBoxItem extends Model implements Auditable
         return $query;
     }
 
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @whj-notice 若以后 大宗小包批次合并，则本函数可以删除
+     */
+    public function backlogsDraft()
+    {
+        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'batch_id')
+            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+    }
 
     /**
      * @param $userId

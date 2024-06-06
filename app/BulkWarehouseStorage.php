@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Observers\UserDisableObserver;
 use App\Services\DataType\DataTypeSelector;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
@@ -17,12 +18,19 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property int $commodity_id
+ */
 class BulkWarehouseStorage extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
     // 设置表名
+    /**
+     * @whj-notice 将来大宗储位3.0 把储位展开后，这里应该需要默认只读取到展开后的储位
+     * 如果需要读取展开前的老储位，另行加上查询条件；
+     */
     protected $table = 'v2_warehouses_storages';
 
     protected $appends = [
@@ -886,5 +894,51 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         return $this->container_id;
+    }
+
+
+    /**
+     * @whj-notice:
+     * 大宗储位3.0后，一个储位只会对应1个箱子，所以这里重新定义箱子关联
+     * 因为当前还有 storageBoxes 的关联关系，所以这里名称取为：storage3Box
+     */
+    public function storage3Box()
+    {
+        return $this->hasOne(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
+    }
+
+    /**
+     * @whj-notice
+     * 大宗储位3.0， 一个储位只会对应1个箱子，1箱子对应1产品
+     * 那么从储位这里就能拿到商品的所有批次，和小包的：  WarehousesStorage::storageCommodity() 一样
+     * 最终到模型合并时，这2个方法，也能一起合并
+     */
+    public function storageCommodity()
+    {
+        return $this->hasMany(BulkStorageBoxItem::class, 'container_id', 'container_id')
+            ->where('warehouse_id', $this->warehouse_id)
+            ->where('storage_area', $this->storage_area)
+            ->orderBy("put_on_at", "asc");
+    }
+
+    /**
+     * @return void
+     * @whj-notice 同上
+     */
+    public function updateLockCount()
+    {
+        $this->lock_count = $this->backlogs()->sum('count');
+        $this->save();
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * 同上
+     */
+    public function backlogs()
+    {
+        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'warehouses_storages_id')
+            ->where('commodity_id', $this->commodity_id)
+            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
     }
 }

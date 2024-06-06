@@ -65,6 +65,8 @@ class WarehouseStorageTask extends Model implements Auditable
     public const SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'robot_outbound_rack_commodities_transfer'; // 出库单机器人补货
     public const SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER = 'robot_rack_commodities_transfer'; // 机器人补货
 
+    public const SOURCE_BULK_NON_TRANSPORT_ORDER = 'bulk_non_transport_order'; // 大宗非转运订单
+
     // 大转小转移方案
     public $shelvesData = '';
 
