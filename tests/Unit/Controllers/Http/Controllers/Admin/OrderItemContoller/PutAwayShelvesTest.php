@@ -3,12 +3,16 @@
 namespace Http\Controllers\Admin\OrderItemContoller;
 
 use App\Commodity;
+use App\InventoryLog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\OrderAddress;
 use App\OrderItem;
 use App\ReturnOrder;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
+use App\WarehouseInventoryLog;
+use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -30,6 +34,7 @@ class PutAwayShelvesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->artisan('migrate');
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
@@ -87,6 +92,103 @@ class PutAwayShelvesTest extends TestCase
 
     /**
      * @test
+     * @group test-ordinary-return-order-tray-put-away
+     */
+    public function tesstOrdinaryReturnOrderTrayPutAway()
+    {
+        $commodity1 = factory(Commodity::class)->create();
+        /** @var ReturnOrder $returnOrder */
+        $returnOrder = factory(ReturnOrder::class)->create([
+            'warehouse_id' => 1,
+            'orderId' => '123456789',
+            'shipping_channel_key' => 'UPS_GRD',
+            'created_at' => Carbon::now()->subDays(),
+            'user_id' => $commodity1->user_id,
+        ]);
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $returnOrder->id,
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity1->id,
+            'count' => 10,
+        ]);
+        $orderAddress = factory(OrderAddress::class)->create([
+            'orderable_type' => ReturnOrder::class,
+            'orderable_id' => $returnOrder->id,
+        ]);
+        $returnOrder->items()->save($orderItem);
+        // 确认订单
+        $returnOrder->state = ReturnOrder::STATE_CONFIRMED;
+        $returnOrder->save();
+
+        // 走清点流程
+        $requestData = [
+            'source_id' => $orderItem->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER,
+            'container_standard' => '规格数据',
+            'has_live_unloading_charge' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => 10,
+                    'unqualified_count' => 2,
+                    'length' => 1,
+                    'width' => 2,
+                    'height' => 3,
+                    'weight' => 10,
+                ]
+            ],
+        ];
+        $url = route('admin.warehouse-storage.stock-take');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+
+        $stockTakeId = WarehouseEntriesStocktake::query()->orderBy('id', 'desc')->first()->id;
+        factory(WarehousesStorage::class)->create([
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+            'warehouse_id' => 1,
+            'container_id' => 11,
+            'container_type' => Warehouse::CONTAINER_AREA_TYPE_TRAY
+        ]);
+
+        // 查找一个密集区储位
+        $storage = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->where('container_id', 11)
+            ->orderBy('id')
+            ->first();
+
+        $url = route('admin.order-items.put-away-shelves', [
+            'id' => $orderItem->id,
+        ]);
+
+        $requestData = [
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'container_type' => $storage->container_type,
+                    'count' => 10,
+                    'maxcount' => 10,
+                ]
+            ],
+        ];
+        $response = $this->adminSignIn()->patch($url, $requestData);
+        $response->assertOk();
+
+        // 查看下出入库日志
+        $log = WarehouseInventoryLog::query()->orderByDesc('id')->first();
+        // 出入库这里记载的应该就是卡板区了
+        $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_TRAY, $log->container_type);
+    }
+
+    /**
+     * @test
      * @group test-return-order-put-away-shelves-test
      * @return void
      */
@@ -99,6 +201,7 @@ class PutAwayShelvesTest extends TestCase
             'orderId' => '123456789',
             'shipping_channel_key' => 'UPS_GRD',
             'created_at' => Carbon::now()->subDays(),
+            'user_id' => $commodity1->user_id,
         ]);
         $orderItem = factory(OrderItem::class)->create([
             'orderable_id' => $returnOrder->id,
@@ -201,6 +304,52 @@ class PutAwayShelvesTest extends TestCase
 
         // 验证记录了上架时间
         $this->assertNotNull($returnOrder->refresh()->put_on_at);
+
+        $warehouseStorageCommodity = WarehousesStorageCommodity::query()
+            ->where('container_id', $storage->container_id)
+            ->where('commodity_id', $storage->commodity_id)
+            ->first();
+
+        // 查看箱子数据是否正常写入
+        $storage->refresh();
+        $box = StorageBox::query()->where('container_id', $storage->id)->first();
+        if (empty($box)) {
+            throw new \Exception('创建箱子失败');
+        }
+        $this->assertEquals($box->tracking_no, 'commodity-' . $storage->commodity_id);
+        $this->assertEquals($box->tracking_no, 'commodity-' . $warehouseStorageCommodity->commodity_id);
+        $this->assertEquals($box->id, $warehouseStorageCommodity->box_id);
+        $this->assertEquals('commodity', $box->data_type);
+
+        // 查看批次数据是否写入
+        $batch = WarehousesPutStorageBatch::query()->where([
+            'source' => InventoryLog::CHANGE_METHOD_RETURN_ORDER,
+            'source_id' => $returnOrder->id,
+        ])->first();
+        $this->assertNotNull($batch);
+        $this->assertEquals($commodity1->user_id, $batch->user_id);
+        $this->assertEquals($returnOrder->warehouse_id, $batch->warehouse_id);
+
+        // 老批次的 批次id查看是否插入
+        $this->assertEquals($warehouseStorageCommodity->storage_batch_id, $batch->id);
+
+        // 查看批次详情是否写入
+        $batchItem = $batch->getCommodityBatch($storage->commodity_id);
+        $this->assertNotNull($batchItem);
+        $this->assertNotNull($batchItem->currency);
+
+        // 查看下储位历史是否正常创建
+        $history = $storage->currentHistory();
+        $this->assertNotNull($history);
+        $this->assertEquals(WarehousesStorage::TYPE_BOX, $history->type);
+        $this->assertEquals($commodity1->user_id, $history->user_id);
+        $this->assertEquals(InventoryLog::CHANGE_METHOD_RETURN_ORDER, $history->source);
+        $this->assertEquals('USD', $history->currency);
+
+        // 看下出入库日志
+        $log = WarehouseInventoryLog::query()->orderBy('id', 'desc')->first();
+        // 看下储位区域写进来了没有
+        $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_DEFAULT, $log->container_type);
 
         // 测试费用
         $chargeDetails = $returnOrder->chargeDetails()->getResults()->toArray();

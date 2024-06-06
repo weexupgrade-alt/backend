@@ -41,18 +41,22 @@ class StockTakeRequest extends FormRequest
             'commodities.*.weight' => [
                 'numeric',
                 'gt:0',
+                'max:100000000',
             ],
             'commodities.*.length' => [
                 'numeric',
                 'gt:0',
+                'max:100000000',
             ],
             'commodities.*.width' => [
                 'numeric',
                 'gt:0',
+                'max:100000000',
             ],
             'commodities.*.height' => [
                 'numeric',
                 'gt:0',
+                'max:100000000',
             ],
             'container_standard' => [
                 'string',
@@ -78,6 +82,10 @@ class StockTakeRequest extends FormRequest
             'commodities.*.length.gt' => '长度不能小于等于0',
             'commodities.*.width.gt' => '宽度不能小于等于0',
             'commodities.*.height.gt' => '高度不能小于等于0',
+            'commodities.*.weight.max' => '重量最大值为100,000,000，请检查是否超出最大值',
+            'commodities.*.length.max' => '长度最大值为100,000,000，请检查是否超出最大值',
+            'commodities.*.width.max' => '宽度最大值为100,000,000，请检查是否超出最大值',
+            'commodities.*.height.max' => '高度最大值为100,000,000，请检查是否超出最大值',
             'commodities.required' => '请填写清点数据',
             'commodities.array' => '清点数据格式不正确',
         ];

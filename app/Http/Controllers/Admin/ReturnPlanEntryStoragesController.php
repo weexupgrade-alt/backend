@@ -7,12 +7,11 @@ use App\BulkOutboundOrderDeliveryItem;
 use App\BulkWarehouseStorage;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\InventoryLog;
+use App\BulkWarehouseBox;
 use App\Services\Lock\SimpleRoughLock;
-use App\Services\Inventory\Logger\BulkReturnPlanDeleteBuilder;
-use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
+use App\Services\Inventory\Manager\BulkReturnPlanDeleteManager;
 
 class ReturnPlanEntryStoragesController extends BaseController
 {
@@ -57,7 +56,8 @@ class ReturnPlanEntryStoragesController extends BaseController
 
             if ($containerId) {
                 $query->whereHas('storageItems.box.container', function ($query) use ($containerId) {
-                    return $query->where('container_id', $containerId);
+                    return $query->where('container_id', $containerId)
+                        ->orWhere('letter_container_id', $containerId);
                 });
             }
 
@@ -68,7 +68,7 @@ class ReturnPlanEntryStoragesController extends BaseController
             $storageItems = BulkWarehouseStorage::getOrderedContainers($item->id, $warehouseId, '-', null, null, true);
             $rows = [];
             foreach ($storageItems as $key => $val) {
-                $rows[$key]['container_id'] = $val->storage_container_id;
+                $rows[$key]['container_id'] = $val->join_container_id;
                 $rows[$key]['tracking_no'] = $val->box_tracking_no;
                 $rows[$key]['mounted_count'] = $val->mounted_count;
                 $rows[$key]['time'] = $val->created_at->format('Y-m-d H:i:s');
@@ -89,7 +89,8 @@ class ReturnPlanEntryStoragesController extends BaseController
 
         if ($containerId) {
             $query = $query->whereHas('container', function ($query) use ($containerId) {
-                return $query->where('container_id', $containerId);
+                return $query->where('container_id', $containerId)
+                    ->orWhere('letter_container_id', $containerId);
             });
             $trackings = $query->get();
         } else {
@@ -120,45 +121,45 @@ class ReturnPlanEntryStoragesController extends BaseController
                 $warehouseId = $container->warehouse_id;
 
                 $items = BulkStorageBoxItem::where('box_id', $id)->get();
+                $barcodes = [];
+                /** @var BulkStorageBoxItem $item */
                 foreach ($items as $item) {
-                    $commodity = BulkCommodity::find($item->commodity_id);
+                    $barcodes[] = [
+                        'barcode' => $item->commodity->barCode,
+                        'count' => $item->mounted_count
+                    ];
 
-                    $beforeCount = $commodity->warehouseMountedCountRealTime($warehouseId);
                     if (in_array($container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])) {
-                        $aviableCount = $commodity->availableCount($warehouseId);
+                        $aviableCount = $item->commodity->availableCount($warehouseId);
                     } else {
-                        $aviableCount = $commodity->warehouseTransportMountedCountRealTime($warehouseId);
+                        $aviableCount = $item->commodity->warehouseTransportMountedCountRealTime($warehouseId);
                     }
 
                     if ($aviableCount - $item->mounted_count < 0) {
                         throw new LogicException("mounted count greater than warehouse total mounted count.");
                     }
-
-                    $meta = [
-                        'change-type' => 'delete-plan',
-                        'container_id' => $container->container_id,
-                        'box_id' => $box->id,
-                        'box_item_id' => $item->id,
-                        'commodity_id' => $item->commodity_id,
-                        'count' => $item->mounted_count,
-                        'before_count' =>  $beforeCount,
-                        'after_count' => $beforeCount - $item->mounted_count,
-                    ];
-                    $logger = new BulkWarehouseInventoryLogger();
-                    $logger->setBulkCommodity($commodity);
-                    $logger->setWarehouseId($warehouseId);
-                    $logger->setMeta($meta);
-                    $logger->setDeduceQuantity($item->mounted_count);
-                    $logger->setBeforeQuantity($beforeCount);
-                    $logger->setContainers($container->container_id);
-                    $logger->setContainerId($container->id);
-                    $builder = new BulkReturnPlanDeleteBuilder();
-                    $builder->setChangedLog($logger);
-                    $builder->saveLog();
-                    $commodity->deduceWarehouseMountedCount($item->mounted_count, $warehouseId);
-
-                    $item->delete();
                 }
+
+                if (!$barcodes) {
+                    throw new LogicException(__("exceptions.barcode-required"));
+                }
+
+                $warehouseBox = BulkWarehouseBox::outboundBuild(
+                    $barcodes,
+                    $warehouseId,
+                    BulkWarehouseStorage::SOURCE_RETURN_PLAN_DELETE,
+                    false,
+                    $container->container_id,
+                    $box->id
+                );
+
+                $inventoryManager = new BulkReturnPlanDeleteManager($warehouseBox);
+                $meta = [
+                    'change-type' => 'delete-plan',
+                    'container_id' => $container->container_id,
+                ];
+                $inventoryManager->setMeta($meta);
+                $inventoryManager->doInventory();
 
                 // NOTICE: 因之前存在bug导致很多已checked的entryBox处于waiting_check的状态(对业务没啥影响)
                 // 所以如果不能用waiting_revert回滚，则尝试直接回滚entry
@@ -174,9 +175,7 @@ class ReturnPlanEntryStoragesController extends BaseController
 
                 //#209 退仓计划删除的储位如果来源于大宗转运头程，在删除时要同时标记对应头程内的箱子为弃用
                 $box->disableChainedEntryBoxes();
-
                 $box->delete();
-                $container->tryRelease();
             }
         });
         return $this->response();

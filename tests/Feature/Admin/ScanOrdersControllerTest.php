@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Jobs\ChargeJob;
 use App\OrderAddress;
 use App\OutboundOrder;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -220,5 +221,40 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $data = $response->json("data");
         $this->assertEquals(1, $data['total']);
+    }
+    /**
+     * 小包出库撤销 - 成功
+     * @group OutboundOrders
+     */
+    public function testScanOrdersRevertSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'actual_weight' => $this->faker->numberBetween(100, 50000),
+            'actual_length' => $this->faker->numberBetween(10, 100),
+            'actual_width' => $this->faker->numberBetween(10, 100),
+            'actual_height' => $this->faker->numberBetween(10, 100),
+            'scan_order_at' => Carbon::now()
+        ]);
+        $order->changeState(OutboundOrder::STATE_UNCHARGED);
+        $this->assertNotNull($order->scan_order_at);
+        $this->assertNotNull($order->actual_weight);
+        $this->assertNotNull($order->actual_length);
+        $this->assertNotNull($order->actual_width);
+        $this->assertNotNull($order->actual_height);
+        $this->adminSignIn()->patchJson(
+            route('admin.scan-order.revert', ['id' => $order->id]),
+        )->assertStatus(200);
+        $order->refresh();
+        // 订单状态回到已清点
+        $this->assertEquals(OutboundOrder::STATE_SORTED, $order->state);
+        // 清空扫描时间
+        $this->assertNull($order->scan_order_at);
+        // 清空扫描时填写的实重实长实宽实高
+        $this->assertNull($order->actual_weight);
+        $this->assertNull($order->actual_length);
+        $this->assertNull($order->actual_width);
+        $this->assertNull($order->actual_height);
     }
 }

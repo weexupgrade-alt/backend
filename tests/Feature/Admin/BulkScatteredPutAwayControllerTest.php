@@ -106,5 +106,9 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
         $response->assertStatus(200)->assertJsonFragment([
             'mounted_count' => 100,
         ]);
+
+        $response->assertStatus(200)->assertJsonFragment([
+            'container_id' => $bulkWarehouseStorage->refresh()->join_container_id,
+        ]);
     }
 }

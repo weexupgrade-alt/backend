@@ -10,8 +10,9 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkCommodityLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
 use App\Services\Inventory\WarehouseManager;
+use App\Warehouse;
 
 class BulkCommodityManager extends InventoryManager
 {
@@ -20,7 +21,7 @@ class BulkCommodityManager extends InventoryManager
     // 库存变更业务: 大宗产品转一般产品
     public function __construct(BulkCommodity $bulkCommodity)
     {
-        $this->loggerBuilder = new BulkCommodityLogBuilder();
+        $this->loggerBuilder = new BulkWarehouseOutboundLogBuilder('commodity', InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY);
         $this->inventoryable = $bulkCommodity;
         $this->inventoryChangeCount = $bulkCommodity->transferCount;
     }
@@ -69,6 +70,9 @@ class BulkCommodityManager extends InventoryManager
             $maxCount = $data['maxcount'];  // 最大发货数量
             $containerId = $data['container_id'];  // 储位编号
             $count = $data['count']; // 上架数量
+            $storageBatch = $this->externalData['storageBatch'];
+            $now = $this->externalData['now'];
+            $containerType = $data['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
 
             $res2 = $this->warehouseManager->putAway(
                 $this->commodity->id,
@@ -80,7 +84,10 @@ class BulkCommodityManager extends InventoryManager
                 null,
                 $containerId,
                 $storageArea,
-                $maxCount
+                $maxCount,
+                $storageBatch,
+                $now,
+                $containerType,
             );
         }
 

@@ -18,7 +18,7 @@ class BulkCommodityStorageRecordsWriter extends DefaultWriter
 
     public static function selectFields()
     {
-        return ['id', 'user_id', 'warehouse_id', 'commodity_name', 'commodity_barcode', 'add_quantity', 'deduce_quantity', 'before_quantity', 'after_quantity', 'change_method', 'container', 'order_no', 'entry_no', 'order_type', 'created_at'];
+        return ['id', 'user_id', 'warehouse_id', 'commodity_name', 'commodity_barcode', 'add_quantity', 'deduce_quantity', 'before_quantity', 'after_quantity', 'change_method', 'container_id', 'container', 'order_no', 'entry_no', 'order_type', 'created_at'];
     }
 
     protected function header(): array
@@ -54,7 +54,7 @@ class BulkCommodityStorageRecordsWriter extends DefaultWriter
                 $item->after_quantity,
                 $item->order_no,
                 $item->entry_no,
-                $item->container,
+                $item->container = $item->rawContainer() ?? $item->container,
                 $item->warehouse->code,
                 $item->created_at . "\t",
             ];

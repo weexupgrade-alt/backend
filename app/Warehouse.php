@@ -22,7 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $contact_name
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
- * @property string|null $country
+ * @property string|null $country 仓库对应的国家
  * @property string|null $code
  * @property string $type
  * @property string $gmt_offset
@@ -51,7 +51,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @method static \Illuminate\Database\Eloquent\Builder|Warehouse whereUpdatedAt($value)
  * @mixin \Eloquent
  * @property string $currency  仓库对应货币参数
- * @property string $country  仓库对应的国家
  */
 class Warehouse extends Model implements Auditable
 {
@@ -74,6 +73,12 @@ class Warehouse extends Model implements Auditable
      */
     public const AREA_RACK = 'rack'; // 流通区
     public const AREA_STACK = 'stack'; // 密集区
+
+    /**
+     * 储位细分的类型
+     */
+    public const CONTAINER_AREA_TYPE_DEFAULT = 'default'; // 默认类型，保持和 区域一致
+    public const CONTAINER_AREA_TYPE_TRAY = 'tray'; // 默认类型，保持和 区域一致
 
     public const CACHE_GET_WAREHOUSE_CURRENCY_FOR_ID_KEY = 'cache_get_warehouse_currency_key_for_%s';
 

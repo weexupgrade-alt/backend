@@ -2,6 +2,9 @@
 
 namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
 
+use App\InventoryLog;
+use App\StorageBox;
+use App\StorageHistory;
 use Carbon\Carbon;
 use App\Warehouse;
 use App\Commodity;
@@ -41,6 +44,7 @@ class RobotPutawayJobCallbackTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->artisan('migrate');
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs();
@@ -181,6 +185,17 @@ class RobotPutawayJobCallbackTest extends TestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK
         ]);
+
+        factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $container->id,
+        ]);
+
         $stocktake = factory(WarehouseEntriesStocktake::class)->create([
             'is_robot_job' => true,
         ]);
@@ -672,6 +687,15 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+        factory(StorageBox::class)->create([
+           'container_id' => $storage->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => $commodity->user_id,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $storage->id,
+        ]);
         $storageCommodity = factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -903,6 +927,15 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+        factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $storage->id,
+        ]);
         $storageBatch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
@@ -922,6 +955,15 @@ class RobotPutawayJobCallbackTest extends TestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'release_at' => null,
+        ]);
+        factory(StorageBox::class)->create([
+            'container_id' => $stack->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $stack->id,
         ]);
         $stackBatch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,

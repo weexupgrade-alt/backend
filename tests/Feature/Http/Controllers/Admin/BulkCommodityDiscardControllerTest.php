@@ -54,6 +54,14 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                     'multiSkuOrBarCode' => 'barcode1,barcode2',
                     'userId' => '81001',
                 ),
+            3 =>
+                array(
+                    'multiSkuOrBarCode' => '',
+                ),
+            4 =>
+                array(
+                    'multiSkuOrBarCode' => null,
+                ),
         );
         foreach ($bodyList as $body) {
             /**
@@ -61,7 +69,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
              * method = GET
              * body = [{"g":"1681434658123","perPage":"50","page":"1"},{"g":"1681913118245","perPage":"50","page":"1","warehouseId":"11"}]
              */
-            $response = $this->adminSignIn()->json('GET', 'admin/bulk-commodity-discard', $body);
+            $response = $this->adminSignIn()->json('GET', 'admin/bulk-commodity-discard?multiSkuOrBarCode=', $body);
             $response->assertStatus(200);
         }
     }

@@ -38,6 +38,16 @@ class WarehousesStorage extends Model implements Auditable
     // 设置表名
     protected $table = 'v2_warehouses_storages';
 
+    // 小包储位类型：box：普通储位，非转运
+    public const TYPE_BOX = 'box';
+    // 以下三个类型暂时用不上， 和大宗保持一致先放在这里
+    // 卡车批次
+    public const TYPE_TRUCK = 'truck';
+    // 整装箱转运批次
+    public const TYPE_TRANSPORT_BOX = 'transport_box';
+    // 整卡车转运批次
+    public const TYPE_TRANSPORT_TRUCK = 'transport_truck';
+
     public const AVAILABLE_STATUS_OCCUPY = 'occupy'; // 储位被占据
     public const AVAILABLE_STATUS_NOT_OCCUPY = 'not_occupy'; // 储位未被占据
 
@@ -66,6 +76,7 @@ class WarehousesStorage extends Model implements Auditable
         'maxcount',
         'is_full',
         'data_type',
+        'container_type',
     ];
 
     protected $appends = [
@@ -89,6 +100,39 @@ class WarehousesStorage extends Model implements Auditable
             self::CAPACITY_STATUS_EMPTY => '储位为空',
             self::CAPACITY_STATUS_OVERSHOOT => '储位超放',
         ];
+    }
+
+    public function histories()
+    {
+        return $this->hasMany(StorageHistory::class, 'container_id', 'id');
+    }
+
+    public function currentHistory()
+    {
+        $histories = $this->histories()->whereNull('released_at')->get();
+
+        if (count($histories) == 0) {
+            $content = '【小包储位】' . $this->id . '；操作储位时找不到该储位历史记录';
+            Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
+                Feishu::TAG_STORAGE,
+            ]);
+            throw new InventoryException('[' . $this->id . ']找不到该储位历史记录');
+        }
+
+        if (count($histories) > 1) {
+            $content = '【小包储位】' . $this->id . '；操作储位时发现储位未释放的历史记录不止1条';
+            Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
+               Feishu::TAG_STORAGE,
+            ]);
+            throw new InventoryException('[' . $this->id . ']未释放的储位历史记录不止1条');
+        }
+
+        return array_first($histories);
+    }
+
+    public function storageBox()
+    {
+        return $this->hasOne(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
     }
 
     /**
@@ -251,12 +295,12 @@ class WarehousesStorage extends Model implements Auditable
      * @param $count
      * @param $containerId
      * @param $storageArea
-     * @return WarehousesStorage
      * @throws InventoryException
      * @throws LogicException
      */
-    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null)
+    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null)
     {
+        $isNewStorage = false;
         if ($count == 0) {
             throw new InventoryException('货物数量为0, 不占用储位');
         }
@@ -270,18 +314,24 @@ class WarehousesStorage extends Model implements Auditable
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
+            ->where('container_type', $containerType)
             ->orderBy('id', 'desc')
             ->first();
+
+        if (empty($container)) {
+            throw new InventoryException('系统中未查找到需要上架的储位');
+        }
 
         if (empty($container->commodity_id)) {
             // 占据储位， 检查锁
             self::lockStorageOccupyRelease($container->id);
+            $isNewStorage = true;
         }
 
         $container->commodity_id = $commodityId;
         $container->save();
 
-        return $container;
+        return [$container, $isNewStorage];
     }
 
     public function tryRelease($from = null)
@@ -318,6 +368,21 @@ class WarehousesStorage extends Model implements Auditable
         $this->take_batch_time = null;
         $this->save();
 
+        // 在这里释放储位对应箱子
+        if (empty($this->storageBox)) {
+            // 没拿到箱子说明是意外情况，记录！调查！查！
+            $content = '释放储位箱子不存在，储位信息：' . json_encode($this);
+            Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
+                Feishu::TAG_STORAGE,
+            ]);
+            throw new LogicException('出库箱子未查询到，请稍后重试');
+        }
+        $this->storageBox->tryRelease();
+        // 在这里释放储位对应的储位历史
+        $this->currentHistory()->update([
+           'released_at' => Carbon::now(),
+        ]);
+
         // 反过来，如果当前为释放密集区，释放完成后，要看一下，对应的流通区空了，那么释放掉
         // 但是需要例外： 补货的情况下，也许流通区是空的了，然后补货可能会把密集区库存释放掉，从而释放密集区储位。
         // 如果这时候再释放流通区储位，则库存无法安放，抛出异常。 所以下面需要排除补货的情况
@@ -342,7 +407,36 @@ class WarehousesStorage extends Model implements Auditable
         }
     }
 
-    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $putOnAt = null)
+    /**
+     * 新占据一个储位的时候，创建一个箱子并且返回
+     * @return StorageBox
+     */
+    public function createOrFindStorageBox($isNewStorage)
+    {
+        // 首先判断需要创建箱子还是查找已有箱子
+        if ($isNewStorage) {
+            // 创建箱子, 需要用到的参数 储位表都有，开始创建对应箱子
+            $model = new StorageBox();
+            $model->container_id = $this->id;
+            $model->storage_area = $this->storage_area;
+            $model->tracking_no = 'commodity-' . $this->commodity_id;
+            $model->save();
+        } else {
+            // 查找对应箱子
+            $model = StorageBox::query()->where('container_id', $this->id)->orderBy('id', 'desc')->first();
+            if (empty($model)) {
+                $content = '小包上架获取储位箱子出错！没找到箱子，储位数据为：' . json_encode($this);
+                Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
+                   Feishu::TAG_STORAGE
+                ]);
+                throw new LogicException('获取储位箱子出了点问题，请稍后重试');
+            }
+        }
+
+        return $model;
+    }
+
+    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $putOnAt = null)
     {
         if ($count == 0) {
             throw new LogicException("try to add zero items in warehouse storage.");
@@ -352,12 +446,14 @@ class WarehousesStorage extends Model implements Auditable
             'storage_area' => $storageArea,
             'container_id' => $this->container_id,
             'mounted_count' => $count,
-            'put_on_at' => $putOnAt == null ? Carbon::now() : $putOnAt,
+            'put_on_at' => $putOnAt == null ? $now : $putOnAt,
             'warehouse_id' => $this->warehouse_id,
             'source' => $changeMethod,
             'count' => $count,
             'commodity_id' => $this->commodity_id,
-            'user_id' => $this->commodity->user_id
+            'user_id' => $this->commodity->user_id,
+            'box_id' => $storageBox->id,
+            'storage_batch_id' => $storageBatch->id,
         ]);
     }
 
