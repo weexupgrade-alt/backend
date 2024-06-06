@@ -171,7 +171,10 @@ class Ups extends LogisticsService
         $length = $this->order->length;
         $width = $this->order->width;
         $height = $this->order->height;
-        $totalVolume = $this->order->total_volume;
+        // 用于计算渠道额外的价格时需要使用到的额外条件
+        $extraParams = [
+            'totalVolume' => $this->order->total_volume,
+        ];
 
         if (!isset($params['extra_price_func'])) {
             return parent::extraPrice($params, $withOverResults);
@@ -182,7 +185,7 @@ class Ups extends LogisticsService
             $length,
             $width,
             $height,
-            $totalVolume,
+            $extraParams,
             $withOverResults,
             $this->order->user_id
         ]);

@@ -225,7 +225,9 @@ class OutboundOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $chargeSetting = $channel->getAttribute('charge_service');
-        if (!$chargeSetting) return 0;
+        if (!$chargeSetting) {
+            return 0;
+        }
 
         $longestSidePrice = 0;
         if (isset($chargeSetting['longest_side'])) {
@@ -246,7 +248,9 @@ class OutboundOrderManager extends ChargeManager
     {
         $channel = $this->chargeable->getShippingChannel();
         $chargeSetting = $channel->getAttribute('charge_service');
-        if (!$chargeSetting) return 0;
+        if (!$chargeSetting) {
+            return 0;
+        }
 
         $postalCodePrice = 0;
         if (isset($chargeSetting['postal_code'])) {

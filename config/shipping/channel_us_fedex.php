@@ -21,7 +21,7 @@ return [
             'Service' => [
                 'Code' => 'ULC',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $extraParams, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 16.5; // 超长附加费
                 $OVER_WEIGHT_PRICE = 20; // 超重附加费
                 $OVER_LARGE_PRICE = 100; // 超大件附加费
@@ -159,10 +159,25 @@ return [
             'Service' => [
                 'Code' => 'ULC',
             ],
-            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $extraParams, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 8.5; // 超长附加费
                 $OVER_WEIGHT_PRICE = 12.5; // 超重附加费
-                $OVER_LARGE_PRICE = 75; // 超大件附加费
+                $OVER_LARGE_PRICE = 0; // 超大件附加费
+
+                // 不同区域对应不同的超大件附加费
+                if (!isset($extraParams['shippingZone'])) {
+                    throw new \App\Exceptions\LogicException('缺少邮编分区参数');
+                }
+                $shippingZone = $extraParams['shippingZone'];
+                if ($shippingZone == 2 || $shippingZone == 3 || $shippingZone == 4) {
+                    $OVER_LARGE_PRICE = 46;
+                } elseif ($shippingZone == 5 || $shippingZone == 6) {
+                    $OVER_LARGE_PRICE = 50;
+                } elseif ($shippingZone == 7 || $shippingZone == 8) {
+                    $OVER_LARGE_PRICE = 55;
+                } else {
+                    throw new \App\Exceptions\LogicException('获取超大附加费时未识别到邮编分区');
+                }
 
                 // 几个附加费，初始化为0
                 $priceList = [
