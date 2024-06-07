@@ -55,17 +55,23 @@ class WarehouseStorageTask extends Model implements Auditable
     public const STATUS_ON_SHELF = 'on_shelf'; // 机器人补货三阶段，上架
 
     public const SOURCE_SCATTERED_PUT_AWAY = 'scattered_put_away'; // 零星下架
+    public const SOURCE_BULK_SCATTERED_PUT_AWAY = 'bulk_scattered_put_away'; // 大宗零星下架
     public const SOURCE_COMMODITIES_CHANGE_TYPE = 'commodities_change_type'; //小转大
     public const SOURCE_BULK_COMMODITY_CHANGE_TYPE = 'bulk_commodity_change_type'; //大转小
     public const SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE = 'return_plan_commodity_change_type';  // 退仓商品转为一般货物
     public const SOURCE_COMMODITY_TRANSFER = 'commodity_transfer'; //商品同区域转移
+    public const SOURCE_BULK_COMMODITY_TRANSFER = 'bulk_commodity_transfer'; // 大宗商品同区域转移
     public const SOURCE_COMMODITY_CROSS_AREA_TRANSFER = 'commodity_cross_area_transfer'; //商品跨区域转移
+    public const SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER = 'bulk_commodity_cross_area_transfer'; //大宗商品跨区域转移
     public const SOURCE_RACK_COMMODITIES_TRANSFER = 'rack_commodities_transfer'; // 手动补货
+    public const SOURCE_BULK_RACK_COMMODITIES_TRANSFER = 'bulk_rack_commodities_transfer'; // 大宗手动补货
     public const SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'outbound_rack_commodities_transfer'; // 出库单补货
-    public const SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'robot_outbound_rack_commodities_transfer'; // 出库单机器人补货
-    public const SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER = 'robot_rack_commodities_transfer'; // 机器人补货
+    public const SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'bulk_outbound_rack_commodities_transfer'; // 大宗出库单补货
 
-    public const SOURCE_BULK_NON_TRANSPORT_ORDER = 'bulk_non_transport_order'; // 大宗非转运订单
+    public const SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'robot_outbound_rack_commodities_transfer'; // 出库单机器人补货
+    public const SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'bulk_robot_outbound_rack_commodities_transfer'; // 大宗出库单机器人补货
+    public const SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER = 'robot_rack_commodities_transfer'; // 机器人补货
+    public const SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER = 'bulk_robot_rack_commodities_transfer'; // 大宗机器人补货
 
     // 大转小转移方案
     public $shelvesData = '';
@@ -90,6 +96,12 @@ class WarehouseStorageTask extends Model implements Auditable
             self::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
             self::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER,
             self::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+
+            // 以下为大宗的
+            self::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
+            self::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            self::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
+            self::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
         ];
     }
 

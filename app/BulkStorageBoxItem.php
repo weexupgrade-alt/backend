@@ -62,10 +62,15 @@ class BulkStorageBoxItem extends Model implements Auditable
 
     public function container()
     {
-        if (!$this->box || !$this->box->container) {
-            return null;
-        }
-        return $this->box->container;
+        // @whj-notice 储位3.0之后，直接通过批次就能找到储位，所以这里不需要通过箱子找到储位
+        //        if (!$this->box || !$this->box->container) {
+        //            return null;
+        //        }
+        //        return $this->box->container;
+        return $this->belongsTo(BulkWarehouseStorage::class, 'container_id', 'container_id')->where([
+            'warehouse_id' => $this->warehouse_id,
+            'storage_area' => $this->storage_area
+        ]);
     }
 
     public function currentContainer()
@@ -207,6 +212,19 @@ class BulkStorageBoxItem extends Model implements Auditable
     {
         return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'batch_id')
             ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+    }
+
+    /**
+     * @whj-notice 若以后 大宗小包批次合并，则本函数可以删除
+     */
+    public function tryRelease()
+    {
+        if ($this->mounted_count > 0) {
+            return;
+        }
+
+        $this->released_at = Carbon::now();
+        $this->save();
     }
 
     /**

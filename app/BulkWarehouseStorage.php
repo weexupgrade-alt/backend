@@ -156,6 +156,8 @@ class BulkWarehouseStorage extends Model implements Auditable
     }
 
     // 尝试释放储位
+    // @whj-notice 储位3.0之下，储位的释放规则，还需要参考小包的，及： WarehouseStorage::tryRelease 函数
+    // 且大宗或许有自己的独特逻辑，比如释放储位后，把储位的类型(卡车、转运 等类型)置为空，需后面进一步确定
     public function tryRelease()
     {
         if ($this->storageBoxes()->count() > 0) {
@@ -904,7 +906,9 @@ class BulkWarehouseStorage extends Model implements Auditable
      */
     public function storage3Box()
     {
-        return $this->hasOne(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
+        return $this->hasOne(StorageBox::class, 'container_id', 'id')
+            // @whj-notice 需要确认是否需要去掉，现在需要加上，否则 StorageBox 默认读到的是 data_type = 'commodity' 的箱子
+            ->withoutGlobalScope(DataTypeScope::class);
     }
 
     /**

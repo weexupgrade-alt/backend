@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\BulkCommodity;
+use App\BulkOutboundOrder;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
@@ -100,6 +101,9 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             case WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER:
                 $name = '大宗非转运订单';
                 break;
+            case WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD:
+                $name = '大宗弃置';
+                break;
         }
         return $name;
     }
@@ -118,25 +122,23 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ->when(!empty($inContainerIds), function ($query) use ($inContainerIds) {
                 $query->whereIn('id', $inContainerIds);
             });
-        if (in_array($source, [self::SOURCE_ORDER, self::SOURCE_BULK_NON_TRANSPORT_ORDER])) {
-            // 出库单，根据商品的出库区域来选择下架储位
+
+        // 对于小包订单 和 大宗非转运出库单， 根据商品的出库区域来选择下架储位
+        if (in_array($source, [ self::SOURCE_ORDER, self::SOURCE_BULK_NON_TRANSPORT_ORDER ])) {
             // @whj-notice WarehouseCommoditiesArea 模型没有走 DatatypeScope ，
             // 所以通过 Commodity::getOutboundAreaStatic 理论上应该也能拿到大宗的发货区域。 需要后续确认和关注
             $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
             $query->where('storage_area', $storageArea);
         } elseif (in_array($source, WarehouseStorageTask::transferSource())) {
-            // 出库单补货、出库单机器人补货、手动补货、机器人补货，从密集区下架
+            // 不管是大宗 和 小包，对于：出库单补货、出库单机器人补货、手动补货、机器人补货，从密集区下架
             $query->where('storage_area', Warehouse::AREA_STACK);
         }
         $containers = $query
             ->whereNotNull('take_batch_id')
             ->orderBy('take_batch_time', 'asc')
             ->get();
-//        dd($query->toSql(), $query->getBindings(), $containers);
         // 一件代发弃置、零星下架 和 小转大，优先从密集区下架 ，不够再从流通区，这里重新排序，把密集区放前面
-        if ($source == WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY ||
-            $source == WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE ||
-            $source == WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD) {
+        if (self::fromStackAreaFirst($source)) {
             $containers = $containers->sortByDesc(function ($container) {
                 return $container->storage_area == Warehouse::AREA_STACK;
             });
@@ -144,7 +146,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
         // 针对补货场景，更友好的信息提示：
         if ($containers->isEmpty() && in_array($source, WarehouseStorageTask::transferSource())) {
-            $commodity = Commodity::find($commodityId);
+            $commodity = self::isBulkTask($source) ? Commodity::find($commodityId) : BulkCommodity::find($commodityId);
             $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
             $totalBacklog = WarehousesStorageCommoditiesBacklog::where([
                 'commodity_id' => $commodityId,
@@ -224,9 +226,10 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     public const STATUS_CONFIRM = 'confirm';
 
     public const SOURCE_ORDER = 'outbound'; // 订单出库
+
     public const SOURCE_COMMODITY_DISCARD = 'commodity_discard'; // 小包商品弃置
     public const SOURCE_BULK_NON_TRANSPORT_ORDER = 'bulk_non_transport_order'; // 大宗非转运订单
-    public const SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER = 'outbound_rack_commodities_transfer'; // 出库单补货
+    public const SOURCE_BULK_COMMODITY_DISCARD = 'bulk_commodity_discard'; // 大宗商品弃置
 
     /**
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
@@ -279,7 +282,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             . " count: " . $count . " sourceId: " . $sourceId . " source: " . $source);
         Helper::writeLog('backlog', $containers);
         if ($containers->isEmpty()) {
-            $allContainers = WarehousesStorage::where([
+            $query = self::isBulkTask($source) ? BulkWarehouseStorage::query() : WarehousesStorage::query();
+            $allContainers = $query->where([
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
             ])->get();
@@ -395,7 +399,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             $this->commodity->user_id,
             $this->warehouse_id,
             $this->commodity_id,
-            OutboundOrder::class,
+            self::isBulkTask($this->source) ? BulkOutboundOrder::class : OutboundOrder::class,
             10
         );
     }
@@ -523,6 +527,33 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     {
         return in_array($source, [
             self::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            self::SOURCE_BULK_COMMODITY_DISCARD,
+            WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+            WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
+            WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER,
+            WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            WarehouseStorageTask::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            WarehouseStorageTask::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
+            WarehouseStorageTask::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
+            WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY
+        ]);
+    }
+
+
+    /**
+     * 一些下架任务，需要优先从 密集区下架的
+     * 现有：大宗 和 小包 的： 弃置、零星下架、小转大、大转小
+     */
+    public static function fromStackAreaFirst($source){
+        return in_array($source, [
+            WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+            WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+            WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
+
+            WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
+            WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+            WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
         ]);
     }
 }

@@ -46,7 +46,7 @@ class BulkWarehouseEntriesController extends BaseController
 
     public function doPutAway(Request $request)
     {
-        $id = $request->input('id');
+        $id = $request->input('id'); // 清点的 id
 
         /** @var WarehouseEntriesStocktake $stockTake */
         $stockTake = WarehouseEntriesStocktake::findOrFail($id);
