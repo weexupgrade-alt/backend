@@ -361,6 +361,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
      */
     // 获取推荐储位
     Route::get('warehouse-entries/recommend', 'WarehouseEntriesController@shelvesStorageInfo')->name('admin.warehouse-entries.recommend');
+    // 大宗推荐储位
+    Route::get('bulk-warehouse-entries/recommend', 'BulkWarehouseEntriesController@shelvesStorageInfo')->name('admin.bulk-warehouse-entries.recommend');
 //    Route::get('warehouse-entries/put-away-storage', 'WarehouseEntriesController@doPutAwayStorage')->name('admin.warehouse-entries.put-away-storage');
     // 零星上架
     Route::post('scattered-shelves', 'ScatteredPutAwayController@shelves')->name('admin.scattered-put-away.shelves');

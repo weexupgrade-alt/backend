@@ -173,6 +173,7 @@ class RobotPutawayJobsAdminController extends Controller
                 ]);
                 // 获取商品储位信息
                 $shelveManager = new ShelvesManager(
+                    'commodity',
                     $item->commodity_id,
                     $entry->warehouse_id,
                     $entry->total_items_count,

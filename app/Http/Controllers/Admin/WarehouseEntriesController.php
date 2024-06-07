@@ -8,12 +8,12 @@ use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
-use App\Models\WarehouseStorageTask;
 use App\Rules\SnowflakeId;
 use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\WeChatService;
+use App\Traits\DataTypeSwitchModelTrait;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Validator;
 class WarehouseEntriesController extends BaseController
 {
     use AdminWarehouseEntriesController;
+    use DataTypeSwitchModelTrait;
 
     protected function currentUser()
     {
@@ -61,7 +62,7 @@ class WarehouseEntriesController extends BaseController
             array_merge(
                 StorageManager::validateShelvesErrorMessageArray(),
                 [
-                     'shelves_data.*.stocktake_item_id.required' => '清点详情字段必须填写',
+                    'shelves_data.*.stocktake_item_id.required' => '清点详情字段必须填写',
                 ]
             )
         )->validate();
@@ -225,6 +226,7 @@ class WarehouseEntriesController extends BaseController
             }
         }
         DB::transaction(function () use (&$data, $barCode, $warehouseId, $count, $sourceType, $sourceId, $stockTakeId) {
+            $dataType = $this->getResourceModelDataType();
             if (!empty($stockTakeId)) {
                 // 走从清点单来查询推荐信息
                 /** @var WarehouseEntriesStocktake $stockTake */
@@ -243,7 +245,7 @@ class WarehouseEntriesController extends BaseController
                 }
 
                 foreach ($stockTakeItems as $stockTakeItem) {
-                    $manager = new ShelvesManager($stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
+                    $manager = new ShelvesManager($dataType, $stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
                     $shelvesStorageInfo = $manager->shelvesStorageInfo();
                     foreach ($shelvesStorageInfo as $key => $info) {
                         $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
@@ -254,8 +256,8 @@ class WarehouseEntriesController extends BaseController
                 }
             } else {
                 // 走单个商品推荐
-                $commodity = Commodity::query()->where('barCode', $barCode)->first();
-                $manager = new ShelvesManager($commodity->id, $warehouseId, $count, $sourceType, $sourceId);
+                $commodity = $this->modelCommodityQuery($dataType)->where('barCode', $barCode)->first();
+                $manager = new ShelvesManager($this->getResourceModelDataType(), $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
                 $shelvesStorageInfo = $manager->shelvesStorageInfo();
                 $data['data'] += $shelvesStorageInfo;
                 $data['total'] += 1;

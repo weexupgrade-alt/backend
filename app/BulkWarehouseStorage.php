@@ -3,12 +3,14 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Observers\UserDisableObserver;
 use App\Services\DataType\DataTypeSelector;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
 use App\Services\Inventory\Manager\BulkScatteredPutAwayManager;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
@@ -887,4 +889,76 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         return $this->container_id;
     }
+
+    public function exclusiveLock()
+    {
+        // 仅查询机器人上架时产生的排他锁
+        return WarehouseStoragePutawayHoldLog::query()
+            ->where('source_type', StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY)
+            ->where('warehouse_id', $this->warehouse_id)
+            ->where('container_id', $this->container_id)
+            ->where('storage_area', $this->storage_area)
+            ->whereNull('released_at');
+    }
+    /**
+     * 检查是否有(机器人上架)排他锁
+     */
+    public function isLocked()
+    {
+        return $this->exclusiveLock()->count() > 0;
+    }
+
+    /**
+     * 储位当前容量状态
+     * @return string 容量状态：full 储位已满， not_full 储位未满， empty 储位为空
+     */
+    public function getCapacityStatus(): string
+    {
+        // 拿取自身最大容量
+        $maxcount = $this->maxcount;
+        // 获取对应批次占据的数量
+        $totalMountedCount = $this->total_mounted_count;
+        $residue = $maxcount - $totalMountedCount;
+
+        if ($totalMountedCount == 0 && $maxcount == 0) {
+            // 同时都为0，这返回储位为空
+            return WarehousesStorage::CAPACITY_STATUS_EMPTY;
+        }
+        if ($residue > 0) {
+            // 未满
+            return WarehousesStorage::CAPACITY_STATUS_NOT_FULL;
+        }
+        if ($residue == 0) {
+            // 已满
+            return WarehousesStorage::CAPACITY_STATUS_FULL;
+        }
+        return WarehousesStorage::CAPACITY_STATUS_OVERSHOOT;
+    }
+
+
+    /**
+     * 查看储位是否未满
+     * @return bool true 储位未满，  false 储位已满
+     */
+    public function isNotFull(): bool
+    {
+        return in_array($this->getCapacityStatus(), [
+            WarehousesStorage::CAPACITY_STATUS_NOT_FULL,
+            WarehousesStorage::CAPACITY_STATUS_EMPTY,
+        ]);
+    }
+
+    /**
+     * 获取储位可继续存放数量
+     * @return int
+     */
+    public function getStashCount(): int
+    {
+        // 拿取自身最大容量
+        $maxcount = $this->maxcount;
+        // 获取对应批次占据的数量
+        $totalMountedCount = $this->total_mounted_count;
+        return $maxcount - $totalMountedCount >= 0 ? $maxcount - $totalMountedCount : 0;
+    }
+
 }

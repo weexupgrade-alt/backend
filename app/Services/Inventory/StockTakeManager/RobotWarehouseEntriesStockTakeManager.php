@@ -45,7 +45,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
                 // 若重复清点商品，只设置一次储位信息
                 continue;
             }
-            $shelveManager = new ShelvesManager($item['id'], $entry->warehouse_id, $entry->total_items_count, ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES, $entry->id);
+            $shelveManager = new ShelvesManager('commodity',$item['id'], $entry->warehouse_id, $entry->total_items_count, ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES, $entry->id);
             // ShelvesManager中会检查商品是否存在
             /** @var Commodity $commodity */
             $commodity = Commodity::find($item['id']);

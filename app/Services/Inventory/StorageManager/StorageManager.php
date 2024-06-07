@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Services\SortedSetTimeService;
+use App\Traits\DataTypeSwitchModelTrait;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorage;
@@ -15,6 +16,8 @@ use Illuminate\Support\Facades\Cache;
 
 class StorageManager
 {
+    use DataTypeSwitchModelTrait;
+
     public const PUT_AWAY_LOCK = "LOCK_COMMODITY_PUT_AWAY_WAREHOUSE_ID_%s_STORAGE_NUMBER_%s_STORAGE_AREA_%s";
 
     public const SOURCE_TYPE_PUTAWAY = 'PUTAWAY'; // 人工上架
@@ -22,6 +25,11 @@ class StorageManager
     public const SOURCE_TYPE_SCATTER_PUTAWAY = 'SCATTER_PUTAWAY'; // 零星上架
     public const SOURCE_TYPE_TO_COMMODITY = 'TO_COMMODITY'; // 大转小
     public const SOURCE_TYPE_RETURN_PLAN = 'RETURN_PLAN'; // 退件
+
+
+    public function __construct($dataType = 'commodity'){
+        $this->setDataType($dataType);
+    }
 
     /**
      * 获取储位上架锁来源类型
@@ -165,6 +173,7 @@ class StorageManager
             ]);
         }
     }
+
     /**
      * 移除储位锁(包含排他锁)
      */
@@ -192,7 +201,7 @@ class StorageManager
             'count' => 0,  // 总占据的数量
         ];
         // 根据商品id 去查询储位
-        $warehouseStorage = WarehousesStorage::query()
+        $warehouseStorage = $this->modelWarehousesStorageQuery()
             ->where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
             ->get();
@@ -217,7 +226,7 @@ class StorageManager
      */
     public function getStorageInfo(int $containerId, string $storageArea, int $warehouseId)
     {
-        return WarehousesStorage::query()
+        return $this->modelWarehousesStorageQuery()
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
@@ -229,10 +238,13 @@ class StorageManager
      * @param int $warehouseId
      * @param string $warehouseArea
      * @param array $excludeIds 此数组中的id 去除不用
+     * @param int $userId
+     * @param array $withoutGlobalScopes 取消部分全局作用域
+     * @param bool $containerIsNullException 储位数据为空时是否抛异常，否则返回NULL
      * @return Builder|Model|object
      * @throws LogicException
      */
-    public function getNewStorage(int $warehouseId, string $warehouseArea, array $excludeIds, $userId)
+    public function getNewStorage(int $warehouseId, string $warehouseArea, array $excludeIds, $userId, array $withoutGlobalScopes = [], bool $containerIsNullException = true)
     {
         // 近期推荐过的储位不在进行重复推荐，
         $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
@@ -245,8 +257,11 @@ class StorageManager
         $excludeIds = array_merge($excludeIds, $notIds);
 
         // 按正序排列，查找出来一个未占用的储位
-        $query = WarehousesStorage::query()
-            ->whereNull('commodity_id')
+        $query = $this->modelWarehousesStorageQuery();
+        if ($withoutGlobalScopes) {
+            $query->withoutGlobalScopes($withoutGlobalScopes);
+        }
+        $query->whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)
             ->where('storage_area', $warehouseArea)
             ->whereNotIn('id', $excludeIds);
@@ -257,7 +272,9 @@ class StorageManager
             ->orderByRaw("CAST(container_id AS BIGINT) ASC")
             ->first();
         if (is_null($container)) {
-            throw new LogicException('系统中没有新的闲置储位了');
+            if ($containerIsNullException) {
+                throw new LogicException('系统中没有新的闲置储位了');
+            }
         }
         return $container;
     }

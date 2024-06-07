@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 use stdClass;
 use DB;
 
-class BulkWarehouseEntriesController extends BaseController
+class BulkWarehouseEntriesController extends WarehouseEntriesController
 {
     use AdminWarehouseEntriesController;
 
