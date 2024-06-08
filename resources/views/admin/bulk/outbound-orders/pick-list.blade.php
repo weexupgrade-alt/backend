@@ -27,6 +27,7 @@ table, th, td
             <tr>
                 <th width="150">条码</th>
                 <th width="100">数量</th>
+                <th width="100">储位区域</th>
                 <th width="100">储位ID</th>
                 <th width="150">Tracking</th>
                 <th width="150">扫描时间</th>
@@ -44,6 +45,7 @@ table, th, td
                 <tr>
                     <td>{{ $commodity["commodity"]->barCode }}</td>
                     <td>{{ $commodity["sum"] }}/{{ $commodity["storageSum"] }}</td>
+                    <td>N/A</td>
                     <td>N/A</td>
                     <td>N/A</td>
                     <td>N/A</td>
@@ -80,7 +82,8 @@ table, th, td
                         <td rowspan="{{$rowspan}}">{{ $commodity["sum"] }}/{{ $commodity["storageSum"] }}</td>
                         @endif
                         @if ($pickTurnsZero <= 2)
-                        <td>{{ $storage->container_id }}</td>
+                        <td>{{ $storage->box->container->storage_area }}</td>
+                        <td>{{ $storage->join_container_id }}</td>
                         @if($storage->box->boxId)
                         <td>{{ $storage->box->boxId }}</td>
                         @else
