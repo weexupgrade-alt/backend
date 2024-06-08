@@ -161,7 +161,6 @@ class WarehouseInventoryLogger extends Logger
     public function buildLog()
     {
         return [
-//            'storage_area' => $this->storageCommodity->id,
             'storage_area' => $this->getStorageArea(),
             'container_type' => $this->getContainerType(),
             'container_id' => $this->storageCommodity->container_id,
