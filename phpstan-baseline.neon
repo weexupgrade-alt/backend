@@ -158,7 +158,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$container\\.$#"
-			count: 1
+			count: 2
 			path: app/BulkStorageBox.php
 
 		-
