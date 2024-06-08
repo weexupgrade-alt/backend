@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\DataType\DataTypeSelector;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
@@ -14,6 +15,7 @@ use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -52,6 +54,17 @@ class BulkWarehouseStorage extends Model implements Auditable
     public const SOURCE_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
     // 大宗退仓入库删除
     public const SOURCE_RETURN_PLAN_DELETE = 'return-plan-delete';
+
+    public const REDIS_LOCK_OCCUPY_RELEASE_NAME = 'redis_lock_occupy_release_storage_id_%s';
+    public static function lockStorageOccupyRelease($id)
+    {
+        $key = vsprintf(self::REDIS_LOCK_OCCUPY_RELEASE_NAME, [$id]);
+        $lock = Cache::get($key);
+        if ($lock) {
+            throw new LogicException('此储位正在被占据，请5秒钟后在进行操作');
+        }
+        Cache::put($lock, 1, 5);
+    }
 
     public static function getFilters()
     {
@@ -169,6 +182,95 @@ class BulkWarehouseStorage extends Model implements Auditable
         $this->currentHistory()->update([
             'released_at' => Carbon::now(),
         ]);
+    }
+
+    /**
+     * 新占据一个储位的时候，创建一个箱子并且返回
+     * @return BulkStorageBox
+     */
+    public function createOrFindStorageBox($isNewStorage)
+    {
+        // 首先判断需要创建箱子还是查找已有箱子
+        if ($isNewStorage) {
+            // 创建箱子, 需要用到的参数 储位表都有，开始创建对应箱子
+            $model = new BulkStorageBox();
+            $model->container_id = $this->id;
+            $model->storage_area = $this->storage_area;
+            $model->tracking_no = 'commodity-' . $this->commodity_id;
+            $model->save();
+        } else {
+            // 查找对应箱子
+            $model = BulkStorageBox::query()->where('container_id', $this->id)->orderBy('id', 'desc')->first();
+            if (empty($model)) {
+                $content = '大宗上架获取储位箱子出错！没找到箱子，储位数据为：' . json_encode($this);
+                Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
+                    Feishu::TAG_STORAGE
+                ]);
+                throw new LogicException('获取储位箱子出了点问题，请稍后重试');
+            }
+        }
+
+        return $model;
+    }
+
+    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $putOnAt = null)
+    {
+        if ($count == 0) {
+            throw new LogicException("try to add zero items in warehouse storage.");
+        }
+
+        return BulkStorageBoxItem::create([
+            'storage_area' => $storageArea,
+            'container_id' => $this->container_id,
+            'mounted_count' => $count,
+            'put_on_at' => $putOnAt == null ? $now : $putOnAt,
+            'warehouse_id' => $this->warehouse_id,
+            'source' => $changeMethod,
+            'count' => $count,
+            'commodity_id' => $this->commodity_id,
+            'user_id' => $this->commodity->user_id,
+            'box_id' => $storageBox->id,
+            'storage_batch_id' => $storageBatch->id,
+        ]);
+    }
+
+    public static function newTryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null)
+    {
+        $isNewStorage = false;
+        if ($count == 0) {
+            throw new InventoryException('货物数量为0, 不占用储位');
+        }
+
+        if (is_null($storageArea)) {
+            throw new InventoryException('上架中，缺少上架区域字段');
+        }
+
+        // 拿取需要上架的储位
+        $container = self::query()
+            ->withoutGlobalScope('data_type')
+            ->where('container_id', $containerId)
+            ->where('storage_area', $storageArea)
+            ->where('warehouse_id', $warehouseId)
+            ->where('container_type', $containerType)
+            ->where('container_id', '>', 100000)
+            ->orderBy('id', 'desc')
+            ->first();
+
+        if (empty($container)) {
+            throw new InventoryException('系统中未查找到需要上架的储位');
+        }
+
+        if (empty($container->commodity_id)) {
+            // 占据储位， 检查锁
+            self::lockStorageOccupyRelease($container->id);
+            $isNewStorage = true;
+        }
+
+        $container->commodity_id = $commodityId;
+        $container->data_type = 'bulk_commodity';
+        $container->save();
+
+        return [$container, $isNewStorage];
     }
 
     // 尝试占用储位

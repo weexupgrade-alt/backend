@@ -130,10 +130,15 @@ class WarehousesStorage extends Model implements Auditable
         return array_first($histories);
     }
 
-    public function storageBox()
+    public function storageBoxes()
     {
-        return $this->hasOne(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
+        return $this->hasMany(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
     }
+
+//    public function storageBox()
+//    {
+//        return $this->hasOne(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
+//    }
 
     /**
      * 储位当前容量状态
@@ -280,12 +285,13 @@ class WarehousesStorage extends Model implements Auditable
      * 仓库管理人员传递的储位上架数据，进行一个数据合理性的判断
      * @param $shelvesData
      * @param $warehouseId
+     * @param $isTransport
      * @return void
      * @throws InventoryException
      */
-    public static function tryHoldJudge($shelvesData, $warehouseId)
+    public static function tryHoldJudge($shelvesData, $warehouseId, $isTransport)
     {
-        $validateManager = new PutAwayValidateManager($shelvesData, $warehouseId);
+        $validateManager = new PutAwayValidateManager($shelvesData, $warehouseId, $isTransport);
         $validateManager->validateMain();
     }
 
@@ -311,10 +317,12 @@ class WarehousesStorage extends Model implements Auditable
 
         // 拿取需要上架的储位
         $container = self::query()
+            ->withoutGlobalScope('data_type')
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
             ->where('container_type', $containerType)
+            ->where('container_id', '>', 100000)
             ->orderBy('id', 'desc')
             ->first();
 
@@ -322,13 +330,14 @@ class WarehousesStorage extends Model implements Auditable
             throw new InventoryException('系统中未查找到需要上架的储位');
         }
 
-        if (empty($container->commodity_id)) {
+        if (!is_null($container->commodity_id)) {
             // 占据储位， 检查锁
             self::lockStorageOccupyRelease($container->id);
             $isNewStorage = true;
         }
 
         $container->commodity_id = $commodityId;
+        $container->data_type = 'commodity';
         $container->save();
 
         return [$container, $isNewStorage];
@@ -377,7 +386,9 @@ class WarehousesStorage extends Model implements Auditable
             ]);
             throw new LogicException('出库箱子未查询到，请稍后重试');
         }
-        $this->storageBox->tryRelease();
+        $this->storageBox->each(function ($box) {
+            $box->tryRelease();
+        });
         // 在这里释放储位对应的储位历史
         $this->currentHistory()->update([
            'released_at' => Carbon::now(),

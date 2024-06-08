@@ -3,26 +3,27 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkStorageBoxItem;
-use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
-use App\InventoryLog;
 use App\BulkCommodity;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehouseBox;
-use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
+use App\Rules\SnowflakeId;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use App\WarehouseEntriesStocktake;
+use App\WarehouseEntry;
+use App\WarehousesStorage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use stdClass;
-use DB;
 
 class BulkWarehouseEntriesController extends BaseController
 {
@@ -47,67 +48,153 @@ class BulkWarehouseEntriesController extends BaseController
     public function doPutAway(Request $request)
     {
         $id = $request->input('id');
+        $res = null;
 
-        /** @var WarehouseEntriesStocktake $stockTake */
-        $stockTake = WarehouseEntriesStocktake::findOrFail($id);
-        if ($stockTake->status != WarehouseEntriesStocktake::STATUS_WAIT_PUT) {
-            throw new LogicException('该清点记录不是等待上架状态');
+        /** @var BulkWarehouseEntry $entry */
+        $entry = $this->findResourceById($id);
+
+        // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位
+        $isTransport = $entry->is_transport ?? null;
+        /**
+         * 货柜规格，和是否有当前卸柜费的判断和存储移到了清点环节进行
+         */
+        // 验证上架数据
+        Validator::make(
+            $request->all(),
+            $isTransport ? StorageManager::validateTransportShelvesArray() : array_merge(
+                StorageManager::validateShelvesArray(),
+                // 新增关于 stocktake_item_id 的验证，此验证只针对小包头程上架
+                [
+                    'shelves_data.*.stocktake_item_id' => [
+                        'required',
+                        'min:1',
+                        new SnowflakeId('清点详情'),
+                    ]
+                ]
+            ),
+            array_merge(
+                StorageManager::validateShelvesErrorMessageArray(),
+                [
+                    'shelves_data.*.stocktake_item_id.required' => '清点详情字段必须填写',
+                ]
+            )
+        )->validate();
+
+        // 上架数据
+        $shelvesData = $request->input('shelves_data', null);
+        if (empty($shelvesData) || !is_array($shelvesData)) {
+            return $this->response([], '上架数据不存在，或者格式错误', 400);
+        }
+        // 上架对应清点单id
+        $stockTakeId = $request->input('stocktake_id', null);
+        if (empty($stockTakeId)) {
+            return $this->response([], '对应清点单数据未传递', 400);
         }
 
-        $entry = BulkWarehouseEntry::findOrFail($stockTake->source_id);
-
-        if ($entry->is_transport) {
-            $stockTakeBoxes = $stockTake->boxes;
-            $boxItems = BulkWarehouseEntryBoxItem::select(['id', 'count', 'commodity_id', 'box_id'])
-                ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
-                ->get()
-                ->toArray();
-            /** @var BulkWarehouseEntry $entry */
-            $entry = $stockTakeBoxes->first()->box->entry;
-            try {
-                $labels = $entry->runCharge([$boxItems,
-                    $stockTake->container_standard,
-                    $entry->is_truck,
-                    $entry->arrived_truck_count,
-                    $entry->is_transport,
-                    $stockTake->has_live_unloading_charge,
-                    $stockTake
-                ]);
-            } catch (\Exception $exception) {
-                if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
-                    Helper::writeLog('put_away', Helper::exceptionMsg($exception));
-                }
-                throw new LogicException($exception->getMessage());
-            }
-            return $this->response($labels);
-        } else {
-            $boxItems = [];
-            foreach ($stockTake->items as $item) {
-                // 1储位1箱子1商品
-                $boxItems[] = [
-                    'commodity_id' => $item->commodity_id,
-                    'count' => $item->count,
-                    'box_id' => $item->box_id
-                ];
-            }
-            try {
-                $labels = $entry->runCharge([
-                    $boxItems,
-                    $stockTake->container_standard,
-                    $entry->is_truck,
-                    $entry->arrived_truck_count,
-                    $entry->is_transport,
-                    $stockTake->has_live_unloading_charge,
-                    $stockTake
-                ]);
-            } catch (\Exception $exception) {
-                if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
-                    Helper::writeLog('put_away', Helper::exceptionMsg($exception));
-                }
-                throw new LogicException($exception->getMessage());
-            }
-            return $this->response($labels);
+        if (!$entry) {
+            return $this->response([], '未找到对应的入库单，请核对', 404);
         }
+
+        // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
+        $isTruck = $entry->is_truck ?? null;
+        $arrivedTruckCount = $entry->arrived_truck_count ?? null;
+
+        // 验证上架数据和清点数据是否一致
+        StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData, $isTransport, $isTruck, $arrivedTruckCount);
+
+        /**
+         * 货柜规格相关的判断与录入放到了清点环节
+         */
+
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
+        $storageManager = new StorageManager();
+        // 查看 是否有其他管理员正在执行上架操作
+        $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
+
+        try {
+            DB::transaction(function () use (&$res, $storageManager, $storageNumberList, $entry, $shelvesData, $stockTakeId, $isTransport) {
+                // 进行尝试占用的判断，查看这批上架是否符合规范
+                WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id, $isTransport);
+                // 储位排他锁
+                $storageManager->exclusiveBatchStorageLock(
+                    StorageManager::SOURCE_TYPE_PUTAWAY,
+                    $entry->id,
+                    BulkWarehouseEntry::class,
+                    \auth()->id(),
+                    $entry->warehouse_id,
+                    $shelvesData
+                );
+                $res = $entry->runCharge([$shelvesData, $stockTakeId, $isTransport]);
+
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_PUTAWAY);
+            });
+        } catch (\Throwable $e) {
+            // 解除储位锁定
+            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_PUTAWAY);
+            // 记录下系统级异常错误信息
+            if ($e instanceof \Exception) {
+                Helper::writeLog('bulk_warehouse_3_0_error_info', json_encode(['大宗头程上架异常', $e->getMessage(), $e->getTraceAsString()]));
+            }
+            throw $e;
+        }
+//
+//        if ($entry->is_transport) {
+//            $stockTakeBoxes = $stockTake->boxes;
+//            $boxItems = BulkWarehouseEntryBoxItem::select(['id', 'count', 'commodity_id', 'box_id'])
+//                ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
+//                ->get()
+//                ->toArray();
+//            /** @var BulkWarehouseEntry $entry */
+//            $entry = $stockTakeBoxes->first()->box->entry;
+//            try {
+//                $labels = $entry->runCharge([
+//                    $boxItems,
+//                    $stockTake->container_standard,
+//                    $entry->is_truck,
+//                    $entry->arrived_truck_count,
+//                    $entry->is_transport,
+//                    $stockTake->has_live_unloading_charge,
+//                    $stockTake
+//                ]);
+//            } catch (\Exception $exception) {
+//                if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
+//                    Helper::writeLog('put_away', Helper::exceptionMsg($exception));
+//                }
+//                throw new LogicException($exception->getMessage());
+//            }
+//            return $this->response($labels);
+//        } else {
+//            $boxItems = [];
+//            foreach ($stockTake->items as $item) {
+//                // 1储位1箱子1商品
+//                $boxItems[] = [
+//                    'commodity_id' => $item->commodity_id,
+//                    'count' => $item->count,
+//                    'box_id' => $item->box_id
+//                ];
+//            }
+//            try {
+//                $labels = $entry->runCharge([
+//                    $boxItems,
+//                    $stockTake->container_standard,
+//                    $entry->is_truck,
+//                    $entry->arrived_truck_count,
+//                    $entry->is_transport,
+//                    $stockTake->has_live_unloading_charge,
+//                    $stockTake
+//                ]);
+//            } catch (\Exception $exception) {
+//                if (!$exception instanceof LogicException && !$exception instanceof InventoryException) {
+//                    Helper::writeLog('put_away', Helper::exceptionMsg($exception));
+//                }
+//                throw new LogicException($exception->getMessage());
+//            }
+//            return $this->response($labels);
+//        }
+
+        return $this->response($res);
     }
 
     // 货物清点
@@ -117,7 +204,7 @@ class BulkWarehouseEntriesController extends BaseController
         if ($request->isMethod('post')) {
             $arrive = $request->json();
 
-            \DB::transaction(function () use ($arrive, $entry) {
+            DB::transaction(function () use ($arrive, $entry) {
                 foreach ($arrive as $key => $item) {
                     $boxItem = BulkWarehouseEntryBoxItem::find($key);
                     $boxItem->real_count = $item;
