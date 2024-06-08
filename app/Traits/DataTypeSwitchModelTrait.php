@@ -3,8 +3,10 @@
 namespace App\Traits;
 
 use App\BulkCommodity;
+use App\BulkWarehouseEntry;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\WarehouseEntry;
 use App\WarehousesStorage;
 
 trait DataTypeSwitchModelTrait
@@ -80,6 +82,33 @@ trait DataTypeSwitchModelTrait
         $switchModels = [
             $this->getCommodityDataType() => [[WarehousesStorage::class, $method], []],
             $this->getBulkCommodityDataType() => [[BulkWarehouseStorage::class, $method], []]
+        ];
+        if (!isset($switchModels[$dataType])) {
+            throw new \Exception('dataType 只能为commodity 或 bulk_commodity');
+        }
+        return $switchModels[$dataType];
+    }
+
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function modelEntryQuery($dataType = '')
+    {
+        return $this->dataTypeModelQuery(...$this->getEntryCallbackArgs('query', $dataType));
+    }
+
+    /**
+     * @return array
+     */
+    private function getEntryCallbackArgs(string $method, string $dataType = ''): array
+    {
+        if (!$dataType) {
+            $dataType = $this->switchDataType;
+        }
+        $switchModels = [
+            $this->getCommodityDataType() => [[WarehouseEntry::class, $method], []],
+            $this->getBulkCommodityDataType() => [[BulkWarehouseEntry::class, $method], []]
         ];
         if (!isset($switchModels[$dataType])) {
             throw new \Exception('dataType 只能为commodity 或 bulk_commodity');

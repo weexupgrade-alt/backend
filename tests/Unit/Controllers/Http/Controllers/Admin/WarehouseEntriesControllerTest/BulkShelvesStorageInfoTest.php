@@ -4,10 +4,16 @@ namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
 
 use App\AdminUser;
 use App\BulkCommodity;
+use App\BulkStorageBox;
+use App\BulkStorageBoxMap;
+use App\BulkWarehouseEntry;
+use App\BulkWarehouseEntryBox;
+use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
-use App\Commodity;
+use App\Models\WarehouseEntriesStockTakeBox;
 use App\RecommendWarehouseStorage;
 use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehouseEntriesStocktake;
@@ -16,7 +22,6 @@ use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
@@ -424,6 +429,7 @@ class BulkShelvesStorageInfoTest extends TestCase
 
     /**
      * 发货区域为密集区，则只推荐密集区储位
+     * @group bulk-warehouse-entries-shelves-storage
      */
     public function testBulkRecommendStackContainerWhenAreaIsStack()
     {
@@ -452,56 +458,139 @@ class BulkShelvesStorageInfoTest extends TestCase
     }
 
     /**
+     * 转运首次上架
      * @group bulk-warehouse-entries-shelves-storage
      * @return void
      */
-    public function testBulkShelvesStorageStockInfo2()
+    public function testBulkTransportShelvesStorageInfoFirtst()
     {
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_WAIT_PUT,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
-            'source_id' => 0,
-        ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_WAIT_PUT;
-        $stockTake->save();
-
+        $url = route('admin.bulk-warehouse-entries.recommend');
         $commodity1 = factory(BulkCommodity::class)->create([
             'user_id' => 80000,
         ]);
-        factory(BulkWarehouseStorage::class, 5)->create([
-            "container_id" => $this->faker->randomNumber(),
-            'warehouse_id' => 1,
-            'storage_area' => Warehouse::AREA_STACK,
-            'is_full' => false,
-        ]);
-        /* factory(WarehouseCommoditiesArea::class)->create([
-             'commodity_id' => $commodity1->id,
-             'warehouse_id' => 1,
-             'storage_area' => Warehouse::AREA_STACK,
-         ]);
-         factory(BulkWarehouseStorage::class)->create([
-             "container_id"=>123,
-             'commodity_id' => $commodity1->id,
-             'maxcount' => 10,
-             'warehouse_id' => 1,
-             'storage_area' => Warehouse::AREA_STACK,
-             'is_full' => false,
-         ]);*/
-        factory(WarehouseEntriesStocktakeItem::class)->create([
-            'commodity_id' => $commodity1,
-            'count' => 20,
-            'stocktake_id' => $stockTake->id,
+        $entry = factory(BulkWarehouseEntry::class)->create([
             'warehouse_id' => 1,
         ]);
-
-
-        // 走推荐储位流程
-        $url = route('admin.warehouse-entries.recommend');
+        factory(BulkWarehouseEntryBox::class, 5)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $entryList = BulkWarehouseEntryBox::query()->where('entry_id', $entry->id)->get();
+        foreach ($entryList as $info) {
+            factory(BulkWarehouseEntryBoxItem::class)->create([
+                'commodity_id' => $commodity1->id,
+                'box_id' => $info->id,
+            ]);
+        }
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+            'user_id' => $commodity1->user_id,
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+            'is_transport' => true,
+            'source_id' => $entry->id,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT
+        ]);
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+        foreach ($entryList as $info) {
+            factory(WarehouseEntriesStockTakeBox::class)->create([
+                'user_id' => $commodity1->user_id,
+                'stocktake_id' => $stockTake->id,
+                'box_id' => $info->id,
+            ]);
+        }
         $requestData = [
             'stocktake_id' => $stockTake->id,
         ];
         $httpBuildQuery = http_build_query($requestData);
-        $resp = $this->adminSignIn()->get(route('admin.bulk-warehouse-entries.recommend', $requestData));
-        $resp->assertOk();
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        //推荐一个储位密集区
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        $this->assertCount(1, $containers);
+        $this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
+    }
+
+    /**
+     * 转运非首次上架
+     * @group bulk-warehouse-entries-shelves-storage7
+     * @return void
+     */
+    public function testBulkTransportShelvesStorageInfoNotFirtst()
+    {
+        $url = route('admin.bulk-warehouse-entries.recommend');
+        $commodity1 = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $entry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        factory(BulkWarehouseEntryBox::class, 5)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $entryBoxList = BulkWarehouseEntryBox::query()->where('entry_id', $entry->id)->get();
+        foreach ($entryBoxList as $info) {
+            factory(BulkWarehouseEntryBoxItem::class)->create([
+                'commodity_id' => $commodity1->id,
+                'box_id' => $info->id,
+            ]);
+        }
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+            'user_id' => $commodity1->user_id,
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+            'is_transport' => true,
+            'source_id' => $entry->id,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT
+        ]);
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+        foreach ($entryBoxList as $info) {
+            factory(WarehouseEntriesStockTakeBox::class)->create([
+                'user_id' => $commodity1->user_id,
+                'stocktake_id' => $stockTake->id,
+                'box_id' => $info->id,
+            ]);
+        }
+        //占据1个储位已满，2个储位未满
+        $storageBoxMap = [];
+        $storageList = WarehousesStorage::query()
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->where("storage_area", Warehouse::AREA_STACK)
+            ->limit(3)->get();
+        foreach ($storageList as $info) {
+            $storageBoxInfo = factory(BulkStorageBox::class)->create([
+                'container_id' => $info->id,
+                'storage_area' => Warehouse::AREA_STACK
+            ]);
+            $storageBoxMap[$info->id] = $storageBoxInfo->id;
+        }
+
+        foreach ($storageList as $k => $info) {
+            $info->commodity_id = 0;
+            if ($k > 0) {
+                $info->is_full = false;
+            } else {
+                $info->is_full = true;
+            }
+            $info->data_type = 'bulk_commodity';
+            $info->is_transport = true;
+            $info->save();
+            factory(BulkStorageBoxMap::class)->create([
+                'bulk_storage_box_id' => $storageBoxMap[$info->id],
+                'bulk_warehouse_entry_box_id' => $entryBoxList[$k]->id
+            ]);
+        }
+        //总共返回3个储位,2个未满储位和1个全部储位
+        $requestData = [
+            'stocktake_id' => $stockTake->id,
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        //推荐一个储位密集区
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        $this->assertCount(3, $containers);
+        foreach ($containers as $info) {
+            $this->assertEquals($info['storage_area'], Warehouse::AREA_STACK);
+        }
     }
 }

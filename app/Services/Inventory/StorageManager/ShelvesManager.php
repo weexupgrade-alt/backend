@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\Redis;
  * @property int $count 存储数量
  * @property int $sourceType 来源类型
  * @property int $sourceId  来源ID
+ * @property int $isTransport  是否转运
+ * @property int $sourceUserId  来源数据的用户ID
  */
 class ShelvesManager
 {
@@ -37,19 +39,21 @@ class ShelvesManager
     public $sourceType;
     public $sourceId;
     public $userId;
+    public bool $isTransport;
+    public int $sourceUserId;
 
     /**
      * 获取直接储位推荐数据
      */
-    private $shelvesStorageData = null;
+    protected $shelvesStorageData = null;
 
     /**
      * redis 缓存key
      */
-    private $redisCacheKey = '';
+    protected $redisCacheKey = '';
 
-    private StorageManager $storageManage;
-    private $commodityStorageInfo;
+    protected StorageManager $storageManage;
+    protected $commodityStorageInfo;
 
     /**
      * 在同一个推荐储位的操作中，已经推荐过的储位。
@@ -78,7 +82,7 @@ class ShelvesManager
     //暂时设置过期时间还是300秒 5分钟。
     public const RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID = 'recent_shelves_redis_key_for_commodity_id_%s_and_warehouse_id_%s';
 
-    public function __construct(string $dataType, int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId)
+    public function __construct(string $dataType, int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId, $isTransport = false)
     {
         $this->setDataType($dataType);
         if ($sourceType != self::SOURCE_TYPE_BULK_COMMODITY) {
@@ -103,6 +107,7 @@ class ShelvesManager
         if (empty($this->userId)) {
             throw new LogicException('没有查找到当前登陆的账户！');
         }
+        $this->isTransport = $isTransport;
         // 实例化仓储管理类
         $this->storageManage = new StorageManager();
         $this->storageManage->setDataType($dataType);
@@ -330,9 +335,12 @@ class ShelvesManager
             ];
         } else {
             $return = [];
-            $newAreaRack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK, [DataTypeScope::class], false);
-            if ($newAreaRack) {
-                $return[] = $this->handleContainerData($newAreaRack);
+            //转运只推荐密集区和卡板区储位
+            if (!$this->isTransport) {
+                $newAreaRack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK, [DataTypeScope::class], false);
+                if ($newAreaRack) {
+                    $return[] = $this->handleContainerData($newAreaRack);
+                }
             }
             $newAreaStack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, [DataTypeScope::class]);
             if ($newAreaStack) {
@@ -387,17 +395,23 @@ class ShelvesManager
                 NotifyServer::sendInfo($message, [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO);
                 throw new LogicException('该产品的储位已被机器人上架任务锁定，请稍后再试');
             }
-            // 当前储位可以继续存放商品数量，
-            $stashCount = $container->getStashCount();
-            if ($surplusCount > $stashCount) { // 刚好够占完，或者还不够 都先占用
-                // 占据一部分
-                $returnData[] = $this->handleContainerData($container, $stashCount, $stashCount, true);
-                $surplusCount -= $stashCount;
+            if (!$this->isTransport) {
+                // 当前储位可以继续存放商品数量，
+                $stashCount = $container->getStashCount();
+                if ($surplusCount > $stashCount) { // 刚好够占完，或者还不够 都先占用
+                    // 占据一部分
+                    $returnData[] = $this->handleContainerData($container, $stashCount, $stashCount, true);
+                    $surplusCount -= $stashCount;
+                } else {
+                    // 现有储位能占完了，占用后 直接跳出循环
+                    $returnData[] = $this->handleContainerData($container, $surplusCount, $stashCount, true);
+                    $surplusCount = 0;
+                    break;
+                }
             } else {
-                // 现有储位能占完了，占用后 直接跳出循环
-                $returnData[] = $this->handleContainerData($container, $surplusCount, $stashCount, true);
+                //转运推荐要返回所有未满的储位
+                $returnData[] = $this->handleContainerData($container, $this->count, $this->count, true);
                 $surplusCount = 0;
-                break;
             }
         }
 
@@ -425,6 +439,11 @@ class ShelvesManager
                 }
                 $surplusCount -= $storageMaxCount;
             }
+        } elseif ($this->isTransport) {
+            //转运推荐每次推荐都返回一个新储位
+            $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, [DataTypeScope::class]);
+            $returnData[] = $this->handleContainerData($tempContainer);
+            return $returnData;
         }
         return $returnData;
     }
@@ -434,12 +453,16 @@ class ShelvesManager
      */
     public function getNewStorage($warehouseId, $warehouseArea, $withoutGlobalScopes = [], $containerIsNullException = true)
     {
-        $commodity = $this->modelCommodityQuery()->find($this->commodityId);
-        if (empty($commodity)) { //大转小，这里还拿不到 $commodity , 所以从任务中取用户
-            $task = WarehouseStorageTask::query()->find($this->sourceId);
-            $userId = $task->user_id;
+        if (!$this->isTransport) {
+            $commodity = $this->modelCommodityQuery()->find($this->commodityId);
+            if (empty($commodity)) { //大转小，这里还拿不到 $commodity , 所以从任务中取用户
+                $task = WarehouseStorageTask::query()->find($this->sourceId);
+                $userId = $task->user_id;
+            } else {
+                $userId = $commodity->user_id;
+            }
         } else {
-            $userId = $commodity->user_id;
+            $userId = $this->sourceUserId;
         }
         $newStorage = $this->storageManage->getNewStorage($warehouseId, $warehouseArea, ShelvesManager::$exitesStorageIds, $userId, $withoutGlobalScopes, $containerIsNullException);
         if (!is_null($newStorage)) {
@@ -463,11 +486,11 @@ class ShelvesManager
         // 格式化数据，并且进行一些标记，比如非首次上架查询出来的一些储位是让用户必须进行上架的。
         $returnData = $container->toArray();
         // 记录是否是新储位
-        $returnData['isNewStorage'] = empty($returnData['commodity_id']);
+        $returnData['isNewStorage'] = is_null($returnData['commodity_id']);
         $returnData['force'] = $force;
-        $returnData['SKU'] = $this->commodity->SKU;
-        $returnData['barCode'] = $this->commodity->barCode;
-        $returnData['commodity_id'] = $this->commodity->id;
+        $returnData['SKU'] = $this->commodity ? $this->commodity->SKU : '';
+        $returnData['barCode'] = $this->commodity ? $this->commodity->barCode : '';
+        $returnData['commodity_id'] = $this->commodity ? $this->commodity->id : 0;
         $returnData['need_count'] = $needCount;
         // 储位可存放数量,
         if ($this->isOnePutAway()) {

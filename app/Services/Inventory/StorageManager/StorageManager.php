@@ -2,6 +2,8 @@
 
 namespace App\Services\Inventory\StorageManager;
 
+use App\BulkStorageBoxMap;
+use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseStoragePutawayHoldLog;
@@ -27,7 +29,8 @@ class StorageManager
     public const SOURCE_TYPE_RETURN_PLAN = 'RETURN_PLAN'; // 退件
 
 
-    public function __construct($dataType = 'commodity'){
+    public function __construct($dataType = 'commodity')
+    {
         $this->setDataType($dataType);
     }
 
@@ -211,6 +214,55 @@ class StorageManager
         }
         if (count($warehouseStorage) > 0) {
             $returnData['status'] = WarehousesStorage::AVAILABLE_STATUS_OCCUPY;
+        }
+
+        // 对于储位具体信息进行一个排序, 方便去拿的时候，从前到后拿到正序排序的储位。
+        $collection = collect($returnData['storageInfo']);
+        $returnData['storageInfo'] = $collection->sortBy('id')->values()->all();
+        return $returnData;
+    }
+
+    /**
+     * 根据头程ID获取对应转运储位信息
+     * @param int $entryId
+     * @param int $warehouseId
+     * @return array
+     */
+    public function getTransportStorageInfo(int $entryId, int $warehouseId): array
+    {
+        $returnData = [
+            'status' => WarehousesStorage::AVAILABLE_STATUS_NOT_OCCUPY, // 默认未占据
+            'storageInfo' => [], // 储位具体信息
+            'count' => 0,  // 总占据的数量
+        ];
+
+        //找到头程的所有箱子和头程箱子
+        $entry = $this->modelEntryQuery()->where('id', $entryId)->first();
+        $entryBoxIds = $entry->boxes()->get()->pluck("id");
+        //找到头程箱子对应的储位箱子
+        $storageBoxIds = BulkStorageBoxMap::query()->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds)->get()->pluck('bulk_storage_box_id');
+        //找到储位箱子对应的储位有哪些未满
+        $maxLimit = 20;//最多20个储位
+        $warehouseStorageModel = $this->modelWarehousesStorageQuery()
+            ->whereHas('storageBoxes', function (Builder $query) use ($storageBoxIds,$entryId) {
+                return $query->whereIn('id', $storageBoxIds);
+                    //->where("tracking_no",BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY.'-'.$entryId);
+            })
+            ->where('warehouse_id', $warehouseId)
+            ->where('is_transport',true)
+            ->limit($maxLimit);
+        //先只取未满的储位
+        $warehouseStorage = $warehouseStorageModel->where('is_full', false)->get();
+        if($warehouseStorage->isEmpty()){
+            //没有未满的储位，则取已经满的储位。方便判断是否首次上架，有上架过储位代表非首次
+            $warehouseStorage = $warehouseStorageModel->where('is_full', true)->get();
+        }
+        if (count($warehouseStorage) > 0) {
+            $returnData['status'] = WarehousesStorage::AVAILABLE_STATUS_OCCUPY;
+        }
+        foreach ($warehouseStorage as $storage) {
+            $returnData['storageInfo'][] = $storage;
+            $returnData['count'] += $storage->total_mounted_count; // 记录每个储位的所有批次现在已占用的数量
         }
 
         // 对于储位具体信息进行一个排序, 方便去拿的时候，从前到后拿到正序排序的储位。

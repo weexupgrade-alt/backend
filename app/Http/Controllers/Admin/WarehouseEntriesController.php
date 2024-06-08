@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
+use App\Models\WarehouseEntriesStockTakeBox;
 use App\Rules\SnowflakeId;
 use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Inventory\StorageManager\TransportShelvesManager;
 use App\Services\WeChatService;
 use App\Traits\DataTypeSwitchModelTrait;
 use App\WarehouseEntriesStocktake;
@@ -235,23 +236,43 @@ class WarehouseEntriesController extends BaseController
                     throw new LogicException('没有查找到清点数据');
                 }
 
-                $stockTakeItems = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->get();
-                if ($stockTakeItems->isEmpty()) {
-                    throw new LogicException('清点数据商品数据为空');
-                }
                 // 修改清点单状态
                 if ($stockTake->canRunEvent('wait_put')) {
                     $stockTake->runEvent('wait_put');
                 }
 
-                foreach ($stockTakeItems as $stockTakeItem) {
-                    $manager = new ShelvesManager($dataType, $stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
-                    $shelvesStorageInfo = $manager->shelvesStorageInfo();
-                    foreach ($shelvesStorageInfo as $key => $info) {
-                        $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
-                        $shelvesStorageInfo[$key]['stocktake_item_id'] = $stockTakeItem->id;
+                if (!$stockTake->is_transport) {
+                    //非转运推荐
+                    $stockTakeItems = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->get();
+                    if ($stockTakeItems->isEmpty()) {
+                        throw new LogicException('清点数据商品数据为空');
                     }
-                    $data['data'] = array_merge_recursive($data['data'], $shelvesStorageInfo);
+
+                    foreach ($stockTakeItems as $stockTakeItem) {
+                        $manager = new ShelvesManager($dataType, $stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
+                        $shelvesStorageInfo = $manager->shelvesStorageInfo();
+                        foreach ($shelvesStorageInfo as $key => $info) {
+                            $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
+                            $shelvesStorageInfo[$key]['stocktake_item_id'] = $stockTakeItem->id;
+                        }
+                        $data['data'] = array_merge_recursive($data['data'], $shelvesStorageInfo);
+                        $data['total'] += 1;
+                    }
+                } else {
+                    //转运推荐：未放满的已占据储位（最多20个储位）+ 1个新的未占据储位（只能是密集区和卡板区）
+                    $entry = $this->findResourceById($stockTake->source_id);
+                    if (!$entry) {
+                        throw new LogicException('未找到对应的入库单，请核对');
+                    }
+                    //转运箱子详情表
+                    $stockTakeBoxs = WarehouseEntriesStockTakeBox::query()->where('stocktake_id', $stockTakeId)->get();
+                    if ($stockTakeBoxs->isEmpty()) {
+                        throw new LogicException('清点数据箱子数据为空');
+                    }
+
+                    $manager = new TransportShelvesManager($dataType, 0, $entry->warehouse_id, $stockTakeBoxs->count(), $stockTake->source, $stockTake->source_id, $entry->user_id, $stockTake->is_transport);
+                    $shelvesStorageInfo = $manager->shelvesStorageInfo();
+                    $data['data'] += $shelvesStorageInfo;
                     $data['total'] += 1;
                 }
             } else {

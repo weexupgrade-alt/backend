@@ -155,7 +155,8 @@ class WarehousesStorage extends Model implements Auditable
             // 未满
             return self::CAPACITY_STATUS_NOT_FULL;
         }
-        if ($residue == 0) {
+        //转运储位是直接标识的is_full字段
+        if ($residue == 0 || $this->is_full) {
             // 已满
             return self::CAPACITY_STATUS_FULL;
         }
@@ -683,4 +684,10 @@ class WarehousesStorage extends Model implements Auditable
 
         return false;
     }
+
+    public function storageBoxes()
+    {
+        return $this->hasMany(StorageBox::class, 'container_id', 'id');
+    }
+
 }
