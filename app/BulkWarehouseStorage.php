@@ -236,7 +236,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         $query = BulkStorageBoxItem::query()
             ->join('v2_warehouses_storage_boxes', 'v2_warehouses_storage_box_commodities.box_id', '=', 'v2_warehouses_storage_boxes.id')
             ->join('v2_warehouses_storages', 'v2_warehouses_storage_boxes.container_id', '=', 'v2_warehouses_storages.id')
-            ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, DB::raw("CONCAT(v2_warehouses_storages.container_id, '(', v2_warehouses_storages.letter_container_id, ')') as join_container_id"), 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
+            ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, DB::raw("CONCAT(v2_warehouses_storages.letter_container_id, '(', v2_warehouses_storages.container_id, ')') as join_container_id"), 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
             ->where('v2_warehouses_storages.warehouse_id', $warehouseId)
             ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId)
             ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
@@ -883,7 +883,7 @@ class BulkWarehouseStorage extends Model implements Auditable
     public function getJoinContainerIdAttribute()
     {
         if ('bulk_commodity' == $this->data_type) {
-            return $this->letter_container_id ? $this->container_id . '(' . $this->letter_container_id . ')' : $this->container_id;
+            return $this->letter_container_id ? $this->letter_container_id . '(' . $this->container_id . ')' : $this->container_id;
         }
 
         return $this->container_id;

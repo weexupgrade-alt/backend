@@ -322,7 +322,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('GET', 'admin/bulk-commodities/discard/records', $body);
             $response->assertStatus(200);
-            $response->assertSee($container->container_id . '(' . $container->letter_container_id . ')');
+            $response->assertSee($container->letter_container_id . '(' . $container->container_id . ')');
         }
     }
 
