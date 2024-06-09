@@ -132,7 +132,7 @@ class WarehousesStorage extends Model implements Auditable
 
     public function storageBoxes()
     {
-        return $this->hasMany(BulkStorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
+        return $this->hasMany(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
     }
 
 //    public function storageBox()
@@ -692,10 +692,4 @@ class WarehousesStorage extends Model implements Auditable
 
         return false;
     }
-
-    public function storageBoxes()
-    {
-        return $this->hasMany(StorageBox::class, 'container_id', 'id');
-    }
-
 }
