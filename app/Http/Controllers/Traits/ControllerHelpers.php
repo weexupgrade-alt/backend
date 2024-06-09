@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\Services\DataType\DataTypeSelector;
+
 trait ControllerHelpers
 {
     protected function chainResourceQuery($query)
@@ -43,5 +45,15 @@ trait ControllerHelpers
         }
 
         return $query->find($id);
+    }
+
+    /**
+     * 根据 getResourceModelName 模型类名返回对应的data_type 现只有2种类型 commodity 小包、bulk_commodity 大宗
+     * @return string
+     * @throws \Exception
+     */
+    protected function getResourceModelDataType()
+    {
+        return DataTypeSelector::selector($this->getResourceModelName());
     }
 }

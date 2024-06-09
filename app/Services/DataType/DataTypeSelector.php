@@ -6,11 +6,13 @@ use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
+use App\BulkWarehouseEntry;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\StorageBox;
+use App\WarehouseEntry;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -33,6 +35,8 @@ class DataTypeSelector
             case Commodity::class:
                 // 新模型 对应 v2_warehouses_storage_boxes
             case StorageBox::class:
+                //warehouse_entries
+            case WarehouseEntry::class:
                 return 'commodity';
             // bulk_warehouse_storages
             case BulkWarehouseStorage::class:
@@ -46,6 +50,8 @@ class DataTypeSelector
             case BulkWarehouseInventoryLog::class:
                 // bulk_commodities
             case BulkCommodity::class:
+                //bulk_warehouse_entries
+            case BulkWarehouseEntry::class:
                 return 'bulk_commodity';
             default:
                 throw new \Exception('Scope 错误：未知的类：' . $modelClassName . ' 使用了 DataTypeScope');

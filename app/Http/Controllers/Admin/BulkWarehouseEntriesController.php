@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use stdClass;
 
-class BulkWarehouseEntriesController extends BaseController
+class BulkWarehouseEntriesController extends WarehouseEntriesController
 {
     use AdminWarehouseEntriesController;
 
