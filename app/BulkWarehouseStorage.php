@@ -25,6 +25,30 @@ class BulkWarehouseStorage extends Model implements Auditable
     // 设置表名
     protected $table = 'v2_warehouses_storages';
 
+    protected $fillable = [
+        'id',
+        'container_id',
+        'warehouse_id',
+        'data_type',
+        'commodity_id',
+        'user_id',
+        'type',
+        'source',
+        'storage_area',
+        'release_at',
+        'maxcount',
+        'is_full',
+        'lock_count',
+        'take_batch_id',
+        'take_batch_time',
+        'numeric_container_id',
+        'created_at',
+        'updated_at',
+        'deleted_at',
+        'letter_container_id',
+        'container_type',
+    ];
+
     protected $appends = [
         'join_container_id',
     ];
