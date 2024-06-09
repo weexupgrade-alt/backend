@@ -7,6 +7,7 @@ use App\Warehouse;
 use App\OutboundOrder;
 use App\ShippingChannel;
 use App\Exceptions\LogicException;
+use App\Models\WarehouseBindChannel;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -94,7 +95,10 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
                     true
                 );
 
-                if (!$shippingChannel) {
+                if (
+                    !$shippingChannel ||
+                    !WarehouseBindChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'), true)
+                ) {
                     throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $rowIndex]));
                 }
 
