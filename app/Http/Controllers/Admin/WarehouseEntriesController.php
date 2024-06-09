@@ -42,14 +42,18 @@ class WarehouseEntriesController extends BaseController
         $id = $request->input('id');
         $res = null;
 
+        /** @var WarehouseEntry $entry */
+        $entry = $this->findResourceById($id);
+
+        // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位
+        $isTransport = $entry->is_transport ?? null;
         /**
          * 货柜规格，和是否有当前卸柜费的判断和存储移到了清点环节进行
          */
-
         // 验证上架数据
         Validator::make(
             $request->all(),
-            array_merge(
+            $isTransport ? StorageManager::validateTransportShelvesArray() : array_merge(
                 StorageManager::validateShelvesArray(),
                 // 新增关于 stocktake_item_id 的验证，此验证只针对小包头程上架
                 [
@@ -78,15 +82,16 @@ class WarehouseEntriesController extends BaseController
             return $this->response([], '对应清点单数据未传递', 400);
         }
 
-        /** @var WarehouseEntry $entry */
-        $entry = $this->findResourceById($id);
-
         if (!$entry) {
             return $this->response([], '未找到对应的入库单，请核对', 404);
         }
 
+        // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
+        $isTruck = $entry->is_truck ?? null;
+        $arrivedTruckCount = $entry->arrived_truck_count ?? null;
+
         // 验证上架数据和清点数据是否一致
-        StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData);
+        StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData, $isTransport, $isTruck, $arrivedTruckCount);
 
         /**
          * 货柜规格相关的判断与录入放到了清点环节
@@ -99,9 +104,9 @@ class WarehouseEntriesController extends BaseController
         $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
 
         try {
-            DB::transaction(function () use (&$res, $storageManager, $storageNumberList, $entry, $shelvesData, $stockTakeId) {
+            DB::transaction(function () use (&$res, $storageManager, $storageNumberList, $entry, $shelvesData, $stockTakeId, $isTransport) {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
+                WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id, $isTransport);
                 // 储位排他锁
                 $storageManager->exclusiveBatchStorageLock(
                     StorageManager::SOURCE_TYPE_PUTAWAY,
@@ -111,7 +116,7 @@ class WarehouseEntriesController extends BaseController
                     $entry->warehouse_id,
                     $shelvesData
                 );
-                $res = $entry->runCharge([$shelvesData, $stockTakeId]);
+                $res = $entry->runCharge([$shelvesData, $stockTakeId, $isTransport]);
 
                 // 解除储位锁定
                 $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_PUTAWAY);

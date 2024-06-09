@@ -7,6 +7,34 @@ use App\BulkWarehouseStorage;
 
 class BulkWarehousePutAwayLogBuilder extends BulkWarehouseInventoryBuilder
 {
+    public static self $instance;
+
+    public static function getInstance()
+    {
+        // note: 在通过脚本跑任务，单例模式下，写入多个出入库日志时，会导致一些数据叠加。
+        // 所以脚本运行时不用单例
+        if (empty(self::$instance) || app()->runningInConsole()) {
+            self::$instance = new (get_called_class());
+            self::$instance->logModel = new (self::$instance->getTableName());
+        }
+        return self::$instance;
+    }
+
+    /**
+     * 之前大宗出入库日志和小包差异过大， 重写大宗这块日志，
+     * 这里暂时留了一个简化版， 后续这里可能还要优化
+     * 这里一定要重点测试，极大可能存在问题
+     * @return void
+     */
+    public function newSaveLog()
+    {
+        $logData = $this->buildLog();
+        $logData['request_id'] = $this->requestId;
+        BulkWarehouseInventoryLog::create($logData);
+//        $this->checkAndSaveOld();
+//        $this->clearLogData();
+    }
+
     public function saveLog()
     {
         $boxIds = collect($this->changedStorages)->pluck('boxId')->all();

@@ -130,10 +130,15 @@ class WarehousesStorage extends Model implements Auditable
         return array_first($histories);
     }
 
-    public function storageBox()
+    public function storageBoxes()
     {
-        return $this->hasOne(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
+        return $this->hasMany(BulkStorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
     }
+
+//    public function storageBox()
+//    {
+//        return $this->hasOne(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
+//    }
 
     /**
      * 储位当前容量状态
@@ -281,12 +286,13 @@ class WarehousesStorage extends Model implements Auditable
      * 仓库管理人员传递的储位上架数据，进行一个数据合理性的判断
      * @param $shelvesData
      * @param $warehouseId
+     * @param $isTransport
      * @return void
      * @throws InventoryException
      */
-    public static function tryHoldJudge($shelvesData, $warehouseId)
+    public static function tryHoldJudge($shelvesData, $warehouseId, $isTransport)
     {
-        $validateManager = new PutAwayValidateManager($shelvesData, $warehouseId);
+        $validateManager = new PutAwayValidateManager($shelvesData, $warehouseId, $isTransport);
         $validateManager->validateMain();
     }
 
@@ -378,7 +384,9 @@ class WarehousesStorage extends Model implements Auditable
             ]);
             throw new LogicException('出库箱子未查询到，请稍后重试');
         }
-        $this->storageBox->tryRelease();
+        $this->storageBox->each(function ($box) {
+            $box->tryRelease();
+        });
         // 在这里释放储位对应的储位历史
         $this->currentHistory()->update([
            'released_at' => Carbon::now(),

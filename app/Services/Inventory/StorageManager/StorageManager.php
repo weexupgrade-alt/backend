@@ -7,6 +7,7 @@ use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseStoragePutawayHoldLog;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\SortedSetTimeService;
 use App\Traits\DataTypeSwitchModelTrait;
 use App\Warehouse;
@@ -15,6 +16,7 @@ use App\WarehousesStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 
 class StorageManager
 {
@@ -76,6 +78,24 @@ class StorageManager
         ];
     }
 
+    public static function validateTransportShelvesArray(): array
+    {
+        return [
+            'shelves_data.*.box_id' => [
+                'required',
+            ],
+            'shelves_data.*.container_id' => [
+                'required',
+            ],
+            'shelves_data.*.storage_area' => [
+                'required',
+            ],
+            'shelves_data.*.is_full' => [
+                Rule::in(GeneralParameterValidationParams::$validateBoolean),
+            ],
+        ];
+    }
+
     public static function validateShelvesErrorMessageArray()
     {
         return [
@@ -90,6 +110,7 @@ class StorageManager
             'shelves_data.*.maxcount.min' => '最大存放数量必须大于1',
             'shelves_data.*.maxcount.max' => '最大存放数量不能超过10万',
             'shelves_data.*.container_id.required' => '存放储位信息必须填写',
+            'shelves_data.*.box_id.required' => '转运上架箱子数据必须填写',
         ];
     }
 
@@ -97,28 +118,40 @@ class StorageManager
      * 有清点单的上架，这里需要一个验证，验证上架的商品数量，和清点的商品数量要一致
      * 不一致要报错
      */
-    public static function validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData)
+    public static function validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData, $isTransport = false, $isTruck = false, $arrivedTruckCount = 0)
     {
         /** @var WarehouseEntriesStocktake $stockTake */
         $stockTake = WarehouseEntriesStocktake::query()->with('items')->find($stockTakeId);
         if ($stockTake == null) {
             throw new LogicException('清点数据不存在！');
         }
-        $commodityIdShelvesList = collect($shelvesData)->pluck('commodity_id')->toArray();
-//        $commodityCountShelvesList = collect($shelvesData)->pluck('count');
-        /** @psalm-suppress InaccessibleProperty */
-        foreach ($stockTake->items as $item) {
-            if (!in_array($item->commodity_id, $commodityIdShelvesList)) {
-                throw new LogicException('发现清点中的商品没有进行上架');
-            }
-            foreach ($shelvesData as $datum) {
-                if ($datum['commodity_id'] == $item->commodity_id) {
-                    $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
-                        return $row['commodity_id'] == $item->commodity_id;
-                    })->sum('count');
-                    if ($commodityShelvesCount != intval($item->count)) {
-                        $commodity = $item->commodity;
-                        throw new LogicException('商品：' . $commodity->barCode . ' 清点和上架数量不一致');
+//        if ($stockTake->status != WarehouseEntriesStocktake::STATUS_WAIT_PUT) {
+//            throw new LogicException('该清点记录不是等待上架状态');
+//        }
+
+        // 实到卡板数校验
+        if ($isTruck && !$isTransport && !$arrivedTruckCount) {
+            throw new LogicException('实到卡板数必填');
+        } elseif (!$isTruck && intval($arrivedTruckCount) > 0) {
+            throw new LogicException('非卡车批次不可填写实到卡板数');
+        }
+
+        if (!$isTransport) {
+            $commodityIdShelvesList = collect($shelvesData)->pluck('commodity_id')->toArray();
+            /** @psalm-suppress InaccessibleProperty */
+            foreach ($stockTake->items as $item) {
+                if (!in_array($item->commodity_id, $commodityIdShelvesList)) {
+                    throw new LogicException('发现清点中的商品没有进行上架');
+                }
+                foreach ($shelvesData as $datum) {
+                    if ($datum['commodity_id'] == $item->commodity_id) {
+                        $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
+                            return $row['commodity_id'] == $item->commodity_id;
+                        })->sum('count');
+                        if ($commodityShelvesCount != intval($item->count)) {
+                            $commodity = $item->commodity;
+                            throw new LogicException('商品：' . $commodity->barCode . ' 清点和上架数量不一致');
+                        }
                     }
                 }
             }
@@ -139,7 +172,7 @@ class StorageManager
     {
         foreach ($storageNumberList as $containerId => $storageArea) {
             if (empty($containerId)) {
-                Helper::writeLog('put-away-lock-error', '头程被锁，但是储位id为空:' . json_encode($storageNumberList));
+                Helper::writeLog('put-away-lock-error', '准备锁定头程，但是储位id为空:' . json_encode($storageNumberList));
                 continue;
             }
             $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
@@ -159,7 +192,7 @@ class StorageManager
         foreach ($shelvesData as $data) {
             $containerId = $data['container_id'];
             $storageArea = $data['storage_area'];
-            $commodityId = $data['commodity_id'];
+            $commodityId = $data['commodity_id'] ?? null;
             $count = $data['count'];
             $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
             Cache::put($lockStr, 1, 10);

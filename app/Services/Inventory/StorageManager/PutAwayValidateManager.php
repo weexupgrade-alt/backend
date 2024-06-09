@@ -2,6 +2,7 @@
 
 namespace App\Services\Inventory\StorageManager;
 
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
@@ -31,14 +32,17 @@ class PutAwayValidateManager
     public $shelvesData;
     // 仓库ID
     public $warehouseId;
+    // 是否转运的标识
+    public $isTransport;
 
     // 验证子类，通过子类里面各项属性调控来进行验证
-    private $validateClass;
+    public $validateClass;
 
-    public function __construct($shelvesData, $warehouseId)
+    public function __construct($shelvesData, $warehouseId, $isTransport)
     {
         $this->shelvesData = $shelvesData;
         $this->warehouseId = $warehouseId;
+        $this->isTransport = $isTransport;
 
         $this->validateClass = new class {
             public $shelvesData;
@@ -58,7 +62,7 @@ class PutAwayValidateManager
             // 商品SKU
             private string $sku;
             // 需要上架的储位实例
-            public WarehousesStorage|null $container;
+            public WarehousesStorage|BulkWarehouseStorage|null $container;
             // 商品的发货区域
             public WarehouseCommoditiesArea|null $commodityStorageArea;
             // 商品是否是首次上架
@@ -68,11 +72,11 @@ class PutAwayValidateManager
             {
                 // 拿取基础信息
                 $this->containerId = $this->shelves['container_id'];
-                $this->commodityId = $this->shelves['commodity_id'];
+                $this->commodityId = $this->shelves['commodity_id'] ?? null;
                 $this->storageArea = $this->shelves['storage_area'];
-                $this->maxcount = intval($this->shelves['maxcount']);
-                $this->count = intval($this->shelves['count']);
-                $this->sku = $this->shelves['SKU'];
+                $this->maxcount = intval($this->shelves['maxcount']) ?? 0;
+                $this->count = intval($this->shelves['count']) ?? 0;
+                $this->sku = $this->shelves['SKU'] ?? null;
             }
 
             /**
@@ -307,6 +311,29 @@ class PutAwayValidateManager
                 $commodity = Commodity::find($this->commodityId);
                 $this->container->canPutAwayToStackContainer($commodity->user_id);
             }
+
+            /**
+             * 验证转运相关的一些合法性
+             * @return void
+             */
+            public function validateTransport(): void
+            {
+                // 首先，转运上架的储位必须存在
+                // 其次上架的储位必须是未放满的状态
+                $storage = BulkWarehouseStorage::query()
+                    ->where([
+                        'storage_area' => $this->storageArea,
+                        'container_id' => $this->containerId,
+                        'warehouse_id' => $this->warehouseId,
+                    ])
+                    ->first();
+                if (empty($storage)) {
+                    throw new LogicException('储位编号：' . $this->containerId . ' 储位不存在');
+                }
+                if (boolval($storage->is_full) === true) {
+                    throw new LogicException('储位编号：' . $this->containerId . ' 储位已经放满，不可以在继续放入');
+                }
+            }
         };
     }
 
@@ -316,6 +343,21 @@ class PutAwayValidateManager
      */
     public function validateMain(): void
     {
+        // 转运的情况额外判断，转运现在的判断项比较少，所以先不沿用非转运提前准备数据的形式，直接进行验证
+        if ($this->isTransport) {
+            foreach ($this->shelvesData as $shelves) {
+                // 初始化检测子类
+                $validateClass = new $this->validateClass();
+                $validateClass->shelves = $shelves;
+                $validateClass->warehouseId = $this->warehouseId;
+                $validateClass->shelvesData = $this->shelvesData;
+                // 初始化基础数据
+                $validateClass->init();
+                // 验证转运区相关逻辑
+                $validateClass->validateTransport();
+            }
+            return;
+        }
         // 批量查出来的商品发货区域，减少查询次数
         $commodityWarehouseArea = WarehouseCommoditiesArea::query()
             ->where('warehouse_id', $this->warehouseId)
