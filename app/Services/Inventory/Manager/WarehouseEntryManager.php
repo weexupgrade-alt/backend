@@ -111,7 +111,7 @@ class WarehouseEntryManager extends InventoryManager
         /** @var WarehouseEntry $entry */
         $entry = $this->externalData['entry'] ?? null;
         if (empty($entry)) {
-            $entry = WarehouseEntry::query()->find($this->externalData['warehouse_entry_id']);
+            throw new LogicException('头程单数据异常，请稍后重试');
         }
         $entry->load('items');
 
