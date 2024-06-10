@@ -110,7 +110,7 @@ class StorageManager
             'shelves_data.*.maxcount.min' => '最大存放数量必须大于1',
             'shelves_data.*.maxcount.max' => '最大存放数量不能超过10万',
             'shelves_data.*.container_id.required' => '存放储位信息必须填写',
-            'shelves_data.*.box_id.required' => '转运上架箱子数据必须填写',
+            //'shelves_data.*.box_id.required' => '转运上架箱子数据必须填写',
         ];
     }
 
