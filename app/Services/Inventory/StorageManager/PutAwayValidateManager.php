@@ -310,7 +310,7 @@ class PutAwayValidateManager
                     return;
                 }
                 // 如果是上架到密集区，要根据 config/stack_storage.php 来校验，该用户是否能上到这个区域
-                $commodity = self::getCommodityAndCheckExist($this->commodityId);
+                $commodity = PutAwayValidateManager::getCommodityAndCheckExist($this->commodityId);
                 $this->container->canPutAwayToStackContainer($commodity->user_id);
             }
 
@@ -475,7 +475,7 @@ class PutAwayValidateManager
             // 如果本商品在此仓库已经有过发货区域，那么不记录
             if (!$exits) {
                 // 如果配置了用户独占密集区，则发货区域也设置为密集区
-                $commodity = self::getCommodityAndCheckExist($commodityId);
+                $commodity = PutAwayValidateManager::getCommodityAndCheckExist($commodityId);
                 if (WarehousesStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)) {
                     $storageArea = Warehouse::AREA_STACK;
                 }
@@ -500,6 +500,6 @@ class PutAwayValidateManager
         if (!$commodity) {
             throw new LogicException("找不到：{$commodityId}的商品,请确认商品存在或是否有权限");
         }
-        return $commodity ?? $bulkCommodity;
+        return $commodity;
     }
 }
