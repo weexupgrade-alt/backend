@@ -4,12 +4,10 @@ namespace App\Services\Inventory;
 
 use App\BulkCommodity;
 use App\BulkStorageHistory;
-use App\BulkWarehouseBox;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehouseStorage;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
-use App\Services\Inventory\Logger\BulkWarehouseInventoryBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
 use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 use App\Services\Inventory\StorageManager\ShelvesManager;
@@ -179,7 +177,7 @@ class BulkWarehouseManager
             BulkWarehousesPutCommodityBatch::tryGenerate($storageBatch, $commodityId);
 
             // 查找到上架储位信息
-            list($container, $isNewStorage) = BulkWarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType);
+            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType);
 
             // 如果是首次上架，紧接着就创建储位占据历史
             if ($isNewStorage) {

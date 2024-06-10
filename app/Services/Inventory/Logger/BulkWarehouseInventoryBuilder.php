@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Logger;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrderDeliveryItem;
+use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
@@ -36,7 +37,7 @@ class BulkWarehouseInventoryBuilder
 
     protected $containerType = Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
     protected string $storageArea;
-    protected WarehousesStorageCommodity $storageCommodity;
+    protected WarehousesStorageCommodity|BulkStorageBoxItem $storageCommodity;
     protected $remark = '';
     protected int $addQuantity = 0;
     protected int $deduceQuantity = 0;
@@ -167,7 +168,7 @@ class BulkWarehouseInventoryBuilder
     }
 
 
-    public function setWarehousesStorageCommodity(WarehousesStorageCommodity $storageCommodity)
+    public function setWarehousesStorageCommodity(WarehousesStorageCommodity|BulkStorageBoxItem $storageCommodity)
     {
         $this->storageCommodity = $storageCommodity;
     }

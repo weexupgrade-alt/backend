@@ -20,7 +20,7 @@ class BulkWarehousesPutCommodityBatch extends Model implements Auditable
 
     private $chargeManager = null;
 
-    public static function tryGenerate(WarehousesPutStorageBatch $storageBatch, $commodityId)
+    public static function tryGenerate(BulkWarehousesPutStorageBatch $storageBatch, $commodityId)
     {
         $existed = static::query()
             ->where('parent_batch_id', $storageBatch->id)

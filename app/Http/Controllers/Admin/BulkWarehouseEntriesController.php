@@ -98,7 +98,6 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
         $isTruck = $entry->is_truck ?? null;
         $arrivedTruckCount = $entry->arrived_truck_count ?? null;
-
         // 验证上架数据和清点数据是否一致
         StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData, $isTransport, $isTruck, $arrivedTruckCount);
 
