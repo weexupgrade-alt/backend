@@ -146,7 +146,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
         // 针对补货场景，更友好的信息提示：
         if ($containers->isEmpty() && in_array($source, WarehouseStorageTask::transferSource())) {
-            $commodity = self::isBulkTask($source) ? Commodity::find($commodityId) : BulkCommodity::find($commodityId);
+            $commodity = self::isBulkTask($source) ?  BulkCommodity::find($commodityId) : Commodity::find($commodityId);
             $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
             $totalBacklog = WarehousesStorageCommoditiesBacklog::where([
                 'commodity_id' => $commodityId,
@@ -289,6 +289,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ])->get();
             Helper::writeLog('backlog', "commodity: $commodityId, warehouse: $warehouseId 没有可用储位");
             Helper::writeLog('backlog', $allContainers);
+            dd($commodityId, $warehouseId,$count,$source);
             throw new InventoryException('库存不足');
         }
         $totalDeduceCount = 0;
@@ -535,7 +536,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             WarehouseStorageTask::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
             WarehouseStorageTask::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
             WarehouseStorageTask::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
-            WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY
+            WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
+            WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE
         ]);
     }
 

@@ -60,13 +60,18 @@ class BulkStorageBoxItem extends Model implements Auditable
         return $this->belongsTo(BulkWarehousesPutStorageBatch::class, 'storage_batch_id');
     }
 
+    /**
+     * @whj-notice 储位3.0之后，将能直接通过批次就能找到储位，所以这里不需要通过箱子找到储位
+     * 另外，这个函数从返回一个 储位对象 改为 返回 关联(RelationShip)
+     * 是为了和 小包批次 WarehousesStorageCommodity::container 函数保持一致， 以便于后续合并
+     * 这样改动，可能会造成一些异常，应当在储位3.0改造中逐一修复
+     */
     public function container()
     {
-        // @whj-notice 储位3.0之后，直接通过批次就能找到储位，所以这里不需要通过箱子找到储位
-        //        if (!$this->box || !$this->box->container) {
-        //            return null;
-        //        }
-        //        return $this->box->container;
+//                if (!$this->box || !$this->box->container) {
+//                    return null;
+//                }
+//                return $this->box->container;
         return $this->belongsTo(BulkWarehouseStorage::class, 'container_id', 'container_id')->where([
             'warehouse_id' => $this->warehouse_id,
             'storage_area' => $this->storage_area
