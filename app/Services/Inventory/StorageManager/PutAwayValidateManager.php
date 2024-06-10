@@ -370,6 +370,7 @@ class PutAwayValidateManager
         // 批量查询本次需要上架的储位，减少查询次数
         // 分为两次查询，一种是密集区的储位批量查询，一种是流通区储位批量查询
         $warehouseStorageContainerRackList = WarehousesStorage::query()
+            ->withoutGlobalScope(DataTypeScope::class)
             ->where([
                 'warehouse_id' => $this->warehouseId,
                 'storage_area' => Warehouse::AREA_RACK,
@@ -383,6 +384,7 @@ class PutAwayValidateManager
             ->get()
             ->keyBy('container_id');
         $warehouseStorageContainerStackList = WarehousesStorage::query()
+            ->withoutGlobalScope(DataTypeScope::class)
             ->where([
                 'warehouse_id' => $this->warehouseId,
                 'storage_area' => Warehouse::AREA_STACK,
@@ -398,6 +400,7 @@ class PutAwayValidateManager
 
         // 批量查询是否是首次上架，减少查询次数
         $isFirstPutList = WarehousesStorage::query()
+            ->withoutGlobalScope(DataTypeScope::class)
             ->where('warehouse_id', $this->warehouseId)
             ->whereIn('commodity_id', collect($this->shelvesData)->pluck('commodity_id')->toArray())
             ->get()
