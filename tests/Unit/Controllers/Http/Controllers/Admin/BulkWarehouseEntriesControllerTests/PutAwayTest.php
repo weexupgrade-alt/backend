@@ -83,10 +83,10 @@ class PutAwayTest extends TestCase
         ]);
         $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
         $stockTake->save();
-        // 处理清点详情，这里就以上架一个产品来作为测试
+        // 处理清点详情，上架一个流通，一个密集
         $stockTakeItem = factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity->id,
-            'count' => 1,
+            'count' => 2,
             'stocktake_id' => $stockTake->id,
             'put_item_count' => 0,
         ]);
@@ -95,6 +95,12 @@ class PutAwayTest extends TestCase
         $containerRack = factory(WarehousesStorage::class)->create([
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => 2000,
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+        ]);
+        $containerStack = factory(WarehousesStorage::class)->create([
+            'storage_area' => Warehouse::AREA_STACK,
+            'container_id' => 2001,
             'warehouse_id' => 1,
             'commodity_id' => null,
         ]);
@@ -110,9 +116,18 @@ class PutAwayTest extends TestCase
                     'storage_area' => $containerRack->storage_area,
                     'container_id' => $containerRack->container_id,
                     'count' => 1,
-                    'maxcount' => '10',
+                    'maxcount' => '1',
                     'stocktake_item_id' => $stockTakeItem->id,
-                ]
+                ],
+                [
+                    'commodity_id' => $commodity->id,
+                    'SKU' => $commodity->SKU,
+                    'storage_area' => $containerStack->storage_area,
+                    'container_id' => $containerStack->container_id,
+                    'count' => 1,
+                    'maxcount' => '1',
+                    'stocktake_item_id' => $stockTakeItem->id,
+                ],
             ],
         ];
 

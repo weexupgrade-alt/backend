@@ -8,6 +8,7 @@ use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
@@ -309,7 +310,7 @@ class PutAwayValidateManager
                     return;
                 }
                 // 如果是上架到密集区，要根据 config/stack_storage.php 来校验，该用户是否能上到这个区域
-                $commodity = Commodity::find($this->commodityId);
+                $commodity = self::getCommodityAndCheckExist($this->commodityId);
                 $this->container->canPutAwayToStackContainer($commodity->user_id);
             }
 
@@ -495,9 +496,8 @@ class PutAwayValidateManager
      */
     public static function getCommodityAndCheckExist($commodityId): Commodity|BulkCommodity
     {
-        $commodity = Commodity::query()->find($commodityId);
-        $bulkCommodity = BulkCommodity::query()->find($commodityId);
-        if (!$commodity && !$bulkCommodity) {
+        $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->find($commodityId);
+        if (!$commodity) {
             throw new LogicException("找不到：{$commodityId}的商品,请确认商品存在或是否有权限");
         }
         return $commodity ?? $bulkCommodity;
