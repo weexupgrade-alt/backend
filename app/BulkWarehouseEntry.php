@@ -400,14 +400,13 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             }
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch = new BulkWarehousesPutStorageBatch();
             $storageBatch->user_id = $this->user_id;
             $storageBatch->warehouse_id = $this->warehouse_id;
             $storageBatch->source = InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY;
             $storageBatch->source_id = $this->id;
             $storageBatch->put_at = $now;
             $storageBatch->save();
-
             // 执行上架，增加库存
             foreach ($shelvesData as $data) {
                 // 如果是转运，则是以整箱来上架的，不走产品的transferCount参数,

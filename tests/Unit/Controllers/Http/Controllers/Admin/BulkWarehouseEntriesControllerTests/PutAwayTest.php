@@ -7,9 +7,15 @@ use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
+use App\Services\DataType\Scopes\DataTypeScope;
+use App\Warehouse;
+use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
+use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -21,187 +27,98 @@ use Tests\Traits\SignIn;
 class PutAwayTest extends TestCase
 {
     // 重置数据
-//    use DatabaseTransactions;
-//
-//    // 方便登陆
-//    use SignIn;
-//
-//    protected function setUp(): void
-//    {
-//        parent::setUp();
-//        $this->seed(TestingSeeder::class);
-//        $this->mock("user_panel", function ($mock) {
-//            $mock->shouldReceive('pushUser')->withAnyArgs();
-//            $mock->shouldReceive('getUser')->withAnyArgs();
-//            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-//            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-//                [
-//                    'key' => 'CHARGE_NAME_SHIPPING',
-//                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
-//                    'name' => 'CHARGE_NAME_SHIPPING',
-//                ]
-//            ]);
-//        });
-//        if (!defined('LARAVEL_START')) {
-//            define('LARAVEL_START', microtime(true));
-//        }
-//        $this->artisan('migrate');
-//    }
-//
-//    /**
-//     * 测试大宗头程单上架, 上架一个，看下mounted_count是否正确
-//     * @test
-//     * @group test-bulk-warehouse-entries-put-away-item-mounted-count-ok
-//     * @return void
-//     */
-//    public function testPutAway()
-//    {
-//        $commodity = factory(BulkCommodity::class)->create([
-//            'user_id' => 80000,
-//        ]);
-//        // 已上架数据
-//        $onShelfEntry = factory(BulkWarehouseEntry::class)->create([
-//            'warehouse_id' => 1,
-//        ]);
-//        $onShelfEntryBox = factory(BulkWarehouseEntryBox::class)->create([
-//            'entry_id' => $onShelfEntry->id,
-//            'boxId' => 1,
-//        ]);
-//        factory(BulkWarehouseEntryBoxItem::class)->create([
-//            'commodity_id' => $commodity->id,
-//            'box_id' => $onShelfEntryBox->id,
-//        ]);
-//        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
-//        // 已上架数据结束
-//        $entry = factory(BulkWarehouseEntry::class)->create([
-//            'warehouse_id' => 1,
-//        ]);
-//        $entryBox = factory(BulkWarehouseEntryBox::class)->create([
-//            'entry_id' => $entry->id,
-//        ]);
-//        $entryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
-//            'box_id' => $entryBox->id,
-//            'commodity_id' => $commodity->id,
-//            'count' => 20,
-//            'mounted_count' => 0,
-//        ]);
-//        $storage = factory(BulkWarehouseStorage::class)->create([
-//            'user_id' => null,
-//            'warehouse_id' => 1,
-//            'type' => BulkWarehouseStorage::TYPE_BOX,
-//            'source' => 'bulk_warehouse_entry'
-//        ]);
-//        $url = route('admin.bulk-warehouse-entries.do-put-away');
-//
-//        $response = $this->adminSignIn()->postJson($url, [
-//            'id' => $entry->id,
-//            'boxItems' => [
-//                [
-//                    'id' => $entryBoxItem->id,
-//                    'count' => 2,
-//                    'commodity_id' => $commodity->id,
-//                    'box_id' => $entryBox->id,
-//                ]
-//            ],
-//            'isTruck' => false,
-//            'isTransport' => false,
-//            'containerStandard' => null,
-//        ]);
-//        $response->assertOk();
-//        $entry->refresh();
-//        $this->assertEquals(2, $entry->item_mounted_count);
-//    }
-//
-//    /**
-//     * 测试大宗头程单上架, 上架多个商品，看下mounted_count是否正确
-//     * @test
-//     * @group test-bulk-warehouse-entries-put-away-item-mounted-count-ok
-//     * @return void
-//     */
-//    public function testPutAway2()
-//    {
-//        $commodity1 = factory(BulkCommodity::class)->create([
-//            'user_id' => 80000,
-//        ]);
-//        $commodity2 = factory(BulkCommodity::class)->create([
-//            'user_id' => 80000,
-//        ]);
-//        // 已上架数据
-//        $onShelfEntry = factory(BulkWarehouseEntry::class)->create([
-//            'warehouse_id' => 1,
-//        ]);
-//        $onShelfEntryBox = factory(BulkWarehouseEntryBox::class)->create([
-//            'entry_id' => $onShelfEntry->id,
-//            'boxId' => 1,
-//        ]);
-//        factory(BulkWarehouseEntryBoxItem::class)->create([
-//            'commodity_id' => $commodity1->id,
-//            'box_id' => $onShelfEntryBox->id,
-//        ]);
-//        factory(BulkWarehouseEntryBoxItem::class)->create([
-//            'commodity_id' => $commodity2->id,
-//            'box_id' => $onShelfEntryBox->id,
-//        ]);
-//        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
-//        // 已上架数据结束
-//        $entry = factory(BulkWarehouseEntry::class)->create([
-//            'warehouse_id' => 1,
-//        ]);
-//        $entryBox = factory(BulkWarehouseEntryBox::class)->create([
-//            'entry_id' => $entry->id,
-//        ]);
-//        $entryBoxItem1 = factory(BulkWarehouseEntryBoxItem::class)->create([
-//            'box_id' => $entryBox->id,
-//            'commodity_id' => $commodity1->id,
-//            'count' => 20,
-//            'mounted_count' => 0,
-//        ]);
-//        $entryBoxItem2 = factory(BulkWarehouseEntryBoxItem::class)->create([
-//            'box_id' => $entryBox->id,
-//            'commodity_id' => $commodity2->id,
-//            'count' => 20,
-//            'mounted_count' => 0,
-//        ]);
-//
-//        factory(BulkWarehouseStorage::class)->createMany([
-//            [
-//                'user_id' => null,
-//                'warehouse_id' => 1,
-//                'type' => BulkWarehouseStorage::TYPE_BOX,
-//                'source' => 'bulk_warehouse_entry'
-//            ],
-//            [
-//                'user_id' => null,
-//                'warehouse_id' => 1,
-//                'type' => BulkWarehouseStorage::TYPE_BOX,
-//                'source' => 'bulk_warehouse_entry'
-//            ]
-//        ]);
-//
-//        $url = route('admin.bulk-warehouse-entries.do-put-away');
-//
-//        $response = $this->adminSignIn()->postJson($url, [
-//            'id' => $entry->id,
-//            'boxItems' => [
-//                [
-//                    'id' => $entryBoxItem1->id,
-//                    'count' => 2,
-//                    'commodity_id' => $commodity1->id,
-//                    'box_id' => $entryBox->id,
-//                ],
-//                [
-//                    'id' => $entryBoxItem2->id,
-//                    'count' => 3,
-//                    'commodity_id' => $commodity2->id,
-//                    'box_id' => $entryBox->id,
-//                ]
-//            ],
-//            'isTruck' => false,
-//            'isTransport' => false,
-//            'containerStandard' => null,
-//        ]);
-//        $response->assertOk();
-//        $entry->refresh();
-//        $this->assertEquals(5, $entry->item_mounted_count);
-//    }
+    use DatabaseTransactions;
+
+    // 方便登陆
+    use SignIn;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
+        $this->artisan('migrate');
+    }
+
+    /**
+     * 在这里进行大宗头程非转运入库的一个流程测试
+     * @test
+     * @group test-bulk-warehouse-entries-put-away-ordinary
+     */
+    public function testPutAwayOrdinary()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $putAwayUrl = 'admin.bulk-warehouse-entries.do-put-away';
+        $commodity = factory(BulkCommodity::class)->create([
+            'user_id' => $userId,
+        ]);
+        // 整理出来一个头程数据
+        $entry = factory(BulkWarehouseEntry::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'is_transport' => false,
+            'is_truck' => false,
+        ]);
+
+        // 在这里整理清点数据
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'source_id' => $entry->id,
+        ]);
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+        // 处理清点详情，这里就以上架一个产品来作为测试
+        $stockTakeItem = factory(WarehouseEntriesStocktakeItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+            'stocktake_id' => $stockTake->id,
+            'put_item_count' => 0,
+        ]);
+
+        // 整理出来一个流通区数据，往流通区上架
+        $containerRack = factory(WarehousesStorage::class)->create([
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => 2000,
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+        ]);
+
+        // 开始整理头程上架数据
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity->id,
+                    'SKU' => $commodity->SKU,
+                    'storage_area' => $containerRack->storage_area,
+                    'container_id' => $containerRack->container_id,
+                    'count' => 1,
+                    'maxcount' => '10',
+                    'stocktake_item_id' => $stockTakeItem->id,
+                ]
+            ],
+        ];
+
+        $response = $this->adminSignIn()->post(route($putAwayUrl), $requestData);
+        $content = json_decode($response->content(), true);
+        print_r($content);
+        die;
+    }
 }

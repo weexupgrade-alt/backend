@@ -318,12 +318,12 @@ class WarehousesStorage extends Model implements Auditable
 
         // 拿取需要上架的储位
         $container = self::query()
-            ->withoutGlobalScope('data_type')
+            ->withoutGlobalScope(DataTypeScope::class)
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
             ->where('container_type', $containerType)
-            ->where('container_id', '>', 100000)
+            ->whereRaw("CAST(container_id AS BIGINT) < 100000")
             ->orderBy('id', 'desc')
             ->first();
 
@@ -331,7 +331,7 @@ class WarehousesStorage extends Model implements Auditable
             throw new InventoryException('系统中未查找到需要上架的储位');
         }
 
-        if (!is_null($container->commodity_id)) {
+        if (is_null($container->commodity_id)) {
             // 占据储位， 检查锁
             self::lockStorageOccupyRelease($container->id);
             $isNewStorage = true;

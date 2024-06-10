@@ -162,6 +162,22 @@ class BulkWarehouseStorage extends Model implements Auditable
         return array_first($histories);
     }
 
+    public function commodity()
+    {
+        return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+    }
+
+    /**
+     * 设置储位最大发货数量
+     * @param int $count
+     * @return void
+     */
+    public function setMaxCount(int $count): void
+    {
+        $this->maxcount = $count;
+        $this->save();
+    }
+
     // 尝试释放储位
     public function tryRelease()
     {
@@ -249,12 +265,12 @@ class BulkWarehouseStorage extends Model implements Auditable
 
         // 拿取需要上架的储位
         $container = self::query()
-            ->withoutGlobalScope('data_type')
+            ->withoutGlobalScope(DataTypeScope::class)
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
             ->where('container_type', $containerType)
-            ->where('container_id', '>', 100000)
+            ->whereRaw("CAST(container_id AS BIGINT) < 100000")
             ->orderBy('id', 'desc')
             ->first();
 
