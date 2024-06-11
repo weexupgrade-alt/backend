@@ -2260,6 +2260,16 @@
       <code>$this-&gt;order-&gt;total_volume</code>
     </NoInterfaceProperties>
   </file>
+  <file src="app/Services/Logistics/FedExLarge.php">
+    <NoInterfaceProperties occurrences="6">
+      <code>$this-&gt;order-&gt;actual_weight</code>
+      <code>$this-&gt;order-&gt;length</code>
+      <code>$this-&gt;order-&gt;width</code>
+      <code>$this-&gt;order-&gt;height</code>
+      <code>$this-&gt;order-&gt;total_volume</code>
+      <code>$this-&gt;order-&gt;user_id</code>
+    </NoInterfaceProperties>
+  </file>
   <file src="app/Services/Logistics/Kaicangle/DirectOrder.php">
     <ImplicitToStringCast occurrences="1">
       <code>$responseBody</code>
