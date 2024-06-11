@@ -29,6 +29,19 @@ class HomeController extends BaseController
 
         $notifications = [
             [
+                'title' => 'USPS六月节放假通知',
+                'content' => '尊敬的至美通客户：<br>
+                USPS将在2024年6月19（周三）的美国六月节（Juneteenth）放假1天，放假当日USPS不进行提货和派送。<br>
+                至美通美国海外仓正常上班，其余渠道正常收发货。<br>
+                请您根据放假时间提前做好发货安排。<br>
+                若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+                衷心感谢您的理解与支持！<br>
+                顺颂商祺<br>
+                至美通供应链<br>
+                2024年6月11日',
+                'end_at' => '2024-06-21'
+            ],
+            [
                 'title' => '至美通2024年端午节放假通知',
                 'content' => '尊敬的至美通客户：<br><br>
 

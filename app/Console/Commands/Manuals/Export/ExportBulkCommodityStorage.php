@@ -58,7 +58,7 @@ class ExportBulkCommodityStorage extends Command
      */
     public function handle()
     {
-        $userIds = [];
+        $userIds = [82769];
         // $userIds = \App\User::whereIn('id', $userIds)->where('state', 'disabled')->get()->pluck('id')->all();
 
         $query = \App\BulkCommodity::query();

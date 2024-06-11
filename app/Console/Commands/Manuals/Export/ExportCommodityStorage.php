@@ -59,7 +59,7 @@ class ExportCommodityStorage extends Command
     {
         ini_set('memory_limit', '8G');
 
-        $userIds = [];
+        $userIds = [82769];
         // $userIds = \App\User::whereIn('id', $userIds)->where('state', 'disabled')->get()->pluck('id')->all();
 
         $commodityIds = \App\Commodity::whereIn('user_id', $userIds)->get()->pluck('id')->all();
