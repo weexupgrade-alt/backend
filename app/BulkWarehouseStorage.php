@@ -1008,6 +1008,24 @@ class BulkWarehouseStorage extends Model implements Auditable
         return $this->container_id;
     }
 
+    /**
+     * 非转运关联BulkStorageBoxItem
+     * 转运不能走此函数关联
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function storageCommodity()
+    {
+        return $this->hasMany(BulkStorageBoxItem::class, 'container_id', 'container_id')
+            ->where('warehouse_id', $this->warehouse_id)
+            ->where('storage_area', $this->storage_area)
+            ->orderBy("put_on_at", "asc");
+    }
+
+    public function getTotalMountedCountAttribute()
+    {
+        return $this->storageCommodity()->sum('mounted_count');
+    }
+
     public function exclusiveLock()
     {
         // 仅查询机器人上架时产生的排他锁

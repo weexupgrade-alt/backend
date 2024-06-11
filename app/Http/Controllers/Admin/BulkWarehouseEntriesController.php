@@ -2,28 +2,23 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkStorageBoxItem;
-use App\Exceptions\InventoryException;
-use App\Helper;
-use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\BulkCommodity;
+use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
+use App\Helper;
+use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Rules\SnowflakeId;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
-use App\Services\Inventory\StockTakeManager\StockTakeManager;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntry;
 use App\WarehousesStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use stdClass;
 
 class BulkWarehouseEntriesController extends WarehouseEntriesController
 {
@@ -74,9 +69,13 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
             ),
             array_merge(
                 StorageManager::validateShelvesErrorMessageArray(),
-                [
-                    'shelves_data.*.stocktake_item_id.required' => '清点详情字段必须填写',
-                ]
+                ($isTransport ?
+                    [
+                        'shelves_data.*.box_id.required' => '转运上架箱子数据必须填写',
+                    ] :
+                    [
+                        'shelves_data.*.stocktake_item_id.required' => '清点详情字段必须填写',
+                    ])
             )
         )->validate();
 
@@ -98,7 +97,6 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
         $isTruck = $entry->is_truck ?? null;
         $arrivedTruckCount = $entry->arrived_truck_count ?? null;
-
         // 验证上架数据和清点数据是否一致
         StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData, $isTransport, $isTruck, $arrivedTruckCount);
 
