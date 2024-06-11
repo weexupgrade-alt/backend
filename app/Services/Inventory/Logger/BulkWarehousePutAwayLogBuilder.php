@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Logger;
 
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
+use App\Services\SnowflakeService;
 
 class BulkWarehousePutAwayLogBuilder extends BulkWarehouseInventoryBuilder
 {
@@ -33,8 +34,9 @@ class BulkWarehousePutAwayLogBuilder extends BulkWarehouseInventoryBuilder
     public function newSaveLog()
     {
         $logData = $this->buildLog();
-        $logData['request_id'] = $this->requestId;
-        BulkWarehouseInventoryLog::create($logData);
+        $logData['request_id'] = SnowflakeService::getInstance()->getRequestId();
+        $logModel = BulkWarehouseInventoryLog::build($logData);
+        $logModel->save();
 //        $this->checkAndSaveOld();
 //        $this->clearLogData();
     }

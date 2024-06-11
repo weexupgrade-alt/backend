@@ -252,7 +252,7 @@ class BulkWarehouseManager
             $log->setBeforeMaxCount($beforeMaxCount);
             $log->setAfterMaxCount($afterMaxCount);
             $log->setContainerType($containerType);
-            $log->saveLog();
+            $log->newSaveLog();
 
             $storageCommodity->remark = $remark;
             $storageCommodity->source_id = $sourceId;
