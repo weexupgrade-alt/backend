@@ -47,6 +47,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         'deleted_at',
         'letter_container_id',
         'container_type',
+        'allow_type',
     ];
 
     protected $appends = [
@@ -76,6 +77,11 @@ class BulkWarehouseStorage extends Model implements Auditable
     public const SOURCE_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
     // 大宗退仓入库删除
     public const SOURCE_RETURN_PLAN_DELETE = 'return-plan-delete';
+
+    // 允许的操作方式
+    public const ALLOW_TYPE_ALL         = 'all';
+    public const ALLOW_TYPE_PUTAWAY     = 'putaway';
+    public const ALLOW_TYPE_OUTBOUND    = 'outbound';
 
     public static function getFilters()
     {

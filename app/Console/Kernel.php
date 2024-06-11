@@ -47,6 +47,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240503;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew2024050302;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
+use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
 use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
@@ -246,6 +247,7 @@ class Kernel extends ConsoleKernel
 
         // 大宗储位3.0历史数据处理
         ExpandNonTransportBulkWarehouseStorageCommand::class,
+        UpdateRelationTableAfterExpandBulkWarehouseStorageCommand::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致

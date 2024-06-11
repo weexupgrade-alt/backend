@@ -220,6 +220,8 @@ class ExpandNonTransportBulkWarehouseStorageCommand extends Command
                         $newBulkWarehouseStorage->container_id = $startContainerId;
                         // 设置最大存放容量为当前储位箱子商品的数量
                         $newBulkWarehouseStorage->maxcount = $item->mounted_count;
+                        // 设置储位为只支持下架的储位
+                        $newBulkWarehouseStorage->allow_type = BulkWarehouseStorage::ALLOW_TYPE_OUTBOUND;
                         $newBulkWarehouseStorage->save();
 
                         // 生成新箱子
@@ -272,7 +274,8 @@ class ExpandNonTransportBulkWarehouseStorageCommand extends Command
                                 ->where('id', '<>', $existBulkWarehouseStorage->id)
                                 ->where('container_id', '<>', $existBulkWarehouseStorage->container_id)
                                 ->where('warehouse_id', $existBulkWarehouseStorage->warehouse_id)
-                                ->where('user_id', $existBulkWarehouseStorage->user_id);
+                                ->where('user_id', $existBulkWarehouseStorage->user_id)
+                                ->where('allow_type', BulkWarehouseStorage::ALLOW_TYPE_OUTBOUND);
                         })
                         ->exists();
                     if ($existNewStorageBoxItem) {
