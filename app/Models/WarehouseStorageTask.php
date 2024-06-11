@@ -46,6 +46,13 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public const STATUS_DRAFT = 'draft'; //小转大，默认先不生成下架方案，所以置为草稿，由管理员点击后生成方案
     public const STATUS_STARTING = 'starting';
+
+    /**
+     * @whj-notice:对于大小转换，需要第二个阶段的状态，例如原先大转小，任务开始 -> 完成(小包上架)；而现在需要变成： 开始 -> 大宗生成下架方案 -> 小包上架 -> 完成
+     * 这只是暂时的，因为小包和大宗真正合并后，也就不存在 小转大、大转小了
+     */
+    public const STATUS_STARTING_SECOND_STAGE = 'starting_second_stage';
+
     public const STATUS_FINISHED = 'finished';
     public const STATUS_CANCELED = 'canceled';
     public const STATUS_REJECTED = 'rejected';
@@ -124,6 +131,7 @@ class WarehouseStorageTask extends Model implements Auditable
         return [
             static::STATUS_DRAFT,
             static::STATUS_STARTING,
+            static::STATUS_STARTING_SECOND_STAGE, // 小转大、大转小 第二阶段
             static::STATUS_PICKING,  // 机器人补货一阶段，密集区拿货
             static::STATUS_STOCKING, // 机器人补货二阶段，清点
             static::STATUS_ON_SHELF, // 机器人补货三阶段，上架
@@ -180,10 +188,30 @@ class WarehouseStorageTask extends Model implements Auditable
                 },
                 'after' => function () {
                 },
+            ], [
+                /** @whj-notice 对于大小转换的 第二步，应该要触发这个方法*/
+                'name' => 'start_second_stage',
+                'from' => [
+                    static::STATUS_STARTING
+                ],
+                'to' => static::STATUS_STARTING_SECOND_STAGE,
+                'before' => function () {
+                    if (!in_array($this->source_type, [
+                        self::SOURCE_COMMODITIES_CHANGE_TYPE,
+                        self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+                        self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+                    ])) {
+                        throw new LogicException('只有小转大、大转小才能执行第二阶段');
+                    };
+                    // @whj-notice todo: 这里应该触发具体的二阶段逻辑， 如果小转大，这里应该是大宗上架的逻辑； 如果大转小，这里应该是小包上架的逻辑
+                },
+                'after' => function () {
+
+                },
             ],
             [
                 'name' => 'finish',
-                'from' => [static::STATUS_DRAFT, static::STATUS_STARTING],
+                'from' => [static::STATUS_DRAFT, static::STATUS_STARTING, static::STATUS_STARTING_SECOND_STAGE],
                 'to' => static::STATUS_FINISHED,
                 'before' => function () {
                     SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
@@ -1021,10 +1049,10 @@ class WarehouseStorageTask extends Model implements Auditable
     public function getTargetBarcodeAttribute()
     {
         if (
-            ! in_array($this->source_type, [
-            self::SOURCE_COMMODITIES_CHANGE_TYPE,
-            self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
-            self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
+            !in_array($this->source_type, [
+                self::SOURCE_COMMODITIES_CHANGE_TYPE,
+                self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+                self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
             ])
         ) {
             return '-';
@@ -1036,8 +1064,8 @@ class WarehouseStorageTask extends Model implements Auditable
         // 大转小，先看 log 里面有没有，如果没有再看能不能找到对应SKU的小包产品， 如果找不到返回 -
         if (
             in_array($this->source_type, [
-            self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
-            self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE
+                self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
+                self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE
             ])
         ) {
             if ($this->log != null && $this->log->meta && isset($this->log->meta['new_barCode'])) {
