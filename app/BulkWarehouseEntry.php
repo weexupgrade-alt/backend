@@ -448,7 +448,11 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $manager->setContainerId($data['container_id']);  // 储位编号
                 $manager->doInventory();
 
-                $res[$commodity->id] = $manager->result;
+                if (!$isTransport) {
+                    $res[$commodity->id] = $manager->result;
+                } else {
+                    $res[$data['container_id']] = $manager->result;
+                }
             }
 
             // 入库单可重复上架，只有第一次上架需要执行finished

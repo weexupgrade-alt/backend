@@ -80,7 +80,7 @@ class WarehouseManager
                  * 转运是整箱进来了，肯定是新的箱子，不存在往旧的箱子里面继续存放
                  * 直接创建对应的箱子数据
                  */
-                $storageBox = $container->storageBox()->create([
+                $storageBox = $container->storageBoxes()->create([
                     'storage_area' => $storageArea,
                     'tracking_no' => $trackingNo,
                     'box_id' => $box->boxId
@@ -103,7 +103,7 @@ class WarehouseManager
                     // 占据储位之前，创建批次记录
                     WarehousesPutCommodityBatch::tryGenerate($storageBatch, $commodityId);
                     // 创建对应的批次（箱子商品）数据
-                    $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $putOnAt);
+                    $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodity->id, $putOnAt);
 
                     // 更新批次id 和 上架时间
                     if (empty($container->take_batch_id) || empty($container->take_batch_time)) {
@@ -214,7 +214,7 @@ class WarehouseManager
             $storageBox = $container->createOrFindStorageBox($isNewStorage);
 
             // 创建对应的批次（箱子商品）数据
-            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $putOnAt);
+            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodity->id, $putOnAt);
 
             // 更新批次id 和 上架时间
             if (empty($container->take_batch_id) || empty($container->take_batch_time)) {

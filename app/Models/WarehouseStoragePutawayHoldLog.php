@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\LogicException;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Traits\HasSnowflakePrimary;
 use App\WarehousesStorage;
@@ -57,7 +58,13 @@ class WarehouseStoragePutawayHoldLog extends Model implements Auditable
      */
     public static function holdExclusiveLock(array $data)
     {
-        $vali = validator($data, self::$rules);
+        $rules = self::$rules;
+        if ($data['isTransport'] == true) {
+            // 如果走的转运，那么验证规则要改下
+            $rules['commodity_id'] = 'numeric|nullable';
+            $rules['count'] = 'numeric|nullable';
+        }
+        $vali = validator($data, $rules);
         if ($vali->fails()) {
             throw new LogicException($vali->errors()->first());
         }
@@ -68,10 +75,12 @@ class WarehouseStoragePutawayHoldLog extends Model implements Auditable
                 throw new LogicException('已有其他操作正在进行上架，请稍后再试');
             }
             // 检查储位剩余空间是否足够
-            $storage = WarehousesStorage::where('warehouse_id', $data['warehouse_id'])
-                                        ->where('container_id', $data['container_id'])
-                                        ->where('storage_area', $data['storage_area'])
-                                        ->first();
+            $storage = WarehousesStorage::query()
+                ->withoutGlobalScope(DataTypeScope::class)
+                ->where('warehouse_id', $data['warehouse_id'])
+                ->where('container_id', $data['container_id'])
+                ->where('storage_area', $data['storage_area'])
+                ->first();
             if ($storage->can_count >= ($data['count'] + $lock->count)) {
                 $lock->count += $data['count'];
                 $lock->save();

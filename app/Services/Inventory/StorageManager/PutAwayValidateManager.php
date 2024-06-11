@@ -54,7 +54,7 @@ class PutAwayValidateManager
             // 需要上架的储位编号
             private string $containerId;
             // 需要上架的商品ID
-            private int $commodityId;
+            private int|null $commodityId;
             // 需要上架的对应发货区域
             private string $storageArea;
             // 上架储位需要设置的最大容量
@@ -62,7 +62,7 @@ class PutAwayValidateManager
             // 上架数量
             private int $count;
             // 商品SKU
-            private string $sku;
+            private string|null $sku;
             // 需要上架的储位实例
             public WarehousesStorage|BulkWarehouseStorage|null $container;
             // 商品的发货区域
@@ -76,8 +76,8 @@ class PutAwayValidateManager
                 $this->containerId = $this->shelves['container_id'];
                 $this->commodityId = $this->shelves['commodity_id'] ?? null;
                 $this->storageArea = $this->shelves['storage_area'];
-                $this->maxcount = intval($this->shelves['maxcount']) ?? 0;
-                $this->count = intval($this->shelves['count']) ?? 0;
+                $this->maxcount = intval($this->shelves['maxcount'] ?? 0);
+                $this->count = intval($this->shelves['count'] ?? 0);
                 $this->sku = $this->shelves['SKU'] ?? null;
             }
 
@@ -325,6 +325,7 @@ class PutAwayValidateManager
                 // 首先，转运上架的储位必须存在
                 // 其次上架的储位必须是未放满的状态
                 $storage = BulkWarehouseStorage::query()
+                    ->withoutGlobalScope(DataTypeScope::class)
                     ->where([
                         'storage_area' => $this->storageArea,
                         'container_id' => $this->containerId,

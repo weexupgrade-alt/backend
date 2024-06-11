@@ -7,6 +7,7 @@ use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
+use App\Models\WarehouseEntriesStockTakeBox;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
@@ -52,6 +53,128 @@ class PutAwayTest extends TestCase
             define('LARAVEL_START', microtime(true));
         }
         $this->artisan('migrate');
+    }
+
+    /**
+     * 整理一个转运头程的提交
+     * @test
+     * @group test-bulk-warehouse-entries-transport-put-away-ordinary
+     */
+    public function testTransportPutAwayOrdinary()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $putAwayUrl = 'admin.bulk-warehouse-entries.do-put-away';
+        // 整理相关数据
+        // 整理商品数据
+        $commodity1 = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $commodity2 = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $commodity3 = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        // 整理出来一个转运头程数据
+        $entry = factory(BulkWarehouseEntry::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'is_transport' => true,
+            'is_truck' => false,
+        ]);
+        // 整理头程箱子数据
+        $entryBox1 = factory(BulkWarehouseEntryBox::class)->create([
+            'boxId' => 'box1',
+            'entry_id' => $entry->id,
+            'state' => 'waiting_check',
+        ]);
+        $entryBox2 = factory(BulkWarehouseEntryBox::class)->create([
+            'boxId' => 'box2',
+            'entry_id' => $entry->id,
+            'state' => 'waiting_check',
+        ]);
+        // 整理头程箱子数据， box1: 1,2   box2: 2,3
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'count' => 2,
+            'commodity_id' => $commodity1->id,
+            'box_id' => $entryBox1->id,
+            'mounted_count' => 0,
+            'real_count' => 0,
+            'put_on_at' => null,
+        ]);
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'count' => 2,
+            'commodity_id' => $commodity2->id,
+            'box_id' => $entryBox1->id,
+            'mounted_count' => 0,
+            'real_count' => 0,
+            'put_on_at' => null,
+        ]);
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'count' => 2,
+            'commodity_id' => $commodity2->id,
+            'box_id' => $entryBox2->id,
+            'mounted_count' => 0,
+            'real_count' => 0,
+            'put_on_at' => null,
+        ]);
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'count' => 2,
+            'commodity_id' => $commodity3->id,
+            'box_id' => $entryBox2->id,
+            'mounted_count' => 0,
+            'real_count' => 0,
+            'put_on_at' => null,
+        ]);
+
+        // 在这里整理清点数据
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+            'source_id' => $entry->id,
+            'is_transport' => true,
+        ]);
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+        // 处理清点详情，清点了两个箱子，
+        $stockTakeItem1 = factory(WarehouseEntriesStockTakeBox::class)->create([
+            'stocktake_id' => $stockTake->id,
+            'user_id' => $userId,
+            'box_id' => $entryBox1->id,
+        ]);
+        $stockTakeItem1 = factory(WarehouseEntriesStockTakeBox::class)->create([
+            'stocktake_id' => $stockTake->id,
+            'user_id' => $userId,
+            'box_id' => $entryBox2->id,
+        ]);
+
+        // 整理出来一个密集区
+        $containerStack = factory(WarehousesStorage::class)->create([
+            'storage_area' => Warehouse::AREA_STACK,
+            'container_id' => 2001,
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+        ]);
+
+        // 开始进行上架数据整理
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                [
+                    'box_id' => $entryBox1->id . ',' . $entryBox2->id,
+                    'storage_area' => $containerStack->storage_area,
+                    'container_id' => $containerStack->container_id,
+                    'is_full' => false,
+                ],
+            ],
+        ];
+
+        $response = $this->adminSignIn()->post(route($putAwayUrl), $requestData);
+        $content = json_decode($response->content(), true);
+        print_r($content);
+        die;
     }
 
     /**

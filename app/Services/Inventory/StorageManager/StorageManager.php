@@ -187,13 +187,13 @@ class StorageManager
      * 排他锁(包含批量锁定)
      * 人工上架、机器人上架、零星上架、大转小、退件几个操作互斥
      */
-    public function exclusiveBatchStorageLock(string $sourceType, int $orderId, string $orderType, int $adminId, int $warehouseId, array $shelvesData): void
+    public function exclusiveBatchStorageLock(string $sourceType, int $orderId, string $orderType, int $adminId, int $warehouseId, array $shelvesData, bool $isTransport = false): void
     {
         foreach ($shelvesData as $data) {
             $containerId = $data['container_id'];
             $storageArea = $data['storage_area'];
             $commodityId = $data['commodity_id'] ?? null;
-            $count = $data['count'];
+            $count = $data['count'] ?? 0;
             $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
             Cache::put($lockStr, 1, 10);
             WarehouseStoragePutawayHoldLog::holdExclusiveLock([
@@ -206,6 +206,7 @@ class StorageManager
                 'storage_area' => $storageArea,
                 'commodity_id' => $commodityId,
                 'count' => $count,
+                'isTransport' => $isTransport,
             ]);
         }
     }

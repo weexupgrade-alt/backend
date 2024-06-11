@@ -102,40 +102,57 @@ class BulkWarehouseEntryManager extends InventoryManager
         if ($stockTake == null) {
             throw new LogicException('没有查找到对应清点单');
         }
-        // 修改清点单详情的商品上架数量
-        $stockTakeItemId = $this->externalData['stocktake_item_id'];
-        /** @var WarehouseEntriesStocktakeItem  $stockTakeItem */
-        $stockTakeItem = WarehouseEntriesStocktakeItem::query()->find($stockTakeItemId);
-        if (empty($stockTakeItem)) {
-            throw new LogicException('清点详情不存在');
-        }
+        // 如果是转运 这里应该分开来处理, 转运不需要清点详情
+        if ($stockTake->is_transport) {
+            // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
+            /** @var WarehouseEntry $entry */
+            $entry = $this->externalData['entry'] ?? null;
+            if (empty($entry)) {
+                throw new LogicException('头程单数据异常，请稍后重试');
+            }
+            $entry->load('items');
 
-        /** @psalm-suppress UndefinedMagicPropertyFetch  */
-        if ($stockTakeItem->stocktake_id != $stockTakeId) {
-            throw new LogicException('清点详情和清点单对应不上');
-        }
-
-        // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
-        /** @var WarehouseEntry|BulkWarehouseEntry $entry */
-        $entry = $this->externalData['entry'] ?? null;
-        if (empty($entry)) {
-            throw new LogicException('头程单数据异常，请稍后重试');
-        }
-        $entry->load('items');
-
-        // 修改清点详情表上架数量
-        /** @psalm-suppress UndefinedMagicPropertyFetch   */
-        /** @psalm-suppress UndefinedPropertyAssignment    */
-        $stockTakeItem->put_item_count += $this->inventoryChangeCount;
-        $stockTakeItem->save();
-
-        // 把上架数量回写到 头程items 表里面
-        /** @psalm-suppress InaccessibleProperty */
-        foreach ($entry->items as $item) {
-            if ($item->commodity_id == $this->inventoryable->id) {
-                $item->real_count += $this->inventoryChangeCount;
+            // 修改头程箱子详情里面的商品上架数量
+            $entry->items->each(function ($item) {
+                $item->real_count = $item->count;
                 $item->save();
-                break;
+            });
+        } else {
+            // 修改清点单详情的商品上架数量
+            $stockTakeItemId = $this->externalData['stocktake_item_id'];
+            /** @var WarehouseEntriesStocktakeItem  $stockTakeItem */
+            $stockTakeItem = WarehouseEntriesStocktakeItem::query()->find($stockTakeItemId);
+            if (empty($stockTakeItem)) {
+                throw new LogicException('清点详情不存在');
+            }
+
+            /** @psalm-suppress UndefinedMagicPropertyFetch  */
+            if ($stockTakeItem->stocktake_id != $stockTakeId) {
+                throw new LogicException('清点详情和清点单对应不上');
+            }
+
+            // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
+            /** @var WarehouseEntry $entry */
+            $entry = $this->externalData['entry'] ?? null;
+            if (empty($entry)) {
+                throw new LogicException('头程单数据异常，请稍后重试');
+            }
+            $entry->load('items');
+
+            // 修改清点详情表上架数量
+            /** @psalm-suppress UndefinedMagicPropertyFetch   */
+            /** @psalm-suppress UndefinedPropertyAssignment    */
+            $stockTakeItem->put_item_count += $this->inventoryChangeCount;
+            $stockTakeItem->save();
+
+            // 把上架数量回写到 头程items 表里面
+            /** @psalm-suppress InaccessibleProperty */
+            foreach ($entry->items as $item) {
+                if ($item->commodity_id == $this->inventoryable->id) {
+                    $item->real_count += $this->inventoryChangeCount;
+                    $item->save();
+                    break;
+                }
             }
         }
 

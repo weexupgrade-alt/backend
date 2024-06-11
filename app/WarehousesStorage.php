@@ -174,6 +174,10 @@ class WarehousesStorage extends Model implements Auditable
      */
     public function getStashCount(): int
     {
+        // 如果是转运储位则根据 是否放满来判断可以继续存放的数量
+        if ($this->is_transport) {
+            return !$this->is_full ? 1 : 0;
+        }
         // 拿取自身最大容量
         $maxcount = $this->maxcount;
         // 获取对应批次占据的数量
@@ -449,7 +453,7 @@ class WarehousesStorage extends Model implements Auditable
         return $model;
     }
 
-    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $putOnAt = null)
+    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodityId, $putOnAt = null)
     {
         if ($count == 0) {
             throw new LogicException("try to add zero items in warehouse storage.");
@@ -463,8 +467,8 @@ class WarehousesStorage extends Model implements Auditable
             'warehouse_id' => $this->warehouse_id,
             'source' => $changeMethod,
             'count' => $count,
-            'commodity_id' => $this->commodity_id,
-            'user_id' => $this->commodity->user_id,
+            'commodity_id' => $commodityId,
+            'user_id' => $storageBox->user_id,
             'box_id' => $storageBox->id,
             'storage_batch_id' => $storageBatch->id,
         ]);

@@ -121,7 +121,8 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                     BulkWarehouseEntry::class,
                     \auth()->id(),
                     $entry->warehouse_id,
-                    $shelvesData
+                    $shelvesData,
+                    $isTransport,
                 );
                 $res = $entry->runCharge([$shelvesData, $stockTakeId, $isTransport]);
 
@@ -135,6 +136,16 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
             if ($e instanceof \Exception) {
                 Helper::writeLog('bulk_warehouse_3_0_error_info', json_encode(['大宗头程上架异常', $e->getMessage(), $e->getTraceAsString()]));
             }
+            echo $e->getMessage();
+            echo PHP_EOL;
+            echo PHP_EOL;
+            print_r($e->getTraceAsString());
+            echo PHP_EOL;
+            echo PHP_EOL;
+            echo PHP_EOL;
+            echo PHP_EOL;
+            echo PHP_EOL;
+            echo PHP_EOL;
             throw $e;
         }
 //
