@@ -6,6 +6,9 @@ use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
+use App\BulkWarehouseEntryBox;
+use App\BulkWarehouseEntryBoxItem;
+use App\BulkWarehouseInventoryLog;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
@@ -14,10 +17,8 @@ use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
-use App\WarehouseEntry;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -26,7 +27,7 @@ use Tests\Traits\SignIn;
 /**
  * 大宗非转运头程：上架测试
  */
-class NonTransportEntryPuaAwayTest extends FeatureTestCase
+class NonTransportEntryPutAwayTest extends FeatureTestCase
 {
     // 重置数据
     use DatabaseTransactions;
@@ -77,6 +78,374 @@ class NonTransportEntryPuaAwayTest extends FeatureTestCase
         ]);
 
         return [$stockTake->id, $item->id];
+    }
+
+    /**
+     * 普通上架一个卡板区，查看能否上架成功，并且查看出入库日志是否正常
+     * @group test-bulk-ordinary-tray-put-away
+     */
+    public function testOrdinaryTrayPutAway()
+    {
+        $url = route('admin.bulk-warehouse-entries.do-put-away');
+
+        // 拿取清点数据
+        list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
+
+        $warehouseId = 1;
+        // 整理新的头程数据
+        $entry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => $warehouseId,
+            'is_transport' => false,
+            'is_truck' => false,
+        ]);
+        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
+            'box_id' => $warehouseEntryBox->id,
+            'commodity_id' => $this->commodity1->id,
+        ]);
+
+        // 卡板区
+        factory(WarehousesStorage::class)->create([
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+            'warehouse_id' => $warehouseId,
+            'container_id' => 11,
+            'container_type' => Warehouse::CONTAINER_AREA_TYPE_TRAY
+        ]);
+
+        // 查找一个密集区储位
+        $storage = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', $warehouseId)
+            ->where('container_id', 11)
+            ->orderBy('id')
+            ->first();
+
+        // 整理需要上架的商品数据
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storage->container_id,
+                    'container_type' => $storage->container_type,
+                    'count' => 20,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $itemId,
+                ]
+            ],
+        ];
+
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+
+        // 查看下出入库日志
+        $log = BulkWarehouseInventoryLog::query()->orderByDesc('id')->first();
+        // 出入库这里记载的应该就是卡板区了
+        $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_TRAY, $log->container_type);
+    }
+
+
+    /**
+     * 后续上架流通区相关的单元测试3
+     * @test
+     * @group test-bulk-follow-up-away-rack3-ok
+     */
+    public function testFollowUpAwayRack3()
+    {
+        // -------------- 测试异常情况 同一批上架，上了一部分流通区，一部分密集区，流通区未上满应该报错
+        // 拿取清点数据
+        list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
+        // 整理测试数据
+        $entry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+            'is_transport' => false,
+            'is_truck' => false,
+        ]);
+        // 拿一个流通区，一个密集区出来
+        $storageRack = WarehousesStorage::query()
+            ->whereNull('commodity_id')
+            ->where([
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])
+            ->first();
+
+        $storageStack = WarehousesStorage::query()
+            ->whereNull('commodity_id')
+            ->where([
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_STACK,
+            ])
+            ->first();
+
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storageStack->container_id,
+                    'count' => 12,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $itemId,
+                ],
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $storageRack->container_id,
+                    'count' => 8,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $itemId,
+                ],
+            ],
+        ];
+        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU} 发货区域为流通区首次上架流通区储位时必须放满");
+    }
+
+    /**
+     * 后续上架流通区相关的单元测试2
+     * @test
+     * @group test-bulk-follow-up-away-rack2-ok
+     */
+    public function testFollowUpAwayRack2()
+    {
+        // 拿取清点数据
+        list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
+        // 整理测试数据
+        $entry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+            'is_transport' => false,
+            'is_truck' => false,
+        ]);
+        // -------------- 测试异常情况 此商品已经有流通区储位，不能开通新的流通区
+        // 首先 清点的商品去流通区区占个储位，然后再尝试上架流通区试试
+        $storageRack1 = WarehousesStorage::query()
+            ->whereNull('commodity_id')
+            ->where([
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])
+            ->first();
+        $storageRack1->commodity_id = $this->commodity1->id;
+        $storageRack1->save();
+
+        // 查找一个流通区储位准备开始上架
+        $storageRack2 = WarehousesStorage::query()
+            ->whereNull('commodity_id')
+            ->where([
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])
+            ->first();
+
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $storageRack2->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $itemId,
+                ]
+            ],
+        ];
+        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU} 单个商品只能占用一个流通区储位");
+
+        // 继续尝试一种新的情况，继续往已上架的流通区上， 正常来说是能上上去的，
+        // 只要容量不超就没事，
+        // 但是现在 突然某种超自然因素介入，商品的发货区域变成了密集区，那么此时防止脏数据扩大，应该不能上架
+        $commodityArea = new WarehouseCommoditiesArea();
+        $commodityArea->commodity_id = $this->commodity1->id;
+        $commodityArea->warehouse_id = 1;
+        $commodityArea->storage_area = Warehouse::AREA_STACK;
+        $commodityArea->save();
+
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $storageRack1->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $itemId,
+                ]
+            ],
+        ];
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU} 发货区域为密集区只能上架密集区储位");
+    }
+
+    /**
+     * 后续上架流通区相关的单元测试1
+     * @test
+     * @group test-bulk-follow-up-away-rack1-ok
+     */
+    public function testFollowUpAwayRack1()
+    {
+        // 拿取清点数据
+        list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
+        // 整理测试数据
+        $entry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+            'is_transport' => false,
+            'is_truck' => false,
+        ]);
+        // -------------- 测试异常情况 此商品已经有密集区储位，不可以上架流通区
+        // 首先 清点的商品去密集区占个储位，然后再尝试上架流通区试试
+        $storageStack = WarehousesStorage::query()
+            ->whereNull('commodity_id')
+            ->where([
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_STACK,
+            ])
+            ->first();
+        $storageStack->commodity_id = $this->commodity1->id;
+        $storageStack->save();
+
+        // 查找一个流通区储位准备开始上架
+        $storageRack = WarehousesStorage::query()
+            ->whereNull('commodity_id')
+            ->where([
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])
+            ->first();
+
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $storageRack->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $itemId,
+                ]
+            ],
+        ];
+        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU}，此商品已经有密集区储位，不可以上架流通区");
+    }
+
+    /**
+     * 商品首次上架之前，发货区域就已经存在，这时候验证一系列操作是否可行
+     * @test
+     * @group test-bulk-first-put-but-commodity-area-not-empty
+     * @return void
+     */
+    public function testFirstPutButCommodityAreaNotEmpty()
+    {
+        // 首先给基础数据整理一下，
+        // 拿取清点数据
+        list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
+        // 开始进行上架操作
+        // 整理测试数据
+        $entry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+            'is_transport' => false,
+            'is_truck' => false,
+        ]);
+        // -------------- 第一种情况 -------------
+        // 测试商品首次上架之前， 就已经存在发货区域，并且发货区域是密集区，那么测试一下是否会报错
+        // 查找一个空的流通区储位
+        $storage = WarehousesStorage::query()
+            ->where('warehouse_id', 1)
+            ->whereNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->first();
+
+        // 创建此商品的发货区域是密集区
+        $commodityArea = new WarehouseCommoditiesArea();
+        $commodityArea->storage_area = Warehouse::AREA_STACK;
+        $commodityArea->commodity_id = $this->commodity1->id;
+        $commodityArea->warehouse_id = 1;
+        $commodityArea->save();
+
+        // 上架一个不存在的储位
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $storage->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $itemId,
+                ]
+            ],
+        ];
+        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU} 发货区域为密集区只能上架密集区储位");
+
+        // 测试另外一种情况， 如果首次上架要上架密集区， 但是发货区域是流通区，查看是否会报错
+        $commodityArea->storage_area = Warehouse::AREA_RACK;
+        $commodityArea->save();
+
+        // 找一个新储位
+        $storage = WarehousesStorage::query()
+            ->where('warehouse_id', 1)
+            ->whereNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->first();
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storage->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $itemId,
+                ]
+            ],
+        ];
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU} 发货区域为流通区首次上架流通区储位时必须放满");
     }
 
     /**
@@ -194,6 +563,49 @@ class NonTransportEntryPuaAwayTest extends FeatureTestCase
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
         $this->assertEquals($content['message'], '清点详情和清点单对应不上');
+
+        //发现清点中的商品没有进行上架
+        $commodity1 = factory(BulkCommodity::class)->create();
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storageStack->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $item2->id,
+                ],
+            ],
+        ];
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertEquals($content['message'], '发现清点中的商品没有进行上架');
+
+        //清点和上架数量不一致
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storageStack->container_id,
+                    'count' => 10,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $item2->id,
+                ],
+            ],
+        ];
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertStringContainsString(' 清点和上架数量不一致', $content['message']);
     }
 
     /**
@@ -578,9 +990,84 @@ class NonTransportEntryPuaAwayTest extends FeatureTestCase
         $this->assertEquals(Warehouse::AREA_STACK, $warehouseCommodityArea->storage_area);
     }
 
-    //非转运非首次上架后续只能上到密集区，和对之前未放满的储位进行上架
-    public function testWarehouseEntryItemRealCount1Ok()
-    {
 
+    /**
+     * 走清点上架流程，看下item_real_count 是否正确更新，情况2，一次清点上架多个商品
+     * @test
+     * @group test-bulk-warehouse-entry-item-real-count-ok
+     * @group zpc-test-231227
+     */
+    public function testWarehouseEntryItemRealCount2Ok()
+    {
+        // 开始进行上架操作
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        $commodity1 = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $commodity2 = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'count' => 20,
+            'stocktake_id' => $stockTake->id,
+        ]);
+        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+            'commodity_id' => $commodity2->id,
+            'count' => 20,
+            'stocktake_id' => $stockTake->id,
+        ]);
+
+        // 整理测试数据
+        $entry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+            'is_transport' => false,
+            'is_truck' => false,
+        ]);
+
+        $containerRack = WarehousesStorage::query()->where([
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ])->limit(2)->get();
+        $containerRack1 = $containerRack[0];
+        $containerRack2 = $containerRack[1];
+
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $containerRack1->container_id,
+                    'count' => 20,
+                    'maxcount' => '40',
+                    'stocktake_item_id' => $item1->id,
+                ],
+                [
+                    'commodity_id' => $commodity2->id,
+                    'SKU' => $commodity2->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $containerRack2->container_id,
+                    'count' => 20,
+                    'maxcount' => '40',
+                    'stocktake_item_id' => $item2->id,
+                ]
+            ],
+        ];
+        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+
+        // 查看下real_count 是否成功更新
+        $entry->refresh();
+        $this->assertEquals(40, $entry->item_real_count);
     }
 }

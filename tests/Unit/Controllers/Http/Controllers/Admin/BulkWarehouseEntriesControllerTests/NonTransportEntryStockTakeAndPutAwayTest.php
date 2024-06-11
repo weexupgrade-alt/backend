@@ -14,7 +14,7 @@ use App\WarehousesStorage;
 /**
  * 大宗非转运头程：清点 和 上架 测试
  */
-class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaAwayTest
+class NonTransportEntryStockTakeAndPutAwayTest extends BulkEntryStockTakeAndPuaAwayTest
 {
     /**
      * 测试：货柜规格相关验证
@@ -313,10 +313,10 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaA
         ])->assertOk();
 
         // 看各种数量是否正确：
-        $this->assertEquals($item->refresh()->mounted_count, 100);
-        $this->assertEquals($warehouseEntry->refresh()->item_mounted_count, 100);
+        $this->assertEquals($item->refresh()->real_count, 100);
+        $this->assertEquals($warehouseEntry->refresh()->item_real_count, 100);
         $this->assertEquals($warehouseEntry->state, BulkWarehouseEntry::STATE_ON_SHELVES);
-        $this->assertEquals($bulkWarehouseStorage->refresh()->user_id, $warehouseEntry->user_id);
+        $this->assertEquals($bulkWarehouseStorage->refresh()->commodity_id, $bulkCommodity->id);
         $this->assertEquals($stock->refresh()->status, WarehouseEntriesStocktake::STATUS_FINISHED);
     }
 }
