@@ -291,7 +291,7 @@ class WarehousesStorage extends Model implements Auditable
      * @return void
      * @throws InventoryException
      */
-    public static function tryHoldJudge($shelvesData, $warehouseId, $isTransport)
+    public static function tryHoldJudge($shelvesData, $warehouseId, $isTransport = false)
     {
         $validateManager = new PutAwayValidateManager($shelvesData, $warehouseId, $isTransport);
         $validateManager->validateMain();
