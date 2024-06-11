@@ -261,6 +261,7 @@ class PutAwayValidateManager
                 if ($this->commodityStorageArea->storage_area == Warehouse::AREA_RACK) {
                     // 判断是否没有密集区
                     $exits = WarehousesStorage::query()
+                        ->withoutGlobalScope(DataTypeScope::class)
                         ->where([
                             'warehouse_id' => $this->warehouseId,
                             'commodity_id' => $this->commodityId,
@@ -270,6 +271,7 @@ class PutAwayValidateManager
                     if (!$exits) {
                         // 那么这时候 需要验证下， 本次上架是否给流通区放满了，不然不能上密集区
                         $containerRack = WarehousesStorage::query()
+                            ->withoutGlobalScope(DataTypeScope::class)
                             ->where('warehouse_id', $this->warehouseId)
                             ->where('commodity_id', $this->commodityId)
                             ->where('storage_area', Warehouse::AREA_RACK)
