@@ -218,6 +218,7 @@ class WarehousesStorage extends Model implements Auditable
     public function storageCommodity()
     {
         return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
+            ->withoutGlobalScope(DataTypeScope::class)
             ->where('warehouse_id', $this->warehouse_id)
             ->where('storage_area', $this->storage_area)
             ->orderBy("put_on_at", "asc");
