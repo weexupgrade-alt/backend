@@ -37,6 +37,7 @@ class ExportCommodityStorage extends Command
             'ContainerID',
             'WarehouseID',
             'MountedCount',
+            'StorageArea',
             'CommodityID',
             'SKU',
             'Barcode',
