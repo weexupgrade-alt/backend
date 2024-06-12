@@ -59,7 +59,7 @@ class ExportCommodityStorage extends Command
     {
         ini_set('memory_limit', '8G');
 
-        $userIds = [82769];
+        $userIds = [];
         // $userIds = \App\User::whereIn('id', $userIds)->where('state', 'disabled')->get()->pluck('id')->all();
 
         $commodityIds = \App\Commodity::whereIn('user_id', $userIds)->get()->pluck('id')->all();
@@ -69,7 +69,7 @@ class ExportCommodityStorage extends Command
             if ($key == 0) {
                 $this->line($this->getHeader());
             }
-            
+
             $area = '未知区域';
             if ($item->storage_area == 'rack') {
                 $area = '流通区';
