@@ -105,7 +105,7 @@ class WarehouseEntryManager extends InventoryManager
             }
 
             // 获取本次上架的头程箱子id
-            $boxIds = $stockTake->boxes->pluck('box_id')->toArray();
+            $boxIds = explode(',', $this->externalData['box_id']);
 
             // 修改头程箱子详情里面的商品上架数量
             $entry->boxes()->whereIn('id', $boxIds)->each(function ($box) {
