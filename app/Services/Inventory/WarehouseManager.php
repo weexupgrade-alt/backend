@@ -85,6 +85,11 @@ class WarehouseManager
                     'tracking_no' => $trackingNo,
                     'box_id' => $box->boxId
                 ]);
+                // 转运需要处理 储位箱子和头程箱子的对应关系
+                $storageBox->boxMap()->updateOrCreate(
+                    ['bulk_warehouse_entry_box_id' => $box->id],
+                    ['bulk_warehouse_entry_box_id' => $box->id]
+                );
                 // 开始循环处理详细的商品数据
                 foreach ($box->items as $boxItem) {
                     $commodityId = $boxItem->commodity_id;
