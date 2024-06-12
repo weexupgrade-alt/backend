@@ -455,6 +455,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 }
             }
 
+            $this->saveStateTable();
+
             // 入库单可重复上架，只有第一次上架需要执行finished
             if ($this->canRunEvent('finished')) {
                 $this->runEvent('finished');

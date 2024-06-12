@@ -3,15 +3,18 @@
 namespace App\Services\Inventory\StorageManager;
 
 use App\BulkStorageBoxMap;
+use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseStoragePutawayHoldLog;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\SortedSetTimeService;
 use App\Traits\DataTypeSwitchModelTrait;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
+use App\WarehouseEntryBox;
 use App\WarehousesStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -155,6 +158,43 @@ class StorageManager
                     }
                 }
             }
+        } else {
+            // 关于转运的清点要加一些验证
+            // 1. 本次上架的box_id 应该是和清点详情内的箱子id 一一对应的，不能多，不能少
+            // 2. 判断清点状态，转运的不可以重复上架
+            // 3. 已经上架过得箱子，不可以重复上架
+            // 开始判断 1
+            $stockTakeBoxes = $stockTake->boxes;
+            // 拿取上架数据的箱子id
+            $shelvesBoxList = implode(',', collect($shelvesData)->pluck('box_id')->toArray());
+            // 将所有上架箱子整理一下
+            $shelvesBoxList = explode(',', $shelvesBoxList);
+
+            if ($stockTakeBoxes->count() != count($shelvesBoxList)) {
+                throw new LogicException('上架的箱子数量和清点的不一致');
+            }
+
+            $stockTakeBoxes->each(function ($item) use ($shelvesBoxList) {
+                // 查看清点的箱子 和 准备上架的箱子是否一一对应
+                if (!in_array($item->box_id, $shelvesBoxList)) {
+                    throw new LogicException('箱子ID：' . $item->box_id . '；清点过了，但是没上架');
+                }
+            });
+
+            // 开始判断2
+            if ($stockTake->state == WarehouseEntriesStocktake::STATUS_FINISHED) {
+                throw new LogicException('请点状态已完成，不可以重复上架');
+            }
+
+            // 开始判断3
+            WarehouseEntryBox::query()
+                ->withoutGlobalScope(DataTypeScope::class)
+                ->whereIn('id', $shelvesBoxList)
+                ->each(function ($box) {
+                    if ($box->state == BulkWarehouseEntryBox::STATE_CHECKED) {
+                        throw new LogicException('箱子ID：' . $box->id . '；已经上架过了，不可以重复上架');
+                    }
+                });
         }
     }
 

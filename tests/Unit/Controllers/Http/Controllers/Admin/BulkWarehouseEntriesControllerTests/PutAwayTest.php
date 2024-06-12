@@ -46,6 +46,26 @@ class PutAwayTest extends TestCase
                     'key' => 'CHARGE_NAME_SHIPPING',
                     'chinese_name' => 'CHARGE_NAME_SHIPPING',
                     'name' => 'CHARGE_NAME_SHIPPING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_UNLOADING',
+                    'chinese_name' => 'CHARGE_NAME_UNLOADING',
+                    'name' => 'CHARGE_NAME_UNLOADING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_LIVE_UNLOADING',
+                    'chinese_name' => 'CHARGE_NAME_LIVE_UNLOADING',
+                    'name' => 'CHARGE_NAME_LIVE_UNLOADING',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_UNLOADING_BOXES',
+                    'chinese_name' => 'CHARGE_NAME_UNLOADING_BOXES',
+                    'name' => 'CHARGE_NAME_UNLOADING_BOXES',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_UNLOADING_SKUS',
+                    'chinese_name' => 'CHARGE_NAME_UNLOADING_SKUS',
+                    'name' => 'CHARGE_NAME_UNLOADING_SKUS',
                 ]
             ]);
         });
@@ -81,8 +101,14 @@ class PutAwayTest extends TestCase
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
             'is_transport' => true,
-            'is_truck' => false,
+            'is_truck' => true,
+            'state' => 'shipping',
         ]);
+        $entry->is_official_shipper = false;
+        $entry->entry_type = 'partly';
+        $entry->state = 'shipping';
+        $entry->arrived_truck_count = 20;
+        $entry->save();
         // 整理头程箱子数据
         $entryBox1 = factory(BulkWarehouseEntryBox::class)->create([
             'boxId' => 'box1',
