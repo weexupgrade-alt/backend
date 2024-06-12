@@ -338,6 +338,11 @@ class PutAwayValidateManager
                 if (boolval($storage->is_full) === true) {
                     throw new LogicException('储位编号：' . $this->containerId . ' 储位已经放满，不可以在继续放入');
                 }
+
+                // 转运不可以上到流通区
+                if ($this->storageArea == Warehouse::AREA_RACK) {
+                    throw new LogicException('储位编号：' . $this->containerId . ' 此储位是流通区，转运不可以上到流通区');
+                }
             }
         };
     }

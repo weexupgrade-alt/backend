@@ -114,8 +114,8 @@ class BulkWarehouseEntryManager extends InventoryManager
 
             // 修改头程箱子详情里面的商品上架数量
             $entry->items->each(function ($item) {
-                $item->real_count = $item->count;
-                $item->save();
+                $item->real_count += $item->count;
+                $item->check($item->count);
             });
         } else {
             // 修改清点单详情的商品上架数量
