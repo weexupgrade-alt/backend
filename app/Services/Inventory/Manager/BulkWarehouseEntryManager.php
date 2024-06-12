@@ -7,6 +7,7 @@ use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
+use App\Models\WarehouseEntriesStockTakeBox;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 use App\Warehouse;
@@ -110,12 +111,16 @@ class BulkWarehouseEntryManager extends InventoryManager
             if (empty($entry)) {
                 throw new LogicException('头程单数据异常，请稍后重试');
             }
-            $entry->load('items');
+
+            // 获取本次上架的头程箱子id
+            $boxIds = $stockTake->boxes->pluck('box_id')->toArray();
 
             // 修改头程箱子详情里面的商品上架数量
-            $entry->items->each(function ($item) {
-                $item->real_count += $item->count;
-                $item->check($item->count);
+            $entry->boxes()->whereIn('id', $boxIds)->each(function ($box) {
+                $box->items->each(function ($item) {
+                    $item->real_count += $item->count;
+                    $item->check($item->count);
+                });
             });
         } else {
             // 修改清点单详情的商品上架数量
