@@ -69,6 +69,13 @@ class ExportCommodityStorage extends Command
             if ($key == 0) {
                 $this->line($this->getHeader());
             }
+            
+            $area = '未知区域';
+            if ($item->storage_area == 'rack') {
+                $area = '流通区';
+            } elseif ($item->storage_area == 'stack') {
+                $area = '密集区';
+            }
 
             $commodity = \App\Commodity::find($item->commodity_id);
 
@@ -77,6 +84,7 @@ class ExportCommodityStorage extends Command
                 $item->container_id,
                 $item->warehouse_id,
                 $item->mounted_count,
+                $area,
                 $item->commodity_id,
                 $commodity->SKU,
                 $commodity->barCode,
