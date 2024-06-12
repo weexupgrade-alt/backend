@@ -5,6 +5,7 @@ namespace App\Services\Inventory\Manager;
 use App\BulkCommodity;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
+use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
 use App\Models\WarehouseEntriesStockTakeBox;
@@ -53,7 +54,7 @@ class BulkWarehouseEntryManager extends InventoryManager
             $this->result = $this->warehouseManager->transportPutAway(
                 $warehouseBox,
                 $this->externalData['warehouse_id'],
-                InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
+                BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
                 $this->getMeta(),
                 null,
                 $sourceId,
@@ -72,7 +73,7 @@ class BulkWarehouseEntryManager extends InventoryManager
                 $this->inventoryable->id,
                 $this->externalData['warehouse_id'],
                 $this->inventoryChangeCount,
-                InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
+                BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
                 $this->getMeta(),
                 null,
                 $sourceId,
