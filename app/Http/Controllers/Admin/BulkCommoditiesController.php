@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseInventoryLog;
+use App\BulkWarehouseStorage;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\InventoryLog;
 use App\ModelLog;
@@ -43,13 +44,15 @@ class BulkCommoditiesController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
 
         // 新表旧表对齐字段
-        $oldModel = new OldBulkWarehouseInventoryLog();
-        $fields = Schema::getColumnListing($oldModel->getTable());
-        $query = BulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
+        $newModel = new BulkWarehouseInventoryLog();
+        $newFields = Schema::getColumnListing($newModel->getTable());
+
+        $query = BulkWarehouseInventoryLog::query()->select($newFields)->whereIn('event', [
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
             ->where('warehouse_id', $warehouseId);
 
-        $oldQuery = OldBulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
+        // 旧表不存在的列 NULL 替代，用数组构造的查询字段 NULL 会被改成空字符串导致 SQL 错误，所以这里只能用 raw 手动列出所有字段
+        $oldQuery = OldBulkWarehouseInventoryLog::query()->selectRaw('id,null,logable_type,logable_id,event,meta,warehouse_id,change_method,add_quantity,deduce_quantity,before_quantity,after_quantity,commodity_id,commodity_name,commodity_barcode,container_id,container,order_id,order_no,entry_id,entry_no,user_id,order_type,request_id,null,null,null,null,null,null,created_at,updated_at,null,null')->whereIn('event', [
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
             ->where('warehouse_id', $warehouseId)
             ->where('created_at', '<', '2024-01-01 00:00:00');
@@ -100,9 +103,19 @@ class BulkCommoditiesController extends BaseController
         }
 
         if ($containerId) {
-            $query->where('container_id', $containerId);
-            $oldQuery->where('container_id', $containerId);
-            $isUnionAll = true;
+            // 储位编号转为储位id
+            $queryContainer = BulkWarehouseStorage::query()
+                ->where(function (Builder $query) use ($containerId) {
+                    $query->where('container_id', $containerId)
+                        ->orWhere('letter_container_id', $containerId);
+                })
+                ->first();
+            $containerId = $queryContainer->id;
+            if ($containerId) {
+                $query->where('container_id', 'like', "%$containerId%");
+                $oldQuery->where('container_id', 'like', "%$containerId%");
+                $isUnionAll = true;
+            }
         }
 
         $query->orderBy('id', 'desc');
