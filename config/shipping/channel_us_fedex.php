@@ -160,8 +160,8 @@ return [
                 'Code' => 'ULC',
             ],
             'extra_price_func' => function ($weight, $length, $width, $height, $extraParams, $withOverResults = false, $userId = null) {
-                $OVER_LONG_PRICE = 8.5; // 超长附加费
-                $OVER_WEIGHT_PRICE = 12.5; // 超重附加费
+                $OVER_LONG_PRICE = 7.5; // 超长附加费
+                $OVER_WEIGHT_PRICE = 9.5; // 超重附加费
                 $OVER_LARGE_PRICE = 0; // 超大件附加费
 
                 // 不同区域对应不同的超大件附加费
@@ -260,9 +260,9 @@ return [
         'use_remote_zone' => 'true',
         'remote_extra_table' => 'fedex_zone',
         'remote_extra_price' => [
-            'zonea' => 4.2,
-            'zoneb' => 4.8,
-            'mountainous' => 7.5,
+            'zonea' => 3.5,
+            'zoneb' => 4,
+            'mountainous' => 7,
         ],
         // 旺季时间段
         // 2024-03-11 旺季附加费改为永久有效，直到手动停止
