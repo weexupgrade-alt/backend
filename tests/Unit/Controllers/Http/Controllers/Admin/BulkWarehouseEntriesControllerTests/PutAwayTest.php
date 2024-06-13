@@ -21,7 +21,6 @@ use Tests\TestCase;
 use Tests\Traits\SignIn;
 
 /**
- * @deprecated
  * 大宗上架改为先清点 后上架，这里的测试用例过时了
  * 将会在：tests/Unit/Controllers/Http/Controllers/Admin/ReturnPlanEntriesControllerTest/StockTakeAndPutAway.php
  */
@@ -234,18 +233,11 @@ class PutAwayTest extends TestCase
         // 处理清点详情，上架一个流通，一个密集
         $stockTakeItem = factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity->id,
-            'count' => 2,
+            'count' => 1,
             'stocktake_id' => $stockTake->id,
             'put_item_count' => 0,
         ]);
 
-        // 整理出来一个流通区数据，往流通区上架
-        $containerRack = factory(WarehousesStorage::class)->create([
-            'storage_area' => Warehouse::AREA_RACK,
-            'container_id' => 2000,
-            'warehouse_id' => 1,
-            'commodity_id' => null,
-        ]);
         $containerStack = factory(WarehousesStorage::class)->create([
             'storage_area' => Warehouse::AREA_STACK,
             'container_id' => 2001,
@@ -258,15 +250,6 @@ class PutAwayTest extends TestCase
             'id' => $entry->id,
             'stocktake_id' => $stockTake->id,
             'shelves_data' => [
-                [
-                    'commodity_id' => $commodity->id,
-                    'SKU' => $commodity->SKU,
-                    'storage_area' => $containerRack->storage_area,
-                    'container_id' => $containerRack->container_id,
-                    'count' => 1,
-                    'maxcount' => '1',
-                    'stocktake_item_id' => $stockTakeItem->id,
-                ],
                 [
                     'commodity_id' => $commodity->id,
                     'SKU' => $commodity->SKU,

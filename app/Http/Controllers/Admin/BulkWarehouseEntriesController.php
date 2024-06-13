@@ -104,6 +104,11 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
          * 货柜规格相关的判断与录入放到了清点环节
          */
 
+        /**
+         * 大宗货物独有逻辑，大宗货物不能上架流通区
+         */
+        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
+
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $storageManager = new StorageManager();
