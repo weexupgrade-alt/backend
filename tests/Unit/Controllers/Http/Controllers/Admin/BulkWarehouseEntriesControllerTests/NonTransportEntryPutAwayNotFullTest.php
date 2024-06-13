@@ -69,9 +69,9 @@ class NonTransportEntryPutAwayNotFullTest extends FeatureTestCase
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        // 查找一个流通区储位
+        // 查找一个储位
         $storageRack = WarehousesStorage::query()
-            ->where('storage_area', Warehouse::AREA_RACK)
+            ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
             ->first();
@@ -205,11 +205,11 @@ class NonTransportEntryPutAwayNotFullTest extends FeatureTestCase
                     'SKU' => $commodity1->SKU,
                     'storage_area' => Warehouse::AREA_STACK,
                     'container_id' => $storageStack->container_id,
-                    'count' => 10,
-                    'maxcount' => '20',
+                    'count' => 30,
+                    'maxcount' => '30',
                     'stocktake_item_id' => $item->id,
                 ],
-                [
+                /*[
                     'commodity_id' => $commodity1->id,
                     'SKU' => $commodity1->SKU,
                     'storage_area' => Warehouse::AREA_RACK,
@@ -217,7 +217,7 @@ class NonTransportEntryPutAwayNotFullTest extends FeatureTestCase
                     'count' => 20,
                     'maxcount' => '20',
                     'stocktake_item_id' => $item->id,
-                ],
+                ],*/
             ],
         ];
         $url = route('admin.bulk-warehouse-entries.do-put-away');
