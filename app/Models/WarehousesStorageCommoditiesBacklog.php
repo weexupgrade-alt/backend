@@ -137,6 +137,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ->whereNotNull('take_batch_id')
             ->orderBy('take_batch_time', 'asc')
             ->get();
+//        dd($query->toSql(), $query->getBindings(), $containers->toArray());
         // 一件代发弃置、零星下架 和 小转大，优先从密集区下架 ，不够再从流通区，这里重新排序，把密集区放前面
         if (self::fromStackAreaFirst($source)) {
             $containers = $containers->sortByDesc(function ($container) {
@@ -289,7 +290,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ])->get();
             Helper::writeLog('backlog', "commodity: $commodityId, warehouse: $warehouseId 没有可用储位");
             Helper::writeLog('backlog', $allContainers);
-            dd($commodityId, $warehouseId,$count,$source);
             throw new InventoryException('库存不足');
         }
         $totalDeduceCount = 0;
@@ -546,7 +546,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      * 一些下架任务，需要优先从 密集区下架的
      * 现有：大宗 和 小包 的： 弃置、零星下架、小转大、大转小
      */
-    public static function fromStackAreaFirst($source){
+    public static function fromStackAreaFirst($source)
+    {
         return in_array($source, [
             WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
             WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,

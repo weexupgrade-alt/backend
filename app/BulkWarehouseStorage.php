@@ -21,7 +21,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property int $commodity_id
  */
-class BulkWarehouseStorage extends Model implements Auditable
+class BulkWarehouseStorage extends Storage implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -909,40 +909,5 @@ class BulkWarehouseStorage extends Model implements Auditable
         return $this->hasOne(StorageBox::class, 'container_id', 'id')
             // @whj-notice 需要确认是否需要去掉，现在需要加上，否则 StorageBox 默认读到的是 data_type = 'commodity' 的箱子
             ->withoutGlobalScope(DataTypeScope::class);
-    }
-
-    /**
-     * @whj-notice
-     * 大宗储位3.0， 一个储位只会对应1个箱子，1箱子对应1产品
-     * 那么从储位这里就能拿到商品的所有批次，和小包的：  WarehousesStorage::storageCommodity() 一样
-     * 最终到模型合并时，这2个方法，也能一起合并
-     */
-    public function storageCommodity()
-    {
-        return $this->hasMany(BulkStorageBoxItem::class, 'container_id', 'container_id')
-            ->where('warehouse_id', $this->warehouse_id)
-            ->where('storage_area', $this->storage_area)
-            ->orderBy("put_on_at", "asc");
-    }
-
-    /**
-     * @return void
-     * @whj-notice 同上
-     */
-    public function updateLockCount()
-    {
-        $this->lock_count = $this->backlogs()->sum('count');
-        $this->save();
-    }
-
-    /**
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
-     * 同上
-     */
-    public function backlogs()
-    {
-        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'warehouses_storages_id')
-            ->where('commodity_id', $this->commodity_id)
-            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
     }
 }

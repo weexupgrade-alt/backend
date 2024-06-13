@@ -196,17 +196,18 @@ class WarehouseStorageTask extends Model implements Auditable
                 ],
                 'to' => static::STATUS_STARTING_SECOND_STAGE,
                 'before' => function () {
-                    if (!in_array($this->source_type, [
+                    if (
+                        !in_array($this->source_type, [
                         self::SOURCE_COMMODITIES_CHANGE_TYPE,
                         self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
                         self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
-                    ])) {
+                        ])
+                    ) {
                         throw new LogicException('只有小转大、大转小才能执行第二阶段');
                     };
                     // @whj-notice todo: 这里应该触发具体的二阶段逻辑， 如果小转大，这里应该是大宗上架的逻辑； 如果大转小，这里应该是小包上架的逻辑
                 },
                 'after' => function () {
-
                 },
             ],
             [
