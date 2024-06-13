@@ -8,6 +8,7 @@ use App\BulkWarehouseEntry;
 use App\BulkWarehouseStorage;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehousesStorage;
@@ -241,7 +242,7 @@ class NonTransportEntryPutAwayNotFullTest extends FeatureTestCase
         $stockTake->save();
         $item = factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity1->id,
-            'count' => 10,
+            'count' => 2,
             'stocktake_id' => $stockTake->id,
         ]);
         // 整理测试数据
@@ -250,7 +251,7 @@ class NonTransportEntryPutAwayNotFullTest extends FeatureTestCase
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        // 拿一个密集区出来
+        // 拿一个密集区出来先上架成功
         $storageStack = WarehousesStorage::query()
             ->whereNull('commodity_id')
             ->where([
@@ -258,9 +259,6 @@ class NonTransportEntryPutAwayNotFullTest extends FeatureTestCase
                 'storage_area' => Warehouse::AREA_STACK,
             ])
             ->first();
-        $storageStack->is_transport = true;
-        $storageStack->save();
-
         $requestData = [
             'id' => $entry->id,
             'stocktake_id' => $stockTake->id,
@@ -270,7 +268,31 @@ class NonTransportEntryPutAwayNotFullTest extends FeatureTestCase
                     'SKU' => $commodity1->SKU,
                     'storage_area' => Warehouse::AREA_STACK,
                     'container_id' => $storageStack->container_id,
-                    'count' => 10,
+                    'count' => 2,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $item->id,
+                ],
+            ],
+        ];
+        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+
+        //把储位改为转运
+        $storageStack->is_transport = true;
+        $storageStack->save();
+
+        //再上架,无法成功
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $storageStack->container_id,
+                    'count' => 2,
                     'maxcount' => '20',
                     'stocktake_item_id' => $item->id,
                 ],
@@ -279,35 +301,15 @@ class NonTransportEntryPutAwayNotFullTest extends FeatureTestCase
         $url = route('admin.bulk-warehouse-entries.do-put-away');
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(422);
+        $content = json_decode($response->content(), true);
+        $this->assertStringContainsString('是转运储位，非转运不可以上架', $content['message']);
 
-        //储位改为非转运储位进行上架成功
+        //把储位改为非转运储位可以上架成功
         $storageStack->is_transport = false;
         $storageStack->save();
-        $requestData = [
-            'id' => $entry->id,
-            'stocktake_id' => $stockTake->id,
-            'shelves_data' => [
-                [
-                    'commodity_id' => $commodity1->id,
-                    'SKU' => $commodity1->SKU,
-                    'storage_area' => Warehouse::AREA_STACK,
-                    'container_id' => $storageStack->container_id,
-                    'count' => 10,
-                    'maxcount' => '20',
-                    'stocktake_item_id' => $item->id,
-                ],
-            ],
-        ];
         $url = route('admin.bulk-warehouse-entries.do-put-away');
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(200);
-
-        //把储位改为转运储位是不能上架成功
-        $storageStack->is_transport = true;
-        $storageStack->save();
-        $url = route('admin.bulk-warehouse-entries.do-put-away');
-        $response = $this->adminSignIn()->post($url, $requestData);
-        $response->assertStatus(422);
     }
 
     //

@@ -72,16 +72,19 @@ class PutAwayStorageStockTakeTest extends TestCase
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => 1000,
         ]);
         $containerRack2 = factory(WarehousesStorage::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => 1001,
         ]);
         $containerRack3 = factory(WarehousesStorage::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => 1002,
         ]);
         // 整理一下清点数据
         $stockTake = factory(WarehouseEntriesStocktake::class)->create([

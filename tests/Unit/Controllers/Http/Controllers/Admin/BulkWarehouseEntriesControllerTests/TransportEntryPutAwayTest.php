@@ -17,6 +17,7 @@ use App\BulkWarehouseStorage;
 use App\Models\WarehouseEntriesStockTakeBox;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -355,6 +356,70 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
         $this->assertStringContainsString('系统中未查找到需要上架的储位', $content['message']);
+    }
+
+    /**
+     * //转运当前只能上架到全新储位或is_transport=true的储位
+     * @group TransportEntryPuaAwayTest-testPutFirstIsTransportFalseStorage
+     */
+    public function testPutFirstIsTransportFalseStorage()
+    {
+        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        list($entry, $warehouseEntryBoxs) = $this->getEntryData(4, 2);
+        $entryBoxs = [$warehouseEntryBoxs[0]];
+        list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, $entryBoxs);
+        $stockTakeBoxItem1 = $stockTakeBoxItems[0];
+
+        $storages = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->where('is_full',false)
+            ->orderBy('id')
+            ->limit(2)
+            ->get();
+        $storage1 = $storages[0];
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                [
+                    "box_id" => $stockTakeBoxItem1->box_id,
+                    "storage_area" => $storage1->storage_area,
+                    "container_id" => $storage1->container_id,
+                    "is_full" => false,
+                ],
+            ],
+        ];
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertOk();
+
+        //把储位改为非转运
+        $storage1->is_transport = false;
+        $storage1->save();
+        //储位非转运再上架是无法上架的
+        list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[1]]);
+        $stockTakeBoxItem1 = $stockTakeBoxItems[0];
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                [
+                    "box_id" => $stockTakeBoxItem1->box_id,
+                    "storage_area" => $storage1->storage_area,
+                    "container_id" => $storage1->container_id,
+                    "is_full" => false,
+                ],
+            ],
+        ];
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(422);
+
+        //把储位改为转运储位可以上架成功
+        $storage1->is_transport = true;
+        $storage1->save();
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(200);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Observers\UserDisableObserver;
 use App\Services\DataType\DataTypeSelector;
