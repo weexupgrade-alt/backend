@@ -141,24 +141,23 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             }
         }
 
-        // 此外，可能还有一些订单，在总库存层面是充足的，但是未有锁定库存（比如等待补货状态下），也需此次库存增加，其可以生成下架方案了，尝试对其锁库存生成下架方案；
-        if ($this->type == OutboundOrder::class) {
-            Helper::writeLog('item_lock', "relock item in available increase job, commodity_id: {$commodity->id}, warehouse_id: {$this->warehouseId}");
-            $orders = OutboundOrder::where('user_id', $commodity->user_id)
-                ->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
-                ->where('stock_sufficiency', true) // 必须要订单所有 sku 都库存充足。如果是增加库存的操作，如上架/撤回订单，该脚本的前面的逻辑会将订单置为库存充足
-                ->whereHas('items', function ($query) use ($commodity) {
-                    $query->where('commodity_id', $commodity->id)
-                        ->where(function ($query) {
-                            $query->whereNull('lock_status')
-                                ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
-                        });
-                })->orderBy('confirm_at', 'asc')->get();
-            $chunks = $orders->chunk(10);
-            foreach ($chunks as $orders) {
-                OrderBacklogLockJob::dispatch($orders->pluck('id')->toArray())
-                    ->onQueue($queue);
-            }
+        // 此外，可能还有一些订单，在总库存层面是充足的，但是未有锁定库存（比如等待补货状态下），也许此次库存增加，其可以生成下架方案了，尝试对其锁库存生成下架方案；
+        Helper::writeLog('item_lock', "relock item in available increase job, commodity_id: {$commodity->id}, warehouse_id: {$this->warehouseId}");
+        $query = $this->type == OutboundOrder::class ? OutboundOrder::query() : BulkOutboundOrder::query();
+        $orders = $query->where('user_id', $commodity->user_id)
+            ->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
+            ->where('stock_sufficiency', true) // 必须要订单所有 sku 都库存充足。如果是增加库存的操作，如上架/撤回订单，该脚本的前面的逻辑会将订单置为库存充足
+            ->whereHas('items', function ($query) use ($commodity) {
+                $query->where('commodity_id', $commodity->id)
+                    ->where(function ($query) {
+                        $query->whereNull('lock_status')
+                            ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
+                    });
+            })->orderBy('confirm_at', 'asc')->get();
+        $chunks = $orders->chunk(10);
+        foreach ($chunks as $orders) {
+            OrderBacklogLockJob::dispatch($orders->pluck('id')->toArray(), $this->type)
+                ->onQueue($queue);
         }
     }
 }

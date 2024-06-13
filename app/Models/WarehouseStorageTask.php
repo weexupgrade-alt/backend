@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\BulkCommodity;
+use App\BulkOutboundOrder;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
 use App\Commodity;
@@ -332,7 +333,7 @@ class WarehouseStorageTask extends Model implements Auditable
                         $this->commodity->user_id,
                         $this->warehouse_id,
                         $this->commodity_id,
-                        OutboundOrder::class,
+                        WarehousesStorageCommoditiesBacklog::isBulkTask($this->source_type) ? BulkOutboundOrder::class : OutboundOrder::class,
                         3 //运行到这里时，数据库变更已经完成，即将提交事务，所以 delay 3秒是足够了
                     );
                 }
