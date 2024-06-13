@@ -332,7 +332,7 @@ class StorageManager
             ->select('bulk_storage_box_id');
         //找到储位箱子对应的储位有哪些未满
         $maxLimit = 20;//最多20个储位
-        $warehouseStorageModel = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)
+        $warehouseStorageModel = $this->modelWarehousesStorageQuery()
             ->whereHas('storageBoxes', function (Builder $query) use ($storageBoxIds,$entryId) {
                 return $query->whereIn('id', $storageBoxIds);
                     //->where("tracking_no",BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY.'-'.$entryId);
