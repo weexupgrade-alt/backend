@@ -14,7 +14,7 @@ use App\WarehousesStorage;
 /**
  * 大宗非转运头程：清点 和 上架 测试
  */
-class NonTransportEntryStockTakeAndPutAwayTest extends BulkEntryStockTakeAndPuaAwayTest
+class NonTransportEntryStockTakeAndPutAwayTest extends BulkEntryStockTakeAndPutAwayTest
 {
     /**
      * 测试：货柜规格相关验证

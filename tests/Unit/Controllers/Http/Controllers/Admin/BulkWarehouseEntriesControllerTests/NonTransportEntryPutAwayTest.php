@@ -811,7 +811,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             throw new \Exception('批次创建失败');
         }
         // 批次数据是否正确
-        $this->assertEquals('bulk-warehouse-entry', $warehouseStorageCommodity->source);
+        $this->assertEquals(BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY, $warehouseStorageCommodity->source);
         $this->assertEquals(20, $warehouseStorageCommodity->count);
         $this->assertEquals($warehouseStorageCommodity->source_id, $entry->id);
 
@@ -849,7 +849,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $this->assertNotNull($history);
         $this->assertEquals(WarehousesStorage::TYPE_BOX, $history->type);
         $this->assertEquals(80000, $history->user_id);
-        $this->assertEquals(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY, $history->source);
+        $this->assertEquals(BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY, $history->source);
         $this->assertEquals('USD', $history->currency);
 
         // 查看发货区域表是否正常创建
@@ -917,7 +917,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             throw new \Exception('批次创建失败');
         }
         // 批次数据是否正确
-        $this->assertEquals('bulk-warehouse-entry', $warehouseStorageCommodity->source);
+        $this->assertEquals(BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY, $warehouseStorageCommodity->source);
         $this->assertEquals(20, $warehouseStorageCommodity->count);
         $this->assertEquals($warehouseStorageCommodity->source_id, $entry->id);
 
@@ -978,7 +978,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             throw new \Exception('批次创建失败');
         }
         // 批次数据是否正确
-        $this->assertEquals('bulk-warehouse-entry', $warehouseStorageCommodity->source);
+        $this->assertEquals(BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY, $warehouseStorageCommodity->source);
         $this->assertEquals(20, $warehouseStorageCommodity->count);
         $this->assertEquals($warehouseStorageCommodity->source_id, $entry->id);
 
