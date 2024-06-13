@@ -199,8 +199,7 @@ class PutAwayTest extends TestCase
 
         $response = $this->adminSignIn()->post(route($putAwayUrl), $requestData);
         $content = json_decode($response->content(), true);
-        print_r($content);
-        die;
+        $response->assertOk();
     }
 
     /**
@@ -282,7 +281,6 @@ class PutAwayTest extends TestCase
 
         $response = $this->adminSignIn()->post(route($putAwayUrl), $requestData);
         $content = json_decode($response->content(), true);
-        print_r($content);
-        die;
+        $response->assertOk();
     }
 }
