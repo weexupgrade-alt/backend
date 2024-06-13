@@ -387,7 +387,7 @@ class WarehousesStorage extends Model implements Auditable
         $this->save();
 
         // 在这里释放储位对应箱子
-        if (empty($this->storageBox)) {
+        if (empty($this->storageBoxes)) {
             // 没拿到箱子说明是意外情况，记录！调查！查！
             $content = '释放储位箱子不存在，储位信息：' . json_encode($this);
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
@@ -395,7 +395,7 @@ class WarehousesStorage extends Model implements Auditable
             ]);
             throw new LogicException('出库箱子未查询到，请稍后重试');
         }
-        $this->storageBox->each(function ($box) {
+        $this->storageBoxes->each(function ($box) {
             $box->tryRelease();
         });
         // 在这里释放储位对应的储位历史
