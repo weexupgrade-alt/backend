@@ -377,8 +377,8 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             ->where('is_full',false)
             ->orderBy('id')
             ->limit(2)
-            ->get();
-        $storage1 = $storages[0];
+            ->first();
+        $storage1 = $storages;
         $requestData = [
             'id' => $entry->id,
             'stocktake_id' => $stockTake->id,
@@ -395,6 +395,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $response->assertOk();
 
         //把储位改为非转运
+        $storage1->refresh();
         $storage1->is_transport = false;
         $storage1->save();
         //储位非转运再上架是无法上架的
