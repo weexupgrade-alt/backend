@@ -47,7 +47,7 @@ class BulkWarehouseManager
              * 查找到上架储位信息， 转运这里是要上一大批商品的， 所以这里商品id传递 0
              * 这里传递 count 并不是最终上架的 count，所以先传入一个站位
              */
-            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType);
+            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true);
             // 处理是否放满的逻辑
             if (is_bool($isFull)) {
                 $container->is_full = $isFull;

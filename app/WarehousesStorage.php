@@ -307,10 +307,12 @@ class WarehousesStorage extends Model implements Auditable
      * @param $count
      * @param $containerId
      * @param $storageArea
+     * @param $containerType
+     * @param $isTransport
      * @throws InventoryException
      * @throws LogicException
      */
-    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null)
+    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null, $isTransport = false)
     {
         $isNewStorage = false;
         if ($count == 0) {
@@ -342,6 +344,7 @@ class WarehousesStorage extends Model implements Auditable
             $isNewStorage = true;
         }
 
+        $container->is_transport = $isTransport;
         $container->commodity_id = $commodityId;
         $container->data_type = 'commodity';
         $container->save();

@@ -252,7 +252,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         ]);
     }
 
-    public static function newTryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null)
+    public static function newTryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null, $isTransport = false)
     {
         $isNewStorage = false;
         if ($count == 0) {
@@ -284,6 +284,7 @@ class BulkWarehouseStorage extends Model implements Auditable
             $isNewStorage = true;
         }
 
+        $container->is_transport = $isTransport;
         $container->commodity_id = $commodityId;
         $container->data_type = 'bulk_commodity';
         $container->save();

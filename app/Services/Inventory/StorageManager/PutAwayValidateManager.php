@@ -102,6 +102,11 @@ class PutAwayValidateManager
                         throw new InventoryException('储位：' . $this->containerId . ' 当前容量已超最大容量 ');
                     }
                 }
+                // 验证下当前上架是否是上架不符合要求的储位
+                // 比如非转运的上架 不可能上架转运储位
+                if ($this->container->is_transport && !is_null($this->container->commodity_id)) {
+                    throw new InventoryException('储位：' . $this->containerId . ' 是转运储位，非转运不可以上架');
+                }
             }
 
             /**
@@ -342,6 +347,12 @@ class PutAwayValidateManager
                 // 转运不可以上到流通区
                 if ($this->storageArea == Warehouse::AREA_RACK) {
                     throw new LogicException('储位编号：' . $this->containerId . ' 此储位是流通区，转运不可以上到流通区');
+                }
+
+                // 验证下当前上架是否是上架不符合要求的储位
+                // 比如转运的上架 不可能上架非转运储位
+                if (!$this->container->is_transport && !is_null($this->container->commodity_id)) {
+                    throw new InventoryException('储位：' . $this->containerId . ' 是非转运储位，转运不可以上架');
                 }
             }
         };
