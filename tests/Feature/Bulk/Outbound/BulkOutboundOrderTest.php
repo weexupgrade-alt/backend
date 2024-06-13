@@ -86,6 +86,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ]);
 
         $order->stock_sufficiency = true;
+        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
         $order->save();
 
         factory(WarehouseCommoditiesArea::class)->create([
