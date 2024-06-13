@@ -118,6 +118,20 @@ class StorageManager
     }
 
     /**
+     * 临时控制逻辑，大宗产品上架的时候，不可以上架到流通区
+     */
+    public static function tempBulkEntriesPutAwayNotRack($shelvesData)
+    {
+        $rackArea = collect($shelvesData)->filter(function ($data) {
+            return $data['storage_area'] == Warehouse::AREA_RACK;
+        })->first();
+
+        if ($rackArea) {
+            throw new LogicException('大宗上架不可以上架到流通区');
+        }
+    }
+
+    /**
      * 有清点单的上架，这里需要一个验证，验证上架的商品数量，和清点的商品数量要一致
      * 不一致要报错
      */
