@@ -2,14 +2,10 @@
 
 namespace App\Console\Commands\Ones\BulkWarehouse3;
 
-use App\BulkWarehouseStorage;
 use App\Helper;
 use App\Warehouse;
-use Godruoyi\Snowflake\LaravelSequenceResolver;
-use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class SetBulkCommoditiesWarehouseAreaAsStackCommand extends Command
@@ -63,7 +59,6 @@ class SetBulkCommoditiesWarehouseAreaAsStackCommand extends Command
                 throw $th;
             }
 
-            // 创建物化视图
             $this->handelMsg('回滚完成。');
 
             return;
@@ -150,27 +145,5 @@ class SetBulkCommoditiesWarehouseAreaAsStackCommand extends Command
         }
 
         Helper::WriteLog('bulk-warehouse-3-set-bulk-commodities-warehouse-area-as-stack', $msg);
-    }
-
-    /**
-     * 生成雪花id
-     */
-    public static function createSnowtId()
-    {
-        $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
-        $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
-        return $snowflake->id();
-    }
-
-    public static function getLastBulkContainerId()
-    {
-        // 查询大宗最大储位编号
-        $lastBulkContainer = BulkWarehouseStorage::query()
-            ->orderByDesc('container_id')
-            ->first();
-        $lastBulkContainerId = isset($lastBulkContainer->container_id) ? (int)$lastBulkContainer->container_id + 1 : 100000;
-        $lastBulkContainerId = explode('(', (string)$lastBulkContainerId)['0'];
-
-        return $lastBulkContainerId;
     }
 }
