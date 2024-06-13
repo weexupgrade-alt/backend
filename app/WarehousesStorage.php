@@ -332,7 +332,7 @@ class WarehousesStorage extends Model implements Auditable
             ->orderBy('id', 'desc')
             ->first();
 
-        if (empty($container)) {
+        if (is_null($container)) {
             throw new InventoryException('系统中未查找到需要上架的储位');
         }
 

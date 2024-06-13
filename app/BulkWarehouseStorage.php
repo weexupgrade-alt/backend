@@ -278,7 +278,7 @@ class BulkWarehouseStorage extends Model implements Auditable
             throw new InventoryException('系统中未查找到需要上架的储位');
         }
 
-        if (empty($container->commodity_id)) {
+        if (is_null($container->commodity_id)) {
             // 占据储位， 检查锁
             self::lockStorageOccupyRelease($container->id);
             $isNewStorage = true;
