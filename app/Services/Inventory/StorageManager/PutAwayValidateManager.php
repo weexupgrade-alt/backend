@@ -351,7 +351,7 @@ class PutAwayValidateManager
 
                 // 验证下当前上架是否是上架不符合要求的储位
                 // 比如转运的上架 不可能上架非转运储位
-                if (!$this->container->is_transport && !is_null($this->container->commodity_id)) {
+                if (!$storage->is_transport && !is_null($storage->commodity_id)) {
                     throw new InventoryException('储位：' . $this->containerId . ' 是非转运储位，转运不可以上架');
                 }
             }
