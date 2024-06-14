@@ -85,7 +85,7 @@ class FedexLargeTest extends FeatureTestCase
         $channel = $order->getShippingChannel();
         $extraPrice = $channel->getExtraPrice($order, true);
         $this->assertEquals(true, $extraPrice['over_weight']);
-        $this->assertEquals(12.5, $extraPrice['extra_price']); //超重附加费，收费为12.5
+        $this->assertEquals(9.5, $extraPrice['extra_price']); //超重附加费，收费为9.5
         $this->assertEquals($commodity['weight'], $extraPrice['meta']['calc_weight']);
     }
     /**
