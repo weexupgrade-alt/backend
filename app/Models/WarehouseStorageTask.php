@@ -788,7 +788,7 @@ class WarehouseStorageTask extends Model implements Auditable
         } else {
             $commodityId = $commodity->id;
         }
-        $shelvesManager = new ShelvesManager('commodity',$commodityId, $this->warehouse_id, $this->count, ShelvesManager::SOURCE_TYPE_BULK_COMMODITY, $this->id);
+        $shelvesManager = new ShelvesManager('commodity', $commodityId, $this->warehouse_id, $this->count, ShelvesManager::SOURCE_TYPE_BULK_COMMODITY, $this->id);
         $shelvesManager->commodity = $bulkCommodity;
         $data['shelvesStorageInfo'] = $shelvesManager->shelvesStorageInfo();
 

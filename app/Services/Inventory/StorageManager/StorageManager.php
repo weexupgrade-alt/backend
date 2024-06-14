@@ -4,7 +4,6 @@ namespace App\Services\Inventory\StorageManager;
 
 use App\BulkStorageBoxMap;
 use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseStoragePutawayHoldLog;
@@ -333,16 +332,15 @@ class StorageManager
         //找到储位箱子对应的储位有哪些未满
         $maxLimit = 20;//最多20个储位
         $warehouseStorageModel = $this->modelWarehousesStorageQuery()
-            ->whereHas('storageBoxes', function (Builder $query) use ($storageBoxIds,$entryId) {
+            ->whereHas('storageBoxes', function (Builder $query) use ($storageBoxIds) {
                 return $query->whereIn('id', $storageBoxIds);
-                    //->where("tracking_no",BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY.'-'.$entryId);
             })
             ->where('warehouse_id', $warehouseId)
-            ->where('is_transport',true)
+            ->where('is_transport', true)
             ->limit($maxLimit);
         //先只取未满的储位
         $warehouseStorage = $warehouseStorageModel->where('is_full', false)->get();
-        if($warehouseStorage->isEmpty()){
+        if ($warehouseStorage->isEmpty()) {
             //没有未满的储位，则取已经满的储位。方便判断是否首次上架，有上架过储位代表非首次
             $warehouseStorage = $warehouseStorageModel->where('is_full', true)->get();
         }

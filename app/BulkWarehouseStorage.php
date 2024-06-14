@@ -495,8 +495,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                         return $container->storageBoxes->reduce(function ($carry, $box) {
                                 return $carry + $box->items->sum(function ($item) {
                                         return $item->mounted_count * $item->commodity->volume('m');
-                                    });
-                            }, 0) < 2;
+                                });
+                        }, 0) < 2;
                     })
                     ->first();
             } elseif ($source == self::SOURCE_WAREHOUSE_ENTRY) {
@@ -1104,5 +1104,4 @@ class BulkWarehouseStorage extends Model implements Auditable
         $totalMountedCount = $this->total_mounted_count;
         return $maxcount - $totalMountedCount >= 0 ? $maxcount - $totalMountedCount : 0;
     }
-
 }

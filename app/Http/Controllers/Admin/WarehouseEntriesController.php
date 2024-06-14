@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkCommodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
@@ -282,6 +283,7 @@ class WarehouseEntriesController extends BaseController
                 }
             } else {
                 // 走单个商品推荐
+                /** @var BulkCommodity $commodity */
                 $commodity = $this->modelCommodityQuery($dataType)->where('barCode', $barCode)->first();
                 $manager = new ShelvesManager($this->getResourceModelDataType(), $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
                 $shelvesStorageInfo = $manager->shelvesStorageInfo();

@@ -125,5 +125,4 @@ trait DataTypeSwitchModelTrait
     {
         return 'bulk_commodity';
     }
-
 }

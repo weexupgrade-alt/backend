@@ -6,7 +6,6 @@ use App\BulkCommodity;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehouseStorage;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorage;
@@ -302,7 +301,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends BulkEntryStockTakeAndPutA
         // 对清点进行上架
         $bulkWarehouseStorage = WarehousesStorage::query()
             ->whereNull('commodity_id')
-            ->where('storage_area',Warehouse::AREA_STACK)
+            ->where('storage_area', Warehouse::AREA_STACK)
             ->first();
 
         $this->adminSignIn()->post(route('admin.bulk-warehouse-entries.do-put-away'), [
