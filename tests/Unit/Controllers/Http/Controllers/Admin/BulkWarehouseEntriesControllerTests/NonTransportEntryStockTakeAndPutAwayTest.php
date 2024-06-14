@@ -284,9 +284,20 @@ class NonTransportEntryStockTakeAndPutAwayTest extends BulkEntryStockTakeAndPutA
             ->first();
         $this->assertNotNull($stock);
 
-        // 有记录了轻点的明细
+        // 有记录了清点的明细
         $stockItems = $stock->items;
         $this->assertNotNull($stockItems);
+
+        //推荐储位
+        $requestData = [
+            'stocktake_id' => $stock->id,
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        $response = $this->adminSignIn()->get(route('admin.bulk-warehouse-entries.recommend') . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        $this->assertCount(1, $containers);
+        $this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
 
         // 对清点进行上架
         $bulkWarehouseStorage = WarehousesStorage::query()

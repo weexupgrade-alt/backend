@@ -336,7 +336,8 @@ class ShelvesManager
         } else {
             $return = [];
             //转运只推荐密集区和卡板区储位
-            if (!$this->isTransport) {
+            //大宗暂都不推荐流通区储位
+            if ($this->switchDataType == $this->getCommodityDataType()) {
                 $newAreaRack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK, [DataTypeScope::class], false);
                 if ($newAreaRack) {
                     $return[] = $this->handleContainerData($newAreaRack);

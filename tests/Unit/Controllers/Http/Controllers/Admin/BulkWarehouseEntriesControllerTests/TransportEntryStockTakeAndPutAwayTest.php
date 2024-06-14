@@ -363,6 +363,7 @@ class TransportEntryStockTakeAndPutAwayTest extends BulkEntryStockTakeAndPutAway
 
     /**
      * 测试：一个完整的 清点 和 上架流程
+     * @group TransportEntryStockTakeAndPutAwayTest-testStockTakeAndPutaway
      */
     public function testStockTakeAndPutaway()
     {
@@ -424,6 +425,17 @@ class TransportEntryStockTakeAndPutAwayTest extends BulkEntryStockTakeAndPutAway
         // 有记录了清点的箱子明细
         $stockBox = $stock->boxes()->where('box_id', $warehouseEntryBox->id)->first();
         $this->assertNotNull($stockBox);
+
+        //推荐储位
+        $requestData = [
+            'stocktake_id' => $stock->id,
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        $response = $this->adminSignIn()->get(route('admin.bulk-warehouse-entries.recommend') . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        $this->assertCount(1, $containers);
+        $this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
 
         // 对清点进行上架
         $bulkWarehouseStorage = WarehousesStorage::query()

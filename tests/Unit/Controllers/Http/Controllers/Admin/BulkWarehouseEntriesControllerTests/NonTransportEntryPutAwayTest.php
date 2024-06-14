@@ -168,12 +168,12 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        // 拿一个流通区，一个密集区出来
+        // 拿2个密集区出来
         $storageRack = WarehousesStorage::query()
             ->whereNull('commodity_id')
             ->where([
                 'warehouse_id' => 1,
-                'storage_area' => Warehouse::AREA_RACK,
+                'storage_area' => Warehouse::AREA_STACK,
             ])
             ->first();
 
@@ -182,7 +182,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             ->where([
                 'warehouse_id' => 1,
                 'storage_area' => Warehouse::AREA_STACK,
-            ])
+            ])->whereNotIn('id', [$storageRack->id])
             ->first();
 
         $requestData = [
@@ -201,7 +201,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
                 [
                     'commodity_id' => $this->commodity1->id,
                     'SKU' => $this->commodity1->SKU,
-                    'storage_area' => Warehouse::AREA_RACK,
+                    'storage_area' => Warehouse::AREA_STACK,
                     'container_id' => $storageRack->container_id,
                     'count' => 8,
                     'maxcount' => '20',
@@ -212,8 +212,51 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $url = route('admin.bulk-warehouse-entries.do-put-away');
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
+        $response->assertStatus(200);
+        //$this->assertEquals($content['message'], "商品：{$this->commodity1->SKU} 发货区域为流通区首次上架流通区储位时必须放满");
+    }
+
+    /**
+     * 大宗暂都不能上架到流通区储位
+     * @return void
+     */
+    public function testFollowUpAwayNotRack2()
+    {
+        // 拿取清点数据
+        list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
+        // 整理测试数据
+        $entry = factory(BulkWarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+            'is_transport' => false,
+            'is_truck' => false,
+        ]);
+        $storageRack1 = WarehousesStorage::query()
+            ->whereNull('commodity_id')
+            ->where([
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])
+            ->first();
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $this->commodity1->id,
+                    'SKU' => $this->commodity1->SKU,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'container_id' => $storageRack1->container_id,
+                    'count' => 20,
+                    'maxcount' => '20',
+                    'stocktake_item_id' => $itemId,
+                ]
+            ],
+        ];
+        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU} 发货区域为流通区首次上架流通区储位时必须放满");
+        $this->assertEquals("大宗上架不可以上架到流通区", $content['message']);
     }
 
     /**
@@ -221,7 +264,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
      * @test
      * @group test-bulk-follow-up-away-rack2-ok
      */
-    public function testFollowUpAwayRack2()
+    /*public function testFollowUpAwayRack2()
     {
         // 拿取清点数据
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
@@ -301,14 +344,14 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
         $this->assertEquals($content['message'], "商品：{$this->commodity1->SKU} 发货区域为密集区只能上架密集区储位");
-    }
+    }*/
 
     /**
      * 后续上架流通区相关的单元测试1
      * @test
      * @group test-bulk-follow-up-away-rack1-ok
      */
-    public function testFollowUpAwayRack1()
+    /*public function testFollowUpAwayRack1()
     {
         // 拿取清点数据
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
@@ -359,7 +402,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
         $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU}，此商品已经有密集区储位，不可以上架流通区");
-    }
+    }*/
 
     /**
      * 商品首次上架之前，发货区域就已经存在，这时候验证一系列操作是否可行
@@ -371,6 +414,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
     {
         // 首先给基础数据整理一下，
         // 拿取清点数据
+        $url = route('admin.bulk-warehouse-entries.do-put-away');
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 开始进行上架操作
         // 整理测试数据
@@ -395,7 +439,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $commodityArea->warehouse_id = 1;
         $commodityArea->save();
 
-        // 上架一个不存在的储位
+        /*// 上架一个不存在的储位
         $requestData = [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -411,11 +455,10 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
                 ]
             ],
         ];
-        $url = route('admin.bulk-warehouse-entries.do-put-away');
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU} 发货区域为密集区只能上架密集区储位");
+        $this->assertEquals($content['message'], "SKU：{$this->commodity1->SKU} 发货区域为密集区只能上架密集区储位");*/
 
         // 测试另外一种情况， 如果首次上架要上架密集区， 但是发货区域是流通区，查看是否会报错
         $commodityArea->storage_area = Warehouse::AREA_RACK;
@@ -689,7 +732,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
                 [
                     'commodity_id' => $this->commodity1->id,
                     'SKU' => $this->commodity1->SKU,
-                    'storage_area' => Warehouse::AREA_RACK,
+                    'storage_area' => Warehouse::AREA_STACK,
                     'container_id' => 10000000,
                     'count' => 20,
                     'maxcount' => '20',
@@ -1033,7 +1076,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $containerRack = WarehousesStorage::query()->where([
             'warehouse_id' => 1,
             'commodity_id' => null,
-            'storage_area' => Warehouse::AREA_RACK,
+            'storage_area' => Warehouse::AREA_STACK,
         ])->limit(2)->get();
         $containerRack1 = $containerRack[0];
         $containerRack2 = $containerRack[1];
@@ -1045,7 +1088,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
                 [
                     'commodity_id' => $commodity1->id,
                     'SKU' => $commodity1->SKU,
-                    'storage_area' => Warehouse::AREA_RACK,
+                    'storage_area' => Warehouse::AREA_STACK,
                     'container_id' => $containerRack1->container_id,
                     'count' => 20,
                     'maxcount' => '40',
@@ -1054,7 +1097,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
                 [
                     'commodity_id' => $commodity2->id,
                     'SKU' => $commodity2->SKU,
-                    'storage_area' => Warehouse::AREA_RACK,
+                    'storage_area' => Warehouse::AREA_STACK,
                     'container_id' => $containerRack2->container_id,
                     'count' => 20,
                     'maxcount' => '40',

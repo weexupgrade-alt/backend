@@ -328,7 +328,8 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertStringContainsString("转运不可以上到流通区", $content['message']);
+        //$this->assertStringContainsString("转运不可以上到流通区", $content['message']);
+        $this->assertStringContainsString("大宗上架不可以上架到流通区", $content['message']);
 
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0]]);
         $stockTakeBox2Item1 = $stockTakeBoxItems[0];

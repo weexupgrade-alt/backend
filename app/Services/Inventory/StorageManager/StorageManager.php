@@ -292,7 +292,7 @@ class StorageManager
             'count' => 0,  // 总占据的数量
         ];
         // 根据商品id 去查询储位
-        $warehouseStorage = $this->modelWarehousesStorageQuery()
+        $warehouseStorage = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)
             ->where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
             ->get();
@@ -326,9 +326,10 @@ class StorageManager
 
         //找到头程的所有箱子和头程箱子
         $entry = $this->modelEntryQuery()->where('id', $entryId)->first();
-        $entryBoxIds = $entry->boxes()->get()->pluck("id");
+        $entryBoxIds = $entry->boxes()->select('id');
         //找到头程箱子对应的储位箱子
-        $storageBoxIds = BulkStorageBoxMap::query()->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds)->get()->pluck('bulk_storage_box_id');
+        $storageBoxIds = BulkStorageBoxMap::query()->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds)
+            ->select('bulk_storage_box_id');
         //找到储位箱子对应的储位有哪些未满
         $maxLimit = 20;//最多20个储位
         $warehouseStorageModel = $this->modelWarehousesStorageQuery()
@@ -366,7 +367,7 @@ class StorageManager
      */
     public function getStorageInfo(int $containerId, string $storageArea, int $warehouseId)
     {
-        return $this->modelWarehousesStorageQuery()
+        return WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
@@ -404,7 +405,8 @@ class StorageManager
         $query->whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)
             ->where('storage_area', $warehouseArea)
-            ->whereNotIn('id', $excludeIds);
+            ->whereNotIn('id', $excludeIds)
+            ->whereRaw("CAST(container_id AS BIGINT) < 100000");
         if ($warehouseArea == Warehouse::AREA_STACK) {
             $query = $this->setStackContainerArea($userId, $warehouseId, $query);
         }

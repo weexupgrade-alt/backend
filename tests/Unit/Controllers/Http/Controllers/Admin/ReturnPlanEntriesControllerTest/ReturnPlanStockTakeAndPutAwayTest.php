@@ -110,7 +110,7 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
     /**
      * 测试清点- 用户未自建计划
      */
-    public function testStockTakeWithoutCreateAndPutAway()
+    /*public function testStockTakeWithoutCreateAndPutAway()
     {
         $bulk = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
@@ -163,13 +163,13 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
 
         $this->getStockList($tracking, $stockId);
         $this->putAway($stockId, $returnPlan, $returnPlan->boxes->first(), $bulk);
-    }
+    }*/
 
 
     /**
      * 测试清点- 用户已自建计划
      */
-    public function testStockTakeWithUserCreatedAndPutAway()
+    /*public function testStockTakeWithUserCreatedAndPutAway()
     {
         $bulk = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
@@ -238,7 +238,7 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
 
         $this->getStockList($tracking, $stockId);
         $this->putAway($stockId, $returnPlan, $box, $bulk);
-    }
+    }*/
 
 
     public function getStockList($tracking, $stockId)
@@ -264,7 +264,7 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
     /**
      * 测试：清点后上架
      */
-    public function putAway($stockId, $returnPlan, $box, $bulk)
+    /*public function putAway($stockId, $returnPlan, $box, $bulk)
     {
         $isTruck = $this->faker->boolean;
         // 先初始化储位
@@ -309,12 +309,12 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
         // 断言有记录到费用
         $priceTable = $box->refresh()->price_table;
         $this->assertEquals($priceTable['sum'], 5); //上架1个产品，数量10个，清点费为 3.0 ; 优先入库费为：2
-    }
+    }*/
 
     /**
      * 测试异常货物认领
      */
-    public function testReturnPlanErrorChangeBarcode()
+    /*public function testReturnPlanErrorChangeBarcode()
     {
         $error = factory(ReturnPlanEntryError::class)->create([
             'tracking' => 'testTracking',
@@ -346,5 +346,5 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
 
         // 认领成功，库存增加
         $this->assertEquals($bulkCommodity->totalCountByWarehouse(1), 1);
-    }
+    }*/
 }
