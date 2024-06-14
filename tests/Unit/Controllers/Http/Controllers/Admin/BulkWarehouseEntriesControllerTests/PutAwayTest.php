@@ -17,6 +17,7 @@ use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Mockery\MockInterface;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -67,6 +68,15 @@ class PutAwayTest extends TestCase
                     'name' => 'CHARGE_NAME_UNLOADING_SKUS',
                 ]
             ]);
+        });
+        $this->mock('message_server', function (MockInterface $mock) {
+            $mock->shouldReceive('createMessage')->withAnyArgs();
+            $mock->shouldReceive('getMessage')->withAnyArgs();
+            $mock->shouldReceive('getMergedMessage')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
+            $mock->shouldReceive('getMergedMessageJsonFilter')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
+            $mock->shouldReceive('getMessageList')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
+            $mock->shouldReceive('sendGetRequest')->withAnyArgs();
+            $mock->shouldReceive('sendPostRequest')->withAnyArgs();
         });
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
