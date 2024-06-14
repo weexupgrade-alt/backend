@@ -45,7 +45,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         $id = $request->input('id');
         $res = null;
 
-        /** @var BulkWarehouseEntry $entry */
+        /** @var BulkWarehouseEntry|null $entry */
         $entry = $this->findResourceById($id);
 
         // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位

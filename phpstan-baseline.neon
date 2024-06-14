@@ -247,6 +247,11 @@ parameters:
 			path: app/BulkWarehouseStorage.php
 
 		-
+			message: "#^json_encode can not call the toArray method of the model class$#"
+			count: 1
+			path: app/BulkWarehouseStorage.php
+
+		-
 			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
 			count: 4
 			path: app/BulkWarehouseStorage.php

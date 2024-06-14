@@ -47,6 +47,7 @@ class BulkWarehouseManager
              * 查找到上架储位信息， 转运这里是要上一大批商品的， 所以这里商品id传递 0
              * 这里传递 count 并不是最终上架的 count，所以先传入一个站位
              */
+            /** @var BulkWarehouseStorage|null $container */
             list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true);
             // 处理是否放满的逻辑
             if (is_bool($isFull)) {
@@ -182,6 +183,7 @@ class BulkWarehouseManager
             BulkWarehousesPutCommodityBatch::tryGenerate($storageBatch, $commodityId);
 
             // 查找到上架储位信息
+            /** @var BulkWarehouseStorage|null $container */
             list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType);
 
             // 如果是首次上架，紧接着就创建储位占据历史
@@ -282,44 +284,44 @@ class BulkWarehouseManager
     {
         $saved = true;
 
-        \DB::transaction(function () use (&$saved) {
-            // 储位变更
-            // 大宗/退仓 储位/Box/BoxItems的占用
-            $changed = BulkWarehouseStorage::putAway($this->bulkWarehouseBox);
-            $this->changedStorages = array_merge($this->changedStorages, [$changed]);
-
-            //构造日志
-            $this->logBuilder->setChangedStorages($this->changedStorages);
-
-            $warehouseId = $this->bulkWarehouseBox->warehouseId();
-
-            // 库存数变更
-            // 大宗产品warehouse total mounted count数增减
-            foreach ($this->bulkWarehouseBox->items() as $boxItem) {
-                $count = $boxItem['count'];
-                /** @var BulkCommodity $commodity */
-                $commodity = BulkCommodity::find($boxItem['commodity_id']);
-                list($beforeCount, $afterCount) = $commodity->addWarehouseMountedCount($count, $warehouseId);
-
-                $this->changedCount[] = [
-                    'commodity' => $commodity,
-                    'warehouseId' => $warehouseId,
-                    'beforeCount' => $beforeCount,
-                    'afterCount' => $afterCount,
-                    'type' => InventoryLog::METHOD_PUTAWAY,
-                    'count' => $count,
-                ];
-
-                $log = new BulkWarehouseInventoryLogger();
-                $log->setBulkCommodity($commodity);
-                $log->setWarehouseId($warehouseId);
-                $log->setBeforeQuantity($beforeCount);
-                $log->setAddQuantity($count);
-                $this->logBuilder->setChangedLog($log);
-
-                $saved = $saved && true;
-            };
-        });
+//        \DB::transaction(function () use (&$saved) {
+//            // 储位变更
+//            // 大宗/退仓 储位/Box/BoxItems的占用
+//            $changed = BulkWarehouseStorage::putAway($this->bulkWarehouseBox);
+//            $this->changedStorages = array_merge($this->changedStorages, [$changed]);
+//
+//            //构造日志
+//            $this->logBuilder->setChangedStorages($this->changedStorages);
+//
+//            $warehouseId = $this->bulkWarehouseBox->warehouseId();
+//
+//            // 库存数变更
+//            // 大宗产品warehouse total mounted count数增减
+//            foreach ($this->bulkWarehouseBox->items() as $boxItem) {
+//                $count = $boxItem['count'];
+//                /** @var BulkCommodity $commodity */
+//                $commodity = BulkCommodity::find($boxItem['commodity_id']);
+//                list($beforeCount, $afterCount) = $commodity->addWarehouseMountedCount($count, $warehouseId);
+//
+//                $this->changedCount[] = [
+//                    'commodity' => $commodity,
+//                    'warehouseId' => $warehouseId,
+//                    'beforeCount' => $beforeCount,
+//                    'afterCount' => $afterCount,
+//                    'type' => InventoryLog::METHOD_PUTAWAY,
+//                    'count' => $count,
+//                ];
+//
+//                $log = new BulkWarehouseInventoryLogger();
+//                $log->setBulkCommodity($commodity);
+//                $log->setWarehouseId($warehouseId);
+//                $log->setBeforeQuantity($beforeCount);
+//                $log->setAddQuantity($count);
+//                $this->logBuilder->setChangedLog($log);
+//
+//                $saved = $saved && true;
+//            };
+//        });
 
         return $saved;
     }
