@@ -199,7 +199,7 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
                 'warehouse_id' => $this->warehouseId
             ])->whereNotNull('container_id')
             ->first();
-        $this->assertNotNull($container->storageBox);
+        $this->assertNotNull($container->storageBoxes);
 
         //验证出库单完成
         $order = OutboundOrder::find($order->id);
