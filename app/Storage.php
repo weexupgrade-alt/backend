@@ -58,12 +58,7 @@ class Storage extends AppModel
         $this->save();
     }
 
-    /**
-     * @whj-notice
-     * 大宗储位3.0， 一个储位只会对应1个箱子，1箱子对应1产品
-     * 那么从储位这里就能拿到商品的所有批次，和小包的：  WarehousesStorage::storageCommodity() 一样
-     * 最终到模型合并时，这2个方法，也能一起合并
-     */
+
     public function storageCommodity()
     {
         return $this->hasMany($this->isBulk() ? BulkStorageBoxItem::class : WarehousesStorageCommodity::class, 'container_id', 'container_id')
