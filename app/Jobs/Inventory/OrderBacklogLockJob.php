@@ -13,7 +13,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * 小包订单生成下架方案 Job
+ * 小包 和 大宗订单生成下架方案 Job
  */
 class OrderBacklogLockJob implements ShouldQueue
 {
@@ -28,16 +28,19 @@ class OrderBacklogLockJob implements ShouldQueue
 
     public array $orderIds;
 
-    public function __construct($orderIds)
+    public $type;
+
+    public function __construct($orderIds, $type = OutboundOrder::class)
     {
         $this->orderIds = $orderIds;
+        $this->type = $type;
     }
 
     public function handle(): void
     {
-        foreach ($this->orderIds as $ordersId) {
+        foreach ($this->orderIds as $orderId) {
             /** @var OutboundOrder $order */
-            $order = OutboundOrder::findOrFail($ordersId);
+            $order = $this->type == OutboundOrder::class ? OutboundOrder::findOrFail($orderId) : BulkOutboundOrder::findOrFail($orderId);
             try {
                 Helper::WriteLog('inventory', 'try to lockitem' . $order->id);
                 $order->tryLockItems();

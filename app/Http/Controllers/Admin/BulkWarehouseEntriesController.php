@@ -214,7 +214,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         if ($request->isMethod('post')) {
             $arrive = $request->json();
 
-            DB::transaction(function () use ($arrive, $entry) {
+            \DB::transaction(function () use ($arrive, $entry) {
                 foreach ($arrive as $key => $item) {
                     $boxItem = BulkWarehouseEntryBoxItem::find($key);
                     $boxItem->real_count = $item;

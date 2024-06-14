@@ -254,7 +254,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
      */
     protected function getBoxItemCharge(BulkStorageBoxItem $boxItem, BulkCommodity $bulkCommodity, array $priceTable, $bulkDiscount)
     {
-        $currentStorageHistory = $boxItem->container()->currentHistory();
+        $currentStorageHistory = $boxItem->container->currentHistory();
         $releasedAt = $currentStorageHistory->released_at;
         if ($releasedAt) {
             throw new ChargeException("released_at bulk storage found. itemId=" . $boxItem->id);

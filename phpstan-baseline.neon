@@ -173,7 +173,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
-			count: 5
+			count: 4
 			path: app/BulkStorageBoxItem.php
 
 		-
@@ -528,11 +528,6 @@ parameters:
 		-
 			message: "#^Comparison operation \"\\=\\=\" between array\\|bool\\|string\\|null and 99 results in an error\\.$#"
 			count: 1
-			path: app/Console/Commands/Manuals/Init/InitWarehouse.php
-
-		-
-			message: "#^Property App\\\\BulkWarehouseStorage\\:\\:\\$warehouse_id \\(int\\) does not accept array\\|bool\\|string\\|null\\.$#"
-			count: 4
 			path: app/Console/Commands/Manuals/Init/InitWarehouse.php
 
 		-
@@ -1822,11 +1817,6 @@ parameters:
 			path: app/Jobs/ChargeScheduleDoChargeJob.php
 
 		-
-			message: "#^Relation 'items' is not found in App\\\\OutboundOrder model\\.$#"
-			count: 1
-			path: app/Jobs/Inventory/AvaiInventoryIncreaseJob.php
-
-		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 42$#"
 			count: 1
 			path: app/Jobs/Inventory/CheckingOrderInventoryJob.php
@@ -2290,11 +2280,6 @@ parameters:
 			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/BulkCommodityManager.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$delivery\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/BulkOutboundOrderManager.php
 
 		-
 			message: "#^Access to an undefined property object\\:\\:\\$user\\.$#"
