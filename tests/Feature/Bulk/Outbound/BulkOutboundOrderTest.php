@@ -5,10 +5,13 @@ namespace Feature\Bulk\Outbound;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
@@ -98,13 +101,23 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
         ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'label_image_url' => 'http://www.baidu.com',
+        ]);
         factory(BulkOutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulk->id,
             'count' => 1,
         ]);
 
+        \Queue::fake();
         $order->tryLockItems();
+
+        \Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
+        \Queue::assertPushed(OutboundOrderLabelWatermarkTimeout::class, function ($job) use ($order) {
+            return $job->ids = $order->id;
+        });
 
         // 应该能正常锁定到库存：
         $this->assertEquals($order->items->first()->lock_status, OrderItem::SKU_SUFFINCIENCY);

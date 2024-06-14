@@ -416,13 +416,20 @@ class SortableOrder extends AppModel
      */
     public function labelImageWatermarkByKafka($scene = '')
     {
-        // @whj-notice 大宗打水印层级可能较为复杂，先跳过；因为大宗 label 的信息，是保存在 box 这一层级的。怎么打水印，如何打需要进一步确定
-        if ($this->isBulkOrder()) {
+        // 如果是大宗订单，只有第三方订单需要打水印
+        if ($this->isBulkOrder() && !in_array($this->type, [
+                BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+                BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            ])) {
             return false;
         }
-        $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
+        $order = $this->isBulkOrder() ? $this->boxes->first() : $this;
+        $labelImageUrl = $order->attributes['label_image_url'];
+        $originUrl = Helper::ossUrl($labelImageUrl);
         if ($originUrl == '') {
-            if ($this->isShippingLabelRequired()) {
+            if ($this->isBulkOrder()) {
+                throw new LogicException("确认失败，订单未发现label");
+            } else if ($this->isShippingLabelRequired()) {
                 // 未发现label
                 Helper::WriteLog(
                     'kafka_outbound_label_watermark',
@@ -440,13 +447,13 @@ class SortableOrder extends AppModel
 
         // 如果已经打印过，使用 meta 中的 origin_label，即使用原始label
         // 怎么样是否打印过，未打印是这样： /label-of-images/2023/10/label-image-of-3197-O800002310100005，会包含 orderId
-        if (!str_contains($originUrl, $this->orderId) && isset($this->meta['origin_label'])) {
-            $originUrl = Helper::ossUrl($this->meta['origin_label']);
+        if (!str_contains($originUrl, $this->orderId) && isset($order->meta['origin_label'])) {
+            $originUrl = Helper::ossUrl($order->meta['origin_label']);
         } else {
             // 如果第一次打印，保存 label 原始图片到 meta
-            $data = ['origin_label' => $this->attributes['label_image_url']];
-            $this->meta = $this->meta ? array_merge($this->meta, $data) : $data;
-            $this->save();
+            $data = ['origin_label' => $labelImageUrl];
+            $order->meta = $order->meta ? array_merge($order->meta, $data) : $data;
+            $order->save();
         }
 
         // 如果是已经打过了水印，那么再次打，不能添加 QueryString
@@ -459,7 +466,15 @@ class SortableOrder extends AppModel
         }
 
         $desc = $this->itemsToDescription();
-        $shippingChannel = $this->getShippingChannel();
+
+        if ($this->isBulkOrder()) {
+            $channel = $this->deliveries->first()->getShippingChannel();
+            $boxAdapterOrder = new BulkOutboundOrderDeliveryBoxShippingAdapter($order, $channel);
+            $shippingChannel = $boxAdapterOrder->getShippingChannel();
+        } else {
+            $shippingChannel = $this->getShippingChannel();
+        }
+
         $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
         $taskHash = hash('sha256', 'outboundorder_label_watermark_' . $url);
         //生产消息提交给Kafka

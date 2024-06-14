@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class BulkOutboundOrderDeliveryItem extends Model implements Auditable
+class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 {
     use HasSnowflakePrimary;
 
@@ -122,18 +122,5 @@ class BulkOutboundOrderDeliveryItem extends Model implements Auditable
     public function newBarcodes()
     {
         return $this->hasMany(BulkOutboundOrderDeliveryItemNewBarcode::class, 'item_id', 'id');
-    }
-
-
-    /**
-     * @whj-notice 同： OrderItem::backlogs 函数，届时可以合并
-     */
-    public function backlogs()
-    {
-        return WarehousesStorageCommoditiesBacklog::where([
-            'source_id' => $this->orderable_id,
-            'commodity_id' => $this->commodity_id,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
-        ])->get();
     }
 }
