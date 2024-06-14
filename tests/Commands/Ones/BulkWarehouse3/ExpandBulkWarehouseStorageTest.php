@@ -9,7 +9,9 @@ use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
+use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
+use App\Warehouse;
 use Tests\FeatureTestCase;
 
 class ExpandBulkWarehouseStorageTest extends FeatureTestCase
@@ -17,10 +19,18 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
     public static function crateContainerHasMuiltSkus(int $userId)
     {
         // 构造大宗商品
-        $bulkCommodity1 = factory(BulkCommodity::class)->create();
-        $bulkCommodity2 = factory(BulkCommodity::class)->create();
-        $bulkCommodity3 = factory(BulkCommodity::class)->create();
-        $bulkCommodity4 = factory(BulkCommodity::class)->create();
+        $bulkCommodity1 = factory(BulkCommodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $bulkCommodity2 = factory(BulkCommodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $bulkCommodity3 = factory(BulkCommodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $bulkCommodity4 = factory(BulkCommodity::class)->create([
+            'user_id' => $userId
+        ]);
 
         // 给储位1箱子1放入商品1
         $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
@@ -71,7 +81,11 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
         // 构造关联表数据
         // return_plan_entry_boxes
         factory(ReturnPlanEntryBox::class)->create([
-            'container_id' => $container1->id
+            'container_id' => $container1->id,
+            'entry_id' => factory(ReturnPlanEntry::class)->create([
+                'user_id' => $userId,
+                'warehouse_id' => 1,
+            ])->id,
         ]);
 
         // bulk_commodity_discard_records
@@ -95,11 +109,15 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
             // mock 储位之前存放商品的弃置记录
             [
                 'container_id' => $container1->id,
-                'barCode' => factory(BulkCommodity::class)->create()->barCode,
+                'barCode' => factory(BulkCommodity::class)->create([
+                    'user_id' => $userId
+                ])->barCode,
             ],
             [
                 'container_id' => $container1->id,
-                'barCode' => factory(BulkCommodity::class)->create()->barCode,
+                'barCode' => factory(BulkCommodity::class)->create([
+                    'user_id' => $userId
+                ])->barCode,
             ],
         ]);
 
@@ -124,11 +142,15 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
             // mock 储位之前存放商品的出入库记录
             [
                 'container_id' => $container1->id,
-                'commodity_id' => factory(BulkCommodity::class)->create()->id,
+                'commodity_id' => factory(BulkCommodity::class)->create([
+                    'user_id' => $userId
+                ])->id,
             ],
             [
                 'container_id' => $container1->id,
-                'commodity_id' => factory(BulkCommodity::class)->create()->id,
+                'commodity_id' => factory(BulkCommodity::class)->create([
+                    'user_id' => $userId
+                ])->id,
             ],
         ]);
 

@@ -110,7 +110,7 @@ class BulkCommoditiesController extends BaseController
                         ->orWhere('letter_container_id', $containerId);
                 })
                 ->first();
-            $containerId = $queryContainer->id;
+            $containerId = $queryContainer->id ?? null;
             if ($containerId) {
                 $query->where('container_id', 'like', "%$containerId%");
                 $oldQuery->where('container_id', 'like', "%$containerId%");
