@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Commodity;
+use App\Exceptions\InventoryException;
+use App\InventoryLog;
 use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBoxItem;
+use App\BulkWarehouseBox;
+use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -18,6 +23,7 @@ use App\Warehouse;
 use App\WarehousesStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Validator;
 
 class BulkWarehouseEntriesController extends WarehouseEntriesController
@@ -260,6 +266,8 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         $exportExcel = $request->input('exportExcel', false);
         $userId = $request->input('userId');
 
+        $storageArea = $request->input('storageArea');
+        $containerId = $request->input('containerId');
         $orderBy = $request->input('orderBy', 'id');
         $orderDir = $request->input('orderDir', 'asc');
 
@@ -278,6 +286,55 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                 "v2_commodities.user_id",
                 "v2_commodity_warehouses.sorting_count"
             ]);
+
+        // 查询储位时，因为需要返回库存总数，不能直接JOIN查询，所以需要先查询出commodity_id，再做库存总数查询
+        $queryCommodityIds = [];
+        if ($containerId && $storageArea) {
+            $tmpIds = BulkStorageBoxItem::query() /** @phpstan-ignore-line */
+                ->whereHas('box.container', function (Builder $query) use ($containerId, $warehouseId) {
+                    $query->where('warehouse_id', $warehouseId)
+                        ->where(function (Builder $query) use ($containerId) {
+                            $query->where('container_id', $containerId)
+                            ->orWhere('letter_container_id', $containerId);
+                        });
+                })
+                ->where('storage_area', $storageArea) // 目前大宗的数据该字段为 null 字段同步以后可用
+                ->whereNull('released_at')
+                ->pluck('commodity_id')
+                ->unique()
+                ->toArray();
+            $queryCommodityIds = $tmpIds;
+        } elseif ($containerId) {
+            $tmpIds = BulkStorageBoxItem::query() /** @phpstan-ignore-line */
+                ->whereHas('box.container', function (Builder $query) use ($containerId, $warehouseId) {
+                    $query->where('warehouse_id', $warehouseId)
+                        ->where(function (Builder $query) use ($containerId) {
+                            $query->where('container_id', $containerId)
+                            ->orWhere('letter_container_id', $containerId);
+                        });
+                })
+                ->whereNull('released_at')
+                ->pluck('commodity_id')
+                ->toArray();
+            $queryCommodityIds = array_unique(array_merge($queryCommodityIds, $tmpIds));
+        } elseif ($storageArea) {
+            $tmpIds = BulkStorageBoxItem::query() /** @phpstan-ignore-line */
+                ->whereHas('box.container', function (Builder $query) use ($warehouseId) {
+                    $query->where('warehouse_id', $warehouseId);
+                })
+                ->where('storage_area', $storageArea) // 目前大宗的数据该字段为 null 字段同步以后可用
+                ->whereNull('released_at')
+                ->pluck('commodity_id')
+                ->toArray();
+            $queryCommodityIds = array_unique(array_merge($queryCommodityIds, $tmpIds));
+        }
+
+        if (!empty($queryCommodityIds)) {
+            $commodityQuery->whereIn('v2_commodities.id', $queryCommodityIds);
+        } elseif ($containerId || $storageArea) {
+            // 指定储位信息，没有查到储位，也就没有产品数据，返回空
+            return $this->response(['data' => ['data' => [],'total' => 0]]);
+        }
 
         // 如果 order_by 在 ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'] 中，则按照对应库存数量排序
         if (in_array($orderBy, ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'])) {
@@ -332,10 +389,33 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
 
         $commodityIds = $resources->pluck('id')->toArray();
         $countGroupByType = BulkWarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);
+
+        // 获取产品的流通区、密集区储位信息
+        $rackContainers = BulkWarehouseStorage::where('warehouse_id', $warehouseId)
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->whereIn('commodity_id', $commodityIds)
+            ->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id => $item];
+            })->toArray();
+        $stackContainers = BulkWarehouseStorage::where('warehouse_id', $warehouseId)
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereIn('commodity_id', $commodityIds)
+            ->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id => $item];
+            })->toArray();
+
         /** @var BulkCommodity $info */
         foreach ($resources as $info) {
             $info['in_stock_count_detail'] = $countGroupByType[$info->id];
             $info['in_stock_count'] = $countGroupByType[$info->id]['total'];
+
+            // 储位信息
+            /** @psalm-suppress UndefinedPropertyAssignment */
+            $info->has_container_rack  = key_exists($info->id, $rackContainers); /** @phpstan-ignore-line */
+            /** @psalm-suppress UndefinedPropertyAssignment */
+            $info->container_rack      = $info->has_container_rack ? $rackContainers[$info->id] : null; /** @phpstan-ignore-line */
+            /** @psalm-suppress UndefinedPropertyAssignment */
+            $info->has_container_stack = key_exists($info->id, $stackContainers); /** @phpstan-ignore-line */
         }
 
         if ($exportExcel) {
@@ -363,7 +443,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
 
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
-        $resources = BulkStorageBoxItem::query()->where('commodity_id', $id)
+        $resources = BulkStorageBoxItem::query()->where('commodity_id', $id) /** @phpstan-ignore-line */
             // 根据关联到的 bulk_storage_boxes 及 bulk_warehouse_storages 表的 warehouse_id 来筛选
             ->whereHas('box', function ($query) use ($warehouseId) {
                 $query->whereHas('container', function ($query) use ($warehouseId) {

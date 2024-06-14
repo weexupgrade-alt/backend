@@ -20,6 +20,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\FeatureTestCase;
 
 class BulkWarehouseEntriesControllerTest extends FeatureTestCase
@@ -153,7 +154,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         ]);
 
         // 初始化非转运库存 100
-        factory(BulkStorageBoxItem::class)->create([
+        $boxItem1 = factory(BulkStorageBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => factory(BulkStorageBox::class)->create([
                 'container_id' => factory(BulkWarehouseStorage::class)->create([
@@ -161,9 +162,13 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
                     'type' => BulkWarehouseStorage::TYPE_BOX,
                     'user_id' => $this->user->id,
                     'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'commodity_id' => $bulkCommodity->id,
                 ]),
             ]),
             'mounted_count' => 88,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
         ]);
 
         // 初始化转运库存 200
@@ -197,7 +202,50 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(200);
+        $this->assertStockCount($response);
+
+        // 数组储位编号查询
+        $response = $this->adminSignIn()->get(
+            route('admin.bulk-warehouse-commodities', [
+                'containerId' => $boxItem1->box->container->container_id,
+            ])
+        );
+        $response->assertStatus(200);
+        $this->assertStockCount($response);
+
+        // 字母储位编号查询
+        $response = $this->adminSignIn()->get(
+            route('admin.bulk-warehouse-commodities', [
+                'containerId' => $boxItem1->box->container->letter_container_id,
+            ])
+        );
+        $response->assertStatus(200);
+        $this->assertStockCount($response);
+
+        // 字母储位编号查询和发货区域同时查询
+        $response = $this->adminSignIn()->get(
+            route('admin.bulk-warehouse-commodities', [
+                'containerId' => $boxItem1->box->container->letter_container_id,
+                'storageArea' => Warehouse::AREA_RACK,
+            ])
+        );
+        $response->assertStatus(200);
+        $this->assertStockCount($response);
+
+        // 发货区域查询
+        $response = $this->adminSignIn()->get(
+            route('admin.bulk-warehouse-commodities', [
+                'storageArea' => Warehouse::AREA_RACK,
+            ])
+        );
+        $response->assertStatus(200);
+        $this->assertStockCount($response);
+    }
+
+    private function assertStockCount(TestResponse $response)
+    {
         $data = $response->json('data.data.0');
+
         // 断言各个库存情况
         $this->assertEquals(187, $data['in_stock_count']);
         $this->assertEquals(88, $data['in_stock_count_detail']['bulk_warehouse_entry']);
@@ -208,6 +256,11 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(99, $data['in_stock_count_detail']['transport']);
         $this->assertEquals(88, $data['in_stock_count_detail']['non_transport']);
         $this->assertEquals(78, $data['in_stock_count_detail']['non_transport_available']);
+
+        // 断言是否存在新增的字段
+        $response->assertSee('has_container_rack');
+        $response->assertSee('container_rack');
+        $response->assertSee('has_container_stack');
     }
 
     /**

@@ -8,7 +8,10 @@ use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(\App\BulkWarehouseInventoryLog::class, function (Faker $faker) {
-    $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create();
+    $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+        'warehouse_id' => 1,
+        'user_id' => 80000,
+    ]);
     return [
         'data_type' => 'bulk_commodity',
         'logable_type' => $faker->word(),

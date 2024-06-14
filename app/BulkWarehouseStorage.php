@@ -29,6 +29,31 @@ class BulkWarehouseStorage extends Model implements Auditable
     // 设置表名
     protected $table = 'v2_warehouses_storages';
 
+    protected $fillable = [
+        'id',
+        'container_id',
+        'warehouse_id',
+        'data_type',
+        'commodity_id',
+        'user_id',
+        'type',
+        'source',
+        'storage_area',
+        'release_at',
+        'maxcount',
+        'is_full',
+        'lock_count',
+        'take_batch_id',
+        'take_batch_time',
+        'numeric_container_id',
+        'created_at',
+        'updated_at',
+        'deleted_at',
+        'letter_container_id',
+        'container_type',
+        'allow_type',
+    ];
+
     protected $appends = [
         'join_container_id',
     ];
@@ -56,6 +81,11 @@ class BulkWarehouseStorage extends Model implements Auditable
     public const SOURCE_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
     // 大宗退仓入库删除
     public const SOURCE_RETURN_PLAN_DELETE = 'return-plan-delete';
+
+    // 允许的操作方式
+    public const ALLOW_TYPE_ALL         = 'all';
+    public const ALLOW_TYPE_PUTAWAY     = 'putaway';
+    public const ALLOW_TYPE_OUTBOUND    = 'outbound';
 
     public const REDIS_LOCK_OCCUPY_RELEASE_NAME = 'redis_lock_occupy_release_storage_id_%s';
 
