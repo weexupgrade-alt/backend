@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property BulkOutboundOrderDelivery $delivery
+ */
 class BulkOutboundOrderDeliveryItem extends Model implements Auditable
 {
     use HasSnowflakePrimary;
@@ -131,7 +134,7 @@ class BulkOutboundOrderDeliveryItem extends Model implements Auditable
     public function backlogs()
     {
         return WarehousesStorageCommoditiesBacklog::where([
-            'source_id' => $this->orderable_id,
+            'source_id' => $this->delivery->order->id,
             'commodity_id' => $this->commodity_id,
             'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
         ])->get();

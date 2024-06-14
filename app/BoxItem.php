@@ -12,6 +12,16 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * 大宗批次 BulkStorageBoxItem 模型 和 小包批次模型 WarehousesStorageCommodity
  * 有很多逻辑类似，集中到这里，避免代码重复，也为了后续真正合并做准备
+ * @property int $mounted_count
+ * @property Carbon|null $released_at
+ * @property Carbon|null $put_on_at
+ * @property int $warehouse_id
+ * @property string $storage_area
+ * @property int $container_id
+ * @property int $id
+ * @property int $commodity_id
+ * @property int $count
+ * @property BulkWarehouseStorage|WarehousesStorage $container
  */
 class BoxItem extends Model
 {
@@ -67,5 +77,4 @@ class BoxItem extends Model
         return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'batch_id')
             ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
     }
-
 }

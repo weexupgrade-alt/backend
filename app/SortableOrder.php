@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Collection;
  * @property int|null $batch_id
  * @method Collection|mixed items()
  * @property string $state
+ * @property string $sort_area
+ * @property array|null $meta
  */
 class SortableOrder extends AppModel
 {
