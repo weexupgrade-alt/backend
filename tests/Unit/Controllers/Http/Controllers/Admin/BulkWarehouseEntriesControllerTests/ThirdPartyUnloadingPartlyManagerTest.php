@@ -14,6 +14,7 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->mockUserPanel([]);
+        $this->mockMessageServer();
     }
     public function getChargeTestData($name)
     {

@@ -52,6 +52,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
                 ]
             ]);
         });
+        $this->mockMessageServer();
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
