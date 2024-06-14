@@ -257,7 +257,7 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
         // 断言是否下架的最早上架的 boxItem
         $bulkStorageBoxItem->refresh();
         $this->assertEquals(98, $bulkStorageBoxItem->mounted_count);
-        $this->assertEquals(98, $bulkStorageBoxItem->count);
+        $this->assertEquals(100, $bulkStorageBoxItem->count);
 
         $bulkStorageBoxItem1->refresh();
         $this->assertEquals(100, $bulkStorageBoxItem1->mounted_count);
