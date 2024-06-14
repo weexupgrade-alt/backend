@@ -232,12 +232,12 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
         if ($rackCount > 0) {
             // 流通区没有释放完毕，那么箱子数据是要有的
-            $this->assertNotNull($containerRack->storageBox);
+            $this->assertNotNull($containerRack->storageBoxes);
         }
 
         if ($stackCouont > 0) {
             // 密集区没有释放完毕，那么箱子数据是要有的
-            $this->assertNotNull($containerStack->storageBox);
+            $this->assertNotNull($containerStack->storageBoxes);
         }
 
         if ($rackCount == 0) {
@@ -245,14 +245,14 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             $containerRack->refresh();
             $this->assertNull($containerRack->commodity_id);
             // 看下箱子释放情况
-            $this->assertNull($containerRack->storageBox);
+            $this->assertNull($containerRack->storageBoxes);
         }
         if ($stackCouont == 0) {
             // 密集区扣完了，那么密集区的储位应该要进行释放了，断言一下释放情况
             $containerStack->refresh();
             $this->assertNull($containerStack->commodity_id);
             // 看下箱子释放情况
-            $this->assertNull($containerStack->storageBox);
+            $this->assertNull($containerStack->storageBoxes);
         }
     }
 
