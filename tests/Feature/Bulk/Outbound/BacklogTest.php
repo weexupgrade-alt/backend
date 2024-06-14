@@ -123,7 +123,7 @@ class BacklogTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'source_id' => 123
-        ])->get();
+        ])->orderBy('batch_id')->get();
         $this->assertEquals(2, $backlogs->count());
 
         // 同时 因为批次都被锁定了， 储位的最老批次 应该为 null 了
