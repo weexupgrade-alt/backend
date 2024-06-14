@@ -30,7 +30,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $take_batch_time
  * @property Collection $backlogs
  */
-class WarehousesStorage extends Model implements Auditable
+class WarehousesStorage extends Storage implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -209,13 +209,6 @@ class WarehousesStorage extends Model implements Auditable
         $this->save();
     }
 
-    public function storageCommodity()
-    {
-        return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
-            ->where('warehouse_id', $this->warehouse_id)
-            ->where('storage_area', $this->storage_area)
-            ->orderBy("put_on_at", "asc");
-    }
 
     public function warehouse()
     {
@@ -232,10 +225,6 @@ class WarehousesStorage extends Model implements Auditable
         return $this->getStashCount();
     }
 
-    public function getTotalMountedCountAttribute()
-    {
-        return $this->storageCommodity()->sum('mounted_count');
-    }
     public function exclusiveLock()
     {
         // 仅查询机器人上架时产生的排他锁
@@ -458,13 +447,6 @@ class WarehousesStorage extends Model implements Auditable
     }
 
 
-    public function backlogs()
-    {
-        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'warehouses_storages_id')
-            ->where('commodity_id', $this->commodity_id)
-            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
-    }
-
     /**
      * 统计出该储位下，商品有哪些类型的下架任务，以及数量
      * 整理组合成字符串，供补货时抛出异常使用
@@ -490,15 +472,6 @@ class WarehousesStorage extends Model implements Auditable
             $message .= ($key + 1) . $value . "\n";
         }
         return $message;
-    }
-
-    /**
-     * 统计当前仓库，待下架的数量
-     */
-    public function updateLockCount()
-    {
-        $this->lock_count = $this->backlogs()->sum('count');
-        $this->save();
     }
 
     public function hasFullDataAccess($currentWarehouse = null)
@@ -602,34 +575,6 @@ class WarehousesStorage extends Model implements Auditable
         }
         return $recommendContainers;
     }
-
-    /**
-     * 获得当前储位，有多少库存被下架方案锁定了
-     * @return int
-     */
-    public function countLocked()
-    {
-        // 拿到所有批次
-        $batches = $this->storageCommodity()
-            ->where('mounted_count', '>', 0)
-            ->get();
-        $lockedCount = 0;
-        // 依次统计每个批次的锁定数量
-        foreach ($batches as $batch) {
-            $lockedCount += $batch->backlogsDraft()->sum('count');
-        }
-        return $lockedCount;
-    }
-
-    /**
-     * 获得当前储位，有多少库存未被锁定
-     * @return int
-     */
-    public function countFree()
-    {
-        return $this->getTotalMountedCountAttribute() - $this->countLocked();
-    }
-
 
     /**
      * @param $userId

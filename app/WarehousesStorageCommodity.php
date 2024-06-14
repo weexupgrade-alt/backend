@@ -25,7 +25,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property Commodity $commodity
  * @property StorageBox|null $box
  */
-class WarehousesStorageCommodity extends Model implements Auditable
+class WarehousesStorageCommodity extends BoxItem implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -101,14 +101,6 @@ class WarehousesStorageCommodity extends Model implements Auditable
         $this->avaiInventoryIncreaseJobDelay = $avaiInventoryIncreaseJobDelay;
     }
 
-    public function container()
-    {
-        return $this->belongsTo(WarehousesStorage::class, 'container_id', 'container_id')->where([
-            'warehouse_id' => $this->warehouse_id,
-            'storage_area' => $this->storage_area
-        ]);
-    }
-
     public function commodity()
     {
         return $this->belongsTo(Commodity::class, 'commodity_id');
@@ -117,33 +109,6 @@ class WarehousesStorageCommodity extends Model implements Auditable
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
-    }
-
-    public function tryRelease()
-    {
-        if ($this->mounted_count > 0) {
-            return;
-        }
-
-        $this->released_at = Carbon::now();
-        $this->save();
-    }
-
-    /**
-     * 计算库龄（已经上架了多少天，向上取整， 满 24 小时算一天，不足一天算一天 ）
-     * 如果不传时间，就按照当前时间来计算
-     */
-    public function putOnDays($current_time = null)
-    {
-        if ($this->put_on_at == null) {
-            throw  new LogicException("没有上架时间");
-        }
-        if (!$current_time) {
-            $current_time = Carbon::now();
-        }
-
-        $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
-        return ceil($seconds / 86400);
     }
 
     /*
@@ -263,13 +228,6 @@ class WarehousesStorageCommodity extends Model implements Auditable
         return $storageCommodities;
     }
 
-
-    public function backlogsDraft()
-    {
-        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'batch_id')
-            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
-    }
-
     public function box()
     {
         return $this->belongsTo(StorageBox::class, 'box_id');
@@ -323,10 +281,7 @@ class WarehousesStorageCommodity extends Model implements Auditable
             }
         });
 
-        self::deleted(function (WarehousesStorageCommodity $model) {
-        });
-
-        self::saved(function (WarehousesStorageCommodity $batch) {
+        self::saved(function ($batch) {
             $container = $batch->container;
             if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
                 $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,

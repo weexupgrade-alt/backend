@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Observers\UserDisableObserver;
 use App\Services\DataType\DataTypeSelector;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
@@ -17,12 +18,19 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class BulkWarehouseStorage extends Model implements Auditable
+/**
+ * @property int $commodity_id
+ */
+class BulkWarehouseStorage extends Storage implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
     // 设置表名
+    /**
+     * @whj-notice 将来大宗储位3.0 把储位展开后，这里应该需要默认只读取到展开后的储位
+     * 如果需要读取展开前的老储位，另行加上查询条件；
+     */
     protected $table = 'v2_warehouses_storages';
 
     protected $appends = [
@@ -148,6 +156,8 @@ class BulkWarehouseStorage extends Model implements Auditable
     }
 
     // 尝试释放储位
+    // @whj-notice 储位3.0之下，储位的释放规则，还需要参考小包的，及： WarehouseStorage::tryRelease 函数
+    // 且大宗或许有自己的独特逻辑，比如释放储位后，把储位的类型(卡车、转运 等类型)置为空，需后面进一步确定
     public function tryRelease()
     {
         if ($this->storageBoxes()->count() > 0) {
@@ -886,5 +896,18 @@ class BulkWarehouseStorage extends Model implements Auditable
         }
 
         return $this->container_id;
+    }
+
+
+    /**
+     * @whj-notice:
+     * 大宗储位3.0后，一个储位只会对应1个箱子，所以这里重新定义箱子关联
+     * 因为当前还有 storageBoxes 的关联关系，所以这里名称取为：storage3Box
+     */
+    public function storage3Box()
+    {
+        return $this->hasOne(StorageBox::class, 'container_id', 'id')
+            // @whj-notice 需要确认是否需要去掉，现在需要加上，否则 StorageBox 默认读到的是 data_type = 'commodity' 的箱子
+            ->withoutGlobalScope(DataTypeScope::class);
     }
 }
