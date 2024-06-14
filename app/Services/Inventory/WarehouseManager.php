@@ -21,7 +21,6 @@ use App\WarehousesPutCommodityBatch;
 use App\WarehousesStorage;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Redis;
-use function PHPUnit\Framework\isNull;
 
 class WarehouseManager
 {

@@ -27,7 +27,7 @@ class TransportShelvesManager extends ShelvesManager
             throw new LogicException('只有转运标识才能调用此ShelvesManager');
         }
         //只有大宗才能转运
-        if($dataType !== $this->getBulkCommodityDataType()){
+        if ($dataType !== $this->getBulkCommodityDataType()) {
             throw new LogicException('转运标识&&大宗产品才能调用此ShelvesManager');
         }
         $this->setDataType($dataType);
