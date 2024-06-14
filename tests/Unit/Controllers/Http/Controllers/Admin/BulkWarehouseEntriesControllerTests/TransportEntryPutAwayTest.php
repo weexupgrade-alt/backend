@@ -17,7 +17,6 @@ use App\BulkWarehouseStorage;
 use App\Models\WarehouseEntriesStockTakeBox;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -83,14 +82,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->commodity1 = factory(BulkCommodity::class)->create();
     }
 
-    private function getEntryData($boxNum = 3,
-                                  $oneBoxItemCount = 2,
-                                  $isTruck = false,
-                                  $isOfficialShipper = false,
-                                  $entryType = BulkWarehouseEntry::TYPE_EXPRESS,
-                                  $hasLiveUnloadingCharge = false,
-                                  $containerStandard = '',
-                                  $arrivedTruckCount = 0)
+    private function getEntryData($boxNum = 3, $oneBoxItemCount = 2, $isTruck = false, $isOfficialShipper = false, $entryType = BulkWarehouseEntry::TYPE_EXPRESS, $hasLiveUnloadingCharge = false, $containerStandard = '', $arrivedTruckCount = 0)
     {
         // 整理测试数据
         $entry = factory(BulkWarehouseEntry::class)->create([
@@ -375,7 +367,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
-            ->where('is_full',false)
+            ->where('is_full', false)
             ->orderBy('id')
             ->limit(2)
             ->first();
@@ -864,9 +856,9 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         Assert::assertNotEmpty($chargeDetails);
         $chargeDetails = array_reverse($chargeDetails);
         Assert::assertArraySubset([['name' => "CHARGE_NAME_UNLOADING"]], $chargeDetails);
-        foreach ($chargeDetails as $detail){
-            if(isset($detail['name']) && $detail['name'] == 'CHARGE_NAME_UNLOADING'){
-                $this->assertEquals($detail['amount'],10);
+        foreach ($chargeDetails as $detail) {
+            if (isset($detail['name']) && $detail['name'] == 'CHARGE_NAME_UNLOADING') {
+                $this->assertEquals($detail['amount'], 10);
             }
         }
 
@@ -931,11 +923,11 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             }
         });
         $this->assertEquals(1, $exits->count());
-        foreach ($chargeDetails as $detail){
-            if(isset($detail['name']) ){
-                if($detail['name'] == 'CHARGE_NAME_UNLOADING') {
+        foreach ($chargeDetails as $detail) {
+            if (isset($detail['name'])) {
+                if ($detail['name'] == 'CHARGE_NAME_UNLOADING') {
                     $this->assertEquals($detail['amount'], 300);
-                }elseif($detail['name'] == 'CHARGE_NAME_LIVE_UNLOADING'){
+                } elseif ($detail['name'] == 'CHARGE_NAME_LIVE_UNLOADING') {
                     $this->assertEquals($detail['amount'], 50);
                 }
             }
