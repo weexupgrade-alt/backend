@@ -132,6 +132,12 @@ class BulkStorageBox extends Model implements Auditable
     public function dumpOut()
     {
         $this->items()->delete();
+        // 释放箱子时，检查储位上是否有转运标记以及是否装满
+        $container = $this->container;
+        if ($container->is_transport && $container->is_full) {
+            $container->is_full = false;
+            $container->save();
+        }
         $this->delete();
     }
 

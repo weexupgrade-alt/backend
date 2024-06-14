@@ -225,6 +225,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         $this->source = null;
         $this->take_batch_id = null;
         $this->take_batch_time = null;
+        $this->is_transport = false; // 去掉转运标识
         $this->save();
 
         // 保存储位占用历史
