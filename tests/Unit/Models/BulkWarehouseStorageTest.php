@@ -74,6 +74,47 @@ class BulkWarehouseStorageTest extends TestCase
         $this->assertEquals($container->source, null);
     }
 
+    /**
+     * 带转运标识的储位
+     * 当箱子释放时is_full变为false
+     * 当储位释放时is_transport变为false
+     */
+    public function testTryReleaseWhenContainerIsTransportAndFull()
+    {
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => 80000,
+            'is_transport' => true,
+            'is_full' => true
+        ]);
+        factory(BulkStorageHistory::class)->create([
+            'container_id' => $container->id,
+            'user_id' => 80000,
+            'released_at' => null
+        ]);
+        $bulkStorageBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+        factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $bulkStorageBox->id,
+            'mounted_count' => 0,
+        ]);
+
+        $bulkStorageBox->tryRelease();
+        $container->refresh();
+        $this->assertEquals($container->is_full, false); // 清除储位标识
+        $container->tryRelease();
+        $container->refresh();
+        $this->assertEquals($container->user_id, null);
+        $this->assertEquals($container->source, null);
+        $this->assertEquals($container->is_transport, false); // 清除储位标识
+    }
+
     public function testTryHold()
     {
         $container = factory(BulkWarehouseStorage::class)->create([
