@@ -40,6 +40,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
             'user_id' => $user->id,
             'source' => 'bulk_warehouse_entry',
             'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 1000,
         ]);
         $commodity = factory(BulkCommodity::class)->create([
             'user_id' => $user->id,
@@ -68,6 +69,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
             'storage_batch_id' => $putStoragePatch->id,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => $container->warehouse_id,
+            'container_id' => $container->container_id,
         ]);
 
         factory(BulkStorageHistory::class)->create([

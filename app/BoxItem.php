@@ -37,7 +37,8 @@ class BoxItem extends Model
 //                    return null;
 //                }
 //                return $this->box->container;
-        return $this->belongsTo(BulkWarehouseStorage::class, 'container_id', 'container_id')->where([
+        $storageClass = $this instanceof WarehousesStorageCommodity ? WarehousesStorage::class : BulkWarehouseStorage::class;
+        return $this->belongsTo($storageClass, 'container_id', 'container_id')->where([
             'warehouse_id' => $this->warehouse_id,
             'storage_area' => $this->storage_area
         ]);
@@ -67,27 +68,4 @@ class BoxItem extends Model
             ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
     }
 
-
-    public static function boot()
-    {
-        parent::boot();
-        self::saved(function (WarehousesStorageCommodity $batch) {
-            $container = $batch->container;
-            if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
-                $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,
-                库存:{$container->getTotalMountedCountAttribute()}, 最大容量: {$container->maxcount}
-                已阻止入库";
-                Helper::writeLog('container', $message);
-                Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_STORAGE]);
-                throw new InventoryException("储位：{$container->container_id} 当前容量已超最大容量 ");
-            }
-
-            if ($container->total_mounted_count >= $container->maxcount) {
-                $container->is_full = true;
-            } else {
-                $container->is_full = false;
-            }
-            $container->save();
-        });
-    }
 }
