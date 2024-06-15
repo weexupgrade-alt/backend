@@ -1115,11 +1115,13 @@ class DoPutAwayStorageTest extends TestCase
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => 1000,
         ]);
         $containerRack2 = factory(WarehousesStorage::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => 1001,
         ]);
 
         $requestData = [

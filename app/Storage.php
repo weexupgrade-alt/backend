@@ -14,6 +14,10 @@ use Illuminate\Database\Eloquent\Collection;
  * 因为当前大宗储位 和 小包储位 模型并未合并
  * 但有一些方法是共用的，所以这里抽象出一个父类
  * 避免需要在各自的类里面去实现，造成代码冗余
+ * @property int $lock_count
+ * @property int $warehouse_id
+ * @property string $storage_area
+ * @property int|null $commodity_id
  */
 class Storage extends AppModel
 {

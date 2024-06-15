@@ -5,6 +5,7 @@ namespace App;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\StateMachine;
@@ -521,9 +522,9 @@ class WarehouseEntry extends AppModel implements Auditable
     {
         $res = [];
         $now = Carbon::now();
-        list($shelvesData, $stockTakeId) = $params;
+        list($shelvesData, $stockTakeId, $isTransport) = $params;
 
-        DB::transaction(function () use (&$res, $shelvesData, $stockTakeId, $now) {
+        DB::transaction(function () use (&$res, $shelvesData, $stockTakeId, $now, $isTransport) {
             // 保存货柜规格，执行扣费
             // 入库单可重复上架，只有第一次上架需要执行扣费
             if ($this->canRunEvent('finished')) {
@@ -539,10 +540,23 @@ class WarehouseEntry extends AppModel implements Auditable
                 $manager->doCharge();
             }
 
+            // 获取清点详情
+            $stockTake = WarehouseEntriesStocktake::query()->findOrFail($stockTakeId);
+
             // 走到这一步接下来就是要上架了，将本次上架数量 回写到 $entry 的 item_real_count 属性内
-            $item_real_count = collect($shelvesData)->pluck('count')->sum();
-            $this->item_real_count += $item_real_count;
-            $this->save();
+            // 如果是转运，那么则从箱子内拿取上架的商品数量
+            if ($isTransport) {
+                $stockTakeBoxes = $stockTake->boxes;
+                $boxItems = BulkWarehouseEntryBoxItem::query()->select(['id', 'count', 'commodity_id', 'box_id'])
+                    ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
+                    ->get();
+                $this->item_real_count += $boxItems->sum('count');
+                $this->save();
+            } else {
+                $item_real_count = collect($shelvesData)->pluck('count')->sum();
+                $this->item_real_count += $item_real_count;
+                $this->save();
+            }
 
             // 大宗小包合并tag，在这里创建批次记录
             $storageBatch = new WarehousesPutStorageBatch();
@@ -555,31 +569,42 @@ class WarehouseEntry extends AppModel implements Auditable
 
             // 执行上架，增加库存
             foreach ($shelvesData as $data) {
-                $commodity = Commodity::query()->find($data['commodity_id']);
-                if (empty($commodity)) {
-                    throw new LogicException($data['commodity_id'] . '，商品不存在');
+                // 如果是转运，则是以整箱来上架的，不走产品的transferCount参数,
+                // 将需要上架的箱子通过externalData 传递
+                $commodity = new Commodity();
+                $commodity->transferCount = 0;
+                // 如果是非转运，则以产品为主
+                if (!$isTransport) {
+                    $commodity = Commodity::query()->find($data['commodity_id']);
+                    if (empty($commodity)) {
+                        throw new LogicException($data['commodity_id'] . '，商品不存在');
+                    }
+                    $commodity->transferCount = $data['count'];
                 }
-                $commodity->transferCount = $data['count'];
                 // 库存变更
-                /** @var WarehouseEntryManager $manager */
+                /** @var WarehouseEntryManager|BulkWarehouseEntryManager $manager */
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
                 $manager->setExternalData(
                     array_merge(
                         $data,
                         [
+                            'stockTake' => $stockTake,
                             'warehouse_id' => $this->warehouse_id,
                             'warehouse_entry_id' => $this->id,
                             'stocktake_id' => $stockTakeId,
                             'entry' => $this,
-                            'stocktake_item_id' => $data['stocktake_item_id'],
+                            'stocktake_item_id' => $data['stocktake_item_id'] ?? null,
                             'storageBatch' => $storageBatch,
                             'now' => $now,
+                            'is_full' => $data['is_full'] ?? null,
+                            'is_transport' => $isTransport,
+                            'is_truck' => $this->is_truck ?? null,
                         ]
                     )
                 );
                 $manager->setMeta($this->entryId);
                 $manager->setStorageArea($data['storage_area']); // 设置区域
-                $manager->setMaxcount($data['maxcount']);  // 最大发货数量
+                $manager->setMaxcount($data['maxcount'] ?? null);  // 最大发货数量
                 $manager->setContainerId($data['container_id']);  // 储位编号
                 $manager->doInventory();
 

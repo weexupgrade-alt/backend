@@ -8,8 +8,16 @@ use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(BulkWarehouseStorage::class, function (Faker $faker) {
+
+    // 查询大宗最大储位编号
+    $lastBulkContainer = BulkWarehouseStorage::query()
+        ->orderByDesc('container_id')
+        ->first();
+    $lastBulkContainerId = isset($lastBulkContainer->container_id) ? (int)$lastBulkContainer->container_id + 1 : 100000;
+    $lastBulkContainerId = explode('(', (string)$lastBulkContainerId)['0'];
+
     return [
-        'container_id' => $faker->unique()->randomNumber(),
+        'container_id' => $lastBulkContainerId,
         'letter_container_id' => $faker->word(),
         'data_type' => 'bulk_commodity',
         'type' => $faker->randomElement(['box','truck','transport_box','transport_truck']),

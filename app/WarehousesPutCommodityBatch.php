@@ -24,11 +24,11 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
 
     private $chargeManager = null;
 
-    public static function tryGenerate(WarehousesPutStorageBatch $storageBatch, $commodity_id)
+    public static function tryGenerate(WarehousesPutStorageBatch $storageBatch, $commodityId)
     {
         $existed = static::query()
             ->where('parent_batch_id', $storageBatch->id)
-            ->where('commodity_id', $commodity_id)
+            ->where('commodity_id', $commodityId)
             ->first();
         if ($existed) {
             return false;
@@ -36,7 +36,7 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
 
         $new = new static();
         $new->parent_batch_id = $storageBatch->id;
-        $new->commodity_id = $commodity_id;
+        $new->commodity_id = $commodityId;
         $new->save();
         return $new;
     }

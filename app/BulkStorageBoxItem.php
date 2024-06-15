@@ -37,8 +37,14 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
         'last_executed_at',
         'last_paid_at',
         'next_paid_at',
+
+        //储位3.0字段
+        'warehouse_id',
+        'container_id',
+        'storage_area',
+        'source',
+        'box_id',
         'storage_batch_id',
-        'container_id'
     ];
 
     public function box()

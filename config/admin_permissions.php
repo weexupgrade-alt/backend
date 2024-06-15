@@ -804,6 +804,30 @@ return [
                 ],
             ],
             [
+                'name' => '获取推荐储位',
+                'values' => [
+                    'admin.bulk-warehouse-entries.recommend'
+                ],
+            ],
+            [
+                'name' => '提交清点商品数据',
+                'values' => [
+                    'admin.warehouse-storage.stock-take'
+                ],
+            ],
+            [
+                'name' => '获取对应订单商品清点数据',
+                'values' => [
+                    'admin.warehouse-storage.get-stock-take'
+                ],
+            ],
+            [
+                'name' => '修改清点单打印',
+                'values' => [
+                    'admin.warehouse-storage.stock-take-print'
+                ],
+            ],
+            [
                 'name' => '大宗储位查询',
                 'values' => [
                     'admin.return-plan-entry-storage',

@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property BulkOutboundOrderDelivery $delivery
+ */
 class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 {
     use HasSnowflakePrimary;

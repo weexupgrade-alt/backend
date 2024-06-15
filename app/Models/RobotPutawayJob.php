@@ -455,7 +455,7 @@ class RobotPutawayJob extends Model implements Auditable
         try {
             // 进行尝试占用的判断，查看这批上架是否符合规范
             WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
-            $entry->runCharge([$shelvesData, $this->stocktake_id]);
+            $entry->runCharge([$shelvesData, $this->stocktake_id, false]);
 
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY);
