@@ -2508,4 +2508,10 @@
       <code>RobotTrait</code>
     </UndefinedClass>
   </file>
+  <file src="app/Http/Controllers/Mobile/MobileAppController.php">
+    <UndefinedInterfaceMethod occurrences="2">
+      <code>login</code>
+      <code>factory</code>
+    </UndefinedInterfaceMethod>
+  </file>
 </files>
