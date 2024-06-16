@@ -158,6 +158,16 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
             'source' => null,
         ]);
 
+        // 构建一个被占用的储位，方便测试不会分配到已占用的类型、用户相同的储位
+        $containerHeld = factory(BulkWarehouseStorage::class)->create([
+            'type' => 'box',
+            'warehouse_id' => 1,
+            'user_id' => $commodity->user_id,
+            'source' => BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
+            'updated_at' => now()->addDays(-1),
+        ]);
+        $containerHeldUpdatedAt = $containerHeld->updated_at;
+
         $response = $this->adminSignIn()->json('POST', 'admin/bulk-scattered-change', [
             'count' => 1,
             'change-method' => 'add',
@@ -171,6 +181,10 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
         // 储位是否被占用
         $this->assertEquals(BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY, $container->source);
         $this->assertEquals($commodity->user_id, $container->user_id);
+
+        // 已占用储位更新时间没有变化，证明已占用储位没有被覆盖占用
+        $containerHeld->refresh();
+        $this->assertEquals($containerHeldUpdatedAt, $containerHeld->updated_at);
 
         // 断言出库日志
         $log = BulkWarehouseInventoryLog::query()
