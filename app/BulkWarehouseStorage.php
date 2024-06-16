@@ -647,7 +647,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                     );
 
                     $item->mounted_count -= $remainNeedCount;
-                    $item->count -= $remainNeedCount;
                     $item->save();
 
                     // 尝试释放tracking和container
