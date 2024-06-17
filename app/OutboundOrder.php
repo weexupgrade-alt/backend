@@ -851,6 +851,93 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return true;
     }
 
+    /**
+     * Label 图片打水印
+     * @return bool
+     */
+        /**
+     * Label 图片打水印
+     * @return bool
+     */
+    public function labelImageWatermarkByKafka($scene = '')
+    {
+
+        $originUrl = Helper::ossUrl($this->attributes['label_image_url']);
+        if ($originUrl == '') {
+            if ($this->isShippingLabelRequired()) {
+                // 未发现label
+                Helper::WriteLog(
+                    'kafka_outbound_label_watermark',
+                    "order id : " . $this->getOrderId() . " error  label_image_url is null "
+                );
+                throw new LogicException("确认失败，订单未发现label");
+            }
+            // 特殊渠道 无需获取label并打水印
+            Helper::WriteLog(
+                'kafka_outbound_label_watermark',
+                " order id : " . $this->getOrderId() . " watermark skiped because label is not required "
+            );
+            return false;
+        }
+
+        // 如果已经打印过，使用 meta 中的 origin_label，即使用原始label
+        // 怎么样是否打印过，未打印是这样： /label-of-images/2023/10/label-image-of-3197-O800002310100005，会包含 orderId
+        if (!str_contains($originUrl, $this->orderId) && isset($this->meta['origin_label'])) {
+            $originUrl = Helper::ossUrl($this->meta['origin_label']);
+        } else {
+            // 如果第一次打印，保存 label 原始图片到 meta
+            $data = ['origin_label' => $this->attributes['label_image_url']];
+            $this->meta = $this->meta ? array_merge($this->meta, $data) : $data;
+            $this->save();
+        }
+
+        // 如果是已经打过了水印，那么再次打，不能添加 QueryString
+        // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
+        // 如果打过了水印，label 地址是类似：/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf
+        if (str_contains($originUrl, $this->orderId)) {
+            $url = $originUrl . "?" . $this->labelCropParams();
+        } else {
+            $url = $originUrl;
+        }
+
+        $desc = $this->itemsToDescription();
+        $shippingChannel = $this->getShippingChannel();
+        $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
+        $taskHash = hash('sha256', 'outboundorder_label_watermark_' . $url);
+        //生产消息提交给Kafka
+        $message = array();
+        $message['taskHash'] = $taskHash;
+        $message['taskType'] = 'OutboundOrderLabelWatermark';
+        $message['apiType'] = 'pdf-watermark';
+        $message['ids'] = $this->id;
+        $message['orderId'] = $this->orderId;
+        $message['scene'] = $scene;
+        $message['fileUrls'] = [$url];
+
+        $desc = str_replace("\r\n", "\n", $desc);
+        $pos = $watermarkParams['g'] ?? 'sw';
+        $message['watermark'] = [
+            'type' => 'text',
+            'text' => $desc,
+            'x' => (int)($watermarkParams['x'] ?? 0),
+            'y' => (int)($watermarkParams['y'] ?? 0),
+            'pos' => [$pos],
+            "size" => 8,
+            "color" => "black",
+            "lineHeight" => 8,
+            "opacity" => 1 //透明度
+        ];
+
+        Helper::WriteLog(
+            'kafka_outbound_label_watermark',
+            "OrderId : " . $this->getOrderId() . " dispatched message to kafka :  " . json_encode($message)
+        );
+
+        OutboundOrderLabelWatermark::dispatch($message);
+        OutboundOrderLabelWatermarkTimeout::dispatch($message);
+
+        return true;
+    }
 
     /**
      * label图片转pdf
@@ -1426,6 +1513,53 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return '/watermark,text_' . $descB64 . $watermarkParams . '&fontsize=36';
     }
 
+    /**
+     * Label上写字函数.
+     *
+     * @param string $itemTarget
+     *
+     * @return string
+     */
+    public function itemsToDescription($itemTarget = '')
+    {
+        $firstLine = [];
+        $secondLine = [];
+        $thirdLine = [];
+
+        $warehouse = Warehouse::find($this->warehouse_id);
+        $warehouseCode = $warehouse ? $warehouse->state : 'IL';
+        $hasPackage = $this->is_package ? ' ' . $this->getPackageTypeWatermark() : '';
+        $firstLine[] = $warehouseCode . $hasPackage . "\r\n";
+
+        foreach ($this->items as $item) {
+            $commodity = $item->commodity;
+            if (!$commodity) {
+                continue;
+            }
+
+            $firstLine[] = "{$commodity->barCode} * {$item->count}  ";
+            $secondLine[] = "{$commodity->SKU} * {$item->count}  ";
+            $thirdLine[] = $item->getLabelContainers();
+        }
+
+        if (isset($this->sku_info) && $this->sku_info) {
+            $firstLine[] = $this->sku_info;
+        }
+
+        if ($itemTarget === 'barCode') {
+            return join(';', $firstLine);
+        } elseif ($itemTarget === 'SKU') {
+            return join(';', $secondLine);
+        } elseif ($itemTarget === 'inventory') {
+            return join(';', $thirdLine);
+        }
+
+        return join('', $firstLine) .
+            "\r\n" .
+            join('', $secondLine) .
+            "\r\n" .
+            join('; ', $thirdLine);
+    }
 
     /**
      * 订单要打印的Label M5渠道包含CN22Form.
@@ -1820,24 +1954,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         self::observe(UserDisableObserver::class);
     }
 
-
-    /**
-     * 当订单撤回草稿/删除时，需要释放占用库存
-     */
-    public function cancelBackLog()
-    {
-        \DB::transaction(function () {
-            foreach ($this->items as $item) {
-                WarehousesStorageCommoditiesBacklog::cancelByCondition([
-                    'commodity_id' => $item->commodity->id,
-                    'warehouse_id' => $this->warehouse_id,
-                    'source_id' => $this->id,
-                ]);
-                $item->lock_status = null;
-                $item->save();
-            }
-        });
-    }
 
     /**
      * 当订单删除时，取消对应的机器人拣货作业

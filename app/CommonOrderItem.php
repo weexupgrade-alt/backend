@@ -14,10 +14,11 @@ use OwenIt\Auditing\Contracts\Auditable;
  *  有很多相似的逻辑，所以这里抽象出一个父类
  *  避免需要在各自的类里面去实现，造成代码冗余
  *  也是为真正合并阶段做准备
+ * @property int $orderable_id
+ * @property int $commodity_id
  */
 class CommonOrderItem extends Model
 {
-
     public function getLabelContainers()
     {
         $backlogs = $this->backlogs();

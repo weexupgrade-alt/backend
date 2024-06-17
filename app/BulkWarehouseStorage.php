@@ -1142,16 +1142,4 @@ class BulkWarehouseStorage extends Storage implements Auditable
         return $maxcount - $totalMountedCount >= 0 ? $maxcount - $totalMountedCount : 0;
     }
 
-
-    /**
-     * @whj-notice:
-     * 大宗储位3.0后，一个储位只会对应1个箱子，所以这里重新定义箱子关联
-     * 因为当前还有 storageBoxes 的关联关系，所以这里名称取为：storage3Box
-     */
-    public function storage3Box()
-    {
-        return $this->hasOne(StorageBox::class, 'container_id', 'id')
-            // @whj-notice 需要确认是否需要去掉，现在需要加上，否则 StorageBox 默认读到的是 data_type = 'commodity' 的箱子
-            ->withoutGlobalScope(DataTypeScope::class);
-    }
 }
