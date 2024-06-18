@@ -2,38 +2,38 @@
 
 namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
 
+use App\Commodity;
 use App\InventoryLog;
+use App\Models\Robot;
+use App\Models\RobotPutawayJob;
+use App\Models\RobotPutawayJobTask;
+use App\Models\RobotTote;
+use App\Models\RobotToteBin;
+use App\Models\RobotUser;
+use App\Models\WarehouseStoragePutawayHoldLog;
+use App\Models\WarehouseStorageRobotTask;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\StorageBox;
 use App\StorageHistory;
-use Carbon\Carbon;
 use App\Warehouse;
-use App\Commodity;
-use App\Models\WarehouseStoragePutawayHoldLog;
-use App\OrderItem;
-use Tests\TestCase;
-use App\Models\Robot;
-use App\OutboundOrder;
-use App\WarehouseEntry;
-use Tests\Traits\SignIn;
-use App\Models\RobotUser;
-use App\Models\RobotTote;
-use App\WarehouseEntryBox;
-use App\WarehousesStorage;
-use App\Models\RobotToteBin;
-use App\WarehouseEntryBoxItem;
-use App\Models\RobotPutawayJob;
-use Spatie\ArrayToXml\ArrayToXml;
-use Tymon\JWTAuth\Facades\JWTAuth;
 use App\WarehouseEntriesStocktake;
-use App\Models\RobotPutawayJobTask;
-use App\WarehousesStorageCommodity;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Support\Facades\Cache;
 use App\WarehouseEntriesStocktakeItem;
-use App\Models\WarehouseStorageRobotTask;
-use App\Services\Inventory\StorageManager\StorageManager;
-use Illuminate\Foundation\Testing\WithFaker;
+use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Cache;
+use Spatie\ArrayToXml\ArrayToXml;
+use Tests\TestCase;
+use Tests\Traits\SignIn;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class RobotPutawayJobCallbackTest extends TestCase
 {
@@ -54,6 +54,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         }
         $this->seed(TestingSeeder::class);
     }
+
     public function setHeaders()
     {
         $robotUserId = 'locusServer-1';
@@ -91,6 +92,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             $xmlData
         )->assertStatus(200);
     }
+
     /**
      * 测试机器人回调异常 - 类型错误
      * @group Robots/PutawayJobs
@@ -115,8 +117,9 @@ class RobotPutawayJobCallbackTest extends TestCase
             $this->setHeaders(),
             $xmlData
         )->assertStatus(422)
-        ->assertSee('RootElement not PutawayJobResult');
+            ->assertSee('RootElement not PutawayJobResult');
     }
+
     /**
      * 测试机器人回调接受上架作业成功
      * @group Robots/PutawayJobs
@@ -146,6 +149,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJob::STATE_ACCEPT, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_ACCEPT, $task->refresh()->currentState());
     }
+
     /**
      * 测试机器人回调更新上架作业成功
      * @group Robots/PutawayJobs
@@ -175,6 +179,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJob::STATE_ACCEPT, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_ACCEPT, $task->refresh()->currentState());
     }
+
     /**
      * 测试机器人回调取消上架作业成功
      * @group Robots/PutawayJobs
@@ -252,6 +257,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertNotNull($lock->refresh()->released_at);
         $this->assertNull($container->refresh()->commodity_id);
     }
+
     /**
      * 测试机器人回调开始上架作业成功
      * @group Robots/PutawayJobs
@@ -291,6 +297,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJobTask::STATE_PROCESSING, $task->refresh()->currentState());
         $this->assertEquals(WarehouseStorageRobotTask::STATUS_ON_SHELF, $robotTask->refresh()->currentState());
     }
+
     /**
      * 测试机器人回调开始上架作业失败 - 内部逻辑异常转为失败状态
      * @group Robots/PutawayJobs
@@ -320,6 +327,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJob::STATE_FAILED, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_FAILED, $task->refresh()->currentState());
     }
+
     /**
      * 测试机器人回调完成单个上架子任务成功 - 无异常信息
      * @group Robots/PutawayJobs
@@ -366,6 +374,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJob::STATE_PROCESSING, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_COMPLETED, $task->refresh()->currentState());
     }
+
     /**
      * 测试机器人回调完成单个上架子任务成功 - 任务数量与实际数量不一致(会推送飞书)
      * @group Robots/PutawayJobs
@@ -414,6 +423,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJob::STATE_PROCESSING, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_COMPLETED, $task->refresh()->currentState());
     }
+
     /**
      * 测试机器人回调完成单个上架子任务失败 - 任务数量为零
      * @group Robots/PutawayJobs
@@ -463,6 +473,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJob::STATE_PROCESSING, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_FAILED, $task->refresh()->currentState());
     }
+
     /**
      * 测试机器人回调拒绝更新上架作业成功
      * @group Robots/PutawayJobs
@@ -491,6 +502,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         )->assertStatus(200);
         $this->assertEquals($data['EventInfo'], $job->refresh()->event_info);
     }
+
     /**
      * 测试机器人回调拒绝取消上架作业成功
      * @group Robots/PutawayJobs
@@ -522,6 +534,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals($data['EventInfo'], $job->refresh()->event_info);
         $this->assertEquals(RobotPutawayJob::STATE_ACCEPT, $job->refresh()->currentState());
     }
+
     /**
      * 测试机器人回调拒绝取消上架作业成功
      * @group Robots/PutawayJobs
@@ -558,6 +571,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals($data['EventInfo'], $job->refresh()->event_info);
         $this->assertEquals(RobotPutawayJob::STATE_PROCESSING, $job->refresh()->currentState());
     }
+
     /**
      * 测试机器人回调上架作业转移机器人成功
      * @group Robots/PutawayJobs
@@ -588,6 +602,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals($robot->id, $job->refresh()->robot_id);
         $this->assertEquals($robot->robot_sn, $job->refresh()->job_robot);
     }
+
     /**
      * 测试机器人回调拒绝上架作业成功
      * @group Robots/PutawayJobs
@@ -635,6 +650,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(WarehouseStorageRobotTask::STATUS_REJECTED, $robotTask->refresh()->currentState());
         $this->assertEquals(WarehouseEntriesStocktake::STATUS_REJECTED, $stocktake->refresh()->currentState());
     }
+
     /**
      * 测试机器人回调完成头程上架作业成功
      * @group Robots/PutawayJobs
@@ -686,9 +702,10 @@ class RobotPutawayJobCallbackTest extends TestCase
             'warehouse_id' => $entry->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
+            'container_id' => 1000,
         ]);
         factory(StorageBox::class)->create([
-           'container_id' => $storage->id,
+            'container_id' => $storage->id,
         ]);
         factory(StorageHistory::class)->create([
             'user_id' => $commodity->user_id,
@@ -790,6 +807,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $exepctCount = $storageCommodity->count + $entryBoxItem->count;
         $this->assertEquals($exepctCount, $commodity->totalCountByWarehouse($entry->warehouse_id));
     }
+
     /**
      * 测试机器人回调完成头程上架作业失败，转为上架失败
      * @group Robots/PutawayJobs
@@ -900,6 +918,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED, $job->refresh()->currentState());
         $this->assertNotEmpty($job->refresh()->error_message);
     }
+
     /**
      * 测试机器人回调完成补货上架作业成功
      * @group Robots/PutawayJobs
