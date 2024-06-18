@@ -128,7 +128,6 @@ class ReturnPlanEntryStoragesController extends BaseController
                         'barcode' => $item->commodity->barCode,
                         'count' => $item->mounted_count
                     ];
-
                     if (in_array($container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])) {
                         $aviableCount = $item->commodity->availableCount($warehouseId);
                     } else {

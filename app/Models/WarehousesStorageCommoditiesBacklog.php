@@ -297,6 +297,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 ->where('put_on_at', '>=', $container->take_batch_time)
                 ->orderBy('put_on_at', 'asc')
                 ->get();
+//            dd($batches, $container->storageCommodity()->toSql(), $container->storageCommodity()->getBindings(), BulkStorageBoxItem::all()->toArray());
+//            dd($container->toArray(), BulkStorageBoxItem::all()->toArray());
             // 跨区域转移时，需要后进先出，这里按照上架时间倒序排列
             if ($source == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
                 $batches = $batches->sortByDesc('put_on_at');

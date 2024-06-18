@@ -368,7 +368,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'to' => static::STATE_ACCOUNTING_INVENTORY,
                 'before' => function () {
                     $this->validateLable();
+
                     $this->validateShippingChannel();
+
                     if (!$this->autoGetLable()) {
                         throw new LogicException('get label failed.');
                     }

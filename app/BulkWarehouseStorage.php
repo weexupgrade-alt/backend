@@ -1141,5 +1141,4 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $totalMountedCount = $this->total_mounted_count;
         return $maxcount - $totalMountedCount >= 0 ? $maxcount - $totalMountedCount : 0;
     }
-
 }

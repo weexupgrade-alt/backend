@@ -107,6 +107,7 @@ class SortableOrder extends AppModel
             Helper::writeLog('inventory', "订单 {$this->orderId} 已经锁定库存，无需重复锁定");
             return false;
         }
+
         $orderItems = $this->items()->get();
         if (!$orderItems || $orderItems->count() < 1) {
             Helper::writeLog('inventory', "订单 {$this->orderId} 不含商品，无需锁定库存");

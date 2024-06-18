@@ -134,6 +134,18 @@ class BulkWarehouseInventoryBuilder
         $this->remark = $remark;
     }
 
+    /**
+     * @return string
+     */
+    public function getEvent()
+    {
+        return $this->event;
+    }
+
+    public function setEvent($event)
+    {
+        $this->event = $event;
+    }
 
     /**
      * @return int
@@ -367,6 +379,7 @@ class BulkWarehouseInventoryBuilder
             'before_maxcount' => $this->getBeforeMaxCount(),
             'after_maxcount' => $this->getAfterMaxCount(),
             'data_type' => 'commodity',
+            'event' => $this->getEvent(),
         ];
     }
 }

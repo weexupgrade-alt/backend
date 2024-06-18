@@ -14,6 +14,7 @@ use App\MessageHelper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OutboundOrder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
+use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
@@ -461,28 +462,30 @@ class BulkWarehouseManager
                 Helper::writeLog('backlog', $batch);
                 $batch->mounted_count -= $backLog->count;
                 $batch->save();
-                // 释放储位的同时，释放储位箱子
-                $batch->tryRelease();
-                $batch->container->tryRelease();
 
-                $log = WarehouseOutboundLogBuilder::getInstance();
+                // 记录出入库日志
+                $log = BulkWarehouseOutboundLogBuilder::getInstance();
+                $log->setStorageArea($batch->storage_area);
                 $log->setWarehousesStorageCommodity($batch);
+                $log->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
                 $log->setChangeMethod($changeMethod);
                 $log->setBeforeQuantity($beforeQuantity);
                 $log->setDeduceQuantity($backLog->count);
+                $log->setRemark($remark);
                 $log->setBeforeMaxCount($batch->container->maxcount);
                 $log->setAfterMaxCount($batch->container->maxcount);
-                $log->setRemark($remark);
-                $log->setStorageArea($batch->container->storage_area);
-                $log->saveLog();
+                $log->newSaveLog();
+
+                // 释放储位的同时，释放储位箱子
+                $batch->tryRelease();
+                $batch->container->tryRelease();
 
                 // 写 储位的 出入库日志
                 $remainNeedCount -= $backLog->count;
                 $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
                 $logBuilder->setWarehouseId($warehouseId);
                 $logBuilder->setRemainNeedCount($remainNeedCount);
-                $logBuilder->saveLog($batch->boxItem);
-
+                $logBuilder->saveLog($batch);
 
                 // 更新 total_mounted_count
                 $batch->commodity->deduceWarehouseMountedCount($backLog->count, $warehouseId);
