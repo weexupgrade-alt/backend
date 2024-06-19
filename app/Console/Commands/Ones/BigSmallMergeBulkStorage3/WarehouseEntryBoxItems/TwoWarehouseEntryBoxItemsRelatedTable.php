@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  *  此脚本更新大宗头程box_items表id有冲突的关联数据
  *  此脚本为处理大宗头程box_items合并冲突数据处理脚本第二个脚本
  */
-class TwoWarehouseEntryBoxesRelatedTable extends Command
+class TwoWarehouseEntryBoxItemsRelatedTable extends Command
 {
     use ConfirmableTrait;
 

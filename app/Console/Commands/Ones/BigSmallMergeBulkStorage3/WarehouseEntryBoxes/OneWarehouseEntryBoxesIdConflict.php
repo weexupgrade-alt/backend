@@ -37,7 +37,7 @@ class OneWarehouseEntryBoxesIdConflict extends Command
         // 删除中间表
         if (1 == $deleteTable) {
             DB::statement('DROP TABLE IF EXISTS tmp_warehouse_entry_boxes_intersect_bulk;');
-            DB::statement("DROP TABLE IF EXISTS tmp_new_bulk_warehouse_enty_boxes;");
+            DB::statement("DROP TABLE IF EXISTS tmp_new_bulk_warehouse_entry_boxes;");
             DB::statement("DROP TABLE IF EXISTS tmp_new_warehouse_entry_boxes;");
             return ;
         }

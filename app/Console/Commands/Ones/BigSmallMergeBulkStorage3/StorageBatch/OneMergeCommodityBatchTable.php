@@ -142,7 +142,7 @@ class OneMergeCommodityBatchTable extends Command
 
             // 检查总数是否一致
             $v2TotalCount = DB::selectOne("
-                SELECT COUNT(*) AS totalcount FROM v2_storage_histories;
+                SELECT COUNT(*) AS totalcount FROM v2_warehouse_putaway_commodity_batches;
             ");
             if (($oldCount->totalcount + $bulkOldCount->totalcount) == $v2TotalCount->totalcount) {
                 $this->info('all 合并 success，before:' . $oldCount->totalcount + $bulkOldCount->totalcount . ' - after:' . $v2TotalCount->totalcount);

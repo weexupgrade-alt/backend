@@ -76,7 +76,6 @@ class OneMergeStorageBatchTable extends Command
                     "source",
                     "source_id",
                     "put_at",
-                    "currency",
                     created_at,
                     updated_at,
                     "deleted_at"
@@ -89,7 +88,6 @@ class OneMergeStorageBatchTable extends Command
                     "source",
                     "source_id",
                     "put_at",
-                    "currency",
                     created_at,
                     updated_at,
                     "deleted_at"
@@ -121,7 +119,6 @@ class OneMergeStorageBatchTable extends Command
                     "source",
                     "source_id",
                     "put_at",
-                    "currency",
                     created_at,
                     updated_at,
                     "deleted_at"
@@ -134,7 +131,6 @@ class OneMergeStorageBatchTable extends Command
                     "source",
                     "source_id",
                     "put_at",
-                    "currency",
                     created_at,
                     updated_at,
                     "deleted_at"
@@ -154,7 +150,7 @@ class OneMergeStorageBatchTable extends Command
 
             // 检查总数是否一致
             $v2TotalCount = DB::selectOne("
-                SELECT COUNT(*) AS totalcount FROM v2_storage_histories;
+                SELECT COUNT(*) AS totalcount FROM v2_warehouse_putaway_storage_batches;
             ");
             if (($oldCount->totalcount + $bulkOldCount->totalcount) == $v2TotalCount->totalcount) {
                 $this->info('all 合并 success，before:' . $oldCount->totalcount + $bulkOldCount->totalcount . ' - after:' . $v2TotalCount->totalcount);

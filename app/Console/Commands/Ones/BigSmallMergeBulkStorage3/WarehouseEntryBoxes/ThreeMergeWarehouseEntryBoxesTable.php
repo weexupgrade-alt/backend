@@ -53,16 +53,6 @@ class ThreeMergeWarehouseEntryBoxesTable extends Command
 
         // 回滚，清空新表，生产环境请谨慎执行
         if (1 == (int)$this->option('rollback')) {
-            // 删除外键约束
-            DB::statement("
-                ALTER TABLE bulk_warehouse_entry_box_items
-                DROP CONSTRAINT IF EXISTS bulk_warehouse_entry_box_items_box_id_foreign;
-            ");
-            DB::statement("
-                ALTER TABLE warehouse_entry_box_items
-                DROP CONSTRAINT IF EXISTS warehouse_entry_box_items_box_id_foreign;
-            ");
-
             // 清空表
             DB::statement("TRUNCATE TABLE v2_warehouse_entry_boxes CONTINUE IDENTITY RESTRICT;");
             $this->info('v2_warehouse_entry_boxes 数据清除完成');
@@ -159,20 +149,6 @@ class ThreeMergeWarehouseEntryBoxesTable extends Command
                 $this->error('all 合并 fail:' . $oldCount->totalcount + $bulkOldCount->totalcount . ' - after:' . $v2TotalCount->totalcount, 'error');
             }
 
-            // 恢复外键约束
-            // 所有数据处理完以后再添加约束
-            DB::statement("
-                ALTER TABLE bulk_warehouse_entry_box_items
-                ADD CONSTRAINT bulk_warehouse_entry_box_items_box_id_foreign FOREIGN KEY (box_id)
-                REFERENCES v2_warehouse_entry_boxes(id)
-                ON DELETE SET NULL;
-            ");
-            DB::statement("
-                ALTER TABLE warehouse_entry_box_items
-                ADD CONSTRAINT warehouse_entry_box_items_box_id_foreign FOREIGN KEY (box_id)
-                REFERENCES v2_warehouse_entry_boxes(id)
-                ON DELETE SET NULL;
-            ");
             DB::commit();
 
             $this->info('总执行时间:' . number_format((microtime(true) - $allStartTime) * 1000, 2) . 'ms');

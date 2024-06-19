@@ -44,7 +44,7 @@ class OneWarehouseEntryBoxItemsIdConflict extends Command
 
         // 克隆大宗头程boxes、小包头程boxes表
         DB::statement("CREATE TABLE tmp_new_bulk_warehouse_entry_box_items (LIKE bulk_warehouse_entry_box_items INCLUDING ALL);");
-        DB::statement("INSERT INTO tmp_new_bulk_warehouse_enty_box_items SELECT * FROM bulk_warehouse_entry_box_items;");
+        DB::statement("INSERT INTO tmp_new_bulk_warehouse_entry_box_items SELECT * FROM bulk_warehouse_entry_box_items;");
         DB::statement("CREATE TABLE tmp_new_warehouse_entry_box_items (LIKE warehouse_entry_box_items INCLUDING ALL);");
         DB::statement("INSERT INTO tmp_new_warehouse_entry_box_items SELECT * FROM warehouse_entry_box_items;");
 

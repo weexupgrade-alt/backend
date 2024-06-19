@@ -19,7 +19,7 @@ class CreateV2WarehouseEntries extends Migration
             $table->bigIncrements('id');
             $table->string('data_type', 50)->comment('类型:小包/大宗/通用三种类型');
             $table->string('entryId')->unique();
-            $table->string('trackingNumber',10240)->nullable();
+            $table->string('trackingNumber', 10240)->nullable();
             $table->boolean('selfDelivery')->default(true);
             $table->decimal('weight')->default(0);
             $table->string('delivery')->nullable();

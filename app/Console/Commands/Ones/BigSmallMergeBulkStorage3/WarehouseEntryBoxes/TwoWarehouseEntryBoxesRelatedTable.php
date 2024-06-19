@@ -70,6 +70,10 @@ class TwoWarehouseEntryBoxesRelatedTable extends Command
                 ALTER TABLE warehouse_entry_box_items
                 DROP CONSTRAINT IF EXISTS warehouse_entry_box_items_box_id_foreign;
             ");
+            DB::statement("
+                ALTER TABLE bulk_warehouse_entry_box_items
+                DROP CONSTRAINT IF EXISTS bulk_warehouse_entry_box_items_box_id_foreign;
+            ");
 
             // 解除超时限制
             DB::statement("set statement_timeout=0;");
@@ -133,7 +137,7 @@ class TwoWarehouseEntryBoxesRelatedTable extends Command
                 $updateSql = "
                     UPDATE tmp_new_warehouse_entry_boxes
                     SET id = b.new_id
-                    FROM tmp_warehouse_entries_intersect_bulk AS b
+                    FROM tmp_warehouse_entry_boxes_intersect_bulk AS b
                     WHERE tmp_new_warehouse_entry_boxes.id = b.id;
                 ";
                 break;
@@ -179,7 +183,7 @@ class TwoWarehouseEntryBoxesRelatedTable extends Command
                 // box_id
                 $totalCountSql = "
                     SELECT COUNT(*) AS totalcount FROM {$tableName}
-                        WHERE box_id IN (select id from tmp_warehouse_entries_intersect_bulk);
+                        WHERE box_id IN (select id from tmp_warehouse_entry_boxes_intersect_bulk);
                 ";
 
                 $updateSql = "

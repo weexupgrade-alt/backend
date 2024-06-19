@@ -72,6 +72,10 @@ class TwoWarehouseEntriesRelatedTable extends Command
                 ALTER TABLE bulk_warehouse_entry_boxes
                 DROP CONSTRAINT IF EXISTS bulk_warehouse_entry_boxes_entry_id_foreign;
             ");
+            DB::statement("
+                ALTER TABLE warehouse_entry_boxes
+                DROP CONSTRAINT IF EXISTS warehouse_entry_boxes_entry_id_foreign;
+            ");
 
             // 解除超时限制
             DB::statement("set statement_timeout=0;");
