@@ -32,5 +32,6 @@ $factory->define(BulkStorageBoxItem::class, function (Faker $faker) {
         'box_id' => function () {
             return factory(BulkStorageBox::class)->create()->id;
         },
+        'container_id' => $faker->randomNumber()
     ];
 });

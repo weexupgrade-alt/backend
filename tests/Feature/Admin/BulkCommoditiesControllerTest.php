@@ -70,14 +70,28 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
         $log->container = $log->container . ',' . $container1->container_id;
         $log->save();
 
+        // 字母编号查询
         $response = $this->adminSignIn()
             ->get(route('admin.bulk-commodities.storage-records', [
                 'warehouseId' => 1,
+                'containerId' => $container->letter_container_id,
+            ]));
+        $response->assertSee($log->id);
+
+        // 数字编号查询
+        $response = $this->adminSignIn()
+            ->get(route('admin.bulk-commodities.storage-records', [
+                'warehouseId' => 1,
+                'containerId' => $container->container_id,
             ]));
         $response->assertSee($log->id);
 
         // 断言是否返回拼接储位编号
         $response->assertSee($container->join_container_id . ',' . $container1->join_container_id);
+
+        // 断言是否返回了新增的几个字段
+        $response->assertSee('storage_area');
+        $response->assertSee('remark');
 
         // 测试 container_id 为 json 的情况
         $log->container_id = json_encode([

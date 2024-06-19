@@ -30,7 +30,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $take_batch_time
  * @property Collection $backlogs
  */
-class WarehousesStorage extends Model implements Auditable
+class WarehousesStorage extends Storage implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -130,10 +130,15 @@ class WarehousesStorage extends Model implements Auditable
         return array_first($histories);
     }
 
-    public function storageBox()
+    public function storageBoxes()
     {
-        return $this->hasOne(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
+        return $this->hasMany(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
     }
+
+//    public function storageBox()
+//    {
+//        return $this->hasOne(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
+//    }
 
     /**
      * 储位当前容量状态
@@ -155,7 +160,8 @@ class WarehousesStorage extends Model implements Auditable
             // 未满
             return self::CAPACITY_STATUS_NOT_FULL;
         }
-        if ($residue == 0) {
+        //转运储位是直接标识的is_full字段
+        if ($residue == 0 || $this->is_full) {
             // 已满
             return self::CAPACITY_STATUS_FULL;
         }
@@ -168,6 +174,10 @@ class WarehousesStorage extends Model implements Auditable
      */
     public function getStashCount(): int
     {
+        // 如果是转运储位则根据 是否放满来判断可以继续存放的数量
+        if ($this->is_transport) {
+            return !$this->is_full ? 1 : 0;
+        }
         // 拿取自身最大容量
         $maxcount = $this->maxcount;
         // 获取对应批次占据的数量
@@ -212,6 +222,7 @@ class WarehousesStorage extends Model implements Auditable
     public function storageCommodity()
     {
         return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
+            ->withoutGlobalScope(DataTypeScope::class)
             ->where('warehouse_id', $this->warehouse_id)
             ->where('storage_area', $this->storage_area)
             ->orderBy("put_on_at", "asc");
@@ -232,10 +243,6 @@ class WarehousesStorage extends Model implements Auditable
         return $this->getStashCount();
     }
 
-    public function getTotalMountedCountAttribute()
-    {
-        return $this->storageCommodity()->sum('mounted_count');
-    }
     public function exclusiveLock()
     {
         // 仅查询机器人上架时产生的排他锁
@@ -280,12 +287,13 @@ class WarehousesStorage extends Model implements Auditable
      * 仓库管理人员传递的储位上架数据，进行一个数据合理性的判断
      * @param $shelvesData
      * @param $warehouseId
+     * @param $isTransport
      * @return void
      * @throws InventoryException
      */
-    public static function tryHoldJudge($shelvesData, $warehouseId)
+    public static function tryHoldJudge($shelvesData, $warehouseId, $isTransport = false)
     {
-        $validateManager = new PutAwayValidateManager($shelvesData, $warehouseId);
+        $validateManager = new PutAwayValidateManager($shelvesData, $warehouseId, $isTransport);
         $validateManager->validateMain();
     }
 
@@ -295,10 +303,12 @@ class WarehousesStorage extends Model implements Auditable
      * @param $count
      * @param $containerId
      * @param $storageArea
+     * @param $containerType
+     * @param $isTransport
      * @throws InventoryException
      * @throws LogicException
      */
-    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null)
+    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null, $isTransport = false)
     {
         $isNewStorage = false;
         if ($count == 0) {
@@ -311,24 +321,28 @@ class WarehousesStorage extends Model implements Auditable
 
         // 拿取需要上架的储位
         $container = self::query()
+            ->withoutGlobalScope(DataTypeScope::class)
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
             ->where('container_type', $containerType)
+            ->whereRaw("CAST(container_id AS BIGINT) < 100000")
             ->orderBy('id', 'desc')
             ->first();
 
-        if (empty($container)) {
+        if (is_null($container)) {
             throw new InventoryException('系统中未查找到需要上架的储位');
         }
 
-        if (empty($container->commodity_id)) {
+        if (is_null($container->commodity_id)) {
             // 占据储位， 检查锁
             self::lockStorageOccupyRelease($container->id);
             $isNewStorage = true;
         }
 
+        $container->is_transport = $isTransport;
         $container->commodity_id = $commodityId;
+        $container->data_type = 'commodity';
         $container->save();
 
         return [$container, $isNewStorage];
@@ -369,7 +383,7 @@ class WarehousesStorage extends Model implements Auditable
         $this->save();
 
         // 在这里释放储位对应箱子
-        if (empty($this->storageBox)) {
+        if (empty($this->storageBoxes)) {
             // 没拿到箱子说明是意外情况，记录！调查！查！
             $content = '释放储位箱子不存在，储位信息：' . json_encode($this);
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
@@ -377,7 +391,9 @@ class WarehousesStorage extends Model implements Auditable
             ]);
             throw new LogicException('出库箱子未查询到，请稍后重试');
         }
-        $this->storageBox->tryRelease();
+        $this->storageBoxes->each(function ($box) {
+            $box->tryRelease();
+        });
         // 在这里释放储位对应的储位历史
         $this->currentHistory()->update([
            'released_at' => Carbon::now(),
@@ -436,7 +452,7 @@ class WarehousesStorage extends Model implements Auditable
         return $model;
     }
 
-    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $putOnAt = null)
+    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodityId, $putOnAt = null)
     {
         if ($count == 0) {
             throw new LogicException("try to add zero items in warehouse storage.");
@@ -450,20 +466,13 @@ class WarehousesStorage extends Model implements Auditable
             'warehouse_id' => $this->warehouse_id,
             'source' => $changeMethod,
             'count' => $count,
-            'commodity_id' => $this->commodity_id,
-            'user_id' => $this->commodity->user_id,
+            'commodity_id' => $commodityId,
+            'user_id' => $storageBox->user_id,
             'box_id' => $storageBox->id,
             'storage_batch_id' => $storageBatch->id,
         ]);
     }
 
-
-    public function backlogs()
-    {
-        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'warehouses_storages_id')
-            ->where('commodity_id', $this->commodity_id)
-            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
-    }
 
     /**
      * 统计出该储位下，商品有哪些类型的下架任务，以及数量
@@ -490,15 +499,6 @@ class WarehousesStorage extends Model implements Auditable
             $message .= ($key + 1) . $value . "\n";
         }
         return $message;
-    }
-
-    /**
-     * 统计当前仓库，待下架的数量
-     */
-    public function updateLockCount()
-    {
-        $this->lock_count = $this->backlogs()->sum('count');
-        $this->save();
     }
 
     public function hasFullDataAccess($currentWarehouse = null)
@@ -602,34 +602,6 @@ class WarehousesStorage extends Model implements Auditable
         }
         return $recommendContainers;
     }
-
-    /**
-     * 获得当前储位，有多少库存被下架方案锁定了
-     * @return int
-     */
-    public function countLocked()
-    {
-        // 拿到所有批次
-        $batches = $this->storageCommodity()
-            ->where('mounted_count', '>', 0)
-            ->get();
-        $lockedCount = 0;
-        // 依次统计每个批次的锁定数量
-        foreach ($batches as $batch) {
-            $lockedCount += $batch->backlogsDraft()->sum('count');
-        }
-        return $lockedCount;
-    }
-
-    /**
-     * 获得当前储位，有多少库存未被锁定
-     * @return int
-     */
-    public function countFree()
-    {
-        return $this->getTotalMountedCountAttribute() - $this->countLocked();
-    }
-
 
     /**
      * @param $userId

@@ -66,7 +66,7 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
 
         // 对于补货，因为没有密集区储位，应当会抛出异常
         $this->expectException(\Exception::class);
-        WarehousesStorageCommoditiesBacklog::getContainers($commodity->id, 1, WarehousesStorageCommoditiesBacklog::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER);
+        WarehousesStorageCommoditiesBacklog::getContainers($commodity->id, 1, WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER);
     }
 
     public function testBacklogCancel()

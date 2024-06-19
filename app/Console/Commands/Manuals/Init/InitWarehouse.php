@@ -158,7 +158,7 @@ class InitWarehouse extends Command
                     $container = new BulkWarehouseStorage();
                     $container->container_id = $containerId;
                     $container->letter_container_id = $letterContainerId;
-                    $container->warehouse_id = $warehouseId;
+                    $container->warehouse_id = (int)$warehouseId;
                     $container->type = BulkWarehouseStorage::TYPE_TRUCK;
                     $container->save();
                 }
@@ -195,7 +195,7 @@ class InitWarehouse extends Command
                     $container = new BulkWarehouseStorage();
                     $container->letter_container_id = $letterContainerId;
                     $container->container_id = $containerId;
-                    $container->warehouse_id = $warehouseId;
+                    $container->warehouse_id = (int)$warehouseId;
                     $container->type = BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK;
                     $container->save();
                 }
@@ -232,7 +232,7 @@ class InitWarehouse extends Command
                         $container = new BulkWarehouseStorage();
                         $container->container_id = $containerId;
                         $container->letter_container_id = $letterContainerId;
-                        $container->warehouse_id = $warehouseId;
+                        $container->warehouse_id = (int)$warehouseId;
                         $container->type = BulkWarehouseStorage::TYPE_BOX;
                         $container->numeric_container_id = intval($numericContainerID);
                         $container->save();
@@ -271,7 +271,7 @@ class InitWarehouse extends Command
                     $container = new BulkWarehouseStorage();
                     $container->letter_container_id = $letterContainerId;
                     $container->container_id = $containerId;
-                    $container->warehouse_id = $warehouseId;
+                    $container->warehouse_id = (int)$warehouseId;
                     $container->type = BulkWarehouseStorage::TYPE_TRANSPORT_BOX;
                     $container->save();
                 }

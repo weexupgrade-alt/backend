@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\Charge\Manager\BulkStorageBoxItemManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Arr;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class BulkStorageBoxItem extends Model implements Auditable
+class BulkStorageBoxItem extends BoxItem implements Auditable
 {
     use HasSnowflakePrimary;
 
@@ -36,7 +37,14 @@ class BulkStorageBoxItem extends Model implements Auditable
         'last_executed_at',
         'last_paid_at',
         'next_paid_at',
-        'storage_batch_id'
+
+        //储位3.0字段
+        'warehouse_id',
+        'container_id',
+        'storage_area',
+        'source',
+        'box_id',
+        'storage_batch_id',
     ];
 
     public function box()
@@ -58,13 +66,6 @@ class BulkStorageBoxItem extends Model implements Auditable
         return $this->belongsTo(BulkWarehousesPutStorageBatch::class, 'storage_batch_id');
     }
 
-    public function container()
-    {
-        if (!$this->box || !$this->box->container) {
-            return null;
-        }
-        return $this->box->container;
-    }
 
     public function currentContainer()
     {
@@ -88,21 +89,6 @@ class BulkStorageBoxItem extends Model implements Auditable
         return $this->commodity->user_id;
     }
 
-    /**
-     * 计算库龄（已经上架了多少天，向上取整， 满 24 小时算一天，不足一天算一天 ）
-     * 如果不传时间，就按照当前时间来计算
-     */
-    public function putOnDays($current_time = null)
-    {
-        if ($this->put_on_at == null) {
-            throw  new LogicException("没有上架时间");
-        }
-        if (!$current_time) {
-            $current_time = Carbon::now();
-        }
-        $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
-        return ceil($seconds / 86400);
-    }
 
     /*
      * 根据当前库龄，及货物类型，到价格表中查找当天单价
@@ -195,7 +181,6 @@ class BulkStorageBoxItem extends Model implements Auditable
         $query->setEagerLoads([]);
         return $query;
     }
-
 
     /**
      * @param $userId

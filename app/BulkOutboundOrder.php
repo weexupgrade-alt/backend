@@ -383,6 +383,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                     $this->tryLockStockSufficiency();
                 },
                 'after' => function () {
+                    \DB::transaction(function () {
+                        $this->tryLockItems();
+                    });
                 },
             ],
 

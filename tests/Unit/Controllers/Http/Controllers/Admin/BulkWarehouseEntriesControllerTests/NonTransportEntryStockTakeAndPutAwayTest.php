@@ -6,16 +6,18 @@ use App\BulkCommodity;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehouseStorage;
+use App\Warehouse;
 use App\WarehouseEntriesStocktake;
+use App\WarehousesStorage;
 
 /**
  * 大宗非转运头程：清点 和 上架 测试
  */
-class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaAwayTest
+class NonTransportEntryStockTakeAndPutAwayTest extends BulkEntryStockTakeAndPutAwayTest
 {
     /**
      * 测试：货柜规格相关验证
+     * @group NonTransportEntryStockTakeAndPuaAwayTest
      */
     public function testContainerStandard()
     {
@@ -66,6 +68,7 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaA
 
     /**
      * 一个头程可以多次清点
+     * @group NonTransportEntryStockTakeAndPuaAwayTest
      */
     public function testCouldStockTakeMultiTimes()
     {
@@ -110,6 +113,7 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaA
 
     /**
      * 首次上架的清点
+     * @group NonTransportEntryStockTakeAndPuaAwayTest
      */
     public function testStockTakeAndFirstEntry()
     {
@@ -166,6 +170,7 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaA
 
     /**
      * 只有第一次清点，才能修改是否卡车属性
+     * @group NonTransportEntryStockTakeAndPuaAwayTest
      */
     public function testCanOnlyEditIsTruckWhenFirstStockTake()
     {
@@ -224,6 +229,7 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaA
 
     /**
      * 非转运头程： 一次完整的 清点 和 上架 流程
+     * @group NonTransportEntryStockTakeAndPuaAwayTest3
      */
     public function testStockTakeAndPutaway()
     {
@@ -277,28 +283,50 @@ class NonTransportEntryStockTakeAndPuaAwayTest extends BulkEntryStockTakeAndPuaA
             ->first();
         $this->assertNotNull($stock);
 
-        // 有记录了轻点的明细
+        // 有记录了清点的明细
         $stockItems = $stock->items;
         $this->assertNotNull($stockItems);
 
+        //推荐储位
+        $requestData = [
+            'stocktake_id' => $stock->id,
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        $response = $this->adminSignIn()->get(route('admin.bulk-warehouse-entries.recommend') . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        $this->assertCount(1, $containers);
+        $this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
+
         // 对清点进行上架
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
-            'warehouse_id' => $warehouseEntry->warehouse_id,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => null,
-            'source' => null,
-        ]);
+        $bulkWarehouseStorage = WarehousesStorage::query()
+            ->whereNull('commodity_id')
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->first();
 
         $this->adminSignIn()->post(route('admin.bulk-warehouse-entries.do-put-away'), [
-            'id' => $stock->id,
-            'isTransport' => false,
+            //'isTransport' => false,
+            'id' => $warehouseEntry->id,
+            'stocktake_id' => $stock->id,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $bulkCommodity->id,
+                    'SKU' => $bulkCommodity->SKU,
+                    'storage_area' => Warehouse::AREA_STACK,
+                    'container_id' => $bulkWarehouseStorage->container_id,
+                    'container_type' => $bulkWarehouseStorage->container_type,
+                    'count' => 100,
+                    'maxcount' => '100',
+                    'stocktake_item_id' => $stockItems[0]->id,
+                ]
+            ],
         ])->assertOk();
 
         // 看各种数量是否正确：
-        $this->assertEquals($item->refresh()->mounted_count, 100);
-        $this->assertEquals($warehouseEntry->refresh()->item_mounted_count, 100);
+        $this->assertEquals($item->refresh()->real_count, 100);
+        $this->assertEquals($warehouseEntry->refresh()->item_real_count, 100);
         $this->assertEquals($warehouseEntry->state, BulkWarehouseEntry::STATE_ON_SHELVES);
-        $this->assertEquals($bulkWarehouseStorage->refresh()->user_id, $warehouseEntry->user_id);
+        $this->assertEquals($bulkWarehouseStorage->refresh()->commodity_id, $bulkCommodity->id);
         $this->assertEquals($stock->refresh()->status, WarehouseEntriesStocktake::STATUS_FINISHED);
     }
 }

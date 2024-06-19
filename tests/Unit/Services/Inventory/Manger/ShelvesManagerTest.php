@@ -54,6 +54,7 @@ class ShelvesManagerTest extends FeatureTestCase
             'box_id' => $warehouseEntryBox->id,
         ]);
         $shelveManager = new ShelvesManager(
+            'commodity',
             $commodity->id,
             $warehouseEntry->warehouse_id,
             $warehouseEntry->total_items_count,
@@ -101,6 +102,7 @@ class ShelvesManagerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
         $shelveManager = new ShelvesManager(
+            'commodity',
             $commodity->id,
             $warehouseEntry->warehouse_id,
             $warehouseEntry->total_items_count,
@@ -159,6 +161,7 @@ class ShelvesManagerTest extends FeatureTestCase
             }
         }
         $shelveManager = new ShelvesManager(
+            'commodity',
             $commodity->id,
             $warehouseEntry->warehouse_id,
             $warehouseEntry->total_items_count,

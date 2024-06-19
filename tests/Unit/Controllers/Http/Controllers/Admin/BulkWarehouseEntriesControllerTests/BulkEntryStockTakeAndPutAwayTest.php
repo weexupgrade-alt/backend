@@ -15,7 +15,7 @@ use Tests\Traits\SignIn;
  * 大宗头程 清点和上架 通用测试
  * 也就是：不区分 转运 和 非转运的 测试用例，在这里来测试
  */
-class BulkEntryStockTakeAndPuaAwayTest extends FeatureTestCase
+class BulkEntryStockTakeAndPutAwayTest extends FeatureTestCase
 {
     use WithFaker;
     // 重置数据
@@ -40,6 +40,7 @@ class BulkEntryStockTakeAndPuaAwayTest extends FeatureTestCase
 
     /**
      * 只有清点之前，才能修改转运属性
+     * @group BulkEntryStockTakeAndPuaAwayTest
      */
     public function testCanChangeTransportBeforeStockTake()
     {
