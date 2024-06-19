@@ -257,6 +257,22 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         return $this->shelvesData;
     }
+    /**
+     * 判断来源是大宗还是小包
+     */
+    public function isBulkSource()
+    {
+        $bulkSource = [
+            static::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
+            static::SOURCE_BULK_COMMODITY_TRANSFER,
+            static::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            static::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
+            static::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            static::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
+            static::SOURCE_BULK_SCATTERED_PUT_AWAY
+        ];
+        return in_array($this->source_type, $bulkSource);
+    }
 
     /**
      * 设置大转小转移方案
@@ -352,8 +368,11 @@ class WarehouseStorageTask extends Model implements Auditable
         if ($targetContainer->commodity_id != null && $targetContainer->commodity_id != $this->commodity_id) {
             throw new LogicException("目标储位 {$targetContainer->container_id} 已经被占用");
         }
-        $fromContainer = WarehousesStorage::find($this->log->meta['from_container_id']);
-        \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer) {
+        $storageClass = $this->isBulkSource() ? BulkWarehouseStorage::class : WarehousesStorage::class;
+        $commodityClass = $this->isBulkSource() ? BulkCommodity::class : Commodity::class;
+        /** @var WarehouseStorage|BulkWarehouseStorage $fromContainer */
+        $fromContainer = $storageClass::find($this->log->meta['from_container_id']);
+        \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
             if ($targetContainer->maxcount == 0) {
                 $targetContainer->maxcount = $fromContainer->maxcount;
@@ -364,14 +383,14 @@ class WarehouseStorageTask extends Model implements Auditable
                 throw new LogicException("目标储位：{$targetContainer->container_id} 当前容量已超最大容量");
             }
 
-            $commodity = $this->commodity;
+            $commodity = $this->isBulkSource() ? $this->bulkCommodity : $this->commodity;
             // 判断一下是否是占据新的储位
             $isNewStorage = false;
             if (is_null($targetContainer->commodity)) {
                 // 创建储位占据历史
                 $targetContainer->histories()->create([
                     'user_id' => $commodity->user_id,
-                    'type' => WarehousesStorage::TYPE_BOX,
+                    'type' => $storageClass::TYPE_BOX,
                     'source' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
                     'held_at' => Carbon::now(),
                     // 最后扣费时间 null
@@ -384,7 +403,7 @@ class WarehouseStorageTask extends Model implements Auditable
             $targetContainer->commodity_id = $this->commodity_id;
             $storageBox = $targetContainer->createOrFindStorageBox($isNewStorage);
 
-            if ($this->source_type == self::SOURCE_COMMODITY_TRANSFER) {
+            if (in_array($this->source_type, [self::SOURCE_COMMODITY_TRANSFER,self::SOURCE_BULK_COMMODITY_TRANSFER])) {
                 // 同区域转移，把原储位的所有批次，储位号都改为目标储位的储位号
                 $batches = $fromContainer->storageCommodity()
                     ->where('mounted_count', '>', 0)
@@ -449,13 +468,14 @@ class WarehouseStorageTask extends Model implements Auditable
                 ) {
                     throw new LogicException("流通区转移到密集区，需要流通区库存为0后，才能修改发货区域为密集区");
                 }
-                Commodity::updateOutboundAreaStatic($this->commodity_id, $this->warehouse_id, $orderArea);
+                $commodityClass::updateOutboundAreaStatic($this->commodity_id, $this->warehouse_id, $orderArea);
             }
             $targetContainer->commodity_id = $this->commodity_id;
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;
             $this->save();
-            $releaseFrom = self::SOURCE_COMMODITY_TRANSFER; //正常来说，就按照转移的规则释放，也就是释放掉储位
+            //正常来说，就按照转移的规则释放，也就是释放掉储位
+            $releaseFrom = $this->isBulkSource() ? self::SOURCE_BULK_COMMODITY_TRANSFER : self::SOURCE_COMMODITY_TRANSFER;
             if (
                 $this->source_type == self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
                 $targetContainer->storage_area == Warehouse::AREA_STACK && $orderArea == Warehouse::AREA_RACK
