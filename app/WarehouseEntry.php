@@ -2,21 +2,23 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Traits\CurrencyStorage;
+use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Traits\HasSnowflakePrimary;
-use App\Exceptions\LogicException;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -99,6 +101,8 @@ class WarehouseEntry extends AppModel implements Auditable
         'show_state'
     ];
 
+    protected $table = 'v2_warehouse_entries';
+
     public static function getFilters()
     {
         return [
@@ -132,10 +136,10 @@ class WarehouseEntry extends AppModel implements Auditable
                 'options' => 'enums.warehouse-entries-plan.entryType',
             ],
             [
-              'type' => 'select',
-              'name' => 'isOfficialShipper',
-              'label' => '是否由至美通承运',
-              'options' => 'enums.bool',
+                'type' => 'select',
+                'name' => 'isOfficialShipper',
+                'label' => '是否由至美通承运',
+                'options' => 'enums.bool',
             ],
         ];
     }
@@ -756,6 +760,18 @@ class WarehouseEntry extends AppModel implements Auditable
             $model->performWarehouseHandleItems();
         });
 
+        //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
+        if (get_called_class() == __CLASS__) {
+            self::observe(CreateDataTypeObserver::class);
+        }
         self::observe(UserDisableObserver::class);
+    }
+
+    protected static function booted()
+    {
+        //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
+        if (get_called_class() == __CLASS__) {
+            static::addGlobalScope(new DataTypeScope());
+        }
     }
 }

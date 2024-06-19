@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
@@ -60,6 +61,9 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         'total_items_real_count',
         'show_state',
     ];
+
+    //由于父类里指定了$table，所以子类需要重写$table
+    protected $table = 'return_plan_entries';
 
     public static function getFilters()
     {
