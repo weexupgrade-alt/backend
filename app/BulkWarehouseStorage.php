@@ -31,10 +31,6 @@ class BulkWarehouseStorage extends Storage implements Auditable
     use HasSnowflakePrimary;
 
     // 设置表名
-    /**
-     * @whj-notice 将来大宗储位3.0 把储位展开后，这里应该需要默认只读取到展开后的储位
-     * 如果需要读取展开前的老储位，另行加上查询条件；
-     */
     protected $table = 'v2_warehouses_storages';
 
     protected $fillable = [

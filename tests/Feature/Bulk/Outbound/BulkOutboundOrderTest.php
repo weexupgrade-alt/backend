@@ -39,14 +39,14 @@ class BulkOutboundOrderTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
-
         $user = User::query()->first();
         $user->email_verify = 1;
         $user->confirmed_clause = true;
+        $user->balance = 1000;
         $user->save();
 
         $this->user = $user;
+        $this->mockUserPanel($user->toArray());
     }
 
     public function testTryLockItems()

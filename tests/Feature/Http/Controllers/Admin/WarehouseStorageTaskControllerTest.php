@@ -232,12 +232,12 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
         if ($rackCount > 0) {
             // 流通区没有释放完毕，那么箱子数据是要有的
-            $this->assertCount(0, $containerRack->storageBoxes);
+            $this->assertCount(1, $containerRack->storageBoxes);
         }
 
         if ($stackCouont > 0) {
             // 密集区没有释放完毕，那么箱子数据是要有的
-            $this->assertCount(0, $containerStack->storageBoxes);
+            $this->assertCount(1, $containerStack->storageBoxes);
         }
 
         if ($rackCount == 0) {
