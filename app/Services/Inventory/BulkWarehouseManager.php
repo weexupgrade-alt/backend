@@ -3,11 +3,13 @@
 namespace App\Services\Inventory;
 
 use App\BulkCommodity;
+use App\BulkCommodityDiscardRecord;
 use App\BulkStorageHistory;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
@@ -493,6 +495,60 @@ class BulkWarehouseManager
                 $beforeQuantity -= $backLog->count;
             }
         });
+
+        return true;
+    }
+
+
+    /**
+     * 退仓储位删除, 传入一个box，清空里面的库存
+     */
+    public function boxDelete($box)
+    {
+        $container = $box->container;
+        foreach ($box->items as $item) {
+            $beforeQuantity = $item->commodity->warehouseMountedCountRealTime($item->warehouse_id);
+
+            // 记录出入库日志
+            $log = BulkWarehouseOutboundLogBuilder::getInstance();
+            $log->setStorageArea($item->storage_area);
+            $log->setWarehousesStorageCommodity($item);
+            $log->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
+            $log->setChangeMethod(InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE);
+            $log->setBeforeQuantity($beforeQuantity);
+            $log->setDeduceQuantity($item->mounted_count);
+            $log->setRemark('退仓储位删除');
+            $log->setBeforeMaxCount($item->container->maxcount);
+            $log->setAfterMaxCount($item->container->maxcount);
+            $log->newSaveLog();
+
+            // 储位变动日志
+            $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
+            $logBuilder->setWarehouseId($item->warehouse_id);
+            $logBuilder->setRemainNeedCount(0);
+            $logBuilder->saveLog($item);
+
+            $item->commodity->deduceWarehouseMountedCount($item->mounted_count, $item->warehouse_id);
+            $item->mounted_count = 0;
+            $item->save();
+
+            // 理论上说， 不会出现 最老批次 大于 当前批次的情况。 这意为着当前批次已经被锁定了，那实际上是不能被删除的，在控制器里面有校验。 这里再抛出一下异常
+//            dd($container->take_batch_time, $item->put_on_at);
+            if ($container->take_batch_time > $item->put_on_at){
+                Helper::writeLog('return-plan-delete', $container);
+                Helper::writeLog('return-plan-delete', $item);
+                throw new LogicException("最老批次大于当前批次, 储位的最老批次为：{$container->take_batch_time}, 当前批次为：{$item->put_on_at}");
+            } else if ($container->take_batch_time == $item->put_on_at) {
+                $nextBatch = WarehousesStorageCommoditiesBacklog::getNextBatch($container, $item);
+                $container->take_batch_time = $nextBatch ? $nextBatch->put_on_at : null;
+                $container->take_batch_id = $nextBatch ? $nextBatch->id : null;;
+                $container->save();
+            } else if ($container->take_batch_time < $item->put_on_at) {
+                // 意味着删除该批次，不会影响到最老批次，不用处理
+            }
+        }
+        $box->tryRelease();
+        $container->tryRelease();
 
         return true;
     }

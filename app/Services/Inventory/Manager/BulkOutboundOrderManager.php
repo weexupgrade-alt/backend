@@ -57,7 +57,7 @@ class BulkOutboundOrderManager extends InventoryManager
         }
 
 
-        // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货, 还是走老的出库逻辑
+        // @whj-notice 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货, 还是走老的出库逻辑； 这里应该还需要改造；
         if ($isTransport) {
             // 扣减大宗产品库存
             $box = BulkWarehouseBox::outboundBuild(
