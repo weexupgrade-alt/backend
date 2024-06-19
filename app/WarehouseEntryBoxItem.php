@@ -2,6 +2,8 @@
 
 namespace App;
 
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\SingletonPool\PoolIsFirstEntry;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -22,6 +24,25 @@ class WarehouseEntryBoxItem extends Model implements Auditable
         // 'weight',
         // 'barCode',
     ];
+
+    protected $table = 'v2_warehouse_entry_box_items';
+
+    public static function boot()
+    {
+        parent::boot();
+        //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
+        if (get_called_class() == __CLASS__) {
+            self::observe(CreateDataTypeObserver::class);
+        }
+    }
+
+    protected static function booted()
+    {
+        //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
+        if (get_called_class() == __CLASS__) {
+            static::addGlobalScope(new DataTypeScope());
+        }
+    }
 
     public function commodity()
     {

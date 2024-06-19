@@ -24,5 +24,6 @@ $factory->define(BulkStorageHistory::class, function (Faker $faker) {
         'user_id' => function () {
             return factory(User::class)->create()->id;
         },
+        'data_type' => 'bulk_commodity',
     ];
 });

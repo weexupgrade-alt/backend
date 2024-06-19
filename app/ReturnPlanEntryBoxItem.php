@@ -20,6 +20,9 @@ class ReturnPlanEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
         'barCode',
     ];
 
+    //由于父类里指定了$table，所以子类需要重写$table
+    protected $table = 'return_plan_entry_box_items';
+
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class, 'commodity_id');

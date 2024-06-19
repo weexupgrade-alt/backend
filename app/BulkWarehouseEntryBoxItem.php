@@ -2,6 +2,8 @@
 
 namespace App;
 
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use Carbon\Carbon;
 use App\Traits\HasSnowflakePrimary;
 use App\Exceptions\LogicException;
@@ -18,6 +20,19 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
     protected $appends = [
         // 'is_in_order'
     ];
+
+    protected $table = 'v2_warehouse_entry_box_items';
+
+    public static function boot()
+    {
+        parent::boot();
+        self::observe(CreateDataTypeObserver::class);
+    }
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new DataTypeScope());
+    }
 
     public function commodity()
     {

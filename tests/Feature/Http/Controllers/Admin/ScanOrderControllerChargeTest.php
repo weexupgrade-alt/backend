@@ -199,7 +199,9 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
                 'warehouse_id' => $this->warehouseId
             ])->whereNotNull('container_id')
             ->first();
-        $this->assertCount(0, $container->storageBoxes);
+
+        // 箱子物品有10个，此处只出库1个，所以箱子应该未释放
+        $this->assertCount(1, $container->storageBoxes);
 
         //验证出库单完成
         $order = OutboundOrder::find($order->id);
