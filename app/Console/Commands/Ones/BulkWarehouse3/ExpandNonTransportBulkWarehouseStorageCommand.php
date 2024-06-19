@@ -201,6 +201,7 @@ class ExpandNonTransportBulkWarehouseStorageCommand extends Command
 
                 // 查询起始储位编号
                 $startContainerId = self::getLastBulkContainerId();
+                $this->handelMsg('startContainerId:' . $startContainerId);
 
                 // 遍历箱子
                 $boxes = BulkStorageBox::query()
@@ -223,6 +224,7 @@ class ExpandNonTransportBulkWarehouseStorageCommand extends Command
                         // 设置储位为只支持下架的储位
                         $newBulkWarehouseStorage->allow_type = BulkWarehouseStorage::ALLOW_TYPE_OUTBOUND;
                         $newBulkWarehouseStorage->save();
+                        $this->handelMsg('newNumContainerId:' . $newBulkWarehouseStorage->container_id);
 
                         // 生成新箱子
                         $newBox = new BulkStorageBox();
@@ -344,7 +346,7 @@ class ExpandNonTransportBulkWarehouseStorageCommand extends Command
     {
         // 查询大宗最大储位编号
         $lastBulkContainer = BulkWarehouseStorage::query()
-            ->orderByDesc('container_id')
+            ->orderByDesc(DB::raw('container_id::integer'))
             ->first();
         $lastBulkContainerId = isset($lastBulkContainer->container_id) ? (int)$lastBulkContainer->container_id + 1 : 100000;
         $lastBulkContainerId = explode('(', (string)$lastBulkContainerId)['0'];

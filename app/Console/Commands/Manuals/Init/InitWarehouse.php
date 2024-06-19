@@ -10,6 +10,7 @@ use App\CommodityWarehouse;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkWarehouseStorage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class InitWarehouse extends Command
@@ -293,7 +294,7 @@ class InitWarehouse extends Command
     {
         // 查询大宗最大储位编号
         $lastBulkContainer = BulkWarehouseStorage::query()
-            ->orderByDesc('container_id')
+            ->orderByDesc(DB::raw('container_id::integer'))
             ->first();
         $lastBulkContainerId = isset($lastBulkContainer->container_id) ? (int)$lastBulkContainer->container_id + 1 : 100000;
         $lastBulkContainerId = explode('(', (string)$lastBulkContainerId)['0'];
