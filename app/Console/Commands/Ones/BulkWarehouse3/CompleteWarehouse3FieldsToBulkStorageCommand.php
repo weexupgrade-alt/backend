@@ -23,7 +23,7 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
      *
      * @var string
      */
-    protected $description = '为大宗储位相关表补齐储位3.0字段';
+    protected $description = '为大宗非转运储位相关表补齐储位3.0字段';
 
     /**
      * Execute the console command.
@@ -38,6 +38,9 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
         }
 
         $rollback = (int)$this->option('rollback');
+
+        // 如果存在物化视图则删除
+        DB::statement("DROP MATERIALIZED VIEW IF EXISTS bulk_storage_commodities_matview;");
 
         // 回滚
         if ($rollback) {
@@ -143,8 +146,8 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
                 OR wsbc.warehouse_id IS NULL
                 OR wsbc.storage_area IS NULL
                 OR wsbc.source IS NULL
-                OR wsbc.source_id IS NULL
             )
+            AND wsbc.deleted_at IS NULL
             AND ws.user_id IS NOT NULL
             AND ws.type in ('box', 'truck');
         EOF;
@@ -222,7 +225,8 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
                     AND ws.user_id IS NOT NULL
                     AND ws.type IN ('box', 'truck')
                 ) AS subquery
-                WHERE wsbc.id = subquery.wsbc_id;
+                WHERE wsbc.id = subquery.wsbc_id
+                AND wsbc.deleted_at IS NULL;
             EOF);
 
             DB::commit();
