@@ -24,6 +24,7 @@ use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
 class BulkWarehouseManager
@@ -51,7 +52,7 @@ class BulkWarehouseManager
          * 3. 循环箱子内物品数据，进行物品相关的库存变更以及上架
          * 4. 处理上架的一些其他项 比如出入库日志，一些锁定等
          */
-        $container = \DB::transaction(function () use ($warehouseBox, $warehouseId, $putOnAt, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $storageBatch, $now, $containerType, $isTruck, $trackingNo, &$maxCount, $isFull) {
+        $container = DB::transaction(function () use ($warehouseBox, $warehouseId, $putOnAt, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $storageBatch, $now, $containerType, $isTruck, $trackingNo, &$maxCount, $isFull) {
             // 替换下变量名，更容易理解。
             $source = $changeMethod;
             /**
@@ -187,7 +188,7 @@ class BulkWarehouseManager
 
         $lock = BulkCommodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
 
-        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount, $storageBatch, $now, $containerType) {
+        $container = DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount, $storageBatch, $now, $containerType) {
             // 替换下变量名，更容易理解。
             $source = $changeMethod;
             // 占据储位之前，创建批次记录

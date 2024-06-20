@@ -326,7 +326,7 @@ class WarehousesStorage extends Storage implements Auditable
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
             ->where('container_type', $containerType)
-            ->whereRaw("CAST(container_id AS BIGINT) < 100000")
+            ->whereIn('allow_type', ['all', 'putaway'])
             ->orderBy('id', 'desc')
             ->first();
 
