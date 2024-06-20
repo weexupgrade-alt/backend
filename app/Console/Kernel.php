@@ -50,6 +50,7 @@ use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStora
 use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\InitTransportBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetBulkCommoditiesWarehouseAreaAsStackCommand;
+use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
 use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
@@ -254,6 +255,7 @@ class Kernel extends ConsoleKernel
         SetBulkCommoditiesWarehouseAreaAsStackCommand::class,
         CompleteWarehouse3FieldsToBulkStorageCommand::class,
         InitTransportBulkWarehouseStorageCommand::class,
+        SetTakeBatchIdTimeToNonTransportBulkStorageCommand::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
