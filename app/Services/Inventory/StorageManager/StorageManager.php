@@ -404,7 +404,7 @@ class StorageManager
             ->where('warehouse_id', $warehouseId)
             ->where('storage_area', $warehouseArea)
             ->whereNotIn('id', $excludeIds)
-            ->whereRaw("CAST(container_id AS BIGINT) < 100000");
+            ->whereIn('allow_type', ['all', 'putaway']);
         if ($warehouseArea == Warehouse::AREA_STACK) {
             $query = $this->setStackContainerArea($userId, $warehouseId, $query);
         }
