@@ -1,6 +1,5 @@
 <?php
 
-use App\Commodity;
 use App\Warehouse;
 use App\WarehousesStorage;
 use Faker\Generator as Faker;
@@ -20,5 +19,6 @@ $factory->define(WarehousesStorage::class, function (Faker $faker) {
             return factory(Warehouse::class)->create()->id;
         },
         'maxcount' => 100,
+        'is_transport' => false,
     ];
 });

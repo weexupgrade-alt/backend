@@ -33,5 +33,6 @@ $factory->define(BulkWarehouseStorage::class, function (Faker $faker) {
         },
         'commodity_id' => $faker->randomNumber(),
         'storage_area' => Warehouse::AREA_RACK,
+        'is_transport' => $faker->boolean(),
     ];
 });
