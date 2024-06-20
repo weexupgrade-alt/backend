@@ -3,16 +3,28 @@
 namespace App\Services\Inventory;
 
 use App\BulkCommodity;
+use App\BulkCommodityDiscardRecord;
 use App\BulkStorageHistory;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
+use App\Helper;
 use App\InventoryLog;
+use App\MessageHelper;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\OutboundOrder;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
+use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
+use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
+use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\Notify\Feishu;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
 class BulkWarehouseManager
@@ -40,7 +52,7 @@ class BulkWarehouseManager
          * 3. 循环箱子内物品数据，进行物品相关的库存变更以及上架
          * 4. 处理上架的一些其他项 比如出入库日志，一些锁定等
          */
-        $container = \DB::transaction(function () use ($warehouseBox, $warehouseId, $putOnAt, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $storageBatch, $now, $containerType, $isTruck, $trackingNo, &$maxCount, $isFull) {
+        $container = DB::transaction(function () use ($warehouseBox, $warehouseId, $putOnAt, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $storageBatch, $now, $containerType, $isTruck, $trackingNo, &$maxCount, $isFull) {
             // 替换下变量名，更容易理解。
             $source = $changeMethod;
             /**
@@ -176,7 +188,7 @@ class BulkWarehouseManager
 
         $lock = BulkCommodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
 
-        $container = \DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount, $storageBatch, $now, $containerType) {
+        $container = DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount, $storageBatch, $now, $containerType) {
             // 替换下变量名，更容易理解。
             $source = $changeMethod;
             // 占据储位之前，创建批次记录
@@ -379,5 +391,166 @@ class BulkWarehouseManager
         });
 
         return $saved;
+    }
+
+    /**
+     * 储位3.0中，按照下架方案来出库
+     * 等同于 WarehouseManager::outbound 函数
+     * 之所以新起一个函数，是因为转运出库，还需要按照原先的逻辑出库
+     * @whj-notice 需要考虑 需要确认 出入库日志
+     */
+    public function outbundByBacklog($commodityId, $warehouseId, $needCount, $changeMethod, $sourceId, $sourceType, $remark = null)
+    {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+
+        /** @var BulkCommodity|null $commodity */
+        $commodity = BulkCommodity::find($commodityId);
+
+        if (!$commodity) {
+            throw new InventoryException('找不到产品' . $commodityId);
+        }
+
+        Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
+            . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId);
+        // 找出下架方案
+        $backLogs = WarehousesStorageCommoditiesBacklog::where([
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $warehouseId,
+            'source_id' => $sourceId,
+            'source' => $sourceType,
+            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+        ])->get();
+        Helper::writeLog('backlog', $backLogs);
+        if ($backLogs->isEmpty()) {
+            $message = "出库任务 {$sourceId}, {$sourceType} 未有下架方案";
+            if ($sourceType == WarehousesStorageCommoditiesBacklog::SOURCE_ORDER) {
+                /** @var OutboundOrder $order */
+                $order = OutboundOrder::find($sourceId);
+                $message = "订单 {$sourceId}, {$order->orderId} 未有下架方案";
+            }
+            Helper::writeLog('backlog', $message);
+            Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR);
+            throw new InventoryException($message);
+        }
+
+        $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
+
+        \DB::transaction(function () use ($needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark) {
+
+            $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
+            $beforeQuantity = $commodityWarehouse->total_mounted_count;
+            $availableCount = $beforeQuantity - $sortingCount;
+
+            // 剩余库存数 = 当前储位可扣库存数 - 待扣减库存数
+            $remainAvailableCount = $availableCount - $needCount;
+
+            Helper::writeLog('backlog', "sortingCount: $sortingCount, availableCount: $availableCount, beforeQuantity: $beforeQuantity , remainAvailableCount: $remainAvailableCount");
+
+            // 库存低于产品最低库存数
+            if ($remainAvailableCount < $commodity->lower_than) {
+                MessageHelper::createLowerThanStorageMessage($commodity->user_id, $commodity->SKU, $commodity->lower_than, $warehouseId);
+            }
+
+            $remainNeedCount = $needCount;
+            foreach ($backLogs as $backLog) {
+                // 修改下架方案状态
+                $backLog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+                $backLog->save();
+                Helper::writeLog('backlog', 'current backLog: ');
+                Helper::writeLog('backlog', $backLog);
+
+                // 批次扣减库存，及释放储位
+                $batch = $backLog->batch;
+                Helper::writeLog('backlog', 'current batch: ');
+                Helper::writeLog('backlog', $batch);
+                $batch->mounted_count -= $backLog->count;
+                $batch->save();
+
+                // 记录出入库日志
+                $log = BulkWarehouseOutboundLogBuilder::getInstance();
+                $log->setStorageArea($batch->storage_area);
+                $log->setWarehousesStorageCommodity($batch);
+                $log->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
+                $log->setChangeMethod($changeMethod);
+                $log->setBeforeQuantity($beforeQuantity);
+                $log->setDeduceQuantity($backLog->count);
+                $log->setRemark($remark);
+                $log->setBeforeMaxCount($batch->container->maxcount);
+                $log->setAfterMaxCount($batch->container->maxcount);
+                $log->newSaveLog();
+
+                // 释放储位的同时，释放储位箱子
+                $batch->tryRelease();
+                $batch->container->tryRelease();
+
+                // 写 储位的 出入库日志
+                $remainNeedCount -= $backLog->count;
+                $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
+                $logBuilder->setWarehouseId($warehouseId);
+                $logBuilder->setRemainNeedCount($remainNeedCount);
+                $logBuilder->saveLog($batch);
+
+                // 更新 total_mounted_count
+                $batch->commodity->deduceWarehouseMountedCount($backLog->count, $warehouseId);
+
+                $beforeQuantity -= $backLog->count;
+            }
+        });
+
+        return true;
+    }
+
+
+    /**
+     * 退仓储位删除, 传入一个box，清空里面的库存
+     */
+    public function boxDelete($box)
+    {
+        $container = $box->container;
+        foreach ($box->items as $item) {
+            $beforeQuantity = $item->commodity->warehouseMountedCountRealTime($item->warehouse_id);
+
+            // 记录出入库日志
+            $log = BulkWarehouseOutboundLogBuilder::getInstance();
+            $log->setStorageArea($item->storage_area);
+            $log->setWarehousesStorageCommodity($item);
+            $log->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
+            $log->setChangeMethod(InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE);
+            $log->setBeforeQuantity($beforeQuantity);
+            $log->setDeduceQuantity($item->mounted_count);
+            $log->setRemark('退仓储位删除');
+            $log->setBeforeMaxCount($item->container->maxcount);
+            $log->setAfterMaxCount($item->container->maxcount);
+            $log->newSaveLog();
+
+            // 储位变动日志
+            $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
+            $logBuilder->setWarehouseId($item->warehouse_id);
+            $logBuilder->setRemainNeedCount(0);
+            $logBuilder->saveLog($item);
+
+            $item->commodity->deduceWarehouseMountedCount($item->mounted_count, $item->warehouse_id);
+            $item->mounted_count = 0;
+            $item->save();
+
+            // 理论上说， 不会出现 最老批次 大于 当前批次的情况。 这意为着当前批次已经被锁定了，那实际上是不能被删除的，在控制器里面有校验。 这里再抛出一下异常
+//            dd($container->take_batch_time, $item->put_on_at);
+            if ($container->take_batch_time > $item->put_on_at){
+                Helper::writeLog('return-plan-delete', $container);
+                Helper::writeLog('return-plan-delete', $item);
+                throw new LogicException("最老批次大于当前批次, 储位的最老批次为：{$container->take_batch_time}, 当前批次为：{$item->put_on_at}");
+            } else if ($container->take_batch_time == $item->put_on_at) {
+                $nextBatch = WarehousesStorageCommoditiesBacklog::getNextBatch($container, $item);
+                $container->take_batch_time = $nextBatch ? $nextBatch->put_on_at : null;
+                $container->take_batch_id = $nextBatch ? $nextBatch->id : null;;
+                $container->save();
+            } else if ($container->take_batch_time < $item->put_on_at) {
+                // 意味着删除该批次，不会影响到最老批次，不用处理
+            }
+        }
+        $box->tryRelease();
+        $container->tryRelease();
+
+        return true;
     }
 }

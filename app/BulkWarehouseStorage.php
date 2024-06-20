@@ -309,7 +309,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
             ->where('container_type', $containerType)
-            ->whereRaw("CAST(container_id AS BIGINT) < 100000")
+            ->whereIn('allow_type', ['all', 'putaway'])
             ->orderBy('id', 'desc')
             ->first();
 
@@ -1141,19 +1141,6 @@ class BulkWarehouseStorage extends Storage implements Auditable
         // 获取对应批次占据的数量
         $totalMountedCount = $this->total_mounted_count;
         return $maxcount - $totalMountedCount >= 0 ? $maxcount - $totalMountedCount : 0;
-    }
-
-
-    /**
-     * @whj-notice:
-     * 大宗储位3.0后，一个储位只会对应1个箱子，所以这里重新定义箱子关联
-     * 因为当前还有 storageBoxes 的关联关系，所以这里名称取为：storage3Box
-     */
-    public function storage3Box()
-    {
-        return $this->hasOne(StorageBox::class, 'container_id', 'id')
-            // @whj-notice 需要确认是否需要去掉，现在需要加上，否则 StorageBox 默认读到的是 data_type = 'commodity' 的箱子
-            ->withoutGlobalScope(DataTypeScope::class);
     }
     /**
      * 获得商品转移推荐储位

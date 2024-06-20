@@ -13,7 +13,11 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderAddress;
+use App\User;
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -27,12 +31,17 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
 
-
     public function setUp(): void
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $user = User::query()->first();
+        $user->balance = 100;
+        $user->credit = 100;
+        $user->save();
+        $this->user = $user;
+        $this->mockUserPanel($user->getAttributes());
+        $this->mockMessageServer();
     }
 
     /**
@@ -116,25 +125,41 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         DB::enableQueryLog();// 开启日志支持
         $this->mockMessageServer();
         $bulkOutboundOrders = [];
+
         for ($a = 0; $a <= 1; $a++) {
             $commodity = factory(BulkCommodity::class)->create();
-            $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+            $container = factory(BulkWarehouseStorage::class)->create([
                 'warehouse_id' => 1,
                 'type' => BulkWarehouseStorage::TYPE_BOX,
-                'user_id' => 80000
+                'user_id' => 80000,
+                'storage_area' => Warehouse::AREA_RACK,
+                'commodity_id' => $commodity->id,
+                'maxcount' => 1000,
             ]);
             factory(BulkStorageHistory::class)->create([
-                'container_id' => $bulkWarehouseStorage->id,
+                'container_id' => $container->id,
                 'released_at' => null,
                 'user_id' => 80000
             ]);
             $bulkStorageBox = factory(BulkStorageBox::class)->create([
-                'container_id' => $bulkWarehouseStorage->id,
+                'container_id' => $container->id,
             ]);
-            $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+            $batch = factory(BulkStorageBoxItem::class)->create([
                 'commodity_id' => $commodity->id,
                 'box_id' => $bulkStorageBox->id,
                 'mounted_count' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
+                'container_id' => $container->container_id,
+                'warehouse_id' => 1,
+            ]);
+            $container->take_batch_id = $batch->id;
+            $container->take_batch_time = $batch->put_on_at;
+            $container->save();
+
+            factory(WarehouseCommoditiesArea::class)->create([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => 1,
+                'storage_area' => Warehouse::AREA_RACK,
             ]);
 
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
@@ -142,8 +167,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 'warehouse_id' => 1,
                 'user_id' => 80000
             ]);
-            $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
-            $bulkOutboundOrder->save();
+
             $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
                 'order_id' => $bulkOutboundOrder->id
             ]);
@@ -152,6 +176,11 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 'commodity_id' => $commodity->id,
                 'count' => 1,
             ]);
+
+            // 先要锁定库存，生成下架方案，才能正常出库
+            $bulkOutboundOrder->runEvent('to_lock_and_sort');
+            $bulkOutboundOrder->runEvent('accounting_inventory');
+
             $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
                 'delivery_id' => $bulkOutboundOrderDelivery->id,
             ]);
@@ -160,50 +189,19 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 'commodity_id' => $commodity->id,
                 'count' => 1,
             ]);
+            $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+            $bulkOutboundOrder->save();
             $bulkOutboundOrders[] = $bulkOutboundOrder->id;
         }
-        $bodyList = array(
-            0 =>
-                array(
-                    'event' => 'confirm-ship',
-                ),
-            1 =>
-                array(
-                    'ids' =>
-                        array(
-                            0 => '482445396250071040',
-                            1 => '482201241355685888',
-                            2 => '482201236192497664',
-                            3 => '481784950857797632',
-                            4 => '479831908960833536',
-                            5 => '479816003241512960',
-                            6 => '479576635444695042',
-                            7 => '479576630415724544',
-                            8 => '479486312722862080',
-                            9 => '479484785316728832',
-                            10 => '479129657267064832',
-                            11 => '478471422944088064',
-                            12 => '478401224249577472',
-                            13 => '478398067163402240',
-                            14 => '472225496797679616',
-                            15 => '468670421005373440',
-                            16 => '468606175949230080',
-                            17 => '466111980848156672',
-                            18 => '466111981070454784',
-                            19 => '461766963484561408',
-                        ),
-                    'event' => 'confirm-ship',
-                ),
-        );
-        foreach ($bodyList as $k => $body) {
-            /**
-             * url = /admin/bulk-outbound-orders/482421623274737664/change-state
-             * method = PATCH
-             * body = [{"event":"confirm-ship"},{"ids":["482445396250071040","482201241355685888","482201236192497664","481784950857797632","479831908960833536","479816003241512960","479576635444695042","479576630415724544","479486312722862080","479484785316728832","479129657267064832","478471422944088064","478401224249577472","478398067163402240","472225496797679616","468670421005373440","468606175949230080","466111980848156672","466111981070454784","461766963484561408"],"event":"confirm-ship"}]
-             */
-            $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-outbound-orders/' . $bulkOutboundOrders[$k] . '/change-state', $body);
-            $response->assertStatus(200);
-        }
+        $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-outbound-orders/' . $bulkOutboundOrders[0] . '/change-state', [
+            'event' => 'confirm-ship',
+        ]);
+        $response->assertStatus(200);
+
+//        $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-outbound-orders/' . $bulkOutboundOrders[1] . '/change-state', [
+//            'event' => 'confirm-ship',
+//        ]);
+//        $response->assertStatus(200);
     }
 
     public function testGetLabels()

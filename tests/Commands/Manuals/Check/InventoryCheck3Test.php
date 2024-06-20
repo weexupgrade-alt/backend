@@ -7,6 +7,8 @@ use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
@@ -84,7 +86,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulk = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $containerData = [
@@ -97,15 +99,40 @@ class InventoryCheck3Test extends FeatureTestCase
         //构建多个空储位，并初始化数据
         $containers = factory(BulkWarehouseStorage::class, 50)->create($containerData);
         $this->mockMessageServer();
-        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
-            'commodity_id' => $bulkCommodity->id,
+        $container = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'count' => 100,
-            'from' => 'special_admin_scatter_putaway',
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulk->id,
+            'container_id' => $this->faker->randomNumber(),
+            'maxcount' => 1000,
         ]);
 
+        $item = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulk->id,
+            'box_id' => factory(BulkStorageBox::class)->create([
+                'container_id' => $container,
+            ]),
+            'mounted_count' => 100,
+            'count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
+        ]);
+        $container->take_batch_id = $item->id;
+        $container->take_batch_time = $item->put_on_at;
+        $container->save();
+
+//        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
+//            'commodity_id' => $bulkCommodity->id,
+//            'warehouse_id' => 1,
+//            'count' => 100,
+//            'from' => 'special_admin_scatter_putaway',
+//        ]);
+
         $this->commodity = $commodity;
-        $this->bulkCommodity = $bulkCommodity;
+        $this->bulkCommodity = $bulk;
     }
 
     /**

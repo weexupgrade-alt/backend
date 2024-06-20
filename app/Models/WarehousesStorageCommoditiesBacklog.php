@@ -125,8 +125,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
         // 对于小包订单 和 大宗非转运出库单， 根据商品的出库区域来选择下架储位
         if (in_array($source, [ self::SOURCE_ORDER, self::SOURCE_BULK_NON_TRANSPORT_ORDER ])) {
-            // @whj-notice WarehouseCommoditiesArea 模型没有走 DatatypeScope ，
-            // 所以通过 Commodity::getOutboundAreaStatic 理论上应该也能拿到大宗的发货区域。 需要后续确认和关注
             $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
             $query->where('storage_area', $storageArea);
         } elseif (in_array($source, WarehouseStorageTask::transferSource())) {
@@ -137,7 +135,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             ->whereNotNull('take_batch_id')
             ->orderBy('take_batch_time', 'asc')
             ->get();
-//        dd($query->toSql(), $query->getBindings(), $containers->toArray());
         // 一件代发弃置、零星下架 和 小转大，优先从密集区下架 ，不够再从流通区，这里重新排序，把密集区放前面
         if (self::fromStackAreaFirst($source)) {
             $containers = $containers->sortByDesc(function ($container) {
@@ -300,6 +297,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 ->where('put_on_at', '>=', $container->take_batch_time)
                 ->orderBy('put_on_at', 'asc')
                 ->get();
+//            dd($batches, $container->storageCommodity()->toSql(), $container->storageCommodity()->getBindings(), BulkStorageBoxItem::all()->toArray());
+//            dd($container->toArray(), BulkStorageBoxItem::all()->toArray());
             // 跨区域转移时，需要后进先出，这里按照上架时间倒序排列
             if ($source == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
                 $batches = $batches->sortByDesc('put_on_at');

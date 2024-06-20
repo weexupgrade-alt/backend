@@ -6,11 +6,18 @@ use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
+use App\Commodity;
+use App\Helper;
 use App\Http\Requests\Admin\BulkScatteredPutAwayController\QueryRequest;
 use App\Services\Inventory\Manager\BulkScatteredOutboundManager;
 use App\Services\Inventory\Manager\BulkScatteredPutAwayManager;
+use App\Services\Inventory\Manager\ScatteredShelvesManager;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\Traits\RoleUser;
+use App\WarehousesStorage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * 大宗商品，零星上下架
@@ -79,6 +86,58 @@ class BulkScatteredPutAwayController extends BaseController
             'containers' => array_values($containers),
         ];
         return $this->response($data);
+    }
+
+    public function shelves(Request $request)
+    {
+        $res = '';
+        // 验证上架数据
+        Validator::make(
+            $request->all(),
+            StorageManager::validateShelvesArray(),
+            StorageManager::validateShelvesErrorMessageArray()
+        )->validate();
+        $shelvesData = $request->input('shelves_data', null);
+        if (empty($shelvesData) || !is_array($shelvesData)) {
+            return $this->response([], '上架数据不存在，或者格式错误', 400);
+        }
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
+        $storageManager = new StorageManager();
+        // 查看 是否有其他管理员正在执行上架操作
+        $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
+
+        try {
+            DB::transaction(function () use (&$res, $storageNumberList, $storageManager, $warehouseId, $shelvesData) {
+                // 进行尝试占用的判断，查看这批上架是否符合规范
+                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                // 储位排他锁
+                $storageManager->exclusiveBatchStorageLock(
+                    StorageManager::SOURCE_TYPE_SCATTER_PUTAWAY,
+                    0,
+                    '',
+                    \auth()->id(),
+                    $warehouseId,
+                    $shelvesData
+                );
+                // 执行上架，增加库存
+                $res = BulkScatteredPutAwayManager::putAway($shelvesData, $warehouseId);
+
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_SCATTER_PUTAWAY);
+            });
+        } catch (\Throwable $e) {
+            // 解除储位锁定
+            $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_SCATTER_PUTAWAY);
+            // 记录下系统级异常错误信息
+            if ($e instanceof \Exception) {
+                Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗零星上架异常', $e->getMessage(), $e->getTraceAsString()]));
+            }
+            throw $e;
+        }
+
+        return $this->response($res);
     }
 
     public function change(Request $request)

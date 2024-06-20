@@ -12,7 +12,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $lock_status
  * @property \App\Commodity|\App\BulkCommodity $commodity
  */
-class OrderItem extends Model implements Auditable
+class OrderItem extends CommonOrderItem implements Auditable
 {
     use HasSnowflakePrimary;
 
@@ -137,27 +137,6 @@ class OrderItem extends Model implements Auditable
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager($this),
         ];
     }
-
-
-    public function backlogs()
-    {
-        return WarehousesStorageCommoditiesBacklog::where([
-            'source_id' => $this->orderable_id,
-            'commodity_id' => $this->commodity_id,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
-        ])->get();
-    }
-
-    public function getLabelContainers()
-    {
-        $backlogs = $this->backlogs();
-        $containers = [];
-        foreach ($backlogs as $backlog) {
-            $containers[$backlog['warehouses_storages_id']] = $backlog->container->storage_area . '-' . $backlog->container->container_id;
-        }
-        return implode(',', $containers);
-    }
-
 
     public static function boot()
     {

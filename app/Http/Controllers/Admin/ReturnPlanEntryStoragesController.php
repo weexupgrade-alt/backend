@@ -121,16 +121,15 @@ class ReturnPlanEntryStoragesController extends BaseController
                 $warehouseId = $container->warehouse_id;
 
                 $items = BulkStorageBoxItem::where('box_id', $id)->get();
-                $barcodes = [];
                 /** @var BulkStorageBoxItem $item */
                 foreach ($items as $item) {
-                    $barcodes[] = [
-                        'barcode' => $item->commodity->barCode,
-                        'count' => $item->mounted_count
-                    ];
-
+                    // @whj-notice 届时储位可能不用 type 来判断，而是用 is_transport 来判断是否转运
                     if (in_array($container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])) {
                         $aviableCount = $item->commodity->availableCount($warehouseId);
+                        $backlogDraftCount = $item->backlogsDraft()->sum('count');
+                        if ($backlogDraftCount > 0){
+                            throw new LogicException("箱子：{$box->tracking_no} 有 {$backlogDraftCount} 个库存被锁定，不能删除");
+                        }
                     } else {
                         $aviableCount = $item->commodity->warehouseTransportMountedCountRealTime($warehouseId);
                     }
@@ -140,20 +139,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                     }
                 }
 
-                if (!$barcodes) {
-                    throw new LogicException(__("exceptions.barcode-required"));
-                }
-
-                $warehouseBox = BulkWarehouseBox::outboundBuild(
-                    $barcodes,
-                    $warehouseId,
-                    BulkWarehouseStorage::SOURCE_RETURN_PLAN_DELETE,
-                    false,
-                    $container->container_id,
-                    $box->id
-                );
-
-                $inventoryManager = new BulkReturnPlanDeleteManager($warehouseBox);
+                $inventoryManager = new BulkReturnPlanDeleteManager($box);
                 $meta = [
                     'change-type' => 'delete-plan',
                     'container_id' => $container->container_id,

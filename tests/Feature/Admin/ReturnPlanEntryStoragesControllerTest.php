@@ -16,7 +16,9 @@ use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\User;
+use App\Warehouse;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -43,12 +45,18 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
+            'container_id' => $this->faker->randomNumber(),
+            'maxcount' => 1000,
         ]);
+
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
-            'container_id' => $bulkWarehouseStorage->id,
+            'container_id' => $container->id,
         ]);
         /**
          *                此处构建循环引用问题
@@ -80,15 +88,22 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
             'bulk_storage_box_id' => $bulkStorageBox->id
         ]);
-        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(BulkStorageBoxItem::class)->create([
             'box_id' => $bulkStorageBox->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
             'mounted_count' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
         ]);
+        $container->take_batch_id = $item->id;
+        $container->take_batch_time = $item->put_on_at;
+        $container->save();
+
         return compact(
             'bulkCommodity',
-            'bulkWarehouseStorage',
+            'container',
             'bulkStorageBox',
             'bulkOutboundOrder',
             'bulkOutboundOrderDelivery',
@@ -96,7 +111,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'bulkWarehouseEntry',
             'bulkWarehouseEntryBox',
             'bulkSotrageBoxMap',
-            'bulkStorageBoxItem'
+            'item'
         );
     }
 
@@ -141,7 +156,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
     /**
      * 库存被锁住，应当无法清空储位
      */
-    public function testDeleteStorageWhileLockStorage()
+    public function testDeleteStorageWhileLockBySortingCount()
     {
         list($bulkCommodity, $box) = $this->factoryData('box');
 
@@ -159,6 +174,31 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(422)->assertSee('mounted count greater than warehouse total mounted count.');
+    }
+
+    public function testDeleteStorageWhileLockByBacklog()
+    {
+        list($bulkCommodity, $box) = $this->factoryData('box');
+        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+            'source_id' => 123,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'count' => 1,
+            'container_id' => $box->container_id,
+            'batch_id' => $box->items->first()->id,
+            'warehouses_storages_id' => 1,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $response = $this->adminSignIn()->get(
+            route('admin.return-plan-entry-tracking.delete', [
+                'ids' => $box->id,
+            ])
+        );
+        $response->assertStatus(422);
+        $this->assertEquals("箱子：{$box->tracking_no} 有 1 个库存被锁定，不能删除", $response->json('message'));
     }
 
     /**
@@ -198,23 +238,32 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'released_at' => null
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        $item1 = factory(BulkStorageBoxItem::class)->create([
             'box_id' => $box1->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
             'mounted_count' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'put_on_at' => now(),
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        $containerBox->take_batch_id = $item1->id;
+        $containerBox->take_batch_time = $item1->put_on_at;
+        $containerBox->save();
+
+        $item2 = factory(BulkStorageBoxItem::class)->create([
             'box_id' => $box2->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
             'mounted_count' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'put_on_at' => now(),
         ]);
-        $this->adminSignIn()->get(
+        $response = $this->adminSignIn()->get(
             route('admin.return-plan-entry-tracking.delete', [
                 'ids' => $box1->id,
             ])
-        )->assertStatus(200);
+        );
+        $response->assertStatus(200);
 
         // box1 是否刪除
         $box1->refresh();
@@ -237,6 +286,20 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         ])->latest('id')->first();
         // 断言 before_quantity 为 2，即删除该box前该商品的库存数量为2
         $this->assertEquals($log->before_quantity, 2);
+
+        // 看出入库日志
+        $this->assertTrue(BulkWarehouseInventoryLog::where([
+            'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+            'commodity_id' => $bulkCommodity->id,
+            'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,
+            'before_quantity' => 2,
+            'deduce_quantity' => 1,
+            'after_quantity' => 1,
+        ])->exists());
+
+        // 有更新了最老批次
+        $this->assertNotNull($containerBox->take_batch_time);
+        $this->assertNotNull($containerBox->take_batch_id);
     }
 
     /**
@@ -262,17 +325,17 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
     {
         $array = $this->factoryBaseData();
         $entryBox = $array['bulkWarehouseEntryBox'];
-        $container = $array['bulkWarehouseStorage'];
+        $container = $array['container'];
         $this->adminSignIn()->get(
             route('admin.return-plan-entry.tracking', ['container_id' => $container->container_id])
         )->assertStatus(200)
-        ->assertSee($entryBox->order_id);
+            ->assertSee($entryBox->order_id);
 
         // 用字母编号查询
         $this->adminSignIn()->get(
             route('admin.return-plan-entry.tracking', ['container_id' => $container->letter_container_id])
         )->assertStatus(200)
-        ->assertSee($entryBox->order_id);
+            ->assertSee($entryBox->order_id);
     }
 
     /**
@@ -309,6 +372,24 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
                 'ids' => $box->id,
             ])
         )->assertSee(200);
+
+        $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
+
+        // 看出入库日志
+        $this->assertTrue(BulkWarehouseInventoryLog::where([
+            'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+            'commodity_id' => $bulkCommodity->id,
+            'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,
+            'before_quantity' => 1,
+            'deduce_quantity' => 1,
+            'after_quantity' => 0,
+        ])->exists());
+
+        $items = $box->items()->withTrashed()->get();
+        $this->assertEquals(0, $items->sum('mounted_count'));
+        $this->assertNotNull($box->refresh()->deleted_at);
+        $this->assertEquals(0, $commodityWarehouse->refresh()->total_mounted_count);
+        $this->assertEquals(0, $bulkCommodity->warehouseMountedCountRealTime(1));
     }
 
     /**
