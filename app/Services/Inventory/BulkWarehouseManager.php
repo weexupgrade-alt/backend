@@ -534,17 +534,16 @@ class BulkWarehouseManager
             $item->save();
 
             // 理论上说， 不会出现 最老批次 大于 当前批次的情况。 这意为着当前批次已经被锁定了，那实际上是不能被删除的，在控制器里面有校验。 这里再抛出一下异常
-//            dd($container->take_batch_time, $item->put_on_at);
-            if ($container->take_batch_time > $item->put_on_at){
+            if ($container->take_batch_time > $item->put_on_at) {
                 Helper::writeLog('return-plan-delete', $container);
                 Helper::writeLog('return-plan-delete', $item);
                 throw new LogicException("最老批次大于当前批次, 储位的最老批次为：{$container->take_batch_time}, 当前批次为：{$item->put_on_at}");
-            } else if ($container->take_batch_time == $item->put_on_at) {
+            } elseif ($container->take_batch_time == $item->put_on_at) {
                 $nextBatch = WarehousesStorageCommoditiesBacklog::getNextBatch($container, $item);
                 $container->take_batch_time = $nextBatch ? $nextBatch->put_on_at : null;
-                $container->take_batch_id = $nextBatch ? $nextBatch->id : null;;
+                $container->take_batch_id = $nextBatch ? $nextBatch->id : null;
                 $container->save();
-            } else if ($container->take_batch_time < $item->put_on_at) {
+            } elseif ($container->take_batch_time < $item->put_on_at) {
                 // 意味着删除该批次，不会影响到最老批次，不用处理
             }
         }
