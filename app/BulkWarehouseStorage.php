@@ -6,6 +6,7 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\DataType\DataTypeSelector;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
@@ -1140,5 +1141,76 @@ class BulkWarehouseStorage extends Storage implements Auditable
         // 获取对应批次占据的数量
         $totalMountedCount = $this->total_mounted_count;
         return $maxcount - $totalMountedCount >= 0 ? $maxcount - $totalMountedCount : 0;
+    }
+    /**
+     * 获得商品转移推荐储位
+     * 返回数组
+     */
+    public static function getCommodityTransferContainer($commodityId, $warehouseId, $storageArea, $fromContainer, $type)
+    {
+        Helper::writeLog('bulktransfer', "start:");
+        Helper::writeLog('bulktransfer', "commodity: $commodityId,
+            warehouse: $warehouseId, storageArea: $storageArea ");
+        Helper::writeLog('bulktransfer', $fromContainer);
+        $count = $fromContainer->total_mounted_count;
+        if ($count == 0) {
+            Helper::writeLog('bulktransfer', "count is 0");
+            $commodity = BulkCommodity::find($commodityId);
+            throw new InventoryException("商品：{$commodity->barCode} 可用库存已为0，无法转移");
+        }
+        $recommendContainers = [];
+        // 流通区推荐一个，可以放下当前库存的储位
+        if ($storageArea == Warehouse::AREA_RACK) {
+            $container = null;
+            // 如果是跨区域转移到流通区，那么先看该商品有无占据流通区储位
+            if ($type == WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER) {
+                $container = self::where('warehouse_id', $warehouseId)
+                    ->where('storage_area', Warehouse::AREA_RACK)
+                    ->where('commodity_id', $commodityId)
+                    ->orderBy('container_id', 'asc')
+                    ->first();
+            }
+            if (!$container) {
+                $container = self::where('warehouse_id', $warehouseId)
+                    ->where('storage_area', Warehouse::AREA_RACK)
+                    ->where('commodity_id', null)
+                    ->orderBy('container_id', 'asc')
+                    ->first();
+            }
+            Helper::writeLog('bulktransfer', "get container");
+            Helper::writeLog('bulktransfer', $container);
+            if (!$container) {
+                throw new LogicException("库存不足");
+            }
+            $recommendContainers[] = $container;
+        } elseif ($storageArea == Warehouse::AREA_STACK) {
+            // 先找这个商品当前占据的密集区储位，把能够放下的储位都找出来
+            $stackContainers = self::where('warehouse_id', $warehouseId)
+                ->where('storage_area', Warehouse::AREA_STACK)
+                ->where('commodity_id', $commodityId)
+                ->where('id', '!=', $fromContainer->id) //排除自身
+                ->orderBy('maxcount', 'desc') // 按照容量排序
+                ->get();
+            // 只需要能放下库存的储位
+            foreach ($stackContainers as $container) {
+                if ($container->maxcount >= (int)$container->total_mounted_count + (int)$count) {
+                    $recommendContainers[] = $container;
+                }
+            }
+            Helper::writeLog('bulktransfer', "get containers");
+            Helper::writeLog('bulktransfer', $recommendContainers);
+            if (count($recommendContainers) == 0) { // 如果已有储位放不下，则推荐一个空储位
+                $container = self::where('warehouse_id', $warehouseId)
+                    ->where('storage_area', Warehouse::AREA_STACK)
+                    ->where('commodity_id', null)
+                    ->orderBy('id', 'asc')
+                    ->first();
+                if (!$container) {
+                    throw new LogicException('无法找到一个能放下当前库存的空储位，库存为：' . $count);
+                }
+                $recommendContainers[] = $container;
+            }
+        }
+        return $recommendContainers;
     }
 }
