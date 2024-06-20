@@ -2,7 +2,13 @@
 
 namespace Tests\Unit\Jobs\Inventory;
 
+use App\BulkCommodity;
 use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryItem;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
@@ -52,9 +58,9 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
 
 
     /**
-     * 正常情况下应当分发任务到OrderLockJob 和 OrderBacklogLockJob
+     * 小包正常情况下应当分发任务到 OrderLockJob 和 OrderBacklogLockJob
      */
-    public function testHandleDispatch()
+    public function testHandleDispatchOutbound()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -132,6 +138,99 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         $job->handle();
         $this->expectOutputString('');
         \Queue::assertPushedOn(BusinessEventsInventory::getQueue($commodity->user_id), OrderBacklogLockJob::class);
+        \Queue::assertPushed(OrderBacklogLockJob::class, function ($job) use ($orderUnLockItem) {
+            return $job->orderIds == [$orderUnLockItem->id];
+        });
+    }
+
+    public function testHandleDispatchBulkOutbound()
+    {
+        $bulk = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulk->id,
+            'container_id' => $this->faker->randomNumber(),
+            'maxcount' => 1000,
+        ]);
+
+        $item = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulk->id,
+            'box_id' => factory(BulkStorageBox::class)->create([
+                'container_id' => $container,
+            ]),
+            'mounted_count' => 100,
+            'count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
+        ]);
+
+        $container->take_batch_id = $item->id;
+        $container->take_batch_time = $item->put_on_at;
+        $container->save();
+
+        // 这个订单为缺货，应当分发到 OrderLockJob
+        $orderUnsufficiency = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'warehouse_id' => 1,
+            'stock_sufficiency' => false,
+        ]);
+        $orderUnsufficiency->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $orderUnsufficiency,
+        ]);
+
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $bulk->id,
+        ]);
+
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $orderUnsufficiency->id,
+            ])->id,
+            'commodity_id' => $bulk->id,
+            'count' => 1,
+        ]);
+
+        \Queue::fake();
+        $job = new AvaiInventoryIncreaseJob(1, $bulk->id, BulkOutboundOrder::class);
+        $job->handle();
+        $this->expectOutputString('');
+        \Queue::assertPushedOn(BusinessEventsInventory::getQueue($bulk->user_id), OrderLockJob::class);
+        \Queue::assertPushed(OrderLockJob::class, function ($job) use ($orderUnsufficiency) {
+            return $job->orderIds == [$orderUnsufficiency->id];
+        });
+
+        // 这个订单为有货，但没有锁定库存，应当分发到 OrderBacklogLockJob
+        $orderUnLockItem = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'stock_sufficiency' => true,
+            'warehouse_id' => 1,
+        ]);
+        $orderUnLockItem->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $orderUnLockItem->id,
+        ]);
+
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $bulk->id,
+        ]);
+        $job = new AvaiInventoryIncreaseJob(1, $bulk->id, BulkOutboundOrder::class);
+        $job->handle();
+        $this->expectOutputString('');
+        \Queue::assertPushedOn(BusinessEventsInventory::getQueue($bulk->user_id), OrderBacklogLockJob::class);
         \Queue::assertPushed(OrderBacklogLockJob::class, function ($job) use ($orderUnLockItem) {
             return $job->orderIds == [$orderUnLockItem->id];
         });

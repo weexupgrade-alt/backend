@@ -65,7 +65,7 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                 }
 
                 // 当订单状态异常时，停止继续处理
-                if ($order->state != \App\BulkOutboundOrder::STATE_CONFIRMING) {
+                if ($order->state != \App\BulkOutboundOrder::STATE_WAITING_FOR_SORT) {
                     $log .= "error : order state not confirming , abort ";
                     \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
                     $lock->release();
@@ -113,7 +113,7 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                     Redis::del('bulk_outbound_order_watermark_counter_' . $orderId);
                     $order = \App\BulkOutboundOrder::find($dataId);
                     \DB::transaction(function () use ($order, &$log, $backendTaskId) {
-                        $order->runEvent('to_lock_and_sort');
+//                        $order->runEvent('to_lock_and_sort');
                         if ($backendTaskId != null) {
                             $log .= "，backendTask {$backendTaskId} AsyncDealSuccessJobs .";
                             $backendTask = BackendTaskService::makeFromExisted($backendTaskId);

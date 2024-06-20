@@ -26,11 +26,13 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+
 
         $this->user = User::find(80000);
         $this->user->api_token = str_random(10);
         $this->user->save();
+        $this->user->balance = 1000;
+        $this->mockUserPanel($this->user->getAttributes());
     }
 
     public function testStoreWithMaterial()

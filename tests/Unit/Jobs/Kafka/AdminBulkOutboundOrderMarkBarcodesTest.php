@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Jobs\Kafka;
 
-use Tests\TestCase;
+use Tests\FeatureTestCase;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
@@ -14,7 +14,7 @@ use App\Services\BackendTask\BackendTaskService;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\User;
 
-class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
+class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
 {
     use DatabaseTransactions;
 
@@ -22,7 +22,15 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
+        $user = User::query()->first();
+        $user->balance = 100;
+        $user->credit = 100;
+        $user->save();
+        $this->user = $user;
+        $this->mockUserPanel($user->getAttributes());
+        $this->mockMessageServer();
     }
+
     /**
      * 测试队列
      */
@@ -53,29 +61,6 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
      */
     public function testHandle()
     {
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
-                'balance' => 10,
-                'credit' => 10,
-                'wallets' => [],
-            ]);
-            $mock->shouldReceive('charge')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getOneDiscount')->withAnyArgs();
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_HANDLE',
-                    'chinese_name' => '处理费',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_PACKING',
-                    'chinese_name' => '包材费',
-                ],
-            ]);
-        });
-
-
         $outboundOrder = factory(\App\BulkOutboundOrder::class)->create([
             'id' => 1,
             'user_id' => 80000,
@@ -96,7 +81,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
         ]);
 
         $outboundOrder->refresh();
-        $outboundOrder->runEvent('mark_label');
+        $outboundOrder->runEvent('to_lock_and_sort');
 
         $data = [
             'ids' => $box->id,
@@ -108,7 +93,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
                 ],
             ],
             'dataId' => $outboundOrder->id,
-            'orderId' =>  $outboundOrder->orderId,
+            'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
         ];
 
@@ -127,11 +112,6 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
      */
     public function testFileServiceError()
     {
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-        });
-
         $outboundOrder = factory(\App\BulkOutboundOrder::class)->create([
             'id' => 1,
             'user_id' => 80000,
@@ -156,7 +136,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
             'delivery_id' => $delivery->id,
         ]);
         $outboundOrder->refresh();
-        $outboundOrder->runEvent('mark_label');
+        $outboundOrder->runEvent('to_lock_and_sort');
 
         $data = [
             'error' => '出错',
@@ -169,7 +149,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
                 ],
             ],
             'dataId' => $outboundOrder->id,
-            'orderId' =>  $outboundOrder->orderId,
+            'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
         ];
         $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
@@ -185,10 +165,6 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
      */
     public function testStateError()
     {
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-        });
 
         $outboundOrder = factory(\App\BulkOutboundOrder::class)->create([
             'id' => 1,
@@ -209,7 +185,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
                 ],
             ],
             'dataId' => $outboundOrder->id,
-            'orderId' =>  $outboundOrder->orderId,
+            'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
         ];
         $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
@@ -225,16 +201,12 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
      */
     public function testBoxNotExists()
     {
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-        });
         $outboundOrder = factory(\App\BulkOutboundOrder::class)->create([
             'id' => 1,
             'state' => 'confirming'
         ]);
 
-        $outboundOrder->state = 'confirming';
+        $outboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
         $outboundOrder->save();
 
         $data = [
@@ -253,12 +225,6 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
      */
     public function testOrderNotExists()
     {
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-        });
-
-
         $data = [
             'ids' => 2,
             'dataId' => '2', //不存在的订单id
@@ -295,10 +261,6 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
      */
     public function testNotGetLock()
     {
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-        });
         $data = [
             'ids' => 1,
             'result' => [
@@ -336,21 +298,15 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
         Cache::lock('AdminBulkOutboundOrderMarkBarcodesLock' . $outboundOrder->orderId, 20)->get();
 
         $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
-        $code =  $job->handle();
+        $code = $job->handle();
         $this->assertEquals(-5, $code);
     }
 
     /** 测试打水印异步任务失败 */
     public function testAsyncDealFailedJobs()
     {
-
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-        });
-
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_CONFIRMING;
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOutboundOrder->save();
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
@@ -374,7 +330,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
                 ],
             ],
             'dataId' => $bulkOutboundOrder->id,
-            'orderId' =>  $bulkOutboundOrder->orderId,
+            'orderId' => $bulkOutboundOrder->orderId,
             'backendTaskId' => $backendTaskDetails['id'],
             'boxCount' => 1,
         ];
@@ -390,34 +346,12 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
     /** 测试打水印异步任务成功 */
     public function testAsyncDealSuccessJobs()
     {
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
-                'balance' => 10,
-                'credit' => 10,
-                'wallets' => [],
-            ]);
-            $mock->shouldReceive('charge')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getOneDiscount')->withAnyArgs();
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_HANDLE',
-                    'chinese_name' => '处理费',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_PACKING',
-                    'chinese_name' => '包材费',
-                ],
-            ]);
-        });
-
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(
             [
                 'type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
             ]
         );
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_CONFIRMING;
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOutboundOrder->save();
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
@@ -440,7 +374,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends TestCase
                 ],
             ],
             'dataId' => $bulkOutboundOrder->id,
-            'orderId' =>  $bulkOutboundOrder->orderId,
+            'orderId' => $bulkOutboundOrder->orderId,
             'backendTaskId' => $backendTaskDetails['id'],
             'boxCount' => 1,
         ];
