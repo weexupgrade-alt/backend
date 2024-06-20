@@ -198,14 +198,14 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
             DB::statement(<<<EOF
                 UPDATE v2_warehouses_storage_box_commodities wsbc
                 SET
-                    container_id = subquery.container_id,
+                    container_id = subquery.ws_container_id,
                     warehouse_id = subquery.warehouse_id,
                     storage_area = 'stack',
                     source = subquery.source,
                     source_id = subquery.source_id
                 FROM (
                     SELECT
-                        ws.id AS container_id,
+                        ws.container_id::integer AS ws_container_id,
                         ws.warehouse_id,
                         bwpsb.source,
                         bwpsb.source_id,
