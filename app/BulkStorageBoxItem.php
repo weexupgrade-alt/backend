@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\Charge\Manager\BulkStorageBoxItemManager;
+use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\UserPanel\UserPanelService;
@@ -128,7 +129,12 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = new BulkStorageBoxItemManager($this);
+            // 如果是转运 则换一个计费manager
+            if ($this->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
+                $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
+            } else {
+                $this->chargeManager = new BulkStorageBoxItemManager($this);
+            }
         }
         return $this->chargeManager;
     }
