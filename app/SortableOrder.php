@@ -72,10 +72,11 @@ class SortableOrder extends AppModel
      * @param $warehouse_id
      * 判断某个商品库存是否充足
      * return bool
+     * @whj-notice: 这个函数已经没有必要判断了, canDeduceCount 会判断库存是否充足
+     * 但因为会用到 这个函数的返回值，先保留，后续需要审视重构的可能
      */
     public function getAvaiableCount($commodity_id, $warehouse_id)
     {
-
         if ($this->isOrder()) {
             $commodity = Commodity::withTrashed()->where('id', $commodity_id)->first();
             $totalCount = $commodity->totalCountByWarehouse($warehouse_id);
@@ -126,14 +127,12 @@ class SortableOrder extends AppModel
         $canLockSufficiency = true;
         $lockedResult = []; // 如果锁库存成功，则返回所有商品的剩余可用库存
         foreach ($commodityNeeds as $_cId => $_needCount) {
-            if ($this->isOrder()) {
-                // 判断是否库存足够
-                $commodity = Commodity::find($_cId);
-                if (!$commodity->canDeduceCount($_needCount, $this->warehouse_id, false)) {
-                    Helper::WriteLog('inventory', "小包订单 {$this->orderId} 商品 {$_cId} 可用库存不足，锁库失败");
-                    $canLockSufficiency = false;
-                    break;
-                }
+
+            $commodity = $this->isOrder() ? Commodity::find($_cId) : BulkCommodity::find($_cId);
+            if (!$commodity->canDeduceCount($_needCount, $this->warehouse_id, false)) {
+                Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足，锁库失败");
+                $canLockSufficiency = false;
+                break;
             }
 
             $availableCount = $this->getAvaiableCount($_cId, $this->warehouse_id);
