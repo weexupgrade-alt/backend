@@ -196,6 +196,4 @@ class OneMergeInventoryLogsTable extends Command
             ");
         return [$bulkOldCount, $v2BulkCount];
     }
-
-
 }
