@@ -164,12 +164,4 @@ class BulkWarehouseEntryManager extends InventoryManager
 
         $stockTake->runEvent('finished');
     }
-
-    public function saveInventoryLog()
-    {
-        /** @var BulkWarehousePutAwayLogBuilder $loggerBuilder */
-        $loggerBuilder = $this->loggerBuilder;
-        $loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]);
-        $loggerBuilder->saveLog();
-    }
 }

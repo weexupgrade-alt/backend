@@ -16,21 +16,25 @@ use App\BulkWarehouseStorage;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Admin\OrderItem\PutAwayShelvesRequest;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryError;
 use App\BulkWarehouseBox;
 use App\BulkCommodity;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\WeChatService;
 use App\Traits\ImagesToPdf;
+use App\Warehouse;
 use App\WarehouseEntriesStocktake;
+use App\WarehousesStorage;
 use App\WxUser;
 use App\InventoryLog;
 use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use DB;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use stdClass;
 
@@ -144,7 +148,128 @@ class ReturnPlanEntriesController extends BaseController
         return $this->response($box);
     }
 
+    public function putAwayShelves(PutAwayShelvesRequest $request)
+    {
+        $shelvesData = $request->input('shelves_data');
+        $stockTakeId = $request->input('stocktake_id');
+        $isInboundFirst = $request->input('isInboundFirst', false);
+
+        // 验证上架数据和清点数据是否一致
+        StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData);
+
+        $res = null;
+        /** @var string $now */
+        $now = Carbon::now();
+        // 拿取清点条目
+        /** @var WarehouseEntriesStocktake|null $stockTake */
+        $stockTake = WarehouseEntriesStocktake::findOrFail($stockTakeId);
+        /** @var ReturnPlanEntryBox|null $returnBox */
+        $returnBox = $stockTake->items->first()->returnBox;
+
+        // 拿取退仓计划
+        /** @var ReturnPlanEntry|null $entry */
+        $entry = $returnBox->entry;
+        $warehouseId = $entry->warehouse_id;
+
+        /**
+         * 大宗货物独有逻辑，大宗货物不能上架流通区
+         */
+        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
+
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
+        $storageManager = new StorageManager();
+
+        // 查看 是否有其他管理员正在执行上架操作
+        $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
+
+        DB::transaction(function () use ($shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res, $now, $warehouseId, $entry, $returnBox, $isInboundFirst) {
+            $userId = $entry->user_id;
+
+            // 储位排他锁
+            $storageManager->exclusiveBatchStorageLock(
+                StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES,
+                $entry->id,
+                ReturnPlanEntry::class,
+                \auth()->id(),
+                $warehouseId,
+                $shelvesData
+            );
+
+            // 大宗小包合并tag，在这里创建批次记录
+            $storageBatch = new BulkWarehousesPutStorageBatch();
+            $storageBatch->user_id = $userId;
+            $storageBatch->warehouse_id = $warehouseId;
+            $storageBatch->source = BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
+            $storageBatch->source_id = $entry->id;
+            $storageBatch->put_at = $now;
+            $storageBatch->save();
+
+            try {
+                // 进行尝试占用的判断，查看这批上架是否符合规范
+                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                foreach ($shelvesData as $shelves) {
+                    $count = $shelves['count'];
+                    $commodityId = $shelves['commodity_id'];
+                    $storageArea = $shelves['storage_area'];
+                    $maxcount = $shelves['maxcount'];
+                    $containerId = $shelves['container_id'];
+
+                    /** @var BulkCommodity|null $commodity */
+                    $commodity = BulkCommodity::query()
+                        ->find($commodityId);
+                    if (empty($commodity)) {
+                        throw new LogicException($commodityId . '，商品不存在');
+                    }
+                    // 库存变更
+                    /** @psalm-suppress UndefinedPropertyAssignment */
+                    $commodity->transferCount = $count;
+                    $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
+                    $manager->setExternalData(
+                        array_merge(
+                            $shelves,
+                            [
+                                'container_type' => $shelves['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
+                                'warehouse_id' => $warehouseId,
+                                'stocktake_id' => $stockTakeId,
+                                'storageBatch' => $storageBatch,
+                                'stocktake_item_id' => $shelves['stocktake_item_id'] ?? null,
+                                'now' => $now,
+                            ]
+                        )
+                    );
+                    $manager->setStorageArea($storageArea); // 设置区域
+                    $manager->setMaxcount($maxcount);  // 最大发货数量
+                    $manager->setContainerId($containerId);  // 储位编号
+                    $manager->doInventory();
+                    $res[$shelves['container_id']] = $manager->result;
+                }
+
+                // 执行扣费
+                // 保存退仓的一些扣费属性
+                $returnBox->is_inbound_first = $isInboundFirst;
+                $returnBox->save();
+                // 这里要设置一个储位编号，没有储位编号所以不设置，只执行后面的检查逻辑
+                $returnBox->performCheck();
+                $returnBox->charge();
+
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES);
+            } catch (\Throwable $e) {
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES);
+                // 记录下系统级异常错误信息
+                if ($e instanceof \Exception) {
+                    Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓入库上架异常', $e->getMessage(), $e->getTraceAsString()]));
+                }
+                throw new \Exception($e);
+            }
+        });
+
+        return $this->response($res);
+    }
+
     /**
+     * @description 已启用，随后删除。
      * 退仓计划根据清点来上架
      */
     public function doPutAway(Request $request)

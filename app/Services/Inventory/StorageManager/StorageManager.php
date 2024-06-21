@@ -32,6 +32,8 @@ class StorageManager
     public const SOURCE_TYPE_TO_COMMODITY = 'TO_COMMODITY'; // 大转小
     public const SOURCE_TYPE_RETURN_PLAN = 'RETURN_PLAN'; // 退件
 
+    public const SOURCE_TYPE_RETURN_PLAN_ENTRIES = 'RETURN_PLAN_ENTRIES'; // 退仓
+
 
     public function __construct($dataType = 'commodity')
     {
