@@ -5,13 +5,14 @@ use App\Warehouse;
 use App\BulkWarehouseStorage;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(BulkWarehouseStorage::class, function (Faker $faker) {
 
     // 查询大宗最大储位编号
     $lastBulkContainer = BulkWarehouseStorage::query()
-        ->orderByDesc('container_id')
+        ->orderByDesc(DB::raw('container_id::integer'))
         ->first();
     $lastBulkContainerId = isset($lastBulkContainer->container_id) ? (int)$lastBulkContainer->container_id + 1 : 100000;
     $lastBulkContainerId = explode('(', (string)$lastBulkContainerId)['0'];
