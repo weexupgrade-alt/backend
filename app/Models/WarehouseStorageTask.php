@@ -720,29 +720,21 @@ class WarehouseStorageTask extends Model implements Auditable
         if ($sourceId) {
             $query->where('source_id', $sourceId);
         }
-        if (
-            $sourceType == static::SOURCE_RACK_COMMODITIES_TRANSFER &&
-            $query->clone()->where('source_type', static::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER)->exists()
-        ) {
-            throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的机器人补货任务，不能开始人工补货");
-        }
-        if (
-            $sourceType == static::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER &&
-            $query->clone()->where('source_type', static::SOURCE_RACK_COMMODITIES_TRANSFER)->exists()
-        ) {
-            throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
-        }
-        if (
-            $sourceType == static::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER &&
-            $query->clone()->where('source_type', static::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER)->exists()
-        ) {
-            throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的机器人补货任务，不能开始人工补货");
-        }
-        if (
-            $sourceType == static::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER &&
-            $query->clone()->where('source_type', static::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER)->exists()
-        ) {
-            throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
+        $checkList = [
+            // 小包 人工补货任务类型 => 机器人补货任务类型
+            static::SOURCE_RACK_COMMODITIES_TRANSFER => static::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER,
+            static::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER => static::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            // 大宗 人工补货任务类型 => 机器人补货任务类型
+            static::SOURCE_BULK_RACK_COMMODITIES_TRANSFER => static::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
+            static::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER => static::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+        ];
+        foreach ($checkList as $manual => $robot) {
+            if ($sourceType == $manual && $query->clone()->where('source_type', $robot)->exists()) {
+                throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的机器人补货任务，不能开始人工补货");
+            }
+            if ($sourceType == $robot && $query->clone()->where('source_type', $manual)->exists()) {
+                throw new LogicException("商品条码：{$commodity->barCode}有正在进行中的人工补货任务，不能开始机器人补货");
+            }
         }
         return $query->where('source_type', $sourceType)->first();
     }
