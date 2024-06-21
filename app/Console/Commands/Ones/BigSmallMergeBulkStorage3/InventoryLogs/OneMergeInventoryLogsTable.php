@@ -25,7 +25,7 @@ class OneMergeInventoryLogsTable extends Command
      *
      * @var string
      */
-    protected $description = '合并到 v2_warehouse_inventory_logs 表';
+    protected $description = '23年~24年数据合并到 v2_warehouse_inventory_logs 表，23年以前数据复制到v2_warehouse_inventory_log_histories表';
 
     /**
      * Create a new command instance.
@@ -55,14 +55,59 @@ class OneMergeInventoryLogsTable extends Command
             // 解除超时限制
             DB::statement("set statement_timeout=0;");
 
-            // 查询小包表总数
-            $oldCount = DB::selectOne("
-                SELECT COUNT(*) AS totalcount FROM v1_warehouse_inventory_logs where created_at < '2024-01-01 00:00:00';
+            //23年~24年数据复制到v2_warehouse_inventory_logs。二阶段已经把24年所有数据复制了过来
+            list($oldCount, $v2Count) = $this->copyInventoryLogs('v2_warehouse_inventory_logs', "created_at >= '2023-01-01 00:00:00' AND created_at < '2024-01-01 00:00:00'");
+            if ($oldCount->totalcount == $v2Count->totalcount) {
+                $this->info('warehouse_inventory_logs 合并 success，before:' . $oldCount->totalcount . ' - after:' . $v2Count->totalcount);
+            } else {
+                $this->error('warehouse_inventory_logs 合并 fail:' . $oldCount->totalcount . ' - after:' . $v2Count->totalcount, 'error');
+            }
+
+            list($bulkOldCount, $v2BulkCount) = $this->copyBulkInventoryLos('v2_warehouse_inventory_logs', "created_at >= '2023-01-01 00:00:00' AND created_at < '2024-01-01 00:00:00'");
+            if ($bulkOldCount->totalcount == $v2BulkCount->totalcount) {
+                $this->info('warehouse_inventory_logs 合并 success，before:' . $bulkOldCount->totalcount . ' - after:' . $v2BulkCount->totalcount);
+            } else {
+                $this->error('warehouse_inventory_logs 合并 fail:' . $bulkOldCount->totalcount . ' - after:' . $v2BulkCount->totalcount, 'error');
+            }
+
+            // < 23年以前数据复制到v2_warehouse_inventory_log_histories
+            list($oldCount, $v2Count) = $this->copyInventoryLogs('v2_warehouse_inventory_log_histories', "created_at < '2023-01-01 00:00:00'");
+            if ($oldCount->totalcount == $v2Count->totalcount) {
+                $this->info('warehouse_inventory_log_histories 合并 success，before:' . $oldCount->totalcount . ' - after:' . $v2Count->totalcount);
+            } else {
+                $this->error('warehouse_inventory_log_histories 合并 fail:' . $oldCount->totalcount . ' - after:' . $v2Count->totalcount, 'error');
+            }
+
+            list($bulkOldCount, $v2BulkCount) = $this->copyBulkInventoryLos('v2_warehouse_inventory_log_histories', "created_at < '2023-01-01 00:00:00'");
+            if ($bulkOldCount->totalcount == $v2BulkCount->totalcount) {
+                $this->info('warehouse_inventory_log_histories 合并 success，before:' . $bulkOldCount->totalcount . ' - after:' . $v2BulkCount->totalcount);
+            } else {
+                $this->error('warehouse_inventory_log_histories 合并 fail:' . $bulkOldCount->totalcount . ' - after:' . $v2BulkCount->totalcount, 'error');
+            }
+
+            DB::commit();
+
+            $this->info('总执行时间:' . number_format((microtime(true) - $allStartTime) * 1000, 2) . 'ms');
+        } catch (\Throwable $th) {
+            DB::rollBack();
+            $this->error('something error:' . $th->getMessage(), 'error');
+        }
+    }
+
+    /**
+     * @param $toTable
+     * @param $whereRawSql
+     * @return array
+     */
+    public function copyInventoryLogs($toTable, $whereRawSql): array
+    {
+        $oldCount = DB::selectOne("
+                SELECT COUNT(*) AS totalcount FROM v1_warehouse_inventory_logs where {$whereRawSql};
             ");
 
-            // 合并小包表
-            DB::statement(<<<EOF
-                INSERT INTO v2_warehouse_inventory_logs (
+        // 合并小包表
+        DB::statement(<<<EOF
+                INSERT INTO {$toTable} (
                     id,
                     data_type,
                     logable_type, logable_id, event,
@@ -89,28 +134,32 @@ class OneMergeInventoryLogsTable extends Command
                     request_id, remark,
                     storage_area_old, total_quantity, before_maxcount, after_maxcount, storage_area,
                     NULL as deleted_at, created_at, updated_at
-                FROM v1_warehouse_inventory_logs  WHERE  created_at < '2024-01-01 00:00:00';
+                FROM v1_warehouse_inventory_logs  WHERE  {$whereRawSql};
             EOF
-            );
+        );
 
-            // 检查小包总数是否一致
-            $v2Count = DB::selectOne("
-                SELECT COUNT(*) AS totalcount FROM v2_warehouse_inventory_logs WHERE data_type = 'commodity' and created_at < '2024-01-01 00:00:00';
+        // 检查小包总数是否一致
+        $v2Count = DB::selectOne("
+                SELECT COUNT(*) AS totalcount FROM v2_warehouse_inventory_logs WHERE data_type = 'commodity' and {$whereRawSql};
             ");
-            if ($oldCount->totalcount == $v2Count->totalcount) {
-                $this->info('warehouse_inventory_logs 合并 success，before:' . $oldCount->totalcount . ' - after:' . $v2Count->totalcount);
-            } else {
-                $this->error('warehouse_inventory_logs 合并 fail:' . $oldCount->totalcount . ' - after:' . $v2Count->totalcount, 'error');
-            }
+        return [$oldCount, $v2Count];
+    }
 
-            // 查询大宗表总数
-            $bulkOldCount = DB::selectOne("
-                SELECT COUNT(*) AS totalcount FROM  v1_bulk_warehouse_inventory_logs where created_at < '2024-01-01 00:00:00';
+    /**
+     * @param $toTable
+     * @param $whereRawSql
+     * @return array
+     */
+    public function copyBulkInventoryLos($toTable, $whereRawSql): array
+    {
+        // 查询大宗表总数
+        $bulkOldCount = DB::selectOne("
+                SELECT COUNT(*) AS totalcount FROM  v1_bulk_warehouse_inventory_logs where {$whereRawSql};
             ");
 
-            // 合并大宗表
-            DB::statement(<<<EOF
-                INSERT INTO v2_warehouse_inventory_logs (
+        // 合并大宗表
+        DB::statement(<<<EOF
+                INSERT INTO {$toTable} (
                     id,
                     data_type,
                     logable_type, logable_id, event,
@@ -137,26 +186,16 @@ class OneMergeInventoryLogsTable extends Command
                     request_id, NULL as remark,
                     NULL as storage_area_old, NULL as total_quantity, NULL as before_maxcount, NULL as after_maxcount, NULL as storage_area,
                     CAST(NULL AS TIMESTAMP) as deleted_at, created_at, updated_at
-                FROM  v1_bulk_warehouse_inventory_logs WHERE created_at < '2024-01-01 00:00:00';
+                FROM  v1_bulk_warehouse_inventory_logs WHERE {$whereRawSql};
                 EOF
-            );
+        );
 
-            // 检查大宗总数是否一致
-            $v2BulkCount = DB::selectOne("
-                SELECT COUNT(*) AS totalcount FROM v2_warehouse_inventory_logs WHERE data_type = 'bulk_commodity' AND created_at < '2024-01-01 00:00:00';
+        // 检查大宗总数是否一致
+        $v2BulkCount = DB::selectOne("
+                SELECT COUNT(*) AS totalcount FROM v2_warehouse_inventory_logs WHERE data_type = 'bulk_commodity' AND {$whereRawSql};
             ");
-            if ($bulkOldCount->totalcount == $v2BulkCount->totalcount) {
-                $this->info('warehouse_inventory_logs 合并 success，before:' . $bulkOldCount->totalcount . ' - after:' . $v2BulkCount->totalcount);
-            } else {
-                $this->error('warehouse_inventory_logs 合并 fail:' . $bulkOldCount->totalcount . ' - after:' . $v2BulkCount->totalcount, 'error');
-            }
-
-            DB::commit();
-
-            $this->info('总执行时间:' . number_format((microtime(true) - $allStartTime) * 1000, 2) . 'ms');
-        } catch (\Throwable $th) {
-            DB::rollBack();
-            $this->error('something error:' . $th->getMessage(), 'error');
-        }
+        return [$bulkOldCount, $v2BulkCount];
     }
+
+
 }
