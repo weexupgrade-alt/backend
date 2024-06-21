@@ -8,6 +8,7 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\CanTransferListRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\IndexRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\ShowRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\TransferSearchRequest;
@@ -17,6 +18,7 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
 use App\Rules\IntegerArray;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehousesStorage;
 use Carbon\Carbon;
@@ -361,6 +363,26 @@ class WarehouseStorageTaskController extends BaseController
                 /** @var WarehouseStorageTask $task */
                 $task = WarehouseStorageTask::query()->find($id);
                 $task->bulkCommodityShelvesRequest = $request;
+                $task->runEvent('finish');
+            });
+        });
+
+        return $this->response();
+    }
+
+    /**
+     * 完成小转大任务
+     * @param $id
+     * @param FinishCommodityRequest $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function finishCommodity($id, FinishCommodityRequest $request)
+    {
+        Cache::lock("task_finish" . $id, 50)->get(function () use ($id, $request) {
+            DB::transaction(function () use ($id, $request) {
+                /** @var WarehouseStorageTask $task */
+                $task = WarehouseStorageTask::query()->find($id);
+                $task->commodityShelvesRequest = $request;
                 $task->runEvent('finish');
             });
         });
