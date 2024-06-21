@@ -131,8 +131,13 @@ class UpdateRelationTableAfterExpandBulkWarehouseStorageCommand extends Command
             return;
         }
 
+        $this->handelMsg('临时映射表需要更新的就储位数量：' . count($oldContainerIds));
+
         // 统计更新前后不符合预期的储位
         $errorContainers = [];
+
+        $progressBar = $this->output->createProgressBar(count($oldContainerIds));
+        $progressBar->start();
         foreach ($oldContainerIds as $oldContainerId) {
             $this->handelMsg('开始处理储位 ' . $oldContainerId);
 
@@ -278,7 +283,11 @@ class UpdateRelationTableAfterExpandBulkWarehouseStorageCommand extends Command
             if (0 != $oldBulkStorageHistoriesCountBefore && $oldBulkStorageHistoriesCountAfter > 0) {
                 $errorContainers[$oldContainerId]['bulk_storage_histories'] = 'before:' . $oldBulkStorageHistoriesCountBefore . ' - after:' . $oldBulkStorageHistoriesCountAfter;
             }
+
+            $progressBar->advance();
+            $this->handelMsg('储位：' . $oldContainerId . ' - 处理完成');
         }
+        $progressBar->finish();
         $this->handelMsg('errorContainers:' . json_encode($errorContainers), 'error');
     }
 
