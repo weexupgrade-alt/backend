@@ -20,43 +20,30 @@ class ReturnPlanErrorManager extends InventoryManager
     {
         $this->inventoryable = $bulkCommodity;
         $this->inventoryChangeCount = $bulkCommodity->transferCount;
-        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('commodity', InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR);
-    }
-
-    public function saveInventoryLog()
-    {
-        /** @var BulkWarehousePutAwayLogBuilder $loggerBuilder */
-        $loggerBuilder = $this->loggerBuilder;
-        $loggerBuilder->saveLog();
     }
 
     public function saveInventories()
     {
-        $box = BulkWarehouseBox::putAwayBuild(
-            [
-                'commodity' => $this->inventoryable,
-                'count' => $this->inventoryChangeCount
-            ],
+        $this->warehouseManager = new BulkWarehouseManager();
+        $sourceId = isset($this->externalData['source_id']) ? $this->externalData['source_id'] : null;
+        $storageBatch = $this->externalData['storageBatch'];
+        $now = $this->externalData['now'];
+        $containerType = $this->externalData['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
+        $this->result = $this->warehouseManager->putAway(
+            $this->inventoryable->id,
             $this->externalData['warehouse_id'],
-            BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
-            $this->externalData['tracking']
+            $this->inventoryChangeCount,
+            BulkWarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR,
+            $this->getMeta(),
+            null,
+            $sourceId,
+            $this->getContainerId(),
+            $this->getStorageArea(),
+            $this->getMaxcount(),
+            $storageBatch,
+            $now,
+            $containerType
         );
-
-        //创建上架批次记录 ; 并在后续确定需要创建boxItem的时候才save。
-        $entryBox = ReturnPlanEntryBox::query()
-            ->where('trackingNumber', $this->externalData['tracking'])
-            ->first();
-        $storageBatch = new BulkWarehousesPutStorageBatch();
-        $storageBatch->user_id = $box->userId();
-        $storageBatch->warehouse_id = $box->warehouseId();
-        $storageBatch->source = $box->sourceFrom();
-        $storageBatch->source_id = $entryBox ? $entryBox->entry_id : null;
-        $storageBatch->put_at = Carbon::now();
-
-        $box->setMeta('storageBatch', $storageBatch);
-        $this->bulkWarehouseManager = new BulkWarehouseManager($box);
-        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
-        $this->result = $this->bulkWarehouseManager->putAway();
 
         return $this->result;
     }

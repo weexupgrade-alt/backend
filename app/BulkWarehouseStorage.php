@@ -86,6 +86,8 @@ class BulkWarehouseStorage extends Storage implements Auditable
     public const SOURCE_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
     // 大宗退仓入库删除
     public const SOURCE_RETURN_PLAN_DELETE = 'return-plan-delete';
+    // 退仓入库异常货物
+    public const CHANGE_METHOD_RETURN_PLAN_ERROR = 'return_plan_error';
 
     // 允许的操作方式
     public const ALLOW_TYPE_ALL         = 'all';
@@ -214,10 +216,10 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $this->save();
     }
 
-    // 尝试释放储位
-    // @whj-notice 储位3.0之下，储位的释放规则，还需要参考小包的，及： WarehouseStorage::tryRelease 函数
-    // 且大宗或许有自己的独特逻辑，比如释放储位后，把储位的类型(卡车、转运 等类型)置为空，需后面进一步确定
-    public function tryRelease()
+    /**
+     * 尝试释放储位
+     */
+    public function tryRelease($from = null)
     {
         if ($this->storageBoxes()->count() > 0) {
             return;
@@ -227,6 +229,23 @@ class BulkWarehouseStorage extends Storage implements Auditable
             throw new InventoryException('[' . $this->currentHistory()->id . ']储位历史记录当前占用用户与储位占用用户不一致');
         }
 
+
+        $commodityId = $this->commodity_id;
+        // 如果是流通区，且存在未释放的密集区储位，不释放
+        // 但是在转移的情况下，即使存在密集区储位，也应当释放
+        if ($this->storage_area == Warehouse::AREA_RACK && $from !== WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER) {
+            $exists = BulkWarehouseStorage::where('warehouse_id', $this->warehouse_id)
+                ->where('storage_area', Warehouse::AREA_STACK)
+                ->where('commodity_id', $this->commodity_id)
+                ->exists();
+            if ($exists) {
+                return;
+            }
+        }
+
+        // 是否可以释放，检查锁
+        self::lockStorageOccupyRelease($this->id);
+
         // 释放储位
         $this->user_id = null;
         $this->source = null;
@@ -235,12 +254,37 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $this->commodity_id = null;
         $this->release_at = Carbon::now();
         $this->is_transport = false; // 去掉转运标识
+        $this->commodity_id = null;
+        $this->maxcount = 0;
         $this->save();
 
         // 保存储位占用历史
         $this->currentHistory()->update([
             'released_at' => Carbon::now(),
         ]);
+
+        // 如果当前为释放密集区，释放完成后，要看一下，对应的流通区空了，那么释放掉
+        // 但是需要例外： 补货的情况下，也许流通区是空的了，然后补货可能会把密集区库存释放掉，从而释放密集区储位。
+        // 如果这时候再释放流通区储位，则库存无法安放，抛出异常。 所以下面需要排除补货的情况
+        // 从密集区跨区域转移到流通区，也不能释放，否则库存无法安放
+        if (
+            $this->storage_area == Warehouse::AREA_STACK && !in_array($from, [
+                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
+            ])
+        ) {
+            $containerRack = BulkWarehouseStorage::where('warehouse_id', $this->warehouse_id)
+                ->where('storage_area', Warehouse::AREA_RACK)
+                ->where('commodity_id', $commodityId)
+                ->first();
+            Helper::writeLog('debug', $containerRack);
+            if ($containerRack && $containerRack->getTotalMountedCountAttribute() == 0) {
+                $containerRack->tryRelease();
+            }
+        }
     }
 
     /**
@@ -272,7 +316,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
         return $model;
     }
 
-    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodityId, $putOnAt = null)
+    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodityId, $putOnAt = null, $nextPaidAt = null)
     {
         if ($count == 0) {
             throw new LogicException("try to add zero items in warehouse storage.");
@@ -290,6 +334,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
             'user_id' => $storageBox->user_id,
             'box_id' => $storageBox->id,
             'storage_batch_id' => $storageBatch->id,
+            'next_paid_at' => $nextPaidAt,
         ]);
     }
 

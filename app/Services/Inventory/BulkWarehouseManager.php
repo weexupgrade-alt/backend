@@ -200,6 +200,7 @@ class BulkWarehouseManager
             list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType);
 
             // 如果是首次上架，紧接着就创建储位占据历史
+            $nextPaidAt = $now;
             if ($isNewStorage) {
                 // 储位占据历史 需要根据来源来进行一些判断处理
                 // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
@@ -238,7 +239,7 @@ class BulkWarehouseManager
             $storageBox = $container->createOrFindStorageBox($isNewStorage);
 
             // 创建对应的批次（箱子商品）数据
-            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodity->id, $putOnAt);
+            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodity->id, $putOnAt, $nextPaidAt);
 
             // 更新批次id 和 上架时间
             if (empty($container->take_batch_id) || empty($container->take_batch_time)) {
@@ -535,7 +536,6 @@ class BulkWarehouseManager
             $item->save();
 
             // 理论上说， 不会出现 最老批次 大于 当前批次的情况。 这意为着当前批次已经被锁定了，那实际上是不能被删除的，在控制器里面有校验。 这里再抛出一下异常
-//            dd($container->take_batch_time, $item->put_on_at);
             if ($container->take_batch_time > $item->put_on_at) {
                 Helper::writeLog('return-plan-delete', $container);
                 Helper::writeLog('return-plan-delete', $item);
@@ -544,7 +544,6 @@ class BulkWarehouseManager
                 $nextBatch = WarehousesStorageCommoditiesBacklog::getNextBatch($container, $item);
                 $container->take_batch_time = $nextBatch ? $nextBatch->put_on_at : null;
                 $container->take_batch_id = $nextBatch ? $nextBatch->id : null;
-                ;
                 $container->save();
             } elseif ($container->take_batch_time < $item->put_on_at) {
                 // 意味着删除该批次，不会影响到最老批次，不用处理

@@ -18,6 +18,7 @@ $factory->define(BulkWarehouseEntryBox::class, function (Faker $faker) {
         },
         'order_id' => function () {
             return factory(BulkOutboundOrder::class)->create()->id;
-        }
+        },
+        'data_type' => 'bulk_commodity',
     ];
 });

@@ -31,8 +31,9 @@ class CommonOrderItem extends Model
 
     public function backlogs()
     {
+        $sourceId = $this instanceof OrderItem ? $this->orderable_id : $this->delivery->order_id;
         return WarehousesStorageCommoditiesBacklog::where([
-            'source_id' => $this->orderable_id,
+            'source_id' => $sourceId,
             'commodity_id' => $this->commodity_id,
             'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
         ])->get();

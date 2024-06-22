@@ -63,4 +63,9 @@ class Controller extends BaseController
 
         return $rows;
     }
+    public function isBulkRoute()
+    {
+        $routeName = request()->route()->getName();
+        return str_contains($routeName, 'bulk');
+    }
 }

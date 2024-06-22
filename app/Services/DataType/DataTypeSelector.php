@@ -6,14 +6,25 @@ use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
+use App\BulkStorageHistory;
 use App\BulkWarehouseEntry;
+use App\BulkWarehouseEntryBox;
+use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseInventoryLog;
+use App\BulkWarehousesPutCommodityBatch;
+use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\DirectWarehouseEntry;
 use App\StorageBox;
+use App\StorageHistory;
 use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use App\WarehouseInventoryLog;
+use App\WarehousesPutCommodityBatch;
+use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Support\Facades\Schema;
@@ -37,6 +48,17 @@ class DataTypeSelector
             case StorageBox::class:
                 //warehouse_entries
             case WarehouseEntry::class:
+            case DirectWarehouseEntry::class:
+                //warehouse_entry_boxes
+            case WarehouseEntryBox::class:
+                //warehouse_entry_box_items
+            case WarehouseEntryBoxItem::class:
+                //storage_histories
+            case StorageHistory::class:
+                //warehouses_put_commodity_batch
+            case WarehousesPutStorageBatch::class:
+                //warehouses_put_storage_batch
+            case WarehousesPutCommodityBatch::class:
                 return 'commodity';
             // bulk_warehouse_storages
             case BulkWarehouseStorage::class:
@@ -52,6 +74,16 @@ class DataTypeSelector
             case BulkCommodity::class:
                 //bulk_warehouse_entries
             case BulkWarehouseEntry::class:
+                //bulk_warehouse_entry_boxes
+            case BulkWarehouseEntryBox::class:
+                //bulk_warehouse_entry_box_items
+            case BulkWarehouseEntryBoxItem::class:
+                //bulk_storage_histories
+            case BulkStorageHistory::class:
+                //bulk_warehouses_put_commodity_batch
+            case BulkWarehousesPutStorageBatch::class:
+                //bulk_warehouses_put_storage_batch
+            case BulkWarehousesPutCommodityBatch::class:
                 return 'bulk_commodity';
             default:
                 throw new \Exception('Scope 错误：未知的类：' . $modelClassName . ' 使用了 DataTypeScope');

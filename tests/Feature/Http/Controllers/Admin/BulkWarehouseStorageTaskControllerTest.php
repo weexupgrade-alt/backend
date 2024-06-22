@@ -3,21 +3,24 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Models\WarehouseStorageTask;
+use App\OrderItem;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
     use WithFaker;
 
     public function setUp(): void
@@ -241,6 +244,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'container_id' => $containerRack->container_id,
         ]);
         $targetContaner = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
@@ -272,5 +276,208 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
         $this->assertEquals(WarehouseStorageTask::STATUS_FINISHED, $task->refresh()->status);
+    }
+    /**
+     * 大宗商品补货 - 可补货列表
+     */
+    public function testCanTransferListSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $containerRack = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $rackBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $containerRack->id,
+        ]);
+        factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $rackBox->id,
+            'warehouse_id' => $containerRack->warehouse_id,
+            'storage_area' => $containerRack->storage_area,
+            'container_id' => $containerRack->container_id,
+            'mounted_count' => 1,
+        ]);
+        $containerStack = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $stackBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $containerStack->id,
+        ]);
+        $stackItem = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $stackBox->id,
+            'warehouse_id' => $containerStack->warehouse_id,
+            'storage_area' => $containerStack->storage_area,
+            'container_id' => $containerStack->container_id,
+        ]);
+        $containerStack->take_batch_id = $stackItem->id;
+        $containerStack->take_batch_time = $stackItem->put_on_at;
+        $containerStack->save();
+        // 构造有等待补货的订单
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'warehouse_id' => $containerRack->warehouse_id,
+            'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+        ]);
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 10,
+            'lock_status' => OrderItem::SKU_WAIT_SUPPLY,
+            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $order->id
+            ])
+        ]);
+        $this->adminSignIn()->get(route("admin.bulk-storage-task.can-transfer-list", [
+            'barCode' => $bulkCommodity->barCode,
+            'container_id' => $containerRack->contaier_id,
+        ]))
+        ->assertStatus(200)
+        // 断言有等待补货的订单
+        ->assertJsonFragment(['wait_supply_order' => 1]);
+    }
+    /**
+     * 大宗商品补货 - 创建手动补货
+     */
+    public function testCreateTransferSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $containerRack = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $rackBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $containerRack->id,
+        ]);
+        $rackItem = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $rackBox->id,
+            'warehouse_id' => $containerRack->warehouse_id,
+            'storage_area' => $containerRack->storage_area,
+            'container_id' => $containerRack->container_id,
+            'mounted_count' => 1,
+        ]);
+        $containerRack->take_batch_id = $rackItem->id;
+        $containerRack->take_batch_time = $rackItem->put_on_at;
+        $containerRack->save();
+        $containerStack = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $stackBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $containerStack->id,
+        ]);
+        $stackItem = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $stackBox->id,
+            'warehouse_id' => $containerStack->warehouse_id,
+            'storage_area' => $containerStack->storage_area,
+            'container_id' => $containerStack->container_id,
+        ]);
+        $containerStack->take_batch_id = $stackItem->id;
+        $containerStack->take_batch_time = $stackItem->put_on_at;
+        $containerStack->save();
+        // 需要补满的数量(最大可放入数量 - 已有数量)
+        $supplyCount = $containerRack->maxcount - $containerRack->total_mounted_count;
+        $this->adminSignIn()->postJson(
+            route("admin.bulk-storage-task.create-transfer"),
+            [
+                'ids' => $containerRack->id,
+            ]
+        )->assertStatus(200)
+        // 断言创建了补货任务,并且补货数量为需要补满的数量
+        ->assertJsonFragment([
+            'source_type' => WarehouseStorageTask::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
+            'status' => 'starting',
+            'count' => $supplyCount,
+        ]);
+    }
+    /**
+     * 大宗商品补货 - 创建订单补货
+     */
+    public function testCreateOrderTransferSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $containerRack = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $rackBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $containerRack->id,
+        ]);
+        factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $rackBox->id,
+            'warehouse_id' => $containerRack->warehouse_id,
+            'storage_area' => $containerRack->storage_area,
+            'container_id' => $containerRack->container_id,
+            'mounted_count' => 10,
+        ]);
+        $containerStack = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $stackBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $containerStack->id,
+        ]);
+        $stackItem = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $stackBox->id,
+            'warehouse_id' => $containerStack->warehouse_id,
+            'storage_area' => $containerStack->storage_area,
+            'container_id' => $containerStack->container_id,
+        ]);
+        $containerStack->take_batch_id = $stackItem->id;
+        $containerStack->take_batch_time = $stackItem->put_on_at;
+        $containerStack->save();
+        // 构造有等待补货的订单
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'warehouse_id' => $containerRack->warehouse_id,
+            'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+        ]);
+        $orderItem = factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 10,
+            'lock_status' => OrderItem::SKU_WAIT_SUPPLY,
+            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $order->id
+            ])
+        ]);
+        // 需要补满的数量(最大可放入数量 - 已有数量)
+        $supplyCount = $containerRack->maxcount - $containerRack->total_mounted_count;
+        $this->adminSignIn()->postJson(
+            route("admin.bulk-storage-task.create-outbound-transfer"),
+            [
+                'order_id' => $order->id,
+                'item_id' => $orderItem->id,
+            ]
+        )->assertStatus(200)
+        // 断言创建了补货任务,并且补货数量为需要补满的数量
+        ->assertJsonFragment([
+            'source_type' => WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            'source_id' => $order->id,
+            'status' => 'starting',
+            'count' => $supplyCount,
+        ]);
     }
 }

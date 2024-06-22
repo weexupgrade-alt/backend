@@ -38,6 +38,21 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\BulkStorage3UpdateOldTableName;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\InventoryLogs\OneMergeInventoryLogsTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\StorageBatch\OneMergeCommodityBatchTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\StorageBatch\OneMergeStorageBatchTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\StorageHistory\OneMergeStorageHistoryTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\FourSqlToUpdateUserPanelInvoices;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\OneWarehouseEntriesIdConflict;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\ThreeMergeWarehouseEntriesTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\TwoWarehouseEntriesRelatedTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\OneWarehouseEntryBoxesIdConflict;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\ThreeMergeWarehouseEntryBoxesTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\TwoWarehouseEntryBoxesRelatedTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxItems\OneWarehouseEntryBoxItemsIdConflict;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxItems\ThreeMergeWarehouseEntryBoxItemsTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxItems\TwoWarehouseEntryBoxItemsRelatedTable;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleHistoryInit;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandlePutInit;
@@ -318,6 +333,38 @@ class Kernel extends ConsoleKernel
         AddTrayStorage::class, // 新增卡板区储位
         TempSeeChargeCount::class,
         CreateCommodityForChangeTypeCommand::class,
+
+        //大宗小包合并储位3.0脚本
+        //合并头程warehouse-entries表数据脚本
+        OneWarehouseEntriesIdConflict::class,
+        TwoWarehouseEntriesRelatedTable::class,
+        ThreeMergeWarehouseEntriesTable::class,
+        FourSqlToUpdateUserPanelInvoices::class,
+
+        //合并头程warehouse_entry_boxes表数据脚本
+        OneWarehouseEntryBoxesIdConflict::class,
+        TwoWarehouseEntryBoxesRelatedTable::class,
+        ThreeMergeWarehouseEntryBoxesTable::class,
+
+        //合并头程warehouse_entry_box_items表数据脚本
+        OneWarehouseEntryBoxItemsIdConflict::class,
+        TwoWarehouseEntryBoxItemsRelatedTable::class,
+        ThreeMergeWarehouseEntryBoxItemsTable::class,
+
+        //合并storage_history表数据脚本
+        OneMergeStorageHistoryTable::class,
+
+        //合并warehouses_put_commodity_batch表数据脚本
+        OneMergeStorageBatchTable::class,
+        //合并warehouses_put_storage_batch表数据脚本
+        OneMergeCommodityBatchTable::class,
+
+        //出入库日志合并
+        OneMergeInventoryLogsTable::class,
+
+        //大宗储位3.0修改弃用表名，加上 v1 前缀
+        BulkStorage3UpdateOldTableName::class,
+
     ];
 
     /**

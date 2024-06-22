@@ -4,6 +4,8 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
@@ -49,6 +51,8 @@ class BulkStorageHistory extends Model implements Auditable
         'next_paid_at',
         'currency',
     ];
+
+    protected $table = 'v2_storage_histories';
 
     public function container()
     {
@@ -219,6 +223,12 @@ class BulkStorageHistory extends Model implements Auditable
     {
         parent::boot();
         self::currencyBoot();
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
+    }
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 }
