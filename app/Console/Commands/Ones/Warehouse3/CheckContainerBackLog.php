@@ -2,13 +2,10 @@
 
 namespace App\Console\Commands\Ones\Warehouse3;
 
-use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\OrderItem;
-use App\OutboundOrder;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
-use App\Warehouse;
 use App\WarehousesStorage;
 use Illuminate\Console\Command;
 
@@ -25,7 +22,11 @@ class CheckContainerBackLog extends Command
     {
         $log = 'check-container-backlog';
         Helper::writeLog($log, '开始检测储位锁定和储位最老批次时间字段');
-        $containers = WarehousesStorage::whereNotNull('commodity_id')->cursor();
+        $containers = WarehousesStorage::whereNotNull('commodity_id')
+            ->withoutGlobalScope(DataTypeScope::class) // 这样同时读取到大宗和小包的储位
+            ->where('updated_at', '>', now()->subDays(10)) // 只检测近期内有变动的储位就可以，全面检测耗费较多资源
+            ->where('is_transport', false) // 不用检测转运储位
+            ->cursor();
         foreach ($containers as $container) {
             Helper::writeLog($log, "开始检测储位 $container->id , $container->container_id , $container->warehouse_id");
             $this->checkStorage($container, $log);
@@ -33,10 +34,18 @@ class CheckContainerBackLog extends Command
         Helper::writeLog($log, '检测储位锁定和储位最老批次时间字段结束');
     }
 
+    /**
+     * @param $container
+     * @param $log
+     * @return void
+     * 检测小包储位
+     */
     public function checkStorage($container, $log)
     {
         // 校验储位的最老批次对不对
-        $batches = $container->storageCommodity()->cursor();
+        $batches = $container->storageCommodity()
+            ->withoutGlobalScope(DataTypeScope::class) // 这样不管小包还是大宗，都能拿到批次
+            ->cursor();
         foreach ($batches as $batch) {
             $batch->refresh();
             $lockSum = $batch->backlogsDraft()->sum('count');

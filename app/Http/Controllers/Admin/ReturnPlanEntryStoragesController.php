@@ -127,7 +127,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                     if (in_array($container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])) {
                         $aviableCount = $item->commodity->availableCount($warehouseId);
                         $backlogDraftCount = $item->backlogsDraft()->sum('count');
-                        if ($backlogDraftCount > 0){
+                        if ($backlogDraftCount > 0) {
                             throw new LogicException("箱子：{$box->tracking_no} 有 {$backlogDraftCount} 个库存被锁定，不能删除");
                         }
                     } else {

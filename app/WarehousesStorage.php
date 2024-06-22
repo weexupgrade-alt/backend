@@ -376,10 +376,13 @@ class WarehousesStorage extends Storage implements Auditable
         // 是否可以释放，检查锁
         self::lockStorageOccupyRelease($this->id);
 
-        $this->commodity_id = null;
-        $this->maxcount = 0;
+        $this->user_id = null;
+        $this->source = null;
         $this->take_batch_id = null;
         $this->take_batch_time = null;
+        $this->is_transport = false; // 去掉转运标识
+        $this->commodity_id = null;
+        $this->maxcount = 0;
         $this->save();
 
         // 在这里释放储位对应箱子

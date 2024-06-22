@@ -213,8 +213,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             ->where('source_id', $order->id)
             ->where('storage_area', Warehouse::AREA_RACK)
             ->where('count', 1)
-            ->exists()
-        );
+            ->exists());
 
         $order->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SHIP);
         // 出库
