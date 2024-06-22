@@ -14,14 +14,13 @@ use App\OrderItem;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
     use WithFaker;
 
     public function setUp(): void
@@ -245,6 +244,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'container_id' => $containerRack->container_id,
         ]);
         $targetContaner = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,

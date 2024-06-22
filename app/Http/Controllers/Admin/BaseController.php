@@ -12,10 +12,4 @@ class BaseController extends Controller
     public function __construct()
     {
     }
-
-    public function isBulkRoute()
-    {
-        $routeName = request()->route()->getName();
-        return str_contains($routeName, 'bulk');
-    }
 }
