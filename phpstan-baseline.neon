@@ -2247,16 +2247,6 @@ parameters:
 			path: app/Services/ExcelWriter/DefaultWriter.php
 
 		-
-			message: "#^Left side of && is always true\\.$#"
-			count: 2
-			path: app/Services/Inventory/BulkWarehouseManager.php
-
-		-
-			message: "#^Right side of && is always true\\.$#"
-			count: 2
-			path: app/Services/Inventory/BulkWarehouseManager.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
 			count: 1
 			path: app/Services/Inventory/Logger/BulkWarehouseStorageOutboundLogBuilder.php

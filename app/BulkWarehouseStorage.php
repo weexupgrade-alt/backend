@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @property int $commodity_id
+ * @property int|null $commodity_id
  */
 class BulkWarehouseStorage extends Storage implements Auditable
 {
@@ -232,6 +232,8 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $this->source = null;
         $this->take_batch_id = null;
         $this->take_batch_time = null;
+        $this->commodity_id = null;
+        $this->release_at = Carbon::now();
         $this->is_transport = false; // 去掉转运标识
         $this->save();
 
