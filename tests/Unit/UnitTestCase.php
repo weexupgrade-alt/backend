@@ -23,6 +23,7 @@ class UnitTestCase extends TestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs();
             $mock->shouldReceive('getUsers')->withAnyArgs();
+            $mock->shouldReceive('pay')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
@@ -72,6 +73,14 @@ class UnitTestCase extends TestCase
                 [
                     'key' => 'CHARGE_NAME_CALSUR',
                     'chinese_name' => '加州地区附加费',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_INBOUND_FIRST',
+                    'chinese_name' => 'CHARGE_NAME_INBOUND_FIRST',
+                ],
+                [
+                    'key' => 'CHARGE_NAME_CHECK',
+                    'chinese_name' => 'CHARGE_NAME_CHECK',
                 ]
             ]);
         });

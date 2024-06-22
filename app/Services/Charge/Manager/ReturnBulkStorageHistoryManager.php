@@ -5,98 +5,97 @@ namespace App\Services\Charge\Manager;
 use App\BulkStorageHistory;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
+use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehouseStorage;
 use App\Exceptions\ChargeException;
+use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Notify\Feishu;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
+use App\Services\Notify\NotifyServer;
 use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
-class ReturnBulkStorageHistoryManager extends ChargeManager
+class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
 {
+    // TODO 2023-11-29 延期旺季附加费时间 2024-12-30
+    private $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
     private $today;
 
     // 执行扣费的周期(天)
-    private $costTerm;
+    private $costTerm = 1;
 
     public $newMessage = [];
+
+    protected $chargeableBoxItems = null;
+
+    protected $bulkCommodity = null;
+
     public static function getAllChargeables()
     {
-        $query = BulkStorageHistory::query()
+        $query = BulkStorageBoxItem::query()
+            // 有免租期的存在，所以在组织数据的时候排除还未到扣费时间的批次
             ->where('next_paid_at', '<=', Carbon::now())
-            ->where(function ($query) {
-                return $query->whereNull('released_at')
-                    ->orWhere('released_at', '>', DB::raw("last_paid_at + interval '15' day"));
-            })
-            ->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+            ->where('mounted_count', '>', 0)
+            ->whereHas('batch', function ($query) {
+                // 从上架批次这里只拿取退仓的数据来源
+                return $query->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+            });
 
-        /*if ($getCount) {
-            return $query->count();
-        }*/
+        $query->setEagerLoads([]);
 
-        return $query->get();
+        $commodityBatchMap = [];
+        $resultCollect = new Collection();
+        foreach ($query->get() as $v) {
+            $v->setAppends([]);
+            if (!$v->storage_batch_id) {
+                try {
+                    //NotifyServer::sendError('该BulkStorageBoxItem找不到所属 storage_batch 记录, 无法扣费：id='.$v->id);
+                    ScheduleDealer::setNeedForCheckId(ScheduleDealer::BULKSTORAGEBOXITEMNOBATCH, $v->id);
+                } catch (\Exception $e) {
+                }
+                continue;
+            }
+            if (!isset($commodityBatchMap[$v->storage_batch_id])) {
+                $commodityBatchMap[$v->storage_batch_id] = [];
+            }
+            if (!isset($commodityBatchMap[$v->storage_batch_id][$v->commodity_id])) {
+                $commodityBatch = BulkWarehousesPutCommodityBatch::query()
+                    ->where('parent_batch_id', $v->storage_batch_id)
+                    ->where('commodity_id', $v->commodity_id)
+                    ->first();
+                if (!$commodityBatch) {
+                    try {
+                        NotifyServer::sendError('该BulkStorageBoxItem找不到所属 commodity_batch 记录, 无法扣费：id=' . $v->id, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
+                    } catch (\Exception $e) {
+                    }
+                    continue;
+                }
+                $resultCollect->add($commodityBatch);
+                $commodityBatchMap[$v->storage_batch_id][$v->commodity_id] = 1;
+            }
+        }
+
+        return $resultCollect;
     }
 
-    public function __construct(BulkStorageHistory $currentStorage)
-    {
-        $this->chargeable = $currentStorage;
-        $this->today = Carbon::now();
-        $this->costTerm = 15;
-    }
-
-    private function lastPaidAt()
-    {
-        $date = Carbon::parse($this->chargeable->next_paid_at)->format('Y-m-d');
-        return  Carbon::parse($date . ' ' . $this->scheduleService::PAID_AT_STATIC_TIME);
-    }
-
-    private function nextPaidAt()
-    {
-        return $this->lastPaidAt()->addDays($this->costTerm);
-    }
-
-    private function refreshPaidAt()
-    {
-        $this->chargeable->last_executed_at = $this->today;
-        $this->chargeable->last_paid_at = $this->lastPaidAt();
-        $this->chargeable->next_paid_at = $this->nextPaidAt();
-        $this->chargeable->save();
-    }
-
-    private function getWarehouseCode()
-    {
-        $warehouse = Warehouse::singleton($this->meta['warehouse_id']);
-        return $warehouse->code;
-    }
-
+    /**
+     * 如果这里确定了 不收旺季附加费，那么这里删除掉旺季附加费的扣除
+     * @return array
+     * @throws ChargeException
+     */
     public function chargeItemsPeriodically()
     {
         return collect([
             $this->getStorageCharge(),
+            // 如果这里确定了 不收旺季附加费，那么这里删除掉旺季附加费的扣除
+            $this->extraCharge(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
-    }
-
-    public function executeChargePeriodically()
-    {
-        $meta = $this->priceTable();
-        $totalPrice = $this->totalPrice();
-        if (count($this->newMessage) > 0) {
-            $message = implode(";", array_unique($this->newMessage));
-        } else {
-            $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->join_container_id;
-        }
-
-        return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
-    }
-
-    protected function subDoChargeBefore()
-    {
-        $this->refreshPaidAt();
     }
 
     // 退仓部分暂不考虑折扣
@@ -106,69 +105,69 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
         return 1;
     }
 
-    public function getStorageCharge()
-    {
-        $lastExecuted = $this->chargeable->last_executed_at;
-        if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
-            throw new ChargeException("last_paid_at was executed in 12 hours.");
-        }
-
-        $releasedAt = $this->chargeable->released_at;
-        if ($releasedAt) {
-            Feishu::sendNotifyText("released_at bulk storage found. " . json_encode([$this->chargeable->id, $releasedAt]), Feishu::LEVEL_WARN, [
-                Feishu::TAG_STORAGE,
-            ]);
-        }
-
-        // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
-        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
-
-        // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加15天，到下次扣费周期的开始日期结束
-        $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
-        $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
-
-        $containerId = $this->chargeable->container_id;
-        $divInHours = $this->lastPaidAt()->diffInHours($startPaidAt) % (15 * 24);
-
-        if ($divInHours != 0) {
-            // throw new ChargeException("Validate current paid % start paid != 0");
-        }
-
-        if (!$releasedAt) {
-            // 判断仓库是否存在库存
-            $ids = BulkStorageBox::where('container_id', $containerId)->pluck('id');
-            $totalMountedCount = BulkStorageBoxItem::whereIn('box_id', $ids)->get()->filter(function ($item, $key) {
-                return $item->mounted_count >= 0;
-            })->sum("mounted_count");
-
-            if ($totalMountedCount <= 0) {
-                return null;
-            }
-        }
-
-        $charge = 1 * $this->costTerm;
-
-        $logMeta = [
-            'last_executed_at' => $this->today,
-            'last_paid_at' => $this->lastPaidAt(),
-            'next_paid_at' => $this->nextPaidAt(),
-            'start_paid_at' => $startPaidAt,
-            'diff_in_hours' => $this->lastPaidAt()->diffInHours($startPaidAt),
-            'div_in_hours' => $divInHours,
-            'meta' => $this->meta,
-            'container_id' => $containerId,
-            'cost_term' => $this->costTerm,
-            'originPrice' => 1,
-            'charge' => $charge
-        ];
-        Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));
-
-        $this->newMessage[] = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->join_container_id . ',仓租:' . $charge;
-        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $charge, [
-            'discount' => [
-                'value' => $this->getStorageChargeDiscount(),
-                'operator' => "*"
-            ]
-        ], [], $logMeta);
-    }
+//    public function getStorageCharge()
+//    {
+//        $lastExecuted = $this->chargeable->last_executed_at;
+//        if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
+//            throw new ChargeException("last_paid_at was executed in 12 hours.");
+//        }
+//
+//        $releasedAt = $this->chargeable->released_at;
+//        if ($releasedAt) {
+//            Feishu::sendNotifyText("released_at bulk storage found. " . json_encode([$this->chargeable->id, $releasedAt]), Feishu::LEVEL_WARN, [
+//                Feishu::TAG_STORAGE,
+//            ]);
+//        }
+//
+//        // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
+//        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
+//
+//        // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加15天，到下次扣费周期的开始日期结束
+//        $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
+//        $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
+//
+//        $containerId = $this->chargeable->container_id;
+//        $divInHours = $this->lastPaidAt()->diffInHours($startPaidAt) % (15 * 24);
+//
+//        if ($divInHours != 0) {
+//            // throw new ChargeException("Validate current paid % start paid != 0");
+//        }
+//
+//        if (!$releasedAt) {
+//            // 判断仓库是否存在库存
+//            $ids = BulkStorageBox::where('container_id', $containerId)->pluck('id');
+//            $totalMountedCount = BulkStorageBoxItem::whereIn('box_id', $ids)->get()->filter(function ($item, $key) {
+//                return $item->mounted_count >= 0;
+//            })->sum("mounted_count");
+//
+//            if ($totalMountedCount <= 0) {
+//                return null;
+//            }
+//        }
+//
+//        $charge = 1 * $this->costTerm;
+//
+//        $logMeta = [
+//            'last_executed_at' => $this->today,
+//            'last_paid_at' => $this->lastPaidAt(),
+//            'next_paid_at' => $this->nextPaidAt(),
+//            'start_paid_at' => $startPaidAt,
+//            'diff_in_hours' => $this->lastPaidAt()->diffInHours($startPaidAt),
+//            'div_in_hours' => $divInHours,
+//            'meta' => $this->meta,
+//            'container_id' => $containerId,
+//            'cost_term' => $this->costTerm,
+//            'originPrice' => 1,
+//            'charge' => $charge
+//        ];
+//        Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));
+//
+//        $this->newMessage[] = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->join_container_id . ',仓租:' . $charge;
+//        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $charge, [
+//            'discount' => [
+//                'value' => $this->getStorageChargeDiscount(),
+//                'operator' => "*"
+//            ]
+//        ], [], $logMeta);
+//    }
 }

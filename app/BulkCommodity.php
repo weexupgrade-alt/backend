@@ -404,6 +404,7 @@ class BulkCommodity extends Commodity implements Auditable
             InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => new Services\Inventory\Manager\ReturnPlanErrorManager($this),
             InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\BulkWarehouseEntryManager($this),
             InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY => new Services\Inventory\Manager\BulkScatteredPutAwayManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Inventory\Manager\ReturnPlanEntryManager($this),
         ];
     }
 
