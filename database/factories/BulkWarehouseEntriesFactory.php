@@ -41,5 +41,6 @@ $factory->define(BulkWarehouseEntry::class, function (Faker $faker) {
         'warehouse_id' => function () {
             return factory(Warehouse::class)->create()->id;
         },
+        'data_type' => 'bulk_commodity',
     ];
 });

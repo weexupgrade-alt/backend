@@ -41,6 +41,9 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
         'trackingNumber' => 'required|unique:return_plan_entry_boxes',
     ];
 
+    //由于父类里指定了$table，所以子类需要重写$table
+    protected $table = 'return_plan_entry_boxes';
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);

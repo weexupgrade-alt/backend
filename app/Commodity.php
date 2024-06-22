@@ -11,19 +11,18 @@ use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
-use App\Services\ERP\MaBangService;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\WarehouseManager;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Services\UserPanel\UserPanelService;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\RobotTrait;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use App\Traits\HasSnowflakePrimary;
-use App\Traits\RobotTrait;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -74,7 +73,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
          * app/Services/ExcelReader/CommodityReader.php
          * 中对 SKU 的校验添加了唯一性检查
          */
-        'SKU' => ['required','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
+        'SKU' => ['required', 'letters', 'min:5', 'max:35'], // 涉及唯一性检查，修改时需要注意
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
@@ -148,7 +147,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public static function watchPropertyChange($commodity)
     {
         $message = "";
-        $propertyList = ['weight','length','width','height'];
+        $propertyList = ['weight', 'length', 'width', 'height'];
         foreach ($propertyList as $property) {
             $origin = $commodity->getOriginal($property);
             if ($origin == 0) {
@@ -194,7 +193,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         return $this->hasMany(CommodityWarehouse::class);
     }
-
 
 
     public function handleItems()
@@ -572,6 +570,49 @@ class Commodity extends AppModel implements PrintAble, Auditable
         });
     }
 
+    /**
+     * 完成小转大任务
+     * @param $changeCount
+     * @param $warehouseId
+     * @param $commonCommodity
+     * @param $shelvesData
+     */
+    public function taskToFinishBulkCommodity($changeCount, $warehouseId, $commonBulkCommodity, $shelvesData, $taskId)
+    {
+        $now = Carbon::now();
+        \DB::transaction(function () use ($changeCount, $warehouseId, $commonBulkCommodity, $shelvesData, $now, $taskId) {
+            $this->transferCount = $changeCount;
+
+            $storageBatch = new BulkWarehousesPutStorageBatch();
+            $storageBatch->user_id = $commonBulkCommodity->user_id;
+            $storageBatch->warehouse_id = $warehouseId;
+            $storageBatch->source = BulkWarehouseStorage::SOURCE_FROM_COMMODITY;
+            $storageBatch->source_id = $commonBulkCommodity->id;
+            $storageBatch->put_at = $now;
+            $storageBatch->save();
+
+            // 转移库存，扣减一般库存，增加大宗库存
+            $inventoryManager = $this->getInventoryManager(
+                InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY
+            );
+            $inventoryManager->setBulkCommodity($commonBulkCommodity);
+            $inventoryManager->setExternalData([
+                'warehouse_id' => $warehouseId,
+                'shelvesData' => $shelvesData,
+                'storageBatch' => $storageBatch,
+                'source_id' => $taskId,
+                'now' => $now,
+            ]);
+            $inventoryManager->doInventory();
+
+            // 计费
+            $this->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
+            $chargeManager = $this->getChargeManager();
+            $chargeManager->setMeta(['warehouse_id' => $warehouseId]);
+            $chargeManager->doCharge(ChargeManager::CHARGE_TERM_MUTIPLE);
+        });
+    }
+
     public function getInventoryManager($type)
     {
         if (!$this->inventoryManager) {
@@ -697,7 +738,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public static function updateOutboundAreaStatic($commodityId, $warehouseId, $newValue)
     {
         if (!in_array($newValue, [Warehouse::AREA_RACK, Warehouse::AREA_STACK])) {
-            return ;
+            return;
         }
         $area = WarehouseCommoditiesArea::where([
             'commodity_id' => $commodityId,
@@ -829,6 +870,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             UserPanelService::MODE_DEFAULT
         );
     }
+
     /**
      * 校验是否是当前仓库首次上架
      */
@@ -848,6 +890,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
                 ->count() < 1;
     }
+
     /**
      * 更新产品的尺寸重量，比较传入的值和原始值，取大的保留
      */

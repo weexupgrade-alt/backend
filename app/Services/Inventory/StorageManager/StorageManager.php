@@ -30,6 +30,7 @@ class StorageManager
     public const SOURCE_TYPE_ROBOT_PUTAWAY = 'ROBOT_PUTAWAY'; // 机器人上架
     public const SOURCE_TYPE_SCATTER_PUTAWAY = 'SCATTER_PUTAWAY'; // 零星上架
     public const SOURCE_TYPE_TO_COMMODITY = 'TO_COMMODITY'; // 大转小
+    public const SOURCE_TYPE_TO_BULK_COMMODITY = 'TO_BULK_COMMODITY'; // 小转大
     public const SOURCE_TYPE_RETURN_PLAN = 'RETURN_PLAN'; // 退件
 
     public const SOURCE_TYPE_RETURN_PLAN_ENTRIES = 'RETURN_PLAN_ENTRIES'; // 退仓
@@ -50,6 +51,7 @@ class StorageManager
             self::SOURCE_TYPE_ROBOT_PUTAWAY,
             self::SOURCE_TYPE_SCATTER_PUTAWAY,
             self::SOURCE_TYPE_TO_COMMODITY,
+            self::SOURCE_TYPE_TO_BULK_COMMODITY,
             self::SOURCE_TYPE_RETURN_PLAN,
         ];
     }
@@ -406,7 +408,7 @@ class StorageManager
             ->where('warehouse_id', $warehouseId)
             ->where('storage_area', $warehouseArea)
             ->whereNotIn('id', $excludeIds)
-            ->whereRaw("CAST(container_id AS BIGINT) < 100000");
+            ->whereIn('allow_type', ['all', 'putaway']);
         if ($warehouseArea == Warehouse::AREA_STACK) {
             $query = $this->setStackContainerArea($userId, $warehouseId, $query);
         }

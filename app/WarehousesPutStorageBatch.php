@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Observers\UserDisableObserver;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -14,7 +16,7 @@ class WarehousesPutStorageBatch extends Model implements Auditable
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    protected $table = 'warehouses_put_storage_batch';
+    protected $table = 'v2_warehouse_putaway_storage_batches';
 
 //    private $chargeManager = null;
 
@@ -50,6 +52,12 @@ class WarehousesPutStorageBatch extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
+    }
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 }

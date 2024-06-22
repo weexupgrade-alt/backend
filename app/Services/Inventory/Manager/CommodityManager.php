@@ -15,34 +15,24 @@ use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 use App\Services\Inventory\WarehouseManager;
+use App\Warehouse;
 use App\WarehousesStorage;
 
 class CommodityManager extends InventoryManager
 {
     private $bulkCommodity;
-
-    //原储位
-//    private $container;
+    private $changedStorages;
 
     // 库存变更业务: 一般产品转大宗产品
     public function __construct(Commodity $commodity)
     {
         $this->inventoryable = $commodity;
         $this->inventoryChangeCount = $commodity->transferCount;
-        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('commodity', InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY);
     }
 
     public function setBulkCommodity(BulkCommodity $bulkCommodity)
     {
         $this->bulkCommodity = $bulkCommodity;
-    }
-
-    public function saveInventoryLog()
-    {
-        /** @var BulkWarehousePutAwayLogBuilder $loggerBuilder */
-        $loggerBuilder = $this->loggerBuilder;
-        $loggerBuilder->setCommodity($this->inventoryable);
-        $loggerBuilder->saveLog();
     }
 
     public function saveInventories()
@@ -68,31 +58,39 @@ class CommodityManager extends InventoryManager
             WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE
         );
 
-        // 增加大宗产品库存(先构造箱子)
-        $box = BulkWarehouseBox::putAwayBuild(
-            [
-                'commodity' => $this->bulkCommodity,
-                'count' => $this->inventoryChangeCount
-            ],
-            $this->externalData['warehouse_id'],
-            BulkWarehouseStorage::SOURCE_FROM_COMMODITY
-        );
-
-        //创建上架批次记录
-        $storageBatch = new BulkWarehousesPutStorageBatch();
-        $storageBatch->user_id = $box->userId();
-        $storageBatch->warehouse_id = $box->warehouseId();
-        $storageBatch->source = $box->sourceFrom();
-        $storageBatch->source_id = $this->inventoryable->id;
-        $storageBatch->put_at = $firstBacklog['put_on_at'];
-        $storageBatch->save();
+        $res2 = '';
 
         // 增加大宗产品库存
-        $box->setMeta('commodity_id', $this->bulkCommodity->id);
-        $box->setMeta('storageBatch', $storageBatch);
-        $this->bulkWarehouseManager = new BulkWarehouseManager($box);
-        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
-        $res2 = $this->bulkWarehouseManager->putAway();
+        $shelvesData = $this->externalData['shelvesData'];
+        foreach ($shelvesData as $data) {
+            // 这里大宗上架要按照管理员提交过来的数据进行上架
+            $this->bulkWarehouseManager = new BulkWarehouseManager();
+
+            $storageArea = $data['storage_area']; // 设置区域
+            $maxCount = $data['maxcount'];  // 最大发货数量
+            $containerId = $data['container_id'];  // 储位编号
+            $count = $data['count']; // 上架数量
+            $storageBatch = $this->externalData['storageBatch'];
+            $now = $this->externalData['now'];
+            $containerType = $data['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
+
+            $res2 = $this->bulkWarehouseManager->putAway(
+                $this->bulkCommodity->id,
+                $this->externalData['warehouse_id'],
+                $count,
+                BulkWarehouseStorage::SOURCE_FROM_COMMODITY,
+                null,
+                $firstBacklog['put_on_at'],
+                null,
+                $containerId,
+                $storageArea,
+                $maxCount,
+                $storageBatch,
+                $now,
+                $containerType,
+            );
+            $this->changedStorages[] = $res2;
+        }
 
         return $res1 && $res2;
     }
@@ -115,7 +113,7 @@ class CommodityManager extends InventoryManager
             $this->bulkCommodity->barCode,
             $this->inventoryChangeCount,
             $firstBacklog->container_id,
-            collect($this->bulkWarehouseManager->changedStorages)->pluck('container_id')->implode(" "),
+            collect($this->changedStorages)->pluck('container_id')->implode(" "),
             $this->externalData['warehouse_id']
         );
     }
