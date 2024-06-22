@@ -34,6 +34,7 @@ class StorageManager
     public const SOURCE_TYPE_RETURN_PLAN = 'RETURN_PLAN'; // 退件
 
     public const SOURCE_TYPE_RETURN_PLAN_ENTRIES = 'RETURN_PLAN_ENTRIES'; // 退仓
+    public const CHANGE_METHOD_RETURN_PLAN_ERROR = 'RETURN_PLAN_ERROR'; // 退仓 异常货物
 
 
     public function __construct($dataType = 'commodity')
