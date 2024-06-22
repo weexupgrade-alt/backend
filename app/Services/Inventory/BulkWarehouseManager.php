@@ -199,6 +199,7 @@ class BulkWarehouseManager
             list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType);
 
             // 如果是首次上架，紧接着就创建储位占据历史
+            $nextPaidAt = $now;
             if ($isNewStorage) {
                 // 储位占据历史 需要根据来源来进行一些判断处理
                 // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
@@ -237,7 +238,7 @@ class BulkWarehouseManager
             $storageBox = $container->createOrFindStorageBox($isNewStorage);
 
             // 创建对应的批次（箱子商品）数据
-            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodity->id, $putOnAt);
+            $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodity->id, $putOnAt, $nextPaidAt);
 
             // 更新批次id 和 上架时间
             if (empty($container->take_batch_id) || empty($container->take_batch_time)) {

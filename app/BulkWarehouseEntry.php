@@ -5,6 +5,8 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingPartlyManager;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
@@ -30,6 +32,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     use CurrencyStorage;
 
     public $arrivedTruckCount; // 卡车实到卡板数量
+
+    protected $table = 'v2_warehouse_entries';
 
     protected $casts = [
         'state_table' => 'array',
@@ -610,7 +614,13 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     {
         parent::boot();
         self::currencyBoot();
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
+    }
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 
     public function getBoxInstances()

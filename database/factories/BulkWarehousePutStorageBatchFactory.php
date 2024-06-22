@@ -17,6 +17,7 @@ $factory->define(\App\BulkWarehousesPutStorageBatch::class, function (Faker $fak
         'source' => $faker->randomNumber(),
         'source_id' => $faker->randomNumber(),
         'put_at' => Carbon::now(),
+        'data_type' => 'bulk_commodity',
         'deleted_at' => null,
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),

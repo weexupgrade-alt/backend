@@ -312,7 +312,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
         return $model;
     }
 
-    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodityId, $putOnAt = null)
+    public function createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodityId, $putOnAt = null, $nextPaidAt = null)
     {
         if ($count == 0) {
             throw new LogicException("try to add zero items in warehouse storage.");
@@ -330,6 +330,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
             'user_id' => $storageBox->user_id,
             'box_id' => $storageBox->id,
             'storage_batch_id' => $storageBatch->id,
+            'next_paid_at' => $nextPaidAt,
         ]);
     }
 

@@ -21,5 +21,6 @@ $factory->define(BulkWarehouseEntryBoxItem::class, function (Faker $faker) {
         'box_id' => function () {
             return factory(BulkWarehouseEntryBox::class)->create()->id;
         },
+        'data_type' => 'bulk_commodity',
     ];
 });
