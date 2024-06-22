@@ -3,13 +3,24 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
 use App\BatchOutboundOrder;
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
+use App\BulkOutboundOrderDeliveryItem;
+use App\BulkWarehouseStorage;
 use App\Models\RobotOrderJob;
+use App\OrderItem;
 use App\OutboundOrder;
+use App\User;
 use App\Warehouse;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 
 class BatchSortWithRobotTest extends RobotTestCase
 {
+    use RefreshDatabase;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -204,5 +215,74 @@ class BatchSortWithRobotTest extends RobotTestCase
             'message' => '拣货批次-' . $batchIds[3] . '-不是「分拣中状态」不支持机创建器人分拣',
             'code' => 400,
         ]);
+    }
+
+    /**
+     * batchSortWithRobot 大宗拣货创建机器人批次 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testBulkBatchSortWithRobotSuccess()
+    {
+        $warehouseId = 1;
+        $batchIds = [];
+        for ($j = 0; $j < 6; $j++) {
+            /** @var BatchOutboundOrder $batchOutboundOrder */
+            $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+                'warehouse_id' => $warehouseId,
+                'state' => BatchOutboundOrder::STATE_SORTING,
+                'batchable_type' => BulkOutboundOrder::class,
+            ]);
+
+            // mock 一个类型为「手动」的
+            if (0 == $j) {
+                $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_MANUAL;
+            } else {
+                $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+            }
+            $batchOutboundOrder->save();
+
+            $bulkCommodity = factory(BulkCommodity::class)->create();
+            $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+                'user_id' => $bulkCommodity->user_id,
+                'shipping_channel_key' => 'ZIPTO_EXP',
+                'warehouse_id' => $warehouseId,
+                'stock_sufficiency' => true,
+                'batch_id' => $batchOutboundOrder->id
+            ]);
+            $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
+            $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $bulkOutbound->id
+            ]);
+            factory(BulkOutboundOrderDeliveryBox::class)->create([
+                'delivery_id' => $delivery->id,
+                'label_image_url' => "label-image-url",
+            ]);
+            factory(BulkOutboundOrderDeliveryItem::class)->create([
+                'commodity_id' => $bulkCommodity->id,
+                'count' => 1,
+                'delivery_id' => $delivery->id,
+            ]);
+
+            $batchIds[] = $batchOutboundOrder->id;
+        }
+
+        $this->adminSignIn()->postJson(
+            route('admin.batch-outbound-orders.batch-sort-with-robot'),
+            [
+                'batchIds' => $batchIds
+            ]
+        )->assertOk();
+
+        $batchOutboundOrders = BatchOutboundOrder::query()
+            ->whereIn('id', $batchIds)
+            ->where('batchable_type', BulkOutboundOrder::class)
+            ->orderByDesc('id')
+            ->get();
+
+        /** @var BatchOutboundOrder $batchOutboundOrder */
+        foreach ($batchOutboundOrders as $batchOutboundOrder) {
+            $this->newRobotCallback($batchOutboundOrder);
+        }
     }
 }

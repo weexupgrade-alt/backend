@@ -64,6 +64,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
     protected $appends = [
         'total_mounted_count',
         'join_container_id',
+        'can_count',
     ];
 
     private $changedStorages = []; //用于缓存变动的储位，static::outbound 函数用
@@ -208,6 +209,11 @@ class BulkWarehouseStorage extends Storage implements Auditable
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+    }
+
+    public function getCanCountAttribute()
+    {
+        return $this->getStashCount();
     }
 
     /**
