@@ -2321,7 +2321,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             foreach ($box->items as $item) {
                 $text[] = $item->commodity->barCode . " * " . $item->count;
                 $text[] = $item->commodity->SKU . " * " . $item->count;
-                $text[] = $item->deliveryItem->getLabelContainers();
+                $text[] = $item->deliveryItem()->getLabelContainers();
             }
             $watermarkText = trim(implode("\n", $text), "\n");
 
