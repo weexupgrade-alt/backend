@@ -16,6 +16,7 @@ use App\MessageHelper;
 use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Inventory\WarehouseManager;
@@ -348,6 +349,17 @@ class WarehouseStorageTask extends Model implements Auditable
                 $this->id,
                 self::SOURCE_SCATTERED_PUT_AWAY,
             );
+        } elseif ($this->source_type == self::SOURCE_BULK_SCATTERED_PUT_AWAY) {
+            // 大宗零星下架
+            $manager = new BulkWarehouseManager();
+            $manager->outbundByBacklog(
+                $this->commodity_id,
+                $this->warehouse_id,
+                $this->count,
+                InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+                $this->id,
+                self::SOURCE_BULK_SCATTERED_PUT_AWAY,
+            );
         } else {
             \DB::transaction(function () {
                 $backlogs = $this->backLogs();
@@ -382,7 +394,7 @@ class WarehouseStorageTask extends Model implements Auditable
         }
         $storageClass = $this->isBulkSource() ? BulkWarehouseStorage::class : WarehousesStorage::class;
         $commodityClass = $this->isBulkSource() ? BulkCommodity::class : Commodity::class;
-        /** @var WarehouseStorage|BulkWarehouseStorage $fromContainer */
+        /** @var WarehousesStorage|BulkWarehouseStorage $fromContainer */
         $fromContainer = $storageClass::find($this->log->meta['from_container_id']);
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
