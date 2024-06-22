@@ -336,6 +336,19 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             route('admin.return-plan-entry.tracking', ['container_id' => $container->letter_container_id])
         )->assertStatus(200)
             ->assertSee($entryBox->order_id);
+
+        // 用储位区域查询，同时增加查询条件：storage_area 为该储位的区域，应当能查到
+        $this->adminSignIn()->get(
+            route('admin.return-plan-entry.tracking', ['container_id' => $container->container_id, 'storage_area' => $container->storage_area])
+        )->assertStatus(200)
+            ->assertSee($entryBox->order_id);
+
+        // 用储位区域查询，同时增加查询条件：storage_area 为非该储位区域，应该查不到
+        $otherArea = $container->storage_area == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK;
+        $this->adminSignIn()->get(
+            route('admin.return-plan-entry.tracking', ['container_id' => $container->container_id, 'storage_area' => $otherArea])
+        )->assertStatus(200)
+            ->assertDontSee($entryBox->order_id);
     }
 
     /**

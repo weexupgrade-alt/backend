@@ -81,16 +81,24 @@ class ReturnPlanEntryStoragesController extends BaseController
     public function warehouseStorage(Request $request)
     {
         $containerId = $request->get('container_id', '');
+        $storageArea = $request->get('storage_area', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
         $query = BulkStorageBox::with(['items.commodity'])->whereHas('container', function ($query) use ($warehouseId) {
             return $query->where('warehouse_id', $warehouseId);
         });
 
-        if ($containerId) {
-            $query = $query->whereHas('container', function ($query) use ($containerId) {
-                return $query->where('container_id', $containerId)
-                    ->orWhere('letter_container_id', $containerId);
+        if ($containerId || $storageArea) {
+            $query = $query->whereHas('container', function ($query) use ($containerId, $storageArea) {
+                if ($containerId) {
+                    $query->where(function ($query) use ($containerId) {
+                        $query->where('container_id', $containerId)
+                            ->orWhere('letter_container_id', $containerId);
+                    });
+                }
+                if ($storageArea) {
+                    $query->where('storage_area', $storageArea);
+                }
             });
             $trackings = $query->get();
         } else {
