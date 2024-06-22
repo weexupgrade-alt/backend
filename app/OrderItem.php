@@ -103,26 +103,6 @@ class OrderItem extends CommonOrderItem implements Auditable
         return $otherSortingCount;
     }
 
-    // 库存充足
-    public function isSufficiency()
-    {
-        $order = $this->getOrder();
-
-        // 商品库存数量
-        $totalCount = $this->commodity->totalCountByWarehouse($order->warehouse_id);
-        $otherSortingCount = $this->otherSortingCount();
-
-        $availableCount = $totalCount - $otherSortingCount;
-
-        Helper::WriteLog('zipto_charging', "[" . static::class . $this->id . "] " . json_encode(['totalCount' => $totalCount, 'otherSortingCount' => $otherSortingCount, 'needCount' => $this->count]));
-        if ($this->count <= $availableCount) {
-            Helper::WriteLog('zipto_charging', "[" . static::class . $this->id . "] isSufficiency...");
-            return true;
-        }
-
-        return false;
-    }
-
     public function getInventoryManager($type)
     {
         if (!$this->inventoryManager) {
