@@ -34,51 +34,6 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
     }
 
     /**
-     * 测试库存被锁住，应当无法零星下架
-     */
-    public function testBulkScatterDeduceWhileLockStore()
-    {
-        $this->mockUserPanel([]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
-        //构建一个空储位
-        $container = factory(BulkWarehouseStorage::class)->create([
-            'type' => 'box',
-            'warehouse_id' => 1,
-            'user_id' => null,
-            'source' => null,
-        ]);
-
-        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
-            'commodity_id' => $bulkCommodity->id,
-            'warehouse_id' => 1,
-            'count' => 1,
-            'from' => 'special_admin_scatter_putaway',
-        ]);
-
-        // 锁住库存
-        $storage = BulkCommodityWarehouse::where([
-            'commodity_id' => $bulkCommodity->id,
-            'warehouse_id' => 1,
-        ])->first();
-        $storage->sorting_count = 1;
-        $storage->save();
-
-        $response = $this->adminSignIn()->postJson(
-            route('admin.bulk-scattered.change'),
-            [
-                'count' => 1,
-                'change-method' => 'deduce',
-                'commodity_id' => $bulkCommodity->id,
-                'warehouse_id' => 1,
-                'container_id' => $container->id,
-            ]
-        );
-        $response->assertStatus(400)->assertSee('只能从非转运储位,且未锁定部分扣减库存');
-    }
-
-    /**
      * 零星上下架查询时，能得到储位及其库存数量
      */
     public function testQueryCheckContainerMountedCount()

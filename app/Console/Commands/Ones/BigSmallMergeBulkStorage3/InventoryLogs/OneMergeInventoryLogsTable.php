@@ -140,7 +140,7 @@ class OneMergeInventoryLogsTable extends Command
 
         // 检查小包总数是否一致
         $v2Count = DB::selectOne("
-                SELECT COUNT(*) AS totalcount FROM v2_warehouse_inventory_logs WHERE data_type = 'commodity' and {$whereRawSql};
+                SELECT COUNT(*) AS totalcount FROM {$toTable} WHERE data_type = 'commodity' and {$whereRawSql};
             ");
         return [$oldCount, $v2Count];
     }
@@ -192,7 +192,7 @@ class OneMergeInventoryLogsTable extends Command
 
         // 检查大宗总数是否一致
         $v2BulkCount = DB::selectOne("
-                SELECT COUNT(*) AS totalcount FROM v2_warehouse_inventory_logs WHERE data_type = 'bulk_commodity' AND {$whereRawSql};
+                SELECT COUNT(*) AS totalcount FROM {$toTable} WHERE data_type = 'bulk_commodity' AND {$whereRawSql};
             ");
         return [$bulkOldCount, $v2BulkCount];
     }

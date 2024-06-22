@@ -299,6 +299,7 @@ class StorageManager
         $warehouseStorage = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)
             ->where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
+            ->whereIn('allow_type', ['all', 'putaway'])
             ->get();
         foreach ($warehouseStorage as $storage) {
             $returnData['storageInfo'][] = $storage;
@@ -342,6 +343,7 @@ class StorageManager
             })
             ->where('warehouse_id', $warehouseId)
             ->where('is_transport', true)
+            ->whereIn('allow_type', ['all', 'putaway'])
             ->limit($maxLimit);
         //先只取未满的储位
         $warehouseStorage = $warehouseStorageModel->where('is_full', false)->get();
