@@ -204,4 +204,29 @@ class BulkCommodityDiscard extends AppModel implements Auditable
             ->where('commodity_id', $this->commodity_id)
             ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
     }
+
+    /**
+     * 废除弃置订单
+     */
+    public function cancel()
+    {
+        Helper::writeLog('bulk-commodity-discard', 'into cancel');
+        Helper::writeLog('bulk-commodity-discard', $this);
+
+        DB::transaction(function () {
+            $this->state = BulkCommodityDiscard::STATE_DELETED;
+            $this->save();
+
+            // 存在下架方案则删除下架方案
+            if ($this->backlogs->count() > 0) {
+                WarehousesStorageCommoditiesBacklog::cancelByCondition([
+                    'commodity_id' => $this->commodity->id,
+                    'warehouse_id' => $this->warehouse_id,
+                    'source_id' => $this->id,
+                    'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD
+                ]);
+            }
+            $this->delete();
+        });
+    }
 }

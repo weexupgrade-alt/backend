@@ -541,4 +541,51 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         )->assertStatus(200)
         ->assertJsonFragment(['id' => $discard2->id,'show_state' => 'confirmed']);
     }
+
+    /**
+     * 大宗弃置单作废成功
+     */
+    public function testDiscardCancelSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        // 构造一个密集区储位、一个流通区储位，用于判断是否优先从密集区下架
+        $container = $this->factoryWarehouseStorage($bulkCommodity, $bulkCommodity->user_id, 1, Warehouse::AREA_STACK);
+        $containerRack = $this->factoryWarehouseStorage($bulkCommodity, $bulkCommodity->user_id, 1, Warehouse::AREA_RACK);
+
+        $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 2;
+        $commodityWarehouse->save();
+
+        // 断言储位 take_batch_id 和 take_batch_time 是否更新
+        $container->refresh();
+        $this->assertNotNull($container->take_batch_id);
+        $this->assertNotNull($container->take_batch_time);
+
+        $discard = factory(BulkCommodityDiscard::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'user_id' => $bulkCommodity->user->id,
+            'warehouse_id' => 1,
+            'count' => 2,
+            'state' => BulkCommodityDiscard::STATE_DRAFT
+        ]);
+        $discard->confirm();
+
+        // 作废前下架方案数量
+        $this->assertEquals(2, $discard->backlogs->count());
+
+        $this->adminSignIn()->delete(
+            route('admin.bulk-commodity-discard.cancel', ['id' => $discard->id])
+        )->assertStatus(200);
+
+        // 断言弃置订单状态
+        $discard->refresh();
+        $this->assertEquals(BulkCommodityDiscard::STATE_DELETED, $discard->state);
+        $this->assertNotNull($discard->deleted_at);
+
+        // 断言下架方案是否删除
+        $this->assertEquals(0, $discard->backlogs->count());
+    }
 }
