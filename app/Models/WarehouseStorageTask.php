@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
