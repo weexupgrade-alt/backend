@@ -16,10 +16,14 @@ use Tests\Traits\SignIn;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 use App\BackendTask;
 use App\BulkCommodityDiscardRecord;
-use App\BulkWarehouseBox;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
 use App\Jobs\BackendTaskProcessJob;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
-use App\Services\Inventory\Manager\BulkDiscardManager;
+use App\Services\Inventory\BulkWarehouseManager;
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use Illuminate\Support\Facades\Queue;
 
 class BulkCommodityDiscardControllerTest extends FeatureTestCase
@@ -33,8 +37,63 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
         $this->user = User::query()->first();
+        $this->mockUserPanel([]);
+    }
+
+    /**
+     * 模拟库存
+     * @param mixed $commodity
+     * @param mixed $userId
+     * @param mixed $warehouseId
+     * @param mixed $storageArea
+     * @return BulkWarehouseStorage
+     * @throws BindingResolutionException
+     * @throws InvalidCastException
+     */
+    public function factoryWarehouseStorage($commodity, $userId, $warehouseId, $storageArea)
+    {
+        // 构造仓储货物
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'is_transport' => false,
+            'commodity_id' => $commodity->id,
+            'storage_area' => $storageArea,
+            'warehouse_id' => $warehouseId,
+        ]);
+
+        $box = factory(BulkStorageBox::class)->create([
+            'container_id' => $container->id
+        ]);
+
+        $batch = factory(BulkStorageBoxItem::class)->create([
+            'count' => 1,
+            'mounted_count' => 1,
+            'user_id' => $userId,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $warehouseId,
+            'released_at' => null,
+            'storage_area' => $storageArea,
+            'box_id' => $box->id
+        ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+
+        factory(BulkCommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'sorting_count' => 0
+        ]);
+
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'storage_area' => $storageArea,
+        ]);
+
+        return $container;
     }
 
     /**
@@ -46,20 +105,11 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        //构建一个空储位
-        factory(BulkWarehouseStorage::class)->create([
-            'type' => 'box',
-            'warehouse_id' => 1,
-            'user_id' => null,
-            'source' => null,
-        ]);
+        $this->factoryWarehouseStorage($bulkCommodity, $bulkCommodity->user_id, 1, Warehouse::AREA_RACK);
 
-        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
-            'commodity_id' => $bulkCommodity->id,
-            'warehouse_id' => 1,
-            'count' => 1,
-            'from' => 'special_admin_scatter_putaway',
-        ]);
+        $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 2;
+        $commodityWarehouse->save();
 
         // 锁住库存
         $storage = BulkCommodityWarehouse::where([
@@ -120,39 +170,31 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        $containerData = [
-            'type' => 'box',
-            'warehouse_id' => 1,
-            'user_id' => null,
-            'source' => null,
-        ];
-        //构建一个空储位
-        factory(BulkWarehouseStorage::class)->create($containerData);
-        factory(BulkWarehouseStorage::class)->create($containerData);
+        $this->factoryWarehouseStorage($bulkCommodity, $bulkCommodity->user_id, 1, Warehouse::AREA_RACK);
+        $this->factoryWarehouseStorage($bulkCommodity, $bulkCommodity->user_id, 1, Warehouse::AREA_RACK);
 
-        // 上架2次，分别占据 $container1 $container2
-        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
+        $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 2;
+        $commodityWarehouse->save();
+
+        $discard = factory(BulkCommodityDiscard::class)->create([
             'commodity_id' => $bulkCommodity->id,
+            'user_id' => $bulkCommodity->user->id,
             'warehouse_id' => 1,
             'count' => 1,
-            'from' => 'special_admin_scatter_putaway',
+            'state' => BulkCommodityDiscard::STATE_CONFIRM
         ]);
-        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
-            'commodity_id' => $bulkCommodity->id,
-            'warehouse_id' => 1,
-            'count' => 1,
-            'from' => 'special_admin_scatter_putaway',
-        ]);
+        $discard->confirm();
 
-        $bulkWarehouseBox = BulkWarehouseBox::outboundBuild(
-            ['commodity' => $bulkCommodity, 'count' => 1],
+        $inventoryManager = new BulkWarehouseManager();
+        $inventoryManager->outbundByBacklog(
+            $bulkCommodity->id,
             1,
-            BulkWarehouseStorage::SOURCE_BULK_COMMODITY_DISCARD
+            1,
+            InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD,
+            $discard->id,
+            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD
         );
-        $bulkWarehouseBox->setMeta('commodity', $bulkCommodity);
-
-        $inventoryManager = new BulkDiscardManager($bulkWarehouseBox);
-        $inventoryManager->doInventory();
 
         // 找到对应的一条出入库日志，before_quantity 应当为 2
         $log = BulkWarehouseInventoryLog::where([
@@ -171,20 +213,14 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
-            'type' => 'box',
-            'warehouse_id' => 1,
-            'user_id' => null,
-            'source' => null,
-        ]);
-        $this->mockDispatch([], [$container]);
-        // 通过零星上架
-        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 2, [
-            'commodity_id' => $bulkCommodity->id,
-            'warehouse_id' => 1,
-            'count' => 2,
-            'from' => 'special_admin_scatter_putaway',
-        ]);
+
+        // 构造一个密集区储位、一个流通区储位，用于判断是否优先从密集区下架
+        $container = $this->factoryWarehouseStorage($bulkCommodity, $bulkCommodity->user_id, 1, Warehouse::AREA_STACK);
+        $containerRack = $this->factoryWarehouseStorage($bulkCommodity, $bulkCommodity->user_id, 1, Warehouse::AREA_RACK);
+
+        $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 2;
+        $commodityWarehouse->save();
 
         // 断言储位 take_batch_id 和 take_batch_time 是否更新
         $container->refresh();
@@ -196,43 +232,62 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             'user_id' => $bulkCommodity->user->id,
             'warehouse_id' => 1,
             'count' => 2,
-            'state' => BulkCommodityDiscard::STATE_CONFIRM
+            'state' => BulkCommodityDiscard::STATE_DRAFT
         ]);
+        $discard->confirm();
+
         $this->adminSignIn()->putJson(
             route('admin.bulk-commodity-discard.finish', ['id' => $discard->id])
         )->assertStatus(200);
 
         // 断言出库日志
-        $log = BulkWarehouseInventoryLog::query()
+        $logs = BulkWarehouseInventoryLog::query()
             ->where('commodity_id', $bulkCommodity->id)
+            ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD)
             ->latest()
-            ->first();
+            ->get();
 
-        $this->assertEquals(InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD, $log->change_method);
-        $this->assertEquals(2, $log->deduce_quantity);
-        $this->assertEquals(2, $log->before_quantity);
-        $this->assertEquals(0, $log->after_quantity);
-        $this->assertEquals($container->id, $log->container_id);
-        $this->assertEquals($bulkCommodity->user_id, $log->user_id);
+        $this->assertEquals(2, $logs->count());
+        foreach ($logs as $key => $log) {
+            $this->assertEquals(InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD, $log->change_method);
+            $this->assertEquals($bulkCommodity->user_id, $log->user_id);
+            if (0 == $key) {
+                $this->assertEquals(1, $log->deduce_quantity);
+                $this->assertEquals(1, $log->before_quantity);
+                $this->assertEquals(0, $log->after_quantity);
+                $this->assertEquals($container->container_id, $log->container_id);
+                // @cjm note 上一阶段大宗日志是通过 储位 id 关联的，目前调整以后变成储位编号了，需要讨论怎么统一以及历史数据处理，暂时按储位编号断言
+            } else {
+                $this->assertEquals(1, $log->deduce_quantity);
+                $this->assertEquals(2, $log->before_quantity);
+                $this->assertEquals(1, $log->after_quantity);
+                $this->assertEquals($containerRack->container_id, $log->container_id);
+            }
+        }
 
         // 断言库存
         $bulkCommodity->refresh();
         $this->assertEquals(0, $bulkCommodity->availableCount(1));
 
         // 断言弃置记录
-        $this->assertEquals(1, BulkCommodityDiscardRecord::where([
-            'warehouse_id' => $discard->warehouse_id,
-            'user_id' => $discard->user_id,
-            'container_id' => $container->id,
-            'container' => $container->container_id,
-            'barCode' => $discard->commodity->barCode,
-            'number' => $discard->count,
-        ])->count());
+        $discardRecords = BulkCommodityDiscardRecord::query()
+            ->where([
+                'warehouse_id' => $discard->warehouse_id,
+                'user_id' => $discard->user_id,
+                'barCode' => $discard->commodity->barCode,
+            ])
+            ->latest()
+            ->get();
+        $this->assertEquals(2, $discardRecords->count());
 
         // 断言储位 take_batch_id 和 take_batch_time 清除
         $container->refresh();
         $this->assertNull($container->take_batch_id);
         $this->assertNull($container->take_batch_time);
+
+        $containerRack->refresh();
+        $this->assertNull($containerRack->take_batch_id);
+        $this->assertNull($containerRack->take_batch_time);
     }
 
     /**
