@@ -8,6 +8,7 @@ use App\BulkWarehouseStorage;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
+use App\Helper;
 use App\Services\Lock\SimpleRoughLock;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
@@ -131,8 +132,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                 $items = BulkStorageBoxItem::where('box_id', $id)->get();
                 /** @var BulkStorageBoxItem $item */
                 foreach ($items as $item) {
-                    // @whj-notice 届时储位可能不用 type 来判断，而是用 is_transport 来判断是否转运
-                    if (in_array($container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])) {
+                    if (!$container->is_transport) {
                         $aviableCount = $item->commodity->availableCount($warehouseId);
                         $backlogDraftCount = $item->backlogsDraft()->sum('count');
                         if ($backlogDraftCount > 0) {
