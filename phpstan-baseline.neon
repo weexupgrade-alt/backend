@@ -73,7 +73,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkCommodityDiscard\\:\\:\\$commodity\\.$#"
-			count: 2
+			count: 4
 			path: app/BulkCommodityDiscard.php
 
 		-
@@ -902,7 +902,7 @@ parameters:
 
 		-
 			message: "#^Variable \\$request in empty\\(\\) always exists and is not falsy\\.$#"
-			count: 1
+			count: 2
 			path: app/Models/WarehouseStorageTask.php
 
 		-
@@ -2247,16 +2247,6 @@ parameters:
 			path: app/Services/ExcelWriter/DefaultWriter.php
 
 		-
-			message: "#^Left side of && is always true\\.$#"
-			count: 2
-			path: app/Services/Inventory/BulkWarehouseManager.php
-
-		-
-			message: "#^Right side of && is always true\\.$#"
-			count: 2
-			path: app/Services/Inventory/BulkWarehouseManager.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
 			count: 1
 			path: app/Services/Inventory/Logger/BulkWarehouseStorageOutboundLogBuilder.php
@@ -2275,11 +2265,6 @@ parameters:
 			message: "#^Instantiated class App\\\\Services\\\\Inventory\\\\Logger\\\\SignalLogger is abstract\\.$#"
 			count: 1
 			path: app/Services/Inventory/Logger/SignalLogger.php
-
-		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/BulkCommodityManager.php
 
 		-
 			message: "#^Access to an undefined property object\\:\\:\\$user\\.$#"

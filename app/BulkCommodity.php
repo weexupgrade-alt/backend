@@ -299,10 +299,10 @@ class BulkCommodity extends Commodity implements Auditable
     }
 
     // 大转小
-    public function toCommodity($changeCount, $warehouseId, $commonCommodity, $shelvesData)
+    public function toCommodity($changeCount, $warehouseId, $commonCommodity, $shelvesData, $taskId)
     {
         $now = Carbon::now();
-        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData, $now) {
+        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData, $now, $taskId) {
             $this->transferCount = $changeCount;
 
             // 创建批次信息
@@ -323,6 +323,7 @@ class BulkCommodity extends Commodity implements Auditable
                 'warehouse_id' => $warehouseId,
                 'shelvesData' => $shelvesData,
                 'storageBatch' => $storageBatch,
+                'source_id' => $taskId,
                 'now' => $now,
                 // warehouse total_mounted_count 大于 change_count，则忽略mounted_count的值
                 // 'ignore_mounted_count' => ($changeCount <= $this->warehouseMountedCountRealTime($warehouseId))

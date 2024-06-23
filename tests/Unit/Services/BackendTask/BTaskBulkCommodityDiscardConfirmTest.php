@@ -10,6 +10,7 @@ use App\Services\BackendTask\BTaskBulkCommodityDiscardConfirm;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Exceptions\LogicException;
 use App\Warehouse;
+use Tests\Feature\Admin\BulkCommodityDiscardControllerTest;
 use Tests\FeatureTestCase;
 
 class BTaskBulkCommodityDiscardConfirmTest extends FeatureTestCase
@@ -34,34 +35,22 @@ class BTaskBulkCommodityDiscardConfirmTest extends FeatureTestCase
     public function testDoJobSuccess()
     {
         $this->mockUserPanel([]);
-        $warehouse = factory(Warehouse::class)->create();
         $bulkCommodity = factory(BulkCommodity::class)->create();
+        BulkCommodityDiscardControllerTest::factoryWarehouseStorage($bulkCommodity, 80000, 1, Warehouse::AREA_RACK);
+
+
+        $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 1;
+        $commodityWarehouse->save();
+
         $discard = factory(BulkCommodityDiscard::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'user_id' => $bulkCommodity->user_id,
-            'warehouse_id' => $warehouse->id,
+            'warehouse_id' => 1,
             'count' => 1,
             'state' => BulkCommodityDiscard::STATE_DRAFT
         ]);
-        //构建一个空储位
-        factory(BulkWarehouseStorage::class)->create([
-            'type' => 'box',
-            'warehouse_id' => $warehouse->id,
-            'user_id' => null,
-            'source' => null,
-        ]);
 
-        BulkWarehouseStorage::scatterPutawayWithNewContainer(
-            $bulkCommodity->id,
-            $warehouse->id,
-            1,
-            [
-                'commodity_id' => $bulkCommodity->id,
-                'warehouse_id' => $warehouse->id,
-                'count' => 1,
-                'from' => 'special_admin_scatter_putaway',
-            ]
-        );
         $targetId = $discard->id;
         $target = null;
         $btask = BTaskBulkCommodityDiscardConfirm::makeNew([$targetId], $bulkCommodity->user);
@@ -71,39 +60,25 @@ class BTaskBulkCommodityDiscardConfirmTest extends FeatureTestCase
     public function testDoJobFailWithLogicException()
     {
         $this->mockUserPanel([]);
-        $warehouse = factory(Warehouse::class)->create();
         $bulkCommodity = factory(BulkCommodity::class)->create();
+
+        BulkCommodityDiscardControllerTest::factoryWarehouseStorage($bulkCommodity, 80000, 1, Warehouse::AREA_RACK);
+        $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 1;
+        $commodityWarehouse->save();
+
         $discard = factory(BulkCommodityDiscard::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'user_id' => $bulkCommodity->user_id,
-            'warehouse_id' => $warehouse->id,
+            'warehouse_id' => 1,
             'count' => 1,
             'state' => BulkCommodityDiscard::STATE_DRAFT
         ]);
-        //构建一个空储位
-        factory(BulkWarehouseStorage::class)->create([
-            'type' => 'box',
-            'warehouse_id' => $warehouse->id,
-            'user_id' => null,
-            'source' => null,
-        ]);
-
-        BulkWarehouseStorage::scatterPutawayWithNewContainer(
-            $bulkCommodity->id,
-            $warehouse->id,
-            1,
-            [
-                'commodity_id' => $bulkCommodity->id,
-                'warehouse_id' => $warehouse->id,
-                'count' => 1,
-                'from' => 'special_admin_scatter_putaway',
-            ]
-        );
 
         // 锁住库存
         $storage = BulkCommodityWarehouse::where([
             'commodity_id' => $bulkCommodity->id,
-            'warehouse_id' => $warehouse->id,
+            'warehouse_id' => 1,
         ])->first();
         $storage->sorting_count = 1;
         $storage->save();

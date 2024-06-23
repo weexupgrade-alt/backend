@@ -16,6 +16,7 @@ use App\MessageHelper;
 use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Inventory\WarehouseManager;
@@ -332,10 +333,8 @@ class WarehouseStorageTask extends Model implements Auditable
         // 大转小
         if (in_array($this->source_type, self::putAwayCommoditySource())) {
             $this->finishBulkCommodityChangeType();
-        }
-
-        // 小转大
-        if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
+        } elseif ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
+            // 小转大
             $this->finishCommodityChangeType();
         } elseif ($this->source_type == self::SOURCE_SCATTERED_PUT_AWAY) {
             // 零星下架
@@ -347,6 +346,17 @@ class WarehouseStorageTask extends Model implements Auditable
                 InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
                 $this->id,
                 self::SOURCE_SCATTERED_PUT_AWAY,
+            );
+        } elseif ($this->source_type == self::SOURCE_BULK_SCATTERED_PUT_AWAY) {
+            // 大宗零星下架
+            $manager = new BulkWarehouseManager();
+            $manager->outbundByBacklog(
+                $this->commodity_id,
+                $this->warehouse_id,
+                $this->count,
+                InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+                $this->id,
+                self::SOURCE_BULK_SCATTERED_PUT_AWAY,
             );
         } else {
             \DB::transaction(function () {
@@ -382,7 +392,7 @@ class WarehouseStorageTask extends Model implements Auditable
         }
         $storageClass = $this->isBulkSource() ? BulkWarehouseStorage::class : WarehousesStorage::class;
         $commodityClass = $this->isBulkSource() ? BulkCommodity::class : Commodity::class;
-        /** @var WarehouseStorage|BulkWarehouseStorage $fromContainer */
+        /** @var WarehousesStorage|BulkWarehouseStorage $fromContainer */
         $fromContainer = $storageClass::find($this->log->meta['from_container_id']);
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
@@ -665,7 +675,7 @@ class WarehouseStorageTask extends Model implements Auditable
             );
 
             try {
-                $bulkCommodity->toCommodity($count, $warehouseId, $commonCommodity, $shelvesData);
+                $bulkCommodity->toCommodity($count, $warehouseId, $commonCommodity, $shelvesData, $this->id);
             } catch (UserStatementException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -869,7 +879,13 @@ class WarehouseStorageTask extends Model implements Auditable
             if ($this->status == self::STATUS_STARTING) {
                 return;
             }
-            if (!in_array($this->source_type, self::putAwayCommoditySource())) {
+            // @cjm 2024-06-22 大转小时，大宗商品下架需要生成下架方案，但是这个 putAwayCommoditySource 方法在其他地方也有调用
+            // 不能直接改造这个方法，所以从 putAwayCommoditySource 中排除「大转小」类型
+            $putAwayCommoditySource = array_filter(self::putAwayCommoditySource(), function ($value) {
+                 return $value != self::SOURCE_BULK_COMMODITY_CHANGE_TYPE;
+            });
+
+            if (!in_array($this->source_type, $putAwayCommoditySource)) {
                 WarehousesStorageCommoditiesBacklog::generate(
                     $this->commodity_id,
                     $this->warehouse_id,

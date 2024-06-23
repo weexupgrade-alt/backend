@@ -251,6 +251,8 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $this->source = null;
         $this->take_batch_id = null;
         $this->take_batch_time = null;
+        $this->commodity_id = null;
+        $this->release_at = Carbon::now();
         $this->is_transport = false; // 去掉转运标识
         $this->commodity_id = null;
         $this->maxcount = 0;
@@ -329,14 +331,14 @@ class BulkWarehouseStorage extends Storage implements Auditable
             'source' => $changeMethod,
             'count' => $count,
             'commodity_id' => $commodityId,
-            'user_id' => $storageBox->user_id,
+            'user_id' => $storageBox->container->user_id,
             'box_id' => $storageBox->id,
             'storage_batch_id' => $storageBatch->id,
             'next_paid_at' => $nextPaidAt,
         ]);
     }
 
-    public static function newTryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null, $isTransport = false)
+    public static function newTryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null, $isTransport = false, $userId = null)
     {
         $isNewStorage = false;
         if ($count == 0) {
@@ -370,6 +372,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
 
         $container->is_transport = $isTransport;
         $container->commodity_id = $commodityId;
+        $container->user_id = $userId;
         $container->data_type = 'bulk_commodity';
         $container->save();
 

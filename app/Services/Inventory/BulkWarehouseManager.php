@@ -4,6 +4,7 @@ namespace App\Services\Inventory;
 
 use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
+use App\BulkOutboundOrder;
 use App\BulkStorageHistory;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehouseStorage;
@@ -60,7 +61,7 @@ class BulkWarehouseManager
              * 这里传递 count 并不是最终上架的 count，所以先传入一个站位
              */
             /** @var BulkWarehouseStorage|null $container */
-            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true);
+            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true, $storageBatch->user_id);
             // 处理是否放满的逻辑
             if (is_bool($isFull)) {
                 $container->is_full = $isFull;
@@ -196,7 +197,7 @@ class BulkWarehouseManager
 
             // 查找到上架储位信息
             /** @var BulkWarehouseStorage|null $container */
-            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType);
+            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType, false, $storageBatch->user_id);
 
             // 如果是首次上架，紧接着就创建储位占据历史
             $nextPaidAt = $now;
@@ -342,56 +343,56 @@ class BulkWarehouseManager
     // 库存扣减
     public function outbound()
     {
-        $saved = true;
+        // $saved = true;
 
-        \DB::transaction(function () use (&$saved) {
-            $warehouseId = $this->bulkWarehouseBox->warehouseId();
-            $isTransport = $this->bulkWarehouseBox->isTransport();
+        // \DB::transaction(function () use (&$saved) {
+        //     $warehouseId = $this->bulkWarehouseBox->warehouseId();
+        //     $isTransport = $this->bulkWarehouseBox->isTransport();
 
-            foreach ($this->bulkWarehouseBox->items() as $boxItem) {
-                $deduceCount = $boxItem['count'];
-                $commodity = BulkCommodity::find($boxItem['commodity_id']);
+        //     foreach ($this->bulkWarehouseBox->items() as $boxItem) {
+        //         $deduceCount = $boxItem['count'];
+        //         $commodity = BulkCommodity::find($boxItem['commodity_id']);
 
-                // 储位数变更
-                $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+        //         // 储位数变更
+        //         $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
 
-                // 需要扣减的库存数和实际储位中的库存数 不够就报错
-                if ($deduceCount > $warehouseMountedCount) {
-                    throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $deduceCount, 'totalCount' => $warehouseMountedCount]));
-                }
-                $beforeCount = $warehouseMountedCount;
+        //         // 需要扣减的库存数和实际储位中的库存数 不够就报错
+        //         if ($deduceCount > $warehouseMountedCount) {
+        //             throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $deduceCount, 'totalCount' => $warehouseMountedCount]));
+        //         }
+        //         $beforeCount = $warehouseMountedCount;
 
-                // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
-                $entryBoxIds = $this->bulkWarehouseBox->getMeta('entryBoxIds');
-                $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount, $isTransport, $entryBoxIds, $this->bulkWarehouseBox->getContainerId(), $this->bulkWarehouseBox->sourceFrom(), $this->bulkWarehouseBox->getBoxId());
-                $this->changedStorages = array_merge($this->changedStorages, $changed);
-                //构造日志
-                $this->logBuilder->setChangedStorages($this->changedStorages);
-                // 扣减仓库统计库存数
-                \App\Helper::WriteLog('zipto_sales', "[BulkStorage] " . $boxItem['commodity_id'] . ": " . $beforeCount . " (" . $warehouseId . ")");
-                $commodity->deduceWarehouseMountedCount($deduceCount, $warehouseId);
+        //         // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
+        //         $entryBoxIds = $this->bulkWarehouseBox->getMeta('entryBoxIds');
+        //         $changed = BulkWarehouseStorage::outbound($commodity->id, $warehouseId, $deduceCount, $isTransport, $entryBoxIds, $this->bulkWarehouseBox->getContainerId(), $this->bulkWarehouseBox->sourceFrom(), $this->bulkWarehouseBox->getBoxId());
+        //         $this->changedStorages = array_merge($this->changedStorages, $changed);
+        //         //构造日志
+        //         $this->logBuilder->setChangedStorages($this->changedStorages);
+        //         // 扣减仓库统计库存数
+        //         \App\Helper::WriteLog('zipto_sales', "[BulkStorage] " . $boxItem['commodity_id'] . ": " . $beforeCount . " (" . $warehouseId . ")");
+        //         $commodity->deduceWarehouseMountedCount($deduceCount, $warehouseId);
 
-                $this->changedCount[] = [
-                    'commodity' => $commodity,
-                    'warehouseId' => $warehouseId,
-                    'beforeCount' => $beforeCount,
-                    'afterCount' => $beforeCount - $deduceCount,
-                    'type' => InventoryLog::METHOD_OUTBOUND,
-                    'count' => $deduceCount,
-                ];
+        //         $this->changedCount[] = [
+        //             'commodity' => $commodity,
+        //             'warehouseId' => $warehouseId,
+        //             'beforeCount' => $beforeCount,
+        //             'afterCount' => $beforeCount - $deduceCount,
+        //             'type' => InventoryLog::METHOD_OUTBOUND,
+        //             'count' => $deduceCount,
+        //         ];
 
-                $log = new BulkWarehouseInventoryLogger();
-                $log->setBulkCommodity($commodity);
-                $log->setWarehouseId($warehouseId);
-                $log->setBeforeQuantity($beforeCount);
-                $log->setDeduceQuantity($deduceCount);
-                $this->logBuilder->setChangedLog($log);
+        //         $log = new BulkWarehouseInventoryLogger();
+        //         $log->setBulkCommodity($commodity);
+        //         $log->setWarehouseId($warehouseId);
+        //         $log->setBeforeQuantity($beforeCount);
+        //         $log->setDeduceQuantity($deduceCount);
+        //         $this->logBuilder->setChangedLog($log);
 
-                $saved = $saved && true;
-            }
-        });
+        //         $saved = $saved && true;
+        //     }
+        // });
 
-        return $saved;
+        // return $saved;
     }
 
     /**
@@ -552,5 +553,127 @@ class BulkWarehouseManager
         $container->tryRelease();
 
         return true;
+    }
+
+    /**
+     * 储位3.0 转运库存减扣
+    */
+    public function transportOutbound($commodityId, $warehouseId, $needCount, $changeMethod, $sourceId, $entryBoxIds, $remark = null)
+    {
+        $saved = true;
+        $isTransport = true;
+
+        /** @var BulkCommodity $commodity */
+        $commodity = BulkCommodity::find($commodityId);
+
+        // 储位数变更
+        $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+
+        // 需要扣减的库存数和实际储位中的库存数 不够就报错
+        if ($needCount > $warehouseMountedCount) {
+            throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $needCount, 'totalCount' => $warehouseMountedCount]));
+        }
+
+        $beforeCount = $warehouseMountedCount;
+
+        // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
+        $items = BulkWarehouseStorage::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
+        if ($items->isEmpty()) {
+            /** @var BulkOutboundOrder $order */
+            $order = BulkOutboundOrder::find($sourceId);
+            $message = "订单 {$sourceId}, {$order->orderId} 没有查询到对应的头程箱子";
+            Helper::writeLog('backlog', $message);
+            Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR);
+            throw new InventoryException($message);
+        }
+
+        $mountedTotalCount = 0;
+        foreach ($items as $item) {
+            $mountedTotalCount += $item->mounted_count;
+        }
+
+        if ($needCount > $mountedTotalCount) {
+            throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $needCount, 'totalCount' => $mountedTotalCount]));
+        }
+
+        DB::transaction(function () use ($needCount, $warehouseId, $commodity, $beforeCount, $items, $changeMethod, $remark) {
+            $remainNeedCount = $needCount;
+            foreach ($items as $item) {
+                $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
+                $logBuilder->setWarehouseId($warehouseId);
+                $logBuilder->setRemainNeedCount($remainNeedCount);
+                $logBuilder->saveLog($item);
+
+                // 该位置扣完之后还缺多少
+                $itemRemainCount = $item->mounted_count - $remainNeedCount;
+
+                $box = $item->box;
+
+                /** @var BulkWarehouseStorage $container */
+                $container = BulkWarehouseStorage::query()
+                    ->where('container_id', $item->container_id)
+                    ->where('warehouse_id', $warehouseId)
+                    ->first();
+
+                // 满足扣减条件
+                if ($itemRemainCount >= 0) {
+                    $item->mounted_count -= $remainNeedCount;
+                    $item->save();
+
+                    // 尝试释放tracking和container
+                    if ($itemRemainCount == 0) {
+                        $box->tryRelease();
+                    }
+                    $container->tryRelease();
+
+                    // 记录出入库日志
+                    $log = BulkWarehouseOutboundLogBuilder::getInstance();
+                    $log->setStorageArea($item->storage_area);
+                    $log->setWarehousesStorageCommodity($item);
+                    $log->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
+                    $log->setChangeMethod($changeMethod);
+                    $log->setBeforeQuantity($beforeCount);
+                    $log->setDeduceQuantity($remainNeedCount);
+                    $log->setRemark($remark);
+                    $log->setBeforeMaxCount($container->maxcount);
+                    $log->setAfterMaxCount($container->maxcount);
+                    $log->newSaveLog();
+
+                    break;
+                } else {
+                    $realDeduceCount = $remainNeedCount - -$itemRemainCount;
+                    $remainNeedCount = -$itemRemainCount;
+
+                    // 扣完当前位置
+                    $item->mounted_count = 0;
+                    $item->save();
+
+                    // 尝试释放tracking和container
+                    $box->tryRelease();
+                    $container->tryRelease();
+
+                    // 记录出入库日志
+                    $log = BulkWarehouseOutboundLogBuilder::getInstance();
+                    $log->setStorageArea($item->storage_area);
+                    $log->setWarehousesStorageCommodity($item);
+                    $log->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
+                    $log->setChangeMethod($changeMethod);
+                    $log->setBeforeQuantity($beforeCount);
+                    $log->setDeduceQuantity($realDeduceCount);
+                    $log->setRemark($remark);
+                    $log->setBeforeMaxCount($container->maxcount);
+                    $log->setAfterMaxCount($container->maxcount);
+                    $log->newSaveLog();
+
+                    $beforeCount -= $realDeduceCount;
+                    continue;
+                }
+            }
+
+            // 更新 total_mounted_count
+            $commodity->deduceWarehouseMountedCount($needCount, $warehouseId);
+        });
+
+        return $saved;
     }
 }

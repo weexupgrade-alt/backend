@@ -308,7 +308,7 @@ class WarehousesStorage extends Storage implements Auditable
      * @throws InventoryException
      * @throws LogicException
      */
-    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null, $isTransport = false)
+    public static function tryHold($commodityId, $warehouseId, $count = 0, $containerId = null, $storageArea = null, $containerType = null, $isTransport = false, $userId = null)
     {
         $isNewStorage = false;
         if ($count == 0) {
@@ -342,6 +342,7 @@ class WarehousesStorage extends Storage implements Auditable
 
         $container->is_transport = $isTransport;
         $container->commodity_id = $commodityId;
+        $container->user_id = $userId;
         $container->data_type = 'commodity';
         $container->save();
 
@@ -470,7 +471,8 @@ class WarehousesStorage extends Storage implements Auditable
             'source' => $changeMethod,
             'count' => $count,
             'commodity_id' => $commodityId,
-            'user_id' => $storageBox->user_id,
+            // 这里应该有问题， storageBox 对应的表没有 user_id 字段，应该取储位的 user_id
+            'user_id' => $storageBox->container->user_id,
             'box_id' => $storageBox->id,
             'storage_batch_id' => $storageBatch->id,
             'next_paid_at' => $nextPaidAt,
