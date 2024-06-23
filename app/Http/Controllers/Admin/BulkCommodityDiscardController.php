@@ -106,7 +106,7 @@ class BulkCommodityDiscardController extends BaseController
         if (empty($commodityDiscard) || $commodityDiscard->state == BulkCommodityDiscard::STATE_FINISHED) {
             return $this->response([], '当前状态不能作废', 400);
         }
-        $commodityDiscard->delete();
+        $commodityDiscard->cancel();
 
         return $this->response();
     }

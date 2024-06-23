@@ -8,9 +8,9 @@ use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
 use App\MessageHelper;
-use App\ModelLog;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
 
@@ -21,7 +21,6 @@ class BulkCommodityManager extends InventoryManager
     // 库存变更业务: 大宗产品转一般产品
     public function __construct(BulkCommodity $bulkCommodity)
     {
-        $this->loggerBuilder = new BulkWarehouseOutboundLogBuilder('commodity', InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY);
         $this->inventoryable = $bulkCommodity;
         $this->inventoryChangeCount = $bulkCommodity->transferCount;
     }
@@ -31,33 +30,26 @@ class BulkCommodityManager extends InventoryManager
         $this->commodity = $commodity;
     }
 
-    public function saveInventoryLog()
-    {
-        $this->loggerBuilder->saveLog();
-    }
-
     public function saveInventories()
     {
         // 扣减大宗产品库存
-        $box = BulkWarehouseBox::outboundBuild([
-            'commodity' => $this->inventoryable,
-            'count' => $this->inventoryChangeCount
-        ], $this->externalData['warehouse_id']);
-        $this->bulkWarehouseManager = new BulkWarehouseManager($box);
-        $this->bulkWarehouseManager->setLogBuilder($this->loggerBuilder);
+        $this->bulkWarehouseManager = new BulkWarehouseManager();
+        $res1 = $this->bulkWarehouseManager->outbundByBacklog(
+            $this->inventoryable->id,
+            $this->externalData['warehouse_id'],
+            $this->inventoryChangeCount,
+            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
+            $this->externalData['source_id'],
+            WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE
+        );
 
         // 取出大宗上架的时间
         // todo: 在这里取不够优雅，需要优化
-        $isTransport = $box->isTransport();
-        $entryBoxIds = $box->getMeta('entryBoxIds');
         $items = BulkWarehouseStorage::getOrderedContainers(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
-            $isTransport,
-            $entryBoxIds
         );
 
-        $res1 = $this->bulkWarehouseManager->outbound();
         $res2 = '';
 
         // 增加一般产品库存
@@ -97,6 +89,14 @@ class BulkCommodityManager extends InventoryManager
     public function doInventorySuccess()
     {
         $bulkCommodity = $this->inventoryable;
+
+        $firstBacklog = WarehousesStorageCommoditiesBacklog::where([
+            'commodity_id' => $this->inventoryable->id,
+            'warehouse_id' => $this->externalData['warehouse_id'],
+            'source_id' => $this->externalData['source_id'],
+            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM,
+        ])->oldest('put_on_at')->first();
+
         MessageHelper::notifyBulkCommodityToCommon(
             $bulkCommodity->user_id,
             $bulkCommodity->SKU,
@@ -104,7 +104,7 @@ class BulkCommodityManager extends InventoryManager
             $this->commodity->barCode,
             $this->inventoryChangeCount,
             $this->commodity->storageContainerId($this->externalData['warehouse_id']),
-            $this->bulkWarehouseManager->changedStorages,
+            $firstBacklog->container_id,
             $this->externalData['warehouse_id']
         );
     }

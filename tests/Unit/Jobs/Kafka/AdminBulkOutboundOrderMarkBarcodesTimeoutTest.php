@@ -2,12 +2,8 @@
 
 namespace Tests\Unit\Jobs\Kafka;
 
-use Tests\TestCase;
-use Mockery;
-use Mockery\MockInterface;
+use Tests\FeatureTestCase;
 use App\BulkOutboundOrder;
-use App\OrderAddress;
-use App\ShippingChannel;
 use Database\Seeders\TestingSeeder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Services\BackendTask\BackendTaskService;
@@ -17,7 +13,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Cache;
 use App\User;
 
-class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
+class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
 {
     use DatabaseTransactions;
     use WithFaker;
@@ -35,10 +31,24 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
                     'key' => 'CHARGE_NAME_SHIPPING',
                     'chinese_name' => 'CHARGE_NAME_SHIPPING',
                     'name' => 'CHARGE_NAME_SHIPPING',
-                ]
+                ],
+                [
+                    'key' => 'CHARGE_NAME_HANDLE',
+                    'chinese_name' => '测试处理费用',
+                ],
             ]);
         });
+
+        $user = User::query()->first();
+        $user->balance = 100;
+        $user->credit = 100;
+        $user->save();
+        $this->user = $user;
+        $this->mockUserPanel($user->getAttributes());
+        $this->mockMessageServer();
     }
+
+
 
     /**
      * 测试队列
@@ -88,9 +98,9 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
             'delivery_id' => $delivery->id,
         ]);
         $bulkOutboundOrder->refresh();
-        $bulkOutboundOrder->runEvent('mark_label');
+        $bulkOutboundOrder->runEvent('to_lock_and_sort');
 
-        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOutboundOrder->currentState());
 
         $data = [
             'dataId' => $bulkOutboundOrder->id,
@@ -109,7 +119,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
 
         $this->assertEquals($code, -2);
         $bulkOutboundOrder->refresh();
-        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $bulkOutboundOrder->currentState());
     }
 
     /**
@@ -136,9 +146,9 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
             'delivery_id' => $delivery->id,
         ]);
         $bulkOutboundOrder->refresh();
-        $bulkOutboundOrder->runEvent('mark_label');
+        $bulkOutboundOrder->runEvent('to_lock_and_sort');
 
-        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOutboundOrder->currentState());
 
         $data = [
             'dataId' => $bulkOutboundOrder->id,
@@ -163,7 +173,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
         $this->assertEquals(1, $retryTimes);
         $this->assertEquals($code, -2);
         $bulkOutboundOrder->refresh();
-        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SORT, $bulkOutboundOrder->currentState());
     }
 
      /**
@@ -190,9 +200,9 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
             'delivery_id' => $delivery->id,
         ]);
         $bulkOutboundOrder->refresh();
-        $bulkOutboundOrder->runEvent('mark_label');
+        $bulkOutboundOrder->runEvent('to_lock_and_sort');
 
-        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOutboundOrder->currentState());
 
         $data = [
             'dataId' => $bulkOutboundOrder->id,
@@ -256,9 +266,9 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
             'delivery_id' => $delivery->id,
         ]);
         $bulkOutboundOrder->refresh();
-        $bulkOutboundOrder->runEvent('mark_label');
+        $bulkOutboundOrder->runEvent('to_lock_and_sort');
 
-        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOutboundOrder->currentState());
 
         $data = [
             'dataId' => $bulkOutboundOrder->id,
@@ -314,8 +324,8 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends TestCase
             'delivery_id' => $delivery->id,
         ]);
         $bulkOutboundOrder->refresh();
-        $bulkOutboundOrder->runEvent('mark_label');
-        $this->assertEquals(BulkOutboundOrder::STATE_CONFIRMING, $bulkOutboundOrder->currentState());
+        $bulkOutboundOrder->runEvent('to_lock_and_sort');
+        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $bulkOutboundOrder->currentState());
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];
         $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, factory(User::class)->make(), $originParams);

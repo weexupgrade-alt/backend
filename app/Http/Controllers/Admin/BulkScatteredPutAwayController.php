@@ -9,7 +9,7 @@ use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Helper;
 use App\Http\Requests\Admin\BulkScatteredPutAwayController\QueryRequest;
-use App\Services\Inventory\Manager\BulkScatteredOutboundManager;
+use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\Manager\BulkScatteredPutAwayManager;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -50,14 +50,14 @@ class BulkScatteredPutAwayController extends BaseController
             'commodity_id' => $commodity->id,
         ])->where('mounted_count', '>', 0)
             ->with('box', 'box.container')->get()->filter(function ($item) use ($warehouseId) {
-                if ($item->container()->warehouse_id != $warehouseId) {
+                if ($item->container->warehouse_id != $warehouseId) {
                     return false;
                 }
                 //只能上下架到非转运头程 或 小转大来源 的储位 或者退仓储位
-                return $item->container()->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY ||
-                    (in_array($item->container()->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])
-                        && $item->container()->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
-                    $item->container()->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY || $item->container()->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY;
+                return $item->container->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY ||
+                    (in_array($item->container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])
+                        && $item->container->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
+                    $item->container->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY || $item->container()->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY;
             });
         if ($batches->count() == 0) {
             return $this->response([
@@ -165,12 +165,8 @@ class BulkScatteredPutAwayController extends BaseController
         if (empty($commodity_id)) {
             return $this->response([], '请传入要上下架的产品', 422);
         }
-        // 如果不是特殊管理员，则必须传入储位id
-        if (!RoleUser::isSpecialAdmin() && empty($container_id)) {
-            return $this->response([], '请传入储位id', 422);
-        }
-        // 及时是特殊管理员，但如果是下架，也必须传入储位 id
-        if (RoleUser::isSpecialAdmin() && $changeMethod == 'deduce' && empty($container_id)) {
+        // 如果不是特殊管理员，且类型为上架，则必须传入储位id
+        if (!RoleUser::isSpecialAdmin() && empty($container_id) && 'add' == $changeMethod) {
             return $this->response([], '请传入储位id', 422);
         }
 
@@ -196,55 +192,48 @@ class BulkScatteredPutAwayController extends BaseController
                 return $this->add($commodity_id, $container_id, $count);
             }
         } elseif ($changeMethod == 'deduce') {
-            return $this->deduce($commodity_id, $container_id, $count);
+            // 创建大宗零星下架任务
+            $this->validate(request(), [
+                'commodity_id' => 'required',
+                'count' => 'required',
+            ]);
+
+            $commodityId = request('commodity_id');
+            $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+            $count = request('count');
+
+            /** @var BulkCommodity $commodity */
+            $commodity = BulkCommodity::find($commodityId);
+
+            $availableCount = $commodity->availableCount($warehouse_id);
+            if ($count > $availableCount) {
+                return $this->response([], '没有足够库存(只能从非转运储位,且未锁定部分扣减库存)，当前库存:' . $availableCount, 400);
+            }
+
+            // 先查看有无已有任务：
+            $task = WarehouseStorageTask::where([
+                'source_type' => WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
+                'commodity_id' => $commodity->id,
+            ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+                ->first();
+
+            if (!$task) {
+                $commodity->canDeduceCount($count, $warehouseId);
+                // 生成下架方案
+                $task = WarehouseStorageTask::generate(
+                    $commodityId,
+                    $count,
+                    $warehouseId,
+                    $commodityId, //零星下架，source 就先填充 商品id
+                    WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
+                );
+                $task['exist'] = false;
+            } else {
+                $task['exist'] = true;
+            }
+            $task['backlogs'] = $task->backLogsGroupByContainer();
+            return $this->response($task);
         }
-    }
-
-    /**
-     * @param $commodity_id
-     * @param $container_id
-     * @param $count
-     * @return \Illuminate\Http\JsonResponse
-     */
-    public function deduce($commodity_id, $container_id, $count): \Illuminate\Http\JsonResponse
-    {
-        // 先校验，除去锁定的库存，够不够扣减
-        /** @var BulkCommodity $bulkCommodity */
-        $bulkCommodity = BulkCommodity::findOrFail($commodity_id);
-
-        /** @var BulkWarehouseStorage $container */
-        $container = BulkWarehouseStorage::find($container_id);
-        $availableCount = $bulkCommodity->availableCount($container->warehouse_id);
-        if ($count > $availableCount) {
-            return $this->response([], '没有足够库存(只能从非转运储位,且未锁定部分扣减库存)，当前库存:' . $availableCount, 400);
-        }
-        $box_items = BulkStorageBoxItem::where([
-            'commodity_id' => $commodity_id
-        ])->with('box', 'box.container')
-            ->where('mounted_count', '>', 0)
-            ->orderBy('put_on_at', 'asc')->get() //因为先进先出的原则，先从最老的批次扣减
-            ->filter(function ($item) use ($container_id) {
-                return $item->container()->id == $container_id;
-            });
-        $current_count = $box_items->sum('mounted_count');
-        // 再校验要扣减的储位，有无足够库存
-        if ($current_count < $count) {
-            return $this->response([], "没有足够库存，当前库存:{$current_count} ", 422);
-        }
-
-        $bulkWarehouseBox = BulkWarehouseBox::outboundBuild(
-            ['commodity' => $bulkCommodity, 'count' => $count],
-            $container->warehouse_id,
-            BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
-            false,
-            $container->id
-        );
-        $bulkWarehouseBox->setMeta('commodity', $bulkCommodity);
-
-        $inventoryManager = new BulkScatteredOutboundManager($bulkWarehouseBox);
-        $inventoryManager->doInventory();
-
-        return $this->response([], '零星下架成功');
     }
 
     /**

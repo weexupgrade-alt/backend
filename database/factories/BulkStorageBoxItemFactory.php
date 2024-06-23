@@ -3,6 +3,7 @@
 use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
+use App\Warehouse;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
@@ -32,6 +33,8 @@ $factory->define(BulkStorageBoxItem::class, function (Faker $faker) {
         'box_id' => function () {
             return factory(BulkStorageBox::class)->create()->id;
         },
-        'container_id' => $faker->randomNumber()
+        'container_id' => $faker->randomNumber(),
+        'storage_area' => Warehouse::AREA_RACK,
+        'warehouse_id' => 1,
     ];
 });

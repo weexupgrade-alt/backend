@@ -819,7 +819,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     /**
      * 判断一个商品能否下架对应库存数
-     * 总锁定数量 = 订单的 sorting_count + 非订单、非补货的锁定数量
+     * 总锁定数量 = 订单的 sorting_count + 非订单、非补货的锁定数量（例如：零星下架、大小转换）
      * @return bool
      */
     public function canDeduceCount($count, $warehouseId, $throw = true)

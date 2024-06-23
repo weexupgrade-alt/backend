@@ -8,6 +8,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\User;
+use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -133,24 +134,35 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             'count' => 1,
             'warehouse_id' => 1,
         ]);
-        //构建一个空储位
-        factory(BulkWarehouseStorage::class)->create([
-            'type' => 'box',
+
+        $container = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'user_id' => null,
-            'source' => null,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $bulkCommodity->user_id,
+            'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
         ]);
-        BulkWarehouseStorage::scatterPutawayWithNewContainer(
-            $bulkCommodity->id,
-            1,
-            1,
-            [
-                'commodity_id' => $bulkCommodity->id,
-                'warehouse_id' => 1,
-                'count' => 1,
-                'from' => 'special_admin_scatter_putaway',
-            ]
-        );
+        $bulkStorageBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+            'container_id' => $container->container_id,
+            'box_id' => $bulkStorageBox->id,
+            'commodity_id' => $bulkCommodity->id,
+            'mounted_count' => 1,
+            'count' => 1,
+            'put_on_at' => now()->addDays(-1),
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        $container->take_batch_id = $bulkStorageBoxItem->id;
+        $container->take_batch_time = $bulkStorageBoxItem->put_on_at;
+        $container->save();
+
+        // 因为这里是 mock 的 BulkStorageBoxItem 需要给 BulkCommodityWarehouse 也增加对应的数量
+        $bulkCommodity->addWarehouseMountedCount(2, 1);
+
         $bodyList = array(
             0 =>
                 array(),

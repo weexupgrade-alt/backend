@@ -642,7 +642,6 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
     }
 
 
-
     public function setLabelImageUrlAttribute($value)
     {
         $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);

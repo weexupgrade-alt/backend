@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
@@ -232,8 +234,9 @@ class BulkCommodity extends Commodity implements Auditable
      * @param $warehouseId
      * @return int
      * 通过 $isTransport 参数，统计转运 或 非转运的库存
+     * 可以传入 $area 参数，统计指定区域（流通区、密集区）的库存
      */
-    public function warehouseMountedCountRealTimeByType($warehouseId, $isTransport = false)
+    public function warehouseMountedCountRealTimeByType($warehouseId, $isTransport = false, $area = null)
     {
         if ($isTransport) {
             $container_type = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
@@ -244,9 +247,12 @@ class BulkCommodity extends Commodity implements Auditable
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })
-            ->whereHas('box.container', function ($query) use ($container_type, $warehouseId) {
+            ->whereHas('box.container', function ($query) use ($container_type, $warehouseId, $area) {
                 return $query->where('warehouse_id', $warehouseId)
-                    ->whereIn('type', $container_type);
+                    ->whereIn('type', $container_type)
+                    ->when($area, function ($query) use ($area) {
+                        return $query->where('storage_area', $area);
+                    });
             })
             ->where('commodity_id', $this->id)
             ->where('mounted_count', '>', 0)
@@ -257,10 +263,11 @@ class BulkCommodity extends Commodity implements Auditable
      * 统计非转运储位的实时库存
      * @param $warehouseId
      * @return int
+     * 可以传入 $area 参数，统计指定区域（流通区、密集区）的库存
      */
-    public function warehouseNotTransportMountedCountRealTime($warehouseId)
+    public function warehouseNotTransportMountedCountRealTime($warehouseId, $area = null)
     {
-        return $this->warehouseMountedCountRealTimeByType($warehouseId, false);
+        return $this->warehouseMountedCountRealTimeByType($warehouseId, false, $area);
     }
 
     /**
@@ -292,10 +299,10 @@ class BulkCommodity extends Commodity implements Auditable
     }
 
     // 大转小
-    public function toCommodity($changeCount, $warehouseId, $commonCommodity, $shelvesData)
+    public function toCommodity($changeCount, $warehouseId, $commonCommodity, $shelvesData, $taskId)
     {
         $now = Carbon::now();
-        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData, $now) {
+        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData, $now, $taskId) {
             $this->transferCount = $changeCount;
 
             // 创建批次信息
@@ -316,6 +323,7 @@ class BulkCommodity extends Commodity implements Auditable
                 'warehouse_id' => $warehouseId,
                 'shelvesData' => $shelvesData,
                 'storageBatch' => $storageBatch,
+                'source_id' => $taskId,
                 'now' => $now,
                 // warehouse total_mounted_count 大于 change_count，则忽略mounted_count的值
                 // 'ignore_mounted_count' => ($changeCount <= $this->warehouseMountedCountRealTime($warehouseId))
@@ -528,5 +536,52 @@ class BulkCommodity extends Commodity implements Auditable
     public function getOutboundArea($warehouseId)
     {
         return self::getOutboundAreaStatic($this->id, $warehouseId);
+    }
+
+
+    /**
+     * @param $count
+     * @param $warehouseId
+     * @param $throw
+     * @return bool
+     * @throws LogicException
+     * 判断大宗非转运库存，能否出库对应的数量
+     * 既考虑：sorting_count 的锁定，也考虑：backlogs 的锁定
+     */
+    public function canDeduceCount($count, $warehouseId, $throw = true)
+    {
+        $total = $this->warehouseNotTransportMountedCountRealTime($warehouseId);
+
+        $lockCount = 0;
+        $lockCount += $this->sortingCountByWarehouse($warehouseId);
+
+        // 订单锁定数量 + 统计非订单、非补货的锁定数量
+        $containers = $this->warehouseStorage()
+            ->withoutGlobalScope(DataTypeScope::class)
+            ->where('warehouse_id', $warehouseId)->get();
+        foreach ($containers as $container) {
+            $lockCount += $container->backlogs()
+                ->where('commodity_id', $this->id)
+                ->whereNotIn('source', [ // 需要排除掉 补货 的方案，因为补货最终补货不会扣减库存
+                    WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                    WarehouseStorageTask::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
+                    WarehouseStorageTask::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
+                    WarehouseStorageTask::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                    WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+                ])
+                ->sum('count');
+        }
+
+        $availableCount = $total - $lockCount;
+        if ($count > $availableCount) {
+            $message = "商品 {$this->barCode} 总库存为：$total, 锁定库存为 $lockCount, 需要下架: $count, 无法下架";
+            Helper::writeLog('backlog', $message);
+            Helper::writeLog('inventory', $message); // 保存一份到 inventory 中，方便查看
+            if ($throw) {
+                throw new LogicException("商品：{$this->barCode} 可用库存不足（{$availableCount}）");
+            }
+            return false;
+        }
+        return true;
     }
 }

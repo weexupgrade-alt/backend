@@ -78,6 +78,12 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         $this->assertEquals(1, $commodity->warehouseMountedCount(1));
     }
 
+    /**
+     * @whj-notice 非转运的出库，已经不是通过构建 BulkWarehouseBox 来出库了，而是通过生成下架方案来出库
+     * 所以对于非转运，这个测试用例已经不适用
+     *
+     * 对于转运，将以何种方式出库，还不是太明确，所以后续还需回顾
+     */
     public function testOutbound()
     {
         $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));

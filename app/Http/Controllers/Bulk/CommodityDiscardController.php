@@ -90,10 +90,7 @@ class CommodityDiscardController extends BaseController
         if (empty($commodityDiscard) || $commodityDiscard->state != BulkCommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != Auth::user()->id) {
             return $this->response([], '当前状态不能确认', 400);
         }
-        $commodityDiscard->checkAvailableCount();
-        $commodityDiscard->state = BulkCommodityDiscard::STATE_CONFIRM;
-        $commodityDiscard->save();
-
+        $commodityDiscard->confirm();
         return $this->response();
     }
 

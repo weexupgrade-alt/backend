@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDeliveryItem;
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
@@ -144,9 +147,14 @@ class WarehouseStorageTaskController extends BaseController
      */
     public function canTransferList(CanTransferListRequest $request)
     {
+        // 区分大宗/小包
+        $isBulk = $this->isBulkRoute();
+        $commodityClass = $isBulk ? BulkCommodity::class : Commodity::class;
+        $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
+
         $barCode = $request->input('barCode', null);
         $containerId = $request->input('container_id', null);
-        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', $commodityClass::currentWarehouse());
         $orderBy = $request->input('orderBy', 'wait_supply_order');
         $orderDir = $request->input('orderDir', 'desc');
 
@@ -161,7 +169,7 @@ class WarehouseStorageTaskController extends BaseController
 
         // 必须要密集区有储位, 且密集区的储位的库存没有全部被锁定
         // 这里先得到密集区有货的商品：
-        $commodityIdsHasStack = WarehousesStorage::where('warehouse_id', $warehouseId)
+        $commodityIdsHasStack = $storageClass::where('warehouse_id', $warehouseId)
             ->whereNotNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNotNull('take_batch_id')
@@ -193,22 +201,23 @@ class WarehouseStorageTaskController extends BaseController
             }
         }
 
-        $orderSumQuery = WarehousesStorage::query()
+        $joinTable = $isBulk ? 'bulk_outbound_order_delivery_items' : 'order_items';
+        $orderSumQuery = $storageClass::query()
             ->whereIn('v2_warehouses_storages.commodity_id', $arrayMergeData)
             ->where($commonWhere)
-            ->selectRaw('v2_warehouses_storages.commodity_id, COUNT(order_items.id) AS wait_supply_order')
-            ->leftJoin('order_items', function ($join) {
-                $join->on('order_items.commodity_id', '=', 'v2_warehouses_storages.commodity_id')
-                    ->where('order_items.lock_status', OrderItem::SKU_WAIT_SUPPLY);
+            ->selectRaw("v2_warehouses_storages.commodity_id, COUNT({$joinTable}.id) AS wait_supply_order")
+            ->leftJoin($joinTable, function ($join) use ($joinTable) {
+                $join->on("{$joinTable}.commodity_id", '=', 'v2_warehouses_storages.commodity_id')
+                    ->where("{$joinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY);
             })
             ->groupBy('v2_warehouses_storages.commodity_id')->get()->keyBy('commodity_id');
 
-        $query = WarehousesStorage::with('commodity')->where($commonWhere)->whereNotNull('v2_warehouses_storages.commodity_id')
+        $query = $storageClass::with('commodity')->where($commonWhere)->whereNotNull('v2_warehouses_storages.commodity_id')
             ->where('storage_area', Warehouse::AREA_RACK);
 
         $query->whereIn('v2_warehouses_storages.commodity_id', $arrayMergeData);
         if ($barCode) {
-            $commodity = Commodity::where('SKU', 'like', "$barCode")
+            $commodity = $commodityClass::where('SKU', 'like', "$barCode")
                 ->orWhere('barCode', 'like', "%$barCode%")
                 ->first();
             if ($commodity) {
@@ -261,19 +270,27 @@ class WarehouseStorageTaskController extends BaseController
         ]);
         $order_id = request('order_id');
         $item_id = request('item_id');
-        /** @var OutboundOrder $order */
-        $order = OutboundOrder::find($order_id);
-        /** @var  OrderItem $orderItem */
-        $orderItem = OrderItem::find($item_id);
+
+        // 区分大宗/小包
+        $isBulk = $this->isBulkRoute();
+        $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
+        $orderClass = $isBulk ? BulkOutboundOrder::class : OutboundOrder::class;
+        $itemClass = $isBulk ? BulkOutboundOrderDeliveryItem::class : OrderItem::class;
+        $sourceType = $isBulk ? WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER : WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER;
+
+        /** @var OutboundOrder|BulkOutboundOrder $order */
+        $order = $orderClass::find($order_id);
+        /** @var  OrderItem|BulkOutboundOrderDeliveryItem $orderItem */
+        $orderItem = $itemClass::find($item_id);
         $commodity = $orderItem->commodity;
         // 先查看有无未完成的任务：
-        $task = WarehouseStorageTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, $order_id);
+        $task = WarehouseStorageTask::getTaskAndCheckIfMutax($commodity, $sourceType, $order_id);
         if ($task && $task->count == 0) { //如果为0，则取消掉，使得能够重新计算最多能补满多少
             $task->runEvent('cancel');
             $task = null;
         }
         if (!$task) {
-            $container = WarehousesStorage::where([
+            $container = $storageClass::where([
                 'warehouse_id' => $order->warehouse_id,
                 'commodity_id' => $commodity->id,
                 'storage_area' => Warehouse::AREA_RACK,
@@ -292,7 +309,7 @@ class WarehouseStorageTaskController extends BaseController
                 $transferCount,
                 $order->warehouse_id,
                 $order_id,
-                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER
+                $sourceType,
             );
         }
         $task['backlogs'] = $task->backLogsGroupByContainer();
@@ -309,13 +326,19 @@ class WarehouseStorageTaskController extends BaseController
             'ids' => 'required',
         ]);
         $ids = request('ids', '');
-        $containers = WarehousesStorage::whereIn('id', explode(',', $ids))->get();
+
+        // 区分大宗/小包
+        $isBulk = $this->isBulkRoute();
+        $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
+
+        $containers = $storageClass::whereIn('id', explode(',', $ids))->get();
         $tasks = [];
-        \DB::transaction(function () use ($containers, &$tasks) {
+        \DB::transaction(function () use ($containers, &$tasks, $isBulk) {
             foreach ($containers as $container) {
                 $commodity = $container->commodity;
                 // 先查看有无进行中任务：
-                $task = WarehouseStorageTask::getTaskAndCheckIfMutax($commodity, WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER);
+                $sourceType = $isBulk ? WarehouseStorageTask::SOURCE_BULK_RACK_COMMODITIES_TRANSFER : WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER;
+                $task = WarehouseStorageTask::getTaskAndCheckIfMutax($commodity, $sourceType);
                 if (!$task) {
                     // 如果该储位有其他未完成的下架任务，不能发起补货
                     if ($container->backlogs()->sum('count') > 0) {
@@ -329,7 +352,7 @@ class WarehouseStorageTaskController extends BaseController
                         $transferCount,
                         $container->warehouse_id,
                         $container->id,
-                        WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
+                        $sourceType,
                     );
                 }
                 $task['backlogs'] = $task->backLogsGroupByContainer();
@@ -485,38 +508,54 @@ class WarehouseStorageTaskController extends BaseController
      */
     public function transferSearch(TransferSearchRequest $request)
     {
-        $barCode = $request->input('barCode');
-        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
+        // 区分大宗/小包
+        $isBulk = $this->isBulkRoute();
+        $commodityClass = $isBulk ? BulkCommodity::class : Commodity::class;
 
-        $commodity = Commodity::where('barCode', $barCode)->first();
+        $barCode = $request->input('barCode');
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', $commodityClass::currentWarehouse());
+
+        $commodity = $commodityClass::where('barCode', $barCode)->first();
         if (!$commodity) {
             return $this->response([], '查询不到商品', 422);
         }
-        // 先查看有无已有任务：
-        $task = WarehouseStorageTask::with('commodity')->where([
+        $taskQuery = WarehouseStorageTask::query();
+        if ($isBulk) {
+            $taskQuery->with('bulkCommodity');
+        } else {
+            $taskQuery->with('commodity');
+        }
+        // 先查看是否已有任务：
+        $sourceType = $isBulk ?
+            [WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER] :
+            [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER];
+        $task = $taskQuery->where([
             'commodity_id' => $commodity->id,
-        ])->whereIn('source_type', [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])
+        ])->whereIn('source_type', $sourceType)
             ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
+
+        $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
         if ($task) {
-            /** @var WarehousesStorage $fromContainer */
-            $fromContainer = WarehousesStorage::find($task->log->meta['from_container_id']);
+            /** @var WarehousesStorage|BulkWarehouseStorage $fromContainer */
+            $fromContainer = $storageClass::find($task->log->meta['from_container_id']);
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
-            $recommendArea = $task->source_type === WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER ? $fromContainer->storage_area : ($fromContainer->storage_area == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK);
-            $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodity->id, $warehouseId, $recommendArea, $fromContainer, $task->source_type);
+            $transferType = $isBulk ? WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER : WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER;
+            $recommendArea = $task->source_type === $transferType ? $fromContainer->storage_area : ($fromContainer->storage_area == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK);
+            $recommendContainers = $storageClass::getCommodityTransferContainer($commodity->id, $warehouseId, $recommendArea, $fromContainer, $task->source_type, $commodityClass);
             $task->updateRecommendContainer($recommendContainers);
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;
             return $this->response($task);
         } else { // 不存在任务，展示储位信息
-            $containers = WarehousesStorage::with('commodity')
+            $containers = $storageClass::with('commodity')
                 ->where('commodity_id', $commodity->id)
                 ->where('warehouse_id', $warehouseId)
                 ->get()->groupBy('storage_area');
             // 同时有流通区和密集区储位，且流通区储位为空，且发货区域为流通区储位 的情况下，可以改为密集区发货
             $canAreaStack = isset($containers[Warehouse::AREA_RACK]) && isset($containers[Warehouse::AREA_STACK]) &&
                 $containers[Warehouse::AREA_RACK]->first()->getTotalMountedCountAttribute() == 0
-                && Commodity::getOutboundAreaStatic($commodity->id, $warehouseId) == Warehouse::AREA_RACK;
+                && $commodityClass::getOutboundAreaStatic($commodity->id, $warehouseId) == Warehouse::AREA_RACK;
             $data = [
                 'container_rack' => isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null,
                 'container_stack' => isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null,
@@ -538,63 +577,72 @@ class WarehouseStorageTaskController extends BaseController
             'container_id' => 'required', // 储位号
             'source_type' => 'required',
         ]);
+
+        // 区分大宗/小包
+        $isBulk = $this->isBulkRoute();
+        $commodityClass = $isBulk ? BulkCommodity::class : Commodity::class;
+
         $commodityId = request('commodity_id');
         $storageArea = request('storage_area');
-        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = request('warehouse_id', $commodityClass::currentWarehouse());
         $containerId = request('container_id'); // 储位号
         $sourceType = request('source_type');
         $count = request('count'); // 跨区域转移，需要数量
-        if ($sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER && !$count) {
+
+        $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
+        $crossSourceType = $isBulk ? WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER : WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER;
+        $transferSourceType = $isBulk ? WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER : WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER;
+        if ($sourceType == $crossSourceType && !$count) {
             return $this->response([], '跨区域转移需要填写数量', 422);
         }
 
-        $lock = Commodity::banByCommodityId($commodityId, 'createCommodityTransfer');
+        $lock = $commodityClass::banByCommodityId($commodityId, 'createCommodityTransfer');
 
-        $fromContainer = WarehousesStorage::where([
+        $fromContainer = $storageClass::where([
             'storage_area' => $storageArea,
             'warehouse_id' => $warehouseId,
             'container_id' => $containerId,
         ])->first();
 
         if ($fromContainer->commodity_id != $commodityId) {
-            /** @var Commodity $commodity */
-            $commodity = Commodity::find($commodityId);
-            Commodity::releaseLock($lock, $commodityId, 'createCommodityTransferNeedRefresh');
+            /** @var Commodity|BulkCommodity $commodity */
+            $commodity = $commodityClass::find($commodityId);
+            $commodityClass::releaseLock($lock, $commodityId, 'createCommodityTransferNeedRefresh');
             throw new LogicException("源储位 {$fromContainer->container_id} 已不被 {$commodity->barCode} 占据，请刷新页面获得最新数据");
         }
 
         //推荐的储位，如果是跨区域转移，需要推荐另一个区域的
-        $recommendArea = $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER ? $storageArea : ($storageArea == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK);
+        $recommendArea = $sourceType == $transferSourceType ? $storageArea : ($storageArea == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK);
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
             'commodity_id' => $commodityId,
-        ])->whereIn('source_type', [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])
+        ])->whereIn('source_type', [$transferSourceType, $crossSourceType])
             ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
 
         // 如果已有任务，但和当前类型不一样，提示先完成之前的任务；
         if ($task && $task->source_type != $sourceType) {
-            Commodity::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
+            $commodityClass::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
             throw new LogicException("商品：{$task->commodity->barCode},已有" . WarehousesStorageCommoditiesBacklog::sourceToName($task->source_type) . "任务，请先完成或取消该任务");
         }
 
         // 跨区域转移，需要先完成前一个转移任务
         if (
-            $task && $sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
+            $task && $sourceType == $crossSourceType &&
             $task->log->meta['from_container_id'] != $fromContainer->id
         ) {
-            Commodity::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
+            $commodityClass::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
             throw new LogicException("商品：{$task->commodity->barCode} 有商品转移待办任务，请完成后再操作");
         }
 
         try {
             if (!$task) {
-                $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
+                $recommendContainers = $storageClass::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
                 $task = WarehouseStorageTask::commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers, $fromContainer, $sourceType, $count);
                 $task['exist'] = false;
             } else {
                 // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
-                $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
+                $recommendContainers = $storageClass::getCommodityTransferContainer($commodityId, $warehouseId, $recommendArea, $fromContainer, $sourceType);
                 // 也许是转另一个储位，这里要更新
                 $task->log->update([
                     'meta' => [
@@ -611,7 +659,7 @@ class WarehouseStorageTaskController extends BaseController
             throw $e;
         } finally {
             // 释放锁
-            Commodity::releaseLock($lock, $commodityId, 'createCommodityTransfer');
+            $commodityClass::releaseLock($lock, $commodityId, 'createCommodityTransfer');
         }
     }
 
@@ -622,13 +670,19 @@ class WarehouseStorageTaskController extends BaseController
             'container_id' => 'required', //转入的储位号
             'storage_area' => 'required',
         ]);
+
+        // 区分大宗/小包
+        $isBulk = $this->isBulkRoute();
+        $commodityClass = $isBulk ? BulkCommodity::class : Commodity::class;
+        $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
+
         $id = request('id');
         $containerId = request('container_id');
         $storageArea = request('storage_area');
-        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = request('warehouse_id', $commodityClass::currentWarehouse());
         $orderArea = request('order_area', null);
 
-        $targetContainer = WarehousesStorage::where([
+        $targetContainer = $storageClass::where([
             'container_id' => $containerId,
             'storage_area' => $storageArea,
             'warehouse_id' => $warehouseId
