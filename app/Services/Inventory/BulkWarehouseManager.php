@@ -61,7 +61,7 @@ class BulkWarehouseManager
              * 这里传递 count 并不是最终上架的 count，所以先传入一个站位
              */
             /** @var BulkWarehouseStorage|null $container */
-            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true);
+            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true, $storageBatch->user_id);
             // 处理是否放满的逻辑
             if (is_bool($isFull)) {
                 $container->is_full = $isFull;
@@ -197,7 +197,7 @@ class BulkWarehouseManager
 
             // 查找到上架储位信息
             /** @var BulkWarehouseStorage|null $container */
-            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType);
+            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType, false, $storageBatch->user_id);
 
             // 如果是首次上架，紧接着就创建储位占据历史
             $nextPaidAt = $now;

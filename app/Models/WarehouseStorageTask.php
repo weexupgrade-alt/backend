@@ -333,10 +333,8 @@ class WarehouseStorageTask extends Model implements Auditable
         // 大转小
         if (in_array($this->source_type, self::putAwayCommoditySource())) {
             $this->finishBulkCommodityChangeType();
-        }
-
-        // 小转大
-        if ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
+        } elseif ($this->source_type == self::SOURCE_COMMODITIES_CHANGE_TYPE) {
+            // 小转大
             $this->finishCommodityChangeType();
         } elseif ($this->source_type == self::SOURCE_SCATTERED_PUT_AWAY) {
             // 零星下架
@@ -677,7 +675,7 @@ class WarehouseStorageTask extends Model implements Auditable
             );
 
             try {
-                $bulkCommodity->toCommodity($count, $warehouseId, $commonCommodity, $shelvesData);
+                $bulkCommodity->toCommodity($count, $warehouseId, $commonCommodity, $shelvesData, $this->id);
             } catch (UserStatementException $exception) {
                 throw new LogicException($exception->getMessage());
             }
@@ -881,7 +879,13 @@ class WarehouseStorageTask extends Model implements Auditable
             if ($this->status == self::STATUS_STARTING) {
                 return;
             }
-            if (!in_array($this->source_type, self::putAwayCommoditySource())) {
+            // @cjm 2024-06-22 大转小时，大宗商品下架需要生成下架方案，但是这个 putAwayCommoditySource 方法在其他地方也有调用
+            // 不能直接改造这个方法，所以从 putAwayCommoditySource 中排除「大转小」类型
+            $putAwayCommoditySource = array_filter(self::putAwayCommoditySource(), function ($value) {
+                 return $value != self::SOURCE_BULK_COMMODITY_CHANGE_TYPE;
+            });
+
+            if (!in_array($this->source_type, $putAwayCommoditySource)) {
                 WarehousesStorageCommoditiesBacklog::generate(
                     $this->commodity_id,
                     $this->warehouse_id,

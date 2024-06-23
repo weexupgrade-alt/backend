@@ -2267,11 +2267,6 @@ parameters:
 			path: app/Services/Inventory/Logger/SignalLogger.php
 
 		-
-			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\BulkWarehouseInventoryBuilder\\:\\:saveLog\\(\\)\\.$#"
-			count: 1
-			path: app/Services/Inventory/Manager/BulkCommodityManager.php
-
-		-
 			message: "#^Access to an undefined property object\\:\\:\\$user\\.$#"
 			count: 1
 			path: app/Services/Inventory/Manager/InventoryManager.php
