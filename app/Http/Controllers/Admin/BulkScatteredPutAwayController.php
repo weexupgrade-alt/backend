@@ -45,45 +45,8 @@ class BulkScatteredPutAwayController extends BaseController
         if (empty($commodity)) {
             return $this->response([], '条码对应商品不存在', 422);
         }
-        //找到对应的批次
-        $batches = BulkStorageBoxItem::where([
-            'commodity_id' => $commodity->id,
-        ])->where('mounted_count', '>', 0)
-            ->with('box', 'box.container')->get()->filter(function ($item) use ($warehouseId) {
-                if ($item->container->warehouse_id != $warehouseId) {
-                    return false;
-                }
-                //只能上下架到非转运头程 或 小转大来源 的储位 或者退仓储位
-                return $item->container->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY ||
-                    (in_array($item->container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])
-                        && $item->container->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
-                    $item->container->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY || $item->container()->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY;
-            });
-        if ($batches->count() == 0) {
-            return $this->response([
-                'commodity' => $commodity,
-                'containers' => [],
-            ], '没有符合条件的储位');
-        }
-
-        //根据批次提取出储位
-        $containers = [];
-        /** @var BulkStorageBoxItem $batch */
-        foreach ($batches as $batch) {
-            $container_id = $batch->box->container->id;
-            if (isset($containers[$container_id])) {
-                $containers[$container_id]['mounted_count'] += $batch->mounted_count;
-            } else {
-                $containers[$container_id] = $batch->box->container;
-                $containers[$container_id]['mounted_count'] = $batch->mounted_count;
-                $containers[$container_id]['source_chinese'] = $this->container_source[$batch->box->container->source];
-                // 储位编号返货 join_container_id
-                $containers[$container_id]['container_id'] = $batch->box->container->join_container_id;
-            }
-        }
         $data = [
             'commodity' => $commodity,
-            'containers' => array_values($containers),
         ];
         return $this->response($data);
     }
