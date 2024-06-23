@@ -35,7 +35,7 @@ class WarehouseStorageTaskController extends BaseController
         if ($warehouseId) {
             $query->where('warehouse_id', $warehouseId);
         }
-        if (in_array($sourceType, WarehouseStorageTask::putAwaySource())) {
+        if (in_array($sourceType, WarehouseStorageTask::putAwayCommoditySource())) {
             $query->with('bulkCommodity');
         } else {
             $query->with('commodity');

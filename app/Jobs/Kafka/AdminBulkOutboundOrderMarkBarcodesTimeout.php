@@ -69,7 +69,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
                 }
 
 
-                if ($order->fresh()->state == \App\BulkOutboundOrder::STATE_CONFIRMING) {
+                if ($order->fresh()->state == \App\BulkOutboundOrder::STATE_WAITING_FOR_SORT) {
                     $retryKey = 'bulk_order_watermark_timeout_retry_times_' . $orderId;
                     $retry = false;
                     $rollback  = false;

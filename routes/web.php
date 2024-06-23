@@ -378,6 +378,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('bulk-scattered-shelves', 'BulkScatteredPutAwayController@shelves')->name('admin.bulk-scattered-put-away.shelves');
     // 大宗退仓上架
     Route::post('return-plan-entries/put-away-shelves', 'ReturnPlanEntriesController@putAwayShelves')->name('admin.return-plan-entries.put-away-shelves');
+    //大宗异常货物换标上架
+    Route::post('return-plan-entry-errors/change-barcode-put-away', 'ReturnPlanEntryErrorsController@changeBarcodePutAway')->name('admin.return-plan-entry-errors.charge-barcode-put-away');
     /**
      * 储位3.0新增接口 结束
      */
@@ -419,6 +421,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('task/create-order-transfer', 'WarehouseStorageTaskController@createOutboundTransfer')->name('admin.storage-task.create-outbound-transfer');
     Route::post('task/finish', 'WarehouseStorageTaskController@finish')->name('admin.storage-task.finish');
     Route::post('task/finish-bulk-commodity/{id}', 'WarehouseStorageTaskController@finishBulkCommodity')->name('admin.storage-task.finish-bulk-commodity');
+    Route::post('task/finish-commodity/{id}', 'WarehouseStorageTaskController@finishCommodity')->name('admin.storage-task.finish-commodity');
     Route::get('task/show/{id}', 'WarehouseStorageTaskController@show')->name('admin.storage-task.show');
     Route::post('task/cancel/{id}', 'WarehouseStorageTaskController@cancel')->name('admin.storage-task.cancel');
     Route::post('task/start/{id}', 'WarehouseStorageTaskController@start')->name('admin.storage-task.start');
@@ -430,6 +433,15 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('task/commodity-transfer-create', 'WarehouseStorageTaskController@createCommodityTransfer')->name('admin.storage-task.commodity-transfer-create');
     Route::post('task/commodity-transfer-finish', 'WarehouseStorageTaskController@finishTransfer')->name('admin.storage-task.commodity-transfer-finish');
 //    Route::post('task/change-order-area', 'WarehouseStorageTaskController@updateOutboundArea')->name('admin.storage-task.change-order-area');
+
+    // 大宗库内转移
+    Route::get('bulk-task/commodity-transfer-search', 'WarehouseStorageTaskController@transferSearch')->name('admin.bulk-storage-task.commodity-transfer-search');
+    Route::post('bulk-task/commodity-transfer-create', 'WarehouseStorageTaskController@createCommodityTransfer')->name('admin.bulk-storage-task.commodity-transfer-create');
+    Route::post('bulk-task/commodity-transfer-finish', 'WarehouseStorageTaskController@finishTransfer')->name('admin.bulk-storage-task.commodity-transfer-finish');
+    // 大宗补货
+    Route::get('bulk-task/can-transfer-list', 'WarehouseStorageTaskController@canTransferList')->name('admin.bulk-storage-task.can-transfer-list');
+    Route::post('bulk-task/create-transfer', 'WarehouseStorageTaskController@createTransfer')->name('admin.bulk-storage-task.create-transfer');
+    Route::post('bulk-task/create-order-transfer', 'WarehouseStorageTaskController@createOutboundTransfer')->name('admin.bulk-storage-task.create-outbound-transfer');
 
     // 上架
     // Route::patch('warehouse-entry-box-items/{id}', 'WarehouseEntryBoxItemsController@putAway')->name('admin.warehouse-entry-box-items.put-away');

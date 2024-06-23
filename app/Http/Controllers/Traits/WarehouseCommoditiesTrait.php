@@ -18,15 +18,15 @@ trait WarehouseCommoditiesTrait
 
     public function getIndexList($request, $params = [])
     {
-        $barCode     = $request->input('barCode');
-        $isEnabled   = $request->input('enabled');
+        $barCode = $request->input('barCode');
+        $isEnabled = $request->input('enabled');
         $exportExcel = $request->input('exportExcel', false);
         $chineseName = $request->input('chineseName');
         $englishName = $request->input('englishName');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $perPage     = $request->input('perPage', 20);
-        $orderBy     = $request->input('orderBy');
-        $orderDir    = $request->input('orderDir');
+        $perPage = $request->input('perPage', 20);
+        $orderBy = $request->input('orderBy');
+        $orderDir = $request->input('orderDir');
 
         // CLIENT 端指定
         $userId = isset($params['userId']) ? $params['userId'] : null;
@@ -67,7 +67,7 @@ trait WarehouseCommoditiesTrait
             $query->whereIn('id', $queryCommodityIds);
         } elseif ($containerId || $storageArea) {
             // 指定储位信息，没有查到储位，也就没有产品数据，返回空
-            return $this->response(['data' => ['data' => [],'total' => 0]]);
+            return $this->response(['data' => ['data' => [], 'total' => 0]]);
         }
 
         if ($userId) {
@@ -85,7 +85,7 @@ trait WarehouseCommoditiesTrait
                 // 单个产品 SKU 或条码 使用模糊查询
                 $query->where(function ($query) use ($barCode) {
                     $query->where('barCode', 'like', '%' . $barCode . '%')
-                            ->orWhere('SKU', 'like', '%' . $barCode . '%');
+                        ->orWhere('SKU', 'like', '%' . $barCode . '%');
                 });
             }
         }
@@ -130,15 +130,16 @@ trait WarehouseCommoditiesTrait
         // 取出产品ID，后续批量查询用
         $commodityIds = $result->pluck('id')->toArray();
         // 计算在途的产品数量
-        $shippingCounts = DB::table('warehouse_entries')
-            ->join('warehouse_entry_boxes', 'warehouse_entries.id', '=', 'warehouse_entry_boxes.entry_id')
-            ->join('warehouse_entry_box_items', 'warehouse_entry_boxes.id', '=', 'warehouse_entry_box_items.box_id')
-            ->whereNull('warehouse_entries.deleted_at') // 联表查询需要排除已删除的数据
-            ->where('warehouse_entries.warehouse_id', $warehouseId)
-            ->where('warehouse_entries.state', WarehouseEntry::STATE_SHIPPING)
-            ->whereIn('warehouse_entry_box_items.commodity_id', $commodityIds)
-            ->select('warehouse_entry_box_items.commodity_id', DB::raw('sum(warehouse_entry_box_items.count) as shipping_count'))
-            ->groupBy('warehouse_entry_box_items.commodity_id')
+        $shippingCounts = DB::table('v2_warehouse_entries')
+            ->join('v2_warehouse_entry_boxes', 'v2_warehouse_entries.id', '=', 'v2_warehouse_entry_boxes.entry_id')
+            ->join('v2_warehouse_entry_box_items', 'v2_warehouse_entry_boxes.id', '=', 'v2_warehouse_entry_box_items.box_id')
+            ->whereNull('v2_warehouse_entries.deleted_at') // 联表查询需要排除已删除的数据
+            ->where('v2_warehouse_entries.warehouse_id', $warehouseId)
+            ->where('v2_warehouse_entries.state', WarehouseEntry::STATE_SHIPPING)
+            ->where("v2_warehouse_entries.data_type", 'commodity')
+            ->whereIn('v2_warehouse_entry_box_items.commodity_id', $commodityIds)
+            ->select('v2_warehouse_entry_box_items.commodity_id', DB::raw('sum(v2_warehouse_entry_box_items.count) as shipping_count'))
+            ->groupBy('v2_warehouse_entry_box_items.commodity_id')
             ->get()->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item->shipping_count];
             })->toArray();
@@ -165,15 +166,15 @@ trait WarehouseCommoditiesTrait
 
         foreach ($result as $item) {
             // 冗余字段赋值
-            $item->commodity_id        = $item->id;
-            $item->warehouse_id        = $warehouseId;
+            $item->commodity_id = $item->id;
+            $item->warehouse_id = $warehouseId;
             // 计算 need_count, shipping_count
-            $item->need_count          = key_exists($item->id, $needCounts) ? $needCounts[$item->id] : 0;
-            $item->sorting_count       = $item->need_count;
-            $item->shipping_count      = key_exists($item->id, $shippingCounts) ? $shippingCounts[$item->id] : 0;
+            $item->need_count = key_exists($item->id, $needCounts) ? $needCounts[$item->id] : 0;
+            $item->sorting_count = $item->need_count;
+            $item->shipping_count = key_exists($item->id, $shippingCounts) ? $shippingCounts[$item->id] : 0;
             // 储位信息
-            $item->has_container_rack  = key_exists($item->id, $rackContainers);
-            $item->container_rack      = $item->has_container_rack ? $rackContainers[$item->id] : null;
+            $item->has_container_rack = key_exists($item->id, $rackContainers);
+            $item->container_rack = $item->has_container_rack ? $rackContainers[$item->id] : null;
             $item->has_container_stack = key_exists($item->id, $stackContainers);
         }
 

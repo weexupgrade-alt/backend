@@ -24,9 +24,9 @@ $factory->define(WarehouseEntry::class, function (Faker $faker) {
         'boxes_count' => $faker->randomNumber(),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
-        'commercial_invoice_url' => $faker->url(),
-        'packing_list_url' => $faker->url(),
-        'customs_file_url' => $faker->url(),
+        'commercial_invoice_url' => json_encode([]),
+        'packing_list_url' => json_encode([]),
+        'customs_file_url' => json_encode([]),
         'entry_type' => $faker->word(),
         'is_official_shipper' => $faker->boolean(),
         'has_live_unloading_charge' => $faker->boolean(),
@@ -38,5 +38,6 @@ $factory->define(WarehouseEntry::class, function (Faker $faker) {
         'warehouse_id' => function () {
             return factory(Warehouse::class)->create()->id;
         },
+        'data_type' => 'commodity',
     ];
 });

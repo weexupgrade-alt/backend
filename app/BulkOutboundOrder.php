@@ -347,26 +347,33 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         ];
 
         $events = [
+//            [
+//                'name' => 'mark_label', // 确认中，也就是打水印
+//                'from' => static::STATE_DRAFT,
+//                'to' => static::STATE_CONFIRMING,
+//                'before' => function () {
+//                    $this->validateLable();
+//                    $this->validateShippingChannel();
+//                    if (!$this->autoGetLable()) {
+//                        throw new LogicException('get label failed.');
+//                    }
+////                    $this->markBarcodesToPDF(); // 打水印
+//                },
+//                'after' => function () {
+//                }
+//            ],
             [
-                'name' => 'mark_label', // 确认中，也就是打水印
-                'from' => static::STATE_DRAFT,
-                'to' => static::STATE_CONFIRMING,
+                'name' => 'to_lock_and_sort', //锁定进入等待分拣
+                'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
+                'to' => static::STATE_ACCOUNTING_INVENTORY,
                 'before' => function () {
                     $this->validateLable();
+
                     $this->validateShippingChannel();
+
                     if (!$this->autoGetLable()) {
                         throw new LogicException('get label failed.');
                     }
-                    $this->markBarcodesToPDF(); // 打水印
-                },
-                'after' => function () {
-                }
-            ],
-            [
-                'name' => 'to_lock_and_sort', //锁定进入等待分拣
-                'from' => static::STATE_CONFIRMING,
-                'to' => static::STATE_ACCOUNTING_INVENTORY,
-                'before' => function () {
                     SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
                     $this->confirm_at = Carbon::now();
                 },
@@ -395,6 +402,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'to' => static::STATE_DRAFT,
                 'before' => function () {
                     $this->cancelConfirm();
+                    $this->cancelBackLog();
                 },
                 'after' => function () {
                     $this->freeStockSufficiency();
@@ -1048,7 +1056,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public function confirm()
     {
         if ($this->isThird()) { //第三方订单走分拣流程
-            $this->runEvent('mark_label');
+            // 之前是调用 mark_label 打水印，然后进入等待分拣状态
+            // 现在打水印放在锁定库存之后，所以这里流程变更，触发 to_lock_and_sort 事件
+            $this->runEvent('to_lock_and_sort');
         } else {
             $this->decideAndDoConfirm(); //其他订单不变
         }
@@ -2311,6 +2321,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             foreach ($box->items as $item) {
                 $text[] = $item->commodity->barCode . " * " . $item->count;
                 $text[] = $item->commodity->SKU . " * " . $item->count;
+                $text[] = $item->deliveryItem()->getLabelContainers();
             }
             $watermarkText = trim(implode("\n", $text), "\n");
 
@@ -3102,6 +3113,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
                 // 作废订单 释放占用数量
                 $model->freeStockSufficiency();
+                $model->cancelBackLog();
             }
         );
 

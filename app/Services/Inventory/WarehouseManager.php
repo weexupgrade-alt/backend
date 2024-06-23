@@ -43,7 +43,7 @@ class WarehouseManager
              * 查找到上架储位信息， 转运这里是要上一大批商品的， 所以这里商品id传递 0
              * 这里传递 count 并不是最终上架的 count，所以先传入一个站位
              */
-            list($container, $isNewStorage) = WarehousesStorage::tryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true);
+            list($container, $isNewStorage) = WarehousesStorage::tryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true, $storageBatch->user_id);
             // 处理是否放满的逻辑
             if (is_bool($isFull)) {
                 $container->is_full = $isFull;
@@ -179,7 +179,7 @@ class WarehouseManager
 
             // 查找到上架储位信息
             /** @var WarehousesStorage|null $container */
-            list($container, $isNewStorage) = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType);
+            list($container, $isNewStorage) = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType, false, $storageBatch->user_id);
 
             // 是否要填充下次扣费时间，现在只有退仓和转运需要填充这个下次扣费时间
             $isFillNextPaidAt = false;

@@ -37,7 +37,7 @@ class BTaskAdminBulkCommodityDiscardCancel extends BackendTaskService
         if ($commodityDiscard->state == BulkCommodityDiscard::STATE_FINISHED) {
             throw new LogicException('弃置订单ID：' . $targetId . '，已完成，不能取消');
         }
-        $commodityDiscard->delete();
+        $commodityDiscard->cancel();
         return 1;
     }
 }

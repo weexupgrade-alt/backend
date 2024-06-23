@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Sys\Warehouse3;
 
 use App\Helper;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
@@ -44,7 +45,9 @@ class CheckWarehouseStorageRack extends Command
         $isRackError = false;
         $isStackError = false;
         //一个商品是否占用多个流通区储位
-        $data = WarehousesStorage::query()->selectRaw('count(*) as count,commodity_id,storage_area,warehouse_id')
+        $data = WarehousesStorage::query()
+            ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
+            ->selectRaw('count(*) as count,commodity_id,storage_area,warehouse_id')
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNotNull('commodity_id')
             ->whereNull('release_at')
@@ -64,7 +67,9 @@ class CheckWarehouseStorageRack extends Command
         }
 
         //一个储位是否被多个商品占用
-        $data = WarehousesStorage::query()->selectRaw('count(*) as count,container_id,storage_area,warehouse_id')
+        $data = WarehousesStorage::query()
+            ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
+            ->selectRaw('count(*) as count,container_id,storage_area,warehouse_id')
             ->whereNotNull('commodity_id')
             ->whereNull('release_at')
             ->groupBy('container_id', "storage_area", 'warehouse_id')
@@ -141,7 +146,9 @@ class CheckWarehouseStorageRack extends Command
         if ($list->isNotEmpty()) {
             $areasMessage = "检测到商品发货区域和占据储位不一致情况（异常）：{$errTitle}" . PHP_EOL;
             foreach ($list as $item) {
-                $storageInfo = WarehousesStorage::query()->selectRaw('count(*) as count,commodity_id,storage_area,warehouse_id')
+                $storageInfo = WarehousesStorage::query()
+                    ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
+                    ->selectRaw('count(*) as count,commodity_id,storage_area,warehouse_id')
                     ->where("commodity_id", $item->commodity_id)
                     ->where("warehouse_id", $item->warehouse_id)
                     ->groupBy('commodity_id', 'storage_area', 'warehouse_id')

@@ -3,13 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
+use App\BulkWarehousesPutStorageBatch;
+use App\BulkWarehouseStorage;
 use App\Helper;
+use App\InventoryLog;
 use App\ReturnPlanEntryError;
-use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
+use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Inventory\StorageManager\StorageManager;
+use App\Warehouse;
+use App\WarehousesStorage;
 use Carbon\Carbon;
-use Illuminate\Http\UploadedFile;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class ReturnPlanEntryErrorsController extends BaseController
 {
@@ -58,6 +64,134 @@ class ReturnPlanEntryErrorsController extends BaseController
         });
 
         return $this->response($errors);
+    }
+
+    /**
+     * 大宗异常货物换标上架
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse|void
+     * @throws \App\Exceptions\LogicException
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function changeBarcodePutAway(Request $request)
+    {
+        $commonShelvesValidate = StorageManager::validateShelvesArray();
+        unset($commonShelvesValidate['shelves_data.*.commodity_id']);
+        // 验证上架数据
+        Validator::make(
+            $request->all(),
+            $commonShelvesValidate,
+            StorageManager::validateShelvesErrorMessageArray()
+        )->validate();
+        $id = $request->input('id');
+        $shelvesData = $request->input('shelves_data');
+        $entryError = ReturnPlanEntryError::query()->find($id);
+        if (!$entryError) {
+            return $this->response([], '未找到对应的数据，请核对', 404);
+        }
+        if ($entryError->state != ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE) {
+            return $this->response([], '异常货物处理状态异常，请核对', 422);
+        }
+        // 旧条码必须不存在于产品列表
+        $commodity = BulkCommodity::query()
+            ->where('barCode', $entryError->barcode)
+            ->where('user_id', $entryError->user_id)
+            ->first();
+        if (!is_null($commodity)) {
+            return $this->response([], $entryError->barcode . ' 正常产品，无法换标', 422);
+        }
+
+        // 新条码必须存在于产品列表
+        $newCommodity = BulkCommodity::query()
+            ->where('barCode', $entryError->new_barcode)
+            ->where('user_id', $entryError->user_id)
+            ->first();
+        if (is_null($newCommodity)) {
+            return $this->response([], $entryError->new_barcode . ' 产品不存在，请确认', 422);
+        }
+        $returnPlan = $entryError->entry;
+
+        /**
+         * 大宗货物独有逻辑，大宗货物不能上架流通区
+         */
+        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
+
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
+        $storageManager = new StorageManager();
+
+        // 查看 是否有其他管理员正在执行上架操作
+        $storageManager->batchStorageIsLock($storageNumberList, $returnPlan->warehouse_id);
+        /** @var string $now */
+        $now = Carbon::now();
+        DB::transaction(function () use ($shelvesData, $storageNumberList, $storageManager, $now, $newCommodity, $entryError, $returnPlan) {
+            $userId = $entryError->user_id;
+            $warehouseId = $returnPlan->warehouse_id;
+
+            // 更新一下商品id
+            foreach ($shelvesData as &$data) {
+                $data['commodity_id'] = $newCommodity->id;
+                $data['SKU'] = $newCommodity->SKU;
+            }
+            // 储位排他锁
+            $storageManager->exclusiveBatchStorageLock(
+                StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES,
+                $returnPlan->id,
+                ReturnPlanEntry::class,
+                \auth()->id(),
+                $warehouseId,
+                $shelvesData
+            );
+
+            // 大宗小包合并tag，在这里创建批次记录
+            $storageBatch = new BulkWarehousesPutStorageBatch();
+            $storageBatch->user_id = $userId;
+            $storageBatch->warehouse_id = $warehouseId;
+            $storageBatch->source = BulkWarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR;
+            $storageBatch->source_id = $entryError->id;
+            $storageBatch->put_at = $now;
+            $storageBatch->save();
+
+            try {
+                // 进行尝试占用的判断，查看这批上架是否符合规范
+                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                foreach ($shelvesData as $shelves) {
+                    $storageArea = $shelves['storage_area'];
+                    $maxcount = $shelves['maxcount'];
+                    $containerId = $shelves['container_id'];
+
+                    // 库存变更
+                    /** @psalm-suppress UndefinedPropertyAssignment */
+                    $newCommodity->transferCount = $entryError->count;
+                    $manager = $newCommodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR);
+                    $manager->setExternalData(array_merge($shelves, [
+                        'source_id' => $entryError->id,
+                        'container_type' => $shelves['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
+                        'storageBatch' => $storageBatch,
+                        'warehouse_id' => $warehouseId,
+                        'now' => $now,
+                    ]));
+                    $manager->setStorageArea($storageArea); // 设置区域
+                    $manager->setMaxcount($maxcount);  // 最大发货数量
+                    $manager->setContainerId($containerId);  // 储位编号
+                    $manager->doInventory();
+
+                    // 计费以及扣费
+                    $entryError->doCharge([ChargeManager::getChargeName('CHARGE_NAME_CHANGE_BARCODE')]);
+
+                    $entryError->state = ReturnPlanEntryError::STATE_BARCODE_CHANGED;
+                    $entryError->save();
+                }
+            } catch (\Throwable $e) {
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES);
+                // 记录下系统级异常错误信息
+                if ($e instanceof \Exception) {
+                    Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓异常货物换标入库上架异常', $e->getMessage(), $e->getTraceAsString()]));
+                }
+                throw new \Exception($e);
+            }
+        });
     }
 
     public function edit($id)

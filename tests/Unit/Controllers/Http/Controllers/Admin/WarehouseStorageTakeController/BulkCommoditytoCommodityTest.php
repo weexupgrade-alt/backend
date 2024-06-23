@@ -6,8 +6,10 @@ use App\AdminUser;
 use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
+use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\InventoryLog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Lock\SimpleRoughLock;
@@ -71,10 +73,9 @@ class BulkCommoditytoCommodityTest extends TestCase
      */
     public function testOrdinaryBulkCommodityTrayPutAway()
     {
-        //2024-06-14 暂时注释大转小报错单元测试，等重实现大转小再来调整此处理
         // 开始整理数据， 好多数据需要整理，
         // 整理出来一个大宗的商品
-        /*$bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => 80000
         ]);
         // 首先拿取一个大宗储位
@@ -82,7 +83,9 @@ class BulkCommoditytoCommodityTest extends TestCase
             'warehouse_id' => 1,
             'user_id' => 80000,
             'source' => 'bulk_warehouse_entry',
-            'type' => 'box'
+            'type' => 'box',
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
         ]);
 
         // 整理出来一个储位的箱子
@@ -91,14 +94,21 @@ class BulkCommoditytoCommodityTest extends TestCase
             'tracking_no' => 'zxczxczxc',
         ]);
         // 整理大宗储位箱子里面的item
-        factory(BulkStorageBoxItem::class)->create([
+        $boxItem = factory(BulkStorageBoxItem::class)->create([
             'commodity_type' => BulkCommodity::class,
             'commodity_id' => $bulkCommodity->id,
             'count' => 100,
             'box_id' => $box->id,
             'mounted_count' => 100,
             'put_on_at' => '2008-08-08 08:08:08',
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $bulkStorage->container_id,
+            'user_id' => 80000,
         ]);
+        $bulkStorage->take_batch_id = $boxItem->id;
+        $bulkStorage->take_batch_time = $boxItem->put_on_at;
+        $bulkStorage->save();
+
         // 创建一个密集区储位
         factory(WarehousesStorage::class)->create([
 
@@ -211,7 +221,7 @@ class BulkCommoditytoCommodityTest extends TestCase
             ])->orderByDesc("id")->get();
         Assert::assertEquals(1, $log->count());
         Assert::assertEquals(10, $log[0]["total_quantity"]);
-        $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_TRAY, $log->first()->container_type);*/
+        $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_TRAY, $log->first()->container_type);
     }
 
     /**
@@ -219,11 +229,10 @@ class BulkCommoditytoCommodityTest extends TestCase
      * @group test-bulk-commodity-to-commodity-ok
      * @return void
      */
-    public function testBulkCommodityToCommodity()
+    public function testBulkCommodityToCommoditySuccess()
     {
-        //2024-06-14 暂时注释大转小报错单元测试，等重实现大转小再来调整此处理
         // 测试加上一个锁，看下是否会正常报错
-        /*$lock = 'LOCKS:SimpleRoughLock:' . SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING;
+        $lock = 'LOCKS:SimpleRoughLock:' . SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING;
         $res = Redis::set($lock, date('Y-m-d H:i:s'));
         Redis::expire($lock, 10);//设置超时时间
 
@@ -244,7 +253,9 @@ class BulkCommoditytoCommodityTest extends TestCase
             'warehouse_id' => 1,
             'user_id' => 80000,
             'source' => 'bulk_warehouse_entry',
-            'type' => 'box'
+            'type' => 'box',
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
         ]);
 
         // 整理出来一个储位的箱子
@@ -253,14 +264,25 @@ class BulkCommoditytoCommodityTest extends TestCase
             'tracking_no' => 'zxczxczxc',
         ]);
         // 整理大宗储位箱子里面的item
-        factory(BulkStorageBoxItem::class)->create([
+        $boxItem = factory(BulkStorageBoxItem::class)->create([
             'commodity_type' => BulkCommodity::class,
             'commodity_id' => $bulkCommodity->id,
             'count' => 100,
             'box_id' => $box->id,
             'mounted_count' => 100,
             'put_on_at' => '2008-08-08 08:08:08',
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $bulkStorage->container_id,
+            'user_id' => 80000,
         ]);
+        $bulkStorage->take_batch_id = $boxItem->id;
+        $bulkStorage->take_batch_time = $boxItem->put_on_at;
+        $bulkStorage->save();
+
+        $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 100;
+        $commodityWarehouse->save();
+
         // 查找一个流通区储位
         $storage = WarehousesStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
@@ -335,7 +357,6 @@ class BulkCommoditytoCommodityTest extends TestCase
                 ]
             ]
         ]);
-//        $content = json_decode($response->content(), true);
         $response->assertOk();
 
         // 查看任务状态
@@ -361,11 +382,13 @@ class BulkCommoditytoCommodityTest extends TestCase
 
         //验证小包产品出入库日志上架总数
         $log = WarehouseInventoryLog::query()->
-        where([
-            'commodity_id' => $commodity->id,
-            'user_id' => 80000,
-            'warehouse_id' => 1
-        ])->orderByDesc("id")->get();
+            where([
+                'commodity_id' => $commodity->id,
+                'user_id' => 80000,
+                'warehouse_id' => 1
+            ])
+            ->orderByDesc("id")
+            ->get();
         Assert::assertEquals(1, $log->count());
         Assert::assertEquals(10, $log[0]["total_quantity"]);
 
@@ -406,7 +429,24 @@ class BulkCommoditytoCommodityTest extends TestCase
         // 因为大宗的批次上架时间为 2008-08-08 08:08:08，而储位的最老批次时间为：now()
         // 所以这里断言，储位的最老批次时间应该更新为   2008-08-08 08:08:08
         $storage->refresh();
-        $this->assertEquals('2008-08-08 08:08:08', $storage->take_batch_time);*/
+        $this->assertEquals('2008-08-08 08:08:08', $storage->take_batch_time);
+
+        //验证大宗产品出入库日志下架总数
+        $bulkLog = BulkWarehouseInventoryLog::query()->
+            where([
+                'commodity_id' => $bulkCommodity->id,
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+                'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE
+            ])
+            ->orderByDesc("id")
+            ->get();
+
+        Assert::assertEquals(1, $bulkLog->count());
+        Assert::assertEquals(90, $bulkLog[0]["total_quantity"]);
+        Assert::assertEquals(10, $bulkLog[0]["deduce_quantity"]);
+        Assert::assertEquals(100, $bulkLog[0]["before_quantity"]);
+        Assert::assertEquals(90, $bulkLog[0]["after_quantity"]);
     }
 
 
@@ -415,8 +455,7 @@ class BulkCommoditytoCommodityTest extends TestCase
      */
     public function testBulkCommodityToCommodityiWhileCommodityNotExist()
     {
-        //2024-06-14 暂时注释大转小报错单元测试，等重实现大转小再来调整此处理
-        /*$bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => 80000
         ]);
         $bulkStorage = factory(BulkWarehouseStorage::class)->create([
@@ -447,34 +486,46 @@ class BulkCommoditytoCommodityTest extends TestCase
             'type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
         ]);
         $response->assertOk();
-        $this->assertTrue(Commodity::where('user_id', 80000)->where('SKU', $bulkCommodity->SKU)->exists());*/
+        $this->assertTrue(Commodity::where('user_id', 80000)->where('SKU', $bulkCommodity->SKU)->exists());
     }
 
 
     public function testBulkCommodityToCommodityiWhenFinishButCommodityNotExist()
     {
-        //2024-06-14 暂时注释大转小报错单元测试，等重实现大转小再来调整此处理
-        /*$bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => 80000
         ]);
         $bulkStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
             'source' => 'bulk_warehouse_entry',
-            'type' => 'box'
+            'type' => 'box',
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
         ]);
         $box = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkStorage->id,
             'tracking_no' => 'zxczxczxc',
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        $boxItem = factory(BulkStorageBoxItem::class)->create([
             'commodity_type' => BulkCommodity::class,
             'commodity_id' => $bulkCommodity->id,
             'count' => 100,
             'box_id' => $box->id,
             'mounted_count' => 100,
             'put_on_at' => '2008-08-08 08:08:08',
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $bulkStorage->container_id,
+            'user_id' => 80000,
         ]);
+
+        $bulkStorage->take_batch_id = $boxItem->id;
+        $bulkStorage->take_batch_time = $boxItem->put_on_at;
+        $bulkStorage->save();
+
+        $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 100;
+        $commodityWarehouse->save();
 
         $url = route('bulk.commodities.change-type', [
             'id' => $bulkCommodity->id,
@@ -522,7 +573,7 @@ class BulkCommoditytoCommodityTest extends TestCase
             ]
         ]);
         $response->assertStatus(422);
-        $this->assertEquals($response->json('message'), "SKU为{$bulkCommodity->SKU}的小包产品不存在，无法转换");*/
+        $this->assertEquals($response->json('message'), "SKU为{$bulkCommodity->SKU}的小包产品不存在，无法转换");
     }
     /**
      * 大转小上架异常释放排他锁
