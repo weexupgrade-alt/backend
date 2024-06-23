@@ -51,14 +51,6 @@ class BulkCommoditiesController extends BaseController
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
             ->where('warehouse_id', $warehouseId);
 
-        // 旧表不存在的列 NULL 替代，用数组构造的查询字段 NULL 会被改成空字符串导致 SQL 错误，所以这里只能用 raw 手动列出所有字段
-        $oldQuery = OldBulkWarehouseInventoryLog::query()->selectRaw('id,null,logable_type,logable_id,event,meta,warehouse_id,change_method,add_quantity,deduce_quantity,before_quantity,after_quantity,commodity_id,commodity_name,commodity_barcode,container_id,container,order_id,order_no,entry_id,entry_no,user_id,order_type,request_id,null,null,null,null,null,null,created_at,updated_at,null,null')->whereIn('event', [
-            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
-            ->where('warehouse_id', $warehouseId)
-            ->where('created_at', '<', '2024-01-01 00:00:00');
-
-        // 此变量标识是否连表查询，如果有查询条件那么就连表查询
-        $isUnionAll = false;
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
             $commodityQuery = BulkCommodity::query();
@@ -72,19 +64,14 @@ class BulkCommoditiesController extends BaseController
             }
             $commodityIds = $commodityQuery->pluck('id')->toArray();
             $query->whereIn('commodity_id', $commodityIds);
-            $oldQuery->whereIn('commodity_id', $commodityIds);
-            $isUnionAll = true;
         }
 
         if ($queryType) {
             if (in_array($queryType, array_column(BulkOutboundOrder::types(), 'type'))) {
                 $query->where('order_type', $queryType);
-                $oldQuery->where('order_type', $queryType);
             } else {
                 $query->where('change_method', $queryType);
-                $oldQuery->where('change_method', $queryType);
             }
-            $isUnionAll = true;
         }
 
         if ($queryDateRange) {
@@ -92,14 +79,10 @@ class BulkCommoditiesController extends BaseController
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
             $query->whereBetween('created_at', [$from, $to]);
-            $oldQuery->whereBetween('created_at', [$from, $to]);
-            $isUnionAll = true;
         }
 
         if ($queryUserId) {
             $query->where('user_id', $queryUserId);
-            $oldQuery->where('user_id', $queryUserId);
-            $isUnionAll = true;
         }
 
         if ($containerId) {
@@ -113,32 +96,15 @@ class BulkCommoditiesController extends BaseController
             $containerId = $queryContainer->id ?? null;
             if ($containerId) {
                 $query->where('container_id', 'like', "%$containerId%");
-                $oldQuery->where('container_id', 'like', "%$containerId%");
-                $isUnionAll = true;
             }
         }
 
         $query->orderBy('id', 'desc');
-        $oldQuery->orderBy('id', 'desc');
 
-        /** @psalm-suppress InvalidArgument */
-        $newLogsQuery = $query->unionAll($oldQuery);
-        // 合并两张表的查询
-//        if ($isUnionAll) {
-//            /** @psalm-suppress InvalidArgument */
-//            $newLogsQuery = $query->unionAll($oldQuery);
-//        } else {
-//            $newLogsQuery = $query;
-//        }
-
-        $logs = $this->paginate($newLogsQuery, request('page', 1), request('perPage', 20));
-//        $logs = $newLogsQuery->paginate(request('perPage', 20));
+        $logs = $query->paginate(request('perPage', 20));
 
         /** @psalm-suppress UndefinedInterfaceMethod  */
         $collect = $logs->getCollection()->transform(function ($log) {
-            //获取商品信息
-            //$commodity = BulkCommodity::withTrashed()->find($log->meta['commodity_id'] ?? $log->commodity_id);
-
             if ($log->commodity_id) {
                 $log['user_id'] = $log->user_id;
                 $log['name'] = $log->commodity_name;
@@ -152,10 +118,8 @@ class BulkCommoditiesController extends BaseController
             return $log;
         });
 
-
         /** @psalm-suppress UndefinedInterfaceMethod  */
         $logs->setCollection($collect->values());
-        // $logs = new LengthAwarePaginator($collect, $collect->count(), 50);
 
         return $this->response($logs);
     }

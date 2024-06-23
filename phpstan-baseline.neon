@@ -1468,7 +1468,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Home/InventoryLogsController.php
 
 		-

@@ -250,13 +250,7 @@ class CommoditiesController extends BaseController
         $query = BulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE, InventoryLog::EVENT_BULK_SCATTERED_CHANGE
         ])->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
-        $oldQuery = OldBulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
-            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE, InventoryLog::EVENT_BULK_SCATTERED_CHANGE
-        ])->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id())
-            ->where('created_at', '<', '2024-01-01 00:00:00');
 
-        // 此变量标识是否连表查询，如果有查询条件那么就连表查询
-        $isUnionAll = false;
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
             $commodityQuery = BulkCommodity::query();
@@ -270,19 +264,14 @@ class CommoditiesController extends BaseController
             }
             $commodityIds = $commodityQuery->pluck('id')->toArray();
             $query->whereIn('commodity_id', $commodityIds);
-            $oldQuery->whereIn('commodity_id', $commodityIds);
-            $isUnionAll = true;
         }
 
         if ($queryType) {
             if (in_array($queryType, array_column(BulkOutboundOrder::types(), 'type'))) {
                 $query->where('order_type', $queryType);
-                $oldQuery->where('order_type', $queryType);
             } else {
                 $query->where('change_method', $queryType);
-                $oldQuery->where('change_method', $queryType);
             }
-            $isUnionAll = true;
         }
 
         if ($queryDateRange) {
@@ -294,8 +283,6 @@ class CommoditiesController extends BaseController
                 throw new LogicException('导出时间范围不能超过三个月');
             }
             $query->whereBetween('created_at', [$from, $to]);
-            $oldQuery->whereBetween('created_at', [$from, $to]);
-            $isUnionAll = true;
         }
 
         if ($exportExcel) {
@@ -303,39 +290,17 @@ class CommoditiesController extends BaseController
                 $to = \now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
                 $query->whereBetween('created_at', [$from, $to]);
-                $oldQuery->whereBetween('created_at', [$from, $to]);
                 $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
             }
             $query->select(BulkCommodityStorageRecordsWriter::selectFields());
-            $oldQuery->select(BulkCommodityStorageRecordsWriter::selectFields());
 
-            /** @psalm-suppress InvalidArgument */
-            $newLogsQuery = $query->unionAll($oldQuery);
-            // 临时进行数据合并，这里要导出了
-            // 合并两张表的查询
-//            if ($isUnionAll) {
-//                /** @psalm-suppress InvalidArgument */
-//                $newLogsQuery = $query->unionAll($oldQuery);
-//            } else {
-//                $newLogsQuery = $query;
-//            }
-            $records = $newLogsQuery->get();
+            $records = $query->get();
             return (new BulkCommodityStorageRecordsWriter($records, \auth()->id() . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();
         }
 
         $query->orderBy('id', 'desc');
-        $oldQuery->orderBy('id', 'desc');
-        /** @psalm-suppress InvalidArgument */
-        $newLogsQuery = $query->unionAll($oldQuery);
-        // 合并两张表的查询
-//        if ($isUnionAll) {
-//            /** @psalm-suppress InvalidArgument */
-//            $newLogsQuery = $query->unionAll($oldQuery);
-//        } else {
-//            $newLogsQuery = $query;
-//        }
 
-        $logs = $newLogsQuery->paginate(request('perPage', 20));
+        $logs = $query->paginate(request('perPage', 20));
 
         /** @psalm-suppress UndefinedInterfaceMethod */
         $collect = $logs->getCollection()->filter(function ($log) {
