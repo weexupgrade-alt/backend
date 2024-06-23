@@ -21,6 +21,7 @@ use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Testing\Assert;
 use Mockery\MockInterface;
@@ -86,6 +87,7 @@ class BulkCommoditytoCommodityTest extends TestCase
             'type' => 'box',
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulkCommodity->id,
+            'is_transport' => false,
         ]);
 
         // 整理出来一个储位的箱子
@@ -108,6 +110,10 @@ class BulkCommoditytoCommodityTest extends TestCase
         $bulkStorage->take_batch_id = $boxItem->id;
         $bulkStorage->take_batch_time = $boxItem->put_on_at;
         $bulkStorage->save();
+
+        $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 100;
+        $commodityWarehouse->save();
 
         // 创建一个密集区储位
         factory(WarehousesStorage::class)->create([
@@ -256,6 +262,7 @@ class BulkCommoditytoCommodityTest extends TestCase
             'type' => 'box',
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulkCommodity->id,
+            'is_transport' => false,
         ]);
 
         // 整理出来一个储位的箱子
@@ -465,7 +472,8 @@ class BulkCommoditytoCommodityTest extends TestCase
             'warehouse_id' => 1,
             'user_id' => 80000,
             'source' => 'bulk_warehouse_entry',
-            'type' => 'box'
+            'type' => 'box',
+            'is_transport' => false,
         ]);
         $box = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkStorage->id,
@@ -505,6 +513,7 @@ class BulkCommoditytoCommodityTest extends TestCase
             'type' => 'box',
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulkCommodity->id,
+            'is_transport' => false,
         ]);
         $box = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkStorage->id,

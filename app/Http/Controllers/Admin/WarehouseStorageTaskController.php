@@ -552,13 +552,10 @@ class WarehouseStorageTaskController extends BaseController
             $containers = $storageClass::with('commodity')
                 ->where('commodity_id', $commodity->id)
                 ->where('warehouse_id', $warehouseId)
-                ->dd();
-
-                // ->get()->groupBy('storage_area');
+                ->get()->groupBy('storage_area');
             // 同时有流通区和密集区储位，且流通区储位为空，且发货区域为流通区储位 的情况下，可以改为密集区发货
-            /** @phpstan-ignore-next-line */
             $canAreaStack = isset($containers[Warehouse::AREA_RACK]) && isset($containers[Warehouse::AREA_STACK]) &&
-                $containers[Warehouse::AREA_RACK]->first()->getTotalMountedCountAttribute() == 0
+                $containers[Warehouse::AREA_RACK]->first()->getTotalMountedCountAttribute() == 0 /** @phpstan-ignore-line */
                 && $commodityClass::getOutboundAreaStatic($commodity->id, $warehouseId) == Warehouse::AREA_RACK;
             $data = [
                 'container_rack' => isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null,
