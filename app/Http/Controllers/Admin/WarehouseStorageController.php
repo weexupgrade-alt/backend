@@ -49,12 +49,17 @@ class WarehouseStorageController extends BaseController
         $tracking = $request->input('tracking', null);
         // 机器人清点任务部分在机器人上架中处理，此处为人工（非机器人）清点部分
         $isRobotJob = false;
+        // 参数越来越多，以后针对于个别的清点类型需要的参数，放到$params里面来进行传递
+        $params = [
+            'isTruck' => $request->input('isTruck', null),
+            'isInboundFirst' => $request->input('isInboundFirst', null),
+        ];
 
         try {
             /** @var StockTakeManager $managerClass */
             $managerClass = WarehouseEntriesStocktake::getStockTakeManager($sourceType);
             /** @var WarehouseEntriesStockTakeManager $manager */
-            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $tracking);
+            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $tracking, $params);
             $res = $manager->stockTake();
         } catch (\LogicException $e) {
             return $this->response([], $e->getMessage(), 400);

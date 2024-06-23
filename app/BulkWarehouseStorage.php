@@ -60,6 +60,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
     ];
 
     protected $appends = [
+        'total_mounted_count',
         'join_container_id',
     ];
 
@@ -225,7 +226,8 @@ class BulkWarehouseStorage extends Storage implements Auditable
             return;
         }
 
-        if ($this->currentHistory()->user_id != $this->user_id) {
+        // 之所以加上 user_id !== null，是因为储位3.0拆分时，没有填充这个字段，如果后面确定不会出现这种情况，可以去掉
+        if ($this->currentHistory()->user_id != $this->user_id && $this->user_id !== null) {
             throw new InventoryException('[' . $this->currentHistory()->id . ']储位历史记录当前占用用户与储位占用用户不一致');
         }
 

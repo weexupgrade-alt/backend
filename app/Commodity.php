@@ -959,6 +959,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function commodityWarehouse($warehouseId, $lockForUpdate = false)
     {
         $query = $this->warehouses()
+            ->withoutGlobalScope(DataTypeScope::class)
             ->where('warehouse_id', $warehouseId);
         if ($lockForUpdate) {
             $query->lockForUpdate();

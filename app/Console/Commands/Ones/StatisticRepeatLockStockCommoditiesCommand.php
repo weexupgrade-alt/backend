@@ -109,7 +109,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             $ordersLink = 'https://portal.zipto.cn/admin/outbound-orders?perPage=50&page=1&SKU=';
             $query = OutboundOrder::query();
         }
-        $sufficiencyOrders = $query->with('items')/** @phpstan-ignore-line */
+        $sufficiencyOrders = $query->with('items')
         ->where('stock_sufficiency', true)
             ->where('warehouse_id', $warehouseId)
             ->where('updated_at', "<=", $time)
