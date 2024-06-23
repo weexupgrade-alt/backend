@@ -60,6 +60,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
     ];
 
     protected $appends = [
+        'total_mounted_count',
         'join_container_id',
     ];
 
