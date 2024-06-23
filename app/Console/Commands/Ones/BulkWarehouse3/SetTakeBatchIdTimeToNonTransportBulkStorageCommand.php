@@ -90,6 +90,7 @@ class SetTakeBatchIdTimeToNonTransportBulkStorageCommand extends Command
                 OR take_batch_time IS NULL
             )
             AND user_id IS NOT NULL
+            AND release_at IS NULL
             AND type in ('box', 'truck');
         EOF;
         $containersStorageAreaIsNullCountBefore = DB::selectOne($containersStorageAreaIsNullSql)->totalcount;
@@ -107,6 +108,8 @@ class SetTakeBatchIdTimeToNonTransportBulkStorageCommand extends Command
                         put_on_at AS first_put_on_at
                     FROM v2_warehouses_storage_box_commodities
                     WHERE data_type = 'bulk_commodity'
+                    AND deleted_at IS NULL
+                    AND released_at IS NULL
                     ORDER BY container_id, put_on_at ASC
                 )
                 UPDATE v2_warehouses_storages s
@@ -114,7 +117,9 @@ class SetTakeBatchIdTimeToNonTransportBulkStorageCommand extends Command
                     take_batch_time = fc.first_put_on_at
                 FROM FirstCommodity fc
                 WHERE s.container_id::integer = fc.container_id
-                AND s.data_type = 'bulk_commodity';
+                AND s.data_type = 'bulk_commodity'
+                AND s.user_id IS NOT NULL
+                AND s.release_at IS NULL;
             EOF);
 
             DB::commit();

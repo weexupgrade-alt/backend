@@ -9,6 +9,7 @@ use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
 
 class CompleteWarehouse3FieldsToBulkStorageCommandTest extends FeatureTestCase
@@ -42,9 +43,13 @@ class CompleteWarehouse3FieldsToBulkStorageCommandTest extends FeatureTestCase
                 'user_id' => $this->user->id,
                 'type' => BulkWarehouseStorage::TYPE_BOX,
                 'source' => BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
+                'storage_area' => null,
+                'commodity_id' => null,
             ]);
             $box = factory(BulkStorageBox::class)->create([
-                'container_id' => $container->id
+                'container_id' => $container->id,
+                'deleted_at' => null,
+                'storage_area' => null,
             ]);
             factory(BulkStorageBoxItem::class)->create([
                 'box_id' => $box->id,
@@ -52,7 +57,12 @@ class CompleteWarehouse3FieldsToBulkStorageCommandTest extends FeatureTestCase
                 'mounted_count' => 8,
                 'storage_batch_id' => factory(BulkWarehousesPutStorageBatch::class)->create([
                     'warehouse_id' => 1
-                ])->id
+                ])->id,
+                'deleted_at' => null,
+                'storage_area' => null,
+                'container_id' => null,
+                'source' => null,
+                'source_id' => null,
             ]);
         }
 
