@@ -77,6 +77,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
                 'containerId' => $container->letter_container_id,
             ]));
         $response->assertSee($log->id);
+        $response->assertSee($log->human_change_method);
 
         // 数字编号查询
         $response = $this->adminSignIn()
@@ -144,5 +145,45 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
 
         // 断言没有返回拼接储位编号
         $response->assertDontSee($container->join_container_id . ',' . $container1->join_container_id);
+    }
+
+    /**
+     * 测试各种 changeMethod 的日志
+     * @return void
+     */
+    public function testAllChangeMethodsSuccess()
+    {
+        // 各个类型都来一遍
+        $changeMethods = [
+            InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
+            InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
+            InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,
+            InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD,
+            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR,
+            InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
+            'unknow-method'
+        ];
+
+        foreach ($changeMethods as $changeMethod) {
+            $logWithMethod = factory(BulkWarehouseInventoryLog::class)->create([
+                'warehouse_id' => 1,
+                'change_method' => $changeMethod,
+                'add_quantity' => 1,
+                'after_quantity' => 1,
+                'commodity_id' => 1,
+            ]);
+
+            $response = $this->adminSignIn()
+                ->get(route('admin.bulk-commodities.storage-records', [
+                    'warehouseId' => 1,
+                ]));
+            $response->assertOk();
+            $response->assertSee($logWithMethod->id);
+            $response->assertSee($logWithMethod->human_change_method);
+        }
     }
 }
