@@ -117,6 +117,13 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $bulkCommodity = factory(BulkCommodity::class)->create(
             ['user_id' => $this->user->id]
         );
+
+        $this->factoryWarehouseStorage($bulkCommodity, $bulkCommodity->user_id, 1, Warehouse::AREA_RACK);
+
+        $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 2;
+        $commodityWarehouse->save();
+
         $discard = factory(BulkCommodityDiscard::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'user_id' => $bulkCommodity->user_id,
@@ -124,24 +131,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             'count' => 1,
             'state' => BulkCommodityDiscard::STATE_DRAFT
         ]);
-        //构建一个空储位
-        factory(BulkWarehouseStorage::class)->create([
-            'type' => 'box',
-            'warehouse_id' => 1,
-            'user_id' => null,
-            'source' => null,
-        ]);
-        BulkWarehouseStorage::scatterPutawayWithNewContainer(
-            $bulkCommodity->id,
-            1,
-            1,
-            [
-                'commodity_id' => $bulkCommodity->id,
-                'warehouse_id' => 1,
-                'count' => 1,
-                'from' => 'special_admin_scatter_putaway',
-            ]
-        );
+
         // 锁住库存
         $storage = BulkCommodityWarehouse::where([
             'commodity_id' => $bulkCommodity->id,

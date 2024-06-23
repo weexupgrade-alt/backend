@@ -50,14 +50,14 @@ class BulkScatteredPutAwayController extends BaseController
             'commodity_id' => $commodity->id,
         ])->where('mounted_count', '>', 0)
             ->with('box', 'box.container')->get()->filter(function ($item) use ($warehouseId) {
-                if ($item->container()->warehouse_id != $warehouseId) {
+                if ($item->container->warehouse_id != $warehouseId) {
                     return false;
                 }
                 //只能上下架到非转运头程 或 小转大来源 的储位 或者退仓储位
-                return $item->container()->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY ||
-                    (in_array($item->container()->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])
-                        && $item->container()->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
-                    $item->container()->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY || $item->container()->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY;
+                return $item->container->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY ||
+                    (in_array($item->container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])
+                        && $item->container->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
+                    $item->container->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY || $item->container()->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY;
             });
         if ($batches->count() == 0) {
             return $this->response([
@@ -204,6 +204,11 @@ class BulkScatteredPutAwayController extends BaseController
 
             /** @var BulkCommodity $commodity */
             $commodity = BulkCommodity::find($commodityId);
+
+            $availableCount = $commodity->availableCount($warehouse_id);
+            if ($count > $availableCount) {
+                return $this->response([], '没有足够库存(只能从非转运储位,且未锁定部分扣减库存)，当前库存:' . $availableCount, 400);
+            }
 
             // 先查看有无已有任务：
             $task = WarehouseStorageTask::where([

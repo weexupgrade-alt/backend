@@ -4,10 +4,13 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BulkCommodity;
 use App\BulkCommodityDiscard;
+use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\BulkStorageHistory;
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -81,31 +84,59 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                 array(),
         );
         $commodity = factory(BulkCommodity::class)->create();
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
-            'warehouse_id' => 1,
+        // 构造仓储货物
+        $storageArea = Warehouse::AREA_RACK;
+        $container = factory(BulkWarehouseStorage::class)->create([
             'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => $commodity->user_id,
-        ]);
-        $bulkStorageBox = factory(BulkStorageBox::class)->create([
-            'container_id' => $bulkWarehouseStorage->id,
-        ]);
-        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+            'is_transport' => false,
             'commodity_id' => $commodity->id,
-            'box_id' => $bulkStorageBox->id,
+            'storage_area' => $storageArea,
+            'warehouse_id' => 1,
+        ]);
+
+        $box = factory(BulkStorageBox::class)->create([
+            'container_id' => $container->id
+        ]);
+
+        $batch = factory(BulkStorageBoxItem::class)->create([
+            'count' => 1,
             'mounted_count' => 1,
+            'user_id' => 80000,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => $storageArea,
+            'box_id' => $box->id
         ]);
-        $bulkStorageHistory = factory(BulkStorageHistory::class)->create([
-            'container_id' => $bulkWarehouseStorage->id,
-            'user_id' => $commodity->user_id,
-            'released_at' => null
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+
+        factory(BulkCommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'sorting_count' => 0
         ]);
+
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => $storageArea,
+        ]);
+
+        $commodityWarehouse = $commodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 1;
+        $commodityWarehouse->save();
+
         $bulkCommodityDiscard = factory(BulkCommodityDiscard::class)->create([
             'commodity_id' => $commodity->id,
             'user_id' => $commodity->user_id,
             'warehouse_id' => 1,
-            'state' => BulkCommodityDiscard::STATE_CONFIRM,
+            'state' => BulkCommodityDiscard::STATE_DRAFT,
             'count' => 1,
         ]);
+        $bulkCommodityDiscard->confirm();
         foreach ($bodyList as $body) {
             /**
              * url = /admin/bulk-commodity-discard/finish/19

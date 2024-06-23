@@ -106,13 +106,15 @@ class SetTakeBatchIdTimeToNonTransportBulkStorageCommand extends Command
                         id AS first_id,
                         put_on_at AS first_put_on_at
                     FROM v2_warehouses_storage_box_commodities
+                    WHERE data_type = 'bulk_commodity'
                     ORDER BY container_id, put_on_at ASC
                 )
                 UPDATE v2_warehouses_storages s
                 SET take_batch_id = fc.first_id,
                     take_batch_time = fc.first_put_on_at
                 FROM FirstCommodity fc
-                WHERE s.container_id::integer = fc.container_id;
+                WHERE s.container_id::integer = fc.container_id
+                AND s.data_type = 'bulk_commodity';
             EOF);
 
             DB::commit();

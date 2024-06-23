@@ -51,7 +51,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
      * @throws BindingResolutionException
      * @throws InvalidCastException
      */
-    public function factoryWarehouseStorage($commodity, $userId, $warehouseId, $storageArea)
+    public static function factoryWarehouseStorage($commodity, $userId, $warehouseId, $storageArea)
     {
         // 构造仓储货物
         $container = factory(BulkWarehouseStorage::class)->create([

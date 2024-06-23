@@ -499,20 +499,33 @@ class BulkCommoditytoCommodityTest extends TestCase
             'warehouse_id' => 1,
             'user_id' => 80000,
             'source' => 'bulk_warehouse_entry',
-            'type' => 'box'
+            'type' => 'box',
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
         ]);
         $box = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkStorage->id,
             'tracking_no' => 'zxczxczxc',
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        $boxItem = factory(BulkStorageBoxItem::class)->create([
             'commodity_type' => BulkCommodity::class,
             'commodity_id' => $bulkCommodity->id,
             'count' => 100,
             'box_id' => $box->id,
             'mounted_count' => 100,
             'put_on_at' => '2008-08-08 08:08:08',
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $bulkStorage->container_id,
+            'user_id' => 80000,
         ]);
+
+        $bulkStorage->take_batch_id = $boxItem->id;
+        $bulkStorage->take_batch_time = $boxItem->put_on_at;
+        $bulkStorage->save();
+
+        $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 100;
+        $commodityWarehouse->save();
 
         $url = route('bulk.commodities.change-type', [
             'id' => $bulkCommodity->id,
