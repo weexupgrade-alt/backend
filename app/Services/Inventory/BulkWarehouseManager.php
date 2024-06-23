@@ -187,8 +187,10 @@ class BulkWarehouseManager
             /** @var BulkWarehouseStorage|null $container */
             list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType);
 
-            // 如果是首次上架，紧接着就创建储位占据历史
+            // 是否要填充下次扣费时间，现在只有退仓和转运需要填充这个下次扣费时间
+            $isFillNextPaidAt = false;
             $nextPaidAt = $now;
+            // 如果是首次上架，紧接着就创建储位占据历史
             if ($isNewStorage) {
                 // 储位占据历史 需要根据来源来进行一些判断处理
                 // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
@@ -199,6 +201,7 @@ class BulkWarehouseManager
                     || ($source === BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY && in_array($container->type, $transportTypes))
                 ) {
                     $nextPaidAt = Carbon::now()->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
+                    $isFillNextPaidAt = true;
                 } else {
                     $nextPaidAt = $now;
                 }
@@ -211,6 +214,10 @@ class BulkWarehouseManager
                     'last_paid_at' => null,
                     'next_paid_at' => $nextPaidAt,
                 ]);
+            }
+            // 除了退仓和转运 其他的上架不写下次扣费时间，通过系统自己来计算
+            if (!$isFillNextPaidAt) {
+                $nextPaidAt = null;
             }
 
             $commodity = BulkCommodity::where('id', $commodityId)->firstOrFail();

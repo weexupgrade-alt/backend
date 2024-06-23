@@ -35,9 +35,6 @@ class ReturnPlanStockTakeManager extends StockTakeManager
             ->first();
         if ($entryBox) { // 用户自建计划
             $this->entry = $entryBox->entry;
-            if ($entryBox->state != ReturnPlanEntryBox::STATE_WAIT) {
-                throw new LogicException('该tracking对应的箱子已经被清点过了，不能重复清点');
-            }
             $this->box = $entryBox;
         } else {
             // 用户未自建计划，则需要先创建计划, 和箱子
@@ -66,9 +63,40 @@ class ReturnPlanStockTakeManager extends StockTakeManager
         return $this->entry;
     }
 
+    public function stockTakeBefore()
+    {
+        // 处理清点前， 查看当前箱子是否已经被清点过了
+        $entryBox = ReturnPlanEntryBox::where('trackingNumber', $this->tracking)
+            ->first();
+
+        if ($entryBox) { // 用户自建计划
+            $this->entry = $entryBox->entry;
+            if ($entryBox->state != ReturnPlanEntryBox::STATE_WAIT) {
+                throw new LogicException('该tracking对应的箱子已经被清点过了，不能重复清点');
+            }
+            $this->box = $entryBox;
+        }
+    }
 
     public function stockTakeAfter()
     {
+        // 查看是否有卡车 和 优先入库的参数
+        $isSave = false;
+        $entry = $this->getEntry();
+
+        if (!is_null($this->params['isTruck'])) {
+            $entry->is_inbound_first = $this->params['isTruck'];
+            $isSave = true;
+        }
+
+        if (!is_null($this->params['isTruck'])) {
+            $entry->is_truck = $this->params['isTruck'];
+            $isSave = true;
+        }
+
+        if ($isSave) {
+            $entry->save();
+        }
     }
 
     /**
@@ -100,7 +128,7 @@ class ReturnPlanStockTakeManager extends StockTakeManager
             $modelItem->commodity_id = $commodity['id'];
             $modelItem->warehouse_id = $entry->warehouse_id;
             $modelItem->count = $commodity['count'];
-            $modelItem->unqualified_count = $commodity['unqualified_count'];
+            $modelItem->unqualified_count = $commodity['unqualified_count'] ?? 0;
             $modelItem->put_item_count = 0;
             $modelItem->entry_max_count = $entry->total_items_count;
             $modelItem->user_id = $user->id;

@@ -206,7 +206,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
             if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
                 throw new ChargeException("last_paid_at was executed in 12 hours. itemId=" . $_boxItem->id);
             }
-            if ($_boxItem->commodity_id !== $this->chargeable->commodity_id) {
+            if (intval($_boxItem->commodity_id) !== intval($this->chargeable->commodity_id)) {
                 throw new \Exception("boxItem commodity_id not equal to batch commodity_id. itemId=" . $_boxItem->id);
             }
         }
