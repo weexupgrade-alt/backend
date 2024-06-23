@@ -339,6 +339,9 @@ class BulkCommoditytoCommodityTest extends TestCase
         $response = $this->adminSignIn()->post($url);
         $response->assertOk();
 
+        $response->assertSee('backlogs');
+        $response->assertSee('shelvesStorageInfo');
+
         // 看下任务状态
         $task->refresh();
         $this->assertEquals(WarehouseStorageTask::STATUS_STARTING, $task->status);
