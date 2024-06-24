@@ -237,9 +237,14 @@ return [
                     'admin.storage-task.finish'
                 ],
             ],[
-                'name' => '小转大/小转大完成',
+                'name' => '大转小/大转小完成',
                 'values' => [
                     'admin.storage-task.finish-bulk-commodity'
+                ],
+            ],[
+                'name' => '小转大/小转大完成',
+                'values' => [
+                    'admin.storage-task.finish-commodity'
                 ],
             ],[
                 'name' => '下架任务详情',
@@ -1132,6 +1137,12 @@ return [
                 'values' => [
                     'admin.return-plan-entry-errors.edit',
                     'admin.return-plan-entry-errors.update',
+                ]
+            ],
+            [
+                'name' => '异常货物换标上架',
+                'values' => [
+                    'admin.return-plan-entry-errors.charge-barcode-put-away',
                 ]
             ],
             [

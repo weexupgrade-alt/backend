@@ -459,7 +459,7 @@ class BulkShelvesStorageInfoTest extends TestCase
 
     /**
      * 转运首次上架
-     * @group bulk-warehouse-entries-shelves-storage
+     * @group bulk-warehouse-entries-shelves-storage2
      * @return void
      */
     public function testBulkTransportShelvesStorageInfoFirtst()

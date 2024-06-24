@@ -178,7 +178,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
                 [
                     "box_id" => $stockTakeBoxItem1->box_id . ',' . $stockTakeBoxItem2->box_id,
                     "storage_area" => Warehouse::AREA_STACK,
-                    "container_id" => '100001',
+                    "container_id" => 10000020,
                     "is_full" => false,
                 ],
             ],
@@ -187,6 +187,31 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
         $this->assertStringContainsString(' 储位不存在', $content['message']);
+
+        //储位不能上架
+        $storageStack = factory(WarehousesStorage::class)->create([
+            'commodity_id' => null,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'allow_type' => 'outbound',
+            'data_type' => null,
+        ]);
+        $requestData = [
+            'id' => $entry->id,
+            'stocktake_id' => $stockTake->id,
+            'shelves_data' => [
+                [
+                    "box_id" => $stockTakeBoxItem1->box_id . ',' . $stockTakeBoxItem2->box_id,
+                    "storage_area" => Warehouse::AREA_STACK,
+                    "container_id" => $storageStack->container_id,
+                    "is_full" => false,
+                ],
+            ],
+        ];
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $content = json_decode($response->content(), true);
+        $response->assertStatus(422);
+        $this->assertStringContainsString('系统中未查找到需要上架的储位', $content['message']);
 
         //储位已经放满，不可以在继续放入
         $storage = WarehousesStorage::query()
@@ -326,12 +351,12 @@ class TransportEntryPutAwayTest extends FeatureTestCase
 
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0]]);
         $stockTakeBox2Item1 = $stockTakeBoxItems[0];
-        //不能上到历史大于10W储位
+        //不能上到历史储位
         $storage = factory(WarehousesStorage::class)->create([
             'storage_area' => Warehouse::AREA_STACK,
             'commodity_id' => null,
             'warehouse_id' => 1,
-            'container_id' => 100001,
+            'allow_type' => 'outbound',
             'is_full' => false,
         ]);
         $requestData = [

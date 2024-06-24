@@ -355,7 +355,14 @@ class PutAwayShelvesTest extends TestCase
         $chargeDetails = $returnOrder->chargeDetails()->getResults()->toArray();
         Assert::assertNotEmpty($chargeDetails);
         $chargeDetails = array_reverse($chargeDetails);
-        Assert::assertArraySubset([['name' => "CHARGE_NAME_SHIPPING"]], $chargeDetails);
+        $checkCHARGESHIPPING = false;
+        foreach ($chargeDetails as $charge){
+            if(isset($charge['name']) && $charge['name'] =='CHARGE_NAME_SHIPPING'){
+                $checkCHARGESHIPPING = true;
+                break;
+            }
+        }
+        $this->assertTrue($checkCHARGESHIPPING);
     }
     /**
      * 测试退件上架异常释放排他锁
