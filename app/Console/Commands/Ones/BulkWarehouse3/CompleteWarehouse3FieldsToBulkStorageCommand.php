@@ -151,6 +151,8 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
             )
             AND wsb.deleted_at IS NULL
             AND wsbc.deleted_at IS NULL
+            AND wsbc.released_at IS NULL
+            AND wsbc.mounted_count > 0
             AND ws.user_id IS NOT NULL
             AND ws.type in ('box', 'truck');
         EOF;
@@ -182,7 +184,9 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
                 AND ws.user_id IS NOT NULL
                 AND ws.type in ('box', 'truck')
                 AND vwsb.deleted_at IS NULL
-                AND vsc.deleted_at IS NULL;
+                AND vsc.deleted_at IS NULL
+                AND vsc.released_at IS NULL
+                AND vsc.mounted_count > 0;
             EOF);
 
             // 设置 v2_warehouses_storage_boxes 的默认发货区域
@@ -231,8 +235,13 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
                     AND ws.user_id IS NOT NULL
                     AND ws.type IN ('box', 'truck')
                     AND wsb.deleted_at IS NULL
+                    AND wsbc.released_at IS NULL
+                    AND wsbc.mounted_count > 0
+                    AND wsbc.deleted_at IS NULL
                 ) AS subquery
                 WHERE wsbc.id = subquery.wsbc_id
+                AND wsbc.released_at IS NULL
+                AND wsbc.mounted_count > 0
                 AND wsbc.deleted_at IS NULL;
             EOF);
 
