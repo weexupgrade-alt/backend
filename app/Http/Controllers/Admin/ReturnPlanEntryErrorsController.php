@@ -110,9 +110,9 @@ class ReturnPlanEntryErrorsController extends BaseController
         if (is_null($newCommodity)) {
             return $this->response([], $entryError->new_barcode . ' 产品不存在，请确认', 422);
         }
-        if($entryError->entry){
+        if ($entryError->entry) {
             $returnPlan = $entryError->entry;
-        }else {
+        } else {
             $returnPlan = $entryError->entryBox->entry;
         }
 
@@ -187,7 +187,6 @@ class ReturnPlanEntryErrorsController extends BaseController
 
                 $entryError->state = ReturnPlanEntryError::STATE_BARCODE_CHANGED;
                 $entryError->save();
-
             } catch (\Throwable $e) {
                 // 解除储位锁定
                 $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES);
@@ -229,9 +228,9 @@ class ReturnPlanEntryErrorsController extends BaseController
         if (is_null($commodity)) {
             return $this->response([], $entryError->barcode . ' 产品不存在，无法认领', 422);
         }
-        if($entryError->entry){
+        if ($entryError->entry) {
             $returnPlan = $entryError->entry;
-        }else {
+        } else {
             $returnPlan = $entryError->entryBox->entry;
         }
 

@@ -180,7 +180,6 @@ class ReturnPlanEntryError extends Model implements Auditable
                 $this->state = static::STATE_WAITING_FOR_BARCODE_CHANGE;
                 $this->new_barcode = $newBarcode;
                 $this->save();
-
             } catch (LogicException | UserStatementException | ChargeException $exception) {
                 throw new LogicException($exception->getMessage());
             }
