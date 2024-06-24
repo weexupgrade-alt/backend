@@ -57,6 +57,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
         'letter_container_id',
         'container_type',
         'allow_type',
+        'is_transport',
     ];
 
     protected $appends = [

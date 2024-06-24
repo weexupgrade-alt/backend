@@ -219,7 +219,7 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
                     FROM v2_warehouses_storages ws
                     INNER JOIN v2_warehouses_storage_boxes wsb ON ws.id = wsb.container_id
                     INNER JOIN v2_warehouses_storage_box_commodities wsbc ON wsbc.box_id = wsb.id
-                    INNER JOIN v2_warehouse_putaway_storage_batches bwpsb ON bwpsb.id = wsbc.storage_batch_id
+                    INNER JOIN bulk_warehouses_put_storage_batch bwpsb ON bwpsb.id = wsbc.storage_batch_id
                     WHERE wsbc.data_type = 'bulk_commodity'
                     AND (
                         wsbc.container_id IS NULL
