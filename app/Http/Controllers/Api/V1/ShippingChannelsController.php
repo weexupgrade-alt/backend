@@ -41,6 +41,15 @@ class ShippingChannelsController extends ApiController
                 return $channel->getAttribute('disabled') != 'true';
             });
 
+        // 拿取仓库绑定渠道
+        $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        // 在这里筛选仓库绑定渠道
+        foreach ($channels as $k => $channel) {
+            $channelKey = $channel->toArray()['key'];
+            if (!in_array($channelKey, $channelKeys)) {
+                unset($channels[$k]);
+            }
+        }
 
         if ($key) {
             $channels = $channels->filter(function (ShippingChannel $channel) use ($key) {

@@ -2382,6 +2382,30 @@ parameters:
 			path: app/Services/Logistics/FedEx.php
 
 		-
+			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$user_id\\.$#"
+			count: 1
+			path: app/Services/Logistics/FedExLarge.php
+
+		-
+			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$length\\.$#"
+			count: 1
+			path: app/Services/Logistics/FedExLarge.php
+
+		-
+			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$width\\.$#"
+			count: 1
+			path: app/Services/Logistics/FedExLarge.php
+
+		-
+			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
+			count: 1
+			path: app/Services/Logistics/FedExLarge.php
+		-
+			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$total_volume\\.$#"
+			count: 1
+			path: app/Services/Logistics/FedExLarge.php
+
+		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
 			count: 1
 			path: app/Services/Logistics/Kaicangle/DirectOrder.php

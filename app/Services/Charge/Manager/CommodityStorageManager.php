@@ -148,7 +148,7 @@ class CommodityStorageManager extends ChargeManager
         // 库龄
         $putOnDays = $this->chargeable->putOnDays();
         // 获取当前库龄所处的价格区间
-        $putOnDayRange = $this->chargeable->getCurrentPrice(true);
+        // $putOnDayRange = $this->chargeable->getCurrentPrice(true);
         // 库存
         $count = $this->chargeable->mounted_count;
 
@@ -189,7 +189,7 @@ class CommodityStorageManager extends ChargeManager
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $charge, [
             'discount' => [
-                'value' => $this->chargeable->getStorageChargeDiscount("{$commodityType}.{$putOnDayRange}"),
+                'value' => $this->chargeable->getStorageChargeDiscount($commodityType, $putOnDays),
                 'operator' => "*"
             ]
         ], [], $logMeta);

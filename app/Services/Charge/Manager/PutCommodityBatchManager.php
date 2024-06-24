@@ -215,11 +215,11 @@ class PutCommodityBatchManager extends ChargeManager
         $batchStartPaidAt = null;
         // 货型 和扣费区间，通过这两个去拿折扣
         $commodityType = null;
-        $putOnDayRange = null;
+        $putOnDays = null;
 
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
-            list($chargeMoney, $logMeta, $commodityTypeReturn, $putOnDayRangeReturn) = $this->getBoxItemCharge($_boxItem, $this->commodity);
+            list($chargeMoney, $logMeta, $commodityTypeReturn, $putOnDaysReturn) = $this->getBoxItemCharge($_boxItem, $this->commodity);
             $totalChargeMoney += $chargeMoney;
             $logMetaList[] = $logMeta;
 
@@ -231,8 +231,8 @@ class PutCommodityBatchManager extends ChargeManager
             if (!$commodityType) {
                 $commodityType = $commodityTypeReturn;
             }
-            if (!$putOnDayRange) {
-                $putOnDayRange = $putOnDayRangeReturn;
+            if (!$putOnDays) {
+                $putOnDays = $putOnDaysReturn;
             }
         }
         $boxItemFirst = $boxItems->first();
@@ -250,7 +250,7 @@ class PutCommodityBatchManager extends ChargeManager
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $totalChargeMoney, [
             'discount' => [
-                'value' => $boxItemFirst->getStorageChargeDiscount("{$commodityType}.{$putOnDayRange}"),
+                'value' => $boxItemFirst->getStorageChargeDiscount($commodityType, $putOnDays),
                 'operator' => "*"
             ]
         ], [], $logMetaList);
@@ -290,7 +290,7 @@ class PutCommodityBatchManager extends ChargeManager
         // 库龄
         $putOnDays = $boxItem->putOnDays();
         // 获取当前库龄所处的价格区间
-        $putOnDayRange = $boxItem->getCurrentPrice(true);
+        // $putOnDayRange = $boxItem->getCurrentPrice(true);
         // 库存
         $count = $boxItem->mounted_count;
 
@@ -328,7 +328,7 @@ class PutCommodityBatchManager extends ChargeManager
         ];
         Helper::writeLog("storage-charge", "小包：ID:{$boxItem->id}, 商品:{$commodity->barCode}" . ", 仓租计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
-        return [$charge, $logMeta, $commodityType, $putOnDayRange];
+        return [$charge, $logMeta, $commodityType, $putOnDays];
     }
 
     /**
