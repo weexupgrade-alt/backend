@@ -71,6 +71,7 @@ class ShelvesManager
     public const SOURCE_TYPE_BULK_ENTRIES_TRANSPORT = 'bulk_entries_transport';
     public const SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT = 'bulk_entries_non_transport';
     public const SOURCE_TYPE_RETURN_PLAN = 'return_plan';
+    public const SOURCE_TYPE_RETURN_PLAN_ERROR = 'return_plan_error';
 
     // 记录一个仓库下的推荐过的储位
     // 有序集合KEY
@@ -138,6 +139,7 @@ class ShelvesManager
             self::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
             self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             self::SOURCE_TYPE_RETURN_PLAN,
+            self::SOURCE_TYPE_RETURN_PLAN_ERROR,
         ];
     }
 

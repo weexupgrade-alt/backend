@@ -299,12 +299,16 @@ class StorageManager
         $warehouseStorage = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)
             ->where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
+            ->whereIn('allow_type', ['all', 'putaway'])
             ->get();
         foreach ($warehouseStorage as $storage) {
             $returnData['storageInfo'][] = $storage;
             $returnData['count'] += $storage->total_mounted_count; // 记录每个储位的所有批次现在已占用的数量
         }
-        if (count($warehouseStorage) > 0) {
+        $warehouseStorageCount = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)
+            ->where('commodity_id', $commodityId)
+            ->where('warehouse_id', $warehouseId)->count();
+        if ($warehouseStorageCount > 0) {
             $returnData['status'] = WarehousesStorage::AVAILABLE_STATUS_OCCUPY;
         }
 
@@ -343,13 +347,10 @@ class StorageManager
             ->where('warehouse_id', $warehouseId)
             ->where('is_transport', true)
             ->limit($maxLimit);
-        //先只取未满的储位
-        $warehouseStorage = $warehouseStorageModel->where('is_full', false)->get();
-        if ($warehouseStorage->isEmpty()) {
-            //没有未满的储位，则取已经满的储位。方便判断是否首次上架，有上架过储位代表非首次
-            $warehouseStorage = $warehouseStorageModel->where('is_full', true)->get();
-        }
-        if (count($warehouseStorage) > 0) {
+        $warehouseStorageNoTypeModel = clone $warehouseStorageModel;
+        $warehouseStorage = $warehouseStorageModel->whereIn('allow_type', ['all', 'putaway'])->where('is_full', false)->get();
+        $warehouseStorageCount = $warehouseStorageNoTypeModel->count();
+        if ($warehouseStorageCount > 0) {
             $returnData['status'] = WarehousesStorage::AVAILABLE_STATUS_OCCUPY;
         }
         foreach ($warehouseStorage as $storage) {

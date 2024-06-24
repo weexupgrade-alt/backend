@@ -271,7 +271,9 @@ class WarehouseEntriesController extends BaseController
                         throw new LogicException('未找到对应的入库单，请核对');
                     }
                     //转运箱子详情表
-                    $stockTakeBoxs = WarehouseEntriesStockTakeBox::query()->where('stocktake_id', $stockTakeId)->get();
+                    $stockTakeBoxs = WarehouseEntriesStockTakeBox::query()->with(['box' => function ($query) {
+                        $query->select('id', 'boxId', 'state');
+                    }])->where('stocktake_id', $stockTakeId)->select('box_id', 'id', 'stocktake_id')->get();
                     if ($stockTakeBoxs->isEmpty()) {
                         throw new LogicException('清点数据箱子数据为空');
                     }
@@ -279,6 +281,7 @@ class WarehouseEntriesController extends BaseController
                     $manager = new TransportShelvesManager($dataType, 0, $entry->warehouse_id, $stockTakeBoxs->count(), $stockTake->source, $stockTake->source_id, $entry->user_id, $stockTake->is_transport);
                     $shelvesStorageInfo = $manager->shelvesStorageInfo();
                     $data['data'] += $shelvesStorageInfo;
+                    $data['stock_take_boxes'] = $stockTakeBoxs;
                     $data['total'] += 1;
                 }
             } else {

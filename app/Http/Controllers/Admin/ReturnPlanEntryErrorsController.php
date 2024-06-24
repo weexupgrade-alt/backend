@@ -109,7 +109,11 @@ class ReturnPlanEntryErrorsController extends BaseController
         if (is_null($newCommodity)) {
             return $this->response([], $entryError->new_barcode . ' 产品不存在，请确认', 422);
         }
-        $returnPlan = $entryError->entry;
+        if($entryError->entry){
+            $returnPlan = $entryError->entry;
+        }else {
+            $returnPlan = $entryError->entryBox->entry;
+        }
 
         /**
          * 大宗货物独有逻辑，大宗货物不能上架流通区
