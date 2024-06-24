@@ -46,15 +46,22 @@ class CommoditiesControllerTest extends FeatureTestCase
         $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => $warehouseId,
             'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => $userId
+            'user_id' => $userId,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
+            'is_transport' => false,
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
         factory(BulkStorageBoxItem::class)->create([
+            'container_id' => $bulkWarehouseStorage->container_id,
             'box_id' => $bulkStorageBox->id,
             'commodity_id' => $bulkCommodity->id,
             'mounted_count' => 1,
+            'count' => 1,
+            'put_on_at' => now()->addDays(-1),
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
         factory(BulkStorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,

@@ -104,12 +104,14 @@ class SetTakeBatchIdTimeToNonTransportBulkStorageCommand extends Command
                 WITH FirstCommodity AS (
                     SELECT DISTINCT ON (container_id)
                         container_id,
+                        warehouse_id,
                         id AS first_id,
                         put_on_at AS first_put_on_at
                     FROM v2_warehouses_storage_box_commodities
                     WHERE data_type = 'bulk_commodity'
                     AND deleted_at IS NULL
                     AND released_at IS NULL
+                    AND mounted_count > 0
                     ORDER BY container_id, put_on_at ASC
                 )
                 UPDATE v2_warehouses_storages s
@@ -117,6 +119,7 @@ class SetTakeBatchIdTimeToNonTransportBulkStorageCommand extends Command
                     take_batch_time = fc.first_put_on_at
                 FROM FirstCommodity fc
                 WHERE s.container_id::integer = fc.container_id
+                AND s.warehouse_id = fc.warehouse_id
                 AND s.data_type = 'bulk_commodity'
                 AND s.user_id IS NOT NULL
                 AND s.release_at IS NULL;
