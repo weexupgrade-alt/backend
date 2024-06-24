@@ -46,6 +46,6 @@ class BulkStorage3UpdateOldTableName extends Command
             DB::statement($sql);
         }
 
-        $this->info('全部表明修改成功！');
+        $this->info('全部表名修改成功！');
     }
 }

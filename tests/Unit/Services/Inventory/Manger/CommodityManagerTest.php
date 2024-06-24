@@ -86,8 +86,8 @@ class CommodityManagerTest extends FeatureTestCase
 
         $commodity->toBulkCommodity(1, $warehouseId, $bulkCommodity->barCode);
         $storage = WarehousesStorage::query()->where([
-            'warehouse_id'=>$warehouseId,
-            'storage_area'=>Warehouse::AREA_STACK,
+            'warehouse_id' => $warehouseId,
+            'storage_area' => Warehouse::AREA_STACK,
         ])->whereNull('commodity_id')->first();
         $task = WarehouseStorageTask::latest()->first();
         $adminUser = AdminUser::find(1);

@@ -241,7 +241,7 @@ class ChangeBarcodeTest extends TestCase
         $returnPlanEntryError->refresh();
         $this->assertEquals(ReturnPlanEntryError::STATE_BARCODE_CHANGED, $returnPlanEntryError->state);
 
-        //验证小转大库存数据
+        //验证库存数据
         $bulkCommodityContainer = BulkWarehouseStorage::query()->where([
             'warehouse_id' => 1,
             'container_id' => $storage['container_id'],

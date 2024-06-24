@@ -89,6 +89,8 @@ class BulkWarehouseStorage extends Storage implements Auditable
     public const SOURCE_RETURN_PLAN_DELETE = 'return-plan-delete';
     // 退仓入库异常货物
     public const CHANGE_METHOD_RETURN_PLAN_ERROR = 'return-plan-error';
+    //退仓入库异常货物认领
+    public const CHANGE_METHOD_RETURN_PLAN_ERROR_CLAIM = 'error-commodity-matched';
 
     // 允许的操作方式
     public const ALLOW_TYPE_ALL         = 'all';
