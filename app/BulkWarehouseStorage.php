@@ -18,6 +18,7 @@ use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -485,7 +486,10 @@ class BulkWarehouseStorage extends Storage implements Auditable
                 ->whereHas('box.container', function ($query) use ($source, $boxType) {
                     return $query
                         ->where('source', $source)
-                        ->whereIn('type', $boxType);
+                        ->where(function (Builder $_query) use ($boxType) {
+                            $_query->whereIn('type', $boxType)
+                                ->orWhereNull('type');
+                        });
                 })
                 ->get();
             if ($sourceItems->isNotEmpty()) {
@@ -512,11 +516,12 @@ class BulkWarehouseStorage extends Storage implements Auditable
         }
 
         $truckItems = $truckQuery
-            ->whereHas('box.container', function ($query) use ($truckType) {
-                return $query->whereIn('type', $truckType);
+            ->whereHas('box.container', function (Builder $query) use ($truckType) {
+                return $query->whereIn('type', $truckType)
+                            ->orWhereNull('type');
             })
             ->get();
-        if ($truckItems->isNotEmpty()) {
+        if ($truckItems->isNotEmpty()) { /** @phpstan-ignore-line */
             $items = $items->merge($truckItems);
         }
 
@@ -541,7 +546,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
         // 未指定储位id时，增加其他查询条件
         if (!$box->getContainerId()) {
             $containerQuery->where('warehouse_id', $warehouseId)
-                ->where('type', $storageType);
+                ->whereIn('type', [$storageType, null]);
         }
         $containerQuery->orderBy('numeric_container_id', 'asc');
 
