@@ -250,13 +250,7 @@ class CommoditiesController extends BaseController
         $query = BulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
             InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE, InventoryLog::EVENT_BULK_SCATTERED_CHANGE
         ])->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
-        $oldQuery = OldBulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
-            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE, InventoryLog::EVENT_BULK_SCATTERED_CHANGE
-        ])->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id())
-            ->where('created_at', '<', '2024-01-01 00:00:00');
 
-        // 此变量标识是否连表查询，如果有查询条件那么就连表查询
-        $isUnionAll = false;
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
             $commodityQuery = BulkCommodity::query();
@@ -270,19 +264,14 @@ class CommoditiesController extends BaseController
             }
             $commodityIds = $commodityQuery->pluck('id')->toArray();
             $query->whereIn('commodity_id', $commodityIds);
-            $oldQuery->whereIn('commodity_id', $commodityIds);
-            $isUnionAll = true;
         }
 
         if ($queryType) {
             if (in_array($queryType, array_column(BulkOutboundOrder::types(), 'type'))) {
                 $query->where('order_type', $queryType);
-                $oldQuery->where('order_type', $queryType);
             } else {
                 $query->where('change_method', $queryType);
-                $oldQuery->where('change_method', $queryType);
             }
-            $isUnionAll = true;
         }
 
         if ($queryDateRange) {
@@ -294,8 +283,6 @@ class CommoditiesController extends BaseController
                 throw new LogicException('导出时间范围不能超过三个月');
             }
             $query->whereBetween('created_at', [$from, $to]);
-            $oldQuery->whereBetween('created_at', [$from, $to]);
-            $isUnionAll = true;
         }
 
         if ($exportExcel) {
@@ -303,87 +290,26 @@ class CommoditiesController extends BaseController
                 $to = \now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
                 $query->whereBetween('created_at', [$from, $to]);
-                $oldQuery->whereBetween('created_at', [$from, $to]);
                 $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
             }
             $query->select(BulkCommodityStorageRecordsWriter::selectFields());
-            $oldQuery->select(BulkCommodityStorageRecordsWriter::selectFields());
 
-            /** @psalm-suppress InvalidArgument */
-            $newLogsQuery = $query->unionAll($oldQuery);
-            // 临时进行数据合并，这里要导出了
-            // 合并两张表的查询
-//            if ($isUnionAll) {
-//                /** @psalm-suppress InvalidArgument */
-//                $newLogsQuery = $query->unionAll($oldQuery);
-//            } else {
-//                $newLogsQuery = $query;
-//            }
-            $records = $newLogsQuery->get();
+            $records = $query->get();
             return (new BulkCommodityStorageRecordsWriter($records, \auth()->id() . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();
         }
 
         $query->orderBy('id', 'desc');
-        $oldQuery->orderBy('id', 'desc');
-        /** @psalm-suppress InvalidArgument */
-        $newLogsQuery = $query->unionAll($oldQuery);
-        // 合并两张表的查询
-//        if ($isUnionAll) {
-//            /** @psalm-suppress InvalidArgument */
-//            $newLogsQuery = $query->unionAll($oldQuery);
-//        } else {
-//            $newLogsQuery = $query;
-//        }
 
-        $logs = $newLogsQuery->paginate(request('perPage', 20));
-
-        // TODO 20200910 中英文临时处理
-        $isChinese = \App::getLocale() == 'zh_CN';
+        $logs = $query->paginate(request('perPage', 20));
 
         /** @psalm-suppress UndefinedInterfaceMethod */
-        $collect = $logs->getCollection()->filter(function ($log) use ($isChinese) {
+        $collect = $logs->getCollection()->filter(function ($log) {
             if ($log->commodity_id) {
                 $log['user_id'] = $log->user_id;
                 $log['name'] = $log->commodity_name;
                 $log['bar_code'] = $log->commodity_barcode;
 
                 $log['count'] = $log->add_quantity > 0 ? $log->add_quantity : $log->deduce_quantity;
-                switch ($log->change_method) {
-                    case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY:
-                        $name = $log['add_quantity'] > 0 ? '零星上架' : '零星下架';
-                        $log['type'] = $isChinese ? $name : 'BULK SCATTER PUTAWAY';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
-                        $log['type'] = $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
-                        $log['type'] = $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
-                        $log['type'] = $isChinese ? '头程入库' : 'BULK WAREHOUSE ENTRY';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY:
-                        $log['type'] = $isChinese ? '退仓入库' : 'RETURN PLAN ENTRY';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE:
-                        $log['type'] = $isChinese ? '退仓计划删除' : 'RETURN PLAN DELETE';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
-                        $log['type'] = $isChinese ? '弃置' : 'BULK COMMODITY DISCARD';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER:
-                        $log['type'] = $isChinese ? '出库' : 'BULK OUTBOUND ORDER' . "({$log->order_type})";
-                        $log['type'] .= '(' . $log->order_type . ')';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
-                        $log['type'] = $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED:
-                        $log['type'] = $isChinese ? '异常货物认领' : 'ERROR COMMODITY MATCHED';
-                        break;
-                    default:
-                        $log['type'] = $log->change_method;
-                }
             }
 
             // 将返回的 container 内容替换为 join_container_id

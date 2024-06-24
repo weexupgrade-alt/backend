@@ -238,18 +238,13 @@ class BulkCommodity extends Commodity implements Auditable
      */
     public function warehouseMountedCountRealTimeByType($warehouseId, $isTransport = false, $area = null)
     {
-        if ($isTransport) {
-            $container_type = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
-        } else {
-            $container_type = [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
-        }
         return BulkStorageBoxItem::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })
-            ->whereHas('box.container', function ($query) use ($container_type, $warehouseId, $area) {
+            ->whereHas('box.container', function ($query) use ($isTransport, $warehouseId, $area) {
                 return $query->where('warehouse_id', $warehouseId)
-                    ->whereIn('type', $container_type)
+                    ->where('is_transport', $isTransport)
                     ->when($area, function ($query) use ($area) {
                         return $query->where('storage_area', $area);
                     });

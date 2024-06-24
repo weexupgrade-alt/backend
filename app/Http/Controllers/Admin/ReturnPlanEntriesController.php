@@ -152,7 +152,7 @@ class ReturnPlanEntriesController extends BaseController
     {
         $shelvesData = $request->input('shelves_data');
         $stockTakeId = $request->input('stocktake_id');
-        $isInboundFirst = $request->input('isInboundFirst', false);
+//        $isInboundFirst = $request->input('isInboundFirst', false);
 
         // 验证上架数据和清点数据是否一致
         StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData);
@@ -183,7 +183,7 @@ class ReturnPlanEntriesController extends BaseController
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
 
-        DB::transaction(function () use ($shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res, $now, $warehouseId, $entry, $returnBox, $isInboundFirst) {
+        DB::transaction(function () use ($shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res, $now, $warehouseId, $entry, $returnBox) {
             $userId = $entry->user_id;
 
             // 储位排他锁
@@ -247,8 +247,8 @@ class ReturnPlanEntriesController extends BaseController
 
                 // 执行扣费
                 // 保存退仓的一些扣费属性
-                $returnBox->is_inbound_first = $isInboundFirst;
-                $returnBox->save();
+//                $returnBox->is_inbound_first = $isInboundFirst;
+//                $returnBox->save();
                 // 这里要设置一个储位编号，没有储位编号所以不设置，只执行后面的检查逻辑
                 $returnBox->performCheck();
                 $returnBox->charge();

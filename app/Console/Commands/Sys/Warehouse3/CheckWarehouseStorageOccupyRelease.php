@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Sys\Warehouse3;
 
 use App\Helper;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -50,6 +51,7 @@ class CheckWarehouseStorageOccupyRelease extends Command
     public function checkWarehouseStorageCommodity()
     {
         WarehousesStorageCommodity::query()
+            ->withoutGlobalScope(DataTypeScope::class)
             ->where('mounted_count', '>', 0)
             ->groupBy(['commodity_id', 'warehouse_id', 'id'])
             ->chunkById($this->chunkNum, function ($rows) {
@@ -74,11 +76,13 @@ class CheckWarehouseStorageOccupyRelease extends Command
     public function checkWarehouseStorage()
     {
         WarehousesStorage::query()
+            ->withoutGlobalScope(DataTypeScope::class) // 这样不管大宗还是小包储位，都能查到
             ->whereNotNull('commodity_id')
             ->chunkById($this->chunkNum, function ($rows) {
                 foreach ($rows as $row) {
                     // 去反查批次
                     $exist = WarehousesStorageCommodity::query()
+                        ->withoutGlobalScope(DataTypeScope::class) // 这样不管大宗还是小包批次，都能查到
                         ->where('mounted_count', '>', 0)
                         ->where('warehouse_id', $row->warehouse_id)
                         ->where('container_id', $row->container_id)
@@ -88,6 +92,7 @@ class CheckWarehouseStorageOccupyRelease extends Command
                         //检查是否还有密集区，有就跳过这种情况。因为：流通区发货商品，如果还有密集区库存，即使流通区空了，也不能释放流通区储位。
                         if ($row->storage_area == Warehouse::AREA_RACK) {
                             $stackExists = WarehousesStorage::query()
+                                ->withoutGlobalScope(DataTypeScope::class)
                                 ->where('warehouse_id', $row->warehouse_id)
                                 ->where('storage_area', Warehouse::AREA_STACK)
                                 ->where('commodity_id', $row->commodity_id)
@@ -106,10 +111,12 @@ class CheckWarehouseStorageOccupyRelease extends Command
                             $helpMsg .= "密集区是否存在：" . ($stackExists ? '是' : '否') . ' | ';
                             $helpMsg .= "流通区发货是否存在：" . ($areaCheck ? '是' : '否') . ' | ';
                             $data = WarehousesStorage::query()
+                                ->withoutGlobalScope(DataTypeScope::class)
                                 ->where('warehouse_id', $row->warehouse_id)
                                 ->where('storage_area', Warehouse::AREA_STACK)
                                 ->where('commodity_id', $row->commodity_id)
-                                ->first()->toArray();
+                                ->first()
+                                ->toArray();
                             $helpMsg .= "密集区数据：" . ($data ? json_encode($data) : '无') . ' | ';
                             $data = WarehouseCommoditiesArea::query()
                                 ->where('warehouse_id', $row->warehouse_id)

@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\DB;
 
 class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
 {
-    // TODO 2023-11-29 延期旺季附加费时间 2024-12-30
-    private $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
+    // 退仓是否收取旺季附加费待定，如果首次修改此处时间
+    private $busyTime = ['2000-01-01 00:00:00', '2000-00-00 00:00:01'];
     private $today;
 
     // 执行扣费的周期(天)
@@ -96,6 +96,28 @@ class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+
+    // 重写组织数据来源
+    protected function getChargeableBoxItems()
+    {
+        if (is_null($this->chargeableBoxItems)) {
+            $query = BulkStorageBoxItem::query()
+                // 有免租期的存在，所以在组织数据的时候排除还未到扣费时间的批次
+                ->where('next_paid_at', '<=', Carbon::now())
+                ->where('mounted_count', '>', 0)
+                ->whereHas('batch', function ($query) {
+                    // 从上架批次这里只拿取退仓的数据来源
+                    return $query->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+                });
+            $query->setEagerLoads([]);
+
+            $query->where('storage_batch_id', $this->chargeable->parent_batch_id);
+            $query->where('commodity_id', $this->chargeable->commodity_id);
+
+            $this->chargeableBoxItems = $query->get();
+        }
+        return $this->chargeableBoxItems;
     }
 
     // 退仓部分暂不考虑折扣

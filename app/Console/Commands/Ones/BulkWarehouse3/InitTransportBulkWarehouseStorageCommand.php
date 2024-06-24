@@ -122,7 +122,8 @@ class InitTransportBulkWarehouseStorageCommand extends Command
             WHERE wsb.data_type = 'bulk_commodity'
             AND wsb.storage_area IS NULL
             AND ws.user_id IS NOT NULL
-            AND ws.type in ('transport_box', 'transport_truck');
+            AND ws.type in ('transport_box', 'transport_truck')
+            AND wsb.deleted_at IS NULL;
         EOF;
         $storageBoxesStorageAreaIsNullCountBefore = DB::selectOne($storageBoxesStorageAreaIsNullSql)->totalcount;
         $this->handelMsg('初始化之前没有 storage_area 的储位箱子数量：' . $storageBoxesStorageAreaIsNullCountBefore);
@@ -140,7 +141,8 @@ class InitTransportBulkWarehouseStorageCommand extends Command
                 WHERE data_type = 'bulk_commodity'
                 AND storage_area IS NULL
                 AND user_id IS NOT NULL
-                AND type in ('transport_box', 'transport_truck');
+                AND type in ('transport_box', 'transport_truck')
+                AND release_at IS NULL;
             EOF);
 
             // 设置储位的 is_transport = true
@@ -163,7 +165,8 @@ class InitTransportBulkWarehouseStorageCommand extends Command
                 AND wsb.data_type = 'bulk_commodity'
                 AND wsb.storage_area IS NULL
                 AND ws.user_id IS NOT NULL
-                AND ws.type in ('transport_box', 'transport_truck');
+                AND ws.type in ('transport_box', 'transport_truck')
+                AND wsb.deleted_at IS NULL;
             EOF);
 
             DB::commit();

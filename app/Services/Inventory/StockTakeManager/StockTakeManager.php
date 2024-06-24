@@ -34,7 +34,13 @@ class StockTakeManager
      */
     public $tracking;
 
-    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false, $boxes = [], $tracking = null)
+    /**
+     * 额外的参数，自由组合
+     * @var array
+     */
+    public $params;
+
+    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false, $boxes = [], $tracking = null, $params = [])
     {
         $this->commodities = $commodities;
         $this->sourceType = $sourceType;
@@ -44,6 +50,7 @@ class StockTakeManager
         $this->isRobotJob = $isRobotJob;
         $this->boxes = $boxes;
         $this->tracking = $tracking;
+        $this->params = $params;
     }
 
     /**

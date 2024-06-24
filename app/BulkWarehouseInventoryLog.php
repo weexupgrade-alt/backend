@@ -5,6 +5,7 @@ namespace App;
 use App\Observers\UserDisableObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Support\Facades\App;
 use InvalidArgumentException;
 
 /**
@@ -29,6 +30,14 @@ class BulkWarehouseInventoryLog extends ModelLog
 
     protected $casts = [
         'meta' => 'array',
+    ];
+
+    protected $hidden = [
+        'changeMethod'
+    ];
+
+    protected $appends = [
+        'human_change_method'
     ];
 
     public function logable()
@@ -141,5 +150,54 @@ class BulkWarehouseInventoryLog extends ModelLog
             }
         }
         return $container;
+    }
+
+    public function humanChangeMethod()
+    {
+        $isChinese = App::getLocale() == 'zh_CN';
+
+        switch ($this->change_method) {
+            case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
+                $changeMethod =  $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
+                break;
+            case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY:
+                $name = $this->add_quantity > 0 ? '零星上架' : '零星下架';
+                $changeMethod = $isChinese ? $name : 'BULK SCATTER PUTAWAY';
+                break;
+            case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
+                $changeMethod = $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
+                break;
+            case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
+                $changeMethod = $isChinese ? '头程入库' : 'BULK WAREHOUSE ENTRY';
+                break;
+            case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY:
+                $changeMethod = $isChinese ? '退仓入库' : 'RETURN PLAN ENTRY';
+                break;
+            case InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE:
+                $changeMethod = $isChinese ? '退仓计划删除' : 'RETURN PLAN DELETE';
+                break;
+            case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
+                $changeMethod = $isChinese ? '弃置' : 'BULK COMMODITY DISCARD';
+                break;
+            case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER:
+                $changeMethod =  $isChinese ? '出库' : 'BULK OUTBOUND ORDER';
+                $changeMethod .= '(' . $this->order_type . ')';
+                break;
+            case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
+                $changeMethod = $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
+                break;
+            case InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED:
+                $changeMethod = $isChinese ? '异常货物认领' : 'ERROR COMMODITY MATCHED';
+                break;
+            default:
+                $changeMethod = $this->change_method;
+        }
+
+        return $changeMethod;
+    }
+
+    public function getHumanChangeMethodAttribute()
+    {
+        return $this->humanChangeMethod();
     }
 }

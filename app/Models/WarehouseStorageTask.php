@@ -715,8 +715,8 @@ class WarehouseStorageTask extends Model implements Auditable
                     'container_id' => $container['container_id'],
                     'storage_area' => $container['storage_area'],
                     'warehouses_storages_id' => $container['id'],
-                    'maxcount' => $container['maxcount'],
-                    'can_count' => $container['maxcount'],
+                    'maxcount' => $container['maxcount'] ?? 0,
+                    'can_count' => $container['maxcount'] ?? 0,
                     'user_id' => $this->user_id,
                 ]);
                 $recommend->save();
@@ -731,9 +731,10 @@ class WarehouseStorageTask extends Model implements Auditable
         $task = null;
 
         \DB::transaction(function () use ($count, $sourceType, $fromContainer, $recommendContainers, $user, $warehouseId, $commodityId, &$task) {
-            self::notBacklogWhenTransfer($commodityId, $warehouseId);
+            self::notBacklogWhenTransfer($commodityId, $warehouseId, $sourceType);
 
-            $transferCount = $sourceType == self::SOURCE_COMMODITY_TRANSFER ? $fromContainer->total_mounted_count : $count;
+            // 大宗/小包商品转移取储位的全部数量
+            $transferCount = in_array($sourceType, [self::SOURCE_COMMODITY_TRANSFER, self::SOURCE_BULK_COMMODITY_TRANSFER]) ? $fromContainer->total_mounted_count : $count;
             $task = new WarehouseStorageTask([
                 'source_type' => $sourceType,
                 'source_id' => $commodityId,
@@ -748,8 +749,11 @@ class WarehouseStorageTask extends Model implements Auditable
                     'from_container_id' => $fromContainer->id,
                 ],
             ]);
-            // 如果是跨区域转移，需要生成下架方案
-            if ($sourceType == self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
+            // 如果是跨区域转移(大宗/小包)，需要生成下架方案
+            if (
+                $sourceType == self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER ||
+                $sourceType == self::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER
+            ) {
                 WarehousesStorageCommoditiesBacklog::generate(
                     $commodityId,
                     $warehouseId,
@@ -768,8 +772,8 @@ class WarehouseStorageTask extends Model implements Auditable
                     'container_id' => $container['container_id'],
                     'storage_area' => $container['storage_area'],
                     'warehouses_storages_id' => $container['id'],
-                    'maxcount' => $container['maxcount'],
-                    'can_count' => $container['maxcount'],
+                    'maxcount' => $container['maxcount'] ?? 0,
+                    'can_count' => $container['maxcount'] ?? 0,
                     'user_id' => $user->id,
                 ]);
                 $recommend->save();
@@ -965,19 +969,27 @@ class WarehouseStorageTask extends Model implements Auditable
     /**
      * @param $commodityId
      * @param $warehouseId
+     * @param $sourceType
      * @return void
      * @throws LogicException
      * 确保当前商品在当前仓库，没有待出库的任务
      * 转移(同区/跨区)时，调用到
      */
-    public static function notBacklogWhenTransfer($commodityId, $warehouseId): void
+    public static function notBacklogWhenTransfer($commodityId, $warehouseId, $sourceType): void
     {
+        $isBulk = in_array($sourceType, [WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER]);
+        $sourceType = $isBulk ? [
+            WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
+            WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
+        ] : [
+            WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER,
+            WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
+        ];
         $existTask = WarehouseStorageTask::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
             'status' => [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT],
-        ])->whereNotIn('source_type', [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])
-            ->get();
+        ])->whereNotIn('source_type', $sourceType)->get();
         $existBackLog = WarehousesStorageCommoditiesBacklog::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
@@ -986,10 +998,12 @@ class WarehouseStorageTask extends Model implements Auditable
         ])->get();
         $messageArr = [];
         if ($existTask->isNotEmpty()) {
-            $messageArr[] = ".商品：{$existTask->first()->commodity->barCode} 有未完成的待办任务，请完成后再操作";
+            $commodity = $isBulk ? $existTask->first()->bulkCommodity : $existTask->first()->commodity;
+            $messageArr[] = ".商品：{$commodity->barCode} 有未完成的待办任务，请完成后再操作";
         }
         if ($existBackLog->isNotEmpty()) {
-            $orderIds = OutboundOrder::select('orderId')
+            $outboundOrderClass = $isBulk ? BulkOutboundOrder::class : OutboundOrder::class;
+            $orderIds = $outboundOrderClass::select('orderId')
                 ->whereIn('id', $existBackLog->pluck('source_id'))->pluck('orderId')
                 ->implode(", ");
             $messageArr[] = ".商品：{$existBackLog->first()->commodity->barCode} 已经被 {$orderIds} 锁定，请先完成这些订单";
