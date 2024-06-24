@@ -351,48 +351,13 @@ class BulkCommodity extends Commodity implements Auditable
             }
 
             foreach ($entryErrors as $entryError) {
-                // 异常货物同tracking所占储位对应的产品，该异常货物上架后就放该储位该tracking下
-                $warehouseId = $entryError->storageBox->container->warehouse_id;
                 $errorCommodity = static::query()->where('barCode', $this->barCode)->first();
-
                 if (!$errorCommodity) {
                     continue;
                 }
 
-                $warehouseBox = BulkWarehouseBox::build(
-                    [
-                        [
-                            'commodity' => $errorCommodity,
-                            'count' => $entryError->count,
-                        ],
-                    ],
-                    $warehouseId,
-                    BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
-                    $entryError->tracking
-                );
-
-                //创建上架批次记录 (一次异常就是一次上架批次); 并在后续确定需要创建boxItem的时候才save。
-                $storageBatch = new BulkWarehousesPutStorageBatch();
-                $storageBatch->user_id = $warehouseBox->userId();
-                $storageBatch->warehouse_id = $warehouseBox->warehouseId();
-                $storageBatch->source = $warehouseBox->sourceFrom();
-                $storageBatch->source_id = $entryError->entryBox ? $entryError->entryBox->entry_id : null;
-                $storageBatch->put_at = Carbon::now();
-
-                // 占用储位，储位下的tracking
-                $warehouseBox->setMeta('storageBatch', $storageBatch);
-
-                $warehouseBox->setMeta('storageBatch', $storageBatch);
-                $warehouseBox->setMeta('commodity', $errorCommodity);
-
-                $inventoryManager = new BulkReturnErrorMatchedManager($warehouseBox);
-                $logMeta['storageBatch'] = $storageBatch->id;
-                $logMeta['action'] = 'error-commodity-barcode-matched';
-                $inventoryManager->setMeta($logMeta);
-                $inventoryManager->doInventory();
-
-                // 异常货物转为正常货物, 该barcode不再属于异常货物
-                $entryError->delete();
+                $entryError->claim_state = ReturnPlanEntryError::CLAIM_STATE_NEW_CLAIM;
+                $entryError->save();
             }
         });
     }

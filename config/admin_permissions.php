@@ -1146,6 +1146,12 @@ return [
                 ]
             ],
             [
+                'name' => '异常货物认领上架',
+                'values' => [
+                    'admin.return-plan-entry-errors.claim-barcode-put-away',
+                ]
+            ],
+            [
                 'name' => '删除异常货物',
                 'values' => [
                     'admin.return-plan-entry-errors.destroy'

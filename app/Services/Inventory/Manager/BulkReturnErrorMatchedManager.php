@@ -2,35 +2,43 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkWarehouseBox;
-use App\InventoryLog;
+use App\BulkCommodity;
+use App\BulkWarehouseStorage;
 use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
+use App\Warehouse;
 
 class BulkReturnErrorMatchedManager extends InventoryManager
 {
     // 库存变更业务: 大宗异常货物认领
-    public function __construct(BulkWarehouseBox $box)
+    public function __construct(BulkCommodity $bulkCommodity)
     {
-        $this->inventoryable = $box;
-        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('container', InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED);
-    }
-
-    public function saveInventoryLog()
-    {
-        /** @var BulkWarehousePutAwayLogBuilder $loggerBuilder */
-        $loggerBuilder = $this->loggerBuilder;
-        $loggerBuilder->setMeta(is_array($this->meta) ? $this->meta : [$this->meta]);
-        $loggerBuilder->saveLog();
+        $this->inventoryable = $bulkCommodity;
+        $this->inventoryChangeCount = $bulkCommodity->transferCount;
     }
 
     public function saveInventories()
     {
-        /** @var BulkWarehouseBox $bulkWarehouseBox */
-        $bulkWarehouseBox = $this->inventoryable;
+        $this->warehouseManager = new BulkWarehouseManager();
+        $sourceId = isset($this->externalData['source_id']) ? $this->externalData['source_id'] : null;
+        $storageBatch = $this->externalData['storageBatch'];
+        $now = $this->externalData['now'];
+        $containerType = $this->externalData['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
+        $this->result = $this->warehouseManager->putAway(
+            $this->inventoryable->id,
+            $this->externalData['warehouse_id'],
+            $this->inventoryChangeCount,
+            BulkWarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR_CLAIM,
+            $this->getMeta(),
+            null,
+            $sourceId,
+            $this->getContainerId(),
+            $this->getStorageArea(),
+            $this->getMaxcount(),
+            $storageBatch,
+            $now,
+            $containerType
+        );
 
-        $inventoryManager = new BulkWarehouseManager($bulkWarehouseBox);
-        $inventoryManager->setLogBuilder($this->loggerBuilder);
-        return $inventoryManager->putAway();
+        return $this->result;
     }
 }
