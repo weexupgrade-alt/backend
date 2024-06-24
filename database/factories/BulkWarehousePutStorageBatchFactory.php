@@ -9,7 +9,6 @@ use Illuminate\Support\Carbon;
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(\App\BulkWarehousesPutStorageBatch::class, function (Faker $faker) {
     return [
-        'id' => $faker->randomNumber(),
         'user_id' => $faker->randomNumber(),
         'warehouse_id' => function () {
             return factory(Warehouse::class)->create()->id;
