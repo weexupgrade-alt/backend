@@ -192,14 +192,14 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
         $query = BulkStorageBoxItem::query()
             // ->where('next_paid_at', '<=', Carbon::now())
             ->where('mounted_count', '>', 0)
-            ->where('batch', function ($query) {
+            ->whereHas('batch', function ($query) {
                 // 大宗非转运扣除储位费，要去除退仓的那部分，
                 // 但是这里从批次来源来拿取数据的话，会拿取到转运的数据，所以在下面继续判断非转运
-                return $query->where('source', '<>', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+                return $query->where('source', '!=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
             })
-            ->whereHas('box.container.histories', function ($query) {
-                $types = [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
-                return $query->whereRaw('released_at is null and (type = ? or type = ?)', $types);
+            ->whereHas('box.container', function ($query) {
+                // 由于拿的是所有的大宗的批次，会涉及到转运批次，所以此处去除转运部分的
+                return $query->where('is_transport', false);
             });
 
         if ($select) {
