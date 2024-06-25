@@ -98,11 +98,11 @@ class SetTakeBatchIdTimeToNonTransportBulkStorageCommand extends Command
 
         DB::beginTransaction();
         try {
-            // 设置储位默认发货区域
-            $this->handelMsg('开始设置储位默认发货区域');
+            // 开始设置最老批次
+            $this->handelMsg('开始设置最老批次');
             DB::statement(<<<EOF
                 WITH FirstCommodity AS (
-                    SELECT DISTINCT ON (container_id)
+                    SELECT DISTINCT ON (container_id, warehouse_id)
                         container_id,
                         warehouse_id,
                         id AS first_id,
@@ -112,7 +112,7 @@ class SetTakeBatchIdTimeToNonTransportBulkStorageCommand extends Command
                     AND deleted_at IS NULL
                     AND released_at IS NULL
                     AND mounted_count > 0
-                    ORDER BY container_id, put_on_at ASC
+                    ORDER BY container_id, warehouse_id, put_on_at ASC
                 )
                 UPDATE v2_warehouses_storages s
                 SET take_batch_id = fc.first_id,
