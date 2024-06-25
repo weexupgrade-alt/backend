@@ -487,7 +487,7 @@ class BulkWarehouseManager
                 $log->setBeforeMaxCount($batch->container->maxcount);
                 $log->setAfterMaxCount($batch->container->maxcount);
                 $log->setCommodity($commodity);
-                if ($backLog->source == WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER){
+                if ($backLog->source == WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER) {
                     $bulkOrder = BulkOutboundOrder::find($backLog->source_id);
                     $log->setOrderId($backLog->source_id);
                     $log->setOrderNo($bulkOrder->orderId);
