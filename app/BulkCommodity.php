@@ -238,18 +238,13 @@ class BulkCommodity extends Commodity implements Auditable
      */
     public function warehouseMountedCountRealTimeByType($warehouseId, $isTransport = false, $area = null)
     {
-        if ($isTransport) {
-            $container_type = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
-        } else {
-            $container_type = [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
-        }
         return BulkStorageBoxItem::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })
-            ->whereHas('box.container', function ($query) use ($container_type, $warehouseId, $area) {
+            ->whereHas('box.container', function ($query) use ($isTransport, $warehouseId, $area) {
                 return $query->where('warehouse_id', $warehouseId)
-                    ->whereIn('type', $container_type)
+                    ->where('is_transport', $isTransport)
                     ->when($area, function ($query) use ($area) {
                         return $query->where('storage_area', $area);
                     });
@@ -351,48 +346,13 @@ class BulkCommodity extends Commodity implements Auditable
             }
 
             foreach ($entryErrors as $entryError) {
-                // 异常货物同tracking所占储位对应的产品，该异常货物上架后就放该储位该tracking下
-                $warehouseId = $entryError->storageBox->container->warehouse_id;
                 $errorCommodity = static::query()->where('barCode', $this->barCode)->first();
-
                 if (!$errorCommodity) {
                     continue;
                 }
 
-                $warehouseBox = BulkWarehouseBox::build(
-                    [
-                        [
-                            'commodity' => $errorCommodity,
-                            'count' => $entryError->count,
-                        ],
-                    ],
-                    $warehouseId,
-                    BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
-                    $entryError->tracking
-                );
-
-                //创建上架批次记录 (一次异常就是一次上架批次); 并在后续确定需要创建boxItem的时候才save。
-                $storageBatch = new BulkWarehousesPutStorageBatch();
-                $storageBatch->user_id = $warehouseBox->userId();
-                $storageBatch->warehouse_id = $warehouseBox->warehouseId();
-                $storageBatch->source = $warehouseBox->sourceFrom();
-                $storageBatch->source_id = $entryError->entryBox ? $entryError->entryBox->entry_id : null;
-                $storageBatch->put_at = Carbon::now();
-
-                // 占用储位，储位下的tracking
-                $warehouseBox->setMeta('storageBatch', $storageBatch);
-
-                $warehouseBox->setMeta('storageBatch', $storageBatch);
-                $warehouseBox->setMeta('commodity', $errorCommodity);
-
-                $inventoryManager = new BulkReturnErrorMatchedManager($warehouseBox);
-                $logMeta['storageBatch'] = $storageBatch->id;
-                $logMeta['action'] = 'error-commodity-barcode-matched';
-                $inventoryManager->setMeta($logMeta);
-                $inventoryManager->doInventory();
-
-                // 异常货物转为正常货物, 该barcode不再属于异常货物
-                $entryError->delete();
+                $entryError->claim_state = ReturnPlanEntryError::CLAIM_STATE_NEW_CLAIM;
+                $entryError->save();
             }
         });
     }

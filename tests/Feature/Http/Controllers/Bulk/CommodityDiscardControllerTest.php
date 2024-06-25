@@ -93,7 +93,11 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => $warehouseId,
             'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => $userId
+            'user_id' => $userId,
+            'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
+            'is_transport' => false,
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
@@ -142,6 +146,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulkCommodity->id,
+            'is_transport' => false,
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $container->id,

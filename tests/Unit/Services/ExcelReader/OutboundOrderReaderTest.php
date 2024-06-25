@@ -4,6 +4,7 @@ namespace Tests\Unit\Services\ExcelReader;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Models\WarehouseBindChannel;
 use App\OutboundOrder;
 use App\Services\ExcelReader\OutboundOrderReader;
 use App\User;
@@ -12,12 +13,14 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
+use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
 
 class OutboundOrderReaderTest extends FeatureTestCase
 {
     use SignIn;
     use WithFaker;
+    use MockData;
 
     private $user = null;
 
@@ -43,6 +46,9 @@ class OutboundOrderReaderTest extends FeatureTestCase
                 'state' => 'enabled',
             ]
         ]);
+
+        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'ZIPTO_EXP']);
+        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'POST_CAD']);
     }
 
     /**
@@ -215,5 +221,70 @@ class OutboundOrderReaderTest extends FeatureTestCase
         $response->assertStatus(200);
         $order =  OutboundOrder::where(['user_id' => $this->user->id])->first();
         $this->assertEquals(OutboundOrder::PACKAGE_TYPE_PLASTIC, $order->package_type);
+    }
+    /**
+     * 批量创建小包出库 - 成功
+     * @group OutboundOrders
+     */
+    public function testBatchStoreSuccess()
+    {
+        $header = [
+            '订单号',
+            '仓库代码',
+            '产品SKU',
+            '数量',
+            '店铺名',
+            '收货邮编',
+            '收货地址1',
+            '收货地址2',
+            '收货地址3',
+            '收货人名称',
+            '收货国家代码',
+            '收货省州',
+            '收货城市',
+            '联系电话',
+            '是否添加包材',
+            '物流渠道',
+            'SKU信息',
+            '是否需要签名',
+        ];
+        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
+        $data = [
+            $header,
+            [
+                $this->faker->word(),
+                'IL1',
+                $commodity->SKU,
+                1,
+                $this->faker->word(),
+                '60632',
+                '4101 W 42nd Pl, Chicago',
+                '',
+                '',
+                'TEST NAME',
+                'US',
+                'IL',
+                'Chicago',
+                '1234567890',
+                '不添加包材',
+                'FedEx_GRD_LARGE',
+                $this->faker->word(),
+                false,
+            ]
+        ];
+        $excel = $this->makeExcel($header, $data);
+
+        $this->signIn($this->user)->postJson(
+            route('home.outbound-orders.batch-store'),
+            ['file' => new UploadedFile($excel, 'test.xlsx')]
+        )->assertStatus(422)
+        ->assertSee('\u4e0d\u5b58\u5728'); //不存在
+
+        // 绑定仓库对应渠道
+        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD_LARGE']);
+        $this->signIn($this->user)->postJson(
+            route('home.outbound-orders.batch-store'),
+            ['file' => new UploadedFile($excel, 'test.xlsx')]
+        )->assertStatus(200);
     }
 }

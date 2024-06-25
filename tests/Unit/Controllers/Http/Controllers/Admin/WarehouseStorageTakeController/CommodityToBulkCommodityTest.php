@@ -252,5 +252,127 @@ class CommodityToBulkCommodityTest extends TestCase
         $bulkLog = BulkWarehouseInventoryLog::query()->where(['commodity_id' => $bulkCommodity->id])->orderByDesc('created_at')->get();
         $this->assertGreaterThanOrEqual(1, $bulkLog->count());
         $this->assertEquals(10, $bulkLog[0]->after_quantity);
+
+        //验证大宗的上架时间
+        $storageCommodity = $bulkCommodityContainer->storageCommodity;
+        $this->assertNotNull($storageCommodity);
+        $this->assertEquals($storageCommodity[0]['put_on_at'], $batch->put_on_at);
+    }
+
+    /**
+     * 验证小转大 第一步返回的大宗上架推荐储位
+     * @group CommodityToBulkCommodityTest-testHostMultiPutDataSuccess
+     */
+    public function testHostMultiPutDataSuccess()
+    {
+        $warehouseId = 1;
+        //构建商品、储位、上架批次
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $commodityContainer = WarehousesStorage::where('warehouse_id', $warehouseId)->first();
+        $commodityContainer->commodity_id = $commodity->id;
+        $commodityContainer->storage_area = Warehouse::AREA_RACK;
+        $commodityContainer->maxcount = 200;
+        $commodityContainer->is_full = false;
+        $commodityContainer->save();
+
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $warehouseId,
+            'commodity_id' => $commodity->id,
+            'container_id' => $commodityContainer->container_id,
+            'warehouse_id' => $warehouseId,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $commodityContainer->take_batch_id = $batch->id;
+        $commodityContainer->take_batch_time = $batch->put_on_at;
+        $commodityContainer->save();
+
+        $commodity->addWarehouseMountedCount(100, $warehouseId);
+
+        //创建小转大任务单
+        $data = $commodity->toArray();
+        $attributes = Commodity::changeAbleColumns();
+
+        // 筛选能够作为转化参数的数据
+        $data = array_filter($data, function ($v, $key) use ($attributes) {
+            return in_array($key, $attributes);
+        }, ARRAY_FILTER_USE_BOTH);
+        $bulkCommodity = new BulkCommodity($data);
+        $bulkCommodity->barCode = $commodity->barCode;
+        $bulkCommodity->save();
+
+        //占据3个储位
+        $commodityContainerLists = WarehousesStorage::query()->where([
+            'warehouse_id' => $warehouseId,
+            'storage_area' => Warehouse::AREA_STACK,
+            'is_full' => false,
+        ])->whereNull('commodity_id')->orderByDesc('id')->limit(3)->get();
+        foreach ($commodityContainerLists as $container) {
+            $container->commodity_id = $bulkCommodity->id;
+            $container->storage_area = Warehouse::AREA_STACK;
+            $container->maxcount = 200;
+            $container->is_full = false;
+            $container->save();
+
+            factory(WarehousesStorageCommodity::class)->create([
+                'count' => 200,
+                'mounted_count' => 195,
+                'user_id' => $warehouseId,
+                'commodity_id' => $bulkCommodity->id,
+                'container_id' => $container->container_id,
+                'warehouse_id' => $warehouseId,
+                'released_at' => null,
+                'storage_area' => Warehouse::AREA_STACK,
+            ]);
+        }
+
+        $task = factory(WarehouseStorageTask::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity->id,
+            'user_id' => 80000,
+            'source_id' => $commodity->id,
+            'source_type' => WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
+            'count' => 20,
+        ]);
+        $task->status = WarehouseStorageTask::STATUS_DRAFT;
+        $task->save();
+        factory(WarehouseStorageTaskLog::class)->create([
+            'meta' => ['warehouse_id' => 1, 'new_barCode' => $commodity->barCode, 'commodity_id' => $commodity->id],
+            'task_id' => $task->id
+        ]);
+        $taskId = $task->id;
+
+        // 去除锁，只要证明在创建任务的时候可以创建成功即可
+        SimpleRoughLock::delete(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+
+        $url = route('admin.storage-task.start', [
+            'id' => $taskId,
+        ]);
+        $response = $this->adminSignIn()->post($url);
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+
+        //小包有下架清单
+        $this->assertNotNull($content['data']['backlogs']);
+        //大宗有推荐储位
+        $this->assertNotNull($content['data']['shelves']['shelvesStorageInfo']);
+        //返回4个储位，3个历史储位，1个全新储位
+        $shelvesStorageInfo = $content['data']['shelves']['shelvesStorageInfo'];
+        $this->assertEquals(count($shelvesStorageInfo), 4);
+        $newShelves = $oldShelves = [];
+        foreach ($shelvesStorageInfo as $info) {
+            if (!$info['isNewStorage'] && $bulkCommodity->id == $info['commodity_id']) {
+                $oldShelves[] = $info;
+            } else {
+                $newShelves[] = $info;
+            }
+        }
+        $this->assertEquals(3, count($oldShelves));
+        $this->assertEquals(1, count($newShelves));
     }
 }

@@ -67,14 +67,12 @@ class FedexTest extends FeatureTestCase
         $this->assertEquals($commodity->width, $packageDimensions['width']);
     }
 
-
     /**
      * @return void
      * 测试超重附加费，重量转为用 g 计算后，如果超过 25000 g，应当加上超重附加费
      */
     public function testExtraPrice()
     {
-
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
             'weight' => 22600, //这个重量应当收取超重附加费

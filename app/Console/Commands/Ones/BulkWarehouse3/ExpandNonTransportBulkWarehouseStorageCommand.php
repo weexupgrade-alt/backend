@@ -210,8 +210,13 @@ class ExpandNonTransportBulkWarehouseStorageCommand extends Command
 
                 /** @var BulkStorageBox $box */
                 foreach ($boxes as $box) {
+                    $items = $box->items()
+                        ->where('mounted_count', '>', 0)
+                        ->whereNull('released_at')
+                        ->get();
+
                     /** @var BulkStorageBoxItem $item */
-                    foreach ($box->items as $item) { /** @phpstan-ignore-line */
+                    foreach ($items as $item) {
                         // 生成新储位
                         $newBulkWarehouseStorage = new BulkWarehouseStorage();
                         $newBulkWarehouseStorage->fill($existBulkWarehouseStorage->toArray());

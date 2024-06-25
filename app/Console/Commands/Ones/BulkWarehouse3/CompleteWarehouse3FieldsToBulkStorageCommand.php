@@ -107,6 +107,7 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
             WHERE data_type = 'bulk_commodity'
             AND storage_area IS NULL
             AND user_id IS NOT NULL
+            AND user_id IS NOT NULL
             AND type in ('box', 'truck');
         EOF;
         $containersStorageAreaIsNullCountBefore = DB::selectOne($containersStorageAreaIsNullSql)->totalcount;
@@ -129,6 +130,7 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
             INNER JOIN v2_warehouses_storages ws on wsb.container_id = ws.id
             WHERE wsb.data_type = 'bulk_commodity'
             AND wsb.storage_area IS NULL
+            AND wsb.deleted_at IS NULL
             AND ws.user_id IS NOT NULL
             AND ws.type in ('box', 'truck');
         EOF;
@@ -147,7 +149,10 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
                 OR wsbc.storage_area IS NULL
                 OR wsbc.source IS NULL
             )
+            AND wsb.deleted_at IS NULL
             AND wsbc.deleted_at IS NULL
+            AND wsbc.released_at IS NULL
+            AND wsbc.mounted_count > 0
             AND ws.user_id IS NOT NULL
             AND ws.type in ('box', 'truck');
         EOF;
@@ -177,7 +182,11 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
                 WHERE ws.id = vwsb.container_id
                 AND ws.data_type = 'bulk_commodity'
                 AND ws.user_id IS NOT NULL
-                AND ws.type in ('box', 'truck');
+                AND ws.type in ('box', 'truck')
+                AND vwsb.deleted_at IS NULL
+                AND vsc.deleted_at IS NULL
+                AND vsc.released_at IS NULL
+                AND vsc.mounted_count > 0;
             EOF);
 
             // 设置 v2_warehouses_storage_boxes 的默认发货区域
@@ -189,6 +198,7 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
                 WHERE wsb.container_id = ws.id
                 AND wsb.data_type = 'bulk_commodity'
                 AND wsb.storage_area IS NULL
+                AND wsb.deleted_at IS NULL
                 AND ws.user_id IS NOT NULL
                 AND ws.type in ('box', 'truck');
             EOF);
@@ -224,8 +234,14 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
                     )
                     AND ws.user_id IS NOT NULL
                     AND ws.type IN ('box', 'truck')
+                    AND wsb.deleted_at IS NULL
+                    AND wsbc.released_at IS NULL
+                    AND wsbc.mounted_count > 0
+                    AND wsbc.deleted_at IS NULL
                 ) AS subquery
                 WHERE wsbc.id = subquery.wsbc_id
+                AND wsbc.released_at IS NULL
+                AND wsbc.mounted_count > 0
                 AND wsbc.deleted_at IS NULL;
             EOF);
 

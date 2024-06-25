@@ -144,21 +144,37 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
         return $this->morphMany(ChargeDetail::class, 'chargeable');
     }
 
-    public function getStorageChargeDiscount($path)
+    public function getStorageChargeDiscount($commodityType, $putOnDays)
     {
-        $discount =  $this->commodity->user->getDiscount(
+        $discountRange = $this->commodity->user->getDiscount(
             $this->box->container->warehouse_id,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_BULK_COMMODITY,
             UserPanelService::MODE_BY_CARGO,
-            $path
+            $commodityType
         );
-        return $discount;
+        if ($discountRange) {
+            foreach ($discountRange as $dayRange => $value) {
+                $mather = new RangeMatcher($dayRange);
+                if ($mather->matching($putOnDays)) {
+                    return $value;
+                }
+            }
+        }
+        return null;
     }
 
-    public function getStorageChargeDiscountByPath($discount, $path)
+    public function getStorageChargeDiscountByPath($discountRange, $commodityType, $putOnDays)
     {
-        return $discount ? Arr::get($discount, $path, null) : null;
+        if ($discountRange && isset($discountRange[$commodityType])) {
+            foreach ($discountRange[$commodityType] as $dayRange => $value) {
+                $mather = new RangeMatcher($dayRange);
+                if ($mather->matching($putOnDays)) {
+                    return $value;
+                }
+            }
+        }
+        return null;
     }
 
     public function getStorageBusySeasonAddtionChargeDiscount()

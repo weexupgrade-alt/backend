@@ -12,7 +12,6 @@ use App\ReturnPlanEntryBoxItem;
 use App\ReturnPlanEntryError;
 use App\User;
 use App\Warehouse;
-use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -168,8 +167,8 @@ class ChangeBarcodeTest extends TestCase
 
         //检查异常货物的状态
         $returnPlanEntryError->refresh();
-        $this->assertEquals(ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE,$returnPlanEntryError->state);
-        $this->assertEquals($commodity->barCode,$returnPlanEntryError->new_barcode);
+        $this->assertEquals(ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE, $returnPlanEntryError->state);
+        $this->assertEquals($commodity->barCode, $returnPlanEntryError->new_barcode);
     }
 
     /**
@@ -204,16 +203,14 @@ class ChangeBarcodeTest extends TestCase
             'box_id' => $entryBox->id,
             'mounted_count' => 2,
         ]);
-        factory(BulkStorageBox::class)->create([
-            'tracking_no' => $trackingNumber
-        ]);
         //创建异常货物
         $returnPlanEntryError = factory(ReturnPlanEntryError::class)->create([
             'user_id' => $userId,
-            'entry_id' => $entry->id,
+            'entry_id' => null,
             'barcode' => 'abc_barcode',
             'new_barcode' => $commodity->barCode,
             'count' => 2,
+            'tracking' => $trackingNumber,
         ]);
         $returnPlanEntryError->state = ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE;
         $returnPlanEntryError->save();
@@ -244,7 +241,7 @@ class ChangeBarcodeTest extends TestCase
         $returnPlanEntryError->refresh();
         $this->assertEquals(ReturnPlanEntryError::STATE_BARCODE_CHANGED, $returnPlanEntryError->state);
 
-        //验证小转大库存数据
+        //验证库存数据
         $bulkCommodityContainer = BulkWarehouseStorage::query()->where([
             'warehouse_id' => 1,
             'container_id' => $storage['container_id'],

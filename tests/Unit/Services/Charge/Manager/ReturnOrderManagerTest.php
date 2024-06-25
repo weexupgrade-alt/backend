@@ -121,6 +121,12 @@ class ReturnOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_LONG') as $item) {
             $order = Mockery::mock(ReturnOrder::class)->makePartial();
             $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
+            $address->shouldReceive('getMutatedAttributes')->andReturn([]);
+            $address->postal_code = $item['postal_code'];
+            $address->country = $item['country'];
+            // 后续逻辑中的 Class 判断有误，MOCK 的 Class 不是原 ReturnOrder::class
+            $order->shouldReceive('shipToAddress')->andReturn($address); // 退件单原本获取shipFromAddress
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->actualLength = $item['length'];
@@ -142,6 +148,12 @@ class ReturnOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_WEIGHT') as $item) {
             $order = Mockery::mock(ReturnOrder::class)->makePartial();
             $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
+            $address->shouldReceive('getMutatedAttributes')->andReturn([]);
+            $address->postal_code = $item['postal_code'];
+            $address->country = $item['country'];
+            // 后续逻辑中的 Class 判断有误，MOCK 的 Class 不是原 ReturnOrder::class
+            $order->shouldReceive('shipToAddress')->andReturn($address); // 退件单原本获取shipFromAddress
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->actualLength = $item['length'];
@@ -163,6 +175,12 @@ class ReturnOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_LARGE') as $item) {
             $order = Mockery::mock(ReturnOrder::class)->makePartial();
             $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
+            $address->shouldReceive('getMutatedAttributes')->andReturn([]);
+            $address->postal_code = $item['postal_code'];
+            $address->country = $item['country'];
+            // 后续逻辑中的 Class 判断有误，MOCK 的 Class 不是原 ReturnOrder::class
+            $order->shouldReceive('shipToAddress')->andReturn($address); // 退件单原本获取shipFromAddress
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->actualLength = $item['length'];
@@ -185,6 +203,12 @@ class ReturnOrderManagerTest extends FeatureTestCase
             $order = Mockery::mock(ReturnOrder::class)->makePartial();
             $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
             $manager->shouldReceive('isBusySeason')->andReturn(true);
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
+            $address->shouldReceive('getMutatedAttributes')->andReturn([]);
+            $address->postal_code = $item['postal_code'];
+            $address->country = $item['country'];
+            // 后续逻辑中的 Class 判断有误，MOCK 的 Class 不是原 ReturnOrder::class
+            $order->shouldReceive('shipToAddress')->andReturn($address); // 退件单原本获取shipFromAddress
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->actualLength = $item['length'];

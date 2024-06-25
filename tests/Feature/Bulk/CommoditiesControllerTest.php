@@ -395,16 +395,13 @@ class CommoditiesControllerTest extends FeatureTestCase
             'state' => 'enabled',
         ]);
 
-        $this->signIn($this->user)
+        $response = $this->signIn($this->user)
             ->post(route('bulk.commodities.store', $commodity->toArray()));
+        $response->assertOk();
 
-        // 断言有一条出入库日志， 且出入库日志各项字段都能对上：
-        $this->assertDatabaseHas('v2_warehouse_inventory_logs', [
-            'warehouse_id' => 1,
-            'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
-            'add_quantity' => 1,
-            'after_quantity' => 1,
-        ]);
+        $error->refresh();
+        $this->assertEquals(ReturnPlanEntryError::CLAIM_STATE_NEW_CLAIM, $error->claim_state);
+        $this->assertEquals(ReturnPlanEntryError::STATE_WAITING_FOR_PROCESS, $error->state);
     }
 
 
@@ -495,6 +492,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         // 断言没有返回拼接储位编号
         $response->assertDontSee($container->join_container_id . ',' . $container1->join_container_id);
     }
+
     /**
      * SKU编码规则 商品创建失败
      * @return void
@@ -502,20 +500,20 @@ class CommoditiesControllerTest extends FeatureTestCase
     public function testFailSkuErrorCommoditiesBatchStore()
     {
         $header = [
-            'SKU' ,
-            '分类(必选)' ,
-            '条码' ,
-            '申报中文名称' ,
-            '申报英文名称' ,
-            '描述' ,
-            '申报价值($)' ,
-            '重量(g)' ,
-            '长(cm)' ,
-            '宽(cm)' ,
-            '高(cm)' ,
-            '海关编码' ,
-            '是否带电池' ,
-            '平台SKU' ,
+            'SKU',
+            '分类(必选)',
+            '条码',
+            '申报中文名称',
+            '申报英文名称',
+            '描述',
+            '申报价值($)',
+            '重量(g)',
+            '长(cm)',
+            '宽(cm)',
+            '高(cm)',
+            '海关编码',
+            '是否带电池',
+            '平台SKU',
         ];
         $data = [
             $header,
@@ -541,7 +539,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             route('bulk.commodities.batch-store'),
             ['file' => new UploadedFile($excel, 'test.xlsx')]
         )
-        ->assertStatus(422)
-        ->assertSee('Line: 2 SKU \u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26;'); // Line: 2 SKU 的最小长度为 5 字符;
+            ->assertStatus(422)
+            ->assertSee('Line: 2 SKU \u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26;'); // Line: 2 SKU 的最小长度为 5 字符;
     }
 }

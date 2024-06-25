@@ -193,7 +193,7 @@ class NonTransportEntryPutAwayNotFullTest extends FeatureTestCase
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
-            'container_id' => 100001,
+            'allow_type' => 'outbound',
             'data_type' => null,
         ]);
 

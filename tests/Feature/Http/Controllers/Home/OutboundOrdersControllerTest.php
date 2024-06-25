@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Home;
 
 use App\Commodity;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
+use App\Models\WarehouseBindChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -352,6 +353,19 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testStore()
     {
+        $shippingChannels = [
+            'FedEx_GRD',
+            'UPS_GRD',
+            'ZIPTO_EXP_PLUS',
+            'ZIPTO_EXP',
+        ];
+        foreach ($shippingChannels as $shippingChannels) {
+            factory(WarehouseBindChannel::class)->create([
+                'warehouse_id' => 1,
+                'channel_key' => $shippingChannels,
+            ]);
+        }
+
         $bodyList = array(
             0 =>
                 array(
@@ -561,6 +575,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+        ]);
+        factory(WarehouseBindChannel::class)->create([
+            'warehouse_id' => $outboundOrder->warehouse_id,
+            'channel_key' => 'ZIPTO_EXP_PLUS',
         ]);
         $outboundOrder->shipTo()->save($address);
         $bodyList = array(
