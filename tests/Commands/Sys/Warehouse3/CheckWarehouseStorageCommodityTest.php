@@ -122,13 +122,12 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
 
         $batch2 = factory(BulkStorageBoxItem::class)->create(array_merge([
             'commodity_id' => $bulks->last()
-        ], $batchAttribute));;
+        ], $batchAttribute));
+        ;
 
         $this->artisan("sys:check-warehouse3-storage-commodity");
         $logPath = storage_path('logs/check-warehouse3-storage-commodity.log');
         $this->assertFileExists($logPath);
         $this->assertStringContainsString("1. 储位序号: {$container->container_id} 区域: {$container->storage_area} 仓库ID: {$container->warehouse_id} 储位表有商品ID: {$container->commodity_id} 批次表有商品ID: {$batch1->commodity_id},{$batch2->commodity_id}", file_get_contents($logPath));
     }
-
-
 }
