@@ -419,9 +419,6 @@ class BulkWarehouseInventoryBuilder
         $this->changedStorages = $changedStorages;
     }
 
-
-
-
     public function checkAndSaveOld(BulkWarehouseInventoryLog $new, array $old, BulkCommodity|BulkWarehouseStorage $logable)
     {
         if (!$this->saveToOld) {
