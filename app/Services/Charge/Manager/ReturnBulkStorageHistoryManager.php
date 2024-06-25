@@ -38,11 +38,16 @@ class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
     {
         $query = BulkStorageBoxItem::query()
             // 有免租期的存在，所以在组织数据的时候排除还未到扣费时间的批次
-            ->where('next_paid_at', '<=', Carbon::now())
+                // 此处和非转运保持一致，不用担心免租期的问题
+//            ->where('next_paid_at', '<=', Carbon::now())
             ->where('mounted_count', '>', 0)
             ->whereHas('batch', function ($query) {
                 // 从上架批次这里只拿取退仓的数据来源
                 return $query->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+            })
+            ->whereHas('box.container', function ($query) {
+                // 由于拿的是所有的大宗的批次，会涉及到转运批次，所以此处去除转运部分的
+                return $query->where('is_transport', false);
             });
 
         $query->setEagerLoads([]);

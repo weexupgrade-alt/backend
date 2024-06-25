@@ -380,6 +380,8 @@ class BulkWarehouseInventoryBuilder
             'after_maxcount' => $this->getAfterMaxCount(),
             'data_type' => 'commodity',
             'event' => $this->getEvent(),
+            'commodity_name' => $this->getCommodity()->getDeclareNameAttribute(),
+            'commodity_barcode' => $this->getCommodity()->barCode,
         ];
     }
 }
