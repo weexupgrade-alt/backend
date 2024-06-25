@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Robot;
 
+use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use App\Models\RobotToteBin;
 use App\Models\RobotOrderJob;
@@ -109,6 +110,9 @@ class RobotOrderJobsAdminController extends Controller
 
         $taskQuery = RobotOrderJobTask::where('order_completed', false)
                             ->where('state', RobotOrderJobTask::STATE_COMPLETED);
+        // 区分大宗/小包
+        $isBulk = $this->isBulkRoute();
+        $outboundOrderClass = $isBulk ? BulkOutboundOrder::class : OutboundOrder::class;
         // 优先匹配 料箱编号
         if ($searchLabelSn) {
             if (!$this->labelScanable($query)) {
@@ -137,16 +141,16 @@ class RobotOrderJobsAdminController extends Controller
         $order = null;
         $allLabelSn = [];
         foreach ($taskQuery->cursor() as $task) {
-            $lockKey = 'ROBOT_SCAN_OUTBOUNDORDER_' . $task->orderable_id;
+            $lockKey = 'ROBOT_SCAN_OUTBOUNDORDER_' . $outboundOrderClass . $task->orderable_id;
             try {
                 if (Cache::get($lockKey)) {
                     throw new LogicException('该订单已被扫描，请勿重复扫描。');
                 }
-                $order = OutboundOrder::where('id', $task->orderable_id)->with('items.commodity')->first();
+                $order = $outboundOrderClass::where('id', $task->orderable_id)->with('items.commodity')->first();
                 if (!$order) {
                      throw new LogicException('未找到订单记录');
                 }
-                if (!$order->isState(OutboundOrder::STATE_SORTED)) {
+                if (!$order->isState($outboundOrderClass::STATE_SORTED)) {
                     $humanState = $order->humanState();
                     throw new LogicException('订单状态不正确，该订单状态为：' . $humanState);
                 }

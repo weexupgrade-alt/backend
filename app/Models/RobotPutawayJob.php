@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Helper;
 use App\AdminUser;
+use App\BulkWarehouseEntry;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
@@ -42,6 +43,7 @@ class RobotPutawayJob extends Model implements Auditable
     public const STATE_SYSTEM_PUTAWAY_FAILED = 'SYSTEM_PUTAWAY_FAILED'; // 上架失败
 
     public const SOURCE_TYPE_WAREHOUSE_ENTRY = 'WAREHOUSE_ENTRY'; // 头程上架
+    public const SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT = 'BULK_ENTRIES_NON_TRANSPORT'; // 大宗非转运上架
     public const SOURCE_TYPE_TRANSFER = 'TRANSFER'; // 补货上架
 
     public static $callbackEventsMap = [
@@ -394,7 +396,10 @@ class RobotPutawayJob extends Model implements Auditable
             // 完成清点
             $this->stocktake->runEvent('finished');
 
-            if ($this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY) {
+            if (
+                $this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY ||
+                $this->source_type == self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT
+            ) {
                 $this->warehouseEntryDoPutaway();
             }
             if ($this->source_type == self::SOURCE_TYPE_TRANSFER) {
@@ -411,7 +416,10 @@ class RobotPutawayJob extends Model implements Auditable
     public function warehouseEntryDoPutaway()
     {
         $entry = $this->getTaskOrder();
-        if (!$entry instanceof WarehouseEntry) {
+        if (
+            (!$entry instanceof WarehouseEntry && $this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY) ||
+            (!$entry instanceof BulkWarehouseEntry && $this->source_type == self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT)
+        ) {
             throw new LogicException('头程订单不存在');
         }
         $tmpData = [];

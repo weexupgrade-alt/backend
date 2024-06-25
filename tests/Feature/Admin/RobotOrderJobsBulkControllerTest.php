@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryItem;
+use Carbon\Carbon;
+use App\OrderItem;
+use App\OutboundOrder;
+use Tests\FeatureTestCase;
+use App\Models\RobotToteBin;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobPick;
+use App\Models\RobotOrderJobTask;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+
+class RobotOrderJobsBulkControllerTest extends FeatureTestCase
+{
+    use WithFaker;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([
+            'balance' => 1000,
+            'credit' => 1000
+        ]);
+    }
+    /**
+     * 通过商品条码获取对应出库单 - 成功
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderSuccess()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000
+        ]);
+        $task = factory(RobotOrderJobTask::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => BulkOutboundOrder::class
+        ]);
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
+        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->save();
+        $order->state = BulkOutboundOrder::STATE_SORTED;
+        $order->save();
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-bulk-scan-order", ['query' => $task->item_upc]),
+        )->assertStatus(200)
+        ->assertSee($order->orderId);
+        // 第二次扫描订单已被锁定
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-bulk-scan-order", ['query' => $task->item_upc]),
+        )->assertStatus(422)
+        ->assertSee("\u8be5\u8ba2\u5355\u5df2\u88ab\u626b\u63cf\uff0c\u8bf7\u52ff\u91cd\u590d\u626b\u63cf\u3002"); // 该订单已被扫描，请勿重复扫描。
+    }
+    /**
+     * 通过料箱格编码获取对应出库单 - 成功返回多个料箱的编码
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderReturnMultiLabelSnSuccess()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000
+        ]);
+        $task = factory(RobotOrderJobTask::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => BulkOutboundOrder::class
+        ]);
+        factory(RobotOrderJobPick::class)->create([
+            'job_id' => $task->job_id,
+            'task_id' => $task->id,
+            'label_sn' => 'P10001'
+        ]);
+        factory(RobotOrderJobPick::class)->create([
+            'job_id' => $task->job_id,
+            'task_id' => $task->id,
+            'label_sn' => 'P10001'
+        ]);
+        factory(RobotOrderJobPick::class)->create([
+            'job_id' => $task->job_id,
+            'task_id' => $task->id,
+            'label_sn' => 'P10002'
+        ]);
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
+        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->save();
+        $order = BulkOutboundOrder::find($task->orderable_id);
+        $order->state = BulkOutboundOrder::STATE_SORTED;
+        $order->save();
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-bulk-scan-order", ['query' => $task->item_upc]),
+        )->assertStatus(200)
+        ->assertJsonFragment(['all_label_sn' => ['P10001','P10002']]); // 返回多个料箱编码，合并重复的
+    }
+    /**
+     * 通过料箱格编码获取对应出库单 - 成功
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderWithLabelSnSuccess()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000
+        ]);
+        $task = factory(RobotOrderJobTask::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => BulkOutboundOrder::class
+        ]);
+        $bin = factory(RobotToteBin::class)->create([
+            'label_sn' => 'T001',
+        ]);
+        factory(RobotOrderJobPick::class)->create([
+            'job_id' => $task->job_id,
+            'task_id' => $task->id,
+            'bin_id' => $bin->id,
+            'label_sn' => $bin->label_sn,
+        ]);
+        $order = BulkOutboundOrder::find($task->orderable_id);
+        $item = factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'count' => 11,
+            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $order->id
+            ])
+        ]);
+        // 重复产品合并
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'commodity_id' => $item->commodity_id,
+            'count' => 11,
+            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+                'order_id' => $order->id
+            ]),
+        ]);
+        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->save();
+        $order->state = BulkOutboundOrder::STATE_SORTED;
+        $order->save();
+        $this->adminSignIn()->get(
+            route("admin.robot.robot-bulk-scan-order", ['query' => $bin->label_sn]),
+        )->assertStatus(200)
+        ->assertSee($order->orderId)
+        ->assertJsonFragment(['count' => 22]); // 合并后的产品数量
+        // 第二次扫描仍是同一个订单
+        $response = $this->adminSignIn()->get(
+            route("admin.robot.robot-bulk-scan-order", ['query' => $bin->label_sn]),
+        );
+        $response->assertStatus(200)
+        ->assertSee($order->orderId)
+        ->assertJsonFragment(['count' => 22]); // 合并后的产品数量
+        $data = $response->json('data');
+        $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
+    }
+}

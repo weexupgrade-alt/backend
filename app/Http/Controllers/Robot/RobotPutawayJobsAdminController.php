@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Robot;
 
+use App\BulkWarehouseEntry;
 use App\Warehouse;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -32,6 +33,7 @@ use App\Http\Requests\Admin\Robot\RobotWarehouseEntrySearchRequest;
 use App\Http\Requests\Admin\Robot\RobotWarehouseEntryStocktakeRequest;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
+use App\Services\Inventory\StockTakeManager\RobotBulkWarehouseEntriesNonTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
 use App\Services\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
 
@@ -140,7 +142,13 @@ class RobotPutawayJobsAdminController extends Controller
             $entryId = $entryArray[0];
             $boxId = $entryArray[1];
         }
-        $entry = WarehouseEntry::where('entryId', $entryId)->with([
+        // 区分大宗/小包
+        $isBulk = $this->isBulkRoute();
+        $entryClass = $isBulk ? BulkWarehouseEntry::class : WarehouseEntry::class;
+        $sourceType = $isBulk ? ShelvesManager::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT : ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES;
+        $dataType = $isBulk ? 'bulk_commodity' : 'commodity';
+
+        $entry = $entryClass::where('entryId', $entryId)->with([
             'boxes' => function ($q) use ($boxId) {
                 if ($boxId) {
                     $q->where('boxId', $boxId);
@@ -159,7 +167,7 @@ class RobotPutawayJobsAdminController extends Controller
             throw new LogicException("当前头程状态 " . $entry->state . " 无法上架");
         }
         $boxes = [] ;
-        $entry->boxes->each(function ($box) use ($entry, &$boxes) {
+        $entry->boxes->each(function ($box) use ($entry, &$boxes, $sourceType, $dataType) {
             $boxArray = $box->toArray();
             $boxArray['items'] = [];
             foreach ($box->items as $item) {
@@ -173,11 +181,11 @@ class RobotPutawayJobsAdminController extends Controller
                 ]);
                 // 获取商品储位信息
                 $shelveManager = new ShelvesManager(
-                    'commodity',
+                    $dataType,
                     $item->commodity_id,
                     $entry->warehouse_id,
                     $entry->total_items_count,
-                    ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+                    $sourceType,
                     $entry->id
                 );
                 // 根据储位信息判断是否可以使用机器人
@@ -220,15 +228,27 @@ class RobotPutawayJobsAdminController extends Controller
         $sourceType = $request->input('source_type');
         $containerStandard = $request->input('container_standard');
         $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge');
+        if (
+            !in_array(
+                $sourceType,
+                [
+                    WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+                    WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT
+                ]
+            )
+        ) {
+            throw new LogicException('来源类型错误');
+        }
 
+        /** @var StockTakeManager $managerClass */
+        $managerClass = WarehouseEntriesStocktake::getRobotStockTakeManager($sourceType);
         // 机器人部分参数
         $toteId = $request->input('tote_id');
-        $manager = new RobotWarehouseEntriesStockTakeManager($commodities, $sourceType, $sourceId, $toteId, $containerStandard, $hasLiveUnloadingCharge);
+        $manager = new $managerClass($commodities, $sourceType, $sourceId, $toteId, $containerStandard, $hasLiveUnloadingCharge);
         // 存储数据
         $manager->stockTake();
         return $this->response();
     }
-
     /**
      * 机器人头程请求重试上架任务
      */
