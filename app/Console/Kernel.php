@@ -64,6 +64,7 @@ use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
+use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\BulkWarehouse3\InitTransportBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetBulkCommoditiesWarehouseAreaAsStackCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBulkStorageCommand;
@@ -366,6 +367,7 @@ class Kernel extends ConsoleKernel
         //大宗储位3.0修改弃用表名，加上 v1 前缀
         BulkStorage3UpdateOldTableName::class,
         InitOrderBacklog::class,
+        InitOrderBacklogCheck::class,
     ];
 
     /**
