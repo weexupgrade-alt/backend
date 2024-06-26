@@ -25,6 +25,7 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
+use App\PackingMaterial;
 use App\StorageBox;
 use App\User;
 use App\Warehouse;
@@ -247,7 +248,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
     }
 
     /**
-     * 完整的 测试大宗转运订单
+     * 完整的 测试大宗 transfer 转运订单
      */
     public function testTransferOrderSuccess()
     {
@@ -268,6 +269,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
             'maxcount' => 1000,
+            'is_transport' => true,
         ]);
 
         $order = factory(BulkOutboundOrder::class)->create([
@@ -399,6 +401,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
             'maxcount' => 1000,
+            'is_transport' => true,
         ]);
 
         $stoargeHistory = factory(BulkStorageHistory::class)->create([
@@ -557,5 +560,138 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertNull($container->take_batch_id);
         $this->assertNull($container->take_batch_time);
         $this->assertFalse($container->is_transport);
+    }
+
+    /**
+     * 完整的 测试大宗 transfer 非转运订单
+     */
+    public function testTransferOrderNonTransportSuccess()
+    {
+        factory(PackingMaterial::class, 3)->create();
+        $bulk = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $bulk->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulk->id,
+            'maxcount' => 1000,
+            'is_transport' => false,
+        ]);
+
+        $order = factory(BulkOutboundOrder::class)->create([
+            'type' => 'transfer',
+            'is_transport' => false,
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order,
+            'custom_channel' => 1,
+        ]);
+
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $bulk->id,
+            'count' => 1,
+        ]);
+
+        $storageBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $container,
+        ]);
+
+        $bulkWarehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+            'order_id' => $order->id
+        ]);
+
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'count' => 100,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'mounted_count' => 100,
+            'real_count' => 100,
+            'commodity_id' => $bulk->id,
+            'box_id' => $bulkWarehouseEntryBox->id,
+        ]);
+
+
+        factory(BulkStorageBoxMap::class)->create([
+            'bulk_storage_box_id' => $storageBox->id,
+            'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
+        ]);
+
+        $item = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulk->id,
+            'box_id' => $storageBox->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
+        ]);
+        $container->take_batch_time = $item->put_on_at;
+        $container->take_batch_id = $item->id;
+        $container->save();
+
+        $commodityWarehouse = $bulk->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 100;
+        $commodityWarehouse->save();
+
+        $order->confirm();
+
+        // confirm 非转运单确认，状态为： STATE_WAITING_FOR_SUB_BOX
+        $this->assertEquals($order->state, BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX);
+
+        // 库存充足，生成了下架方案
+        $this->assertTrue($order->refresh()->stock_sufficiency);
+        $this->assertTrue(WarehousesStorageCommoditiesBacklog::where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
+            ->where('commodity_id', $bulk->id)
+            ->where('warehouse_id', $order->warehouse_id)
+            ->where('source_id', $order->id)
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->where('count', 1)
+            ->exists());
+
+        // 分箱
+        $order->subBoxes();
+        $order->checkSubBox();
+
+        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $order->meta = [
+            'tray_count' => '1'
+        ];
+        $order->save();
+
+        // 出库
+        $order->refresh();
+        $order->runCharge();
+        $bulk->refresh();
+        $this->assertEquals($order->state, BulkOutboundOrder::STATE_FINISHED);
+        $this->assertEquals($item->refresh()->mounted_count, 99);
+        $this->assertEquals($bulk->commodityWarehouse(1)->total_mounted_count, 99);
+        // 断言有出入库日志
+        $log = BulkWarehouseInventoryLog::query()
+            ->where('commodity_id', $bulk->id)
+            ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
+            ->latest()
+            ->first();
+        $this->assertEquals(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE, $log->event);
+        $this->assertEquals(1, $log->deduce_quantity);
+        $this->assertEquals(100, $log->before_quantity);
+        $this->assertEquals(99, $log->after_quantity);
+        $this->assertEquals($bulk->user_id, $log->user_id);
     }
 }
