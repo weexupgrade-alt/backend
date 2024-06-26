@@ -18,6 +18,7 @@ use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -57,11 +58,13 @@ class BulkWarehouseStorage extends Storage implements Auditable
         'letter_container_id',
         'container_type',
         'allow_type',
+        'is_transport',
     ];
 
     protected $appends = [
         'total_mounted_count',
         'join_container_id',
+        'can_count',
     ];
 
     private $changedStorages = []; //用于缓存变动的储位，static::outbound 函数用
@@ -206,6 +209,11 @@ class BulkWarehouseStorage extends Storage implements Auditable
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+    }
+
+    public function getCanCountAttribute()
+    {
+        return $this->getStashCount();
     }
 
     /**
@@ -448,7 +456,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $query = BulkStorageBoxItem::query()
             ->join('v2_warehouses_storage_boxes', 'v2_warehouses_storage_box_commodities.box_id', '=', 'v2_warehouses_storage_boxes.id')
             ->join('v2_warehouses_storages', 'v2_warehouses_storage_boxes.container_id', '=', 'v2_warehouses_storages.id')
-            ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, DB::raw("CONCAT(v2_warehouses_storages.container_id, '(', v2_warehouses_storages.letter_container_id, ')') as join_container_id"), 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
+            ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, DB::raw("CONCAT(v2_warehouses_storages.letter_container_id, '(', v2_warehouses_storages.container_id, ')') as join_container_id"), 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
             ->where('v2_warehouses_storages.warehouse_id', $warehouseId)
             ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId)
             ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
@@ -486,7 +494,10 @@ class BulkWarehouseStorage extends Storage implements Auditable
                 ->whereHas('box.container', function ($query) use ($source, $boxType) {
                     return $query
                         ->where('source', $source)
-                        ->whereIn('type', $boxType);
+                        ->where(function (Builder $_query) use ($boxType) {
+                            $_query->whereIn('type', $boxType)
+                                ->orWhereNull('type');
+                        });
                 })
                 ->get();
             if ($sourceItems->isNotEmpty()) {
@@ -513,11 +524,12 @@ class BulkWarehouseStorage extends Storage implements Auditable
         }
 
         $truckItems = $truckQuery
-            ->whereHas('box.container', function ($query) use ($truckType) {
-                return $query->whereIn('type', $truckType);
+            ->whereHas('box.container', function (Builder $query) use ($truckType) {
+                return $query->whereIn('type', $truckType)
+                            ->orWhereNull('type');
             })
             ->get();
-        if ($truckItems->isNotEmpty()) {
+        if ($truckItems->isNotEmpty()) { /** @phpstan-ignore-line */
             $items = $items->merge($truckItems);
         }
 
@@ -542,7 +554,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
         // 未指定储位id时，增加其他查询条件
         if (!$box->getContainerId()) {
             $containerQuery->where('warehouse_id', $warehouseId)
-                ->where('type', $storageType);
+                ->whereIn('type', [$storageType, null]);
         }
         $containerQuery->orderBy('numeric_container_id', 'asc');
 
@@ -608,8 +620,8 @@ class BulkWarehouseStorage extends Storage implements Auditable
                 }
 
                 $existsContainer = $existsContainerList->first();
-            } elseif ($source == self::SOURCE_SCATTERED_PUT_AWAY) {
-                // 大宗零星上架暂时没限制
+            } elseif ($source == self::SOURCE_SCATTERED_PUT_AWAY && $box->getContainerId()) {
+                // 指定储位的大宗零星上架没限制继续查询
                 $existsContainer = $existsContainerQuery
                     ->first();
             }
@@ -858,7 +870,6 @@ class BulkWarehouseStorage extends Storage implements Auditable
                     );
 
                     $item->mounted_count -= $remainNeedCount;
-                    $item->count -= $remainNeedCount;
                     $item->save();
 
                     // 尝试释放tracking和container
@@ -1094,7 +1105,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
     public function getJoinContainerIdAttribute()
     {
         if ('bulk_commodity' == $this->data_type) {
-            return $this->letter_container_id ? $this->container_id . '(' . $this->letter_container_id . ')' : $this->container_id;
+            return $this->letter_container_id ? $this->letter_container_id . '(' . $this->container_id . ')' : $this->container_id;
         }
 
         return $this->container_id;

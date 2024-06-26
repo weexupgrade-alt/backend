@@ -5,6 +5,7 @@ namespace Tests\Feature\Home;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Jobs\BackendTaskProcessJob;
+use App\Models\WarehouseBindChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -17,6 +18,7 @@ use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Http\UploadedFile;
 use Mockery;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
@@ -34,6 +36,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
         $user = User::query()->first();
         $this->user = $user;
+        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
     }
 
     /**
@@ -302,6 +305,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $user = $order->user;
         $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        // 绑定仓库对应渠道
+        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
         $this->signIn($user)->patchJson(
             route('home.outbound-orders.update', ['outbound_order' => $order->id]),
             [
@@ -344,6 +349,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $user = $order->user;
         $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        // 绑定仓库对应渠道
+        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
         $updateData = [
             'ref_no' => $this->faker->word(),
             'shop_name' => $this->faker->word(),
@@ -402,6 +409,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $user = $order->user;
         $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        // 绑定仓库对应渠道
+        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
         $orderData = [
             'ref_no' => $this->faker->word(),
             'shop_name' => $this->faker->word(),
@@ -731,5 +740,66 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $expectedFileName = $order->user_id . '-订单列表.csv';
         $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
         $response->assertSee($order->orderId);
+    }
+    /**
+     * 小包出库使用仓库未绑定的渠道
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersWithInvalidShippingChannel()
+    {
+        $this->signIn($this->user)->postJson(
+            route('home.outbound-orders.store'),
+            [
+                'ref_no' => $this->faker->word(),
+                'shop_name' => $this->faker->word(),
+                'shipping_channel_key' => 'FedEx_GRD_LARGE',
+                'package_type' => null,
+                'is_sigcon' => false,
+                'sku_info' => $this->faker->word(),
+                'remark' => $this->faker->sentence(),
+                'is_package' => false,
+                'orderType' => 'outbound_order',
+                'consigneeAddress' => [
+                    'country' => 'US',
+                    'contact_name' => 'TEST NAME',
+                    'street1' => '4101 W 42nd Pl, Chicago',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'postal_code' => '60632',
+                ],
+                'items' => [],
+            ]
+        )->assertStatus(422)
+        ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053'); //请选择其他渠道
+
+        // 更新
+        $order = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.update', ['outbound_order' => $order->id]),
+            [
+                'ref_no' => $this->faker->word(),
+                'shop_name' => $this->faker->word(),
+                'shipping_channel_key' => 'FedEx_GRD_LARGE',
+                'package_type' => null,
+                'is_sigcon' => false,
+                'sku_info' => $this->faker->word(),
+                'remark' => $this->faker->sentence(),
+                'is_package' => false,
+                'orderType' => 'outbound_order',
+                'consigneeAddress' => [
+                    'country' => 'US',
+                    'contact_name' => 'TEST NAME',
+                    'street1' => '4101 W 42nd Pl, Chicago',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'postal_code' => '60632',
+                ],
+                'items' => [],
+            ]
+        )->assertStatus(422)
+        ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053'); //请选择其他渠道
     }
 }

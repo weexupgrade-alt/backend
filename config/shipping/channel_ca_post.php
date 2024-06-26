@@ -12,7 +12,7 @@ return [
                 'ReturnLabelType' => 'RETURN_ORDER',
             ],
             //  超长附加费、 计算
-            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $extraParams, $withOverResults = false, $userId = null) {
                 $OVER_LONG_PRICE = 28; // 超长附加费
 
                 // 几个附加费，初始化为0

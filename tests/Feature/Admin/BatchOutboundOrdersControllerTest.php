@@ -2,20 +2,31 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Jobs\Kafka\OutboundOrderLabelWatermark;
-use Database\Seeders\AdminUserSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\FeatureTestCase;
-use App\OutboundOrder;
-use App\Commodity;
-use App\User;
-use App\BatchOutboundOrder;
-use App\OrderItem;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Support\Facades\Queue;
-use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\BackendTask;
+use App\BatchOutboundOrder;
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
+use App\BulkOutboundOrderDeliveryBoxItem;
+use App\BulkOutboundOrderDeliveryItem;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\BulkWarehouseStorage;
+use App\Commodity;
+use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\OrderItem;
+use App\OutboundOrder;
 use APp\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
+use App\User;
+use App\Warehouse;
+use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
+use Tests\FeatureTestCase;
 
 class BatchOutboundOrdersControllerTest extends FeatureTestCase
 {
@@ -482,5 +493,79 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             route("admin.batch-outbound-orders.store", ['ids' => [$order->id]])
         );
         $response->assertStatus(200);
+    }
+
+    /**
+     * 测试大宗创建分拣出库(人工)
+     */
+    public function testBulkStoreBatchOrderSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $bulkOutbound->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutbound->id
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'label_image_url' => "label-image-url",
+        ]);
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+            'delivery_id' => $delivery->id,
+        ]);
+        Queue::fake();
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.bulk-store", ['ids' => [$bulkOutbound->id]])
+        )->assertStatus(200)
+        ->assertJsonFragment([
+            'state' => BulkOutboundOrder::STATE_SORTING,
+            'sort_with' => BatchOutboundOrder::SORT_WITH_MANUAL
+        ]);
+    }
+    /**
+     * 测试大宗创建分拣出库(机器人)
+     */
+    public function testBulkStoreRobotBatchOrderSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $bulkOutbound->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutbound->id
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'label_image_url' => "label-image-url",
+        ]);
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+            'delivery_id' => $delivery->id,
+        ]);
+        Queue::fake();
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.bulk-store"),
+            ['ids' => [$bulkOutbound->id], 'sortWith' => BatchOutboundOrder::SORT_WITH_ROBOT]
+        )->assertStatus(200)
+        ->assertJsonFragment([
+            'state' => BulkOutboundOrder::STATE_SORTING,
+            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT
+        ]);
     }
 }

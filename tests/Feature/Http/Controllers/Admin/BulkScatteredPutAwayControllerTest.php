@@ -44,6 +44,7 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
             'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $commodity->id,
+            'is_transport' => false,
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,

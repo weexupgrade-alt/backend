@@ -4,6 +4,7 @@ namespace App\Console\Commands\Ones\BulkWarehouse3;
 
 use App\BulkStorageHistory;
 use App\Helper;
+use App\Services\DataType\Scopes\DataTypeScope;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Console\Command;
@@ -103,7 +104,7 @@ class UpdateRelationTableAfterExpandBulkWarehouseStorageCommand extends Command
                 DB::statement("INSERT INTO bak_v2_warehouse_inventory_logs SELECT * FROM v2_warehouse_inventory_logs;");
 
                 $this->handelMsg('开始备份大宗商品弃置记录表');
-                DB::statement("DROP TABLE IF EXISTS bak_bulk_storage_histories;");
+                DB::statement("DROP TABLE IF EXISTS bak_bulk_commodity_discard_records;");
                 DB::statement("CREATE TABLE bak_bulk_commodity_discard_records (LIKE bulk_commodity_discard_records);");
                 DB::statement("INSERT INTO bak_bulk_commodity_discard_records SELECT * FROM bulk_commodity_discard_records;");
 
@@ -199,6 +200,7 @@ class UpdateRelationTableAfterExpandBulkWarehouseStorageCommand extends Command
                 // 同一个储位未释放的占用历史有且只能有一条
                 // 查询储位占用历史
                 $oldHistory = BulkStorageHistory::query()
+                    ->withoutGlobalScope(DataTypeScope::class)
                     ->where('container_id', $oldContainerId)
                     ->where('user_id', $lastNewContainer->user_id)
                     ->whereNull('released_at')

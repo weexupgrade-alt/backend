@@ -182,6 +182,4 @@ class CheckWarehouseStorageOccupyReleaseTest extends FeatureTestCase
         $this->artisan("manuals:warehouse3:check-warehouses-storage-occupy-release")
             ->expectsOutput($output);
     }
-
-
 }

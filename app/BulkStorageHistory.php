@@ -204,19 +204,33 @@ class BulkStorageHistory extends Model implements Auditable
         return $originPrice;
     }
 
-    public function getStorageChargeDiscount($path = null)
+    public function getStorageChargeDiscount($commodityType = null, $putOnDays = null)
     {
         $name = $this->isTransport() ? UserPanelService::NAME_TRANSPORT_STORAGE : UserPanelService::NAME_STORAGE;
         $mode = $this->isTransport() ? UserPanelService::MODE_DEFAULT : UserPanelService::MODE_BY_CARGO;
-        $path = $this->isTransport() ? $path : null;
+        $path = $this->isTransport() ? null : $commodityType;
 
-        return $this->user->getDiscount(
+        $discountRange = $this->user->getDiscount(
             $this->container->warehouse_id,
             $name,
             UserPanelService::TYPE_BULK_COMMODITY,
             $mode,
-            $path
+            $path,
         );
+        if ($discountRange) {
+            // 有折扣
+            if ($path && $putOnDays) {
+                // 非转运货物折扣,根据库龄获取
+                foreach ($discountRange as $dayRange => $value) {
+                    $mather = new RangeMatcher($dayRange);
+                    if ($mather->matching($putOnDays)) {
+                        return $value;
+                    }
+                }
+            }
+            return $discountRange;
+        }
+        return null;
     }
 
     public static function boot()

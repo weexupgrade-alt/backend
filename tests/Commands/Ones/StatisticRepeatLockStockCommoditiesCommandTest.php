@@ -370,7 +370,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'serial_number' => 1,
         ]);
 
-        $this->assertFalse($bulkCommodity->canDeduceCount(1, $orderUnsuffiency->warehouse_id, false));;
+        $this->assertFalse($bulkCommodity->canDeduceCount(1, $orderUnsuffiency->warehouse_id, false));
     }
 
     /**

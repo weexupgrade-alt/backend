@@ -27,4 +27,15 @@ class RangeMatcherTest extends TestCase
         $this->assertFalse($matcher->matching('A0L'));
         $this->assertFalse($matcher->matching('A09'));
     }
+    /**
+     * 测试 RangeMatch 的无限大匹配
+     */
+    public function testMatchingInfinityRange()
+    {
+        $matcher = new RangeMatcher('0-INF)');
+        $this->assertTrue($matcher->matching('99999999999'));
+        $this->assertTrue($matcher->matching('1234567890'));
+        $this->assertTrue($matcher->matching('0'));
+        $this->assertFalse($matcher->matching('-1'));
+    }
 }

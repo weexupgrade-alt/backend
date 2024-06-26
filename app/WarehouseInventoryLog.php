@@ -38,6 +38,7 @@ class WarehouseInventoryLog extends InventoryLog
         'request_id',
         'data_type',
         'container_type',
+        'event',
     ];
 
     protected $hidden = [

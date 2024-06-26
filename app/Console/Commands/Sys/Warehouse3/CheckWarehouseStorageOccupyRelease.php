@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands\Sys\Warehouse3;
 
+use App\BulkStorageBoxItem;
+use App\Commodity;
 use App\Helper;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
@@ -58,11 +60,23 @@ class CheckWarehouseStorageOccupyRelease extends Command
                 // 去查询对应的储位是否绑定的有此商品
                 foreach ($rows as $row) {
                     $exist = WarehousesStorage::query()
+                        ->withoutGlobalScope(DataTypeScope::class)
                         ->where('warehouse_id', $row->warehouse_id)
                         ->where('commodity_id', $row->commodity_id)
                         ->where('container_id', $row->container_id)
                         ->exists();
                     if (!$exist) {
+                        // 要判断下，如果是大宗转运储位，因为没有批次里面填充 container_id / warehouse_id 等字段，前面读不到储位是正常的，跳过
+                        if ($row->data_type == 'bulk_commodity'){
+                            $item = BulkStorageBoxItem::find($row->id);
+                            if ($item && $item->box && $item->box->container && $item->box->container->is_transport){
+                                continue;
+                            }
+                        }
+                        $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->find($row->commodity_id);
+                        if ($commodity->state === 'disabled'){
+                            continue;
+                        }
                         // 如果不存在则报错
                         $msg = "商品ID：" . $row->commodity_id . '；在批次表中有库存数据，批次id：' . $row->id . '；但是没有占据储位！请检查';
                         $this->log[] = $msg;
