@@ -145,16 +145,6 @@ class ReturnPlanEntryError extends Model implements Auditable
     {
         DB::transaction(function () use ($newBarcode) {
             try {
-                $box = BulkStorageBox::withTrashed()
-                    ->where('tracking_no', $this->tracking)
-                    ->first();
-
-                if (!$box) {
-                    throw new LogicException(
-                        $this->tracking . ' 不存在，无法换标'
-                    );
-                }
-
                 // 旧条码必须不存在于产品列表
                 $commodity = BulkCommodity::query()
                     ->where('barCode', $this->barcode)
