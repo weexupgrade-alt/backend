@@ -488,8 +488,9 @@ class BulkWarehouseManager
                 $log->setBeforeQuantity($beforeQuantity);
                 $log->setDeduceQuantity($backLog->count);
                 $log->setRemark($remark);
-                $log->setBeforeMaxCount($batch->container->maxcount);
-                $log->setAfterMaxCount($batch->container->maxcount);
+                $maxcount = $batch->container->maxcount ?: 0;
+                $log->setBeforeMaxCount($maxcount);
+                $log->setAfterMaxCount($maxcount);
                 $log->setCommodity($commodity);
                 if ($backLog->source == WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER) {
                     $bulkOrder = BulkOutboundOrder::find($backLog->source_id);
@@ -537,16 +538,21 @@ class BulkWarehouseManager
         foreach ($box->items as $item) {
             $beforeQuantity = $item->commodity->warehouseMountedCountRealTime($item->warehouse_id);
 
+            if (!$item->warehouse_id){ // 避免转运批次，没有填充warehouse_id，而报错。 暂时过度方案，可能有更好解法
+                $item->warehouse_id = $container->warehouse_id;
+                $item->save();
+            }
+
             // 记录出入库日志
             $log = BulkWarehouseOutboundLogBuilder::getInstance();
-            $log->setStorageArea($item->storage_area);
+            $log->setStorageArea($item->storage_area ?? 'stack');
             $log->setWarehousesStorageCommodity($item);
             $log->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
             $log->setChangeMethod(InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE);
             $log->setBeforeQuantity($beforeQuantity);
             $log->setDeduceQuantity($item->mounted_count);
             $log->setRemark('退仓储位删除');
-            $beforeMaxCount = $item->container->maxcount === null ? 0 : $item->container->maxcount;
+            $beforeMaxCount = $container->maxcount === null ? 0 : $item->container->maxcount;
             $log->setCommodity($item->commodity);
             $log->setBeforeMaxCount($beforeMaxCount);
             $log->setAfterMaxCount($beforeMaxCount);
@@ -554,7 +560,7 @@ class BulkWarehouseManager
 
             // 储位变动日志
             $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
-            $logBuilder->setWarehouseId($item->warehouse_id);
+            $logBuilder->setWarehouseId($container->warehouse_id);
             $logBuilder->setRemainNeedCount(0);
             $logBuilder->saveLog($item);
 
