@@ -538,7 +538,7 @@ class BulkWarehouseManager
         foreach ($box->items as $item) {
             $beforeQuantity = $item->commodity->warehouseMountedCountRealTime($item->warehouse_id);
 
-            if (!$item->warehouse_id){ // 避免转运批次，没有填充warehouse_id，而报错。 暂时过度方案，可能有更好解法
+            if (!$item->warehouse_id) { // 避免转运批次，没有填充warehouse_id，而报错。 暂时过度方案，可能有更好解法
                 $item->warehouse_id = $container->warehouse_id;
                 $item->save();
             }

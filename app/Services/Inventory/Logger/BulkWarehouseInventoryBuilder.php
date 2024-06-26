@@ -49,6 +49,8 @@ class BulkWarehouseInventoryBuilder
     protected $orderId;
     protected $orderNo;
     protected $orderType;
+    protected $changeMethod;
+    protected $beforeQuantity = 0;
 
     /**
      * @return mixed

@@ -67,14 +67,15 @@ class CheckWarehouseStorageOccupyRelease extends Command
                         ->exists();
                     if (!$exist) {
                         // 要判断下，如果是大宗转运储位，因为没有批次里面填充 container_id / warehouse_id 等字段，前面读不到储位是正常的，跳过
-                        if ($row->data_type == 'bulk_commodity'){
+                        if ($row->data_type == 'bulk_commodity') {
+                            /** @var BulkStorageBoxItem $item */
                             $item = BulkStorageBoxItem::find($row->id);
-                            if ($item && $item->box && $item->box->container && $item->box->container->is_transport){
+                            if ($item && $item->box && $item->box->container && $item->box->container->is_transport) {
                                 continue;
                             }
                         }
                         $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->find($row->commodity_id);
-                        if ($commodity->state === 'disabled'){
+                        if ($commodity->state === 'disabled') {
                             continue;
                         }
                         // 如果不存在则报错
