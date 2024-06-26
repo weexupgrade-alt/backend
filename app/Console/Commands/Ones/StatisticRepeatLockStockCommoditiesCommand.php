@@ -110,18 +110,24 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             $query = OutboundOrder::query();
         }
         $sufficiencyOrders = $query->with('items')
-        ->where('stock_sufficiency', true)
+            ->where('stock_sufficiency', true)
             ->where('warehouse_id', $warehouseId)
             ->where('updated_at', "<=", $time)
             ->whereIn(
                 'state',
                 [
-                    SortableOrder::STATE_WAITING_FOR_SORT,
-                    SortableOrder::STATE_SORTING,
-                    SortableOrder::STATE_SORTED,
-                    'charging',
-                    'uncharged',
-                    'waiting_for_ship'
+                    BulkOutboundOrder::STATE_SORTING,
+                    BulkOutboundOrder::STATE_SORTED,
+                    BulkOutboundOrder::STATE_UNCHARGED,
+                    BulkOutboundOrder::STATE_CHARGING,
+                    BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY,
+                    BulkOutboundOrder::STATE_CONFIRMING,
+                    BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+                    BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
+                    BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                    BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
+                    BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                    BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
                 ]
             )
             ->whereHas('items', function ($query) use ($commodityWarehouse) {
@@ -274,9 +280,16 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             BulkOutboundOrder::STATE_SORTED,
             BulkOutboundOrder::STATE_UNCHARGED,
             BulkOutboundOrder::STATE_CHARGING,
+            BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY,
+            BulkOutboundOrder::STATE_CONFIRMING,
             BulkOutboundOrder::STATE_WAITING_FOR_SORT,
             BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
+            BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+            BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
+            BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
         ])->whereNull('deleted_at')
+            ->where('is_transport', false)
             ->where('stock_sufficiency', true)
             ->where('created_at', '>=', '2023-01-01')
             ->orderBy('confirm_at', 'asc')->cursor();
