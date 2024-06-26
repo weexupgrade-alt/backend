@@ -89,9 +89,17 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         $container = factory(BulkWarehouseStorage::class)->create([
             'type' => BulkWarehouseStorage::TYPE_BOX,
             'is_transport' => false,
+            'user_id' => $commodity->user_id,
             'commodity_id' => $commodity->id,
             'storage_area' => $storageArea,
             'warehouse_id' => 1,
+            'is_transport' => false,
+        ]);
+
+        factory(BulkStorageHistory::class)->create([
+            'released_at' => null,
+            'user_id' => $commodity->user_id,
+            'container_id' => $container->id,
         ]);
 
         $box = factory(BulkStorageBox::class)->create([
