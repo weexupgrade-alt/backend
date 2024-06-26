@@ -309,12 +309,18 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         $order->refresh();
         if (
             $order->deleted_at !== null || !in_array($order->state, [
-                OutboundOrder::STATE_SORTING,
-                OutboundOrder::STATE_SORTED,
-                OutboundOrder::STATE_UNCHARGED,
-                OutboundOrder::STATE_CHARGING,
-                OutboundOrder::STATE_WAITING_FOR_SORT,
+                BulkOutboundOrder::STATE_SORTING,
+                BulkOutboundOrder::STATE_SORTED,
+                BulkOutboundOrder::STATE_UNCHARGED,
+                BulkOutboundOrder::STATE_CHARGING,
+                BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY,
+                BulkOutboundOrder::STATE_CONFIRMING,
+                BulkOutboundOrder::STATE_WAITING_FOR_SORT,
                 BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
+                BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
+                BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
             ])
         ) {
             return false;
