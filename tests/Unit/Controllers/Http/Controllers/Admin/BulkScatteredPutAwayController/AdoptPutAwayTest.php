@@ -28,6 +28,7 @@ class AdoptPutAwayTest extends UnitTestCase
             'allow_type' => 'all',
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => $warehouseId,
+            'commodity_id' => null,
         ]);
 
         // 整理上架数据
