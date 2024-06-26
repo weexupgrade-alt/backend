@@ -702,6 +702,10 @@ class BulkWarehouseManager
                     $log->setRemark($remark);
                     $log->setBeforeMaxCount($beforeMaxCount);
                     $log->setAfterMaxCount($beforeMaxCount);
+                    $log->setCommodity($commodity);
+                    $log->setOrderId($order->id);
+                    $log->setOrderNo($order->orderId);
+                    $log->setOrderType($order->type);
                     $log->newSaveLog();
 
                     $beforeCount -= $realDeduceCount;
