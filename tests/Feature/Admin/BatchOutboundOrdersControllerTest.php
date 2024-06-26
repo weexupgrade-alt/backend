@@ -22,7 +22,7 @@ use App\OutboundOrder;
 use APp\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
 use App\User;
 use App\Warehouse;
-use Database\Seeders\AdminUserSeeder;
+use App\WarehouseCommoditiesArea;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
@@ -522,6 +522,11 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'count' => 1,
             'delivery_id' => $delivery->id,
         ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'warehouse_id' => $bulkOutbound->warehouse_id,
+            'commodity_id' => $bulkCommodity->id,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
         Queue::fake();
         $this->adminSignIn()->post(
             route("admin.batch-outbound-orders.bulk-store", ['ids' => [$bulkOutbound->id]])
@@ -558,6 +563,28 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'count' => 1,
             'delivery_id' => $delivery->id,
         ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'warehouse_id' => $bulkOutbound->warehouse_id,
+            'commodity_id' => $bulkCommodity->id,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        // 下架方案 - 校验储位ID是否可以使用机器人时使用
+        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->make([
+            'id' => $this->faker->unique()->randomNumber(),
+            'source_id' => $bulkOutbound->id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => $bulkOutbound->warehouse_id,
+            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            'count' => 1,
+            'container_id' => 1,
+            'batch_id' => 1,
+            'warehouses_storages_id' => 1,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $backlog->saveQuietly();
         Queue::fake();
         $this->adminSignIn()->post(
             route("admin.batch-outbound-orders.bulk-store"),
