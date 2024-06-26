@@ -396,10 +396,12 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                     ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
                     ->get();
                 $this->item_real_count += $boxItems->sum('count');
+                $this->item_mounted_count += $boxItems->sum('count');
                 $this->save();
             } else {
                 $item_real_count = collect($shelvesData)->pluck('count')->sum();
                 $this->item_real_count += $item_real_count;
+                $this->item_mounted_count += $item_real_count;
                 $this->save();
             }
 
@@ -608,6 +610,16 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             "admin.bulk-warehouse-entries.full-access",
             $currentWarehouse
         );
+    }
+
+    // 关联清点表
+    public function stockTake()
+    {
+        return $this->hasMany(WarehouseEntriesStocktake::class, 'source_id', 'id')
+            ->whereIn('source', [
+                WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+                WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            ]);
     }
 
     public static function boot()

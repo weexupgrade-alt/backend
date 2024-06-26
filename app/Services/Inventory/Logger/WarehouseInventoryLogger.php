@@ -33,7 +33,7 @@ class WarehouseInventoryLogger extends Logger
         $this->event = $event;
     }
 
-    public function getEvent(): string
+    public function getEvent()
     {
         return $this->event;
     }

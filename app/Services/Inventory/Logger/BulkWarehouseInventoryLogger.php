@@ -59,7 +59,7 @@ class BulkWarehouseInventoryLogger
     /**
      * @return string
      */
-    public function getEvent(): string
+    public function getEvent()
     {
         return $this->event;
     }

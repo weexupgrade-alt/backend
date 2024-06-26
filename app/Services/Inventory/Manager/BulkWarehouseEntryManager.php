@@ -156,6 +156,7 @@ class BulkWarehouseEntryManager extends InventoryManager
             foreach ($entry->items as $item) {
                 if ($item->commodity_id == $this->inventoryable->id) {
                     $item->real_count += $this->inventoryChangeCount;
+                    $item->mounted_count += $this->inventoryChangeCount;
                     $item->save();
                     break;
                 }
