@@ -266,9 +266,9 @@ class BulkWarehouseInventoryBuilder
     }
 
     /**
-     * @param Commodity $commodity
+     * @param Commodity|BulkCommodity $commodity
      */
-    public function setCommodity(Commodity $commodity): void
+    public function setCommodity(Commodity|BulkCommodity $commodity): void
     {
         $this->commodity = $commodity;
     }

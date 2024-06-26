@@ -120,7 +120,7 @@ class BulkWarehouseManager
                     $commodity = BulkCommodity::query()->where('id', $boxItem->commodity_id)->firstOrFail();
                     $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
                     $beforeQuantity = $commodityWarehouse->total_mounted_count;
-                    $beforeMaxCount = $container->maxcount;
+                    $beforeMaxCount = $container->maxcount !== null ? $container->maxcount : 0;
                     $afterMaxCount = 0;
 
                     // 占据储位之前，创建批次记录
@@ -546,8 +546,10 @@ class BulkWarehouseManager
             $log->setBeforeQuantity($beforeQuantity);
             $log->setDeduceQuantity($item->mounted_count);
             $log->setRemark('退仓储位删除');
-            $log->setBeforeMaxCount($item->container->maxcount);
-            $log->setAfterMaxCount($item->container->maxcount);
+            $beforeMaxCount = $item->container->maxcount === null ? 0 : $item->container->maxcount;
+            $log->setCommodity($item->commodity);
+            $log->setBeforeMaxCount($beforeMaxCount);
+            $log->setAfterMaxCount($beforeMaxCount);
             $log->newSaveLog();
 
             // 储位变动日志
@@ -642,6 +644,7 @@ class BulkWarehouseManager
                     ->first();
 
                 // 满足扣减条件
+                $beforeMaxCount = $container->maxcount !== null ? $container->maxcount : 0;
                 if ($itemRemainCount >= 0) {
                     $item->mounted_count -= $remainNeedCount;
                     $item->save();
@@ -661,8 +664,8 @@ class BulkWarehouseManager
                     $log->setBeforeQuantity($beforeCount);
                     $log->setDeduceQuantity($remainNeedCount);
                     $log->setRemark($remark);
-                    $log->setBeforeMaxCount($container->maxcount);
-                    $log->setAfterMaxCount($container->maxcount);
+                    $log->setBeforeMaxCount($beforeMaxCount);
+                    $log->setAfterMaxCount($beforeMaxCount);
                     $log->setCommodity($commodity);
                     $log->setOrderId($order->id);
                     $log->setOrderNo($order->orderId);
@@ -691,8 +694,8 @@ class BulkWarehouseManager
                     $log->setBeforeQuantity($beforeCount);
                     $log->setDeduceQuantity($realDeduceCount);
                     $log->setRemark($remark);
-                    $log->setBeforeMaxCount($container->maxcount);
-                    $log->setAfterMaxCount($container->maxcount);
+                    $log->setBeforeMaxCount($beforeMaxCount);
+                    $log->setAfterMaxCount($beforeMaxCount);
                     $log->newSaveLog();
 
                     $beforeCount -= $realDeduceCount;
