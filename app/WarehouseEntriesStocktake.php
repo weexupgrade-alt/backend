@@ -7,7 +7,9 @@ use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesNonTransportStoc
 use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnPlanStockTakeManager;
+use App\Services\Inventory\StockTakeManager\RobotBulkWarehouseEntriesNonTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
+use App\Services\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
 use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
@@ -143,14 +145,28 @@ class WarehouseEntriesStocktake extends Model implements Auditable
                 return ReturnOrderStockTakeManager::class;
             case self::SOURCE_TYPE_WAREHOUSE_ENTRIES:
                 return WarehouseEntriesStockTakeManager::class;
-            case self::SOURCE_TYPE_ROBOTTRANSFER:
-                return RobotTransferStockTakeManager::class;
             case self::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT:
                 return BulkWarehouseEntriesTransportStockTakeManager::class;
             case self::SOURCE_TYPE_RETURN_PLAN:
                 return ReturnPlanStockTakeManager::class;
             case self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT:
                 return BulkWarehouseEntriesNonTransportStockTakeManager::class;
+        }
+    }
+    /**
+     * 获取对应的机器人清点管理函数
+     * @param $sourceType
+     * @return string|void
+     */
+    public static function getRobotStockTakeManager($sourceType)
+    {
+        switch ($sourceType) {
+            case self::SOURCE_TYPE_WAREHOUSE_ENTRIES:
+                return RobotWarehouseEntriesStockTakeManager::class;
+            case self::SOURCE_TYPE_ROBOTTRANSFER:
+                return RobotTransferStockTakeManager::class;
+            case self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT:
+                return RobotBulkWarehouseEntriesNonTransportStockTakeManager::class;
         }
     }
 

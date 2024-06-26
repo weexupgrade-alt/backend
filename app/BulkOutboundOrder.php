@@ -2830,7 +2830,8 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         $ret = [];
         for ($i = 0; $i < count($this->cached_commodities); $i++) {
             list($cId, $cCount) = $this->cached_commodities[$i];
-            $sku = BulkCommodity::miniSingleton($cId)->SKU;
+            $bulk = BulkCommodity::miniSingleton($cId);
+            $sku = $bulk ? $bulk->SKU : "";
             if ($withCount) {
                 $sku .= '*' . $cCount;
             }

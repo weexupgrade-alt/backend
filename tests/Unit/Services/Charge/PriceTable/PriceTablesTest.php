@@ -59,4 +59,22 @@ class PriceTablesTest extends FeatureTestCase
             }
         }
     }
+    /**
+     * @group Unit/PriceTable
+     * 测试所有价格表区间值不包含9999999
+     */
+    public function testPirceTableValue()
+    {
+        $priceTablePath = config_path();
+        $priceTables = $this->getAllPriceTables($priceTablePath);
+        foreach ($priceTables as $fielname) {
+            $fileConfig = Helper::readCsv($fielname);
+            // 配置表首列
+            $firstColumn = array_keys($fileConfig[0])[0];
+            $columns = array_column($fileConfig, $firstColumn);
+            foreach ($columns as $col) {
+                $this->assertTrue(preg_match('/9999+/', $col) == 0, "$fielname 中的 $col ,建议使用 INF 替代 99999");
+            }
+        }
+    }
 }

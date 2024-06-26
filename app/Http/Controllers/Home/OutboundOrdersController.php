@@ -12,6 +12,7 @@ use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\OutboundOrderRequest;
 use App\Models\OrderLogistics;
+use App\Models\WarehouseBindChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -577,6 +578,8 @@ class OutboundOrdersController extends BaseController
         DB::transaction(function () use ($orderData, $items, $addressData, $order) {
             $shippingChannelKey = $orderData['shipping_channel_key'];
             $shippingChannelMeta = $this->getShippingChannelMeta($shippingChannelKey, $orderData);
+            // 校验仓库是否可用该渠道
+            WarehouseBindChannel::checkWarehouseBindChannelValid($order->warehouse_id, $shippingChannelKey);
 
             $orderData = array_merge($orderData, [
                 'shipping_channel_meta' => $shippingChannelMeta,
@@ -694,6 +697,9 @@ class OutboundOrdersController extends BaseController
                 if (!$shippingChannel) {
                     throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey]));
                 }
+
+                // 校验仓库是否可用该渠道
+                WarehouseBindChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'));
 
                 $shippingChannelMeta = null;
 

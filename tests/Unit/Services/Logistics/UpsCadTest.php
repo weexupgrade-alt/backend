@@ -3,6 +3,7 @@
 namespace Logistics;
 
 use App\Commodity;
+use App\Models\WarehouseBindChannel;
 use App\OutboundOrder;
 use App\Services\Logistics\Carrier;
 use App\User;
@@ -101,6 +102,11 @@ class UpsCadTest extends \Tests\TestCase
             'id' => 12,
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
+        // 绑定仓库渠道
+        factory(WarehouseBindChannel::class)->create([
+            'warehouse_id' => $warehouse->id,
+            'channel_key' => 'POST_CAD'
+        ]);
 
         $user = factory(User::class)->create([
             'email_verify' => 1,
@@ -184,6 +190,11 @@ class UpsCadTest extends \Tests\TestCase
         $warehouse = factory(Warehouse::class)->create([
             'id' => 12,
             'currency' => Warehouse::CURRENCY_CAD,
+        ]);
+        // 绑定仓库渠道
+        factory(WarehouseBindChannel::class)->create([
+            'warehouse_id' => $warehouse->id,
+            'channel_key' => 'UPS_CAD_GRD'
         ]);
 
         $user = factory(User::class)->create([

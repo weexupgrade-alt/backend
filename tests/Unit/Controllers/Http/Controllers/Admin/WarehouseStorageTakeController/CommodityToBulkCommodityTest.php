@@ -6,14 +6,18 @@ use App\BulkCommodity;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\InventoryLog;
 use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTaskLog;
 use App\Services\Lock\SimpleRoughLock;
+use App\StorageBox;
+use App\StorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Mockery\MockInterface;
@@ -139,21 +143,33 @@ class CommodityToBulkCommodityTest extends TestCase
         $commodityContainer->storage_area = Warehouse::AREA_RACK;
         $commodityContainer->save();
 
-        $batch = factory(WarehousesStorageCommodity::class)->create([
-            'count' => 100,
-            'mounted_count' => 100,
+        factory(StorageBox::class)->create([
+            'container_id' => $commodityContainer->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $commodityContainer->id,
+        ]);
+
+        $now = Carbon::now();
+        $batch = factory(WarehousesStorageCommodity::class, 2)->create([
+            'count' => 5,
+            'mounted_count' => 5,
             'user_id' => $warehouseId,
             'commodity_id' => $commodity->id,
             'container_id' => $commodityContainer->container_id,
             'warehouse_id' => $warehouseId,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'put_on_at' => $now->addMinutes(10),
         ]);
-        $commodityContainer->take_batch_id = $batch->id;
-        $commodityContainer->take_batch_time = $batch->put_on_at;
+        $commodityContainer->take_batch_id = $batch->first()->id;
+        $commodityContainer->take_batch_time = $batch->first()->put_on_at;
         $commodityContainer->save();
 
-        $commodity->addWarehouseMountedCount(100, $warehouseId);
+        $commodity->addWarehouseMountedCount(10, $warehouseId);
 
         //创建小转大任务单
         $data = $commodity->toArray();
@@ -241,14 +257,16 @@ class CommodityToBulkCommodityTest extends TestCase
         ])->first();
         // 小包少了10库存， 大宗多了10库存
         $this->assertEquals($bulkCommodityContainer->getTotalMountedCountAttribute(), 10);
-        $this->assertEquals($commodityContainer->refresh()->total_mounted_count, 90);
+        $this->assertEquals($commodityContainer->refresh()->total_mounted_count, 0);
         // 小包的 total_mounted_count 也成功更新了
-        $this->assertEquals($commodity->commodityWarehouse(1)->total_mounted_count, 90);
+        $this->assertEquals($commodity->commodityWarehouse(1)->total_mounted_count, 0);
 
         //检查出入库日志
         $log = WarehouseInventoryLog::query()->where(['commodity_id' => $commodity->id])->orderByDesc('created_at')->get();
-        $this->assertGreaterThanOrEqual(1, $log->count());
-        $this->assertEquals(90, $log[0]->after_quantity);
+        $this->assertGreaterThanOrEqual(2, $log->count());
+        // 断言第一条和第二条，request_id相同
+        $this->assertEquals($log[0]->request_id, $log[1]->request_id);
+
         $bulkLog = BulkWarehouseInventoryLog::query()->where(['commodity_id' => $bulkCommodity->id])->orderByDesc('created_at')->get();
         $this->assertGreaterThanOrEqual(1, $bulkLog->count());
         $this->assertEquals(10, $bulkLog[0]->after_quantity);
@@ -256,7 +274,8 @@ class CommodityToBulkCommodityTest extends TestCase
         //验证大宗的上架时间
         $storageCommodity = $bulkCommodityContainer->storageCommodity;
         $this->assertNotNull($storageCommodity);
-        $this->assertEquals($storageCommodity[0]['put_on_at'], $batch->put_on_at);
+        $batchSort = $batch->sortBy('put_on_at');
+        $this->assertEquals($storageCommodity[0]['put_on_at'], (string)$batchSort->first()->put_on_at);
     }
 
     /**

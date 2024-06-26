@@ -121,6 +121,14 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
                 $modelItem->box_id = mb_substr(strval($modelItem->box_id), 0, 2000);
             }
             $modelItem->save();
+            // 保存不合格数量，
+            foreach ($entry->items as $item) {
+                if ($item->commodity_id == $commodity['id']) {
+                    $item->unqualified_count += $commodity['unqualified_count'];
+                    $item->save();
+                    break;
+                }
+            }
         }
 
         return $this->stockTake;

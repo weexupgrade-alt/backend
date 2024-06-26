@@ -120,7 +120,7 @@ class BulkWarehouseManager
                     $commodity = BulkCommodity::query()->where('id', $boxItem->commodity_id)->firstOrFail();
                     $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
                     $beforeQuantity = $commodityWarehouse->total_mounted_count;
-                    $beforeMaxCount = $container->maxcount;
+                    $beforeMaxCount = $container->maxcount !== null ? $container->maxcount : 0;
                     $afterMaxCount = 0;
 
                     // 占据储位之前，创建批次记录
@@ -160,6 +160,8 @@ class BulkWarehouseManager
                     $log->setBeforeMaxCount($beforeMaxCount);
                     $log->setAfterMaxCount($afterMaxCount);
                     $log->setContainerType($containerType);
+                    $log->setEvent('bulk-commodity-storage-change');
+                    $log->setCommodity($commodity);
                     $log->newSaveLog();
 
                     $storageCommodity->remark = $remark;
@@ -280,6 +282,8 @@ class BulkWarehouseManager
             $log->setBeforeMaxCount($beforeMaxCount);
             $log->setAfterMaxCount($afterMaxCount);
             $log->setContainerType($containerType);
+            $log->setEvent('bulk-commodity-storage-change');
+            $log->setCommodity($commodity);
             $log->newSaveLog();
 
             $storageCommodity->remark = $remark;
@@ -486,11 +490,25 @@ class BulkWarehouseManager
                 $log->setRemark($remark);
                 $log->setBeforeMaxCount($batch->container->maxcount);
                 $log->setAfterMaxCount($batch->container->maxcount);
+                $log->setCommodity($commodity);
+                if ($backLog->source == WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER) {
+                    $bulkOrder = BulkOutboundOrder::find($backLog->source_id);
+                    $log->setOrderId($backLog->source_id);
+                    $log->setOrderNo($bulkOrder->orderId);
+                    $log->setOrderType($bulkOrder->type);
+                }
+
                 $log->newSaveLog();
+
 
                 // 释放储位的同时，释放储位箱子
                 $batch->tryRelease();
+                $batch->box->tryRelease();
                 $batch->container->tryRelease();
+
+                Helper::writeLog('debug', $batch);
+                Helper::writeLog('debug', $batch->box);
+                Helper::writeLog('debug', $batch->container);
 
                 // 写 储位的 出入库日志
                 $remainNeedCount -= $backLog->count;
@@ -528,8 +546,10 @@ class BulkWarehouseManager
             $log->setBeforeQuantity($beforeQuantity);
             $log->setDeduceQuantity($item->mounted_count);
             $log->setRemark('退仓储位删除');
-            $log->setBeforeMaxCount($item->container->maxcount);
-            $log->setAfterMaxCount($item->container->maxcount);
+            $beforeMaxCount = $item->container->maxcount === null ? 0 : $item->container->maxcount;
+            $log->setCommodity($item->commodity);
+            $log->setBeforeMaxCount($beforeMaxCount);
+            $log->setAfterMaxCount($beforeMaxCount);
             $log->newSaveLog();
 
             // 储位变动日志
@@ -570,6 +590,9 @@ class BulkWarehouseManager
         $saved = true;
         $isTransport = true;
 
+        /** @var BulkOutboundOrder $order */
+        $order = BulkOutboundOrder::find($sourceId);
+
         /** @var BulkCommodity $commodity */
         $commodity = BulkCommodity::find($commodityId);
 
@@ -586,8 +609,6 @@ class BulkWarehouseManager
         // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
         $items = BulkWarehouseStorage::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
         if ($items->isEmpty()) {
-            /** @var BulkOutboundOrder $order */
-            $order = BulkOutboundOrder::find($sourceId);
             $message = "订单 {$sourceId}, {$order->orderId} 没有查询到对应的头程箱子";
             Helper::writeLog('backlog', $message);
             Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR);
@@ -603,7 +624,7 @@ class BulkWarehouseManager
             throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $needCount, 'totalCount' => $mountedTotalCount]));
         }
 
-        DB::transaction(function () use ($needCount, $warehouseId, $commodity, $beforeCount, $items, $changeMethod, $remark) {
+        DB::transaction(function () use ($order, $needCount, $warehouseId, $commodity, $beforeCount, $items, $changeMethod, $remark) {
             $remainNeedCount = $needCount;
             foreach ($items as $item) {
                 $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
@@ -623,6 +644,7 @@ class BulkWarehouseManager
                     ->first();
 
                 // 满足扣减条件
+                $beforeMaxCount = $container->maxcount !== null ? $container->maxcount : 0;
                 if ($itemRemainCount >= 0) {
                     $item->mounted_count -= $remainNeedCount;
                     $item->save();
@@ -642,8 +664,12 @@ class BulkWarehouseManager
                     $log->setBeforeQuantity($beforeCount);
                     $log->setDeduceQuantity($remainNeedCount);
                     $log->setRemark($remark);
-                    $log->setBeforeMaxCount($container->maxcount);
-                    $log->setAfterMaxCount($container->maxcount);
+                    $log->setBeforeMaxCount($beforeMaxCount);
+                    $log->setAfterMaxCount($beforeMaxCount);
+                    $log->setCommodity($commodity);
+                    $log->setOrderId($order->id);
+                    $log->setOrderNo($order->orderId);
+                    $log->setOrderType($order->type);
                     $log->newSaveLog();
 
                     break;
@@ -668,8 +694,8 @@ class BulkWarehouseManager
                     $log->setBeforeQuantity($beforeCount);
                     $log->setDeduceQuantity($realDeduceCount);
                     $log->setRemark($remark);
-                    $log->setBeforeMaxCount($container->maxcount);
-                    $log->setAfterMaxCount($container->maxcount);
+                    $log->setBeforeMaxCount($beforeMaxCount);
+                    $log->setAfterMaxCount($beforeMaxCount);
                     $log->newSaveLog();
 
                     $beforeCount -= $realDeduceCount;

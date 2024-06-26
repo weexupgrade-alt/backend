@@ -144,21 +144,37 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
         return $this->morphMany(ChargeDetail::class, 'chargeable');
     }
 
-    public function getStorageChargeDiscount($path)
+    public function getStorageChargeDiscount($commodityType, $putOnDays)
     {
-        $discount =  $this->commodity->user->getDiscount(
+        $discountRange = $this->commodity->user->getDiscount(
             $this->box->container->warehouse_id,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_BULK_COMMODITY,
             UserPanelService::MODE_BY_CARGO,
-            $path
+            $commodityType
         );
-        return $discount;
+        if ($discountRange) {
+            foreach ($discountRange as $dayRange => $value) {
+                $mather = new RangeMatcher($dayRange);
+                if ($mather->matching($putOnDays)) {
+                    return $value;
+                }
+            }
+        }
+        return null;
     }
 
-    public function getStorageChargeDiscountByPath($discount, $path)
+    public function getStorageChargeDiscountByPath($discountRange, $commodityType, $putOnDays)
     {
-        return $discount ? Arr::get($discount, $path, null) : null;
+        if ($discountRange && isset($discountRange[$commodityType])) {
+            foreach ($discountRange[$commodityType] as $dayRange => $value) {
+                $mather = new RangeMatcher($dayRange);
+                if ($mather->matching($putOnDays)) {
+                    return $value;
+                }
+            }
+        }
+        return null;
     }
 
     public function getStorageBusySeasonAddtionChargeDiscount()
@@ -176,14 +192,14 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
         $query = BulkStorageBoxItem::query()
             // ->where('next_paid_at', '<=', Carbon::now())
             ->where('mounted_count', '>', 0)
-            ->where('batch', function ($query) {
+            ->whereHas('batch', function ($query) {
                 // 大宗非转运扣除储位费，要去除退仓的那部分，
                 // 但是这里从批次来源来拿取数据的话，会拿取到转运的数据，所以在下面继续判断非转运
-                return $query->where('source', '<>', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+                return $query->where('source', '!=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
             })
-            ->whereHas('box.container.histories', function ($query) {
-                $types = [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
-                return $query->whereRaw('released_at is null and (type = ? or type = ?)', $types);
+            ->whereHas('box.container', function ($query) {
+                // 由于拿的是所有的大宗的批次，会涉及到转运批次，所以此处去除转运部分的
+                return $query->where('is_transport', false);
             });
 
         if ($select) {

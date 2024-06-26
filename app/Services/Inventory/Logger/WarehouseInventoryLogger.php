@@ -26,6 +26,18 @@ class WarehouseInventoryLogger extends Logger
     protected $beforeMaxCount = 0;
     protected $afterMaxCount = 0;
 
+    protected $event;
+
+    public function setEvent(string $event): void
+    {
+        $this->event = $event;
+    }
+
+    public function getEvent()
+    {
+        return $this->event;
+    }
+
     public function setStorageArea(string $storageArea): void
     {
         $this->storageArea = $storageArea;
@@ -177,6 +189,7 @@ class WarehouseInventoryLogger extends Logger
             'before_maxcount' => $this->getBeforeMaxCount(),
             'after_maxcount' => $this->getAfterMaxCount(),
             'data_type' => 'commodity',
+            'event' => $this->getEvent(),
         ];
     }
 }

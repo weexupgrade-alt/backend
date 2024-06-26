@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\BatchOutboundOrder;
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
@@ -798,7 +799,7 @@ class RobotOrderJob extends Model implements Auditable
                         }
                     }
 
-                    /** @var OutboundOrder $outboundOrder */
+                    /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
                     $outboundOrder = $orderJob->tasks[0]->orderable;
 
                     // 全部完成
@@ -905,7 +906,7 @@ class RobotOrderJob extends Model implements Auditable
 
     /**
      * pickcomplete 以后订单后续处理逻辑
-     * @param OutboundOrder $outboundOrder
+     * @param OutboundOrder|BulkOutboundOrder $outboundOrder
      * @param string $event
      * @param mixed $requestData
      * @return void
@@ -918,7 +919,7 @@ class RobotOrderJob extends Model implements Auditable
      * @throws GuzzleException
      * @throws LogicException
      */
-    public static function processOutboundOrder(OutboundOrder $outboundOrder, string $event, $requestData)
+    public static function processOutboundOrder(OutboundOrder|BulkOutboundOrder $outboundOrder, string $event, $requestData)
     {
         // 如果订单已删除则发送飞书通知 warn
         if (null != $outboundOrder->deleted_at) {

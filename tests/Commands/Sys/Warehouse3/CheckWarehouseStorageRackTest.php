@@ -51,7 +51,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(WarehousesStorage::class,2)->create([
+        factory(WarehousesStorage::class, 2)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
@@ -62,7 +62,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         $this->artisan("sys:check-warehouse-storage-rack");
         $logPath = storage_path('logs/check-warehouse-storage-rack.log');
         $this->assertFileExists($logPath);
-        $this->assertStringContainsString(  "占用流通区储位数量: 2 产品ID: {$commodity->id} 仓库ID: 1", file_get_contents($logPath));
+        $this->assertStringContainsString("占用流通区储位数量: 2 产品ID: {$commodity->id} 仓库ID: 1", file_get_contents($logPath));
     }
 
     /**
@@ -73,7 +73,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         $bulk = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class,2)->create([
+        $container = factory(BulkWarehouseStorage::class, 2)->create([
             'warehouse_id' => 1,
             'type' => BulkWarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
@@ -86,7 +86,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         $this->artisan("sys:check-warehouse-storage-rack");
         $logPath = storage_path('logs/check-warehouse-storage-rack.log');
         $this->assertFileExists($logPath);
-        $this->assertStringContainsString(  "占用流通区储位数量: 2 产品ID: {$bulk->id} 仓库ID: 1", file_get_contents($logPath));
+        $this->assertStringContainsString("占用流通区储位数量: 2 产品ID: {$bulk->id} 仓库ID: 1", file_get_contents($logPath));
     }
 
     /**
@@ -163,7 +163,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
      */
     public function testStorageAreaDiff()
     {
-        $commodities = factory(Commodity::class,2)->create([
+        $commodities = factory(Commodity::class, 2)->create([
             'user_id' => $this->user->id,
         ]);
 
@@ -212,7 +212,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
      */
     public function testBulkStorageAreaDiff()
     {
-        $commodities = factory(BulkCommodity::class,2)->create([
+        $commodities = factory(BulkCommodity::class, 2)->create([
             'user_id' => $this->user->id,
         ]);
 

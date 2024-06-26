@@ -149,6 +149,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_LONG') as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
             $delivery = Mockery::mock(BulkOutboundOrderDelivery::class)->makePartial();
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
             $box = Mockery::mock(BulkOutboundOrderDeliveryBox::class)->makePartial();
             $boxItem = Mockery::mock(BulkOutboundOrderDeliveryBoxItem::class)->makePartial();
             $commodity = Mockery::mock(BulkCommodity::class)->makePartial();
@@ -166,6 +167,16 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $commodity->height = $item['height'];
             $boxItem->commodity = $commodity;
 
+            $address->postal_code = $item['postal_code'];
+            $address->country = 'US';
+
+            $delivery->current_order = $order;
+            $delivery->custom_channel = $item['is_custom'];
+            $delivery->shipping_channel_key = $item['shipping_channel_key'];
+            $delivery->shipTo = $address;
+            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
+            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
+
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
             if ($item['packing_material_charge'] > 0) {
                 // 包材的长宽高
@@ -175,13 +186,8 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
                 $box->packingMaterial = $material;
             }
             $box->current_order = $order;
+            $box->current_delivery = $delivery;
             $box->items = collect(array_fill(0, $item['box_item_count'], $boxItem));
-
-            $delivery->current_order = $order;
-            $delivery->custom_channel = $item['is_custom'];
-            $delivery->shipping_channel_key = $item['shipping_channel_key'];
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
 
             $manager->chargeable = $order;
             $charge = $manager->getOverLongPrice();
@@ -201,6 +207,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_WEIGHT') as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
             $delivery = Mockery::mock(BulkOutboundOrderDelivery::class)->makePartial();
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
             $box = Mockery::mock(BulkOutboundOrderDeliveryBox::class)->makePartial();
             $boxItem = Mockery::mock(BulkOutboundOrderDeliveryBoxItem::class)->makePartial();
             $commodity = Mockery::mock(BulkCommodity::class)->makePartial();
@@ -218,6 +225,16 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $commodity->height = $item['height'];
             $boxItem->commodity = $commodity;
 
+            $address->postal_code = $item['postal_code'];
+            $address->country = 'US';
+
+            $delivery->current_order = $order;
+            $delivery->custom_channel = $item['is_custom'];
+            $delivery->shipping_channel_key = $item['shipping_channel_key'];
+            $delivery->shipTo = $address;
+            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
+            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
+
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
             if ($item['packing_material_charge'] > 0) {
                 // 包材的长宽高
@@ -227,13 +244,8 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
                 $box->packingMaterial = $material;
             }
             $box->current_order = $order;
+            $box->current_delivery = $delivery;
             $box->items = collect(array_fill(0, $item['box_item_count'], $boxItem));
-
-            $delivery->current_order = $order;
-            $delivery->custom_channel = $item['is_custom'];
-            $delivery->shipping_channel_key = $item['shipping_channel_key'];
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
 
             $manager->chargeable = $order;
             $charge = $manager->getOverWeightPrice();
@@ -253,6 +265,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_LARGE') as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
             $delivery = Mockery::mock(BulkOutboundOrderDelivery::class)->makePartial();
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
             $box = Mockery::mock(BulkOutboundOrderDeliveryBox::class)->makePartial();
             $boxItem = Mockery::mock(BulkOutboundOrderDeliveryBoxItem::class)->makePartial();
             $commodity = Mockery::mock(BulkCommodity::class)->makePartial();
@@ -270,6 +283,16 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $commodity->height = $item['height'];
             $boxItem->commodity = $commodity;
 
+            $address->postal_code = $item['postal_code'];
+            $address->country = 'US';
+
+            $delivery->current_order = $order;
+            $delivery->custom_channel = $item['is_custom'];
+            $delivery->shipping_channel_key = $item['shipping_channel_key'];
+            $delivery->shipTo = $address;
+            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
+            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
+
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
             if ($item['packing_material_charge'] > 0) {
                 // 包材的长宽高
@@ -278,14 +301,9 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
                 $material->height = $item['height'];
                 $box->packingMaterial = $material;
             }
+            $box->current_delivery = $delivery;
             $box->current_order = $order;
             $box->items = collect(array_fill(0, $item['box_item_count'], $boxItem));
-
-            $delivery->current_order = $order;
-            $delivery->custom_channel = $item['is_custom'];
-            $delivery->shipping_channel_key = $item['shipping_channel_key'];
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = array_fill(0, $item['deliveries_count'], $delivery);
 
             $manager->chargeable = $order;
             $charge = $manager->getOverLargePrice();

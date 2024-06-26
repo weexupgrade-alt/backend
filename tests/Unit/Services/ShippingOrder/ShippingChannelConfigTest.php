@@ -19,6 +19,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Config;
 use Tests\Traits\SignIn;
 use App\Commodity;
+use App\Models\WarehouseBindChannel;
 
 class ShippingChannelConfigTest extends \Tests\TestCase
 {
@@ -819,6 +820,15 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         // 拿取一个订单计获取下旺季附加费的时间段看下
         $user = User::query()->find(80000);
         $warehouse = factory(Warehouse::class)->create();
+        // 绑定仓库渠道
+        factory(WarehouseBindChannel::class)->create([
+            'warehouse_id' => $warehouse->id,
+            'channel_key' => $shippingChannel->getAttribute('key')
+        ]);
+        factory(WarehouseBindChannel::class)->create([
+            'warehouse_id' => 1,
+            'channel_key' => $shippingChannel->getAttribute('key')
+        ]);
 
         // 整理商品
         $commodity = factory(Commodity::class)->create([

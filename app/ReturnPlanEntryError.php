@@ -24,10 +24,16 @@ class ReturnPlanEntryError extends Model implements Auditable
 
     public const STATE_DISCARDED = 'discarded';
     public const STATE_BARCODE_CHANGED = 'barcode_changed';
+    public const STATE_BARCODE_CLAIMED = 'barcode_claimed';
     public const STATE_WAITING_FOR_BARCODE_CHANGE = 'waiting_for_barcode_change'; //换标等待处理：等待仓库进行上架
     public const STATE_WAITING_FOR_PROCESS = 'waiting_for_process';
     public const STATE_WAITING_FOR_TAKE_PHOTO = 'waiting_for_take_photo';
     public const STATE_PHOTO_TAKEN = 'photo_taken';
+
+    //异常货物认领
+    public const CLAIM_STATE_NEW_CLAIM = 'new_claim';             //新增认领： 新建产品时存在同条码的异常货物记录
+    public const CLAIM_STATE_START_CLAIM = 'start_claim';         //开始认领： host开始操作异常货物记录进行上架
+    public const CLAIM_STATE_END_CLAIM = 'end_claimed';           //结束认领： 认领完成
 
     protected $casts = [
         'images' => 'array',
@@ -139,16 +145,6 @@ class ReturnPlanEntryError extends Model implements Auditable
     {
         DB::transaction(function () use ($newBarcode) {
             try {
-                $box = BulkStorageBox::withTrashed()
-                    ->where('tracking_no', $this->tracking)
-                    ->first();
-
-                if (!$box) {
-                    throw new LogicException(
-                        $this->tracking . ' 不存在，无法换标'
-                    );
-                }
-
                 // 旧条码必须不存在于产品列表
                 $commodity = BulkCommodity::query()
                     ->where('barCode', $this->barcode)
@@ -174,7 +170,6 @@ class ReturnPlanEntryError extends Model implements Auditable
                 $this->state = static::STATE_WAITING_FOR_BARCODE_CHANGE;
                 $this->new_barcode = $newBarcode;
                 $this->save();
-
             } catch (LogicException | UserStatementException | ChargeException $exception) {
                 throw new LogicException($exception->getMessage());
             }

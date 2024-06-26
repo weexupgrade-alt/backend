@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\LogicException;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -31,5 +32,29 @@ class WarehouseBindChannel extends Model implements Auditable
             ])
             ->pluck('channel_key')
             ->toArray();
+    }
+
+    /**
+     * 检查传入的渠道是否可用
+     * @param int $warehouseId 仓库ID
+     * @param string $channelKey 渠道KEY
+     * @param bool $noException 默认抛异常
+     * @return bool
+     */
+    public static function checkWarehouseBindChannelValid($warehouseId, $channelKey, $noException = false)
+    {
+        $query = self::where([
+            'warehouse_id' => $warehouseId,
+            'status' => self::STATUS_ACTIVE,
+            'channel_key' => $channelKey,
+        ])->count();
+        if ($query == 0) {
+            if ($noException) {
+                return false;
+            } else {
+                throw new LogicException("渠道{$channelKey}不可用 请选择其他渠道");
+            }
+        }
+        return true;
     }
 }
