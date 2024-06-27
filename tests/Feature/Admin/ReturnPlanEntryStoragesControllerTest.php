@@ -118,8 +118,9 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
     /**
      * 构建数据
      * @param $type string 储位类型
+     * @param $isTransport bool
      */
-    public function factoryData($type): array
+    public function factoryData($type, $isTransport = false): array
     {
         /** @var BulkCommodity $bulkCommodity */
         $bulkCommodity = factory(BulkCommodity::class)->create([
@@ -130,6 +131,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'type' => $type,
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
+            'is_transport' => $isTransport,
         ]);
         //构建 储位历史
         factory(BulkStorageHistory::class)->create([
@@ -176,9 +178,12 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $response->assertStatus(422)->assertSee('mounted count greater than warehouse total mounted count.');
     }
 
-    public function testDeleteStorageWhileLockByBacklog()
+    /**
+     * 非转运储位删除，如果有库存被锁定，应当无法删除
+     */
+    public function testDeleteNonTransportStorageWhileLockByBacklog()
     {
-        list($bulkCommodity, $box) = $this->factoryData('box');
+        list($bulkCommodity, $box) = $this->factoryData('box', false);
         factory(WarehousesStorageCommoditiesBacklog::class)->create([
             'source_id' => 123,
             'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
