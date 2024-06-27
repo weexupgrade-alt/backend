@@ -506,6 +506,9 @@ class WarehouseStorageTask extends Model implements Auditable
                 // 也就是在有密集区的情况下，流通区需要保留
                 $releaseFrom = null;
             }
+            $fromContainer->storageBoxes->each(function ($box){
+                $box->tryRelease();
+            });
             $fromContainer->tryRelease($releaseFrom);
         });
     }

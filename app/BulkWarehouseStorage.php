@@ -232,12 +232,15 @@ class BulkWarehouseStorage extends Storage implements Auditable
      */
     public function tryRelease($from = null)
     {
+        Helper::writeLog('storage_release', "bulk_storage_try_release {$this->id},  {$this->containerId} , {$this->commodity_id} {$from}");
         if ($this->storageBoxes()->count() > 0) {
+            Helper::writeLog('storage_release', "box Count： {$this->storageBoxes()->count()}, return ");
             return;
         }
 
         // 之所以加上 user_id !== null，是因为储位3.0拆分时，没有填充这个字段，如果后面确定不会出现这种情况，可以去掉
         if ($this->currentHistory()->user_id != $this->user_id && $this->user_id !== null) {
+            Helper::writeLog('storage_release', "储位历史记录当前占用用户与储位占用用户不一致, {$this->currentHistory()->user_id} != {$this->user_id}");
             throw new InventoryException('[' . $this->currentHistory()->id . ']储位历史记录当前占用用户与储位占用用户不一致');
         }
 
@@ -245,12 +248,13 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $commodityId = $this->commodity_id;
         // 如果是流通区，且存在未释放的密集区储位，不释放
         // 但是在转移的情况下，即使存在密集区储位，也应当释放
-        if ($this->storage_area == Warehouse::AREA_RACK && $from !== WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER) {
+        if ($this->storage_area == Warehouse::AREA_RACK && !in_array($from,[WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER]) ) {
             $exists = BulkWarehouseStorage::where('warehouse_id', $this->warehouse_id)
                 ->where('storage_area', Warehouse::AREA_STACK)
                 ->where('commodity_id', $this->commodity_id)
                 ->exists();
             if ($exists) {
+                Helper::writeLog('storage_release', "当前储位为流通区储位，且存在密集区储位，不释放");
                 return;
             }
         }
@@ -292,8 +296,8 @@ class BulkWarehouseStorage extends Storage implements Auditable
                 ->where('storage_area', Warehouse::AREA_RACK)
                 ->where('commodity_id', $commodityId)
                 ->first();
-            Helper::writeLog('debug', $containerRack);
             if ($containerRack && $containerRack->getTotalMountedCountAttribute() == 0) {
+                Helper::writeLog('storage_release', "当前储位为密集区，且流通区占据的储位空了，也将释放");
                 $containerRack->tryRelease();
             }
         }
