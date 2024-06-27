@@ -86,7 +86,6 @@ class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
     }
 
     /**
-     * 如果这里确定了 不收旺季附加费，那么这里删除掉旺季附加费的扣除
      * @return array
      * @throws ChargeException
      */
@@ -94,7 +93,6 @@ class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
     {
         return collect([
             $this->getStorageCharge(),
-            // 如果这里确定了 不收旺季附加费，那么这里删除掉旺季附加费的扣除
             $this->extraCharge(),
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
@@ -106,12 +104,14 @@ class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
     {
         if (is_null($this->chargeableBoxItems)) {
             $query = BulkStorageBoxItem::query()
-                // 有免租期的存在，所以在组织数据的时候排除还未到扣费时间的批次
-                ->where('next_paid_at', '<=', Carbon::now())
                 ->where('mounted_count', '>', 0)
                 ->whereHas('batch', function ($query) {
                     // 从上架批次这里只拿取退仓的数据来源
                     return $query->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+                })
+                ->whereHas('box.container', function ($query) {
+                    // 由于拿的是所有的大宗的批次，会涉及到转运批次，所以此处去除转运部分的
+                    return $query->where('is_transport', false);
                 });
             $query->setEagerLoads([]);
 
@@ -121,13 +121,6 @@ class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
             $this->chargeableBoxItems = $query->get();
         }
         return $this->chargeableBoxItems;
-    }
-
-    // 退仓部分暂不考虑折扣
-    // https://github.com/zipto/backend-app/issues/172#issuecomment-1001058669
-    public function getStorageChargeDiscount()
-    {
-        return 1;
     }
 
 //    public function getStorageCharge()
