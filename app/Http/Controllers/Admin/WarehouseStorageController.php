@@ -73,18 +73,28 @@ class WarehouseStorageController extends BaseController
         $sourceId = $request->input('source_id', null);
         $tracking = $request->input('tracking', null);
 
+        if (!empty($tracking)) {
+            $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
+            if (!empty($box)) {
+                $sourceId = $box->entry_id;
+            } else {
+                // tracking 查询比较特殊，独立于 sourceId 的查询，这里如果查询不到箱子，则返回一个空数据，表明没有清点数据
+                return $this->response();
+            }
+        }
+
         $query = WarehouseEntriesStocktake::query()
             ->where('source', $sourceType)
             ->when($sourceId, function ($query) use ($sourceId) {
                 $query->where('source_id', $sourceId);
             })
-            ->when($tracking, function ($query) use ($tracking) {
-                $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
-                if (empty($box)) {
-                    throw new LogicException('未查到该tracking对应的退仓箱子');
-                }
-                $query->where('source_id', $box->entry_id);
-            })
+//            ->when($tracking, function ($query) use ($tracking) {
+//                $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
+//                if (empty($box)) {
+//                    return null;
+//                }
+//                $query->where('source_id', $box->entry_id);
+//            })
             ->where('is_robot_job', false);
 
         $orderId = $request->input('order_id', null);

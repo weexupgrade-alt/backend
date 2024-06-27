@@ -966,6 +966,12 @@ return [
                 ],
             ],
             [
+                'name' => '修改大宗头程单',
+                'values' => [
+                    'admin.bulk-warehouse-entries.update',
+                ],
+            ],
+            [
                 'name' => '查看头程产品',
                 'values' => [
                     'admin.bulk-warehouse-entries.count-tail'

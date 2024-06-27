@@ -45,9 +45,12 @@ class ReturnPlanStockTakeManager extends StockTakeManager
                 'user_id' => $commodity->user_id,
                 'boxes_count' => 1,
                 'warehouse_id' => $warehouseId,
+                'state' => ReturnPlanEntry::STATE_CONFIRMED,
             ];
             $entry = new ReturnPlanEntry($entryAttributes);
             $entry->save();
+            // 退仓单创建完成之后，进行一下确认
+            $entry->runEvent('confirm');
 
             $boxAttributes = [
                 'boxId' => 1,
@@ -65,6 +68,12 @@ class ReturnPlanStockTakeManager extends StockTakeManager
 
     public function stockTakeBefore()
     {
+        $entry = $this->getEntry();
+        // 查看清点单状态是否支持清点
+        if (!$entry->canCheck()) {
+            throw new LogicException('退仓计划状态不正确: ' . $entry->state . '；此状态不支持清点');
+        }
+
         // 处理清点前， 查看当前箱子是否已经被清点过了
         $entryBox = ReturnPlanEntryBox::where('trackingNumber', $this->tracking)
             ->first();

@@ -53,6 +53,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         'cant_sold_barcodes',
         'warehouse_id',
         'scan_order_at',
+        'state',
     ];
 
     protected $appends = [

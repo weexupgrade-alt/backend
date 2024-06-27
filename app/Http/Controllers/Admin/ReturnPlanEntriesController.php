@@ -141,10 +141,6 @@ class ReturnPlanEntriesController extends BaseController
 //            return $this->response([], 'Tracking状态不正确: ' . $box->state, 422);
 //        }
 
-        if (!$box->entry->canCheck()) {
-            return $this->response([], '退仓计划状态不正确: ' . $box->entry->state, 422);
-        }
-
         return $this->response($box);
     }
 
@@ -261,7 +257,7 @@ class ReturnPlanEntriesController extends BaseController
                 if ($e instanceof \Exception) {
                     Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓入库上架异常', $e->getMessage(), $e->getTraceAsString()]));
                 }
-                throw new \Exception($e);
+                throw $e;
             }
         });
 
