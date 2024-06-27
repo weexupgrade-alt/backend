@@ -28,6 +28,6 @@ class ScheduleReturnBulkStorageHistory extends ScheduleServer
         }
         $this->chargeable = $chargeable;
         $this->typeId = $this->chargeable->id;
-        $this->warehouseId = $this->chargeable->container->warehouse_id;
+        $this->warehouseId = $this->chargeable->parentBatch->warehouse_id;
     }
 }

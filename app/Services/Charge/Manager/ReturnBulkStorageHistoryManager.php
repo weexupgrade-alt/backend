@@ -21,8 +21,6 @@ use Illuminate\Support\Facades\DB;
 
 class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
 {
-    // 退仓是否收取旺季附加费待定，如果首次修改此处时间
-    private $busyTime = ['2000-01-01 00:00:00', '2000-00-00 00:00:01'];
     private $today;
 
     // 执行扣费的周期(天)
