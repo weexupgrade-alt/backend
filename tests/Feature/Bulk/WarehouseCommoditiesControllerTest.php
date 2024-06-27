@@ -8,6 +8,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\User;
+use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -141,6 +142,9 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                     'type' => BulkWarehouseStorage::TYPE_BOX,
                     'user_id' => $this->user->id,
                     'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'commodity_id' => $bulkCommodity->id,
+                    'is_transport' => false,
                 ]),
             ]),
             'mounted_count' => 88,
@@ -155,6 +159,9 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                     'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
                     'user_id' => $this->user->id,
                     'source' => BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'commodity_id' => $bulkCommodity->id,
+                    'is_transport' => true,
                 ]),
             ]),
             'mounted_count' => 99,
