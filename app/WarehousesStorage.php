@@ -4,8 +4,8 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
-use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
@@ -14,7 +14,6 @@ use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -122,7 +121,7 @@ class WarehousesStorage extends Storage implements Auditable
         if (count($histories) > 1) {
             $content = '【小包储位】' . $this->id . '；操作储位时发现储位未释放的历史记录不止1条';
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
-               Feishu::TAG_STORAGE,
+                Feishu::TAG_STORAGE,
             ]);
             throw new InventoryException('[' . $this->id . ']未释放的储位历史记录不止1条');
         }
@@ -146,6 +145,10 @@ class WarehousesStorage extends Storage implements Auditable
      */
     public function getCapacityStatus(): string
     {
+        //转运储位直接判断
+        if ($this->is_transport) {
+            return $this->is_full ? self::CAPACITY_STATUS_FULL : self::CAPACITY_STATUS_NOT_FULL;
+        }
         // 拿取自身最大容量
         $maxcount = $this->maxcount;
         // 获取对应批次占据的数量
@@ -160,8 +163,7 @@ class WarehousesStorage extends Storage implements Auditable
             // 未满
             return self::CAPACITY_STATUS_NOT_FULL;
         }
-        //转运储位是直接标识的is_full字段
-        if ($residue == 0 || $this->is_full) {
+        if ($residue == 0) {
             // 已满
             return self::CAPACITY_STATUS_FULL;
         }
@@ -247,12 +249,13 @@ class WarehousesStorage extends Storage implements Auditable
     {
         // 仅查询机器人上架时产生的排他锁
         return WarehouseStoragePutawayHoldLog::query()
-                                    ->where('source_type', StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY)
-                                    ->where('warehouse_id', $this->warehouse_id)
-                                    ->where('container_id', $this->container_id)
-                                    ->where('storage_area', $this->storage_area)
-                                    ->whereNull('released_at');
+            ->where('source_type', StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY)
+            ->where('warehouse_id', $this->warehouse_id)
+            ->where('container_id', $this->container_id)
+            ->where('storage_area', $this->storage_area)
+            ->whereNull('released_at');
     }
+
     /**
      * 检查是否有(机器人上架)排他锁
      */
@@ -400,7 +403,7 @@ class WarehousesStorage extends Storage implements Auditable
         });
         // 在这里释放储位对应的储位历史
         $this->currentHistory()->update([
-           'released_at' => Carbon::now(),
+            'released_at' => Carbon::now(),
         ]);
 
         // 反过来，如果当前为释放密集区，释放完成后，要看一下，对应的流通区空了，那么释放掉
@@ -447,7 +450,7 @@ class WarehousesStorage extends Storage implements Auditable
             if (empty($model)) {
                 $content = '小包上架获取储位箱子出错！没找到箱子，储位数据为：' . json_encode($this);
                 Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
-                   Feishu::TAG_STORAGE
+                    Feishu::TAG_STORAGE
                 ]);
                 throw new LogicException('获取储位箱子出了点问题，请稍后重试');
             }
@@ -486,7 +489,7 @@ class WarehousesStorage extends Storage implements Auditable
      */
     public function backlogTypeAndCountToMsg($barCode)
     {
-        $backlogBySource = $this->backlogs->groupBy(['source','source_id']);
+        $backlogBySource = $this->backlogs->groupBy(['source', 'source_id']);
         $messageArr = [];
         $orders = $backlogBySource[WarehousesStorageCommoditiesBacklog::SOURCE_ORDER];
         if (isset($orders)) {

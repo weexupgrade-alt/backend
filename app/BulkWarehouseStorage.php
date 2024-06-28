@@ -5,7 +5,6 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Models\WarehouseStoragePutawayHoldLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\DataType\DataTypeSelector;
@@ -19,7 +18,6 @@ use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -96,9 +94,9 @@ class BulkWarehouseStorage extends Storage implements Auditable
     public const CHANGE_METHOD_RETURN_PLAN_ERROR_CLAIM = 'error-commodity-matched';
 
     // 允许的操作方式
-    public const ALLOW_TYPE_ALL         = 'all';
-    public const ALLOW_TYPE_PUTAWAY     = 'putaway';
-    public const ALLOW_TYPE_OUTBOUND    = 'outbound';
+    public const ALLOW_TYPE_ALL = 'all';
+    public const ALLOW_TYPE_PUTAWAY = 'putaway';
+    public const ALLOW_TYPE_OUTBOUND = 'outbound';
 
     public const REDIS_LOCK_OCCUPY_RELEASE_NAME = 'redis_lock_occupy_release_storage_id_%s';
 
@@ -526,7 +524,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $truckItems = $truckQuery
             ->whereHas('box.container', function (Builder $query) use ($truckType) {
                 return $query->whereIn('type', $truckType)
-                            ->orWhereNull('type');
+                    ->orWhereNull('type');
             })
             ->get();
         if ($truckItems->isNotEmpty()) { /** @phpstan-ignore-line */
@@ -597,8 +595,8 @@ class BulkWarehouseStorage extends Storage implements Auditable
                         return $container->storageBoxes->reduce(function ($carry, $box) {
                                 return $carry + $box->items->sum(function ($item) {
                                         return $item->mounted_count * $item->commodity->volume('m');
-                                });
-                        }, 0) < 2;
+                                    });
+                            }, 0) < 2;
                     })
                     ->first();
             } elseif ($source == self::SOURCE_WAREHOUSE_ENTRY) {
@@ -1155,6 +1153,10 @@ class BulkWarehouseStorage extends Storage implements Auditable
      */
     public function getCapacityStatus(): string
     {
+        //转运储位直接判断
+        if ($this->is_transport) {
+            return $this->is_full ? WarehousesStorage::CAPACITY_STATUS_FULL : WarehousesStorage::CAPACITY_STATUS_NOT_FULL;
+        }
         // 拿取自身最大容量
         $maxcount = $this->maxcount;
         // 获取对应批次占据的数量
@@ -1205,6 +1207,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $totalMountedCount = $this->total_mounted_count;
         return $maxcount - $totalMountedCount >= 0 ? $maxcount - $totalMountedCount : 0;
     }
+
     /**
      * 获得商品转移推荐储位
      * 返回数组
