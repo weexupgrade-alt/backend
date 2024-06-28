@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
 use App\BatchOutboundOrder;
+use App\BulkOutboundOrder;
 use App\Http\Requests\Request;
 use App\OutboundOrder;
 use Illuminate\Support\Facades\Cache;
@@ -20,7 +21,7 @@ class BatchSortWithRobotRequest extends Request
 
                     $batchOutboundOrders = BatchOutboundOrder::query()
                         ->whereIn('id', $value)
-                        ->where('batchable_type', OutboundOrder::class)
+                        ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                         ->orderByDesc('id')
                         ->get();
 

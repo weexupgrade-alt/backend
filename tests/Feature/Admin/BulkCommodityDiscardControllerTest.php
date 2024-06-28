@@ -18,6 +18,7 @@ use App\BackendTask;
 use App\BulkCommodityDiscardRecord;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
+use App\BulkStorageHistory;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
@@ -57,9 +58,18 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         $container = factory(BulkWarehouseStorage::class)->create([
             'type' => BulkWarehouseStorage::TYPE_BOX,
             'is_transport' => false,
+            'user_id' => $userId,
             'commodity_id' => $commodity->id,
             'storage_area' => $storageArea,
             'warehouse_id' => $warehouseId,
+            'maxcount' => 1000,
+            'is_transport' => false,
+        ]);
+
+        factory(BulkStorageHistory::class)->create([
+            'released_at' => null,
+            'user_id' => $userId,
+            'container_id' => $container->id,
         ]);
 
         $box = factory(BulkStorageBox::class)->create([

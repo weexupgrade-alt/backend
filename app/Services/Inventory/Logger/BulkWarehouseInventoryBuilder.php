@@ -45,8 +45,84 @@ class BulkWarehouseInventoryBuilder
     protected $beforeMaxCount = 0;
     protected $afterMaxCount = 0;
 
+    protected $logable_type = '';
+
+    protected $orderId;
+    protected $orderNo;
+    protected $orderType;
+
+    protected $logable_id = 0;
+
     // 储位模型
     protected $container;
+
+    /**
+     * @return mixed
+     */
+    public function getOrderType()
+    {
+        return $this->orderType;
+    }
+
+    /**
+     * @param mixed $orderType
+     */
+    public function setOrderType($orderType): void
+    {
+        $this->orderType = $orderType;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getOrderNo()
+    {
+        return $this->orderNo;
+    }
+
+    /**
+     * @param mixed $orderNo
+     */
+    public function setOrderNo($orderNo): void
+    {
+        $this->orderNo = $orderNo;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getOrderId()
+    {
+        return $this->orderId;
+    }
+
+    /**
+     * @param mixed $orderId
+     */
+    public function setOrderId($orderId): void
+    {
+        $this->orderId = $orderId;
+    }
+
+    public function getLogableType(): string
+    {
+        return $this->logable_type;
+    }
+
+    public function setLogableType(string $logable_type): void
+    {
+        $this->logable_type = $logable_type;
+    }
+
+    public function getLogableId(): int
+    {
+        return $this->logable_id;
+    }
+
+    public function setLogableId(int $logable_id): void
+    {
+        $this->logable_id = $logable_id;
+    }
 
     public function setContainer(WarehousesStorage|BulkWarehouseStorage $container): void
     {
@@ -205,9 +281,9 @@ class BulkWarehouseInventoryBuilder
     }
 
     /**
-     * @param Commodity $commodity
+     * @param Commodity|BulkCommodity $commodity
      */
-    public function setCommodity(Commodity $commodity): void
+    public function setCommodity(Commodity|BulkCommodity $commodity): void
     {
         $this->commodity = $commodity;
     }
@@ -395,6 +471,11 @@ class BulkWarehouseInventoryBuilder
             'after_maxcount' => $this->getAfterMaxCount(),
             'data_type' => 'bulk_commodity',
             'event' => $this->getEvent(),
+            'logable_type' => $this->getLogableType(),
+            'logable_id' => $this->getLogableId(),
+            'order_id' => $this->getOrderId(),
+            'order_no' => $this->getOrderNo(),
+            'order_type' => $this->getOrderType(),
         ];
     }
 }

@@ -256,6 +256,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     /**
      * @whj-notice 如果是一个大宗相关的下架方案，那么通过 commodity 关联，无法找到对应的大宗商品
      * 日后大宗小包商品合并后，这里可以直接使用 commodity 关联
+     * @return Commodity|BulkCommodity
      */
     public function commodity()
     {

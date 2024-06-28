@@ -506,30 +506,7 @@ class BatchOutboundOrdersController extends BaseController
 
                     // 拣货类型为机器人时，判断储位 id 是否在允许的范围之内
                     if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith) {
-                        // 读出下架方案
-                        $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')
-                            ->where([
-                                'source_id'     => $item->orderable_id,
-                                'commodity_id'  => $item->commodity_id,
-                                'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
-                            ])
-                            ->first();
-
-                        // 流通区：储位id > RobotOrderJob::MAX_RACK_CONTAINER_ID 的不能创建机器人拣货批次
-                        if (Warehouse::AREA_RACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_RACK_CONTAINER_ID) {
-                            throw new LogicException(
-                                '订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU
-                                . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次'
-                            );
-                        }
-
-                        // 密集区：储位id > RobotOrderJob::MAX_STACK_CONTAINER_ID 的不能创建机器人拣货批次
-                        if (Warehouse::AREA_STACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_STACK_CONTAINER_ID) {
-                            throw new LogicException(
-                                '订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU
-                                . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次'
-                            );
-                        }
+                        RobotOrderJob::checkStorageAvailable($order, $item->commodity_id, $storageArea);
                     }
                 }
                 // 删除掉多余属性
@@ -604,17 +581,30 @@ class BatchOutboundOrdersController extends BaseController
         if (empty($ids)) {
             throw new LogicException('批次订单为空 无法创建');
         }
+        $this->validate($request, [
+            'sortWith' => [
+                Rule::in([
+                    BatchOutboundOrder::SORT_WITH_MANUAL,
+                    BatchOutboundOrder::SORT_WITH_ROBOT,
+                ])
+            ]
+        ]);
+
+        $sortWith = $request->input('sortWith', BatchOutboundOrder::SORT_WITH_MANUAL);
         $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
 
         $batch = null;
-        DB::transaction(function () use ($orders, &$batch) {
+        DB::transaction(function () use ($orders, &$batch, $sortWith) {
             $batch = new BatchOutboundOrder();
             $batch->batchable_type = BulkOutboundOrder::class;
             $batch->bulk_print_state = BatchOutboundOrder::BULK_PRINTING;
+            $batch->sort_with = $sortWith;
             $batch->save();
 
             $batch->orders()->saveMany($orders);
 
+            $areaRack = 0; // 流通区发货 SKU 数
+            $areaStack = 0; // 密集区发货 SKU 数
             $warehouseId = null;
             foreach ($orders as $order) {
                 if (is_null($warehouseId)) {
@@ -623,19 +613,39 @@ class BatchOutboundOrdersController extends BaseController
                 if ($warehouseId !== $order->warehouse->id) {
                     throw new LogicException('批次只能从同一个仓库的订单中来创建。' . $warehouseId . ' | ' . $order->warehouse->id);
                 }
+                $commodityIds = $order->items->pluck('commodity_id')->unique();
+                foreach ($commodityIds as $commodityId) {
+                    // 统计发货区域
+                    $storageArea = BulkCommodity::getOutboundAreaStatic($commodityId, $warehouseId);
+                    if (Warehouse::AREA_RACK == $storageArea) {
+                        $areaRack++;
+                    } elseif (Warehouse::AREA_STACK == $storageArea) {
+                        $areaStack++;
+                    }
+                    // 拣货类型为机器人时，判断储位 id 是否在允许的范围之内
+                    if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith) {
+                        RobotOrderJob::checkStorageAvailable($order, $commodityId, $storageArea);
+                    }
+                }
                 $order->runEvent('sort'); // 会检测库存是否充足
+                // 删除掉多余属性
+                unset($order->items);
+                unset($order->sufficiency);
+            }
+            if (0 != $areaRack && 0 == $areaStack) {
+                // 流通区拣货
+                $batch->sort_area = BatchOutboundOrder::SORT_AREA_RACK;
+            } elseif (0 == $areaRack && 0 != $areaStack) {
+                // 密集区拣货
+                $batch->sort_area = BatchOutboundOrder::SORT_AREA_STACK;
+            } elseif (0 != $areaRack && 0 != $areaStack) {
+                // 混合拣货
+                $batch->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
             }
             $batch->warehouse_id = $warehouseId;
             $batch->save();
 
-            $orderShippingChannelKeys = $orders->map(function ($order) {
-                return $order->shipping_channel_key;
-            });
-
-            // 自定义渠道 不能和非自定义渠道订单一起分拣
-            if ($orderShippingChannelKeys->count() > 1 && $orderShippingChannelKeys->contains('PAC_SS')) {
-                throw new LogicException('自定义渠道不能和非自定义渠道订单一起分拣');
-            }
+            $this->verifyShippingChannelExclusivity($orders);
 
             $this->bulkPrintLabelsByKafka($batch->id, true);
         });

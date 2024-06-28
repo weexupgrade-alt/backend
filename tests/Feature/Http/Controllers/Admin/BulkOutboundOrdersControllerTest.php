@@ -135,6 +135,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 'storage_area' => Warehouse::AREA_RACK,
                 'commodity_id' => $commodity->id,
                 'maxcount' => 1000,
+                'is_transport' => false,
             ]);
             factory(BulkStorageHistory::class)->create([
                 'container_id' => $container->id,
@@ -189,6 +190,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 'commodity_id' => $commodity->id,
                 'count' => 1,
             ]);
+            $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+            $bulkOutboundOrder->save();
+            $bulkOutboundOrder->confirm();
+
             $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
             $bulkOutboundOrder->save();
             $bulkOutboundOrders[] = $bulkOutboundOrder->id;

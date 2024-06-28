@@ -93,24 +93,26 @@ class InitOrderBacklog extends Command
                 $container = BulkWarehouseStorage::where([
                     'warehouse_id' => $order->warehouse_id,
                     'commodity_id' => $item->commodity->id,
+                    'is_transport' => false,
                 ])->withoutGlobalScope(DataTypeScope::class)
-                    ->first();
-                if (empty($container)) {
+                    ->get();
+                if ($container->isEmpty()) {
                     $str = "订单：{$order->id},{$order->orderId}，标记为有货，但商品：{$item->commodity->id}, {$item->commodity->barCode}，并没有库存";
                     Helper::writeLog($logException, $str);
                     return false;
                 }
 
-                // 如果库存不足，如果有货，但库存不足，也是异常
-                if ($container->getTotalMountedCountAttribute() < $item->count) {
-                    $str = "订单：{$order->id},{$order->orderId}，标记为有货，但商品：{$item->commodity->id}, {$item->commodity->barCode}，库存不足，需要 {$item->count}，实际 {$container->getTotalMountedCountAttribute()}";
+                // 如果有货，但库存不足，也是异常
+                $totalNonTrasnport = $item->commodity->warehouseNotTransportMountedCountRealTime($order->warehouse_id);
+                if ($totalNonTrasnport < $item->count) {
+                    $str = "订单：{$order->id},{$order->orderId}，标记为有货，但商品：{$item->commodity->id}, {$item->commodity->barCode}，库存不足，需要 {$item->count}，实际 {$totalNonTrasnport}";
                     Helper::writeLog($logException, $str);
                     return false;
                 }
 
-                // 如果状态为 已分拣，但 sorting_count 小于 count，也属于异常情况
+                // 如果商品的 sorting_count 小于 订单的count，也属于异常情况
                 $sortingCount = $item->commodity->sortingCountByWarehouse($order->warehouse_id);
-                if ($order->state == OutboundOrder::STATE_SORTED && $sortingCount < $item->count) {
+                if ($sortingCount < $item->count) {
                     $str = "订单：{$order->id},{$order->orderId}，标记为已分拣，但商品：{$item->commodity->id}, {$item->commodity->barCode}，分拣数量(sorting_count)不足，需要 {$item->count}，实际sorting_count: {$sortingCount}";
                     Helper::writeLog($logException, $str);
                     return false;

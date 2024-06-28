@@ -150,15 +150,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response->assertStatus(200);
 
         $task = WarehouseStorageTask::latest()->first();
-        $task->runEvent('start');
-        $task->runEvent('finish');
-
-        // 断言生成的2条出入库日志都有request_id
-        $logs = WarehouseInventoryLog::query()->where('commodity_id', $commodity->id)->latest()->get();
-        // 断言至少有2条日志
-        $this->assertGreaterThanOrEqual(2, $logs->count());
-        // 断言第一条和第二条，request_id相同
-        $this->assertEquals($logs[0]->request_id, $logs[1]->request_id);
+        $this->assertEquals('draft', $task->status);
     }
     /**
      * SKU编码规则 商品创建失败

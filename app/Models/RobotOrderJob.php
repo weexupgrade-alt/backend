@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\BatchOutboundOrder;
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
@@ -163,6 +164,40 @@ class RobotOrderJob extends Model implements Auditable
             $model->state = self::STATE_DELETED;
             $model->save();
         });
+    }
+
+    /**
+     * 拣货类型为机器人时，判断储位 id 是否在允许的范围之内
+     * @param BulkOutboundOrder|OutboundOrder $order
+     * @param int $commodityId
+     * @param string $storageArea
+     * @throws LogicException
+     */
+    public static function checkStorageAvailable(BulkOutboundOrder|OutboundOrder $order, int $commodityId, string $storageArea)
+    {
+        // 读出下架方案
+        $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')
+            ->where([
+                'source_id'     => $order->id,
+                'commodity_id'  => $commodityId,
+                'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            ])
+            ->first();
+
+        // 流通区：储位id > RobotOrderJob::MAX_RACK_CONTAINER_ID 的不能创建机器人拣货批次
+        if (Warehouse::AREA_RACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_RACK_CONTAINER_ID) {
+            throw new LogicException(
+                '订单：' . $order->orderId . '，SKU：' . $backLog->commodity->SKU
+                . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次'
+            );
+        }
+        // 密集区：储位id > RobotOrderJob::MAX_STACK_CONTAINER_ID 的不能创建机器人拣货批次
+        if (Warehouse::AREA_STACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_STACK_CONTAINER_ID) {
+            throw new LogicException(
+                '订单：' . $order->orderId . '，SKU：' . $backLog->commodity->SKU
+                . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次'
+            );
+        }
     }
 
     /**
@@ -798,7 +833,7 @@ class RobotOrderJob extends Model implements Auditable
                         }
                     }
 
-                    /** @var OutboundOrder $outboundOrder */
+                    /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
                     $outboundOrder = $orderJob->tasks[0]->orderable;
 
                     // 全部完成
@@ -905,7 +940,7 @@ class RobotOrderJob extends Model implements Auditable
 
     /**
      * pickcomplete 以后订单后续处理逻辑
-     * @param OutboundOrder $outboundOrder
+     * @param OutboundOrder|BulkOutboundOrder $outboundOrder
      * @param string $event
      * @param mixed $requestData
      * @return void
@@ -918,7 +953,7 @@ class RobotOrderJob extends Model implements Auditable
      * @throws GuzzleException
      * @throws LogicException
      */
-    public static function processOutboundOrder(OutboundOrder $outboundOrder, string $event, $requestData)
+    public static function processOutboundOrder(OutboundOrder|BulkOutboundOrder $outboundOrder, string $event, $requestData)
     {
         // 如果订单已删除则发送飞书通知 warn
         if (null != $outboundOrder->deleted_at) {
