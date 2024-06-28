@@ -80,8 +80,12 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
         ]);
         $response->assertStatus(200);
+
         // 是否返回下架方案
         $response->assertSee('backlogs');
+
+        // 是否返回拼接的储位编号
+        $response->assertSee($bulkWarehouseStorage->join_container_id);
 
         $responseData = json_decode($response->getContent(), true)['data'];
         // 拿到下架任务 id
