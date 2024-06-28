@@ -89,6 +89,7 @@ class ReturnPlanEntryError extends Model implements Auditable
             static::STATE_WAITING_FOR_PROCESS,
             static::STATE_WAITING_FOR_TAKE_PHOTO,
             static::STATE_PHOTO_TAKEN,
+            static::STATE_WAITING_FOR_BARCODE_CHANGE,
         ]);
     }
 
@@ -97,6 +98,7 @@ class ReturnPlanEntryError extends Model implements Auditable
         $query->whereIn('state', [
             static::STATE_BARCODE_CHANGED,
             static::STATE_DISCARDED,
+            static::STATE_BARCODE_CLAIMED,
         ]);
     }
 
