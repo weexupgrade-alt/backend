@@ -8,7 +8,6 @@ use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
-use App\Services\DataType\DataTypeSelector;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
@@ -529,7 +528,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
                             ->orWhereNull('type');
             })
             ->get();
-        if ($truckItems->isNotEmpty()) { /** @phpstan-ignore-line */
+        if ($truckItems->isNotEmpty()) {
             $items = $items->merge($truckItems);
         }
 
@@ -1032,18 +1031,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
      */
     public static function getCountGroupByType($commodityIds, $warehouseId)
     {
-        /**
-         * 由于v2_warehouses_storage_box_commodities 和 v2_warehouses_storages 表都有 source 字段
-         * 这里需要使用旧表的select
-         */
-        $select = DataTypeSelector::getMultipleModelOldTableFields([
-            BulkStorageBox::class,
-            BulkStorageBoxItem::class,
-            BulkCommodityWarehouse::class,
-            BulkWarehouseStorage::class,
-        ]);
         $storagesByCommodity = self::query()
-            ->select($select)
             ->join('v2_warehouses_storage_boxes', 'v2_warehouses_storage_boxes.container_id', '=', 'v2_warehouses_storages.id')
             ->join('v2_warehouses_storage_box_commodities', 'v2_warehouses_storage_box_commodities.box_id', '=', 'v2_warehouses_storage_boxes.id')
             ->join('v2_commodity_warehouses', 'v2_warehouses_storage_box_commodities.commodity_id', '=', 'v2_commodity_warehouses.commodity_id')
@@ -1087,10 +1075,10 @@ class BulkWarehouseStorage extends Storage implements Auditable
             })->toArray());
             // 转运库存 和 非转运库存
             $inStockCountDetail['transport'] = $commodityStorages->filter(function ($item) {
-                return in_array($item->type, [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK]);
+                return $item->is_transport;
             })->sum('mounted_count');
             $inStockCountDetail['non_transport'] = $commodityStorages->filter(function ($item) {
-                return in_array($item->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK]);
+                return !$item->is_transport;
             })->sum('mounted_count');
             $inStockCountDetail['non_transport_available'] = $inStockCountDetail['non_transport'] - $inStockCountDetail['sorting_count'];
             $result[$commodityId] = $inStockCountDetail;
