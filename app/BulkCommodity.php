@@ -534,7 +534,7 @@ class BulkCommodity extends Commodity implements Auditable
 
         $availableCount = $total - $lockCount;
         if ($count > $availableCount) {
-            $message = "商品 {$this->barCode} 总库存为：$total, 锁定库存为 $lockCount, 需要下架: $count, 无法下架";
+            $message = "商品 {$this->barCode} {$this->id} 总库存为：$total, 锁定库存为 $lockCount, 需要下架: $count, 无法下架";
             Helper::writeLog('backlog', $message);
             Helper::writeLog('inventory', $message); // 保存一份到 inventory 中，方便查看
             if ($throw) {

@@ -433,6 +433,7 @@ class BulkWarehouseManager
             'source' => $sourceType,
             'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
         ])->get();
+
         Helper::writeLog('backlog', $backLogs);
         if ($backLogs->isEmpty()) {
             $message = "出库任务 {$sourceId}, {$sourceType} 未有下架方案";
@@ -469,7 +470,6 @@ class BulkWarehouseManager
                 // 修改下架方案状态
                 $backLog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
                 $backLog->save();
-                Helper::writeLog('backlog', 'current backLog: ');
                 Helper::writeLog('backlog', $backLog);
 
                 // 批次扣减库存，及释放储位
