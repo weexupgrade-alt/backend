@@ -60,6 +60,49 @@ trait AdminCommoditiesController
             where v2_commodity_warehouses.commodity_id = v2_commodities.id
             and v2_commodity_warehouses.deleted_at IS NULL
             and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
+
+            // https://github.com/zipto/backend-app/issues/2758
+            $specialWarehouse = Warehouse::byCode('ON1');
+            /**
+             * @psalm-suppress NoInterfaceProperties
+             */
+            if ($specialWarehouse && $warehouseId == $specialWarehouse->id && Auth::guard('admin')->user()->role->name == 'OPERATION_MANAGER') {
+                // 获取ON1仓库的所有大宗头程、大宗订单、退仓订单，其中出现过的user_id；
+                $bulkOutboundUserIds = \App\BulkOutboundOrder::select('user_id')
+                    ->where('warehouse_id', $warehouseId)
+                    ->distinct();
+
+                $returnPlanUserIds = \App\ReturnPlanEntry::select('user_id')
+                    ->where('warehouse_id', $warehouseId)
+                    ->distinct()
+                    ->union($bulkOutboundUserIds);
+
+                $bulkWarehouseUserIds = \App\BulkWarehouseEntry::select('user_id')
+                    ->where('warehouse_id', $warehouseId)
+                    ->distinct()
+                    ->union($returnPlanUserIds)
+                    ->pluck('user_id');
+
+                \App\Helper::writeLog('on1_operation_manager_bulk_warehouse_user_ids', [
+                    'warehouse_id' => $warehouseId,
+                    /**
+                     * @psalm-suppress NoInterfaceProperties
+                     */
+                    'admin_role' => Auth::guard('admin')->user()->role->name,
+                    /**
+                     * @psalm-suppress NoInterfaceProperties
+                     */
+                    'admin_user_id' => Auth::guard('admin')->user()->id,
+                    /**
+                     * @psalm-suppress NoInterfaceProperties
+                     */
+                    'admin_user_name' => Auth::guard('admin')->user()->username,
+                    'bulk_outbound_orders_user_ids' => $bulkOutboundUserIds->pluck('user_id'),
+                    'union_return_plan_entries_user_ids' => $returnPlanUserIds->pluck('user_id'),
+                    'union_bulk_warehouse_entries_user_ids' => $bulkWarehouseUserIds,
+                ]);
+                $commoditiesQuery = $commoditiesQuery->whereIn('user_id', $bulkWarehouseUserIds);
+            }
         }
 
         $exportExcel = $request->input('exportExcel', false);
