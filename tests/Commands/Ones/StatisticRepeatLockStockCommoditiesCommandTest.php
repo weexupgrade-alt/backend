@@ -197,9 +197,9 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
     }
 
     /**
-     * 假设有订单库存充足，但未有锁定sorting_count， stock_suffixency 标记为了 false，应当要能检测出来
+     * 假设有订单库存充足，但未有锁定sorting_count， stock_sufficiency 标记为了 false，应当要能检测出来
      */
-    public function testCheckNotLockWhileSuffiency()
+    public function testCheckNotLockWhileSufficiency()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -240,6 +240,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
+
         // 这单库存确实库存不足
         $orderNotSufficiency = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
@@ -256,23 +257,37 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         ]);
 
         // 以下检测大宗的：
-
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => $this->user->id
-        ]);
-        $bulkStorageBox = factory(BulkStorageBox::class)->create([
-            'container_id' => $bulkWarehouseStorage->id,
-        ]);
-        factory(BulkStorageBoxItem::class)->create([
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulkCommodity->id,
-            'box_id' => $bulkStorageBox->id,
-            'mounted_count' => 100,
+            'container_id' => $this->faker->randomNumber(),
+            'maxcount' => 1000,
+            'is_transport' => false,
         ]);
+
+        $item = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => factory(BulkStorageBox::class)->create([
+                'container_id' => $container,
+            ]),
+            'mounted_count' => 100,
+            'count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
+            'put_on_at' => now(),
+            'released_at' => null,
+        ]);
+        $container->take_batch_id = $item->id;
+        $container->take_batch_time = $item->put_on_at;
+        $container->save();
+
         // 大宗库存充足的，但是标记为不足, 应当要检测出来
         $bulkOrderSufficiency = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
@@ -280,6 +295,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'stock_sufficiency' => false,
         ]);
         $bulkOrderSufficiency->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+
         $delivery = \factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $bulkOrderSufficiency->id
         ]);

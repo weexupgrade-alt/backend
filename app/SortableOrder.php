@@ -4,8 +4,6 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
-use App\Jobs\Kafka\OutboundOrderLabelWatermark;
-use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Lock\SimpleRoughLock;
@@ -27,6 +25,10 @@ use Illuminate\Database\Eloquent\Collection;
  * @property string $state
  * @property string $sort_area
  * @property array|null $meta
+ * @method trashed()
+ * @method bool isThird()
+ * @method int markBarcodesToPDFByKafka()
+ * @method bool labelImageWatermarkByKafka()
  */
 class SortableOrder extends AppModel
 {
