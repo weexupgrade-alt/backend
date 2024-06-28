@@ -598,8 +598,8 @@ class BulkWarehouseStorage extends Storage implements Auditable
                         return $container->storageBoxes->reduce(function ($carry, $box) {
                                 return $carry + $box->items->sum(function ($item) {
                                         return $item->mounted_count * $item->commodity->volume('m');
-                                    });
-                            }, 0) < 2;
+                                });
+                        }, 0) < 2;
                     })
                     ->first();
             } elseif ($source == self::SOURCE_WAREHOUSE_ENTRY) {
