@@ -25,6 +25,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property int|null $commodity_id
+ * @property int|string $containerId
  */
 class BulkWarehouseStorage extends Storage implements Auditable
 {
@@ -247,7 +248,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $commodityId = $this->commodity_id;
         // 如果是流通区，且存在未释放的密集区储位，不释放
         // 但是在转移的情况下，即使存在密集区储位，也应当释放
-        if ($this->storage_area == Warehouse::AREA_RACK && !in_array($from,[WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER]) ) {
+        if ($this->storage_area == Warehouse::AREA_RACK && !in_array($from, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER])) {
             $exists = BulkWarehouseStorage::where('warehouse_id', $this->warehouse_id)
                 ->where('storage_area', Warehouse::AREA_STACK)
                 ->where('commodity_id', $this->commodity_id)

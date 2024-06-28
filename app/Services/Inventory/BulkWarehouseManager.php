@@ -618,7 +618,6 @@ class BulkWarehouseManager
         DB::transaction(function () use ($order, $needCount, $warehouseId, $commodity, $beforeCount, $items, $changeMethod, $remark) {
             $remainNeedCount = $needCount;
             foreach ($items as $item) {
-
                 // 该位置扣完之后还缺多少
                 $itemRemainCount = $item->mounted_count - $remainNeedCount;
 
