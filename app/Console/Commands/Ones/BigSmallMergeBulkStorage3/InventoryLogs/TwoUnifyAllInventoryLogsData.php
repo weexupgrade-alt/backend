@@ -45,6 +45,8 @@ class TwoUnifyAllInventoryLogsData extends Command
         if (!$this->confirmToProceed()) {
             return;
         }
+        $warehouseInventoryLogsTable = 'v2_warehouse_inventory_logs';
+        $warehouseInventoryLogHistoriesTable = 'v2_warehouse_inventory_log_histories';
 
         $allStartTime = microtime(true);
         DB::beginTransaction();
@@ -55,155 +57,155 @@ class TwoUnifyAllInventoryLogsData extends Command
 
             //v2_warehouse_inventory_logs 表更新container和container_id字段
             $newStartTime = microtime(true);
-            $updates = $this->updateContainerData('v2_warehouse_inventory_logs');
-            $this->info('v2_warehouse_inventory_logs UpdateContainerData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
+            $updates = $this->updateContainerData($warehouseInventoryLogsTable);
+            $this->info($warehouseInventoryLogsTable . ' UpdateContainerData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
             $newStartTime = microtime(true);
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_logs UpdateContainerData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogsTable . " UpdateContainerData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_logs UpdateContainerData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogsTable . " UpdateContainerData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
-            $retUpdates = $this->updateContainerIdData('v2_warehouse_inventory_logs');
-            $this->info('v2_warehouse_inventory_logs UpdateContainerIdData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
+            $retUpdates = $this->updateContainerIdData($warehouseInventoryLogsTable);
+            $this->info($warehouseInventoryLogsTable . ' UpdateContainerIdData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
             $newStartTime = microtime(true);
             $updates = $retUpdates[0];
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_logs UpdateContainerIdData container_id=储位ID 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogsTable . " UpdateContainerIdData container_id=储位ID 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_logs UpdateContainerIdData container_id=储位ID 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogsTable . " UpdateContainerIdData container_id=储位ID 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
             $updates = $retUpdates[1];
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_logs UpdateContainerIdData 非数字container_id=‘’ 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogsTable . " UpdateContainerIdData 非数字container_id=‘’ 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_logs UpdateContainerIdData 非数字container_id=‘’ 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogsTable . " UpdateContainerIdData 非数字container_id=‘’ 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
 
             //v2_warehouse_inventory_log_histories 表更新container和container_id字段
-            $updates = $this->updateContainerData('v2_warehouse_inventory_log_histories');
-            $this->info('v2_warehouse_inventory_log_histories UpdateContainerData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
+            $updates = $this->updateContainerData($warehouseInventoryLogHistoriesTable);
+            $this->info($warehouseInventoryLogHistoriesTable . ' UpdateContainerData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
             $newStartTime = microtime(true);
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_log_histories UpdateContainerData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogHistoriesTable . " UpdateContainerData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_log_histories UpdateContainerData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogHistoriesTable . " UpdateContainerData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
-            $retUpdates = $this->updateContainerIdData('v2_warehouse_inventory_log_histories');
-            $this->info('v2_warehouse_inventory_log_histories UpdateContainerIdData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
+            $retUpdates = $this->updateContainerIdData($warehouseInventoryLogHistoriesTable);
+            $this->info($warehouseInventoryLogHistoriesTable . ' UpdateContainerIdData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
             $newStartTime = microtime(true);
             $updates = $retUpdates[0];
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_log_histories UpdateContainerIdData container_id=储位ID 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogHistoriesTable . " UpdateContainerIdData container_id=储位ID 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_log_histories UpdateContainerIdData container_id=储位ID 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogHistoriesTable . " UpdateContainerIdData container_id=储位ID 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
             $updates = $retUpdates[1];
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_log_histories UpdateContainerIdData 非数字container_id=‘’ 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogHistoriesTable . " UpdateContainerIdData 非数字container_id=‘’ 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_log_histories UpdateContainerIdData 非数字container_id=‘’ 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogHistoriesTable . " UpdateContainerIdData 非数字container_id=‘’ 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
 
             //v2_warehouse_inventory_logs 表更新remark字段
-            $retUpdates = $this->updateRemarkData('v2_warehouse_inventory_logs');
-            $this->info('v2_warehouse_inventory_logs updateRemarkData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
+            $retUpdates = $this->updateRemarkData($warehouseInventoryLogsTable);
+            $this->info($warehouseInventoryLogsTable . ' updateRemarkData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
             $newStartTime = microtime(true);
             $updates = $retUpdates[0];
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_logs updateRemarkData order_no 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogsTable . " updateRemarkData order_no 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_logs updateRemarkData order_no 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogsTable . " updateRemarkData order_no 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
             $updates = $retUpdates[1];
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_logs updateRemarkData entry_no 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogsTable . " updateRemarkData entry_no 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_logs updateRemarkData entry_no 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogsTable . " updateRemarkData entry_no 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
 
             //v2_warehouse_inventory_log_histories 表更新remark字段
-            $retUpdates = $this->updateRemarkData('v2_warehouse_inventory_log_histories');
-            $this->info('v2_warehouse_inventory_log_histories updateRemarkData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
+            $retUpdates = $this->updateRemarkData($warehouseInventoryLogHistoriesTable);
+            $this->info($warehouseInventoryLogHistoriesTable . ' updateRemarkData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
             $newStartTime = microtime(true);
             $updates = $retUpdates[0];
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_log_histories updateRemarkData order_no 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogHistoriesTable . " updateRemarkData order_no 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_log_histories updateRemarkData order_no 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogHistoriesTable . " updateRemarkData order_no 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
             $updates = $retUpdates[1];
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_log_histories updateRemarkData entry_no 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogHistoriesTable . " updateRemarkData entry_no 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_log_histories updateRemarkData entry_no 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogHistoriesTable . " updateRemarkData entry_no 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
 
             //v2_warehouse_inventory_logs 表更新storage_area 字段
-            $updates = $this->updateStorageAreaData('v2_warehouse_inventory_logs');
-            $this->info('v2_warehouse_inventory_logs updateStorageAreaData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
+            $updates = $this->updateStorageAreaData($warehouseInventoryLogsTable);
+            $this->info($warehouseInventoryLogsTable . ' updateStorageAreaData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
             $newStartTime = microtime(true);
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_logs updateStorageAreaData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogsTable . " updateStorageAreaData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_logs updateStorageAreaData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogsTable . " updateStorageAreaData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
 
             //v2_warehouse_inventory_log_histories 表更新storage_area 字段
-            $updates = $this->updateStorageAreaData('v2_warehouse_inventory_log_histories');
-            $this->info('v2_warehouse_inventory_log_histories updateStorageAreaData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
+            $updates = $this->updateStorageAreaData($warehouseInventoryLogHistoriesTable);
+            $this->info($warehouseInventoryLogHistoriesTable . ' updateStorageAreaData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
             $newStartTime = microtime(true);
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_log_histories updateStorageAreaData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogHistoriesTable . " updateStorageAreaData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_log_histories updateStorageAreaData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogHistoriesTable . " updateStorageAreaData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
 
 
             //v2_warehouse_inventory_logs 表更新event 字段
-            $updates = $this->updateEventData('v2_warehouse_inventory_logs');
-            $this->info('v2_warehouse_inventory_logs updateEventData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
+            $updates = $this->updateEventData($warehouseInventoryLogsTable);
+            $this->info($warehouseInventoryLogsTable . ' updateEventData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
             $newStartTime = microtime(true);
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_logs updateEventData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogsTable . " updateEventData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_logs updateEventData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogsTable . " updateEventData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
 
             //v2_warehouse_inventory_log_histories 表更新event 字段
-            $updates = $this->updateEventData('v2_warehouse_inventory_log_histories');
-            $this->info('v2_warehouse_inventory_log_histories updateEventData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
+            $updates = $this->updateEventData($warehouseInventoryLogHistoriesTable);
+            $this->info($warehouseInventoryLogHistoriesTable . ' updateEventData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
             $newStartTime = microtime(true);
             if ($updates[0]->totalcount == $updates[1]->totalcount) {
-                $this->info("v2_warehouse_inventory_log_histories updateEventData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                $this->info($warehouseInventoryLogHistoriesTable . " updateEventData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
             } else {
-                if($updates[0]->totalcount > 0) {
-                    $this->error("v2_warehouse_inventory_log_histories updateEventData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogHistoriesTable . " updateEventData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
                 }
             }
 
@@ -249,7 +251,7 @@ class TwoUnifyAllInventoryLogsData extends Command
                 SELECT COUNT(*) AS totalcount FROM {$table} where data_type='commodity' and container ~ '^[0-9\.]+$';
             ");
         //数字类型关联进行更新
-        $sql = "update v2_warehouse_inventory_logs as a set container_id = s.id
+        $sql = "update {$table} as a set container_id = s.id
 from v2_warehouses_storages as s where a.warehouse_id=s.warehouse_id and a.storage_area=s.storage_area and a.container=s.container_id and a.data_type='commodity' and a.container ~ '^[0-9\.]+$'";
         DB::statement($sql);
         $v2Count = DB::selectOne("
@@ -261,10 +263,10 @@ from v2_warehouses_storages as s where a.warehouse_id=s.warehouse_id and a.stora
         $oldCount = DB::selectOne("
                 SELECT COUNT(*) AS totalcount FROM {$table} where data_type='commodity' and container !~ '^[0-9\.]+$';
             ");
-        $sql = "update v2_warehouse_inventory_logs as a set container_id = '' where data_type='commodity' and container !~ '^[0-9\.]+$'";
+        $sql = "update {$table} as a set container_id = '' where data_type='commodity' and container !~ '^[0-9\.]+$'";
         DB::statement($sql);
         $v2Count = DB::selectOne("
-                SELECT COUNT(*) AS totalcount FROM {$table} where data_type='commodity' and container ~ '^[0-9\.]+$' AND container_id = '';
+                SELECT COUNT(*) AS totalcount FROM {$table} where data_type='commodity' and container !~ '^[0-9\.]+$' AND container_id = '';
             ");
         $two = [$oldCount, $v2Count];
         return [$one, $two];
