@@ -359,6 +359,7 @@ class OrderLockJobTest extends FeatureTestCase
             'commodity_id' => $bulk->id,
             'container_id' => $this->faker->randomNumber(),
             'maxcount' => 1000,
+            'is_transport' => false,
         ]);
 
         $item = factory(BulkStorageBoxItem::class)->create([
