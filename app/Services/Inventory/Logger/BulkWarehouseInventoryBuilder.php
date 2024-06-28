@@ -15,6 +15,7 @@ use App\InventoryLog;
 use App\ModelLog;
 use App\Services\SnowflakeService;
 use App\Warehouse;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 
 class BulkWarehouseInventoryBuilder
@@ -43,6 +44,19 @@ class BulkWarehouseInventoryBuilder
     protected int $deduceQuantity = 0;
     protected $beforeMaxCount = 0;
     protected $afterMaxCount = 0;
+
+    // 储位模型
+    protected $container;
+
+    public function setContainer(WarehousesStorage|BulkWarehouseStorage $container): void
+    {
+        $this->container = $container;
+    }
+
+    public function getContainer()
+    {
+        return $this->container;
+    }
 
 
     public function setStorageArea(string $storageArea): void
@@ -365,7 +379,8 @@ class BulkWarehouseInventoryBuilder
         return [
             'storage_area' => $this->getStorageArea(),
             'container_type' => $this->getContainerType(),
-            'container_id' => $this->storageCommodity->container_id,
+            'container_id' => $this->getContainer()->id,
+            'container' => $this->getContainer()->container_id,
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,
@@ -378,10 +393,8 @@ class BulkWarehouseInventoryBuilder
             'total_quantity' => $this->getAfterQuantity(),
             'before_maxcount' => $this->getBeforeMaxCount(),
             'after_maxcount' => $this->getAfterMaxCount(),
-            'data_type' => 'commodity',
+            'data_type' => 'bulk_commodity',
             'event' => $this->getEvent(),
-            'commodity_name' => $this->getCommodity()->getDeclareNameAttribute(),
-            'commodity_barcode' => $this->getCommodity()->barCode,
         ];
     }
 }
