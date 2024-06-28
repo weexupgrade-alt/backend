@@ -11,7 +11,6 @@ use App\Observers\UserDisableObserver;
 use App\Services\DataType\DataTypeSelector;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
-use App\Services\Inventory\Logger\BulkWarehouseStorageOutboundLogBuilder;
 use App\Services\Inventory\Manager\BulkScatteredPutAwayManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Lock\SimpleRoughLock;
@@ -776,175 +775,180 @@ class BulkWarehouseStorage extends Storage implements Auditable
         return $container;
     }
 
-    public static function outbound($commodityId, $warehouseId, $needCount, $isTransport = false, $entryBoxIds = null, $containerId = null, $sourceFrom = null, $boxId = null)
-    {
-        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
-
-        $commodity = BulkCommodity::find($commodityId);
-        if (!$commodity) {
-            throw new InventoryException(__('exceptions.commodity-not-found', ['commodityId' => $commodityId]));
-        }
-
-        $mountedTotalCount = 0;
-
-        // 指定储位的零星下架查询对应的 BulkStorageBoxItem 进行处理
-        if ($containerId && self::SOURCE_SCATTERED_PUT_AWAY == $sourceFrom) {
-            $items = BulkStorageBoxItem::query()
-                ->where([
-                    'commodity_id' => $commodity->id
-                ])
-                ->with([
-                    'box',
-                    'box.container'
-                ])
-                ->where('mounted_count', '>', 0)
-                ->orderBy('put_on_at', 'asc')->get() //因为先进先出的原则，先从最老的批次扣减
-                ->filter(function ($item) use ($containerId) {
-                    return $item->container()->id == $containerId;
-                });
-        } elseif (!$containerId && self::SOURCE_SCATTERED_PUT_AWAY == $sourceFrom) {
-            // 未指定储位的零星下架
-            $items = BulkStorageBoxItem::where([
-                'commodity_id' => $commodity->id,
-            ])->where('mounted_count', '>', 0)
-                ->with(['box', 'box.container'])
-                ->orderBy('put_on_at', 'desc')
-                ->get()->filter(function ($item) use ($warehouseId) {
-                    if ($item->container()->warehouse_id != $warehouseId) {
-                        return false;
-                    }
-                    //只能上下架到非转运头程 或 小转大来源 的储位 或者退仓储位
-                    return $item->container()->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY ||
-                        (in_array($item->container()->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])
-                            && $item->container()->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
-                        $item->container()->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY || $item->container()->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY;
-                });
-        } elseif ($boxId && self::SOURCE_RETURN_PLAN_DELETE == $sourceFrom) {
-            // 指定 boxId 的大宗退仓库入库删除
-            $items = BulkStorageBoxItem::query()
-                ->where([
-                    'commodity_id' => $commodity->id,
-                    'box_id' => $boxId
-                ])
-                ->with([
-                    'box',
-                    'box.container'
-                ])
-                ->where('mounted_count', '>', 0)
-                ->orderBy('put_on_at', 'asc')->get(); //因为先进先出的原则，先从最老的批次扣减
-        } else {
-            $items = self::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
-        }
-
-        foreach ($items as $item) {
-            $mountedTotalCount += $item->mounted_count;
-        }
-
-        if ($needCount > $mountedTotalCount) {
-            throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $needCount, 'totalCount' => $mountedTotalCount]));
-        }
-
-        $remainNeedCount = $needCount;
-        $cache = new self();
-        \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount, $sourceFrom) {
-            foreach ($items as $item) {
-                $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
-                $logBuilder->setWarehouseId($warehouseId);
-                $logBuilder->setRemainNeedCount($remainNeedCount);
-                $logBuilder->saveLog($item);
-
-                // 该位置扣完之后还缺多少
-                $itemRemainCount = $item->mounted_count - $remainNeedCount;
-
-                $box = $item->box;
-
-                /** @var BulkWarehouseStorage $container */
-                $container = self::find($box->container_id); // 储位表主键
-
-                // 满足扣减条件
-                if ($itemRemainCount >= 0) {
-                    $cache->cacheChangedStorage(
-                        $container->id,
-                        $container->container_id,
-                        $container->warehouse_id,
-                        $box->tracking_no,
-                        $remainNeedCount,
-                        $box->id,
-                        $item->id
-                    );
-
-                    $item->mounted_count -= $remainNeedCount;
-                    $item->save();
-
-                    // 尝试释放tracking和container
-                    if ($itemRemainCount == 0) {
-                        $box->tryRelease();
-                    }
-                    $container->tryRelease();
-
-                    // 大宗总弃置增加对应的弃置记录
-                    if (self::SOURCE_BULK_COMMODITY_DISCARD == $sourceFrom) {
-                        BulkCommodityDiscardRecord::create([
-                            'entry_id' => BulkCommodityDiscardRecord::createEntryId(
-                                $item->commodity->user_id
-                            ),
-                            'user_id' => $item->commodity->user_id,
-                            'barCode' => $item->commodity->barCode,
-                            'warehouse_id' => $warehouseId,
-                            'container_id' => $container->id,
-                            'container' => $container->container_id,
-                            'tracking' => $box->tracking_no,
-                            'number' => $remainNeedCount,
-                        ]);
-                    }
-
-                    break;
-                } else {
-                    $realDeduceCount = $remainNeedCount - -$itemRemainCount;
-                    $remainNeedCount = -$itemRemainCount;
-
-                    $cache->cacheChangedStorage(
-                        $container->id,
-                        $container->container_id,
-                        $container->warehouse_id,
-                        $box->tracking_no,
-                        $item->mounted_count,
-                        $box->id,
-                        $item->id
-                    );
-
-                    // 扣完当前位置
-                    $item->mounted_count = 0;
-                    $item->save();
-
-                    // 尝试释放tracking和container
-                    $box->tryRelease();
-                    $container->tryRelease();
-
-                    // 大宗总弃置增加对应的弃置记录
-                    if (self::SOURCE_BULK_COMMODITY_DISCARD == $sourceFrom) {
-                        BulkCommodityDiscardRecord::create([
-                            'entry_id' => BulkCommodityDiscardRecord::createEntryId(
-                                $item->commodity->user_id
-                            ),
-                            'user_id' => $item->commodity->user_id,
-                            'barCode' => $item->commodity->barCode,
-                            'warehouse_id' => $warehouseId,
-                            'container_id' => $container->id,
-                            'container' => $container->container_id,
-                            'tracking' => $box->tracking_no,
-                            'number' => $realDeduceCount,
-                        ]);
-                    }
-
-                    continue;
-                }
-            }
-        });
-
-        // 出库所使用的储位ID数组
-        return $cache->changedStorages;
-    }
+    /**
+     * @deprecated 之前的大宗出库方法，储位3.0之后已经不适用了。
+     * 储位3.0分转运和非转运，转运的话需要
+     *
+     */
+//    public static function outbound($commodityId, $warehouseId, $needCount, $isTransport = false, $entryBoxIds = null, $containerId = null, $sourceFrom = null, $boxId = null)
+//    {
+//        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+//
+//        $commodity = BulkCommodity::find($commodityId);
+//        if (!$commodity) {
+//            throw new InventoryException(__('exceptions.commodity-not-found', ['commodityId' => $commodityId]));
+//        }
+//
+//        $mountedTotalCount = 0;
+//
+//        // 指定储位的零星下架查询对应的 BulkStorageBoxItem 进行处理
+//        if ($containerId && self::SOURCE_SCATTERED_PUT_AWAY == $sourceFrom) {
+//            $items = BulkStorageBoxItem::query()
+//                ->where([
+//                    'commodity_id' => $commodity->id
+//                ])
+//                ->with([
+//                    'box',
+//                    'box.container'
+//                ])
+//                ->where('mounted_count', '>', 0)
+//                ->orderBy('put_on_at', 'asc')->get() //因为先进先出的原则，先从最老的批次扣减
+//                ->filter(function ($item) use ($containerId) {
+//                    return $item->container()->id == $containerId;
+//                });
+//        } elseif (!$containerId && self::SOURCE_SCATTERED_PUT_AWAY == $sourceFrom) {
+//            // 未指定储位的零星下架
+//            $items = BulkStorageBoxItem::where([
+//                'commodity_id' => $commodity->id,
+//            ])->where('mounted_count', '>', 0)
+//                ->with(['box', 'box.container'])
+//                ->orderBy('put_on_at', 'desc')
+//                ->get()->filter(function ($item) use ($warehouseId) {
+//                    if ($item->container()->warehouse_id != $warehouseId) {
+//                        return false;
+//                    }
+//                    //只能上下架到非转运头程 或 小转大来源 的储位 或者退仓储位
+//                    return $item->container()->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY ||
+//                        (in_array($item->container()->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])
+//                            && $item->container()->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) ||
+//                        $item->container()->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY || $item->container()->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY;
+//                });
+//        } elseif ($boxId && self::SOURCE_RETURN_PLAN_DELETE == $sourceFrom) {
+//            // 指定 boxId 的大宗退仓库入库删除
+//            $items = BulkStorageBoxItem::query()
+//                ->where([
+//                    'commodity_id' => $commodity->id,
+//                    'box_id' => $boxId
+//                ])
+//                ->with([
+//                    'box',
+//                    'box.container'
+//                ])
+//                ->where('mounted_count', '>', 0)
+//                ->orderBy('put_on_at', 'asc')->get(); //因为先进先出的原则，先从最老的批次扣减
+//        } else {
+//            $items = self::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
+//        }
+//
+//        foreach ($items as $item) {
+//            $mountedTotalCount += $item->mounted_count;
+//        }
+//
+//        if ($needCount > $mountedTotalCount) {
+//            throw new InventoryException(__('exceptions.out-of-stock', ['SKU' => $commodity->SKU, 'needCount' => $needCount, 'totalCount' => $mountedTotalCount]));
+//        }
+//
+//        $remainNeedCount = $needCount;
+//        $cache = new self();
+//        \DB::transaction(function () use (&$cache, $warehouseId, $items, $remainNeedCount, $sourceFrom) {
+//            foreach ($items as $item) {
+//                $logBuilder = new BulkWarehouseStorageOutboundLogBuilder();
+//                $logBuilder->setWarehouseId($warehouseId);
+//                $logBuilder->setRemainNeedCount($remainNeedCount);
+//                $logBuilder->saveLog($item);
+//
+//                // 该位置扣完之后还缺多少
+//                $itemRemainCount = $item->mounted_count - $remainNeedCount;
+//
+//                $box = $item->box;
+//
+//                /** @var BulkWarehouseStorage $container */
+//                $container = self::find($box->container_id); // 储位表主键
+//
+//                // 满足扣减条件
+//                if ($itemRemainCount >= 0) {
+//                    $cache->cacheChangedStorage(
+//                        $container->id,
+//                        $container->container_id,
+//                        $container->warehouse_id,
+//                        $box->tracking_no,
+//                        $remainNeedCount,
+//                        $box->id,
+//                        $item->id
+//                    );
+//
+//                    $item->mounted_count -= $remainNeedCount;
+//                    $item->save();
+//
+//                    // 尝试释放tracking和container
+//                    if ($itemRemainCount == 0) {
+//                        $box->tryRelease();
+//                    }
+//                    $container->tryRelease();
+//
+//                    // 大宗总弃置增加对应的弃置记录
+//                    if (self::SOURCE_BULK_COMMODITY_DISCARD == $sourceFrom) {
+//                        BulkCommodityDiscardRecord::create([
+//                            'entry_id' => BulkCommodityDiscardRecord::createEntryId(
+//                                $item->commodity->user_id
+//                            ),
+//                            'user_id' => $item->commodity->user_id,
+//                            'barCode' => $item->commodity->barCode,
+//                            'warehouse_id' => $warehouseId,
+//                            'container_id' => $container->id,
+//                            'container' => $container->container_id,
+//                            'tracking' => $box->tracking_no,
+//                            'number' => $remainNeedCount,
+//                        ]);
+//                    }
+//
+//                    break;
+//                } else {
+//                    $realDeduceCount = $remainNeedCount - -$itemRemainCount;
+//                    $remainNeedCount = -$itemRemainCount;
+//
+//                    $cache->cacheChangedStorage(
+//                        $container->id,
+//                        $container->container_id,
+//                        $container->warehouse_id,
+//                        $box->tracking_no,
+//                        $item->mounted_count,
+//                        $box->id,
+//                        $item->id
+//                    );
+//
+//                    // 扣完当前位置
+//                    $item->mounted_count = 0;
+//                    $item->save();
+//
+//                    // 尝试释放tracking和container
+//                    $box->tryRelease();
+//                    $container->tryRelease();
+//
+//                    // 大宗总弃置增加对应的弃置记录
+//                    if (self::SOURCE_BULK_COMMODITY_DISCARD == $sourceFrom) {
+//                        BulkCommodityDiscardRecord::create([
+//                            'entry_id' => BulkCommodityDiscardRecord::createEntryId(
+//                                $item->commodity->user_id
+//                            ),
+//                            'user_id' => $item->commodity->user_id,
+//                            'barCode' => $item->commodity->barCode,
+//                            'warehouse_id' => $warehouseId,
+//                            'container_id' => $container->id,
+//                            'container' => $container->container_id,
+//                            'tracking' => $box->tracking_no,
+//                            'number' => $realDeduceCount,
+//                        ]);
+//                    }
+//
+//                    continue;
+//                }
+//            }
+//        });
+//
+//        // 出库所使用的储位ID数组
+//        return $cache->changedStorages;
+//    }
 
     public static function scatterPutawayWithNewContainer($commodityId, $warehouseId, $addCount, $logMeta)
     {
