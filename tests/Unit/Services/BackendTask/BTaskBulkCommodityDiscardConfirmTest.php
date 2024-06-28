@@ -5,17 +5,23 @@ namespace Tests\Services\BackendTask;
 use App\BulkCommodity;
 use App\BulkCommodityDiscard;
 use App\BulkCommodityWarehouse;
-use App\BulkWarehouseStorage;
 use App\Services\BackendTask\BTaskBulkCommodityDiscardConfirm;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Exceptions\LogicException;
 use App\Warehouse;
+use Database\Seeders\TestingSeeder;
 use Tests\Feature\Admin\BulkCommodityDiscardControllerTest;
 use Tests\FeatureTestCase;
 
 class BTaskBulkCommodityDiscardConfirmTest extends FeatureTestCase
 {
     use DatabaseTransactions;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+    }
 
     public function testvalidTargetsQuery()
     {
