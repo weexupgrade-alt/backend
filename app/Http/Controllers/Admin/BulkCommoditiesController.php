@@ -47,8 +47,8 @@ class BulkCommoditiesController extends BaseController
         $newModel = new BulkWarehouseInventoryLog();
         $newFields = Schema::getColumnListing($newModel->getTable());
 
-        $query = BulkWarehouseInventoryLog::query()->select($newFields)->whereIn('event', [
-            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
+        $query = BulkWarehouseInventoryLog::query()
+            ->select($newFields)
             ->where('warehouse_id', $warehouseId);
 
         if ($multiSkuOrBarCode) {

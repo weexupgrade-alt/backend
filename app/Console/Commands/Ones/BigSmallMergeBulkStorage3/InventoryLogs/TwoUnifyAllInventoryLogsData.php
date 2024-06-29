@@ -212,7 +212,6 @@ class TwoUnifyAllInventoryLogsData extends Command
             DB::commit();
 
             $this->info('总执行时间:' . number_format((microtime(true) - $allStartTime) * 1000, 2) . 'ms');
-
         } catch (\Throwable $th) {
             DB::rollBack();
             $this->error('something error:' . $th->getTraceAsString(), 'error');
