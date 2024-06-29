@@ -409,7 +409,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
             $storageBatch = new BulkWarehousesPutStorageBatch();
             $storageBatch->user_id = $this->user_id;
             $storageBatch->warehouse_id = $this->warehouse_id;
-            $storageBatch->source = InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY;
+            $storageBatch->source = BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY;
             $storageBatch->source_id = $this->id;
             $storageBatch->put_at = $now;
             $storageBatch->save();
@@ -448,7 +448,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                         ]
                     )
                 );
-                $manager->setMeta($this->entryId);
+                $manager->setMeta('头程号：' . $this->entryId);
                 $manager->setStorageArea($data['storage_area']); // 设置区域
                 $manager->setMaxcount($data['maxcount'] ?? null);  // 最大发货数量
                 $manager->setContainerId($data['container_id']);  // 储位编号

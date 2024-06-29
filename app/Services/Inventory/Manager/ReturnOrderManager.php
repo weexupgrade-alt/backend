@@ -25,7 +25,7 @@ class ReturnOrderManager extends InventoryManager
         $remark = null;
         $sourceId = null;
         if (isset($this->externalData['order'])) {
-            $remark = $this->externalData['order']->orderId;
+            $remark = '订单号：' . $this->externalData['order']->orderId;
             $sourceId = $this->externalData['order']->id;
         }
 
