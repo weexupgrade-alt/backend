@@ -142,7 +142,7 @@ class WarehouseManager
                     $log->setAfterMaxCount($afterMaxCount);
                     $log->setContainerType($containerType);
                     $log->setEvent('commodity-storage-change');
-                    $log->setContainer($container);
+                    $log->setContainerId($container->id);
                     $log->saveLog();
 
                     $storageCommodity->remark = $remark;
@@ -264,7 +264,7 @@ class WarehouseManager
             $log->setAfterMaxCount($afterMaxCount);
             $log->setContainerType($containerType);
             $log->setEvent('commodity-storage-change');
-            $log->setContainer($container);
+            $log->setContainerId($container->id);
             $log->saveLog();
 
             $storageCommodity->remark = $remark;

@@ -158,7 +158,7 @@ class BulkWarehouseManager
                     $log->setAfterMaxCount($afterMaxCount);
                     $log->setContainerType($containerType);
                     $log->setEvent('bulk-commodity-storage-change');
-                    $log->setContainer($container);
+                    $log->setContainerId($container->id);
                     $log->newSaveLog();
 
                     $storageCommodity->remark = $remark;
@@ -280,7 +280,7 @@ class BulkWarehouseManager
             $log->setAfterMaxCount($afterMaxCount);
             $log->setContainerType($containerType);
             $log->setEvent('bulk-commodity-storage-change');
-            $log->setContainer($container);
+            $log->setContainerId($container->id);
             $log->newSaveLog();
 
             $storageCommodity->remark = $remark;

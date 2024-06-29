@@ -31,16 +31,16 @@ class WarehouseInventoryLogger extends Logger
     protected $event;
 
     // 储位模型
-    protected $container;
+    protected $containerId;
 
-    public function setContainer(WarehousesStorage|BulkWarehouseStorage $container): void
+    public function setContainerId($containerId): void
     {
-        $this->container = $container;
+        $this->containerId = $containerId;
     }
 
-    public function getContainer()
+    public function getContainerId()
     {
-        return $this->container;
+        return $this->containerId;
     }
 
     public function setEvent(string $event): void
@@ -190,8 +190,8 @@ class WarehouseInventoryLogger extends Logger
         return [
             'storage_area' => $this->getStorageArea(),
             'container_type' => $this->getContainerType(),
-            'container_id' => $this->getContainer()->id,
-            'container' => $this->getContainer()->container_id,
+            'container_id' => $this->getContainerId()->id,
+            'container' => $this->storageCommodity->container_id,
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,

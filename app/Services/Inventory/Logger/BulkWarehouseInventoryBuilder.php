@@ -56,9 +56,6 @@ class BulkWarehouseInventoryBuilder
 
     protected $logable_id = 0;
 
-    // 储位模型
-    protected $container;
-
     /**
      * @return mixed
      */
@@ -142,17 +139,6 @@ class BulkWarehouseInventoryBuilder
     {
         $this->logable_id = $logable_id;
     }
-
-    public function setContainer(WarehousesStorage|BulkWarehouseStorage $container): void
-    {
-        $this->container = $container;
-    }
-
-    public function getContainer()
-    {
-        return $this->container;
-    }
-
 
     public function setStorageArea(string $storageArea): void
     {
