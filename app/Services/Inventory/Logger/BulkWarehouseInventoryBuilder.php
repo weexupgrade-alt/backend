@@ -50,11 +50,30 @@ class BulkWarehouseInventoryBuilder
     protected $orderId;
     protected $orderNo;
     protected $orderType;
+    protected $changeMethod;
+    protected $beforeQuantity = 0;
+    protected $containerId;
 
     protected $logable_id = 0;
 
     // 储位模型
     protected $container;
+
+    /**
+     * @return mixed
+     */
+    public function getContainerId()
+    {
+        return $this->containerId;
+    }
+
+    /**
+     * @param mixed $containerId
+     */
+    public function setContainerId($containerId): void
+    {
+        $this->containerId = $containerId;
+    }
 
     /**
      * @return mixed
@@ -455,8 +474,8 @@ class BulkWarehouseInventoryBuilder
         return [
             'storage_area' => $this->getStorageArea(),
             'container_type' => $this->getContainerType(),
-            'container_id' => $this->getContainer()->id,
-            'container' => $this->getContainer()->container_id,
+            'container_id' => $this->getContainerId(), //储位的id字段
+            'container' => $this->storageCommodity->container_id, // 储位的编号字段
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,

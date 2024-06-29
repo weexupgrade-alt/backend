@@ -341,11 +341,15 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
             $commodityQuery = $commodityQuery->leftJoin('v2_warehouses_storage_box_commodities', function ($join) use ($orderBy, $warehouseId) {
                 $whereSource = "";
                 if ($orderBy != 'in_stock_count') {
-                    $whereSource = "and v2_warehouses_storages.source = '$orderBy'";
+                    $whereSource = "and v2_warehouses_storage_box_commodities.source = '$orderBy'";
                 }
                 $whereRaw = "v2_warehouses_storage_box_commodities.box_id in (
-                           select id from v2_warehouses_storage_boxes where container_id in (
-                           select id from v2_warehouses_storages where warehouse_id = $warehouseId $whereSource))";
+                    select id from v2_warehouses_storage_boxes where container_id in (
+                        select id from v2_warehouses_storages where warehouse_id = $warehouseId
+                    )
+                )
+                $whereSource";
+
                 $join->on('v2_warehouses_storage_box_commodities.commodity_id', '=', 'v2_commodities.id')
                     ->where("v2_warehouses_storage_box_commodities.deleted_at", null)
                     ->where("v2_warehouses_storage_box_commodities.mounted_count", ">", 0)

@@ -19,6 +19,7 @@ use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -256,7 +257,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     /**
      * @whj-notice 如果是一个大宗相关的下架方案，那么通过 commodity 关联，无法找到对应的大宗商品
      * 日后大宗小包商品合并后，这里可以直接使用 commodity 关联
-     * @return Commodity|BulkCommodity
+     * @return BelongsTo<BulkCommodity>|BelongsTo<Commodity>
      */
     public function commodity()
     {

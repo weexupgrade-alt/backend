@@ -76,6 +76,7 @@ class CheckWarehouseStorageCommodity extends Command
                     ->where("mounted_count", '>', 0)
                     ->whereNull("released_at")
                     ->whereNull("deleted_at")
+                    ->orderBy('commodity_id')
                     ->get();
                 $message .= $num . '. 储位序号: ' . $val->container_id . ' 区域: ' . $val->storage_area . ' 仓库ID: ' . $val->warehouse_id;
                 $message .= ' 储位表有商品ID: ' . $val->commodity_id;

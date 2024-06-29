@@ -118,8 +118,9 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
     /**
      * 构建数据
      * @param $type string 储位类型
+     * @param $isTransport bool
      */
-    public function factoryData($type): array
+    public function factoryData($type, $isTransport = false): array
     {
         /** @var BulkCommodity $bulkCommodity */
         $bulkCommodity = factory(BulkCommodity::class)->create([
@@ -130,6 +131,10 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'type' => $type,
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
+            'is_transport' => $isTransport,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
+            'maxcount' => 1000,
         ]);
         //构建 储位历史
         factory(BulkStorageHistory::class)->create([
@@ -139,15 +144,26 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'released_at' => null
         ]);
+
         $box = factory(BulkStorageBox::class)->create([
-            'container_id' => $container->id,
+            'container_id' => $container,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
-            'box_id' => $box->id,
+        $item = factory(BulkStorageBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
-            'count' => 1,
+            'box_id' => $box,
             'mounted_count' => 1,
+            'count' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
+            'put_on_at' => now(),
+            'released_at' => null,
         ]);
+        $container->take_batch_id = $item->id;
+        $container->take_batch_time = $item->put_on_at;
+        $container->save();
+
+
         // 这里应该增加 BulkCommodityWarehouse 对应的数量
         $bulkCommodity->addWarehouseMountedCount(1, 1);
         return array($bulkCommodity, $box);
@@ -176,18 +192,21 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $response->assertStatus(422)->assertSee('mounted count greater than warehouse total mounted count.');
     }
 
-    public function testDeleteStorageWhileLockByBacklog()
+    /**
+     * 非转运储位删除，如果有库存被锁定，应当无法删除
+     */
+    public function testDeleteNonTransportStorageWhileLockByBacklog()
     {
-        list($bulkCommodity, $box) = $this->factoryData('box');
+        list($bulkCommodity, $box) = $this->factoryData('box', false);
         factory(WarehousesStorageCommoditiesBacklog::class)->create([
             'source_id' => 123,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'count' => 1,
             'container_id' => $box->container_id,
             'batch_id' => $box->items->first()->id,
-            'warehouses_storages_id' => 1,
+            'warehouses_storages_id' => $box->container_id,
             'is_location_last_storage' => false,
             'put_on_at' => now(),
             'serial_number' => 1,
