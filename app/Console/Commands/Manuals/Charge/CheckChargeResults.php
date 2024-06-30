@@ -11,6 +11,7 @@ use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Notify\ChargeScheduleNotify;
 use App\Services\Notify\Feishu;
 use App\User;
+use App\WarehousesStorageCommodity;
 use Illuminate\Console\Command;
 
 class CheckChargeResults extends Command
@@ -120,6 +121,30 @@ class CheckChargeResults extends Command
         }
         if (!empty($bulkItemNoBatchIds)) {
             ChargeScheduleNotify::sendError('这些BulkStorageBoxItem疑似因找不到所属 storage_batch 记录, 无法扣费。id列表: ' . json_encode($bulkItemNoBatchIds), [
+                Feishu::TAG_CHARGE,
+                Feishu::TAG_STORAGE,
+            ], Feishu::LEVEL_CRITICAL);
+        }
+
+        $itemNotBatchIds = [];
+        foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::STORAGEBOXITEMNOBATCH) as $itemId) {
+            try {
+                /** @var WarehousesStorageCommodity|null $boxItem */
+                $boxItem = WarehousesStorageCommodity::query()->find($itemId);
+                if ($boxItem->storage_batch_id) {
+                    continue;
+                }
+                $user = User::find($boxItem->box->container->user_id);
+                if ($user && $user->state !== 'disabled') {
+                    Helper::writeLog('charge_schedule', 'check for suspicious id: item no batch|' . $itemId . '|' . $user->id);
+                    $itemNotBatchIds[] = $itemId;
+                }
+            } catch (\Exception $e) {
+                Helper::writeLog('charge_schedule', 'check for suspicious id error|' . $e->getMessage() . '|' . $e->getFile() . '|' . $e->getLine());
+            }
+        }
+        if (!empty($itemNotBatchIds)) {
+            ChargeScheduleNotify::sendError('这些StorageBoxItem疑似因找不到所属 storage_batch 记录, 无法扣费。id列表: ' . json_encode($itemNotBatchIds), [
                 Feishu::TAG_CHARGE,
                 Feishu::TAG_STORAGE,
             ], Feishu::LEVEL_CRITICAL);

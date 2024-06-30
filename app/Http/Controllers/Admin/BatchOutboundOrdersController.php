@@ -1061,7 +1061,7 @@ class BatchOutboundOrdersController extends BaseController
             \auth('admin')->user(),
             [
                 'robotJobs' => $robotJobs,
-                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY,
+                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY * 2,
             ]
         );
         $btask->dispatch('robot');

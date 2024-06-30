@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
@@ -24,6 +25,10 @@ class WarehouseEntryManager extends InventoryManager
     {
         $this->warehouseManager = new WarehouseManager();
         $sourceId = isset($this->externalData['warehouse_entry_id']) ? $this->externalData['warehouse_entry_id'] : null;
+        $now = $this->externalData['now'];
+        $storageBatch = $this->externalData['storageBatch'];
+        // 储位类型
+        $containerType = $this->externalData['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
         $this->result = $this->warehouseManager->putAway(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
@@ -35,6 +40,9 @@ class WarehouseEntryManager extends InventoryManager
             $this->getContainerId(),
             $this->getStorageArea(),
             $this->getMaxcount(),
+            $storageBatch,
+            $now,
+            $containerType
         );
 
         return $this->result;

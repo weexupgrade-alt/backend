@@ -3,10 +3,14 @@
 namespace App\Services\Inventory\Logger;
 
 use App\BulkCommodity;
+use App\BulkOutboundOrderDeliveryItem;
+use App\BulkWarehouseBox;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\InventoryLog;
 use App\ModelLog;
 use App\Services\SnowflakeService;
 
@@ -17,6 +21,84 @@ class BulkWarehouseInventoryBuilder
     public $changedLog = [];
 
     public $changedStorages = [];
+
+    protected $event;
+
+    protected $method;
+    protected $saveType;
+    protected $changeType;
+    protected $meta;
+    protected Commodity|null $commodity = null;
+    protected BulkWarehouseBox|null $box = null;
+    protected BulkOutboundOrderDeliveryItem|null $item = null;
+
+    /**
+     * @param Commodity $commodity
+     */
+    public function setCommodity(Commodity $commodity): void
+    {
+        $this->commodity = $commodity;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getCommodity()
+    {
+        return $this->commodity;
+    }
+
+    /**
+     * getMeta
+     * @return mixed
+     */
+    public function getMeta()
+    {
+        return $this->meta;
+    }
+
+    /**
+     * setMeta
+     * @param mixed $meta
+     * @return void
+     */
+    public function setMeta($meta): void
+    {
+        $this->meta = $meta;
+    }
+
+
+    /**
+     * @param BulkWarehouseBox $box
+     */
+    public function setBox(BulkWarehouseBox $box): void
+    {
+        $this->box = $box;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getBox()
+    {
+        return $this->box;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getItem()
+    {
+        return $this->item;
+    }
+
+    /**
+     * @param BulkOutboundOrderDeliveryItem $item
+     */
+    public function setItem(BulkOutboundOrderDeliveryItem $item): void
+    {
+        $this->item = $item;
+    }
 
     /**
      * @var array
@@ -46,9 +128,13 @@ class BulkWarehouseInventoryBuilder
      */
     public bool $saveToOld = false;
 
-    public function __construct()
+    public function __construct($saveType, $changeMethod, $changeType = null, $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
     {
         $this->requestId = SnowflakeService::getInstance()->getRequestId();
+        $this->method = $changeMethod;
+        $this->changeType = $changeType;
+        $this->event = $event;
+        $this->saveType = $saveType;
     }
 
     /**

@@ -62,10 +62,10 @@ class FeatureTestCase extends TestCase
     /**
      * mock user_panel
      * @param array $userInfo 用户数据数组
-     * @param array $mockParam 需要 mock 的方法和返回数据 [ 'methodName' => [ 'args' => [], 'return' => [] ] ]
+     * @param array $mockParam 需要 mock 的方法和返回数据 [ 'methodName' => [ 'args' => [], 'return' => [],'skip' => false ] ]
      * @return void
      */
-    public function mockUserPanel(array $userInfo, array $mockParam = [])
+    public function mockUserPanel(array $userInfo = [], array $mockParam = [])
     {
         $chargeNamesMockData = $this->getChargeNamesMockData();
         $mock = Mockery::mock(UserPanelService::class)->makePartial();
@@ -84,59 +84,39 @@ class FeatureTestCase extends TestCase
             $userInfo['credit'] = random_int(100, 1000);
         }
 
-        $mock->shouldReceive('pushUser')->withAnyArgs();
-        $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn([]);
-        $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);
-        $mock->shouldReceive('getDiscount')->withAnyArgs()->andReturn([]);
-        $mock->shouldReceive('pay')->withAnyArgs();
-        $mock->shouldReceive('charge')->withAnyArgs();
-        $mock->shouldReceive('getUser')->withAnyArgs()->andReturn($userInfo);
-        $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([$userInfo]);
-        $mock->shouldReceive('getStatements')->withAnyArgs()->andReturn();
-        $mock->shouldReceive('statementsExport')->withAnyArgs()->andReturn();
-        $mock->shouldReceive('changeUserStatus')->withAnyArgs()->andReturn();
-        $mock->shouldReceive('updateUserInfo')->withAnyArgs()->andReturn();
-        $mock->shouldReceive('getBills')->withAnyArgs()->andReturn();
-        $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($chargeNamesMockData);
-        $mock->shouldReceive('beforeRequestParamsHandle')->withAnyArgs()->andReturn();
-        foreach ($mockParam as $key => $value) {
+        $defaultParam = [
+            'pushUser' => ['return' => []],
+            'getVendorConfig' => ['return' => []],
+            'getDiscount' => ['return' => null],
+            'pay' => ['return' => null],
+            'charge' => ['return' => null],
+            'getUser' => ['return' => $userInfo],
+            'getUsers' => [
+                'return' => User::query()->limit(10)->get()
+                            ->map(function (User $user) {
+                                $user->status = 'active';
+                                $user->balance = \random_int(100, 10000);
+                            })->toArray()
+            ],
+            'getStatements' => ['return' => null],
+            'statementsExport' => ['return' => null],
+            'changeUserStatus' => ['return' => null],
+            'updateUserInfo' => ['return' => null],
+            'getBills' => ['return' => null],
+            'getChargeNames' => ['return' => $chargeNamesMockData],
+            'beforeRequestParamsHandle' => ['return' => null],
+        ];
+        $merged = array_merge($defaultParam, $mockParam);
+        foreach ($merged as $key => $value) {
             $return = isset($value['return']) ? $value['return'] : [];
+            if (isset($value['skip']) && $value['skip']) {
+                // 若在 defaultParam 中设置了 mock 方法，可以在传入的 mockParam 中设置 skip => true 来跳过
+                continue;
+            }
             if (isset($value['args'])) {
                 $mock->shouldReceive($key)->withArgs($value['args'])->andReturn($return);
             } else {
                 $mock->shouldReceive($key)->withAnyArgs()->andReturn($return);
-            }
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs()->andReturn([]);
-            $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);
-            $mock->shouldReceive('getDiscount')->withAnyArgs()->andReturn([]);
-            $mock->shouldReceive('pay')->withAnyArgs();
-            $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn(
-                User::query()
-                    ->limit(10)
-                    ->get()
-                    ->map(function (User $user) {
-                        $user->status = 'active';
-                        $user->balance = \random_int(100, 10000);
-                    })
-                    ->toArray()
-            );
-            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn($userInfo);
-            $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([$userInfo]);
-            $mock->shouldReceive('getStatements')->withAnyArgs()->andReturn();
-            $mock->shouldReceive('statementsExport')->withAnyArgs()->andReturn();
-            $mock->shouldReceive('changeUserStatus')->withAnyArgs()->andReturn();
-            $mock->shouldReceive('updateUserInfo')->withAnyArgs()->andReturn();
-            $mock->shouldReceive('getBills')->withAnyArgs()->andReturn();
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($chargeNamesMockData);
-            $mock->shouldReceive('beforeRequestParamsHandle')->withAnyArgs()->andReturn();
-            foreach ($mockParam as $key => $value) {
-                $return = isset($value['return']) ? $value['return'] : [];
-                if (isset($value['args'])) {
-                    $mock->shouldReceive($key)->withArgs($value['args'])->andReturn($return);
-                } else {
-                    $mock->shouldReceive($key)->withAnyArgs()->andReturn($return);
-                }
             }
         }
         $this->instance('user_panel', $mock);

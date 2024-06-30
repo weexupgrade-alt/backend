@@ -88,16 +88,23 @@ class CommoditiesControllerTest extends TestCase
     public function testDiscardRecords()
     {
         // 测试 hasFullDataAccess
-        $commodityDsicardRecord = new CommodityDiscardRecord();
+        $commodityDsicardRecord = factory(CommodityDiscardRecord::class)->create([
+            'user_id' => '80000',
+            'warehouse_id' => '1',
+            'container' => 'rack-86;',
+            'tracking' => '81224',
+            'barCode' => 'test-barcode',
+        ]);
         $commodityDsicardRecord->hasFullDataAccess(1);
 
         $response = $this->adminSignIn()->json('GET', route('admin.commodities.discard-records'), [
-            'user_id' => '80000',
-            'warehouseId' => '1',
-            'container' => '81224',
-            'tracking' => '81224',
-            'multiSkuOrBarCode' => '81224',
+            'user_id' => $commodityDsicardRecord->user_id,
+            'warehouseId' => $commodityDsicardRecord->warehouse_id,
+            'container' => '86',
+            'tracking' => $commodityDsicardRecord->tracking,
+            'multiSkuOrBarCode' => $commodityDsicardRecord->barCode,
         ]);
         $response->assertStatus(200);
+        $response->assertSee($commodityDsicardRecord->id);
     }
 }

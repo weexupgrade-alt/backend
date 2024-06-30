@@ -4,6 +4,7 @@ namespace Sys;
 
 use App\Commodity;
 use App\Console\Commands\Sys\CalculateUserUncharged;
+use App\Models\WarehouseBindChannel;
 use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
@@ -106,6 +107,11 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
         }
         $warehouse->currency = Warehouse::CURRENCY_CAD;
         $warehouse->save();
+        // 绑定仓储渠道
+        factory(WarehouseBindChannel::class)->create([
+            'warehouse_id' => $warehouse->id,
+            'channel_key' => 'UPS_CAD_GRD',
+        ]);
 
         // 整理用户
         $user = factory(User::class)->create([
@@ -161,7 +167,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             "orderType" => "outbound_order",
         ];
 
-        $this->signIn($user)->postJson(route('home.outbound-orders.store'), $postData);
+        $this->signIn($user)->postJson(route('home.outbound-orders.store'), $postData)->assertStatus(200);
 
         $outbound = OutboundOrder::query()->orderBy('id', 'desc')->first();
 
@@ -178,6 +184,11 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
         }
         $warehouse->currency = Warehouse::CURRENCY_USD;
         $warehouse->save();
+        // 绑定仓储渠道
+        factory(WarehouseBindChannel::class)->create([
+            'warehouse_id' => $warehouse->id,
+            'channel_key' => 'UPS_GRD',
+        ]);
 
         // 整理用户
         $user->default_warehouse = $warehouse->id;
@@ -223,7 +234,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             "orderType" => "outbound_order",
         ];
 
-        $this->signIn($user)->postJson(route('home.outbound-orders.store'), $postData);
+        $this->signIn($user)->postJson(route('home.outbound-orders.store'), $postData)->assertStatus(200);
 
         $outbound = OutboundOrder::query()->orderBy('id', 'desc')->first();
 

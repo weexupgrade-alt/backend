@@ -44,7 +44,7 @@ class BulkStorageBoxItemTest extends FeatureTestCase
     /***
      * 测试大宗获取储位折扣函数
      */
-    public function testGetStorageChargeDiscountByPath()
+    public function testGetStorageChargeDiscount()
     {
         $mockDiscount = [ // mock 面板返回的折扣值
             'T_LRG' => [
@@ -75,21 +75,37 @@ class BulkStorageBoxItemTest extends FeatureTestCase
                 "(360-99999999999)" => sprintf("%.2f", mt_rand() / mt_getrandmax()),
             ],
         ];
-        $this->mock("user_panel", function ($mock) use ($mockDiscount) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getDiscount')->withAnyArgs()->andReturn($mockDiscount);
-        });
+        $this->mockUserPanel([], ['getDiscount' => ['return' => $mockDiscount]]);
         $item = factory(BulkStorageBoxItem::class)->create();
         $warehouse_id = $item->box->container->warehouse_id;
         $bulkDiscount = $item->commodity->user->getBulkStorageDiscount($warehouse_id);
         $commodityType = $item->commodity->getCommodityType();
-        $priceTableFilePath = config_path() . '/storage/price_table/bulk_commodity.csv';
-        $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
-        $putOnDayRange = $item->getCurrentPrice($priceTable, true);
-        $discount = $item->getStorageChargeDiscountByPath($bulkDiscount, "{$commodityType}.{$putOnDayRange}");
-        $this->assertEquals($discount, $mockDiscount[$commodityType][$putOnDayRange]);
+        // 库龄时间
+        $putOnDaysList = [30, 60, 90, 120, 180, 360, 9999];
+        foreach ($putOnDaysList as $idx => $putOnDays) {
+            $discount = $item->getStorageChargeDiscount($commodityType, $putOnDays);
+            $discountByPath = $item->getStorageChargeDiscountByPath($bulkDiscount, $commodityType, $putOnDays);
+            $range = array_keys($mockDiscount[$commodityType])[$idx];
+            $this->assertEquals($discount, $mockDiscount[$commodityType][$range]);
+            $this->assertEquals($discountByPath, $mockDiscount[$commodityType][$range]);
+        }
     }
 
+    /***
+     * 测试大宗获取储位折扣函数
+     */
+    public function testGetStorageChargeDiscountNull()
+    {
+        $this->mockUserPanel();
+        $item = factory(BulkStorageBoxItem::class)->create();
+        $commodityType = $item->commodity->getCommodityType();
+        // 库龄时间
+        $putOnDaysList = [30, 60, 90, 120, 180, 360, 9999];
+        foreach ($putOnDaysList as $idx => $putOnDays) {
+            $discount = $item->getStorageChargeDiscount($commodityType, $putOnDays);
+            $this->assertNull($discount);
+        }
+    }
 
     /**
      * 测试 面板和本地价格表叠加

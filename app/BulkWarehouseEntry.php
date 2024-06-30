@@ -365,7 +365,7 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                         $container->sort_image_url = $this->sortImageUrl(
                             $warehouseBox->getMeta('key'),
                             $warehouseBox->getMeta('box'),
-                            $container->container_id
+                            $container->join_container_id
                         );
                     }
 

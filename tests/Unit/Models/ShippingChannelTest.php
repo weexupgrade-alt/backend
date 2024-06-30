@@ -2,9 +2,12 @@
 
 namespace Tests\Unit\Models;
 
+use App\OrderAddress;
+use App\OutboundOrder;
 use App\ShippingChannel;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
+use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\FeatureTestCase;
 
@@ -93,5 +96,164 @@ class ShippingChannelTest extends FeatureTestCase
         $channel = ShippingChannel::get('POST_CAD', $this->user_id, $this->warehouse_id, true);
         $zone = $channel->getZoneOfPostalCode('A0AA0A', $this->warehouse_id);
         $this->assertEquals('h5', $zone);
+    }
+    /**
+     * 测试 ZIPTO_EXP 渠道 获取总体积错误
+     */
+    public function testGetTotalVolumeOfExtraParamsFail()
+    {
+        $channel = ShippingChannel::get('ZIPTO_EXP', $this->user_id, $this->warehouse_id, true);
+        $params = $channel->getAttribute('api_params');
+        $actualWeight = 1;
+        $length = 1;
+        $width = 1;
+        $height = 1;
+        $extraParams = [];
+        $withOverResults = true;
+        $this->expectExceptionMessage('缺少产品体积参数');
+        call_user_func_array($params['extra_price_func'], [
+            $actualWeight,
+            $length,
+            $width,
+            $height,
+            $extraParams,
+            $withOverResults,
+            null
+        ]);
+    }
+    /**
+     * 测试 FedEx_GRD_LARGE 渠道 获取邮编区域错误
+     */
+    public function testGetShippingZoneOfExtraParamsFail()
+    {
+        $channel = ShippingChannel::get('FedEx_GRD_LARGE', $this->user_id, $this->warehouse_id, true);
+        $params = $channel->getAttribute('api_params');
+        $actualWeight = 1;
+        $length = 1;
+        $width = 1;
+        $height = 1;
+        $extraParams = [];
+        $withOverResults = true;
+        $this->expectExceptionMessage('缺少邮编分区参数');
+        call_user_func_array($params['extra_price_func'], [
+            $actualWeight,
+            $length,
+            $width,
+            $height,
+            $extraParams,
+            $withOverResults,
+            null
+        ]);
+    }
+    /**
+     * 测试 FedEx_GRD_LARGE 渠道 获取超大件附加费错误
+     */
+    public function testGetOverLargeChargeFail()
+    {
+        $channel = ShippingChannel::get('FedEx_GRD_LARGE', $this->user_id, $this->warehouse_id, true);
+        $params = $channel->getAttribute('api_params');
+        $actualWeight = 1;
+        $length = 1;
+        $width = 1;
+        $height = 1;
+        $extraParams = ['shippingZone' => 0];
+        $withOverResults = true;
+        $this->expectExceptionMessage('获取超大附加费时未识别到邮编分区');
+        call_user_func_array($params['extra_price_func'], [
+            $actualWeight,
+            $length,
+            $width,
+            $height,
+            $extraParams,
+            $withOverResults,
+            null
+        ]);
+    }
+    /**
+     * 测试渠道获取邮编对应区域 - 未找到地址
+     */
+    public function testGetZoneOfOrderWithNoAddressException()
+    {
+        // 创建订单
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user_id,
+            'warehouse_id' => $this->warehouse_id,
+        ]);
+        $channel = $order->getShippingChannel();
+        try {
+            $channel->getShippingZoneFromOrder($order);
+            throw new Exception('should not be here');
+        } catch (\Throwable $e) {
+            $this->assertEquals('Cant find order address...', $e->getMessage());
+        }
+        try {
+            $channel->getShippingPrice($order);
+            throw new Exception('should not be here');
+        } catch (\Throwable $th) {
+            $this->assertEquals('Cant find order address...', $e->getMessage());
+        }
+    }
+    /**
+     * 测试渠道获取邮编对应区域 - 邮编错误
+     */
+    public function testGetZoneOfOrderWithWrongCodeException()
+    {
+        // 创建订单
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user_id,
+            'warehouse_id' => $this->warehouse_id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => get_class($order),
+            'postal_code' => '999999'
+        ]);
+        $channel = $order->getShippingChannel();
+        try {
+            $channel->getShippingZoneFromOrder($order);
+            throw new Exception('should not be here');
+        } catch (\Throwable $e) {
+            $this->assertEquals('邮编999999不在服务区域内', $e->getMessage());
+        }
+        try {
+            $channel->getShippingPrice($order);
+            throw new Exception('should not be here');
+        } catch (\Throwable $th) {
+            $this->assertEquals('邮编999999不在服务区域内', $e->getMessage());
+        }
+    }
+    /**
+     * 测试渠道获取邮编对应区域
+     */
+    public function testGetZoneOfOrderSuccess()
+    {
+        // 创建订单
+        $order1 = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user_id,
+            'warehouse_id' => $this->warehouse_id,
+        ]);
+        $order2 = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user_id,
+            'warehouse_id' => $this->warehouse_id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order1->id,
+            'orderable_type' => get_class($order1),
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order2->id,
+            'orderable_type' => get_class($order2),
+        ]);
+        // order1 计算的区域
+        $zone = $order1->getShippingChannel()->getShippingZoneFromOrder($order1);
+        // order2 计算的区域
+        $channel = $order2->getShippingChannel();
+        $channel->getShippingPrice($order2);
+        $chargeable = $channel->getChargeable();
+        // getShippingZoneFromOrder 方法和 getShippingPrice 中计算的区域应该相同
+        // 相同地址
+        $this->assertEquals($order1->shipTo->postal_code, $order2->shipTo->postal_code);
+        // 相同区域
+        $this->assertEquals($zone, $chargeable['zone']);
     }
 }

@@ -18,8 +18,11 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
+use App\StorageHistory;
 use App\Warehouse;
 use App\WarehouseEntry;
+use App\WarehousesPutCommodityBatch;
+use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 
@@ -46,6 +49,10 @@ trait CurrencyStorage
                 $storage = BulkWarehouseStorage::query()->findOrFail($model->container_id);
                 $currency = Warehouse::getCurrencyForWarehouseId($storage->warehouse_id);
                 break;
+            case StorageHistory::class: // 小包储位历史记录
+                $storage = WarehousesStorage::query()->findOrFail($model->container_id);
+                $currency = Warehouse::getCurrencyForWarehouseId($storage->warehouse_id);
+                break;
             case TruckDeliveryOrder::class:  // 卡车相关
             case TruckInboundOrder::class:
             case TruckOutboundOrder::class:
@@ -54,6 +61,11 @@ trait CurrencyStorage
             case BulkWarehousesPutCommodityBatch::class:  // 大宗的批次储位
                 // 拿取批次
                 $storageBatch = BulkWarehousesPutStorageBatch::query()->findOrFail($model->parent_batch_id);
+                $currency = Warehouse::getCurrencyForWarehouseId($storageBatch->warehouse_id);
+                break;
+            case WarehousesPutCommodityBatch::class: // 小包批次储位记录
+                // 拿取批次
+                $storageBatch = WarehousesPutStorageBatch::query()->findOrFail($model->parent_batch_id);
                 $currency = Warehouse::getCurrencyForWarehouseId($storageBatch->warehouse_id);
                 break;
         }

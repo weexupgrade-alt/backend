@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
+use App\InventoryLog;
+use App\StorageBox;
+use App\StorageHistory;
 use Carbon\Carbon;
 use App\Commodity;
 use App\OrderItem;
@@ -1355,6 +1358,15 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $entry->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
+        ]);
+        factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => $userId,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $storage->id,
         ]);
         $storageCommodity = factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,

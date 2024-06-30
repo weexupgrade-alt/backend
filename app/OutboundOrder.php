@@ -411,9 +411,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'from' => static::STATE_UNCHARGED,
                 'to' => static::STATE_SORTED,
                 'after' => function () {
-                    // 扫描时间改为 null
-                    $this->scan_order_at = null;
-                    $this->save();
+                    $this->checkRevert();
                 },
             ],
             [
@@ -1058,6 +1056,20 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         return $res;
     }
+    /**
+     * 撤销扫描
+     */
+    public function checkRevert()
+    {
+        // 扫描时间改为 null
+        $this->scan_order_at = null;
+        // 清空扫描时填写的实重实长实宽实高
+        $this->actual_weight = null;
+        $this->actual_length = null;
+        $this->actual_width = null;
+        $this->actual_height = null;
+        $this->save();
+    }
 
     // 完成扫描
     public function checkFinish(bool $isValidateShippingChannel = true)
@@ -1343,9 +1355,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return null;
         }
 
-        //TODO Kafka异步处理
-        $labelImage = $imageUrl . $this->labelParams();
-        $labelImage = Helper::ossWaterMark($labelImage);
+        $labelImage = $imageUrl;
 
         if ($this->needBarCodeOnLabel()) {
             $labelImage = $this->addBarCodeToImage($labelImage);

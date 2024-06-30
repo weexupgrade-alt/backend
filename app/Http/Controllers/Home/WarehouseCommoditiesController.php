@@ -42,6 +42,8 @@ class WarehouseCommoditiesController extends BaseController
             ->where('commodity_id', $id)
             ->where('user_id', \auth()->id())
             ->where('warehouse_id', $warehouseId)
+            ->orderBy('mounted_count', 'desc')
+            ->orderBy('put_on_at', 'asc')
             ->paginate(request('perPage', 20));
 
         foreach ($resources as $item) {

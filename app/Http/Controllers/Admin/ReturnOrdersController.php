@@ -105,6 +105,12 @@ class ReturnOrdersController extends BaseController
                             });
                         });
                     break;
+                case 'confirmed': // 已完成要排除清点中的状态
+                    $orders_query->where('state', ReturnOrder::STATE_CONFIRMED)
+                        ->whereHas('items', function ($query) {
+                            $query->whereDoesntHave('stockTake');
+                        });
+                    break;
                 default: // 正常查询
                     $orders_query->where('state', $queryState);
                     break;

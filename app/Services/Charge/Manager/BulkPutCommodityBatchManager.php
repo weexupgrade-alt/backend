@@ -278,7 +278,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         // 库龄
         $putOnDays =  $boxItem->putOnDays();
         // 获取当前库龄所处的价格区间
-        $putOnDayRange = $boxItem->getCurrentPrice($priceTable, true);
+        // $putOnDayRange = $boxItem->getCurrentPrice($priceTable, true);
         // 库存
         $count = $boxItem->mounted_count;
 
@@ -286,7 +286,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         //这里的价格计算都要保持足够精度，留待合并
         $originPrice = $boxItem->getCurrentPrice($priceTable);
         $charge = $originPrice * $totalVolume;
-        $discount = $boxItem->getStorageChargeDiscountByPath($bulkDiscount, "{$commodityType}.{$putOnDayRange}");
+        $discount = $boxItem->getStorageChargeDiscountByPath($bulkDiscount, $commodityType, $putOnDays);
         $finalCharge = ChargeManager::countMoneyByDiscount($charge, $discount, 6);
 
         $logMeta = [

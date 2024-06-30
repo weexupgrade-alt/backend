@@ -88,7 +88,7 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
         if (count($this->newMessage) > 0) {
             $message = implode(";", array_unique($this->newMessage));
         } else {
-            $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id;
+            $message = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->join_container_id;
         }
 
         return $this->executeAtomicCharge($totalPrice, $message, null, null, $meta, true);
@@ -163,7 +163,7 @@ class ReturnBulkStorageHistoryManager extends ChargeManager
         ];
         Helper::WriteLog('bulk-storage-charge-15days', json_encode($logMeta));
 
-        $this->newMessage[] = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->container_id . ',仓租:' . $charge;
+        $this->newMessage[] = '仓库' . $this->getWarehouseCode() . ' 大宗储位仓租扣费' . $this->chargeable->container->join_container_id . ',仓租:' . $charge;
         return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $charge, [
             'discount' => [
                 'value' => $this->getStorageChargeDiscount(),

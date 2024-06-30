@@ -80,7 +80,7 @@ table, th, td
                         <td rowspan="{{$rowspan}}">{{ $commodity["sum"] }}/{{ $commodity["storageSum"] }}</td>
                         @endif
                         @if ($pickTurnsZero <= 2)
-                        <td>{{ $storage->container_id }}</td>
+                        <td>{{ $storage->join_container_id }}</td>
                         @if($storage->box->boxId)
                         <td>{{ $storage->box->boxId }}</td>
                         @else

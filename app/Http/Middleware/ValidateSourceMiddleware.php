@@ -23,6 +23,7 @@ class ValidateSourceMiddleware
     public const ENCRYPT_METHOD = 'aes-256-cbc';
     // 请求有效时限(s)
     public const REQUEST_TIME_LIMIT = 60;
+
     protected $except = [
         'index',
         'user.dashboard',
@@ -143,16 +144,15 @@ class ValidateSourceMiddleware
         $userId = $user ? $user->id : '';
 
 
-        // header 自定义的请求来源
-        $ziptoSource = $request->header('ziptoSource') ?? null;
+        // header 自定义的请求来源 移动设备也需要签名校验
+        // $ziptoSource = $request->header('Zipto-Source') ?? null;
 
-        // 白名单用户、白名单路由、redis 临时放行、导出请求、手持设备 放行
+        // 白名单用户、白名单路由、redis 临时放行、导出请求 放行
         if (
             ($user && in_array($user->id, $this->whiteList)) ||
             in_array($routeName, $this->except) ||
             in_array($routeName, $this->tempList) ||
-            $request->input('exportExcel') || env('APP_ENV') == 'testing' ||
-            'pda' == $ziptoSource
+            $request->input('exportExcel') || env('APP_ENV') == 'testing'
         ) {
             return $next($request);
         }

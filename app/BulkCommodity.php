@@ -2,19 +2,16 @@
 
 namespace App;
 
-use App\Exceptions\InventoryException;
-use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
-use App\Services\Inventory\Logger\BulkCommodityDiscardLogBuilder;
-use App\Services\Inventory\Logger\BulkReturnErrorMatchedLogBuilder;
-use App\Services\Inventory\Logger\BulkWarehouseInventoryLogger;
+use App\Services\Inventory\Manager\BulkReturnErrorMatchedManager;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -296,8 +293,18 @@ class BulkCommodity extends Commodity implements Auditable
     // 大转小
     public function toCommodity($changeCount, $warehouseId, $commonCommodity, $shelvesData)
     {
-        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData) {
+        $now = Carbon::now();
+        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData, $now) {
             $this->transferCount = $changeCount;
+
+            // 创建批次信息
+            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch->user_id = $commonCommodity->user_id;
+            $storageBatch->warehouse_id = $warehouseId;
+            $storageBatch->source = InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY;
+            $storageBatch->source_id = $commonCommodity->id;
+            $storageBatch->put_at = $now;
+            $storageBatch->save();
 
             // 转移库存，扣减大宗库存，增加一般库存
             $inventoryManager = $this->getInventoryManager(
@@ -307,6 +314,8 @@ class BulkCommodity extends Commodity implements Auditable
             $inventoryManager->setExternalData([
                 'warehouse_id' => $warehouseId,
                 'shelvesData' => $shelvesData,
+                'storageBatch' => $storageBatch,
+                'now' => $now,
                 // warehouse total_mounted_count 大于 change_count，则忽略mounted_count的值
                 // 'ignore_mounted_count' => ($changeCount <= $this->warehouseMountedCountRealTime($warehouseId))
             ]);
@@ -363,29 +372,18 @@ class BulkCommodity extends Commodity implements Auditable
 
                 // 占用储位，储位下的tracking
                 $warehouseBox->setMeta('storageBatch', $storageBatch);
-                $container = BulkWarehouseStorage::putAway($warehouseBox);
 
-                // 货物库存增加
-                list($_beforeCount, $_afterCount) = $this->addWarehouseMountedCount($entryError->count, $warehouseId);
+                $warehouseBox->setMeta('storageBatch', $storageBatch);
+                $warehouseBox->setMeta('commodity', $errorCommodity);
+
+                $inventoryManager = new BulkReturnErrorMatchedManager($warehouseBox);
+                $logMeta['storageBatch'] = $storageBatch->id;
+                $logMeta['action'] = 'error-commodity-barcode-matched';
+                $inventoryManager->setMeta($logMeta);
+                $inventoryManager->doInventory();
 
                 // 异常货物转为正常货物, 该barcode不再属于异常货物
                 $entryError->delete();
-
-                $meta = ['action' => 'error-commodity-barcode-matched'];
-
-                $logger = new BulkWarehouseInventoryLogger();
-                $logger->setBulkCommodity($this);
-                $logger->setMeta($meta);
-                $logger->setWarehouseId($warehouseId);
-                $logger->setContainerId($container->id);
-                $logger->setContainers($container->container_id);
-                $logger->setAddQuantity($entryError->count);
-                $logger->setBeforeQuantity($_beforeCount);
-                $logger->setMeta($meta);
-
-                $logBuilder = new BulkReturnErrorMatchedLogBuilder();
-                $logBuilder->setChangedLog($logger);
-                $logBuilder->saveLog();
             }
         });
     }
@@ -428,139 +426,6 @@ class BulkCommodity extends Commodity implements Auditable
         return $data;
     }
 
-    // 弃置货物
-    public static function discard($commodityId, $warehouseId, $needCount, $discardOrderId)
-    {
-        $commodity = BulkCommodity::find($commodityId);
-        if (!$commodity) {
-            throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $commodityId]));
-        }
-
-        // 扣减前总库存，出入库日志使用
-        $beforeCount = $commodity->totalCountByWarehouse($warehouseId);
-        // 可扣减的库存
-        $totalCount = 0;
-        $items = BulkWarehouseStorage::getOrderedContainers($commodityId, $warehouseId, false);
-        foreach ($items as $item) {
-            $totalCount += $item->mounted_count;
-        }
-
-        if ($needCount > $totalCount) {
-            throw new LogicException("商品实际库存不足");
-        }
-
-        $remainNeedCount = $needCount;
-
-        // 按tracking items逐订单弃置
-        \DB::transaction(function () use ($discardOrderId, $items, $remainNeedCount, $warehouseId, $needCount, $beforeCount) {
-            try {
-                $containerIds = [];
-                foreach ($items as $item) {
-                    // 该位置扣完之后还剩下多少
-                    $itemRemainCount = $item->mounted_count - $remainNeedCount;
-                    $box = $item->box;
-                    $containerId = $box->container_id;
-                    $containerIds[] = $containerId;
-                    /** @var BulkWarehouseStorage $container */
-                    $container = BulkWarehouseStorage::find($containerId);
-                    $commodity = $item->commodity;
-
-                    $logMeta = [
-                        'change-type' => 'discard',
-                        'container_id' => $container->container_id,
-                        'box_id' => $box->id,
-                        'box_item_id' => $item->id,
-                        'commodity_id' => $item->commodity_id,
-                        'discard_id' => $discardOrderId,
-                    ];
-
-                    $logger = new BulkWarehouseInventoryLogger();
-                    $logger->setBulkCommodity($commodity);
-                    $logger->setMeta($logMeta);
-                    $logger->setWarehouseId($warehouseId);
-                    $logger->setContainerId($box->container_id);
-                    $logger->setContainers($container->container_id);
-
-                    // 满足扣减条件
-                    if ($itemRemainCount >= 0) {
-                        $logMeta['count'] = $remainNeedCount;
-                        $logMeta['before_count'] = $item->mounted_count;
-                        $logMeta['after_count'] =
-                        $item->mounted_count - $remainNeedCount;
-                        $logger->setDeduceQuantity($remainNeedCount);
-                        $logger->setBeforeQuantity($beforeCount);
-                        $logger->setMeta($logMeta);
-                        $logBuilder = new BulkCommodityDiscardLogBuilder();
-                        $logBuilder->setChangedLog($logger);
-                        $logBuilder->saveLog();
-
-
-                        $item->mounted_count -= $remainNeedCount;
-                        $item->save();
-
-                        // 当前位置扣完 要释放号码
-                        if ($itemRemainCount == 0) {
-                            $box->tryRelease();
-                        }
-
-                        $container->tryRelease();
-
-                        BulkCommodityDiscardRecord::create([
-                            'entry_id' => BulkCommodityDiscardRecord::createEntryId(
-                                $item->commodity->user_id
-                            ),
-                            'user_id' => $item->commodity->user_id,
-                            'barCode' => $item->commodity->barCode,
-                            'warehouse_id' => $warehouseId,
-                            'container' => $container->container_id,
-                            'tracking' => $box->tracking_no,
-                            'number' => $remainNeedCount,
-                        ]);
-
-                        break;
-                    } else {
-                        //扣完当前位置
-                        $logMeta['count'] = $item->mounted_count;
-                        $logMeta['before_count'] = $item->mounted_count;
-                        $logMeta['after_count'] = 0;
-
-                        $logger->setDeduceQuantity($item->mounted_count);
-                        $logger->setBeforeQuantity($beforeCount);
-                        $logger->setMeta($logMeta);
-                        $logBuilder = new BulkCommodityDiscardLogBuilder();
-                        $logBuilder->setChangedLog($logger);
-                        $logBuilder->saveLog();
-
-                        $beforeCount -= $item->mounted_count;
-                        $item->mounted_count = 0;
-                        $item->save();
-                        $box->tryRelease();
-
-                        $remainNeedCount = -$itemRemainCount;
-                        $container->tryRelease();
-
-                        BulkCommodityDiscardRecord::create([
-                            'entry_id' => BulkCommodityDiscardRecord::createEntryId(
-                                $item->commodity->user_id
-                            ),
-                            'user_id' => $item->commodity->user_id,
-                            'barCode' => $item->commodity->barCode,
-                            'warehouse_id' => $warehouseId,
-                            'container' => $container->container_id,
-                            'tracking' => $box->tracking_no,
-                            'number' => $logMeta['count'],
-                        ]);
-                        continue;
-                    }
-                }
-
-                $commodity->deduceWarehouseMountedCount($needCount, $warehouseId);
-            } catch (\Exception $exception) {
-                throw new InventoryException($exception->getMessage());
-            }
-        });
-    }
-
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can(
@@ -600,6 +465,10 @@ class BulkCommodity extends Commodity implements Auditable
         );
     }
 
+    /**
+     * user
+     * @return BelongsTo
+     */
     public function user()
     {
         return $this->belongsTo(User::class);

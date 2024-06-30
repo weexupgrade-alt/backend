@@ -10,6 +10,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Arr;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -43,6 +44,10 @@ class BulkStorageBoxItem extends Model implements Auditable
         return $this->belongsTo(BulkStorageBox::class, 'box_id');
     }
 
+    /**
+     * commodity
+     * @return BelongsTo
+     */
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class, 'commodity_id');
@@ -147,21 +152,37 @@ class BulkStorageBoxItem extends Model implements Auditable
         return $this->morphMany(ChargeDetail::class, 'chargeable');
     }
 
-    public function getStorageChargeDiscount($path)
+    public function getStorageChargeDiscount($commodityType, $putOnDays)
     {
-        $discount =  $this->commodity->user->getDiscount(
+        $discountRange = $this->commodity->user->getDiscount(
             $this->box->container->warehouse_id,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_BULK_COMMODITY,
             UserPanelService::MODE_BY_CARGO,
-            $path
+            $commodityType
         );
-        return $discount;
+        if ($discountRange) {
+            foreach ($discountRange as $dayRange => $value) {
+                $mather = new RangeMatcher($dayRange);
+                if ($mather->matching($putOnDays)) {
+                    return $value;
+                }
+            }
+        }
+        return null;
     }
 
-    public function getStorageChargeDiscountByPath($discount, $path)
+    public function getStorageChargeDiscountByPath($discountRange, $commodityType, $putOnDays)
     {
-        return $discount ? Arr::get($discount, $path, null) : null;
+        if ($discountRange && isset($discountRange[$commodityType])) {
+            foreach ($discountRange[$commodityType] as $dayRange => $value) {
+                $mather = new RangeMatcher($dayRange);
+                if ($mather->matching($putOnDays)) {
+                    return $value;
+                }
+            }
+        }
+        return null;
     }
 
     public function getStorageBusySeasonAddtionChargeDiscount()

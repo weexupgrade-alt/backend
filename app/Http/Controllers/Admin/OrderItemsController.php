@@ -15,7 +15,10 @@ use App\ReturnOrder;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Sales\AliExpressService;
+use App\Warehouse;
+use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class OrderItemsController extends Controller
@@ -171,13 +174,15 @@ class OrderItemsController extends Controller
         StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData);
 
         $res = null;
+        /** @var string $now */
+        $now = Carbon::now();
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $storageManager = new StorageManager();
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $order->warehouse_id);
 
-        \DB::transaction(function () use ($item, $order, $shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res) {
+        \DB::transaction(function () use ($item, $order, $shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res, $now) {
             // 储位排他锁
             $storageManager->exclusiveBatchStorageLock(
                 StorageManager::SOURCE_TYPE_RETURN_PLAN,
@@ -187,6 +192,15 @@ class OrderItemsController extends Controller
                 $order->warehouse_id,
                 $shelvesData
             );
+
+            // 大宗小包合并tag，在这里创建批次记录
+            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch->user_id = $order->user_id;
+            $storageBatch->warehouse_id = $order->warehouse_id;
+            $storageBatch->source = InventoryLog::CHANGE_METHOD_RETURN_ORDER;
+            $storageBatch->source_id = $order->id;
+            $storageBatch->put_at = $now;
+            $storageBatch->save();
 
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
@@ -198,6 +212,7 @@ class OrderItemsController extends Controller
                     $maxcount = $shelves['maxcount'];
                     $containerId = $shelves['container_id'];
 
+                    /** @var Commodity|null $commodity */
                     $commodity = Commodity::query()
                         ->find($commodityId);
                     if (empty($commodity)) {
@@ -207,12 +222,16 @@ class OrderItemsController extends Controller
                     $item->meta = ['mount_count' => $count];
                     $item->save();
                     // 库存变更
-                    $item->commodity->transferCount = $count;
-                    $manager = $item->commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
+                    /** @psalm-suppress UndefinedPropertyAssignment    */
+                    $commodity->transferCount = $count;
+                    $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_ORDER);
                     $manager->setExternalData([
+                        'container_type' => $shelves['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                         'warehouse_id' => $order->warehouse_id,
                         'order' => $order,
                         'stocktake_id' => $stockTakeId,
+                        'storageBatch' => $storageBatch,
+                        'now' => $now,
                     ]);
                     $manager->setStorageArea($storageArea); // 设置区域
                     $manager->setMaxcount($maxcount);  // 最大发货数量

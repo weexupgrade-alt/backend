@@ -16,8 +16,10 @@ use App\Services\Inventory\Manager\CommodityManager;
 use App\Services\Inventory\WarehouseManager;
 use App\User;
 use App\Warehouse;
+use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
@@ -43,6 +45,10 @@ class WarehouseManagerTest extends FeatureTestCase
         });
     }
 
+    /**
+     * @group zxczxczxczxczxc
+     * @return void
+     */
     public function testPutAway()
     {
         $commodity = factory(Commodity::class)->create([
@@ -54,6 +60,15 @@ class WarehouseManagerTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+
+        $storageBatch = new WarehousesPutStorageBatch();
+        $storageBatch->user_id = $this->user->id;
+        $storageBatch->warehouse_id = $container->warehouse_id;
+        $storageBatch->source = InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY;
+        $storageBatch->source_id = 123;
+        $storageBatch->put_at = Carbon::now();
+        $storageBatch->save();
+
         $warehouseManager = new WarehouseManager();
         $warehouseManager->putAway(
             $commodity->id,
@@ -66,6 +81,9 @@ class WarehouseManagerTest extends FeatureTestCase
             $container->container_id,
             Warehouse::AREA_RACK,
             10000,
+            $storageBatch,
+            Carbon::now(),
+            Warehouse::CONTAINER_AREA_TYPE_DEFAULT
         );
 
         // 应当更新了 total_mounted_count;
