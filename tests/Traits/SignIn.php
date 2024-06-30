@@ -4,6 +4,7 @@ namespace Tests\Traits;
 
 use App\AdminUser;
 use App\User;
+use App\UserEmployee;
 
 trait SignIn
 {
@@ -54,6 +55,22 @@ trait SignIn
         $token = random_int(100000, 999999);
         $loginUser->api_token = $token;
         $loginUser->save();
+
+        return $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token
+        ]);
+    }
+
+    /**
+     * @param UserEmployee $employee
+     * 子账号登录
+     */
+    public function employeeSign(UserEmployee $employee)
+    {
+        $employeeToken = auth('user_employee')->login($employee);
+
+        $employee->user->employee_token = $employeeToken;
+        $token = auth()->login($employee->user);
 
         return $this->withHeaders([
             'Authorization' => 'Bearer ' . $token
