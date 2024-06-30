@@ -109,6 +109,8 @@ use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use App\Console\Commands\Ones\UpdateHostAdminUsertPermissionsIndex;
+use App\Console\Commands\Ones\UpdateHostPermissionsIndex;
 
 class Kernel extends ConsoleKernel
 {
@@ -224,6 +226,8 @@ class Kernel extends ConsoleKernel
         ExportBulkOutboundOrderHandleData::class,
         AddAdminPermissions0229::class,
         AddPermissionsToRoleNew20240324::class,
+        UpdateHostPermissionsIndex::class,
+        UpdateHostAdminUsertPermissionsIndex::class,
         AddPermissionsToRoleNew20240503::class,
         AddPermissionsToRoleNew2024050302::class,
 
