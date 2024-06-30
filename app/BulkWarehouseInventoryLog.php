@@ -139,10 +139,7 @@ class BulkWarehouseInventoryLog extends ModelLog
             // 过滤后个数大于 0 时进行替换
             if (count($containerIdArray) > 0) {
                 $containerIds = BulkWarehouseStorage::query()
-                    ->where(function (Builder $query) use ($containerIdArray) {
-                        $query->whereIn('id', $containerIdArray)
-                            ->orWhereIn('container_id', $containerIdArray);
-                    })
+                    ->whereIn('id', $containerIdArray)
                     ->orderBy('created_at')
                     ->get()
                     ->pluck('join_container_id');
