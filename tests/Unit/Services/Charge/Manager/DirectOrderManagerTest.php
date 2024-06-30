@@ -228,6 +228,10 @@ class DirectOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_LONG') as $item) {
             $order = Mockery::mock(DirectOrder::class)->makePartial();
             $manager = Mockery::mock(DirectOrderManager::class)->makePartial();
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
+            $address->postal_code = $item['postal_code'];
+            $address->country = $item['country'];
+            $order->shipTo = $address;
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->actual_length = $item['length'];
@@ -249,6 +253,10 @@ class DirectOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_WEIGHT') as $item) {
             $order = Mockery::mock(DirectOrder::class)->makePartial();
             $manager = Mockery::mock(DirectOrderManager::class)->makePartial();
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
+            $address->postal_code = $item['postal_code'];
+            $address->country = $item['country'];
+            $order->shipTo = $address;
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->actual_length = $item['length'];
@@ -270,6 +278,10 @@ class DirectOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_OVER_LARGE') as $item) {
             $order = Mockery::mock(DirectOrder::class)->makePartial();
             $manager = Mockery::mock(DirectOrderManager::class)->makePartial();
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
+            $address->postal_code = $item['postal_code'];
+            $address->country = $item['country'];
+            $order->shipTo = $address;
             $order->shouldReceive('getTotalVolumeAttribute')->andReturn($item['length'] * $item['width'] * $item['height']);
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
@@ -292,7 +304,11 @@ class DirectOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_BUSY_SEASON') as $item) {
             $order = Mockery::mock(DirectOrder::class)->makePartial();
             $manager = Mockery::mock(DirectOrderManager::class)->makePartial();
+            $address = Mockery::mock(OrderAddress::class)->makePartial();
             $manager->shouldReceive('isBusySeason')->andReturn(true);
+            $address->postal_code = $item['postal_code'];
+            $address->country = $item['country'];
+            $order->shipTo = $address;
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->actual_length = $item['length'];

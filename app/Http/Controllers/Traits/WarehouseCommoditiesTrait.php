@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Traits;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\OutboundOrder;
 use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
 use App\Warehouse;
@@ -142,9 +143,21 @@ trait WarehouseCommoditiesTrait
             ->get()->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item->shipping_count];
             })->toArray();
-
-        // 计算 need_count, sorting_count 即为当前占用数量
-        $needCounts = CommodityWarehouse::where('warehouse_id', $warehouseId)
+        // 计算 need_count 取所有当前未完成订单里 对该货物的需求总数
+        $needCounts = DB::table('outbound_orders')
+            ->join('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
+            ->whereNull('outbound_orders.deleted_at') // 联表查询需要排除已删除的数据
+            ->where('order_items.orderable_type', OutboundOrder::class)
+            ->where('outbound_orders.warehouse_id', $warehouseId)
+            ->whereIn('outbound_orders.state', [OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_SORTING, OutboundOrder::STATE_SORTED, OutboundOrder::STATE_UNCHARGED])
+            ->whereIn('order_items.commodity_id', $commodityIds)
+            ->select('order_items.commodity_id', DB::raw('sum(order_items.count) as need_count'))
+            ->groupBy('order_items.commodity_id')
+            ->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id => $item->need_count];
+            })->toArray();
+        // 计算 sorting_count 为当前占用数量
+        $sortingCounts = CommodityWarehouse::where('warehouse_id', $warehouseId)
             ->whereIn('commodity_id', $commodityIds)
             ->get()->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item->sorting_count];
@@ -167,9 +180,9 @@ trait WarehouseCommoditiesTrait
             // 冗余字段赋值
             $item->commodity_id        = $item->id;
             $item->warehouse_id        = $warehouseId;
-            // 计算 need_count, shipping_count
+            // 计算 need_count, sorting_cout, shipping_count
             $item->need_count          = key_exists($item->id, $needCounts) ? $needCounts[$item->id] : 0;
-            $item->sorting_count       = $item->need_count;
+            $item->sorting_count       = key_exists($item->id, $sortingCounts) ? $sortingCounts[$item->id] : 0;
             $item->shipping_count      = key_exists($item->id, $shippingCounts) ? $shippingCounts[$item->id] : 0;
             // 储位信息
             $item->has_container_rack  = key_exists($item->id, $rackContainers);

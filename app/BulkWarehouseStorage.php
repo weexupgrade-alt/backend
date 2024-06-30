@@ -236,7 +236,7 @@ class BulkWarehouseStorage extends Model implements Auditable
         $query = BulkStorageBoxItem::query()
             ->join('v2_warehouses_storage_boxes', 'v2_warehouses_storage_box_commodities.box_id', '=', 'v2_warehouses_storage_boxes.id')
             ->join('v2_warehouses_storages', 'v2_warehouses_storage_boxes.container_id', '=', 'v2_warehouses_storages.id')
-            ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, DB::raw("CONCAT(v2_warehouses_storages.container_id, '(', v2_warehouses_storages.letter_container_id, ')') as join_container_id"), 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
+            ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, DB::raw("CONCAT(v2_warehouses_storages.letter_container_id, '(', v2_warehouses_storages.container_id, ')') as join_container_id"), 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
             ->where('v2_warehouses_storages.warehouse_id', $warehouseId)
             ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId)
             ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
@@ -396,8 +396,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                 }
 
                 $existsContainer = $existsContainerList->first();
-            } elseif ($source == self::SOURCE_SCATTERED_PUT_AWAY) {
-                // 大宗零星上架暂时没限制
+            } elseif ($source == self::SOURCE_SCATTERED_PUT_AWAY && $box->getContainerId()) {
+                // 指定储位的大宗零星上架没限制继续查询
                 $existsContainer = $existsContainerQuery
                     ->first();
             }
@@ -647,7 +647,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                     );
 
                     $item->mounted_count -= $remainNeedCount;
-                    $item->count -= $remainNeedCount;
                     $item->save();
 
                     // 尝试释放tracking和container
@@ -883,7 +882,7 @@ class BulkWarehouseStorage extends Model implements Auditable
     public function getJoinContainerIdAttribute()
     {
         if ('bulk_commodity' == $this->data_type) {
-            return $this->letter_container_id ? $this->container_id . '(' . $this->letter_container_id . ')' : $this->container_id;
+            return $this->letter_container_id ? $this->letter_container_id . '(' . $this->container_id . ')' : $this->container_id;
         }
 
         return $this->container_id;

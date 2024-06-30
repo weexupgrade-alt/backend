@@ -191,6 +191,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_ODOO = 'ODOO';// 字母「欧」不是「零」
     public const ERP_YARBO = 'yarbo';
     public const ERP_WDT = 'WDT';
+    public const ERP_NATUREHIKE = 'NATUREHIKE';
 
     public const SALES_WAYFAIR = 'wayfair';
     public const SALES_WALMART = 'walmart';
@@ -400,6 +401,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             static::ERP_ODOO,
             static::ERP_YARBO,
             static::ERP_WDT,
+            static::ERP_NATUREHIKE,
         ];
 
         // 用户自建ERP

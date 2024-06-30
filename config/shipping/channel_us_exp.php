@@ -19,7 +19,7 @@ return [
         'english_name' => 'ZIPTO EXP',
         'api' => 'zipto_exp',
         'api_params' => [
-            'extra_price_func' => function ($weight, $length, $width, $height, $totalVolume, $withOverResults = false, $userId = null) {
+            'extra_price_func' => function ($weight, $length, $width, $height, $extraParams, $withOverResults = false, $userId = null) {
                 // TODO: 此处仅添加超大附加费逻辑，其他逻辑参考其他渠道，如遇修改，需检查其他逻辑是否符合（如所有附加费只取最大的）
                 $OVER_LONG_PRICE = 0; // 超长附加费
                 $OVER_WEIGHT_PRICE = 0; // 超重附加费
@@ -38,7 +38,10 @@ return [
                 $calcLength = $length + ($width + $height) * 2;
 
                 // 所有产品体积*个数全加起来
-                if ($totalVolume > 6500) {
+                if (!isset($extraParams['totalVolume'])) {
+                    throw new \App\Exceptions\LogicException('缺少产品体积参数');
+                }
+                if ($extraParams['totalVolume'] > 6500) {
                     $priceList['over_large_price'] = $OVER_LARGE_PRICE;
                 }
                 // 取得 $priceList 里的最大值，同时把不是最大值的置为 0

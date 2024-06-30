@@ -309,7 +309,6 @@ class ShippingChannel
      */
     public function getShippingPrice(ShippingOrderInterface $order)
     {
-
         $shippingCharge = null;
         $class = get_class($order);
         $isReturnOrder = $class == ReturnOrder::class;
@@ -476,6 +475,27 @@ class ShippingChannel
         } else {
             return null;
         }
+    }
+    /**
+     * 基于GetShippingPrice中的逻辑获取分区
+     */
+    public function getShippingZoneFromOrder(ShippingOrderInterface $order)
+    {
+        // 退件订单，运费邮编以发件人为准
+        $address = get_class($order) == ReturnOrder::class ? $order->shipFromAddress() : $order->shipToAddress();
+        if (!$address) {
+            throw new LogicException('Cant find order address...', 100);
+        }
+        $customPostalCode = $address->postal_code;
+        $customCountryCode = $address->country ?? 'US';
+        $warehouseId = $order->getWarehouseId() ?: null;
+        // 偏远地区
+        $fireRemoteZone = $this->isRemoteZone($customPostalCode);
+        if ($fireRemoteZone) {
+            throw new LogicException('邮编' . $customPostalCode . '不在服务区域内');
+        }
+        // 区域
+        return $this->getShippingZone($customPostalCode, $customCountryCode, $warehouseId);
     }
 
     /**
