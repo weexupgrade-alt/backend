@@ -15,6 +15,7 @@ use App\InventoryLog;
 use App\ModelLog;
 use App\Services\SnowflakeService;
 use App\Warehouse;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 
 class BulkWarehouseInventoryBuilder
@@ -44,6 +45,100 @@ class BulkWarehouseInventoryBuilder
     protected $beforeMaxCount = 0;
     protected $afterMaxCount = 0;
 
+    protected $logable_type = '';
+
+    protected $orderId;
+    protected $orderNo;
+    protected $orderType;
+    protected $changeMethod;
+    protected $beforeQuantity = 0;
+    protected $containerId;
+
+    protected $logable_id = 0;
+
+    /**
+     * @return mixed
+     */
+    public function getContainerId()
+    {
+        return $this->containerId;
+    }
+
+    /**
+     * @param mixed $containerId
+     */
+    public function setContainerId($containerId): void
+    {
+        $this->containerId = $containerId;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getOrderType()
+    {
+        return $this->orderType;
+    }
+
+    /**
+     * @param mixed $orderType
+     */
+    public function setOrderType($orderType): void
+    {
+        $this->orderType = $orderType;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getOrderNo()
+    {
+        return $this->orderNo;
+    }
+
+    /**
+     * @param mixed $orderNo
+     */
+    public function setOrderNo($orderNo): void
+    {
+        $this->orderNo = $orderNo;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getOrderId()
+    {
+        return $this->orderId;
+    }
+
+    /**
+     * @param mixed $orderId
+     */
+    public function setOrderId($orderId): void
+    {
+        $this->orderId = $orderId;
+    }
+
+    public function getLogableType(): string
+    {
+        return $this->logable_type;
+    }
+
+    public function setLogableType(string $logable_type): void
+    {
+        $this->logable_type = $logable_type;
+    }
+
+    public function getLogableId(): int
+    {
+        return $this->logable_id;
+    }
+
+    public function setLogableId(int $logable_id): void
+    {
+        $this->logable_id = $logable_id;
+    }
 
     public function setStorageArea(string $storageArea): void
     {
@@ -191,9 +286,9 @@ class BulkWarehouseInventoryBuilder
     }
 
     /**
-     * @param Commodity $commodity
+     * @param Commodity|BulkCommodity $commodity
      */
-    public function setCommodity(Commodity $commodity): void
+    public function setCommodity(Commodity|BulkCommodity $commodity): void
     {
         $this->commodity = $commodity;
     }
@@ -365,7 +460,8 @@ class BulkWarehouseInventoryBuilder
         return [
             'storage_area' => $this->getStorageArea(),
             'container_type' => $this->getContainerType(),
-            'container_id' => $this->storageCommodity->container_id,
+            'container_id' => $this->getContainerId(), //储位的id字段
+            'container' => $this->storageCommodity->container_id, // 储位的编号字段
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,
@@ -378,10 +474,13 @@ class BulkWarehouseInventoryBuilder
             'total_quantity' => $this->getAfterQuantity(),
             'before_maxcount' => $this->getBeforeMaxCount(),
             'after_maxcount' => $this->getAfterMaxCount(),
-            'data_type' => 'commodity',
+            'data_type' => 'bulk_commodity',
             'event' => $this->getEvent(),
-            'commodity_name' => $this->getCommodity()->getDeclareNameAttribute(),
-            'commodity_barcode' => $this->getCommodity()->barCode,
+            'logable_type' => $this->getLogableType(),
+            'logable_id' => $this->getLogableId(),
+            'order_id' => $this->getOrderId(),
+            'order_no' => $this->getOrderNo(),
+            'order_type' => $this->getOrderType(),
         ];
     }
 }

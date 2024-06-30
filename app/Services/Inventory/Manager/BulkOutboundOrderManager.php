@@ -46,8 +46,6 @@ class BulkOutboundOrderManager extends InventoryManager
             $sorting_count = $commodity->sortingCountByWarehouse($warehouseId);
         }
 
-
-        // @whj-notice 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货, 还是走老的出库逻辑； 这里应该还需要改造；
         if ($isTransport) {
             // 转运订单出库
             $this->bulkWarehouseManager = new BulkWarehouseManager();
@@ -57,7 +55,8 @@ class BulkOutboundOrderManager extends InventoryManager
                 $this->inventoryChangeCount,
                 InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
                 $this->order->id,
-                $this->order->transportEntryBoxes()
+                $this->order->transportEntryBoxes(),
+                "订单号：" . $this->order->orderId,
             );
         } else { // 非转运订单，走按照下架方案出库 的逻辑
             $this->bulkWarehouseManager = new BulkWarehouseManager();
@@ -68,6 +67,7 @@ class BulkOutboundOrderManager extends InventoryManager
                 InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
                 $this->order->id,
                 WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+                "订单号：" . $this->order->orderId,
             );
         }
 

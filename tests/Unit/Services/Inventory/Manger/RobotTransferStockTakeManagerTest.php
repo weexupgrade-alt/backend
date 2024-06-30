@@ -29,7 +29,7 @@ class RobotTransferStockTakeManagerTest extends FeatureTestCase
      */
     public function testGetRobotTransferManagerSuccess()
     {
-        $class = WarehouseEntriesStocktake::getStockTakeManager(WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER);
+        $class = WarehouseEntriesStocktake::getRobotStockTakeManager(WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER);
         $this->assertEquals(RobotTransferStockTakeManager::class, $class);
     }
     /**

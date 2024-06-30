@@ -317,6 +317,7 @@ class WarehouseStorageTask extends Model implements Auditable
         $result = [];
         $backLogs = $this->backLogs();
         foreach ($backLogs as $backLog) {
+            $backLog->container_id = $backLog->container()->first()->join_container_id;
             if (!isset($result[$backLog->warehouses_storages_id])) {
                 $result[$backLog->warehouses_storages_id] = $backLog;
             } else {
@@ -506,6 +507,9 @@ class WarehouseStorageTask extends Model implements Auditable
                 // 也就是在有密集区的情况下，流通区需要保留
                 $releaseFrom = null;
             }
+            $fromContainer->storageBoxes->each(function ($box) {
+                $box->tryRelease();
+            });
             $fromContainer->tryRelease($releaseFrom);
         });
     }
@@ -916,14 +920,13 @@ class WarehouseStorageTask extends Model implements Auditable
             $bulkCommodity = BulkCommodity::query()->where('id', $this->commodity_id)->first();
             $commodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)->first();
             if ($commodity == null) {
-                // 拿取一个不存在的商品id
-                $commodityId = -1;
+                throw new LogicException("大转小对应的产品信息查找不到，不能继续操作");
             } else {
                 $commodityId = $commodity->id;
             }
             //小包储位推荐
             $shelvesManager = new ShelvesManager('commodity', $commodityId, $this->warehouse_id, $this->count, ShelvesManager::SOURCE_TYPE_BULK_COMMODITY, $this->id);
-            $shelvesManager->commodity = $bulkCommodity;
+            $shelvesManager->commodity = $commodity;
             $data['shelvesStorageInfo'] = $shelvesManager->shelvesStorageInfo();
         } elseif (in_array($this->source_type, $putAwayBulkCommoditySource)) {
             //小转大，小包下架：小包下架方案，大宗上架：大宗储位推荐

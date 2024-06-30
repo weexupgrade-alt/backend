@@ -65,8 +65,7 @@ class InventoryCheck extends Command
         if ($type == 'commodity') {
             $query = WarehouseInventoryLog::query();
         } else {
-            $query = BulkWarehouseInventoryLog::query()
-                ->whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE]);
+            $query = BulkWarehouseInventoryLog::query();
         }
         $query->where('created_at', '>', now()->subDay()->startOfDay())
             ->chunkById(100, function ($logs) use (&$totalCount, &$errorCount) {

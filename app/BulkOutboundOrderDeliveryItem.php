@@ -10,6 +10,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property BulkOutboundOrderDelivery $delivery
+ * @property BulkCommodity $commodity
  */
 class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 {

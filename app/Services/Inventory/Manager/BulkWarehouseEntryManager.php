@@ -50,7 +50,7 @@ class BulkWarehouseEntryManager extends InventoryManager
             // 根据箱子号 去查询对应头程箱子数据
             $warehouseBox = BulkWarehouseEntryBox::query()->with(['items'])->whereIn('id', explode(',', $transportBoxIds))->get();
             // 设置 tracking
-            $trackingNo = InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY . '-' . $entry->entryId;
+            $trackingNo = BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY . '-' . $entry->entryId;
             $this->result = $this->warehouseManager->transportPutAway(
                 $warehouseBox,
                 $this->externalData['warehouse_id'],

@@ -47,8 +47,8 @@ class BulkCommoditiesController extends BaseController
         $newModel = new BulkWarehouseInventoryLog();
         $newFields = Schema::getColumnListing($newModel->getTable());
 
-        $query = BulkWarehouseInventoryLog::query()->select($newFields)->whereIn('event', [
-            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
+        $query = BulkWarehouseInventoryLog::query()
+            ->select($newFields)
             ->where('warehouse_id', $warehouseId);
 
         if ($multiSkuOrBarCode) {
@@ -114,6 +114,7 @@ class BulkCommoditiesController extends BaseController
 
             // 将返回的 container 内容替换为 join_container_id
             $log->container = $log->rawContainer() ?? $log->container;
+            $log->container_id = $log->rawContainer() ?? $log->container;
 
             return $log;
         });

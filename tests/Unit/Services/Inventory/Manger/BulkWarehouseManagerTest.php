@@ -3,7 +3,10 @@
 namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\BulkCommodity;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
 use App\BulkWarehousesPutStorageBatch;
+use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\Inventory\BulkWarehouseManager;
@@ -78,13 +81,8 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         $this->assertEquals(1, $commodity->warehouseMountedCount(1));
     }
 
-    /**
-     * @whj-notice 非转运的出库，已经不是通过构建 BulkWarehouseBox 来出库了，而是通过生成下架方案来出库
-     * 所以对于非转运，这个测试用例已经不适用
-     *
-     * 对于转运，将以何种方式出库，还不是太明确，所以后续还需回顾
-     */
-    public function testOutbound()
+
+    public function testOutbundByBacklog()
     {
         $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
         $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
@@ -92,30 +90,35 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         $commodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(BulkWarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 1000,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
-            'count' => 100,
-            'mounted_count' => 100,
-            'user_id' => $commodity->user_id,
+        $batch = factory(BulkStorageBoxItem::class)->create([
             'commodity_id' => $commodity->id,
+            'box_id' => factory(BulkStorageBox::class)->create([
+                'container_id' => $container,
+            ]),
+            'mounted_count' => 100,
+            'count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
             'container_id' => $container->container_id,
             'warehouse_id' => 1,
+            'put_on_at' => now(),
             'released_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
         ]);
+
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
         $commodity->addWarehouseMountedCount(100, 1);
         // 构造 下架方案
         WarehousesStorageCommoditiesBacklog::create([
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
             'source_id' => $orderId,
             'container_id' => $container->container_id,
             'commodity_id' => $commodity->id,
@@ -129,14 +132,13 @@ class BulkWarehouseManagerTest extends FeatureTestCase
             'serial_number' => 1,
         ]);
         $warehouseManager = new BulkWarehouseManager();
-        $warehouseManager->outbound(
+        $warehouseManager->outbundByBacklog(
             $commodity->id,
             1,
             1,
-            InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD,
             $orderId,
-            WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
-            [],
+            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
         );
 
         // 应当更新了 total_mounted_count;

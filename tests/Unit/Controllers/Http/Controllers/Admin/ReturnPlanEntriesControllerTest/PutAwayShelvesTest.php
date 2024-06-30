@@ -59,12 +59,12 @@ class PutAwayShelvesTest extends UnitTestCase
             'user_id' => $userId,
         ]);
         $stockTakeItem = factory(WarehouseEntriesStocktakeItem::class)->create([
-           'stocktake_id' => $stockTake->id,
-           'commodity_id' => $commodity->id,
-           'warehouse_id' => $warehouseId,
-           'count' => 2,
-           'entry_max_count' => 2,
-           'user_id' => $userId,
+            'stocktake_id' => $stockTake->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'count' => 2,
+            'entry_max_count' => 2,
+            'user_id' => $userId,
             'box_id' => $entryBox->id,
         ]);
 
@@ -73,6 +73,7 @@ class PutAwayShelvesTest extends UnitTestCase
             'allow_type' => 'all',
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => $warehouseId,
+            'commodity_id' => null,
         ]);
 
         $requestData = [

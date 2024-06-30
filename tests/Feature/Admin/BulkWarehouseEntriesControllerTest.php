@@ -161,14 +161,15 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
                     'warehouse_id' => 1,
                     'type' => BulkWarehouseStorage::TYPE_BOX,
                     'user_id' => $this->user->id,
-                    'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
                     'storage_area' => Warehouse::AREA_RACK,
                     'commodity_id' => $bulkCommodity->id,
+                    'is_transport' => false,
                 ]),
             ]),
             'mounted_count' => 88,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
+            'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
         ]);
 
         // 初始化转运库存 200
@@ -179,10 +180,15 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
                     'warehouse_id' => 1,
                     'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
                     'user_id' => $this->user->id,
-                    'source' => BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
+                    'commodity_id' => $bulkCommodity->id,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'is_transport' => true,
                 ]),
             ]),
             'mounted_count' => 99,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'source' => BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
 
         // 初始化分拣锁定库存 10

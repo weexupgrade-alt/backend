@@ -76,11 +76,11 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
         $originalRow = $row->toArray();
 
         $row = [];
-        array_walk($originalRow, function ($value, $key) use(&$row) {
+        array_walk($originalRow, function ($value, $key) use (&$row) {
             $indexes = array_values($this->map);
             if (in_array($key, $indexes)) {
                 $row[$key] = $value;
-            }    
+            }
         });
         \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 

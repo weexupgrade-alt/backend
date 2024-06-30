@@ -606,7 +606,7 @@ class WarehouseEntry extends AppModel implements Auditable
                         ]
                     )
                 );
-                $manager->setMeta($this->entryId);
+                $manager->setMeta('头程号：' . $this->entryId);
                 $manager->setStorageArea($data['storage_area']); // 设置区域
                 $manager->setMaxcount($data['maxcount'] ?? null);  // 最大发货数量
                 $manager->setContainerId($data['container_id']);  // 储位编号

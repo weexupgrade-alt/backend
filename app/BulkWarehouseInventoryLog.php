@@ -5,6 +5,7 @@ namespace App;
 use App\Observers\UserDisableObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\App;
 use InvalidArgumentException;
 
@@ -96,7 +97,6 @@ class BulkWarehouseInventoryLog extends ModelLog
         return self::where('commodity_id', $this->commodity_id)
             ->where('warehouse_id', $this->warehouse_id)
             ->where('id', '<', $this->id)
-            ->whereIn('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
             ->latest('id')->first();
     }
 
@@ -139,7 +139,10 @@ class BulkWarehouseInventoryLog extends ModelLog
             // 过滤后个数大于 0 时进行替换
             if (count($containerIdArray) > 0) {
                 $containerIds = BulkWarehouseStorage::query()
-                    ->whereIn('id', $containerIdArray)
+                    ->where(function (Builder $query) use ($containerIdArray) {
+                        $query->whereIn('id', $containerIdArray)
+                            ->orWhereIn('container_id', $containerIdArray);
+                    })
                     ->orderBy('created_at')
                     ->get()
                     ->pluck('join_container_id');

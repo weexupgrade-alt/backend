@@ -18,6 +18,7 @@ use App\BackendTask;
 use App\BulkCommodityDiscardRecord;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
+use App\BulkStorageHistory;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
@@ -57,9 +58,18 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         $container = factory(BulkWarehouseStorage::class)->create([
             'type' => BulkWarehouseStorage::TYPE_BOX,
             'is_transport' => false,
+            'user_id' => $userId,
             'commodity_id' => $commodity->id,
             'storage_area' => $storageArea,
             'warehouse_id' => $warehouseId,
+            'maxcount' => 1000,
+            'is_transport' => false,
+        ]);
+
+        factory(BulkStorageHistory::class)->create([
+            'released_at' => null,
+            'user_id' => $userId,
+            'container_id' => $container->id,
         ]);
 
         $box = factory(BulkStorageBox::class)->create([
@@ -255,13 +265,13 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                 $this->assertEquals(1, $log->deduce_quantity);
                 $this->assertEquals(1, $log->before_quantity);
                 $this->assertEquals(0, $log->after_quantity);
-                $this->assertEquals($container->container_id, $log->container_id);
+                $this->assertEquals($container->id, $log->container_id);
                 // @cjm note 上一阶段大宗日志是通过 储位 id 关联的，目前调整以后变成储位编号了，需要讨论怎么统一以及历史数据处理，暂时按储位编号断言
             } else {
                 $this->assertEquals(1, $log->deduce_quantity);
                 $this->assertEquals(2, $log->before_quantity);
                 $this->assertEquals(1, $log->after_quantity);
-                $this->assertEquals($containerRack->container_id, $log->container_id);
+                $this->assertEquals($containerRack->id, $log->container_id);
             }
         }
 

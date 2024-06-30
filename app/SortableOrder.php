@@ -4,8 +4,6 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
-use App\Jobs\Kafka\OutboundOrderLabelWatermark;
-use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Lock\SimpleRoughLock;
@@ -27,6 +25,10 @@ use Illuminate\Database\Eloquent\Collection;
  * @property string $state
  * @property string $sort_area
  * @property array|null $meta
+ * @method trashed()
+ * @method bool isThird()
+ * @method int markBarcodesToPDFByKafka()
+ * @method bool labelImageWatermarkByKafka()
  */
 class SortableOrder extends AppModel
 {
@@ -127,7 +129,6 @@ class SortableOrder extends AppModel
         $canLockSufficiency = true;
         $lockedResult = []; // 如果锁库存成功，则返回所有商品的剩余可用库存
         foreach ($commodityNeeds as $_cId => $_needCount) {
-
             $commodity = $this->isOrder() ? Commodity::find($_cId) : BulkCommodity::find($_cId);
             if (!$commodity->canDeduceCount($_needCount, $this->warehouse_id, false)) {
                 Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足，锁库失败");
