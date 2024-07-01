@@ -30,11 +30,7 @@ class InventoryCheck2 extends Command
     {
         if ($type == 'bulk') {
             $model = $oldTable ? OldBulkWarehouseInventoryLog::query() : BulkWarehouseInventoryLog::query();
-            $query = $model
-                ->whereIn('event', [
-                    InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                    InventoryLog::EVENT_BULK_SCATTERED_CHANGE
-                ]);
+            $query = $model;
         } else {
             $model = $oldTable ? OldWarehouseInventoryLog::query() : WarehouseInventoryLog::query();
             $query = $model;

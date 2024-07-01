@@ -30,6 +30,7 @@ class WarehouseInventoryLog extends InventoryLog
         'add_quantity',
         'deduce_quantity',
         'container_id',
+        'container',
         'commodity_id',
         'remark',
         'total_quantity',

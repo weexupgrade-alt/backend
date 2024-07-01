@@ -10,6 +10,7 @@ use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 
 /**
  * 大宗库存日志
+ * @deprecated 为 大宗的储位级别的出入库记录，已经在储位3.0中废弃了，不再写入
  */
 class BulkWarehouseStorageOutboundLogBuilder extends LogBuilder
 {

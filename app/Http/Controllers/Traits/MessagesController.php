@@ -104,7 +104,7 @@ trait MessagesController
             }
         } else {
             //如果根据box查不到 则到日志里查询
-            $logs = BulkWarehouseInventoryLog::query()->where('event', InventoryLog::EVENT_BULK_STORAGE_CHANGE)
+            $logs = BulkWarehouseInventoryLog::query()
                 //->whereRaw("meta::json->>'change-type' = 'outbound'")
                 //->whereRaw("meta::json->>'commodity_id'=?", $commodityID);
                 ->whereRaw("meta @> ?", json_encode(['change-type' => 'outbound']))

@@ -15,6 +15,7 @@ use App\InventoryLog;
 use App\ModelLog;
 use App\Services\SnowflakeService;
 use App\Warehouse;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 
 class BulkWarehouseInventoryBuilder
@@ -49,6 +50,27 @@ class BulkWarehouseInventoryBuilder
     protected $orderId;
     protected $orderNo;
     protected $orderType;
+    protected $changeMethod;
+    protected $beforeQuantity = 0;
+    protected $containerId;
+
+    protected $logable_id = 0;
+
+    /**
+     * @return mixed
+     */
+    public function getContainerId()
+    {
+        return $this->containerId;
+    }
+
+    /**
+     * @param mixed $containerId
+     */
+    public function setContainerId($containerId): void
+    {
+        $this->containerId = $containerId;
+    }
 
     /**
      * @return mixed
@@ -117,8 +139,6 @@ class BulkWarehouseInventoryBuilder
     {
         $this->logable_id = $logable_id;
     }
-    protected $logable_id = 0;
-
 
     public function setStorageArea(string $storageArea): void
     {
@@ -440,7 +460,8 @@ class BulkWarehouseInventoryBuilder
         return [
             'storage_area' => $this->getStorageArea(),
             'container_type' => $this->getContainerType(),
-            'container_id' => $this->storageCommodity->container_id,
+            'container_id' => $this->getContainerId(), //储位的id字段
+            'container' => $this->storageCommodity->container_id, // 储位的编号字段
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,
@@ -460,8 +481,6 @@ class BulkWarehouseInventoryBuilder
             'order_id' => $this->getOrderId(),
             'order_no' => $this->getOrderNo(),
             'order_type' => $this->getOrderType(),
-            'commodity_name' => $this->getCommodity()->getDeclareNameAttribute(),
-            'commodity_barcode' => $this->getCommodity()->barCode,
         ];
     }
 }

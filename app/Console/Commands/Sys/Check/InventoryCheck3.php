@@ -50,11 +50,7 @@ class InventoryCheck3 extends Command
     private function check(string $type)
     {
         if ($type == 'bulk') {
-            $query = BulkWarehouseInventoryLog::query()
-                ->whereIn('event', [
-                    InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                    InventoryLog::EVENT_BULK_SCATTERED_CHANGE
-                ]);
+            $query = BulkWarehouseInventoryLog::query();
         } else {
             $query = WarehouseInventoryLog::query();
         }
@@ -193,10 +189,6 @@ class InventoryCheck3 extends Command
 
         $inventoryCount = BulkWarehouseInventoryLog::where('commodity_id', $commodityId)
             ->where('entry_id', $entryId)
-            ->whereIn('event', [
-                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                InventoryLog::EVENT_BULK_SCATTERED_CHANGE
-            ])
             ->get()->reduce(function ($count, $item) {
                 return $count + $item->add_quantity - $item->deduce_quantity;
             }, 0);

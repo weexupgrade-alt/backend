@@ -2,8 +2,8 @@
 
 namespace App\Jobs\Kafka;
 
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
-use App\Jobs\Kafka\KafkaJob;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Notify\Feishu;
 use Illuminate\Bus\Queueable;
@@ -65,8 +65,15 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                 }
 
                 // 当订单状态异常时，停止继续处理
-                if ($order->state != \App\BulkOutboundOrder::STATE_WAITING_FOR_SORT) {
-                    $log .= "error : order state not confirming , abort ";
+                if (
+                    !in_array($order->state, [
+                    BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+                    BulkOutboundOrder::STATE_SORTING,
+                    BulkOutboundOrder::STATE_CONFIRMING,
+                    BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY,
+                    ])
+                ) {
+                    $log .= "error : order state not confirming , abort " . $order->state;
                     \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
                     $lock->release();
                     return -4;

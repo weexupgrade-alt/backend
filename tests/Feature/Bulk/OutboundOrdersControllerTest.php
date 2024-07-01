@@ -8,11 +8,15 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryItem;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\BulkWarehouseStorage;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
@@ -132,6 +136,43 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testConfirmBulkOutboundOrdersSuccess()
     {
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $this->bulkCommodity->id,
+            'warehouse_id' => $this->warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => $this->warehouse->id,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $this->bulkCommodity->id,
+            'maxcount' => 1000,
+            'is_transport' => false,
+        ]);
+
+        $storageBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $container,
+        ]);
+
+        $item = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $this->bulkCommodity->id,
+            'box_id' => $storageBox->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $this->warehouse->id,
+        ]);
+        $container->take_batch_time = $item->put_on_at;
+        $container->take_batch_id = $item->id;
+        $container->save();
+
+        $commodityWarehouse = $this->bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 100;
+        $commodityWarehouse->save();
+
         $formData = [
             'type' => 'transfer',
             'isTransport' => false,
@@ -140,7 +181,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     '_id' => '6hDflq',
                     'commodities' => [
                         [
-                            'count' => $this->faker->numberBetween(1, 100),
+                            'count' => 1,
                             'id' => $this->bulkCommodity->id
                         ]
                     ],
