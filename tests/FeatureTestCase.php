@@ -123,6 +123,7 @@ class FeatureTestCase extends TestCase
             $mock->shouldReceive('getMessage')->withAnyArgs();
             $mock->shouldReceive('getMergedMessage')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
             $mock->shouldReceive('getMergedMessageJsonFilter')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
+            $mock->shouldReceive('getUnreadMessageCount')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
             $mock->shouldReceive('getMessageList')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
             $mock->shouldReceive('sendGetRequest')->withAnyArgs();
             $mock->shouldReceive('sendPostRequest')->withAnyArgs();
