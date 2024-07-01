@@ -48,10 +48,6 @@ class WarehouseStorageTask extends Model implements Auditable
     public const STATUS_DRAFT = 'draft'; //小转大，默认先不生成下架方案，所以置为草稿，由管理员点击后生成方案
     public const STATUS_STARTING = 'starting';
 
-    /**
-     * @whj-notice:对于大小转换，需要第二个阶段的状态，例如原先大转小，任务开始 -> 完成(小包上架)；而现在需要变成： 开始 -> 大宗生成下架方案 -> 小包上架 -> 完成
-     * 这只是暂时的，因为小包和大宗真正合并后，也就不存在 小转大、大转小了
-     */
     public const STATUS_STARTING_SECOND_STAGE = 'starting_second_stage';
 
     public const STATUS_FINISHED = 'finished';
@@ -203,7 +199,6 @@ class WarehouseStorageTask extends Model implements Auditable
                 'after' => function () {
                 },
             ], [
-                /** @whj-notice 对于大小转换的 第二步，应该要触发这个方法 */
                 'name' => 'start_second_stage',
                 'from' => [
                     static::STATUS_STARTING
@@ -219,7 +214,6 @@ class WarehouseStorageTask extends Model implements Auditable
                     ) {
                         throw new LogicException('只有小转大、大转小才能执行第二阶段');
                     };
-                    // @whj-notice todo: 这里应该触发具体的二阶段逻辑， 如果小转大，这里应该是大宗上架的逻辑； 如果大转小，这里应该是小包上架的逻辑
                 },
                 'after' => function () {
                 },

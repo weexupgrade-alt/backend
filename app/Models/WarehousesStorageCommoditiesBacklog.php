@@ -232,9 +232,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
     /**
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
-     *
-     * @whj-notice 如果是一个大宗相关的下架方案，那么通过 WarehousesStorage，无法找到查到对应的大宗储位
-     *  如果储位合并后，可以通过 WarehousesStorage 读到大宗储位 ，则不用做此判断
      */
     public function container()
     {
@@ -244,8 +241,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     }
 
     /**
-     * @whj-notice 如果是一个大宗相关的下架方案，那么通过 WarehousesStorageCommodity ，无法找到对应的大宗产品批次
-     * 如果储位合并后，可以通过 WarehousesStorageCommodity 读到大宗产品批次 ，可以不用做此判断
+     * 下架方案所属的箱子物品表
      */
     public function batch()
     {
@@ -255,8 +251,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     }
 
     /**
-     * @whj-notice 如果是一个大宗相关的下架方案，那么通过 commodity 关联，无法找到对应的大宗商品
-     * 日后大宗小包商品合并后，这里可以直接使用 commodity 关联
      * @return BelongsTo<BulkCommodity>|BelongsTo<Commodity>
      */
     public function commodity()
@@ -520,7 +514,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
 
     /**
-     * @whj-notice 当大宗小包还未真正合并时，一些场景需要依赖此函数来区分
+     * 当大宗小包还未真正合并时，一些场景需要依赖此函数来区分
      * 等日后合并，很多场景的调用就可以去掉了
      */
     public static function isBulkTask($source)
