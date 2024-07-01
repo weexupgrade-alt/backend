@@ -141,7 +141,7 @@ class WarehouseManager
                     $log->setBeforeMaxCount($beforeMaxCount);
                     $log->setAfterMaxCount($afterMaxCount);
                     $log->setContainerType($containerType);
-                    $log->setEvent('commodity-storage-change');
+                    $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
                     $log->setContainerId($container->id);
                     $log->saveLog();
 
@@ -263,7 +263,7 @@ class WarehouseManager
             $log->setBeforeMaxCount($beforeMaxCount);
             $log->setAfterMaxCount($afterMaxCount);
             $log->setContainerType($containerType);
-            $log->setEvent('commodity-storage-change');
+            $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
             $log->setContainerId($container->id);
             $log->saveLog();
 
@@ -357,14 +357,16 @@ class WarehouseManager
                 $batch->container->tryRelease();
 
                 $log = WarehouseOutboundLogBuilder::getInstance();
+                $log->setStorageArea($batch->container->storage_area);
                 $log->setWarehousesStorageCommodity($batch);
                 $log->setChangeMethod($changeMethod);
                 $log->setBeforeQuantity($beforeQuantity);
                 $log->setDeduceQuantity($backLog->count);
+                $log->setRemark($remark);
                 $log->setBeforeMaxCount($batch->container->maxcount);
                 $log->setAfterMaxCount($batch->container->maxcount);
-                $log->setRemark($remark);
-                $log->setStorageArea($batch->container->storage_area);
+                $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
+                $log->setContainerId($batch->container->id);
                 $log->saveLog();
 
                 // 更新 total_mounted_count
