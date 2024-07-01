@@ -251,7 +251,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     }
 
     /**
-     * @return BelongsTo<BulkCommodity>|BelongsTo<Commodity>
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      */
     public function commodity()
     {

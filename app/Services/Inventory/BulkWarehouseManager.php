@@ -406,7 +406,7 @@ class BulkWarehouseManager
     /**
      * 储位3.0中，按照下架方案来出库的，统一走这个函数
      */
-    public function outbundByBacklog($commodityId, $warehouseId, $needCount, $changeMethod, $sourceId, $sourceType, $remark = null)
+    public function outbundByBacklog($commodityId, $warehouseId, $needCount, $changeMethod, $sourceId, $sourceType, $remark = null, $meta = [])
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
@@ -443,7 +443,7 @@ class BulkWarehouseManager
 
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
 
-        \DB::transaction(function () use ($needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark) {
+        \DB::transaction(function () use ($meta, $needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark) {
 
             $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
             $beforeQuantity = $commodityWarehouse->total_mounted_count;
@@ -487,6 +487,7 @@ class BulkWarehouseManager
                 $log->setBeforeMaxCount($maxCount);
                 $log->setAfterMaxCount($maxCount);
                 $log->setCommodity($commodity);
+                $log->setMeta($meta);
                 if ($backLog->source == WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER) {
                     $bulkOrder = BulkOutboundOrder::find($backLog->source_id);
                     $log->setOrderId($backLog->source_id);
@@ -643,7 +644,7 @@ class BulkWarehouseManager
 
                     // 记录出入库日志
                     $log = BulkWarehouseOutboundLogBuilder::getInstance();
-                    $log->setStorageArea($item->storage_area);
+                    $log->setStorageArea($item->storage_area ?? 'stack');
                     $log->setWarehousesStorageCommodity($item);
                     $log->setContainerId($container->id); //储位的id 字段
                     $log->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
