@@ -43,12 +43,8 @@ class BulkCommoditiesController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
 
-        // 新表旧表对齐字段
-        $newModel = new BulkWarehouseInventoryLog();
-        $newFields = Schema::getColumnListing($newModel->getTable());
-
         $query = BulkWarehouseInventoryLog::query()
-            ->select($newFields)
+            ->with('commodity')
             ->where('warehouse_id', $warehouseId);
 
         if ($multiSkuOrBarCode) {
@@ -118,6 +114,7 @@ class BulkCommoditiesController extends BaseController
 
             return $log;
         });
+
 
         /** @psalm-suppress UndefinedInterfaceMethod  */
         $logs->setCollection($collect->values());

@@ -5,7 +5,7 @@ namespace App;
 use App\Observers\UserDisableObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\App;
 use InvalidArgumentException;
 
@@ -22,6 +22,7 @@ use InvalidArgumentException;
  * @property string $order_no
  * @property string $entry_no
  * @property string $request_id
+ * @property BulkCommodity $commodity|null
  */
 class BulkWarehouseInventoryLog extends ModelLog
 {
@@ -199,5 +200,32 @@ class BulkWarehouseInventoryLog extends ModelLog
     public function getHumanChangeMethodAttribute()
     {
         return $this->humanChangeMethod();
+    }
+
+    /**
+     * 大宗商品
+     * @return BelongsTo
+     */
+    public function commodity()
+    {
+        return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+    }
+
+    /**
+     *  获取商品名称
+     * @return mixed
+     */
+    public function getCommodityNameAttribute()
+    {
+        return $this->commodity ? $this->commodity->getDeclareNameAttribute() : null; /** @phpstan-ignore-line */
+    }
+
+    /**
+     * 获取商品条码
+     * @return mixed
+     */
+    public function getCommodityBarcodeAttribute()
+    {
+        return $this->commodity ? $this->commodity->barCode : null; /** @phpstan-ignore-line */
     }
 }
