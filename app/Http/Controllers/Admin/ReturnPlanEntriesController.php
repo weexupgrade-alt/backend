@@ -27,6 +27,7 @@ use App\Services\WeChatService;
 use App\Traits\ImagesToPdf;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
 use App\WarehousesStorage;
 use App\WxUser;
 use App\InventoryLog;
@@ -142,6 +143,207 @@ class ReturnPlanEntriesController extends BaseController
 //        }
 
         return $this->response($box);
+    }
+
+    public function putAwayBatchShelves(PutAwayShelvesRequest $request)
+    {
+        $shelvesData = $request->input('shelves_data');
+        $stockTakeId = $request->input('stocktake_id');
+
+        $res = null;
+        /** @var string $now */
+        $now = Carbon::now();
+
+        /**
+         * 大宗的货物独有逻辑，大宗的货物不能上架流通区
+         */
+        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
+
+        // 验证上架数据和清点数据是否一致
+        // 首先拿取所有的清点数据
+        $stockTakeIds = explode(',', $stockTakeId);
+
+        // 拿取所有清点数据
+        $stockTakeItems = WarehouseEntriesStocktakeItem::query()
+//            ->with(['returnBox'])
+            ->whereIn('stocktake_id', $stockTakeIds)
+            ->get()
+            ->keyBy('id');
+        if ($stockTakeItems->pluck('warehouse_id')->unique()->count() > 1) {
+            throw new LogicException('需要上架的清点单不属于同一个仓库，请检查后在此提交');
+        }
+        // 拿取下仓库id
+        $warehouseId = $stockTakeItems->first()->warehouse_id;
+
+        // 将所有商品数据汇总来进行数量的比对，主要是查看清点数量和上架数量是否一致.
+        $queryStockTakeItems = collect($stockTakeItems->toArray());
+        $stockTakeCommodityCount = $queryStockTakeItems->groupBy('commodity_id')->map(function ($items) {
+            $first = $items->first();
+            $first['count'] = $items->sum('count');
+            return $first;
+        })->values()->keyBy('commodity_id');
+
+        collect($shelvesData)->groupBy('commodity_id')->map(function ($items) {
+            $first = $items->first();
+            $first['count'] = $items->sum('count');
+            return $first;
+        })->values()->each(function ($item) use ($stockTakeCommodityCount) {
+            $commodity_id = $item['commodity_id'];
+            if ($item['count'] != $stockTakeCommodityCount[$commodity_id]['count']) {
+                throw new LogicException('清点数量和上架数量不一致，请检查');
+            }
+        });
+
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
+        $storageManager = new StorageManager();
+
+        // 查看 是否有其他管理员正在执行上架操作
+        $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
+
+        // 固化下清点数据，接下来的每次上架都要来这个池子里面来找能够有数量上架的商品，
+        $stockTakeItemsArray = $stockTakeItems->toArray();
+        // 每个循环的count就是可上架的数量，执行上架之后，减少count
+        foreach ($shelvesData as $data) {
+            // 查看下要上架哪个产品
+            $commodityId = $data['commodity_id'];
+            // 要上架的数量
+            $putCount = $data['count'];
+            // 去清点池子里面找到对应的产品，这里分两种情况，清点池子里面的产品数量够上，那么就整理数据进行上架
+            // 如果某一个清点单里面的商品只够上架一部分，那么这一部分就也先上。
+            while (true) {
+                // 给需要上架的产品数量上架完，则跳出循环，继续上架下一个产品
+                if ($putCount == 0) {
+                    break;
+                }
+                foreach ($stockTakeItemsArray as $key => $stockTakeItem) {
+                    if ($commodityId == $stockTakeItem['commodity_id'] && $stockTakeItem['count'] > 0) {
+                        // 这种情况下，肯定会执行上架操作，所以提前整理上架数据
+                        $putShelvesData = [];
+                        // 清点id
+                        $stockTakeId = $stockTakeItems[$stockTakeItem['id']]->stocktake_id;
+                        $returnBox = $stockTakeItems[$stockTakeItem['id']]->returnBox;
+                        $entry = $returnBox->entry;
+                        $stockTakeItemId = $stockTakeItems[$stockTakeItem['id']]->id;
+
+//                        , &$res, $now, $warehouseId, $entry;
+                        // 此清点单有可上架的商品
+                        if ($stockTakeItem['count'] >= $putCount) {
+                            $putData = $data;
+                            $putData['count'] = $putCount;
+                            // 整理上架数据
+                            $putShelvesData[] = $putData;
+
+                            // 如果此清点单的数据大于需要上架的数据，那么直接进行上架，减少剩余数量
+                            $stockTakeItemsArray[$key]['count'] -= $putCount;
+                            // 这个上架数据的数量清零。
+                            $putCount = 0;
+                        } else if ($stockTakeItem['count'] < $putCount) {
+                            // 如果清点单里面的数量小于需要上架的数量，那么也给上了，剩下需要上架的数量从其他地方去找
+                            $putData = $data;
+                            $putData['count'] = $stockTakeItem['count'];
+                            // 整理上架数据
+                            $putShelvesData[] = $putData;
+
+                            $putCount -= $stockTakeItem['count'];
+                            // 这个清点数据的数量清零。
+                            $stockTakeItemsArray[$key]['count'] = 0;
+                        }
+
+                        // 执行上架
+                        DB::transaction(function () use ($putShelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res, $now, $warehouseId, $entry, $returnBox, $stockTakeItemId) {
+                            $userId = $entry->user_id;
+
+                            // 储位排他锁
+                            $storageManager->exclusiveBatchStorageLock(
+                                StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES,
+                                $entry->id,
+                                ReturnPlanEntry::class,
+                                \auth()->id(),
+                                $warehouseId,
+                                $putShelvesData
+                            );
+
+                            // 大宗小包合并tag，在这里创建批次记录
+                            $storageBatch = new BulkWarehousesPutStorageBatch();
+                            $storageBatch->user_id = $userId;
+                            $storageBatch->warehouse_id = $warehouseId;
+                            $storageBatch->source = BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
+                            $storageBatch->source_id = $entry->id;
+                            $storageBatch->put_at = $now;
+                            $storageBatch->save();
+
+                            try {
+                                // 进行尝试占用的判断，查看这批上架是否符合规范
+                                WarehousesStorage::tryHoldJudge($putShelvesData, $warehouseId);
+                                foreach ($putShelvesData as $shelves) {
+                                    $count = $shelves['count'];
+                                    $commodityId = $shelves['commodity_id'];
+                                    $storageArea = $shelves['storage_area'];
+                                    $maxcount = $shelves['maxcount'];
+                                    $containerId = $shelves['container_id'];
+
+                                    /** @var BulkCommodity|null $commodity */
+                                    $commodity = BulkCommodity::query()
+                                        ->find($commodityId);
+                                    if (empty($commodity)) {
+                                        throw new LogicException($commodityId . '，商品不存在');
+                                    }
+                                    // 库存变更
+                                    /** @psalm-suppress UndefinedPropertyAssignment */
+                                    $commodity->transferCount = $count;
+                                    $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
+                                    $manager->setExternalData(
+                                        array_merge(
+                                            $shelves,
+                                            [
+                                                'container_type' => $shelves['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
+                                                'warehouse_id' => $warehouseId,
+                                                'stocktake_id' => $stockTakeId,
+                                                'storageBatch' => $storageBatch,
+                                                'stocktake_item_id' => $stockTakeItemId,
+                                                'now' => $now,
+                                            ]
+                                        )
+                                    );
+                                    $manager->setMeta('订单号：' . $entry->entryId);
+                                    $manager->setStorageArea($storageArea); // 设置区域
+                                    $manager->setMaxcount($maxcount);  // 最大发货数量
+                                    $manager->setContainerId($containerId);  // 储位编号
+                                    $manager->doInventory();
+                                    $res[] = $manager->result;
+                                }
+
+                                // 批量上架这里需要每个tracking都上架之后再进行扣费，
+                                // 在每次上架都扣费的话，会产生重复扣费的情况
+//                                $returnBox->performCheck();
+//                                $returnBox->charge();
+
+                                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES);
+                            } catch (\Throwable $e) {
+                                // 解除储位锁定
+                                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES);
+                                // 记录下系统级异常错误信息
+                                if ($e instanceof \Exception) {
+                                    Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓入库批量上架异常', $e->getMessage(), $e->getTraceAsString()]));
+                                }
+                                throw $e;
+                            }
+                        });
+                    }
+                }
+            }
+        }
+
+        // 给上架的tracking进行扣费
+        DB::transaction(function () use ($stockTakeItems) {
+            $stockTakeItems->each(function ($item) {
+                $returnBox = $item->returnBox;
+                $returnBox->performCheck();
+                $returnBox->charge();
+            });
+        });
+        return $this->response($res);
     }
 
     public function putAwayShelves(PutAwayShelvesRequest $request)

@@ -74,9 +74,11 @@ class WarehouseStorageController extends BaseController
         $tracking = $request->input('tracking', null);
 
         if (!empty($tracking)) {
-            $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
+            // tracking 支持多选
+            $trackingList = explode(',', $tracking);
+            $box = ReturnPlanEntryBox::query()->whereIn('trackingNumber', $trackingList)->get();
             if (!empty($box)) {
-                $sourceId = $box->entry_id;
+                $sourceId = implode(',', $box->pluck('entry_id')->unique()->toArray());
             } else {
                 // tracking 查询比较特殊，独立于 sourceId 的查询，这里如果查询不到箱子，则返回一个空数据，表明没有清点数据
                 return $this->response();
@@ -86,7 +88,8 @@ class WarehouseStorageController extends BaseController
         $query = WarehouseEntriesStocktake::query()
             ->where('source', $sourceType)
             ->when($sourceId, function ($query) use ($sourceId) {
-                $query->where('source_id', $sourceId);
+                $sourceIds = explode(',', $sourceId);
+                $query->whereIn('source_id', $sourceIds);
             })
 //            ->when($tracking, function ($query) use ($tracking) {
 //                $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
