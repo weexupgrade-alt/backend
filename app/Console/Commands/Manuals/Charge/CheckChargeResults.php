@@ -106,9 +106,9 @@ class CheckChargeResults extends Command
             //和箱子物品表mounted_count>0的数进行比对，scheduleResult分发是否正常
             $mountedCountChargeablesCount = ScheduleDealer::getMountedCountRealAllChargeablesCount($type, $this->scheduleSymbol);
             if ($mountedCountChargeablesCount > 0) {
-                $realCheduleDoneDiffCount = $mountedCountChargeablesCount - $scheduleResult->count;
-                if ($realCheduleDoneDiffCount != 0) {
-                    $msg .= ' | 箱子物品表mounted_count>0数' . $mountedCountChargeablesCount . '，比chargeables差了' . $realCheduleDoneDiffCount . '。';
+                $realScheduleDoneDiffCount = $mountedCountChargeablesCount - $scheduleResult->count;
+                if ($realScheduleDoneDiffCount != 0) {
+                    $msg .= ' | 箱子物品表mounted_count>0数' . $realScheduleDoneDiffCount . '，比chargeables差了' . $realScheduleDoneDiffCount . '。';
                     $feiShuLevel = Feishu::LEVEL_ERROR;
                 }
             }
