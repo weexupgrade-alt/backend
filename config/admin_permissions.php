@@ -612,6 +612,7 @@ return [
                 ],
             ],
             [
+                'key' => 'commodity-discard-cancel',
                 'name' => '作废',
                 'values' => [
                     'admin.commodity-discard.cancel'
