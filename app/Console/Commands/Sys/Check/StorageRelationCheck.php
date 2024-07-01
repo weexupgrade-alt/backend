@@ -147,7 +147,7 @@ class StorageRelationCheck extends Command
         $sql = "select *
             from {$storageHistoriesTable} as h
                 left join {$warehousesStoragesTable} as s on h.container_id = s.id and s.release_at is null
-            where h.data_type = '{$dataType}' and h.released_at is null";
+            where h.data_type = '{$dataType}' and h.released_at is null and s.id is null";
         $returnHis = $this->checkReturn(DB::select($sql), '检查储位历史（' . $storageHistoriesTable . '）和储位（' . $warehousesStoragesTable . '）表的关联数据', $dataType);
 
         //检查储位历史关联储位是否有异常
@@ -155,7 +155,7 @@ class StorageRelationCheck extends Command
             from {$warehousesStoragesTable} as s
                  left join {$storageHistoriesTable} as b on b.container_id = s.id and b.released_at is null
             where s.data_type = '{$dataType}' and commodity_id is not null and s.release_at is null
-              and s.id is null;";
+              and b.id is null;";
         $returnStorage = $this->checkReturn(DB::select($sql), '检查储位表（' . $warehousesStoragesTable . '）和储位历史（' . $storageHistoriesTable . '）表的关联数据', $dataType);
         return [$returnHis, $returnStorage];
     }
