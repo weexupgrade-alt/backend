@@ -296,6 +296,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
 
         $storageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $container,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
 
         $bulkWarehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
@@ -439,6 +440,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         for ($i = 0; $i < 2; $i++) {
             $storageBox = factory(BulkStorageBox::class)->create([
                 'container_id' => $container,
+                'storage_area' => Warehouse::AREA_RACK,
             ]);
 
             $bulkWarehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
