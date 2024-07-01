@@ -10,6 +10,7 @@ use App\ReturnPlanEntryBoxItem;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
+use Mockery\MockInterface;
 use Tests\Unit\UnitTestCase;
 
 class PutAwayShelvesTest extends UnitTestCase
@@ -21,6 +22,15 @@ class PutAwayShelvesTest extends UnitTestCase
      */
     public function testPutAwayShelves()
     {
+        $this->mock('message_server', function (MockInterface $mock) {
+            $mock->shouldReceive('createMessage')->withAnyArgs();
+            $mock->shouldReceive('getMessage')->withAnyArgs();
+            $mock->shouldReceive('getMergedMessage')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
+            $mock->shouldReceive('getMergedMessageJsonFilter')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
+            $mock->shouldReceive('getMessageList')->withAnyArgs()->andReturn(['data' => [], 'meta' => ['total' => 0]]);
+            $mock->shouldReceive('sendGetRequest')->withAnyArgs();
+            $mock->shouldReceive('sendPostRequest')->withAnyArgs();
+        });
         // 整理一些基础信息
         $url = 'admin.return-plan-entries.put-away-shelves';
         $userId = 80000;

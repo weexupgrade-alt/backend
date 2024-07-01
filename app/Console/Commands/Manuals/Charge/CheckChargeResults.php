@@ -108,7 +108,7 @@ class CheckChargeResults extends Command
             if ($mountedCountChargeablesCount > 0) {
                 $realScheduleDoneDiffCount = $mountedCountChargeablesCount - $scheduleResult->count;
                 if ($realScheduleDoneDiffCount != 0) {
-                    $msg .= ' | 箱子物品表mounted_count>0数' . $realScheduleDoneDiffCount . '，比chargeables差了' . $realScheduleDoneDiffCount . '。';
+                    $msg .= ' | 箱子物品表mounted_count>0数' . $mountedCountChargeablesCount . '，比chargeables差了' . $realScheduleDoneDiffCount . '。';
                     $feiShuLevel = Feishu::LEVEL_ERROR;
                 }
             }

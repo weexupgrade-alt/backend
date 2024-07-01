@@ -183,7 +183,7 @@ class StorageRelationCheck extends Command
 
     /**
      * 转运检查储位表和储位箱子物品表是否有异常
-     * @return void
+     * @return array
      */
     private function checkStorageBoxCommoditiesYesTransport($dataType = 'bulk_commodity')
     {
@@ -203,7 +203,7 @@ class StorageRelationCheck extends Command
 
     /**
      * 检查储位表和箱子表关联是否有异常
-     * @return void
+     * @return array
      */
     private function checkStorageBox($dataType = 'bulk_commodity')
     {
@@ -222,7 +222,7 @@ class StorageRelationCheck extends Command
     /**
      * 检查上架批次和储位箱子物品表关联是否有异常
      * 检查上架批次表父子表关联是否有异常
-     * @return void
+     * @return array
      */
     private function checkStorageBoxCommoditiesBatch($dataType = 'bulk_commodity')
     {
