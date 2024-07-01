@@ -15,6 +15,7 @@ use App\InventoryLog;
 use App\ModelLog;
 use App\Services\SnowflakeService;
 use App\Warehouse;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 
 class BulkWarehouseInventoryBuilder
@@ -52,6 +53,8 @@ class BulkWarehouseInventoryBuilder
     protected $changeMethod;
     protected $beforeQuantity = 0;
     protected $containerId;
+
+    protected $logable_id = 0;
 
     /**
      * @return mixed
@@ -136,8 +139,6 @@ class BulkWarehouseInventoryBuilder
     {
         $this->logable_id = $logable_id;
     }
-    protected $logable_id = 0;
-
 
     public function setStorageArea(string $storageArea): void
     {
