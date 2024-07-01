@@ -114,6 +114,7 @@ use App\Console\Commands\Sys\Check\InventoryCheck2;
 use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
+use App\Console\Commands\Sys\Check\StorageRelationCheck;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
@@ -370,6 +371,7 @@ class Kernel extends ConsoleKernel
         BulkStorage3UpdateOldTableName::class,
         InitOrderBacklog::class,
         InitOrderBacklogCheck::class,
+        StorageRelationCheck::class,
     ];
 
     /**
