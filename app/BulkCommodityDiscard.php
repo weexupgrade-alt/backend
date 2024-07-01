@@ -119,7 +119,9 @@ class BulkCommodityDiscard extends AppModel implements Auditable
                     $deduceCount,
                     InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD,
                     $this->id,
-                    WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD
+                    WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+                    "弃置订单：{$this->id}",
+                    ["discard_id" => $this->id]
                 );
                 Commodity::releaseLock($lock, $this->commodity_id, 'finish-bulk-commodity-discard');
             }

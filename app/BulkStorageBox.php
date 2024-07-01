@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property BulkWarehouseStorage $container
+ */
 class BulkStorageBox extends Model implements Auditable
 {
     use HasSnowflakePrimary;

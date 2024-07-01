@@ -481,6 +481,7 @@ class BulkWarehouseInventoryBuilder
             'order_id' => $this->getOrderId(),
             'order_no' => $this->getOrderNo(),
             'order_type' => $this->getOrderType(),
+            'meta' => $this->getMeta(),
         ];
     }
 }

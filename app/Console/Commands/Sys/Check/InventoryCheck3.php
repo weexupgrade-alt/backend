@@ -141,7 +141,7 @@ class InventoryCheck3 extends Command
                 return $this->checkBulkOrder($item['example']->order_id, $item['commodity_id'], abs($item['count']));
             case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
                 /** @var BulkWarehouseInventoryLog $item */
-                return $this->checkBulkEntry($item['example']->entry_id, $item['commodity_id']);
+                return $this->checkBulkEntry($item['example']->remark, $item['commodity_id']);
             case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
                 /** @var BulkWarehouseInventoryLog $item */
                 return $this->checkDiscard($item['example']->meta['discard_id'], abs($item['count']));
@@ -178,17 +178,18 @@ class InventoryCheck3 extends Command
         return $orderCount == $count;
     }
 
-    private function checkBulkEntry($entryId, $commodityId)
+    private function checkBulkEntry($remark, $commodityId)
     {
+        $entryId = str_replace("头程号：", '', $remark);
         /** @var BulkWarehouseEntry $entry */
-        $entry = BulkWarehouseEntry::find($entryId);
+        $entry = BulkWarehouseEntry::where('entryId', $entryId)->first();
 
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
         })->sum('mounted_count');
 
         $inventoryCount = BulkWarehouseInventoryLog::where('commodity_id', $commodityId)
-            ->where('entry_id', $entryId)
+            ->where('remark', "头程号：$entryId")
             ->get()->reduce(function ($count, $item) {
                 return $count + $item->add_quantity - $item->deduce_quantity;
             }, 0);

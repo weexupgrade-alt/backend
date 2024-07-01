@@ -37,9 +37,7 @@ use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
 
 /**
- * @whj-notice 因 大宗储位3.0 现在正在大家独立开发的阶段，各个模块还没有很好衔接
- * 具体到下架方案，其实有一些 "假设" 在里面
- * 这里基于这些 "假设" 做 必要/简单 的测试
+ * 大宗订单出库 单元测试
  */
 class BulkOutboundOrderTest extends FeatureTestCase
 {
@@ -239,13 +237,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals(99, $log->after_quantity);
         $this->assertEquals($bulk->user_id, $log->user_id);
 
-        // @whj-notice 因出入库日志有较大改动，一下断言需要再度审视
-//        $this->assertEquals($bulkOrder->type, $log->order_type);
-//        $this->assertNotNull($log->order_id);
-//        $this->assertNotNull($log->meta['order_id']);
-//        $this->assertNotNull($log->order_no);
-//        $this->assertNotNull($log->meta['order_no']);
-//        $this->assertNotNull($log->meta['boxes']);
+        $this->assertEquals($order->type, $log->order_type);
+        $this->assertNotNull($log->order_id);
+        $this->assertNotNull($log->order_no);
     }
 
     /**

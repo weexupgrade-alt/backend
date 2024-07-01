@@ -124,12 +124,11 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         // 手动触发一下 CheckingOrderInventoryJob
         $order->runEvent('accounting_inventory');
 
-
+        // 此时库存是不足的
         $this->assertEquals(false, $order->isStockSufficiency());
-
-        // 打水印任务 , @whj-notice : 需要回看怎么把断言放到哪里合适
-//        Queue::assertPushed(AdminBulkOutboundOrderMarkBarcodes::class);
-//        Queue::assertPushed(AdminBulkOutboundOrderMarkBarcodesTimeout::class);
+        // 未有锁到库存，不会触发打水印任务
+        Queue::assertNotPushed(AdminBulkOutboundOrderMarkBarcodes::class);
+        Queue::assertNotPushed(AdminBulkOutboundOrderMarkBarcodesTimeout::class);
     }
 
     public function testStoreWithMaterial()

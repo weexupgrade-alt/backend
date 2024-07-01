@@ -37,13 +37,9 @@ class BulkOutboundOrderManager extends InventoryManager
             }
         }
 
-        // 如果是三方面单，取消 sortingCount 占用
-        if ($this->order->isThird()) {
-            // @whj-notice 届时 vc / transfer 的订单，也需要取消 sortingCount 占用
+        // 如果是非转运订单，需要取消 sortingCount 占用
+        if (!$isTransport) {
             $commodity->deduceSortingCount($this->inventoryChangeCount, $warehouseId);
-        } elseif (!$isTransport) {
-            // 如果是非三方面单 的非转运订单，要确保占用了 sortingCount 的库存能够出库，所以可用库存要减去 sortingCount
-            $sorting_count = $commodity->sortingCountByWarehouse($warehouseId);
         }
 
         if ($isTransport) {

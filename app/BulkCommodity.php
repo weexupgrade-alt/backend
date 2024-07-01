@@ -15,9 +15,13 @@ use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property Collection $storageItems
+ */
 class BulkCommodity extends Commodity implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
