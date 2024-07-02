@@ -483,8 +483,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
                     // 检查订单 item 是否库充足
                     $this->isAllItemsHasBackLog();
-
-                    $this->subBoxes();
                 },
                 'after' => function () {
                     $this->saveStateTable();
