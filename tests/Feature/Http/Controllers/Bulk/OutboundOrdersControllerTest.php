@@ -802,4 +802,27 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
+
+    /**
+     * 测试确认分箱，库存不足失败
+     * @return void
+     */
+    public function testChangeStateConfirmSubBoxFail()
+    {
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1]);
+
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX;
+        $bulkOutboundOrder->save();
+
+        $response = $this->signIn($this->user)->json('PATCH', 'bulk-service/outbound-orders/' . $bulkOutboundOrder->id . '/change-state', [
+            'event' => 'confirm-sub-box'
+        ]);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '库存不足，订单锁定库存失败',
+            'code' => 400,
+            'data' => [],
+            'meta' => []
+        ]);
+    }
 }

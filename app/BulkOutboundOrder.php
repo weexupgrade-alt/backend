@@ -474,6 +474,18 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'name' => 'sub_box',
                 'from' => static::STATE_WAITING_FOR_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                'before' => function () {
+                    // 检查订单是否缺货
+                    if (true !== $this->isStockSufficiency()) {
+                        // 订单锁库失败
+                        throw new LogicException('库存不足，订单锁定库存失败');
+                    }
+
+                    // 检查订单 item 是否库充足
+                    $this->isAllItemsHasBackLog();
+
+                    $this->subBoxes();
+                },
                 'after' => function () {
                     $this->saveStateTable();
                     MessageHelper::createBulkOutboundOrderSubBoxMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
@@ -491,6 +503,16 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'name' => 'confirm_sub_box',
                 'from' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
+                'before' => function () {
+                    // 检查订单是否缺货
+                    if (true !== $this->isStockSufficiency()) {
+                        // 订单锁库失败
+                        throw new LogicException('库存不足，订单锁定库存失败');
+                    }
+
+                    // 检查订单 item 是否库充足
+                    $this->isAllItemsHasBackLog();
+                },
                 'after' => function () {
                     $this->saveStateTable();
                 }
@@ -1062,26 +1084,13 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             // 触发锁库
             $this->tryLockStockSufficiency();
 
-            // 锁库成功生成下架方案
-            if (true === $this->refresh()->stock_sufficiency) {
-                $this->tryLockItems();
+            // 生成下架方案
+            $this->tryLockItems();
 
-                // 验证 item 是否库存充足
-                foreach ($this->items as $item) {
-                    // 有不充足的就停止
-                    if ($item->refresh()->lock_status != OrderItem::SKU_SUFFINCIENCY) {
-                        throw new LogicException('订单 item BarCode: ' . $item->commodity->barCode . ' 锁定库存失败');
-                    }
-                }
-
-                if ($this->noAutoSubBox()) {
-                    $this->runEvent('no_sub_box_confirm');
-                } else {
-                    $this->runEvent('waiting_for_sub_box');
-                }
+            if ($this->noAutoSubBox()) {
+                $this->runEvent('no_sub_box_confirm');
             } else {
-                // 订单锁库失败
-                throw new LogicException('库存不足，订单锁定库存失败');
+                $this->runEvent('waiting_for_sub_box');
             }
         }
     }
