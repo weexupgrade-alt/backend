@@ -203,55 +203,56 @@ class ReturnPlanEntriesController extends BaseController
 
         // 固化下清点数据，接下来的每次上架都要来这个池子里面来找能够有数量上架的商品，
         $stockTakeItemsArray = $stockTakeItems->toArray();
-        // 每个循环的count就是可上架的数量，执行上架之后，减少count
-        foreach ($shelvesData as $data) {
-            // 查看下要上架哪个产品
-            $commodityId = $data['commodity_id'];
-            // 要上架的数量
-            $putCount = $data['count'];
-            // 去清点池子里面找到对应的产品，这里分两种情况，清点池子里面的产品数量够上，那么就整理数据进行上架
-            // 如果某一个清点单里面的商品只够上架一部分，那么这一部分就也先上。
-            while (true) {
-                // 给需要上架的产品数量上架完，则跳出循环，继续上架下一个产品
-                if ($putCount == 0) {
-                    break;
-                }
-                foreach ($stockTakeItemsArray as $key => $stockTakeItem) {
-                    if ($commodityId == $stockTakeItem['commodity_id'] && $stockTakeItem['count'] > 0) {
-                        // 这种情况下，肯定会执行上架操作，所以提前整理上架数据
-                        $putShelvesData = [];
-                        // 清点id
-                        $stockTakeId = $stockTakeItems[$stockTakeItem['id']]->stocktake_id;
-                        $returnBox = $stockTakeItems[$stockTakeItem['id']]->returnBox;
-                        $entry = $returnBox->entry;
-                        $stockTakeItemId = $stockTakeItems[$stockTakeItem['id']]->id;
+
+        // 执行上架
+        DB::transaction(function () use ($shelvesData, $storageNumberList, $storageManager, $stockTakeItemsArray, &$res, $now, $warehouseId, $stockTakeItems) {
+            // 每个循环的count就是可上架的数量，执行上架之后，减少count
+            foreach ($shelvesData as $data) {
+                // 查看下要上架哪个产品
+                $commodityId = $data['commodity_id'];
+                // 要上架的数量
+                $putCount = $data['count'];
+                // 去清点池子里面找到对应的产品，这里分两种情况，清点池子里面的产品数量够上，那么就整理数据进行上架
+                // 如果某一个清点单里面的商品只够上架一部分，那么这一部分就也先上。
+                while (true) {
+                    // 给需要上架的产品数量上架完，则跳出循环，继续上架下一个产品
+                    if ($putCount == 0) {
+                        break;
+                    }
+                    foreach ($stockTakeItemsArray as $key => $stockTakeItem) {
+                        if ($commodityId == $stockTakeItem['commodity_id'] && $stockTakeItem['count'] > 0) {
+                            // 这种情况下，肯定会执行上架操作，所以提前整理上架数据
+                            $putShelvesData = [];
+                            // 清点id
+                            $stockTakeId = $stockTakeItems[$stockTakeItem['id']]->stocktake_id;
+                            $returnBox = $stockTakeItems[$stockTakeItem['id']]->returnBox;
+                            $entry = $returnBox->entry;
+                            $stockTakeItemId = $stockTakeItems[$stockTakeItem['id']]->id;
 
 //                        , &$res, $now, $warehouseId, $entry;
-                        // 此清点单有可上架的商品
-                        if ($stockTakeItem['count'] >= $putCount) {
-                            $putData = $data;
-                            $putData['count'] = $putCount;
-                            // 整理上架数据
-                            $putShelvesData[] = $putData;
+                            // 此清点单有可上架的商品
+                            if ($stockTakeItem['count'] >= $putCount) {
+                                $putData = $data;
+                                $putData['count'] = $putCount;
+                                // 整理上架数据
+                                $putShelvesData[] = $putData;
 
-                            // 如果此清点单的数据大于需要上架的数据，那么直接进行上架，减少剩余数量
-                            $stockTakeItemsArray[$key]['count'] -= $putCount;
-                            // 这个上架数据的数量清零。
-                            $putCount = 0;
-                        } else if ($stockTakeItem['count'] < $putCount) {
-                            // 如果清点单里面的数量小于需要上架的数量，那么也给上了，剩下需要上架的数量从其他地方去找
-                            $putData = $data;
-                            $putData['count'] = $stockTakeItem['count'];
-                            // 整理上架数据
-                            $putShelvesData[] = $putData;
+                                // 如果此清点单的数据大于需要上架的数据，那么直接进行上架，减少剩余数量
+                                $stockTakeItemsArray[$key]['count'] -= $putCount;
+                                // 这个上架数据的数量清零。
+                                $putCount = 0;
+                            } else if ($stockTakeItem['count'] < $putCount) {
+                                // 如果清点单里面的数量小于需要上架的数量，那么也给上了，剩下需要上架的数量从其他地方去找
+                                $putData = $data;
+                                $putData['count'] = $stockTakeItem['count'];
+                                // 整理上架数据
+                                $putShelvesData[] = $putData;
 
-                            $putCount -= $stockTakeItem['count'];
-                            // 这个清点数据的数量清零。
-                            $stockTakeItemsArray[$key]['count'] = 0;
-                        }
+                                $putCount -= $stockTakeItem['count'];
+                                // 这个清点数据的数量清零。
+                                $stockTakeItemsArray[$key]['count'] = 0;
+                            }
 
-                        // 执行上架
-                        DB::transaction(function () use ($putShelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res, $now, $warehouseId, $entry, $returnBox, $stockTakeItemId) {
                             $userId = $entry->user_id;
 
                             // 储位排他锁
@@ -329,14 +330,11 @@ class ReturnPlanEntriesController extends BaseController
                                 }
                                 throw $e;
                             }
-                        });
+                        }
                     }
                 }
             }
-        }
-
-        // 给上架的tracking进行扣费
-        DB::transaction(function () use ($stockTakeItems) {
+            // 给上架的tracking进行扣费
             $stockTakeItems->each(function ($item) {
                 $returnBox = $item->returnBox;
                 $returnBox->performCheck();
