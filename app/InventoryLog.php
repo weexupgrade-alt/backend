@@ -57,6 +57,7 @@ class InventoryLog extends AppModel
     public const AREA_BULK = 'bulk';
 
     public const EVENT_BULK_COMMODITY_STORAGE_CHANGE = 'bulk-commodity-storage-change';
+    public const EVENT_COMMODITY_STORAGE_CHANGE = 'commodity-storage-change';
     public const EVENT_BULK_SCATTERED_CHANGE = 'bulk-scattered-change';
     public const EVENT_BULK_STORAGE_CHANGE = 'bulk-storage-change';
 

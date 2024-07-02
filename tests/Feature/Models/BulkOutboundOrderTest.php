@@ -187,12 +187,8 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals(98, $log->after_quantity);
         $this->assertEquals($bulk->user_id, $log->user_id);
 
-        // @whj-notice 因出入库日志有较大改动，一下断言需要再度审视
-//        $this->assertEquals($bulkOrder->type, $log->order_type);
-//        $this->assertNotNull($log->order_id);
-//        $this->assertNotNull($log->meta['order_id']);
-//        $this->assertNotNull($log->order_no);
-//        $this->assertNotNull($log->meta['order_no']);
-//        $this->assertNotNull($log->meta['boxes']);
+        $this->assertEquals($bulkOrder->type, $log->order_type);
+        $this->assertNotNull($log->order_id);
+        $this->assertNotNull($log->order_no);
     }
 }

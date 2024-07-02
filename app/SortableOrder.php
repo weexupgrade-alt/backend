@@ -74,7 +74,7 @@ class SortableOrder extends AppModel
      * @param $warehouse_id
      * 判断某个商品库存是否充足
      * return bool
-     * @whj-notice: 这个函数已经没有必要判断了, canDeduceCount 会判断库存是否充足
+     * 这个函数已经没有必要判断了, canDeduceCount 会判断库存是否充足
      * 但因为会用到 这个函数的返回值，先保留，后续需要审视重构的可能
      */
     public function getAvaiableCount($commodity_id, $warehouse_id)

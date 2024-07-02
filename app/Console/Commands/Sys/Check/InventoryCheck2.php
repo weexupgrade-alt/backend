@@ -12,6 +12,7 @@ use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
 use App\OldBulkWarehouseInventoryLog;
 use App\OldWarehouseInventoryLog;
+use Illuminate\Support\Facades\DB;
 
 /**
  * https://github.com/zipto/backend-app/issues/1381#issuecomment-1631708809
@@ -28,14 +29,12 @@ class InventoryCheck2 extends Command
 
     private function getQueryByType($type, $commodityId, $warehouseId, $oldTable = false)
     {
-        if ($type == 'bulk') {
-            $model = $oldTable ? OldBulkWarehouseInventoryLog::query() : BulkWarehouseInventoryLog::query();
-            $query = $model;
+        if ($oldTable) {
+            $model = DB::table('v2_warehouse_inventory_log_histories');
         } else {
-            $model = $oldTable ? OldWarehouseInventoryLog::query() : WarehouseInventoryLog::query();
-            $query = $model;
+            $model = DB::table('v2_warehouse_inventory_logs');
         }
-        return $query->where([
+        return $model->where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ]);
@@ -90,7 +89,7 @@ class InventoryCheck2 extends Command
         $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
         return $query->where('created_at', '>=', now()->subDay()->startOfDay())
             ->get()->reduce(function (int $count, $item) {
-                return $count + $item['add_quantity'] - $item['deduce_quantity'];
+                return $count + $item->add_quantity - $item->deduce_quantity;
             }, 0);
     }
 
@@ -147,7 +146,7 @@ class InventoryCheck2 extends Command
                     'type' => $type,
                     'commodity_id' => $commodity->id,
                     'warehouse_id' => $item->warehouse_id,
-                    'latest' => $latest->toArray(),
+                    'latest' => $latest,
                     'changed' => $changedCount,
                     'current' => $currentCount,
                 ];

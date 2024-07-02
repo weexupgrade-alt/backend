@@ -28,6 +28,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|null $take_batch_id
  * @property string|null $take_batch_time
  * @property Collection $backlogs
+ * @property Collection $storageBoxes
  */
 class WarehousesStorage extends Storage implements Auditable
 {

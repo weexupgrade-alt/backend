@@ -216,7 +216,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         foreach ($this->items as $item) {
             $commodity = $item->commodity;
             // 产品不存在
-            if (!$commodity) {
+            if (!$commodity) { /** @phpstan-ignore-line */
                 return true;
             }
             // 指定仓库产品 StorageCount小于BulkOutboundOrderDeliveryItem需求数量

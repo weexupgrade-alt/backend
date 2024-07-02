@@ -52,16 +52,6 @@ parameters:
 			path: app/BatchOutboundOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntryError\\:\\:\\$entryBox\\.$#"
-			count: 1
-			path: app/BulkCommodity.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntryError\\:\\:\\$storageBox\\.$#"
-			count: 1
-			path: app/BulkCommodity.php
-
-		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
 			path: app/BulkCommodity.php
@@ -75,11 +65,6 @@ parameters:
 			message: "#^Access to an undefined property App\\\\BulkCommodityDiscard\\:\\:\\$commodity\\.$#"
 			count: 4
 			path: app/BulkCommodityDiscard.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$commodity\\.$#"
-			count: 5
-			path: app/BulkOutboundOrder.php
 
 		-
 			message: "#^Binary operation \"\\-\" between 1 and string results in an error\\.$#"
@@ -122,11 +107,6 @@ parameters:
 			path: app/BulkOutboundOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$commodity\\.$#"
-			count: 2
-			path: app/BulkOutboundOrderDelivery.php
-
-		-
 			message: "#^Property App\\\\BulkOutboundOrderDeliveryBox\\:\\:\\$items is not writable\\.$#"
 			count: 1
 			path: app/BulkOutboundOrderDelivery.php
@@ -147,18 +127,8 @@ parameters:
 			path: app/BulkOutboundOrderDeliveryBoxShippingAdapter.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$commodity\\.$#"
-			count: 9
-			path: app/BulkOutboundOrderDeliveryItem.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$boxMap\\.$#"
 			count: 1
-			path: app/BulkStorageBox.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$container\\.$#"
-			count: 2
 			path: app/BulkStorageBox.php
 
 		-
@@ -170,11 +140,6 @@ parameters:
 			message: "#^Call to protected static method orderIdPrefix\\(\\) of class App\\\\BulkWarehouseEntry\\.$#"
 			count: 1
 			path: app/BulkStorageBox.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
-			count: 4
-			path: app/BulkStorageBoxItem.php
 
 		-
 			message: "#^If condition is always true\\.$#"
@@ -222,29 +187,14 @@ parameters:
 			path: app/BulkWarehouseEntry.php
 
 		-
-			message: "#^Call to function is_null\\(\\) with int will always evaluate to false\\.$#"
-			count: 1
-			path: app/BulkWarehouseEntryBox.php
-
-		-
 			message: "#^Relation 'box' is not found in App\\\\BulkWarehouseEntryBoxItem model\\.$#"
 			count: 1
-			path: app/BulkWarehouseEntryBox.php
-
-		-
-			message: "#^Result of && is always false\\.$#"
-			count: 2
 			path: app/BulkWarehouseEntryBox.php
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkWarehouseEntryBoxItem\\:\\:\\$box\\.$#"
 			count: 2
 			path: app/BulkWarehouseEntryBoxItem.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$container\\.$#"
-			count: 1
-			path: app/BulkWarehouseStorage.php
 
 		-
 			message: "#^json_encode can not call the toArray method of the model class$#"
@@ -352,11 +302,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Caches/RefreshBulkOutboundOrderCaches.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\BulkStorageBoxItem\\>\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ChargeDetail\\:\\:\\$sum\\.$#"
 			count: 2
 			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
@@ -423,11 +368,6 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$items\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Empty/EmptyBulkCommodityStorage.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkWarehouseStorage\\:\\:\\$storageBoxes\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Empty/EmptyBulkCommodityStorage.php
 
@@ -806,11 +746,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$commodity\\.$#"
-			count: 2
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$storage_infos\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
@@ -846,11 +781,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BulkScanOrderController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
-			count: 4
-			path: app/Http/Controllers/Admin/BulkScatteredPutAwayController.php
-
-		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BulkWarehouseEntriesController.php
@@ -874,11 +804,6 @@ parameters:
 			message: "#^Property App\\\\ImportTask\\:\\:\\$file_path \\(string\\) does not accept bool\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/ImportTasksController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/MessagesController.php
 
 		-
 			message: "#^Access to an undefined property object\\:\\:\\$position\\.$#"
@@ -944,11 +869,6 @@ parameters:
 			message: "#^Relation 'entry' is not found in App\\\\ReturnPlanEntryBox model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$container\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/ReturnPlanEntryStoragesController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$entryBox\\.$#"
@@ -1477,11 +1397,6 @@ parameters:
 			path: app/Http/Controllers/Home/MaBangController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/MessagesController.php
-
-		-
 			message: "#^Access to an undefined property object\\:\\:\\$position\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/MessagesController.php
@@ -1952,11 +1867,6 @@ parameters:
 			path: app/ReturnOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$container\\.$#"
-			count: 1
-			path: app/ReturnPlanEntry.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$label_image_url\\.$#"
 			count: 1
 			path: app/ReturnPlanEntry.php
@@ -1967,17 +1877,7 @@ parameters:
 			path: app/ReturnPlanEntryBox.php
 
 		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$container\\.$#"
-			count: 1
-			path: app/ReturnPlanEntryError.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntryError\\:\\:\\$entry\\.$#"
-			count: 1
-			path: app/ReturnPlanEntryError.php
-
-		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntryError\\:\\:\\$entryBox\\.$#"
 			count: 1
 			path: app/ReturnPlanEntryError.php
 
@@ -2245,11 +2145,6 @@ parameters:
 			message: "#^Method App\\\\Services\\\\ExcelWriter\\\\DefaultWriter\\:\\:transform\\(\\) invoked with 1 parameter, 0 required\\.$#"
 			count: 2
 			path: app/Services/ExcelWriter/DefaultWriter.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkStorageBoxItem\\:\\:\\$box\\.$#"
-			count: 1
-			path: app/Services/Inventory/Logger/BulkWarehouseStorageOutboundLogBuilder.php
 
 		-
 			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\Logger\\:\\:buildLog\\(\\)\\.$#"

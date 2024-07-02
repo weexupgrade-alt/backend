@@ -295,11 +295,10 @@ class InventoryCheck3Test extends FeatureTestCase
         $logCorrect = factory(BulkWarehouseInventoryLog::class)->create([
             'add_quantity' => 1,
             'deduce_quantity' => 0,
-            'entry_id' => $entries->first()->id,
-            'entry_no' => $entries->first()->orderId,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
+            'remark' => "头程号：" . $entries->first()->entryId,
         ]);
 
         factory(BulkWarehouseEntryBoxItem::class)->create([
@@ -312,11 +311,10 @@ class InventoryCheck3Test extends FeatureTestCase
         $logError = factory(BulkWarehouseInventoryLog::class)->create([
             'add_quantity' => 2,
             'deduce_quantity' => 0,
-            'entry_id' => $entries->last()->id,
-            'entry_no' => $entries->last()->orderId,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
+            'remark' => "头程号：" . $entries->last()->entryId,
         ]);
         $this->runAndCheck($logError, $logCorrect);
     }

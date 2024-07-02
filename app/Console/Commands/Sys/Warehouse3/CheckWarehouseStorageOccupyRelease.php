@@ -70,7 +70,7 @@ class CheckWarehouseStorageOccupyRelease extends Command
                         if ($row->data_type == 'bulk_commodity') {
                             /** @var BulkStorageBoxItem $item */
                             $item = BulkStorageBoxItem::find($row->id);
-                            if ($item && $item->box && $item->box->container && $item->box->container->is_transport) {
+                            if ($item && $item->box && $item->box->container && $item->box->container->is_transport) { /** @phpstan-ignore-line */
                                 continue;
                             }
                         }

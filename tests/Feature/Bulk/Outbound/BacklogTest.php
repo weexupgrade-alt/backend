@@ -18,9 +18,7 @@ use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
 
 /**
- * @whj-notice 因 大宗储位3.0 现在正在大家独立开发的阶段，各个模块还没有很好衔接
- * 具体到下架方案，其实有一些 "假设" 在里面
- * 这里基于这些 "假设" 做 必要/简单 的测试
+ * 大宗下架方案单元测试
  */
 class BacklogTest extends FeatureTestCase
 {

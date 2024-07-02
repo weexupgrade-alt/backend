@@ -347,21 +347,6 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         ];
 
         $events = [
-//            [
-//                'name' => 'mark_label', // 确认中，也就是打水印
-//                'from' => static::STATE_DRAFT,
-//                'to' => static::STATE_CONFIRMING,
-//                'before' => function () {
-//                    $this->validateLable();
-//                    $this->validateShippingChannel();
-//                    if (!$this->autoGetLable()) {
-//                        throw new LogicException('get label failed.');
-//                    }
-////                    $this->markBarcodesToPDF(); // 打水印
-//                },
-//                'after' => function () {
-//                }
-//            ],
             [
                 'name' => 'to_lock_and_sort', //锁定进入等待分拣
                 'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
@@ -1096,7 +1081,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 }
             } else {
                 // 订单锁库失败
-                throw new LogicException('订单锁定库存失败');
+                throw new LogicException('库存不足，订单锁定库存失败');
             }
         }
     }

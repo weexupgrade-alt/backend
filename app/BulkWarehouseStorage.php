@@ -16,6 +16,7 @@ use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -23,6 +24,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property int|null $commodity_id
  * @property int|string $containerId
+ * @property Collection|null $storageBoxes
  */
 class BulkWarehouseStorage extends Storage implements Auditable
 {

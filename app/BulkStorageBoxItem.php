@@ -17,6 +17,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Arr;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property BulkStorageBox $box
+ */
 class BulkStorageBoxItem extends BoxItem implements Auditable
 {
     use HasSnowflakePrimary;
