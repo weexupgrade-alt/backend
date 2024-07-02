@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
@@ -15,7 +16,7 @@ class ShelvesStorageInfoRequest extends FormRequest
         return [
             // 清点ID
             'stocktake_id' => [
-                'integer',
+                'nullable',
             ],
             // 零星上架数量
             'count' => [
@@ -37,6 +38,11 @@ class ShelvesStorageInfoRequest extends FormRequest
             ],
             'source_id' => [
                 'numeric',
+            ],
+            // 是否多个清点id批量获取清点结果
+            'is_batch_stocktake' => [
+                'nullable',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean),
             ],
         ];
     }

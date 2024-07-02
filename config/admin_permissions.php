@@ -1216,6 +1216,14 @@ return [
                 ],
             ],
             [
+                'name' => '退仓订单上架',
+                'values' => [
+                    'admin.return-plan-entries.put-away-shelves',
+                    'admin.return-plan-entries.put-away-batch-shelves',
+                    'admin.return-plan-entries.search',
+                ],
+            ],
+            [
                 'name' => '退仓订单导出',
                 'values' => [
                     'admin.return-plan-entries.list.export-excel',

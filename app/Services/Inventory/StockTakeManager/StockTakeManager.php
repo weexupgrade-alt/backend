@@ -8,6 +8,8 @@ use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
@@ -150,6 +152,25 @@ class StockTakeManager
                         'update_size_and_weight',
                         "大宗头程：{$entry->entryId},仓库ID：{$entry->warehouse_id},商品ID：{$commodityData['id']},录入尺寸：{$commodityData['length']}x{$commodityData['width']}x{$commodityData['height']},重量：{$commodityData['weight']}"
                     );
+                    $commodity->updateSizeAndWeight($commodityData['length'], $commodityData['width'], $commodityData['height'], $commodityData['weight']);
+                }
+            }
+        }
+
+        if ($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+            $box = ReturnPlanEntryBox::query()->where('trackingNumber', $this->tracking)->first();
+            /** @var ReturnPlanEntry $entry */
+            $entry = $box->entry;
+            foreach ($this->commodities as $commodityData) {
+                $commodity = BulkCommodity::query()->find($commodityData['id']);
+                if ($commodity->isFirstEntry($entry->warehouse_id)) {
+                    // 校验产品上架尺寸数据
+                    self::validateFirstEntry($entry->warehouse_id, $commodity, $commodityData);
+                    Helper::writeLog(
+                        'update_size_and_weight',
+                        "大宗退仓入库头程：{$entry->entryId},仓库ID：{$entry->warehouse_id},商品ID：{$commodityData['id']},录入尺寸：{$commodityData['length']}x{$commodityData['width']}x{$commodityData['height']},重量：{$commodityData['weight']}"
+                    );
+                    $commodity->return_scan = 1;
                     $commodity->updateSizeAndWeight($commodityData['length'], $commodityData['width'], $commodityData['height'], $commodityData['weight']);
                 }
             }

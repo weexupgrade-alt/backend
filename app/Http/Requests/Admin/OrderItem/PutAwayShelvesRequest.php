@@ -16,7 +16,6 @@ class PutAwayShelvesRequest extends FormRequest
             ],
             'stocktake_id' => [
                 'required',
-                'numeric',
             ],
         ], StorageManager::validateShelvesArray());
         return $rules;
