@@ -47,8 +47,8 @@ class CheckChargeResults extends Command
 
     /**
      * Execute the console command.
-     * @throws
      * @return mixed
+     * @throws
      */
     public function handle()
     {
@@ -62,6 +62,7 @@ class CheckChargeResults extends Command
         ];
 
         $msg = "";
+        $feiShuLevel = Feishu::LEVEL_INFO;
         foreach ($checkTypes as $type) {
             $scheduleResult = ChargeSchedules::query()->selectRaw("sum(plan_price_sum),count(*)")
                 ->where('type', $type)
@@ -86,22 +87,36 @@ class CheckChargeResults extends Command
                 $msg .= '和chargeables一致。';
             } elseif (is_numeric($scheduleDoneDiffCount)) {
                 $msg .= '比chargeables差了' . $scheduleDoneDiffCount . '。';
+                $feiShuLevel = Feishu::LEVEL_ERROR;
             } else {
-                $msg  .= 'chargeables无法获取。';
+                $msg .= 'chargeables无法获取。';
+                $feiShuLevel = Feishu::LEVEL_ERROR;
             }
             $msg .= " | details完成总额" . $detailsResult->sum . ", ";
             if (is_numeric($detailsSumDiffSchedule) && $detailsSumDiffSchedule == 0) {
                 $msg .= '和schedules一致。';
             } elseif (is_numeric($detailsSumDiffSchedule)) {
                 $msg .= '比schedules差了' . $detailsSumDiffSchedule . '。';
+                $feiShuLevel = Feishu::LEVEL_ERROR;
             } else {
-                $msg  .= 'schedules无法获取。';
+                $msg .= 'schedules无法获取。';
+                $feiShuLevel = Feishu::LEVEL_ERROR;
+            }
+
+            //和箱子物品表mounted_count>0的数进行比对，scheduleResult分发是否正常
+            $mountedCountChargeablesCount = ScheduleDealer::getMountedCountRealAllChargeablesCount($type, $this->scheduleSymbol);
+            if ($mountedCountChargeablesCount > 0) {
+                $realScheduleDoneDiffCount = $mountedCountChargeablesCount - $scheduleResult->count;
+                if ($realScheduleDoneDiffCount != 0) {
+                    $msg .= ' | 箱子物品表mounted_count>0数' . $mountedCountChargeablesCount . '，比chargeables差了' . $realScheduleDoneDiffCount . '。';
+                    $feiShuLevel = Feishu::LEVEL_ERROR;
+                }
             }
 
             $msg .= "\n";
         }
         Helper::WriteLog('charge_schedule', $msg);
-        ChargeScheduleNotify::sendInfo($msg, [Feishu::TAG_CHARGE], Feishu::LEVEL_INFO);
+        ChargeScheduleNotify::sendInfo($msg, [Feishu::TAG_CHARGE], $feiShuLevel);
 
         $bulkItemNoBatchIds = [];
         foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::BULKSTORAGEBOXITEMNOBATCH) as $_itemId) {
