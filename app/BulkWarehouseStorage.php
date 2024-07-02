@@ -1246,7 +1246,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
             Helper::writeLog('bulktransfer', "get container");
             Helper::writeLog('bulktransfer', $container);
             if (!$container) {
-                throw new LogicException("库存不足");
+                throw new LogicException("无可用储位");
             }
             $recommendContainers[] = $container;
         } elseif ($storageArea == Warehouse::AREA_STACK) {

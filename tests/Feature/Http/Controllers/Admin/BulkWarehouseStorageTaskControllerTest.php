@@ -149,11 +149,96 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
                 'storage_area' => Warehouse::AREA_RACK,
                 'container_id' => $containerRack->container_id,
                 'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER,
+            ]
+        )->assertStatus(200)
+        // 推荐空余储位
+        ->assertSee($recommandContainer->id);
+    }
+    /**
+     * 大宗商品库内转移 - 跨区转移
+     * group BulkTransfer
+     */
+    public function testCreateCrossTransferTaskSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $containerStack = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $bulkBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $containerStack->id,
+        ]);
+        $stackItem = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $bulkBox->id,
+            'warehouse_id' => $containerStack->warehouse_id,
+            'storage_area' => $containerStack->storage_area,
+            'container_id' => $containerStack->container_id,
+        ]);
+        $containerStack->take_batch_id = $stackItem->id;
+        $containerStack->take_batch_time = $stackItem->put_on_at;
+        $containerStack->save();
+        $recommandContainer = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => null,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        $this->adminSignIn()->postJson(
+            route("admin.bulk-storage-task.commodity-transfer-create"),
+            [
+                'commodity_id' => $bulkCommodity->id,
+                'storage_area' => $containerStack->storage_area,
+                'container_id' => $containerStack->container_id,
+                'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
                 'count' => 1,
             ]
         )->assertStatus(200)
         // 推荐空余储位
         ->assertSee($recommandContainer->id);
+    }
+    /**
+     * 大宗商品库内转移 - 跨区转移无可用储位
+     * group BulkTransfer
+     */
+    public function testCreateCrossTransferTaskFail()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $containerStack = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $bulkBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $containerStack->id,
+        ]);
+        $stackItem = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $bulkBox->id,
+            'warehouse_id' => $containerStack->warehouse_id,
+            'storage_area' => $containerStack->storage_area,
+            'container_id' => $containerStack->container_id,
+        ]);
+        $containerStack->take_batch_id = $stackItem->id;
+        $containerStack->take_batch_time = $stackItem->put_on_at;
+        $containerStack->save();
+        $this->adminSignIn()->postJson(
+            route("admin.bulk-storage-task.commodity-transfer-create"),
+            [
+                'commodity_id' => $bulkCommodity->id,
+                'storage_area' => $containerStack->storage_area,
+                'container_id' => $containerStack->container_id,
+                'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
+                'count' => 1,
+            ]
+        )->assertStatus(422)
+        // 无可用储位
+        ->assertSee('\u65e0\u53ef\u7528\u50a8\u4f4d');
     }
     /**
      * 大宗商品库内转移 - 完成跨区域转移
