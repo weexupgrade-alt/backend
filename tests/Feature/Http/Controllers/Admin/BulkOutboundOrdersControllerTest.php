@@ -15,6 +15,7 @@ use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderAddress;
+use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -86,14 +87,38 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 array(),
         );
         $this->mockMessageServer();
-        $commodity = factory(BulkCommodity::class)->create();
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX;
-        $bulkOutboundOrder->save();
+        $commodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id
+        ]);
+
+        factory(PackingMaterial::class, 3)->create();
+
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
+            'maxcount' => 1000,
+            'is_transport' => false,
+        ]);
+
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => 'transfer',
+            'is_transport' => false,
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+        ]);
         $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
-        $item = factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $bulkOutboundOrderDelivery->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
@@ -101,11 +126,35 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $bulkOutboundOrderDelivery->id,
         ]);
-        $boxItem = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
+
+        $storageBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $container,
+        ]);
+
+        $item = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $storageBox->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
+        ]);
+        $container->take_batch_time = $item->put_on_at;
+        $container->take_batch_id = $item->id;
+        $container->save();
+
+        $commodityWarehouse = $commodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 100;
+        $commodityWarehouse->save();
+
+        $bulkOutboundOrder->confirm();
+
         foreach ($bodyList as $body) {
             /**
              * url = /admin/bulk-outbound-orders/483523607931260928/sub-box
@@ -708,6 +757,62 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->adminSignIn()->json('DELETE', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id, $body);
             $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * 分箱、库存不足失败
+     */
+    public function testSubBoxLackStockFail()
+    {
+        $bodyList = array(
+            0 =>
+                array(),
+        );
+        $this->mockMessageServer();
+        $commodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id
+        ]);
+
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => 'transfer',
+            'is_transport' => false,
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+        ]);
+
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX;
+        $bulkOutboundOrder->save();
+
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-orders/483523607931260928/sub-box
+             * method = POST
+             * body = [[]]
+             */
+            $response = $this->adminSignIn()->json('POST', 'admin/bulk-outbound-orders/' . $bulkOutboundOrder->id . '/sub-box', $body);
+            $response->assertStatus(422);
+            $response->assertExactJson([
+                'message' => '库存不足，订单锁定库存失败',
+                'code' => 0
+            ]);
         }
     }
 }

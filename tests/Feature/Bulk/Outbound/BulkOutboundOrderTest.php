@@ -355,6 +355,12 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ];
         $order->save();
 
+        // 打印拣货单
+        $response = $this->adminSignIn()->get(route('admin.bulk-outbound-orders.print-pick-list', [
+            'id' => $order->id,
+        ]));
+        $response->assertStatus(200);
+
         // 出库
         $order->refresh();
         $order->runCharge();
@@ -671,6 +677,20 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'tray_count' => '1'
         ];
         $order->save();
+
+        // 打印拣货单
+        $response = $this->adminSignIn()->get(route('admin.bulk-outbound-orders.print-pick-list', [
+            'id' => $order->id,
+        ]));
+        $response->assertStatus(200);
+
+        // 断言拣货单内容
+        $response->assertSee($order->orderId);
+        $response->assertSee($bulk->barCode);
+        $response->assertSee('流通区');
+        $response->assertSee($container->join_container_id);
+        $response->assertSee('1');
+        $response->assertSee('100');
 
         // 出库
         $order->refresh();
