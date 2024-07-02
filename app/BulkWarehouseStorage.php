@@ -267,7 +267,6 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $this->take_batch_id = null;
         $this->take_batch_time = null;
         $this->commodity_id = null;
-        $this->release_at = Carbon::now();
         $this->is_transport = false; // 去掉转运标识
         $this->commodity_id = null;
         $this->maxcount = 0;
