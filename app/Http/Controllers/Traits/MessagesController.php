@@ -127,8 +127,8 @@ trait MessagesController
 
             if (is_numeric($pid)) {
                 $container = BulkWarehouseStorage::find($pid);
-                $containerId = $container->container_id;
-                $warehouseId = $container->warehouse_id;
+                $containerId = $container->join_container_id ?? $pid;
+                $warehouseId = $container->warehouse_id ?? $warehouseId;
             }
 
             $sourceContainers[] = $containerId . "($warehouseId)";
