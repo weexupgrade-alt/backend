@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,17 @@ use Illuminate\Database\Eloquent\Model;
  */
 class BoxItem extends Model
 {
+    /**
+     * @var int 批次变动时，触发 AvaiInventoryIncreaseJob 的延迟时间，默认 60秒
+     */
+    public $avaiInventoryIncreaseJobDelay = 60;
+
+    public function setAvaiInventoryIncreaseJobDelay(int $avaiInventoryIncreaseJobDelay): void
+    {
+        $this->avaiInventoryIncreaseJobDelay = $avaiInventoryIncreaseJobDelay;
+    }
+
+
     public function tryRelease()
     {
         if ($this->mounted_count > 0) {
@@ -69,5 +81,41 @@ class BoxItem extends Model
     {
         return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'batch_id')
             ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+    }
+
+
+    public static function boot()
+    {
+        parent::boot();
+
+        // 创建了新 小包箱子物品 或 大宗非转运 箱子物品，需要触发增加库存事件
+        self::created(function ($model) {
+            if ($model instanceof WarehousesStorageCommodity || ($model->contaiener && $model->container->is_transport === false)) {
+                BusinessEventsInventory::availableIncreaseEvent(
+                    $model->user_id,
+                    $model->warehouse_id,
+                    $model->commodity_id,
+                    $model instanceof WarehousesStorageCommodity ? OutboundOrder::class : BulkOutboundOrder::class,
+                    $model->avaiInventoryIncreaseJobDelay
+                );
+            }
+        });
+
+        self::updated(function ($batch) {
+            // 小包箱子物品 或 大宗非转运 箱子物品, 如果增加库存，那么需要 触发增加库存事件
+            if (
+                $batch->mounted_count > $batch->getOriginal('mounted_count')
+                && ($batch instanceof WarehousesStorageCommodity || ($batch->contaiener && $batch->container->is_transport === false))
+            ) {
+                Helper::writeLog('inventory', 'dispatch by WarehousesStorageCommodity update:' . $batch->id . '|' . $batch->commodity_id);
+                BusinessEventsInventory::availableIncreaseEvent(
+                    $batch->user_id,
+                    $batch->warehouse_id,
+                    $batch->commodity_id,
+                    $batch instanceof WarehousesStorageCommodity ? OutboundOrder::class : BulkOutboundOrder::class,
+                    $batch->avaiInventoryIncreaseJobDelay
+                );
+            }
+        });
     }
 }

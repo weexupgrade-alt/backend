@@ -14,7 +14,7 @@ use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use App\SortableOrder;
+use App\LockableOrder;
 use App\Warehouse;
 use App\WarehousesStorage;
 use Illuminate\Console\Command;
@@ -202,7 +202,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         Helper::writeLog($this->logFile, '排查是否有库存充足，但未有锁库存的情况' . $type);
         $query = $type == BulkOutboundOrder::class ? BulkOutboundOrder::query() : OutboundOrder::query();
         $orders = $query->whereIn('state', [
-            SortableOrder::STATE_WAITING_FOR_SORT,
+            LockableOrder::STATE_WAITING_FOR_SORT,
             BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
             BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
         ])

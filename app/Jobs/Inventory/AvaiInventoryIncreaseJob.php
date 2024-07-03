@@ -9,7 +9,7 @@ use App\Helper;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\SortableOrder;
+use App\LockableOrder;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Queue\SerializesModels;
@@ -119,7 +119,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             $orderQuery = $query
                 ->where('user_id', $commodity->user_id)
                 ->whereIn('state', [
-                    SortableOrder::STATE_WAITING_FOR_SORT,
+                    LockableOrder::STATE_WAITING_FOR_SORT,
                     BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
                     BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 ])
@@ -144,7 +144,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
         $query = $this->type == OutboundOrder::class ? OutboundOrder::query() : BulkOutboundOrder::query();
         $orders = $query->where('user_id', $commodity->user_id)
             ->whereIn('state', [
-                SortableOrder::STATE_WAITING_FOR_SORT,
+                LockableOrder::STATE_WAITING_FOR_SORT,
                 BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
                 BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
             ])

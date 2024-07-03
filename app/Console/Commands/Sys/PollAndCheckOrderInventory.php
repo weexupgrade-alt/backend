@@ -10,7 +10,7 @@ use App\OutboundOrder;
 use App\Services\Lock\LockDefine;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use App\SortableOrder;
+use App\LockableOrder;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Console\Command;
@@ -92,7 +92,7 @@ class PollAndCheckOrderInventory extends Command
      */
     public function handle()
     {
-        $orders = OutboundOrder::where('state', SortableOrder::STATE_ACCOUNTING_INVENTORY)
+        $orders = OutboundOrder::where('state', LockableOrder::STATE_ACCOUNTING_INVENTORY)
             ->orderBy('confirm_at', 'asc')
             ->limit(100)
             ->get();
@@ -100,7 +100,7 @@ class PollAndCheckOrderInventory extends Command
             $this->deal($order);
         }
 
-        $bulk_orders = BulkOutboundOrder::where('state', SortableOrder::STATE_ACCOUNTING_INVENTORY)
+        $bulk_orders = BulkOutboundOrder::where('state', LockableOrder::STATE_ACCOUNTING_INVENTORY)
             ->orderBy('confirm_at', 'asc')
             ->limit(100)
             ->get();
