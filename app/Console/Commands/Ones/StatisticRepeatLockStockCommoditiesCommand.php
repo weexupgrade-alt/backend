@@ -201,7 +201,11 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
     {
         Helper::writeLog($this->logFile, '排查是否有库存充足，但未有锁库存的情况' . $type);
         $query = $type == BulkOutboundOrder::class ? BulkOutboundOrder::query() : OutboundOrder::query();
-        $orders = $query->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
+        $orders = $query->whereIn('state', [
+            SortableOrder::STATE_WAITING_FOR_SORT,
+            BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+            BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+        ])
             ->where('stock_sufficiency', false)
             ->orderBy('confirm_at', 'asc')->get();
 
