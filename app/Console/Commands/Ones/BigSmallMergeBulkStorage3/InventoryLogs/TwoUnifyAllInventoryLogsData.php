@@ -223,7 +223,7 @@ class TwoUnifyAllInventoryLogsData extends Command
      * container改为储位编号
      * 小包历史数据处理
      * @param $table
-     * @return void
+     * @return array
      */
     public function updateContainerData($table)
     {
@@ -242,7 +242,7 @@ class TwoUnifyAllInventoryLogsData extends Command
      * container_id 统一为储位ID
      * 小包历史数据处理
      * @param $table
-     * @return void
+     * @return array
      */
     public function updateContainerIdData($table)
     {
@@ -276,7 +276,7 @@ from v2_warehouses_storages as s where a.warehouse_id=s.warehouse_id and a.stora
      * "<b>备注：</b><% if (data.order_no) { %><b>订单号：</b><%- data.order_no %><% } %><% if (data.entry_no) { %><b>头程号：</b><%- data.entry_no %><% } %>  <% if (data.container) { %><b>储位：</b><%- data.container %><% } %>",
      * 大宗历史数据处理按规则更新到备注字段
      * @param $table
-     * @return void
+     * @return array
      */
     public function updateRemarkData($table)
     {

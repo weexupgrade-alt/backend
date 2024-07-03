@@ -2,21 +2,17 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\BulkStorageHistory;
-use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehouseStorage;
 use App\Exceptions\ChargeException;
+use App\Helper;
 use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Notify\Feishu;
-use App\Helper;
-use App\Services\Charge\ChargeItem;
 use App\Services\Notify\NotifyServer;
-use App\Services\UserPanel\UserPanelService;
-use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
@@ -36,7 +32,7 @@ class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
     {
         $query = BulkStorageBoxItem::query()
             // 有免租期的存在，所以在组织数据的时候排除还未到扣费时间的批次
-                // 此处和非转运保持一致，不用担心免租期的问题
+            // 此处和非转运保持一致，不用担心免租期的问题
 //            ->where('next_paid_at', '<=', Carbon::now())
             ->where('mounted_count', '>', 0)
             ->whereHas('batch', function ($query) {
@@ -49,6 +45,7 @@ class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
             });
 
         $query->setEagerLoads([]);
+        self::getMountedCountRealAllChargeablesCountCache();
 
         $commodityBatchMap = [];
         $resultCollect = new Collection();
@@ -83,6 +80,38 @@ class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
         }
 
         return $resultCollect;
+    }
+
+    public static function getMountedCountRealAllChargeablesCountCache()
+    {
+        $startTime = microtime(true);
+        $count = self::getMountedCountRealAllChargeablesCount();
+        $key = 'CHARGE_SCHEDULE:' . get_called_class() . ':' . Carbon::now()->format('Y-m-d');
+        Helper::WriteLog('charge_schedule', 'getMountedCountRealAllChargeablesCountCache count=' . $count . ',key=' . $key . ',time=' . number_format((microtime(true) - $startTime) * 1000, 2));
+        return Cache::put($key, $count, 3600 * 3 + 1800);
+    }
+
+    /**
+     * 以储位箱子表为主表关联储位表获取当前储位费计费总数
+     * @return int
+     */
+    public static function getMountedCountRealAllChargeablesCount()
+    {
+        $storageTable = (new BulkWarehouseStorage())->getTable();
+        $boxItemTable = (new BulkStorageBoxItem())->getTable();
+        $boxItemQuery = BulkStorageBoxItem::query()->select("{$boxItemTable}.storage_batch_id", "{$boxItemTable}.commodity_id")
+            ->leftJoin($storageTable . ' as s', function ($join) use ($boxItemTable) {
+                $join->on($boxItemTable . '.warehouse_id', '=', 's.warehouse_id')
+                    ->on($boxItemTable . '.commodity_id', '=', 's.commodity_id')
+                    ->on($boxItemTable . '.container_id', '=', DB::Raw('s.container_id::bigint'))
+                    ->on($boxItemTable . '.storage_area', '=', 's.storage_area')
+                    ->whereNull('s.release_at');
+            })->where('mounted_count', '>', 0)
+            ->where('s.is_transport', '=', false)
+            ->where('s.source', '=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
+            ->whereNull('released_at');
+        $query = BulkWarehousesPutCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
+        return $query->count();
     }
 
     /**

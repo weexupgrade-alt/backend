@@ -211,6 +211,20 @@ class SortableOrder extends AppModel
         return $r;
     }
 
+    /**
+     * 订单 item 是否库存充足
+     * @return void
+     */
+    public function isAllItemsHasBackLog()
+    {
+        // 验证 item 是否库存充足
+        foreach ($this->items as $item) {
+            // 有不充足的就停止
+            if ($item->refresh()->lock_status != OrderItem::SKU_SUFFINCIENCY) {
+                throw new LogicException('订单 item BarCode: ' . $item->commodity->barCode . ' 锁定库存失败');
+            }
+        }
+    }
 
     /**
      * 库存核算中的订单，变更为确认状态

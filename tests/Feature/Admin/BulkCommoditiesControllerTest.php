@@ -18,6 +18,8 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
     use WithFaker;
 
     private $user = null;
+    private $bulkCommodity = null;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -30,13 +32,12 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
         $user->save();
 
         $this->user = $user;
-        factory(BulkCommodity::class)->createMany([
-            [
-                'user_id' => $user->id,
-                'barCode' => 'rem',
-                'state' => 'enabled',
-            ],
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $user->id,
+            'barCode' => 'rem',
+            'state' => 'enabled',
         ]);
+        $this->bulkCommodity = $bulkCommodity;
     }
 
     /**
@@ -50,7 +51,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
             'add_quantity' => 1,
             'after_quantity' => 1,
-            'commodity_id' => 1,
+            'commodity_id' => $this->bulkCommodity->id,
         ]);
 
         // 查询最新的储位

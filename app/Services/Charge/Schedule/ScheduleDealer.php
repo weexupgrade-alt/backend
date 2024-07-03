@@ -3,13 +3,13 @@
 namespace App\Services\Charge\Schedule;
 
 use App\AdminUser;
+use App\Helper;
 use App\Jobs\ChargeScheduleCreateJob;
 use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
 use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Services\Notify\ChargeScheduleNotify;
-use App\Helper;
 use App\Services\Notify\Feishu;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
@@ -102,5 +102,12 @@ class ScheduleDealer
     {
         $key = 'CHARGE_SCHEDULE_COUNT|' . $type . '|' . $symbol;
         return Cache::get($key, $default);
+    }
+
+    public static function getMountedCountRealAllChargeablesCount($type, $symbol)
+    {
+        $managerClass = ScheduleServer::getChargeManagerClass($type);
+        $key = 'CHARGE_SCHEDULE:' . $managerClass . ':' . $symbol;
+        return Cache::get($key, 0);
     }
 }

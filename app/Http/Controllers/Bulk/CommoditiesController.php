@@ -16,7 +16,6 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Models\WarehouseStorageTask;
-use App\OldBulkWarehouseInventoryLog;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\User;
@@ -147,12 +146,8 @@ class CommoditiesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
 
-        $oldModel = new OldBulkWarehouseInventoryLog();
-        // 新表旧表对齐字段
-        $fields = Schema::getColumnListing($oldModel->getTable());
-
         $query = BulkWarehouseInventoryLog::query()
-            ->select($fields)
+            ->with('commodity')
             ->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
 
         if ($multiSkuOrBarCode) {

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Home;
 
+use App\AdminUser;
 use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
@@ -9,6 +10,7 @@ use App\BulkWarehouseInventoryLog;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
 use App\Models\WarehouseStorageTask;
 use App\User;
 use App\Warehouse;
@@ -167,6 +169,7 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
 
     public function checkStart(WarehouseStorageTask $task, $container, $batch)
     {
+        auth('admin')->login(AdminUser::find(1));
         $task->runEvent('start');
         $task->refresh();
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_STARTING);
@@ -188,6 +191,24 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
 
     private function checkFinish(WarehouseStorageTask $task, $container, $batch, $commodity)
     {
+        $storage = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->first();
+        $requestParams = [
+            'shelves_data' => [
+                [
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => $task->count,
+                    'maxcount' => '300',
+                ]
+            ]
+        ];
+        $request = new FinishCommodityRequest();
+        $request->offsetSet('shelves_data',$requestParams['shelves_data']);
+        $task->commodityShelvesRequest = $request;
         $task->runEvent('finish');
 
         //验证小包产品库存扣减验证-1

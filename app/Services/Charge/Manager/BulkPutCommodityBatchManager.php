@@ -5,6 +5,7 @@ namespace App\Services\Charge\Manager;
 use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehousesPutCommodityBatch;
+use App\BulkWarehouseStorage;
 use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
@@ -14,6 +15,7 @@ use App\Services\Notify\NotifyServer;
 use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class BulkPutCommodityBatchManager extends ChargeManager
@@ -34,6 +36,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
     public static function getAllChargeables()
     {
         $query = BulkStorageBoxItem::chargeableItemsQuery();
+        self::getMountedCountRealAllChargeablesCountCache();
 
         $commodityBatchMap = [];
         $resultCollect = new Collection();
@@ -68,6 +71,38 @@ class BulkPutCommodityBatchManager extends ChargeManager
         }
 
         return $resultCollect;
+    }
+
+    public static function getMountedCountRealAllChargeablesCountCache()
+    {
+        $startTime = microtime(true);
+        $count = self::getMountedCountRealAllChargeablesCount();
+        $key = 'CHARGE_SCHEDULE:' . get_called_class() . ':' . Carbon::now()->format('Y-m-d');
+        Helper::WriteLog('charge_schedule', 'getMountedCountRealAllChargeablesCountCache count=' . $count . ',key=' . $key . ',time=' . number_format((microtime(true) - $startTime) * 1000, 2));
+        return Cache::put($key, $count, 3600 * 3 + 1800);
+    }
+
+    /**
+     * 以储位箱子表为主表关联储位表获取当前储位费计费总数
+     * @return int
+     */
+    public static function getMountedCountRealAllChargeablesCount()
+    {
+        $storageTable = (new BulkWarehouseStorage())->getTable();
+        $boxItemTable = (new BulkStorageBoxItem())->getTable();
+        $boxItemQuery = BulkStorageBoxItem::query()->select("{$boxItemTable}.storage_batch_id", "{$boxItemTable}.commodity_id")
+            ->leftJoin($storageTable . ' as s', function ($join) use ($boxItemTable) {
+                $join->on($boxItemTable . '.warehouse_id', '=', 's.warehouse_id')
+                    ->on($boxItemTable . '.commodity_id', '=', 's.commodity_id')
+                    ->on($boxItemTable . '.container_id', '=', DB::Raw('s.container_id::bigint'))
+                    ->on($boxItemTable . '.storage_area', '=', 's.storage_area')
+                    ->whereNull('s.release_at');
+            })->where('mounted_count', '>', 0)
+            ->where('s.is_transport', '=', false)
+            ->where('s.source', '!=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
+            ->whereNull('released_at');
+        $query = BulkWarehousesPutCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
+        return $query->count();
     }
 
     public function __construct(BulkWarehousesPutCommodityBatch $putCommodityBatch)
@@ -131,7 +166,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         // 体积换算 cm转换成m. 精度取小数4位
         $originVolume = sprintf("%f", $volumeOfMeter);
         //体积计算，不足0.001立方米按0.001立方米计算
-        $volume = ceil($originVolume * 1000)  / 1000;
+        $volume = ceil($originVolume * 1000) / 1000;
         // 计算总体积 ，精度也是按照 0.001 立方米计算
         $totalVolume = ceil($volume * $count * 1000) / 1000;
 
@@ -274,9 +309,9 @@ class BulkPutCommodityBatchManager extends ChargeManager
         }
 
         // 货型
-        $commodityType =  $bulkCommodity->getCommodityType();
+        $commodityType = $bulkCommodity->getCommodityType();
         // 库龄
-        $putOnDays =  $boxItem->putOnDays();
+        $putOnDays = $boxItem->putOnDays();
         // 获取当前库龄所处的价格区间
         // $putOnDayRange = $boxItem->getCurrentPrice($priceTable, true);
         // 库存
@@ -307,7 +342,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
             'height' => $bulkCommodity->height,
             'originVolume' => (string)$originVolume,
             'volume' => $volume,
-            'totalVolume' =>  $totalVolume,
+            'totalVolume' => $totalVolume,
             'count' => $count,
             'originPrice' => $originPrice,
             'charge' => $charge,
@@ -315,7 +350,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
             'finalCharge' => $finalCharge,
             'detail' => "单商品原始体积（立方米）： $originVolume, 单商品计算后体积 : ceil($originVolume *1000) / 1000 = $volume, 总体积： ceil($volume * $count) =  $totalVolume ,金额计算 round($originPrice * $totalVolume ,2) = $charge",
         ];
-        Helper::writeLog("bulk-storage-charge", "大宗：ID:{$boxItem->id}, 商品:{$bulkCommodity->barCode}"  . ", 仓租计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
+        Helper::writeLog("bulk-storage-charge", "大宗：ID:{$boxItem->id}, 商品:{$bulkCommodity->barCode}" . ", 仓租计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
         return [$finalCharge, $logMeta];
     }
@@ -360,7 +395,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
      */
     protected function boxItemExtraCharge(BulkStorageBoxItem $boxItem, BulkCommodity $bulkCommodity, $priceTable)
     {
-        $originPrice =  $boxItem->getCurrentPrice($priceTable);
+        $originPrice = $boxItem->getCurrentPrice($priceTable);
 
         //处于免租期内，无旺季附加费
         if ($originPrice <= 0) {
