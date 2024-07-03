@@ -14,7 +14,7 @@ use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use App\SortableOrder;
+use App\LockableOrder;
 use App\Warehouse;
 use App\WarehousesStorage;
 use Illuminate\Console\Command;
@@ -201,7 +201,11 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
     {
         Helper::writeLog($this->logFile, '排查是否有库存充足，但未有锁库存的情况' . $type);
         $query = $type == BulkOutboundOrder::class ? BulkOutboundOrder::query() : OutboundOrder::query();
-        $orders = $query->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
+        $orders = $query->whereIn('state', [
+            LockableOrder::STATE_WAITING_FOR_SORT,
+            BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+            BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+        ])
             ->where('stock_sufficiency', false)
             ->orderBy('confirm_at', 'asc')->get();
 
@@ -375,7 +379,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         'storage_area' => Warehouse::AREA_RACK,
                     ])->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
                     ->first();
-                    if (empty($container)) {
+                    if (empty($container) && $item->commodity->getOutboundArea($order->warehouse_id) == Warehouse::AREA_RACK) {
                         $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：等待补货，但没有占据流通区储位";
                         Helper::writeLog($this->logFile, $message);
                         $messages[] = $message;

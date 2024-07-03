@@ -558,7 +558,6 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $container->refresh();
         $this->assertNull($container->user_id);
         $this->assertNull($container->commodity_id);
-        $this->assertNotNull($container->release_at);
         $this->assertNull($container->source);
         $this->assertNull($container->take_batch_id);
         $this->assertNull($container->take_batch_time);

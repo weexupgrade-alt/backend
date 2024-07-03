@@ -855,10 +855,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      * Label 图片打水印
      * @return bool
      */
-        /**
-     * Label 图片打水印
-     * @return bool
-     */
     public function labelImageWatermarkByKafka($scene = '')
     {
 
@@ -1929,14 +1925,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             // 取消对应的机器人拣货作业
             $model->cancelRobotOrderJob();
-        });
-
-        // 恢复订单需要重新确定有货|无货状态，并尝试锁库存
-        self::restored(function (OutboundOrder $order) {
-            \DB::transaction(function () use ($order) {
-                $order->tryLockStockSufficiency();
-                $order->tryLockItems();
-            });
         });
 
         self::saving(function (OutboundOrder $model) {

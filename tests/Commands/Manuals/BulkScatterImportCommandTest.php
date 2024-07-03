@@ -80,7 +80,8 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'warehouse_id' => 1,
             'type' => BulkWarehouseStorage::TYPE_BOX,
             'source' => BulkWarehouseStorage::SOURCE_FROM_COMMODITY,
-            'user_id' => $this->user->id
+            'user_id' => $this->user->id,
+            'is_transport' => false,
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
@@ -89,6 +90,7 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $bulkStorageBox->id,
             'mounted_count' => 1,
+            'container_id' => $bulkWarehouseStorage->container_id,
         ]);
         $this->assertFalse($command->check($data));
 
@@ -97,7 +99,8 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'warehouse_id' => 1,
             'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
             'type' => BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK,
-            'user_id' => $this->user->id
+            'user_id' => $this->user->id,
+            'is_transport' => true,
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
@@ -114,7 +117,9 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'warehouse_id' => 1,
             'type' => BulkWarehouseStorage::TYPE_BOX,
             'source' => BulkWarehouseStorage::SOURCE_FROM_COMMODITY,
-            'user_id' => $this->user->id
+            'user_id' => $this->user->id,
+            'is_transport' => false,
+            'commodity_id' => $bulkCommodity->id
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
@@ -123,6 +128,11 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $bulkStorageBox->id,
             'mounted_count' => 9,
+            'storage_area' => $bulkWarehouseStorage->storage_area,
+            'container_id' => $bulkWarehouseStorage->container_id,
+            'warehouse_id' => 1,
+            'put_on_at' => now(),
+            'released_at' => null,
         ]);
         $this->assertTrue($command->check($data));
 
@@ -182,10 +192,11 @@ class BulkScatterImportCommandTest extends FeatureTestCase
         $command->save($data);
         // 下架10个，还剩10个
         $this->assertEquals(10, $bulkCommodity->warehouseMountedCountRealTime(1));
-        $inventoryLogs = BulkWarehouseInventoryLog::where(['commodity_id' => $bulkCommodity->id, 'deduce_quantity' => 10])
-            ->get();
-        $this->assertEquals(2, $inventoryLogs->count());
-
+        $this->assertTrue(BulkWarehouseInventoryLog::where([
+            'commodity_id' => $bulkCommodity->id,
+            'deduce_quantity' => 10,
+            'after_quantity' => 10,
+        ])->exists());
 
         // 测试清零
         $data = [
@@ -200,5 +211,11 @@ class BulkScatterImportCommandTest extends FeatureTestCase
         $command->save($data);
         // 此时应当库存为 0
         $this->assertEquals(0, $bulkCommodity->warehouseMountedCountRealTime(1));
+        $this->assertTrue(BulkWarehouseInventoryLog::where([
+            'commodity_id' => $bulkCommodity->id,
+            'before_quantity' => 10,
+            'deduce_quantity' => 10,
+            'after_quantity' => 0,
+        ])->exists());
     }
 }

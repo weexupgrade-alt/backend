@@ -10,10 +10,8 @@ use App\Services\Lock\SimpleRoughLock;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * 分拣类，在此类中处理分拣逻辑，尽可能屏蔽大宗和小包的差异
- * 24年6月： 因为大宗将扩展储位3.0的功能，此类功能扩展为：锁定库存相关逻辑。
- * 后续可以可以考虑修改一个类名，SortableOrder 不足体现其功能
- *
+ * LockableOrder: 可锁定订单，把订单锁定的相关逻辑抽象到这个类中
+
  * 大宗和小包订单继承自此类
  * @property int|string $warehouse_id
  * @property bool|null $stock_sufficiency
@@ -30,7 +28,7 @@ use Illuminate\Database\Eloquent\Collection;
  * @method int markBarcodesToPDFByKafka()
  * @method bool labelImageWatermarkByKafka()
  */
-class SortableOrder extends AppModel
+class LockableOrder extends AppModel
 {
     //订单状态
     const STATE_CONFIRMING = 'confirming'; //确认中，用于打印水印。 打印成功，则进入下一状态，否则还原为上一状态
@@ -108,6 +106,10 @@ class SortableOrder extends AppModel
         $this->refresh();
         if (true === $this->stock_sufficiency && !$forceRecount) {
             Helper::writeLog('inventory', "订单 {$this->orderId} 已经锁定库存，无需重复锁定");
+            return false;
+        }
+
+        if ($this->is_transport === true) { // 防御编程：转运订单 无需锁库存
             return false;
         }
 
@@ -295,6 +297,10 @@ class SortableOrder extends AppModel
             Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 为缺货，不生成下架方案");
             return;
         }
+        if ($this->is_transport === true) {
+            Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 为转运订单，不生成下架方案");
+            return;
+        }
 
         \DB::transaction(function () {
             $areaRack = 0; // 流通区发货 SKU 数
@@ -448,6 +454,21 @@ class SortableOrder extends AppModel
                 $item->lock_status = null;
                 $item->save();
             }
+        });
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+
+        // 对于需要锁库存的订单，恢复订单需要重新确定有货|无货状态，并尝试锁库存
+        self::restored(function ($order) {
+            \DB::transaction(function () use ($order) {
+                if ($order instanceof OutboundOrder || $order->is_transport === false) {
+                    $order->tryLockStockSufficiency();
+                    $order->tryLockItems();
+                }
+            });
         });
     }
 }

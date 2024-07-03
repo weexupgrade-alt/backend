@@ -461,7 +461,8 @@ class BulkWarehouseInventoryBuilder
      * @param $source
      * @return mixed
      */
-    public function sourceForChangeMethod($source) {
+    public function sourceForChangeMethod($source)
+    {
         $changeMethod = [
             // 大宗头程上架
             BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,

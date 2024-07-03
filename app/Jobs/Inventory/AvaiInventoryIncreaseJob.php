@@ -5,17 +5,11 @@ namespace App\Jobs\Inventory;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Exceptions\InventoryException;
-use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
-use App\SortableOrder;
-use App\Warehouse;
-use Illuminate\Database\QueryException;
+use App\LockableOrder;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Queue\SerializesModels;
@@ -124,7 +118,11 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             $query = $this->type == OutboundOrder::class ? OutboundOrder::query() : BulkOutboundOrder::query();
             $orderQuery = $query
                 ->where('user_id', $commodity->user_id)
-                ->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
+                ->whereIn('state', [
+                    LockableOrder::STATE_WAITING_FOR_SORT,
+                    BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+                    BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                ])
                 ->where('stock_sufficiency', false)
                 ->whereHas('items', function ($query) use ($commodity, $availableCount) {
                     $query->where('commodity_id', $commodity->id)
@@ -145,7 +143,11 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
         Helper::writeLog('item_lock', "relock item in available increase job, commodity_id: {$commodity->id}, warehouse_id: {$this->warehouseId}");
         $query = $this->type == OutboundOrder::class ? OutboundOrder::query() : BulkOutboundOrder::query();
         $orders = $query->where('user_id', $commodity->user_id)
-            ->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
+            ->whereIn('state', [
+                LockableOrder::STATE_WAITING_FOR_SORT,
+                BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+                BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+            ])
             ->where('stock_sufficiency', true) // 必须要订单所有 sku 都库存充足。如果是增加库存的操作，如上架/撤回订单，该脚本的前面的逻辑会将订单置为库存充足
             ->whereHas('items', function ($query) use ($commodity) {
                 $query->where('commodity_id', $commodity->id)

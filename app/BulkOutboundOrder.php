@@ -132,7 +132,7 @@ use Illuminate\Support\Str;
  * @method        static \Illuminate\Database\Query\Builder|BulkOutboundOrder withoutTrashed()
  * @mixin         \Eloquent
  */
-class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
+class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
 {
     use HasSnowflakePrimary;
     use ImagesToPdf;
