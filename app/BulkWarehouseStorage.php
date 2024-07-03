@@ -233,6 +233,15 @@ class BulkWarehouseStorage extends Storage implements Auditable
     public function tryRelease($from = null)
     {
         Helper::writeLog('storage_release', "bulk_storage_try_release {$this->id},  {$this->containerId} , {$this->commodity_id} {$from}");
+
+        // 之所以尝试在这里释放箱子，是因为接下来就有判断，如果箱子还存在，储位则不释放
+        // 那么就需要在调用此函数之前，确保箱子已经释放了，否则储位会释放不了
+        // 所以这里 尝试释放储位的箱子，这样避免在外部需要先释放箱子，再释放储位
+        $this->storageBoxes->each(function ($box) {
+            $box->tryRelease();
+        });
+
+        // 如果有箱子还未释放，不释放储位
         if ($this->storageBoxes()->count() > 0) {
             Helper::writeLog('storage_release', "box Count： {$this->storageBoxes()->count()}, return ");
             return;
@@ -267,7 +276,6 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $this->source = null;
         $this->take_batch_id = null;
         $this->take_batch_time = null;
-        $this->commodity_id = null;
         $this->is_transport = false; // 去掉转运标识
         $this->commodity_id = null;
         $this->maxcount = 0;

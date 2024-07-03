@@ -62,13 +62,12 @@ class InventoryCheck2 extends Command
      */
     private function getLatestBeforeToday($item, $type)
     {
-        $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id, false);
+        $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
         $beforeLog = $query->where('created_at', '<', now()->subDay()->startOfDay())
             ->latest('id')->first();
         if (!$beforeLog) {
             $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id, true);
-            $beforeLog = $query->where('created_at', '<', '2024-01-01 00:00:00')
-                ->latest('id')->first();
+            $beforeLog = $query->latest('id')->first();
         }
         if ($beforeLog && $beforeLog->total_quantity) {
             return $beforeLog->total_quantity;
