@@ -241,7 +241,7 @@ class ReturnPlanEntriesController extends BaseController
                                 $stockTakeItemsArray[$key]['count'] -= $putCount;
                                 // 这个上架数据的数量清零。
                                 $putCount = 0;
-                            } else if ($stockTakeItem['count'] < $putCount) {
+                            } elseif ($stockTakeItem['count'] < $putCount) {
                                 // 如果清点单里面的数量小于需要上架的数量，那么也给上了，剩下需要上架的数量从其他地方去找
                                 $putData = $data;
                                 $putData['count'] = $stockTakeItem['count'];

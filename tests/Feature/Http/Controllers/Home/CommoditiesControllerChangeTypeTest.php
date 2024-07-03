@@ -207,7 +207,7 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
             ]
         ];
         $request = new FinishCommodityRequest();
-        $request->offsetSet('shelves_data',$requestParams['shelves_data']);
+        $request->offsetSet('shelves_data', $requestParams['shelves_data']);
         $task->commodityShelvesRequest = $request;
         $task->runEvent('finish');
 

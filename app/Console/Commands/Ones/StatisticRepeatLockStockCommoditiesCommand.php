@@ -379,7 +379,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         'storage_area' => Warehouse::AREA_RACK,
                     ])->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
                     ->first();
-                    if (empty($container)) {
+                    if (empty($container) && $item->commodity->getOutboundArea($order->warehouse_id) == Warehouse::AREA_RACK) {
                         $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：等待补货，但没有占据流通区储位";
                         Helper::writeLog($this->logFile, $message);
                         $messages[] = $message;

@@ -127,7 +127,7 @@ class CommodityScatterImportCommand extends Command
                     /**
                      * @psalm-suppress UndefinedInterfaceMethod
                      */
-                    auth('admin')->login(AdminUser::oldest()->first()); // 因为
+                    auth('admin')->login(AdminUser::oldest()->first()); // 因为在 ShelvesManager 需要读取管理员的 id , 所以这里登录一个管理员
                     $manager = new ShelvesManager('commodity', $commodity->id, $warehouseId, $count, ShelvesManager::SOURCE_TYPE_WAREHOUSE_SCATTERED, $commodity->id);
                     $manager->userId = $commodity->user_id;
                     $shelvesStorageInfo = $manager->shelvesStorageInfo();
