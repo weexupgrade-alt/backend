@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Http\Requests\Admin\InventoryLogsController\IndexRequest;
 use App\OldWarehouseInventoryLog;
 use App\WarehouseInventoryLog;
+use App\WarehousesStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Schema;
@@ -46,7 +47,17 @@ class InventoryLogsController extends BaseController
             });
 
         if ($containerId) {
-            $logsQuery->where('container_id', $containerId);
+            // 储位编号转为储位id
+            $queryContainer = WarehousesStorage::query()
+                ->where(function (Builder $query) use ($containerId) {
+                    $query->where('container_id', $containerId)
+                        ->orWhere('letter_container_id', $containerId);
+                })
+                ->first();
+            $containerId = $queryContainer->id ?? null;
+            if ($containerId) {
+                $logsQuery->where('container_id', $containerId);
+            }
         }
 
         if ($queryDateRange) {
@@ -66,6 +77,20 @@ class InventoryLogsController extends BaseController
         }
 
         $logs = $logsQuery->paginate(request('perPage', 20));
+
+        /** @psalm-suppress UndefinedInterfaceMethod  */
+        $collect = $logs->getCollection()->transform(function ($log) {
+            // 将返回的 container 内容替换为 join_container_id
+            $rawContainer = $log->rawContainer();
+            $log->container = $rawContainer ?? $log->container;
+            $log->container_id = $rawContainer ?? $log->container;
+
+            return $log;
+        });
+
+        /** @psalm-suppress UndefinedInterfaceMethod  */
+        $logs->setCollection($collect->values());
+
         return $this->response($logs);
     }
 }

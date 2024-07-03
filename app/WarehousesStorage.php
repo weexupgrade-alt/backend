@@ -665,4 +665,13 @@ class WarehousesStorage extends Storage implements Auditable
 
         return false;
     }
+
+    /**
+     * 获取拼接的储位编号
+     * @return string
+     */
+    public function getJoinContainerIdAttribute()
+    {
+        return $this->letter_container_id ? $this->letter_container_id . '(' . $this->container_id . ')' : $this->container_id;
+    }
 }
