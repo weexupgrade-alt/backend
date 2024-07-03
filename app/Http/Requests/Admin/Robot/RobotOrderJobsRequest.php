@@ -27,6 +27,7 @@ class RobotOrderJobsRequest extends FormRequest
             ],
             'withTrashed' => 'boolean',
             'filterFailed' => 'boolean',
+            'isBulk' => 'boolean',
             'warehouse_id' => 'numeric|gt:0|nullable',
             'admin_id' => 'numeric|gt:0|nullable',
             'robot_id' => 'numeric|gt:0|nullable',

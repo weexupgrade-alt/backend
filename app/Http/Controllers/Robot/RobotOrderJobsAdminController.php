@@ -39,6 +39,7 @@ class RobotOrderJobsAdminController extends Controller
         $barcodeOrSku = $request->input('barcodeOrSku');
         $withTrashed = $request->input('withTrashed', true); // 是否显示已删除的作业
         $filterFailed = $request->input('filterFailed', false); // 是否筛选已失败的作业
+        $isBulk = $request->input('isBulk', false); // 区分大宗小包的作业
 
         $query = $this->chainQueryWithRequest(
             RobotOrderJob::query()
@@ -57,8 +58,9 @@ class RobotOrderJobsAdminController extends Controller
             $searchList
         );
 
-        $query = $query->whereHas('tasks', function ($query) use ($orderId, $barcodeOrSku) {
-            $query->withTrashed();
+        $query = $query->whereHas('tasks', function ($query) use ($orderId, $barcodeOrSku, $isBulk) {
+            $outboundOrderClass = $isBulk ? BulkOutboundOrder::class : OutboundOrder::class;
+            $query->withTrashed()->where('orderable_type', $outboundOrderClass);
             $orderId && $query->where('order_sn', $orderId);
             if ($barcodeOrSku) {
                 $query->where(function ($subQuery) use ($barcodeOrSku) {
@@ -112,6 +114,7 @@ class RobotOrderJobsAdminController extends Controller
                             ->where('state', RobotOrderJobTask::STATE_COMPLETED);
         // 区分大宗/小包
         $isBulk = $this->isBulkRoute();
+        /** @var OutboundOrder|BulkOutboundOrder $outboundOrderClass */
         $outboundOrderClass = $isBulk ? BulkOutboundOrder::class : OutboundOrder::class;
         // 优先匹配 料箱编号
         if ($searchLabelSn) {

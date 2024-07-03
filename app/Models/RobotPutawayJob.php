@@ -179,6 +179,7 @@ class RobotPutawayJob extends Model implements Auditable
         return [
             self::SOURCE_TYPE_TRANSFER,
             self::SOURCE_TYPE_WAREHOUSE_ENTRY,
+            self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
         ];
     }
     public static function getStateLists()
