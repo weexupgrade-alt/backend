@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\BackendTask;
 use App\Http\Requests\Admin\BulkOutboundOrders\ParcelImgArchiveRequest;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
 
@@ -565,15 +566,40 @@ class BulkOutboundOrdersController extends BaseController
 
     public function printPickList($id, PrintPickListRequest $request)
     {
+        /** @var BulkOutboundOrder $order */
         $order = BulkOutboundOrder::find($id);
 
         if (!$order->canPrintBatch()) {
             throw new LogicException("订单状态错误{$order->state}, 无法查看拣货单.");
         }
 
-        $commodities = $order->commodityStorages();
+        // 转运订单
+        if ($order->is_transport) {
+            $commodities = $order->commodityStorages();
 
-        return view('admin.bulk.outbound-orders.pick-list', ['order' => $order, 'commodities' => $commodities]);
+            return view('admin.bulk.outbound-orders.pick-list-transport', ['order' => $order, 'commodities' => $commodities]);
+        } else {
+            // 非转运订单
+            $pickLists = [];
+            foreach ($order->items as $orderItem) {
+                // 读出下架方案，并按照储位合并
+                $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+                    'source_id' => $order->id,
+                    'commodity_id' => $orderItem->commodity_id,
+                ])
+                ->get();
+
+                foreach ($backLogs as $backLog) {
+                    if (!isset($pickLists[$backLog->warehouses_storages_id])) {
+                        $pickLists[$backLog->warehouses_storages_id] = $backLog;
+                    } else {
+                        $pickLists[$backLog->warehouses_storages_id]->count += $backLog->count;
+                    }
+                }
+            }
+
+            return view('admin.bulk.outbound-orders.pick-list', ['order' => $order, 'pickLists' => $pickLists]);
+        }
     }
 
     public function printSubBoxList($id, PrintSubBoxListRequest $request)

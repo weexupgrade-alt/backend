@@ -189,14 +189,15 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $histories = $this->histories()->whereNull('released_at')->get();
 
         if (count($histories) == 0) {
-            \App\Services\Notify\Feishu::sendNotifyText('[' . $this->id . ']找不到该储位历史记录', Feishu::LEVEL_WARN, [
+            Feishu::sendNotifyText('【大宗储位】' . $this->id . '找不到该储位历史记录', Feishu::LEVEL_WARN, [
                 Feishu::TAG_STORAGE,
             ]);
             throw new InventoryException('[' . $this->id . ']找不到该储位历史记录');
         }
 
         if (count($histories) > 1) {
-            \App\Services\Notify\Feishu::sendNotifyText('[' . $this->id . ']未释放的储位历史记录不止1条', Feishu::LEVEL_WARN, [
+            $content = '【大宗储位】' . $this->id . '；操作储位时发现储位未释放的历史记录不止1条';
+            Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_WARN, [
                 Feishu::TAG_STORAGE,
             ]);
             throw new InventoryException('[' . $this->id . ']未释放的储位历史记录不止1条');
@@ -1245,7 +1246,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
             Helper::writeLog('bulktransfer', "get container");
             Helper::writeLog('bulktransfer', $container);
             if (!$container) {
-                throw new LogicException("库存不足");
+                throw new LogicException("无可用储位");
             }
             $recommendContainers[] = $container;
         } elseif ($storageArea == Warehouse::AREA_STACK) {
