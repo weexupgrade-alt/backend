@@ -73,6 +73,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                 $rows[$key]['tracking_no'] = $val->box_tracking_no;
                 $rows[$key]['mounted_count'] = $val->mounted_count;
                 $rows[$key]['time'] = $val->created_at->format('Y-m-d H:i:s');
+                $rows[$key]['storage_area'] = $val->storage_area;
             }
             $items[$k]->storageItems = $rows;
         }

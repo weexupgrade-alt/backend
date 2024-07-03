@@ -311,7 +311,8 @@ class WarehouseStorageTask extends Model implements Auditable
         $result = [];
         $backLogs = $this->backLogs();
         foreach ($backLogs as $backLog) {
-            $backLog->container_id = $backLog->container()->first()->join_container_id;
+            $container = $backLog->container()->first();
+            $backLog->container_id = $container->join_container_id ?? null;
             if (!isset($result[$backLog->warehouses_storages_id])) {
                 $result[$backLog->warehouses_storages_id] = $backLog;
             } else {
