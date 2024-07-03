@@ -47,6 +47,14 @@ class CreateV2WarehouseInventoryLogHistoriesTable extends Migration
             $table->string('storage_area')->nullable()->comment('储位区域');
             $table->timestamps();
             $table->softDeletes();
+
+            //索引
+            $table->index('commodity_id');
+            $table->index(['created_at', 'data_type']);
+            $table->index(['updated_at', 'data_type']);
+            $table->index('user_id');
+            $table->index(['data_type', 'event']);
+            $table->index('meta', 'v2_warehouse_inventory_log_histories_meta_index', 'gin');
         });
     }
 
