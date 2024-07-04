@@ -36,6 +36,7 @@ use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
 use App\Services\Inventory\StockTakeManager\RobotBulkWarehouseEntriesNonTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
 use App\Services\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
+use App\Services\Inventory\StockTakeManager\StockTakeManager;
 
 class RobotPutawayJobsAdminController extends Controller
 {
@@ -144,10 +145,12 @@ class RobotPutawayJobsAdminController extends Controller
         }
         // 区分大宗/小包
         $isBulk = $this->isBulkRoute();
+        /** @var WarehouseEntry|BulkWarehouseEntry $entryClass */
         $entryClass = $isBulk ? BulkWarehouseEntry::class : WarehouseEntry::class;
         $sourceType = $isBulk ? ShelvesManager::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT : ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES;
         $dataType = $isBulk ? 'bulk_commodity' : 'commodity';
 
+        /** @var WarehouseEntry|BulkWarehouseEntry $entry */
         $entry = $entryClass::where('entryId', $entryId)->with([
             'boxes' => function ($q) use ($boxId) {
                 if ($boxId) {
@@ -244,6 +247,7 @@ class RobotPutawayJobsAdminController extends Controller
         $managerClass = WarehouseEntriesStocktake::getRobotStockTakeManager($sourceType);
         // 机器人部分参数
         $toteId = $request->input('tote_id');
+        /** @var RobotWarehouseEntriesStockTakeManager|RobotBulkWarehouseEntriesNonTransportStockTakeManager $manager */
         $manager = new $managerClass($commodities, $sourceType, $sourceId, $toteId, $containerStandard, $hasLiveUnloadingCharge);
         // 存储数据
         $manager->stockTake();

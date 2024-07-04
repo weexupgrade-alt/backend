@@ -60,7 +60,7 @@ class BulkWarehouseManager
             /** @var BulkWarehouseStorage|null $container */
             list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true, $storageBatch->user_id);
             // 处理是否放满的逻辑
-            if (is_bool($isFull)) {
+            if (boolval($isFull) === true) {
                 $container->is_full = $isFull;
                 $container->save();
             }

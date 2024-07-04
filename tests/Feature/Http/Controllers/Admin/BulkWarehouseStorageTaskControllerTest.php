@@ -8,6 +8,7 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
+use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
@@ -273,7 +274,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         $stackBox = factory(BulkStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        $stackItem = factory(BulkStorageBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $stackBox->id,
             'warehouse_id' => $containerStack->warehouse_id,
@@ -281,6 +282,9 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'container_id' => $containerStack->container_id,
             'mounted_count' => 10,
         ]);
+        $containerStack->take_batch_id = $stackItem->id;
+        $containerStack->take_batch_time = $stackItem->put_on_at;
+        $containerStack->save();
         $task = factory(WarehouseStorageTask::class)->create([
             'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
             'source_id' => $bulkCommodity->id,
@@ -314,6 +318,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerRack = factory(BulkWarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
+            'user_id' => $bulkCommodity->user_id,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
             'release_at' => null,
@@ -321,12 +326,20 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         $rackBox = factory(BulkStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        $rackItem = factory(BulkStorageBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $rackBox->id,
             'warehouse_id' => $containerRack->warehouse_id,
             'storage_area' => $containerRack->storage_area,
             'container_id' => $containerRack->container_id,
+        ]);
+        $containerRack->take_batch_id = $rackItem->id;
+        $containerRack->take_batch_time = $rackItem->put_on_at;
+        $containerRack->save();
+        factory(BulkStorageHistory::class)->create([
+            'container_id' => $containerRack->id,
+            'user_id' => $bulkCommodity->user_id,
+            'released_at' => null,
         ]);
         $targetContaner = factory(BulkWarehouseStorage::class)->create([
             'commodity_id' => null,

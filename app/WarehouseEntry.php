@@ -103,6 +103,10 @@ class WarehouseEntry extends AppModel implements Auditable
 
     protected $table = 'v2_warehouse_entries';
 
+    protected $casts = [
+        'state_table' => 'array',
+    ];
+
     public static function getFilters()
     {
         return [
@@ -521,6 +525,14 @@ class WarehouseEntry extends AppModel implements Auditable
         }
     }
 
+    public function saveStateTable()
+    {
+        $this->state_table = array_merge($this->state_table ?? [], [
+            $this->state => Carbon::now(),
+        ]);
+        $this->save();
+    }
+
     // IChargeable implements
     public function runCharge($params)
     {
@@ -631,6 +643,7 @@ class WarehouseEntry extends AppModel implements Auditable
 //                $res[$commodity->id] = $manager->result;
 //            }
 
+            $this->saveStateTable();
             // 入库单可重复上架，只有第一次上架需要执行finished
             if ($this->canRunEvent('finished')) {
                 $this->runEvent('finished');

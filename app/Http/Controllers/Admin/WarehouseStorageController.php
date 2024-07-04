@@ -77,7 +77,7 @@ class WarehouseStorageController extends BaseController
             // tracking 支持多选
             $trackingList = explode(',', $tracking);
             $box = ReturnPlanEntryBox::query()->whereIn('trackingNumber', $trackingList)->get();
-            if (!empty($box)) {
+            if ($box->count() > 0) {
                 $sourceId = implode(',', $box->pluck('entry_id')->unique()->toArray());
             } else {
                 // tracking 查询比较特殊，独立于 sourceId 的查询，这里如果查询不到箱子，则返回一个空数据，表明没有清点数据

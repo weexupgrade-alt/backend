@@ -149,7 +149,9 @@ class WarehouseStorageTaskController extends BaseController
     {
         // 区分大宗/小包
         $isBulk = $this->isBulkRoute();
+        /** @var Commodity|BulkCommodity $commodityClass */
         $commodityClass = $isBulk ? BulkCommodity::class : Commodity::class;
+        /** @var WarehousesStorage|BulkWarehouseStorage $storageClass */
         $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
 
         $barCode = $request->input('barCode', null);
@@ -273,8 +275,11 @@ class WarehouseStorageTaskController extends BaseController
 
         // 区分大宗/小包
         $isBulk = $this->isBulkRoute();
+        /** @var BulkWarehouseStorage|WarehousesStorage $storageClass */
         $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
+        /** @var OutboundOrder|BulkOutboundOrder $orderClass */
         $orderClass = $isBulk ? BulkOutboundOrder::class : OutboundOrder::class;
+        /** @var OrderItem|BulkOutboundOrderDeliveryItem $itemClass */
         $itemClass = $isBulk ? BulkOutboundOrderDeliveryItem::class : OrderItem::class;
         $sourceType = $isBulk ? WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER : WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER;
 
@@ -329,6 +334,7 @@ class WarehouseStorageTaskController extends BaseController
 
         // 区分大宗/小包
         $isBulk = $this->isBulkRoute();
+        /** @var WarehousesStorage|BulkWarehouseStorage $storageClass */
         $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
 
         $containers = $storageClass::whereIn('id', explode(',', $ids))->get();
@@ -336,6 +342,7 @@ class WarehouseStorageTaskController extends BaseController
         \DB::transaction(function () use ($containers, &$tasks, $isBulk) {
             /** @var BulkWarehouseStorage|WarehousesStorage $container */
             foreach ($containers as $container) {
+                /** @var Commodity|BulkCommodity $commodity */
                 $commodity = $container->commodity;
                 // 先查看有无进行中任务：
                 $sourceType = $isBulk ? WarehouseStorageTask::SOURCE_BULK_RACK_COMMODITIES_TRANSFER : WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER;
@@ -511,6 +518,7 @@ class WarehouseStorageTaskController extends BaseController
     {
         // 区分大宗/小包
         $isBulk = $this->isBulkRoute();
+        /** @var Commodity|BulkCommodity $commodityClass */
         $commodityClass = $isBulk ? BulkCommodity::class : Commodity::class;
 
         $barCode = $request->input('barCode');
@@ -536,6 +544,7 @@ class WarehouseStorageTaskController extends BaseController
             ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
 
+        /** @var BulkWarehouseStorage|WarehousesStorage $storageClass */
         $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
         if ($task) {
             /** @var WarehousesStorage|BulkWarehouseStorage $fromContainer */
@@ -543,7 +552,7 @@ class WarehouseStorageTaskController extends BaseController
             // 应该要重新推荐储位， 因为之前推荐过的储位可能已经失效了
             $transferType = $isBulk ? WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER : WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER;
             $recommendArea = $task->source_type === $transferType ? $fromContainer->storage_area : ($fromContainer->storage_area == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK);
-            $recommendContainers = $storageClass::getCommodityTransferContainer($commodity->id, $warehouseId, $recommendArea, $fromContainer, $task->source_type, $commodityClass);
+            $recommendContainers = $storageClass::getCommodityTransferContainer($commodity->id, $warehouseId, $recommendArea, $fromContainer, $task->source_type);
             $task->updateRecommendContainer($recommendContainers);
             $task['containers'] = $recommendContainers;
             $task['exist'] = true;
@@ -581,6 +590,7 @@ class WarehouseStorageTaskController extends BaseController
 
         // 区分大宗/小包
         $isBulk = $this->isBulkRoute();
+        /** @var Commodity|BulkCommodity $commodityClass */
         $commodityClass = $isBulk ? BulkCommodity::class : Commodity::class;
 
         $commodityId = request('commodity_id');
@@ -590,6 +600,7 @@ class WarehouseStorageTaskController extends BaseController
         $sourceType = request('source_type');
         $count = request('count'); // 跨区域转移，需要数量
 
+        /** @var BulkWarehouseStorage|WarehousesStorage $storageClass */
         $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
         $crossSourceType = $isBulk ? WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER : WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER;
         $transferSourceType = $isBulk ? WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER : WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER;
@@ -674,7 +685,9 @@ class WarehouseStorageTaskController extends BaseController
 
         // 区分大宗/小包
         $isBulk = $this->isBulkRoute();
+        /** @var Commodity|BulkCommodity $commodityClass */
         $commodityClass = $isBulk ? BulkCommodity::class : Commodity::class;
+        /** @var WarehousesStorage|BulkWarehouseStorage $storageClass */
         $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
 
         $id = request('id');

@@ -85,7 +85,6 @@ class StorageRelationCheck extends Command
         $dataType = 'bulk_commodity';
         $allCheck = [];
         //储位表和储位历史关联是否有异常
-        //检查储位历史关联储位是否有异常
         $check = $this->checkHistoryStorage($dataType);
         $allCheck = array_merge($allCheck, $check);
 
@@ -114,7 +113,6 @@ class StorageRelationCheck extends Command
         $dataType = 'commodity';
         $allCheck = [];
         //储位表和储位历史关联是否有异常
-        //检查储位历史关联储位是否有异常
         $check = $this->checkHistoryStorage($dataType);
         $allCheck = array_merge($allCheck, $check);
 
@@ -134,8 +132,7 @@ class StorageRelationCheck extends Command
     }
 
     /**
-     * 检查储位表和储位历史关联是否有异常
-     * 检查储位历史关联储位是否有异常
+     * 储位表和储位历史关联是否有异常
      * @param string $dataType
      * @return array
      */
@@ -143,21 +140,15 @@ class StorageRelationCheck extends Command
     {
         $warehousesStoragesTable = $this->tabels[self::TABLE_WAREHOUSE_STORAGES_NAME];
         $storageHistoriesTable = $this->tabels[self::TABLE_STORAGE_HISTORIES_NAME];
-        //检查储位表和储位历史关联是否有异常
-        $sql = "select *
-            from {$storageHistoriesTable} as h
-                left join {$warehousesStoragesTable} as s on h.container_id = s.id and s.release_at is null
-            where h.data_type = '{$dataType}' and h.released_at is null and s.id is null";
-        $returnHis = $this->checkReturn(DB::select($sql), '检查储位历史（' . $storageHistoriesTable . '）和储位（' . $warehousesStoragesTable . '）表的关联数据', $dataType);
 
-        //检查储位历史关联储位是否有异常
+        //储位表和储位历史关联是否有异常
         $sql = "select *
             from {$warehousesStoragesTable} as s
                  left join {$storageHistoriesTable} as b on b.container_id = s.id and b.released_at is null
             where s.data_type = '{$dataType}' and commodity_id is not null and s.release_at is null
               and b.id is null;";
         $returnStorage = $this->checkReturn(DB::select($sql), '检查储位表（' . $warehousesStoragesTable . '）和储位历史（' . $storageHistoriesTable . '）表的关联数据', $dataType);
-        return [$returnHis, $returnStorage];
+        return [$returnStorage];
     }
 
     /**
@@ -177,7 +168,9 @@ class StorageRelationCheck extends Command
                     s.release_at is null
             where s.is_transport = false and sbc.mounted_count > 0 and sbc.data_type = '{$dataType}'
               and sbc.deleted_at is null and s.id is null;";
-        $return = $this->checkReturn(DB::select($sql), '检查储位箱子物品（' . $storageBoxCommoditiesTable . '）和储位（' . $warehousesStoragesTable . '）表的关联数据', $dataType);
+        $return = $this->checkReturn(DB::select($sql), '非转运业务检查储位箱子物品（' . $storageBoxCommoditiesTable . '）和储位（' . $warehousesStoragesTable . '）表的关联数据', $dataType);
+
+
         return [$return];
     }
 
@@ -189,13 +182,13 @@ class StorageRelationCheck extends Command
     {
         $warehousesStoragesTable = $this->tabels[self::TABLE_WAREHOUSE_STORAGES_NAME];
         $storageBoxCommoditiesTable = $this->tabels[self::TABLE_STORAGE_BOX_COMMODITIES_NAME];
+        $storageBoxTable = $this->tabels[self::TABLE_STORAGE_BOX_NAME];
         //转运检查储位表和储位箱子物品表是否有异常
         $sql = "select *
                 from {$storageBoxCommoditiesTable} as sbc
-                   left join {$warehousesStoragesTable} as s
-                         on sbc.warehouse_id = s.warehouse_id and sbc.container_id = s.container_id::bigint and
-                         sbc.storage_area = s.storage_area and s.release_at is null
-                where s.is_transport = true  and sbc.mounted_count > 0  and sbc.data_type = '{$dataType}'
+                   join {$storageBoxTable} as b on sbc.box_id = b.id and b.deleted_at is null
+                   left join {$warehousesStoragesTable} as s on b.container_id = s.id and s.release_at is null
+                where s.is_transport = true and sbc.mounted_count > 0 and sbc.data_type = '{$dataType}'
                   and sbc.deleted_at is null and s.id is null;";
         $return = $this->checkReturn(DB::select($sql), '转运业务检查储位箱子物品（' . $storageBoxCommoditiesTable . '）和储位（' . $warehousesStoragesTable . '）表的关联数据', $dataType);
         return [$return];
@@ -239,12 +232,13 @@ class StorageRelationCheck extends Command
         $returnBox = $this->checkReturn(DB::select($sql), '检查储位箱子物品（' . $storageBoxCommoditiesTable . '）和储位上架批次表（' . $storageBatchesTable . '）的关联数据', $dataType);
 
         //检查上架批次表父子表关联是否有异常
-        $sql = "select *
-            from {$storageCommoditiesBatchesTable} as pcb
+        $sql = "select * from {$storageBoxCommoditiesTable} where storage_batch_id in (
+            select pcb.parent_batch_id
+                from {$storageCommoditiesBatchesTable} as pcb
                      left join {$storageBatchesTable} as psb
                           on pcb.parent_batch_id = psb.id and psb.deleted_at is null
             where pcb.data_type = '{$dataType}' and pcb.deleted_at is null
-              and psb.id is null;";
+              and psb.id is null) and mounted_count > 0 and deleted_at is null;";
         $returnBatch = $this->checkReturn(DB::select($sql), '检查储位上架批次物品表（' . $storageCommoditiesBatchesTable . '）和批次（' . $storageBatchesTable . '）表的关联数据', $dataType);
         return [$returnBox, $returnBatch];
     }

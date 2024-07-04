@@ -467,7 +467,19 @@ class BulkWarehouseStorage extends Storage implements Auditable
         $query = BulkStorageBoxItem::query()
             ->join('v2_warehouses_storage_boxes', 'v2_warehouses_storage_box_commodities.box_id', '=', 'v2_warehouses_storage_boxes.id')
             ->join('v2_warehouses_storages', 'v2_warehouses_storage_boxes.container_id', '=', 'v2_warehouses_storages.id')
-            ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, DB::raw("CONCAT(v2_warehouses_storages.letter_container_id, '(', v2_warehouses_storages.container_id, ')') as join_container_id"), 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
+            ->select(
+                'v2_warehouses_storage_box_commodities.*',
+                $selectSpecific1,
+                DB::raw(<<<EOF
+                    CASE
+                        WHEN v2_warehouses_storages.letter_container_id IS NOT NULL
+                        THEN CONCAT(v2_warehouses_storages.letter_container_id, '(', v2_warehouses_storages.container_id, ')')
+                        ELSE v2_warehouses_storages.container_id
+                    END AS join_container_id
+                EOF),
+                'v2_warehouses_storages.source',
+                'v2_warehouses_storage_boxes.tracking_no as box_tracking_no'
+            )
             ->where('v2_warehouses_storages.warehouse_id', $warehouseId)
             ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId)
             ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
