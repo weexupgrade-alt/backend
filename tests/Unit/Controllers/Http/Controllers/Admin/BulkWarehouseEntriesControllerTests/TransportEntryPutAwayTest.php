@@ -611,7 +611,8 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         //出入库日志
         $log = BulkWarehouseInventoryLog::query()->where([
             'warehouse_id' => 1,
-            'commodity_id' => $this->commodity1->id
+            'commodity_id' => $this->commodity1->id,
+            'container' => $storage->container_id,
         ])->orderBy('created_at', 'desc')->first();
         $this->assertEquals($log->change_method, 'bulk-warehouse-entry');
         $this->assertEquals($log->add_quantity, 2);
