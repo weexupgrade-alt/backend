@@ -487,6 +487,7 @@ class WarehousesStorage extends Storage implements Auditable
     /**
      * 统计出该储位下，商品有哪些类型的下架任务，以及数量
      * 整理组合成字符串，供补货时抛出异常使用
+     * @return string
      */
     public function backlogTypeAndCountToMsg($barCode)
     {
