@@ -99,7 +99,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
                     ->whereNull('s.release_at');
             })->where('mounted_count', '>', 0)
             ->where('s.is_transport', '=', false)
-            ->where('s.source', '!=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
+            ->where($boxItemTable . '.source', '!=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
             ->whereNull('released_at');
         $query = BulkWarehousesPutCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
         return $query->count();

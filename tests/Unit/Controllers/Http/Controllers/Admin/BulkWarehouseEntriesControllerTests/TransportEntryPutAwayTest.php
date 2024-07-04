@@ -613,7 +613,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             'warehouse_id' => 1,
             'commodity_id' => $this->commodity1->id
         ])->orderBy('created_at', 'desc')->first();
-        $this->assertEquals($log->change_method, 'bulk_warehouse_entry');
+        $this->assertEquals($log->change_method, 'bulk-warehouse-entry');
         $this->assertEquals($log->add_quantity, 2);
         $this->assertEquals($log->container_id, $storage->container_id);
         $this->assertEquals($log->storage_area, $storage->storage_area);

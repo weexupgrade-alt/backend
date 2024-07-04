@@ -12,6 +12,7 @@ use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
+use Mockery\MockInterface;
 use Tests\Unit\UnitTestCase;
 
 class BatchShelvesTest extends UnitTestCase
@@ -28,6 +29,9 @@ class BatchShelvesTest extends UnitTestCase
     public function testBatchReturnPlanShelves()
     {
         $this->artisan('migrate');
+        $this->mock('message_server', function (MockInterface $mock) {
+            $mock->shouldReceive('createMessage')->withAnyArgs()->andReturn([]);
+        });
         // 整理下基础数据内容
         $userId = 80000;
         $warehouseId = 1;

@@ -7,7 +7,6 @@ use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
-use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
@@ -207,7 +206,7 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
             ]
         ];
         $request = new FinishCommodityRequest();
-        $request->offsetSet('shelves_data',$requestParams['shelves_data']);
+        $request->offsetSet('shelves_data', $requestParams['shelves_data']);
         $task->commodityShelvesRequest = $request;
         $task->runEvent('finish');
 
@@ -241,16 +240,15 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         //验证大宗产品还是有占用到储位
         $containers = BulkWarehouseStorage::where([
             'warehouse_id' => $this->warehouseId,
-            'source' => 'from_commodity',
             "type" => BulkWarehouseStorage::TYPE_BOX,
         ])->whereNotNull('container_id')->get();
         Assert::assertEquals($containers->count(), 1);
 
-        $bulkBatch = BulkWarehousesPutStorageBatch::where([
+        $bulkBatch = BulkStorageBoxItem::where([
             'warehouse_id' => $this->warehouseId,
-            'source_id' => $commodity->id,
+            'commodity_id' => $bulkCommodityId,
         ])->get();
-        Assert::assertEquals($batches[0]->put_on_at, $bulkBatch[0]->put_at);
+        Assert::assertEquals($batches[0]->put_on_at, $bulkBatch[0]->put_on_at);
 
         $chargeDetails = $commodity->chargeDetails()->getResults()->toArray();
         Assert::assertNotEmpty($chargeDetails);
@@ -295,11 +293,29 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
 
         $this->checkTaskList($task, $newBarcode);
 
+        $this->expectExceptionMessage("条码为{$newBarcode}的大宗商品不存在，无法转换");
         $this->checkStart($task, $container, $batch);
 
         // 删除大宗商品, 无法完成任务，会抛出异常
         BulkCommodity::where(['barCode' => $newBarcode, 'SKU' => $commodity->SKU])->delete();
-        $this->expectExceptionMessage("条码为{$newBarcode}的大宗商品不存在，无法转换");
+        $storage = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->first();
+        $requestParams = [
+            'shelves_data' => [
+                [
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => $task->count,
+                    'maxcount' => '300',
+                ]
+            ]
+        ];
+        $request = new FinishCommodityRequest();
+        $request->offsetSet('shelves_data', $requestParams['shelves_data']);
+        $task->commodityShelvesRequest = $request;
         $task->runEvent('finish');
     }
 }
