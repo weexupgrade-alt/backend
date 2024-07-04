@@ -7,6 +7,7 @@ use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\OrderLogistics;
+use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\ChargeItem;
@@ -586,6 +587,8 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
                 },
                 'after' => function () {
                     $this->saveStateTable();
+                    // 标记关联的机器人任务已出库
+                    $this->markRobotOrderJobTasks();
                 }
             ],
             [
@@ -2807,6 +2810,19 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
         }
 
         $this->cached_commodities = $dataCache->getCache($field);
+    }
+
+    /**
+     * 标记关联的机器人拣货任务为已完成
+     */
+    public function markRobotOrderJobTasks()
+    {
+        $query = RobotOrderJobTask::where('order_completed', false)
+                    ->where('orderable_id', $this->id)
+                    ->where('orderable_type', self::class);
+        if ($query->count() > 0) {
+            $query->update(['order_completed' => true]);
+        }
     }
 
     /**

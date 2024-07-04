@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\AdminUser;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
@@ -49,15 +50,18 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         $task->save();
         $order->state = BulkOutboundOrder::STATE_SORTED;
         $order->save();
-        $this->adminSignIn()->get(
+        $admin = factory(AdminUser::class)->create();
+        $this->adminSignIn($admin)->get(
             route("admin.robot.robot-bulk-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(200)
         ->assertSee($order->orderId);
-        // 第二次扫描订单已被锁定
-        $this->adminSignIn()->get(
+        $newAdmin = factory(AdminUser::class)->create();
+        // 不同的人第二次扫描被锁定
+        $this->adminSignIn($newAdmin)->get(
             route("admin.robot.robot-bulk-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(422)
-        ->assertSee("\u8be5\u8ba2\u5355\u5df2\u88ab\u626b\u63cf\uff0c\u8bf7\u52ff\u91cd\u590d\u626b\u63cf\u3002"); // 该订单已被扫描，请勿重复扫描。
+        ->assertSee($admin->name)
+        ->assertSee("\u9501\u5b9a"); // 订单：XXX 已被 XXX 锁定
     }
     /**
      * 通过料箱格编码获取对应出库单 - 成功返回多个料箱的编码

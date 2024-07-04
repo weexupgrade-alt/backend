@@ -150,7 +150,7 @@ class RobotOrderJobsAdminController extends Controller
         $hitLock = false; // 重复扫描到被锁的订单
         $allLabelSn = [];
         $exceptionArr = [];
-        foreach ($taskQuery->cursor() as $task) {
+        foreach ($taskQuery->orderBy('id')->cursor() as $task) {
             try {
                 $order = $outboundOrderClass::where('id', $task->orderable_id)->with('items.commodity')->first();
                 if (!$order) {
