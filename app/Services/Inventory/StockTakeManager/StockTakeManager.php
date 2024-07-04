@@ -73,6 +73,11 @@ class StockTakeManager
         // pass 子集里面自己实现
     }
 
+    public function getEntry()
+    {
+        // pass 自己里面根据自己需要来进行实现
+    }
+
     /**
      * 开始进行保存
      */
@@ -158,6 +163,8 @@ class StockTakeManager
         }
 
         if ($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+            // 退仓计划 存在客户没有填写退仓计划，直接邮寄的情况，所以此处先拿取下退仓单
+            $this->getEntry();
             $box = ReturnPlanEntryBox::query()->where('trackingNumber', $this->tracking)->first();
             /** @var ReturnPlanEntry $entry */
             $entry = $box->entry;
