@@ -64,6 +64,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew2024050302;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
+use App\Console\Commands\Ones\BulkWarehouse3\InitNonTransportBulkWarehouseStorageAllowTypeCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\BulkWarehouse3\InitTransportBulkWarehouseStorageCommand;
@@ -275,6 +276,7 @@ class Kernel extends ConsoleKernel
         CompleteWarehouse3FieldsToBulkStorageCommand::class,
         InitTransportBulkWarehouseStorageCommand::class,
         SetTakeBatchIdTimeToNonTransportBulkStorageCommand::class,
+        InitNonTransportBulkWarehouseStorageAllowTypeCommand::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
