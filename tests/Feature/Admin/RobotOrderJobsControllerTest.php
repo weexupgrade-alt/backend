@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\AdminUser;
 use Carbon\Carbon;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -139,15 +140,47 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $order = OutboundOrder::find($task->orderable_id);
         $order->state = OutboundOrder::STATE_SORTED;
         $order->save();
-        $this->adminSignIn()->get(
+        $admin1 = factory(AdminUser::class)->create();
+        $admin2 = factory(AdminUser::class)->create();
+        $this->adminSignIn($admin1)->get(
             route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(200)
-        ->assertSee($order->orderId);
-        // 第二次扫描订单已被锁定
+        ->assertSee($order->orderId)
+        ->assertJsonFragment(['hit_lock' => false]);
+        // 第二次扫描，可以扫出同一单
+        $this->adminSignIn($admin1)->get(
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
+        )->assertStatus(200)
+        ->assertSee($order->orderId)
+        ->assertJsonFragment(['hit_lock' => true]); // 重复扫描到被锁定的单
+        // 第二次扫描,不同管理员提示订单已被锁定
+        $this->adminSignIn($admin2)->get(
+            route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
+        )->assertStatus(422)
+        ->assertSee($order->orderId)// 订单被其他管理员锁定。
+        ->assertSee($admin1->name);  // 管理员名称
+    }
+    /**
+     * 通过商品条码获取对应出库单 - 订单已被扫描失败
+     * @group Robots
+     */
+    public function testRobotSearchOutboundOrderScanedFailed()
+    {
+        $task = factory(RobotOrderJobTask::class)->create();
+        $job = RobotOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
+        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->save();
+        $order = OutboundOrder::find($task->orderable_id);
+        $order->state = OutboundOrder::STATE_SORTED;
+        $order->scan_order_at = Carbon::now();
+        $order->save();
+        // 订单已被扫描
         $this->adminSignIn()->get(
             route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(422)
-        ->assertSee("\u8be5\u8ba2\u5355\u5df2\u88ab\u626b\u63cf\uff0c\u8bf7\u52ff\u91cd\u590d\u626b\u63cf\u3002"); // 该订单已被扫描，请勿重复扫描。
+        ->assertSee("\u5df2\u88ab\u626b\u63cf\u5e76\u5df2\u6253\u5370LABEL\u3002"); // 已被扫描并已打印LABEL。
     }
     /**
      * 通过料箱格编码获取对应出库单 - 成功返回多个料箱的编码
@@ -295,7 +328,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $this->adminSignIn()->get(
             route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(422)
-        ->assertSee('\u8ba2\u5355\u72b6\u6001\u4e0d\u6b63\u786e\uff0c\u8be5\u8ba2\u5355\u72b6\u6001\u4e3a\uff1a\u8349\u7a3f'); // 订单状态不正确，该订单状态为：草稿
+        ->assertSee('\u72b6\u6001\u4e0d\u6b63\u786e\uff0c\u8be5\u8ba2\u5355\u72b6\u6001\u4e3a\uff1a\u8349\u7a3f'); // 状态不正确，该订单状态为：草稿
     }
     /**
      * 通过商品条码和料箱格编码获取对应出库单 - 出库单PAC_SS渠道未添加费用

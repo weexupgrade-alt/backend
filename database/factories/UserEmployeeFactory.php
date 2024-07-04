@@ -9,6 +9,15 @@ use Illuminate\Support\Str;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(UserEmployee::class, function (Faker $faker) {
+
+    $allPermissions = config('employee_permissions');
+    $resultPermission = []; // 给子账号全部权限
+    foreach ($allPermissions as $permissionGroup) {
+        $resultPermission[$permissionGroup['key']] = collect($permissionGroup['children'])->map(function ($permission) {
+            return implode(",", $permission['values']);
+        })->toArray();
+    }
+
     return [
         'username' => $faker->userName(),
         'password' => bcrypt($faker->password),
@@ -23,5 +32,9 @@ $factory->define(UserEmployee::class, function (Faker $faker) {
         'user_id' => function () {
             return factory(User::class)->create()->id;
         },
+        'default_warehouse' => 1,
+        'status' => true,
+        // 读取所有的权限
+        'permissions' => $resultPermission,
     ];
 });
