@@ -46,6 +46,7 @@ class InventoryCheckTest extends FeatureTestCase
             'add_quantity' => 1,
             'deduce_quantity' => 0,
             'after_quantity' => 1,
+            'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
         ]));
         $commodityLog2 = factory(WarehouseInventoryLog::class)->create(array_merge($commonData, [
             'change_method' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
@@ -53,6 +54,7 @@ class InventoryCheckTest extends FeatureTestCase
             'add_quantity' => 2,
             'deduce_quantity' => 0,
             'after_quantity' => 3,
+            'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
         ]));
         $commodityLog3 = factory(WarehouseInventoryLog::class)->create(array_merge($commonData, [
             'change_method' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
@@ -60,6 +62,7 @@ class InventoryCheckTest extends FeatureTestCase
             'add_quantity' => 200,
             'deduce_quantity' => 0,
             'after_quantity' => 300,
+            'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
         ]));
 
         $bulkLog1 = factory(BulkWarehouseInventoryLog::class)->create(array_merge($commonData, [
@@ -68,6 +71,7 @@ class InventoryCheckTest extends FeatureTestCase
             'add_quantity' => 1,
             'deduce_quantity' => 0,
             'after_quantity' => 1,
+            'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
         ]));
 
         $bulkLog2 = factory(BulkWarehouseInventoryLog::class)->create(array_merge($commonData, [
@@ -76,6 +80,7 @@ class InventoryCheckTest extends FeatureTestCase
             'add_quantity' => 10,
             'deduce_quantity' => 0,
             'after_quantity' => 11,
+            'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
         ]));
 
         $bulkLog3 = factory(BulkWarehouseInventoryLog::class)->create(array_merge($commonData, [
@@ -84,6 +89,7 @@ class InventoryCheckTest extends FeatureTestCase
             'add_quantity' => 10,
             'deduce_quantity' => 0,
             'after_quantity' => 210,
+            'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
         ]));
 
         $this->artisan("inventory:check-1")
