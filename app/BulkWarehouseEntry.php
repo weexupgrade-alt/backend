@@ -442,7 +442,9 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                             'stocktake_item_id' => $data['stocktake_item_id'] ?? null,
                             'storageBatch' => $storageBatch,
                             'now' => $now,
-                            'is_full' => $data['is_full'] ?? null,
+                            // is_full 的判断比较特殊，传递的是 true or false
+                            // 这里如果传递进来的有这个字段，那么直接拿取数据来使用
+                            'is_full' => in_array('is_full', array_keys($data)) ? $data['is_full'] : null,
                             'is_transport' => $isTransport,
                             'is_truck' => $this->is_truck ?? null,
                         ]

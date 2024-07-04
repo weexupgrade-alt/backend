@@ -891,7 +891,8 @@ return [
                 'name' => '大宗零星上下架',
                 'values' => [
                     'admin.bulk-scattered.query',
-                    'admin.bulk-scattered.change'
+                    'admin.bulk-scattered.change',
+                    'admin.bulk-scattered-put-away.shelves',
                 ],
             ],
             [

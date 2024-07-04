@@ -446,6 +446,7 @@ class BulkCommodity extends Commodity implements Auditable
     {
         return $this->belongsTo(User::class);
     }
+
     /**
      * 校验是否是当前仓库首次上架
      */
@@ -454,16 +455,40 @@ class BulkCommodity extends Commodity implements Auditable
         if (BulkWarehouseEntryBoxItem::where('commodity_id', $this->id)->count() < 1) {
             return true;
         }
+
+        // 去查储位箱子物品表，看看是否有商品数据
+        // 大宗刚上线是没有清点数据，所以继续之前的判断
         $itemTableName = (new BulkWarehouseEntryBoxItem())->getTable();
         $boxTableName = (new BulkWarehouseEntryBox())->getTable();
         $entryTableName = (new BulkWarehouseEntry())->getTable();
-        return DB::table($itemTableName)
-                ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')
-                ->join($entryTableName, $boxTableName . '.entry_id', '=', $entryTableName . '.id')
-                ->where($itemTableName . '.commodity_id', $this->id)
-                ->where($entryTableName . '.warehouse_id', $warehouseId)
-                ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
-                ->count() < 1;
+        $entryBoxItemCount = DB::table($itemTableName)
+            ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')
+            ->join($entryTableName, $boxTableName . '.entry_id', '=', $entryTableName . '.id')
+            ->where($itemTableName . '.commodity_id', $this->id)
+            ->where($entryTableName . '.warehouse_id', $warehouseId)
+            ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
+            ->where($entryTableName . '.is_transport', false)
+            ->count();
+        if ($entryBoxItemCount > 0) {
+            return false;
+        }
+
+        // 如果储位里面没有此商品，那么去查清点表里面是否有
+        // 去查询清点详情表是否有关于此商品的数据，
+        $stockTakeCount = WarehouseEntriesStocktakeItem::query()->where([
+            'commodity_id' => $this->id,
+            'warehouse_id' => $warehouseId,
+        ])->count();
+        if ($stockTakeCount > 0) {
+            return false;
+        }
+        return true;
+//        if ($stockTakeCount < 1) {
+
+//        } else {
+//            // 如果有过清点数据， 那么就不是首次上架了
+//            return false;
+//        }
     }
 
     public static function getOutboundAreaStatic($commodityId, $warehouseId)
