@@ -96,6 +96,7 @@ class BulkWarehouseInventoryLog extends ModelLog
     public function getPreviousRecord()
     {
         return self::where('commodity_id', $this->commodity_id)
+            ->where('event', [InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE])
             ->where('warehouse_id', $this->warehouse_id)
             ->where('id', '<', $this->id)
             ->latest('id')->first();
