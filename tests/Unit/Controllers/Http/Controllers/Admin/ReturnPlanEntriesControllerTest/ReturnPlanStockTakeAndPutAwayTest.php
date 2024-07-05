@@ -52,7 +52,11 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
         $returnPlan = factory(ReturnPlanEntry::class)->create([
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
+            'state' => ReturnPlanEntry::STATE_CONFIRMED,
         ]);
+        $returnPlan->state = ReturnPlanEntry::STATE_CONFIRMED;
+        $returnPlan->save();
+
         $tracking = (string)time();
         $box = factory(ReturnPlanEntryBox::class)->create([
             'entry_id' => $returnPlan->id,

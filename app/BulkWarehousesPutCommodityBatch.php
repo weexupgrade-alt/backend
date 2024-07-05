@@ -69,7 +69,6 @@ class BulkWarehousesPutCommodityBatch extends Model implements Auditable
 
     /**
      * IChargeable implements
-     * @throws
      **/
     public function getChargeManager()
     {

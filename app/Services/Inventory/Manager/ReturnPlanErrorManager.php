@@ -11,6 +11,7 @@ use App\ModelLog;
 use App\ReturnPlanEntryBox;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
+use App\Warehouse;
 use Carbon\Carbon;
 
 class ReturnPlanErrorManager extends InventoryManager

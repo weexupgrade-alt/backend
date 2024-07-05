@@ -24,7 +24,7 @@ class BulkWarehouseBox
     protected $boxId = null;
 
     private $meta = [];
-    private $inventoryManager = null;
+//    private $inventoryManager = null;
 
     public function __construct($tracking, $barcodes, $warehouseId, $source, $unExistBarcodes = [], $isTruck = false, $isTransport = false, $containerId = null, $boxId = null)
     {
@@ -140,21 +140,21 @@ class BulkWarehouseBox
         }
     }
 
-    public function getInventoryManager($type)
-    {
-        if (!$this->inventoryManager) {
-            $this->inventoryManager = $this->inventoryTypesMap()[$type];
-        }
-        return $this->inventoryManager;
-    }
+//    public function getInventoryManager($type)
+//    {
+//        if (!$this->inventoryManager) {
+//            $this->inventoryManager = $this->inventoryTypesMap()[$type];
+//        }
+//        return $this->inventoryManager;
+//    }
 
-    protected function inventoryTypesMap()
-    {
-        return [
-            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Inventory\Manager\ReturnPlanEntryManager($this),
-            InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\BulkWarehouseEntryManager($this),
-        ];
-    }
+//    protected function inventoryTypesMap()
+//    {
+//        return [
+//            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Inventory\Manager\ReturnPlanEntryManager($this),
+//            InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\BulkWarehouseEntryManager($this),
+//        ];
+//    }
 
     public function setSource($source)
     {

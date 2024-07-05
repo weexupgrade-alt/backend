@@ -99,7 +99,7 @@ class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
     {
         $storageTable = (new BulkWarehouseStorage())->getTable();
         $boxItemTable = (new BulkStorageBoxItem())->getTable();
-        $boxItemQuery = BulkStorageBoxItem::query()->select("{$boxItemTable}.storage_batch_id", "{$boxItemTable}.commodity_id")
+        $boxItemQuery = BulkStorageBoxItem::query()->select(["{$boxItemTable}.storage_batch_id", "{$boxItemTable}.commodity_id"])
             ->leftJoin($storageTable . ' as s', function ($join) use ($boxItemTable) {
                 $join->on($boxItemTable . '.warehouse_id', '=', 's.warehouse_id')
                     ->on($boxItemTable . '.commodity_id', '=', 's.commodity_id')
