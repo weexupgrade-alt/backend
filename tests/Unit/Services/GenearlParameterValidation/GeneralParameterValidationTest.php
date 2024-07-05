@@ -101,6 +101,7 @@ class GeneralParameterValidationTest extends TestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'type' => BulkOutboundOrder::TYPE_VC,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
@@ -200,6 +201,7 @@ class GeneralParameterValidationTest extends TestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'type' => BulkOutboundOrder::TYPE_VC
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
@@ -329,6 +331,7 @@ class GeneralParameterValidationTest extends TestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'type' => BulkOutboundOrder::TYPE_VC,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,

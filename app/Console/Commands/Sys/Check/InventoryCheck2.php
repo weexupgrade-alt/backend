@@ -53,6 +53,11 @@ class InventoryCheck2 extends Command
         }
         return $table::query()->select(['commodity_id', 'warehouse_id'])
             ->where('created_at', '>', now()->subDay()->startOfDay())
+            ->whereIn('event', [
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE, //兼容老数据
+            ])
             ->groupBy(['commodity_id', 'warehouse_id'])->get();
     }
 
@@ -64,6 +69,11 @@ class InventoryCheck2 extends Command
     {
         $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
         $beforeLog = $query->where('created_at', '<', now()->subDay()->startOfDay())
+            ->whereIn('event', [
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE, //兼容老数据
+            ])
             ->latest('id')->first();
         if (!$beforeLog) {
             $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id, true);
@@ -87,6 +97,11 @@ class InventoryCheck2 extends Command
     {
         $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
         return $query->where('created_at', '>=', now()->subDay()->startOfDay())
+            ->whereIn('event', [
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE, // 兼容老数据
+            ])
             ->get()->reduce(function (int $count, $item) {
                 return $count + $item->add_quantity - $item->deduce_quantity;
             }, 0);

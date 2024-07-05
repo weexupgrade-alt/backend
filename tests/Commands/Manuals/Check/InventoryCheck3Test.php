@@ -209,6 +209,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
+            'remark' => "头程号：" . $returnPlanEntry->entryId,
         ]);
 
 
@@ -230,6 +231,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
+            'remark' => "头程号：" . $returnPlanEntry->entryId,
         ]);
 
         $this->runAndCheck($logError, $logCorrect);
