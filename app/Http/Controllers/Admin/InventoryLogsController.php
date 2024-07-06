@@ -79,11 +79,32 @@ class InventoryLogsController extends BaseController
         $logs = $logsQuery->paginate(request('perPage', 20));
 
         /** @psalm-suppress UndefinedInterfaceMethod  */
-        $collect = $logs->getCollection()->transform(function ($log) {
+        $containerIds = $logs->pluck('container_id')->filter(function ($value) {
+            // 过滤非 int 类型的记录
+            return is_numeric($value);
+        });
+
+        // 批量查询储位
+        $containers = WarehousesStorage::query()
+            ->whereIn('id', $containerIds)
+            ->get();
+
+        // 把 containers 变为以 id 为下标的数组
+        $containers = collect($containers)->keyBy('id');
+
+        /** @psalm-suppress UndefinedInterfaceMethod  */
+        $collect = $logs->getCollection()->transform(function ($log) use ($containers) {
             // 将返回的 container 内容替换为 join_container_id
-            $rawContainer = $log->rawContainer();
-            $log->container = $rawContainer ?? $log->container;
-            $log->container_id = $rawContainer ?? $log->container;
+            // 如果 container_id 为数字，从 containers 中获取 join_container_id
+            if (is_numeric($log->container_id) && isset($containers[$log->container_id])) {
+                $log->container = $containers[$log->container_id]->join_container_id;
+                $log->container_id = $containers[$log->container_id]->join_container_id;
+            } else {
+                // 如果 container_id 为非数字类型通过 rawContainer 来获取储位编号
+                $rawContainer = $log->rawContainer();
+                $log->container = $rawContainer ?? $log->container;
+                $log->container_id = $rawContainer ?? $log->container;
+            }
 
             return $log;
         });
