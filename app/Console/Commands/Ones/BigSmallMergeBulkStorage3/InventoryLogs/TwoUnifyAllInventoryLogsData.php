@@ -209,6 +209,31 @@ class TwoUnifyAllInventoryLogsData extends Command
                 }
             }
 
+            //v2_warehouse_inventory_logs 表更新event=bulk-scattered-change 变更成 bulk-commodity-storage-change
+            $updates = $this->updateBulkScatteredChangeEventData($warehouseInventoryLogsTable);
+            $this->info($warehouseInventoryLogsTable . ' updateBulkScatteredChangeEventData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
+            $newStartTime = microtime(true);
+            if ($updates[0]->totalcount == $updates[1]->totalcount) {
+                $this->info($warehouseInventoryLogsTable . " updateBulkScatteredChangeEventData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+            } else {
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogsTable . " updateBulkScatteredChangeEventData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                }
+            }
+
+            //v2_warehouse_inventory_log_histories 表更新event=bulk-scattered-change 变更成 bulk-commodity-storage-change
+            $updates = $this->updateBulkScatteredChangeEventData($warehouseInventoryLogHistoriesTable);
+            $this->info($warehouseInventoryLogHistoriesTable . ' updateBulkScatteredChangeEventData 执行时间:' . number_format((microtime(true) - $newStartTime) * 1000, 2) . 'ms');
+            $newStartTime = microtime(true);
+            if ($updates[0]->totalcount == $updates[1]->totalcount) {
+                $this->info($warehouseInventoryLogHistoriesTable . " updateBulkScatteredChangeEventData 处理成功 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+            } else {
+                if ($updates[0]->totalcount > 0) {
+                    $this->error($warehouseInventoryLogHistoriesTable . " updateBulkScatteredChangeEventData 处理失败 before:" . $updates[0]->totalcount . ' - after:' . $updates[1]->totalcount);
+                }
+            }
+
+
             DB::commit();
 
             $this->info('总执行时间:' . number_format((microtime(true) - $allStartTime) * 1000, 2) . 'ms');
@@ -336,6 +361,24 @@ from v2_warehouses_storages as s where a.warehouse_id=s.warehouse_id and a.stora
         DB::statement($sql);
         $v2Count = DB::selectOne("
                 SELECT COUNT(*) AS totalcount FROM {$table} WHERE data_type = 'commodity' and event is not null;
+            ");
+        return [$oldCount, $v2Count];
+    }
+
+    /**
+     * 大宗的历史数据处理 event=bulk-scattered-change 变更成 bulk-commodity-storage-change
+     * @param $table
+     * @return array
+     */
+    public function updateBulkScatteredChangeEventData($table)
+    {
+        $oldCount = DB::selectOne("
+                SELECT COUNT(*) AS totalcount FROM {$table} where data_type='bulk_commodity' and event in('bulk-scattered-change','bulk-commodity-storage-change');
+            ");
+        $sql = "update {$table} set event='bulk-commodity-storage-change' where data_type='bulk_commodity' and event='bulk-scattered-change';";
+        DB::statement($sql);
+        $v2Count = DB::selectOne("
+                SELECT COUNT(*) AS totalcount FROM {$table} WHERE data_type = 'bulk_commodity' and event ='bulk-commodity-storage-change';
             ");
         return [$oldCount, $v2Count];
     }
