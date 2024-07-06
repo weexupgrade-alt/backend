@@ -20,7 +20,20 @@ class WarehouseAddressController extends BaseController
         if (Warehouse::isDisable($id)) {
             throw new LogicException("不能切换到已禁用仓库");
         }
-        \Auth::user()->update(['default_warehouse' => $id]);
+
+        // 看是否是子账号，如果是则单独设置子账号的默认仓库 #2444
+        /**
+         * @psalm-suppress UndefinedInterfaceMethod
+         */
+        if ($emplyeeToken = \Auth::guard('web')->getPayload()['employee_token']) {
+            /**
+            * @psalm-suppress UndefinedInterfaceMethod
+            */
+            $employeeUser = \Auth::guard('user_employee')->setToken($emplyeeToken)->user();
+            $employeeUser->update(['default_warehouse' => $id]);
+        } else {
+            \Auth::user()->update(['default_warehouse' => $id]);
+        }
 
         return $this->response();
     }

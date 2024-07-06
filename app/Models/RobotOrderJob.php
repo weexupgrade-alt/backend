@@ -71,6 +71,9 @@ class RobotOrderJob extends Model implements Auditable
     public const MAX_RACK_CONTAINER_ID = 7000; // 机器人支持的最大储位流通区id
     public const MAX_STACK_CONTAINER_ID = 4000; // 机器人支持的最大密集区储位id
 
+    public const ROBOT_SCAN_ORDER_LOCK_CACHE_KEY = 'ROBOT_SCAN_OUTBOUNDORDER_'; // 机器人拣货扫描出库的锁
+    public const ROBOT_SCAN_ORDER_LOCK_TTL = 604800; // 设置锁为7天锁定时间，方便排查已经锁了多久 7 * 24 * 60 * 60 = 604800
+
     protected $casts = [
         'single_unit' => 'bool',
         'is_new_hold' => 'bool',
@@ -566,30 +569,31 @@ class RobotOrderJob extends Model implements Auditable
                 // 取消完成，从 CANCELING_FROM_HOLD 变为 CANCELED
                 // 或者从 CANCELING_FROM_PROCESSING 变为 CANCELED
                 // 或者从 CANCELING_FROM_ACCEPT 变为 CANCELED
+                // 极端情况会先回调一个TOTEINDUCT使取消中状态变为 STATE_PROCESSING，再回调CANCELCOMPLETE
                 if (
                     \in_array(
                         $orderJob->state,
                         [
                             RobotOrderJob::STATE_CANCELING_FROM_HOLD,
                             RobotOrderJob::STATE_CANCELING_FROM_PROCESSING,
-                            RobotOrderJob::STATE_CANCELING_FROM_ACCEPT
+                            RobotOrderJob::STATE_CANCELING_FROM_ACCEPT,
+                            RobotOrderJob::STATE_PROCESSING,
                         ]
                     )
                 ) {
-                    DB::transaction(function () use ($orderJob) {
+                    DB::transaction(function () use ($orderJob, $requestData) {
                         $orderJob->state = RobotOrderJob::STATE_CANCELED;
                         $orderJob->save();
                         /** @var RobotOrderJobTask $task */
                         foreach ($orderJob->tasks as $task) {
                             $task->state = RobotOrderJobTask::STATE_CANCELED;
                             $task->save();
-                        }
 
-                        // 删除订单对应的作业&下属 task
-                        foreach ($orderJob->tasks as $task) {
-                            $task->delete();
+                            // 订单退回到「等待分拣」状态
+                            /** @var OutboundOrder $outboundOrder */
+                            $outboundOrder = $task->orderable;
+                            self::processOutboundOrder($outboundOrder, 'cancel_sort', $requestData);
                         }
-                        $orderJob->delete();
                     });
 
                     // 检查作业所属批次的拣货作业是否全部完成
