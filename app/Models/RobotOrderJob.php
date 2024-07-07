@@ -70,6 +70,9 @@ class RobotOrderJob extends Model implements Auditable
     public const MAX_RACK_CONTAINER_ID = 7000; // 机器人支持的最大储位流通区id
     public const MAX_STACK_CONTAINER_ID = 4000; // 机器人支持的最大密集区储位id
 
+    public const ROBOT_SCAN_ORDER_LOCK_CACHE_KEY = 'ROBOT_SCAN_OUTBOUNDORDER_'; // 机器人拣货扫描出库的锁
+    public const ROBOT_SCAN_ORDER_LOCK_TTL = 604800; // 设置锁为7天锁定时间，方便排查已经锁了多久 7 * 24 * 60 * 60 = 604800
+
     protected $casts = [
         'single_unit' => 'bool',
         'is_new_hold' => 'bool',
