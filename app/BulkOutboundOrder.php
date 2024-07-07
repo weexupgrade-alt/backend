@@ -528,7 +528,8 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'after' => function () {
                     $this->saveStateTable();
-                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $this->price_table['sum'], $this->user->balance, $this->warehouse_id);
+                    $balance = $this->user->getUserForPanelForCurrency($this->currency)['balance'];
+                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $this->price_table['sum'], $balance, $this->warehouse_id);
                 }
             ],
             [
@@ -2583,7 +2584,8 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 $delivery->checkShip();
                 if ($delivery->isCustomChannel()) {
                     $orderAmount = $this->price_table['sum'];
-                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $this->user->balance, $this->warehouse_id);
+                    $balance = $this->user->getUserForPanelForCurrency($this->currency)['balance'];
+                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $balance, $this->warehouse_id);
                 }
             } catch (LogicException $exception) {
                 throw new LogicException('发货信息' . ($index + 1) . $exception->getMessage());
