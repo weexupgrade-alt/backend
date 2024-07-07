@@ -73,6 +73,17 @@ class FeatureTestCase extends TestCase
         if (empty($userInfo['wallets'])) {
             $userInfo['wallets'] = [];
         }
+
+        // 返回余额
+        if (empty($userInfo['balance'])) {
+            $userInfo['balance'] = random_int(100, 1000);
+        }
+
+        // 返回信用额度
+        if (empty($userInfo['credit'])) {
+            $userInfo['credit'] = random_int(100, 1000);
+        }
+
         $defaultParam = [
             'pushUser' => ['return' => []],
             'getVendorConfig' => ['return' => []],

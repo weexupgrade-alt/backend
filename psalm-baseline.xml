@@ -1556,7 +1556,8 @@
       <code>$item-&gt;container_rack</code>
       <code>$item-&gt;has_container_stack</code>
     </UndefinedMagicPropertyAssignment>
-    <TooManyArguments occurrences="3">
+    <TooManyArguments occurrences="4">
+      <code>select</code>
       <code>select</code>
       <code>select</code>
       <code>select</code>

@@ -396,8 +396,8 @@ class BulkWarehouseStorage extends Model implements Auditable
                 }
 
                 $existsContainer = $existsContainerList->first();
-            } elseif ($source == self::SOURCE_SCATTERED_PUT_AWAY) {
-                // 大宗零星上架暂时没限制
+            } elseif ($source == self::SOURCE_SCATTERED_PUT_AWAY && $box->getContainerId()) {
+                // 指定储位的大宗零星上架没限制继续查询
                 $existsContainer = $existsContainerQuery
                     ->first();
             }
@@ -647,7 +647,6 @@ class BulkWarehouseStorage extends Model implements Auditable
                     );
 
                     $item->mounted_count -= $remainNeedCount;
-                    $item->count -= $remainNeedCount;
                     $item->save();
 
                     // 尝试释放tracking和container

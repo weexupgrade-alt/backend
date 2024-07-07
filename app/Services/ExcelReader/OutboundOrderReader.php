@@ -20,31 +20,31 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
 {
     private $order = null;
     private $rowsCount = 0;
+    private $map = [
+        '订单号' => 'ref_no',
+        '仓库代码' => 'warehouse_id',
+        '产品SKU' => 'SKU',
+        '数量' => 'count',
+        '店铺名' => 'shop_name',
+        '收货邮编' => 'postal_code',
+        '收货地址1' => 'street1',
+        '收货地址2' => 'street2',
+        '收货地址3' => 'street3',
+        '收货人名称' => 'contact_name',
+        '收货国家代码' => 'country',
+        '收货省州' => 'state',
+        '收货城市' => 'city',
+        '联系电话' => 'phone',
+        '是否添加包材' => 'package_type',
+        '物流渠道' => 'shipping_channel_key',
+        'SKU信息' => 'sku_info',
+        '是否需要签名' => 'is_sigcon',
+    ];
 
     public function __construct()
     {
         HeadingRowFormatter::extend('custom', function ($value) {
-            $map = [
-                '订单号' => 'ref_no',
-                '仓库代码' => 'warehouse_id',
-                '产品SKU' => 'SKU',
-                '数量' => 'count',
-                '店铺名' => 'shop_name',
-                '收货邮编' => 'postal_code',
-                '收货地址1' => 'street1',
-                '收货地址2' => 'street2',
-                '收货地址3' => 'street3',
-                '收货人名称' => 'contact_name',
-                '收货国家代码' => 'country',
-                '收货省州' => 'state',
-                '收货城市' => 'city',
-                '联系电话' => 'phone',
-                '是否添加包材' => 'package_type',
-                '物流渠道' => 'shipping_channel_key',
-                'SKU信息' => 'sku_info',
-                '是否需要签名' => 'is_sigcon',
-            ];
-            return $map[$value] ?? null;
+            return $this->map[$value] ?? null;
         });
     }
 
@@ -73,8 +73,15 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
         ++$this->rowsCount;
 
         $rowIndex = $row->getIndex();
-        $row = $row->toArray();
+        $originalRow = $row->toArray();
 
+        $row = [];
+        array_walk($originalRow, function ($value, $key) use (&$row) {
+            $indexes = array_values($this->map);
+            if (in_array($key, $indexes)) {
+                $row[$key] = $value;
+            }
+        });
         \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
         $userId = \Auth::user()->id;

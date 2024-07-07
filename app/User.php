@@ -191,6 +191,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_ODOO = 'ODOO';// 字母「欧」不是「零」
     public const ERP_YARBO = 'yarbo';
     public const ERP_WDT = 'WDT';
+    public const ERP_NATUREHIKE = 'NATUREHIKE';
 
     public const SALES_WAYFAIR = 'wayfair';
     public const SALES_WALMART = 'walmart';
@@ -400,6 +401,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             static::ERP_ODOO,
             static::ERP_YARBO,
             static::ERP_WDT,
+            static::ERP_NATUREHIKE,
         ];
 
         // 用户自建ERP
@@ -565,7 +567,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             return true;
         }
         $user = $this->getUserFromPanel();
-        return (isset($user['status']) && $user['status'] == 'limited' && $user['balance'] < 0);
+        return isset($user['status']) && $user['status'] == 'limited';
     }
 
     //扣减余额 生成流水记录
@@ -784,5 +786,20 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         $warehouse = Warehouse::query()->findOrFail($this->default_warehouse);
 
         return $warehouse->currency;
+    }
+
+    /**
+     * 获得默认仓库
+     * 如果是子账号，应当获取子账号的默认仓库
+     * 否则就是主用户的默认仓库 #2444
+     */
+    public function getDefaultWarehouseAttribute()
+    {
+        if (\Auth::guard('web')->user() && $emplyeeToken = \Auth::guard('web')->getPayload()['employee_token']) {
+            $employeeUser = \Auth::guard('user_employee')->setToken($emplyeeToken)->user();
+            return $employeeUser->default_warehouse;
+        } else {
+            return $this->attributes['default_warehouse'];
+        }
     }
 }

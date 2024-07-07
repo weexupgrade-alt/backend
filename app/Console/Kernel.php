@@ -109,6 +109,8 @@ use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use App\Console\Commands\Ones\UpdateHostAdminUsertPermissionsIndex;
+use App\Console\Commands\Ones\UpdateHostPermissionsIndex;
 
 class Kernel extends ConsoleKernel
 {
@@ -224,6 +226,8 @@ class Kernel extends ConsoleKernel
         ExportBulkOutboundOrderHandleData::class,
         AddAdminPermissions0229::class,
         AddPermissionsToRoleNew20240324::class,
+        UpdateHostPermissionsIndex::class,
+        UpdateHostAdminUsertPermissionsIndex::class,
         AddPermissionsToRoleNew20240503::class,
         AddPermissionsToRoleNew2024050302::class,
 
@@ -374,6 +378,11 @@ class Kernel extends ConsoleKernel
         // 未扣费订单定期扣费
         $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
         $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+
+        // 未扣费订单定期扣费 北京时间9点执行一次，防止用户面板出账后给用户解禁
+        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt('09:00')->onOneServer();
+        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt('09:00')->onOneServer();
+
 
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');
         $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
