@@ -80,7 +80,7 @@ class CancelRobotSortTest extends RobotTestCase
             // 断言 orderJob 状态
             $orderJob->refresh();
             if ('CANCELCOMPLETE' == $eventType) {
-                $this->assertContains($orderJob->state, [RobotOrderJob::STATE_DELETED]);
+                $this->assertContains($orderJob->state, [RobotOrderJob::STATE_CANCELED]);
             } else {
                 $this->assertContains($orderJob->state, [
                     RobotOrderJob::STATE_HOLD,
@@ -94,17 +94,16 @@ class CancelRobotSortTest extends RobotTestCase
                 $this->assertEquals(false, $orderJob->bin->occupied);
             }
 
-            // 订单是否退回到「等待分拣状态」
-            $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $orderJob->tasks[0]->orderable->state);
-
             // 断言 orderJObTask 状态
             if ('CANCELCOMPLETE' == $eventType) {
                 $this->assertEquals(
                     $orderJob->tasks()->count(),
                     $orderJob->tasks()
-                        ->where('state', RobotOrderJobTask::STATE_DELETED)
+                        ->where('state', RobotOrderJobTask::STATE_CANCELED)
                         ->count()
                 );
+                // 回调取消完成后，订单是否退回到「等待分拣状态」
+                $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $orderJob->tasks[0]->orderable->state);
             }
         }
     }
