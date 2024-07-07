@@ -5,6 +5,10 @@
  */
 
 return [
+    "encryption" => [
+        'key' => 'QAGSw76XqTYdf43jdm5aJVun6xrFQ3vc',
+        'algo' => 'sha256'
+    ],
     "releases" => [
         'latest' => [
             "version" => "1.0.1",
