@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkOutboundOrder;
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\BatchRequest;
 use App\Http\Controllers\Traits\WarehouseCommoditiesTrait;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\IndexRequest;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -95,7 +98,9 @@ class WarehouseCommoditiesController extends BaseController
             'maxcount' => 'required|integer',
         ]);
         /** @var WarehousesStorage|null $container */
-        $container = WarehousesStorage::find($id);
+        $container = WarehousesStorage::query()
+            ->withoutGlobalScope(DataTypeScope::class) // 兼容大宗储位
+            ->find($id);
         if (empty($container)) {
             return $this->response([], '储位不存在', 400);
         }
@@ -104,17 +109,25 @@ class WarehouseCommoditiesController extends BaseController
         if ($maxCount < $currentMountedCount) {
             return $this->response([], '最大容量不能小于当前库存:' . $currentMountedCount, 400);
         }
+
+        // 为了保证审计日志类型正确，如果是大宗储位，用大宗 model 重新查询一下
+        if ('bulk_commodity' == $container->data_type) {
+            $container = BulkWarehouseStorage::query()
+                ->find($container->id);
+        }
+
         $container->update([
             'maxcount' => $maxCount,
             'is_full' => $currentMountedCount >= $maxCount
         ]);
+
         // 如果储位被占据，那么修改最大容量后，需要看这个商品是否有某些订单可以由 【超过储位最大容量】变为【等待补货】
         if ($container->commodity != null) {
             BusinessEventsInventory::availableIncreaseEvent(
                 $container->commodity->user_id,
                 $container->warehouse_id,
                 $container->commodity->id,
-                OutboundOrder::class,
+                'bulk_commodity' == $container->data_type ? BulkOutboundOrder::class : OutboundOrder::class,
                 0
             );
         }

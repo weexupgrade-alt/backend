@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
+use App\Audit;
+use App\BulkCommodity;
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\User;
@@ -10,6 +13,7 @@ use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
 
 /**
@@ -207,5 +211,25 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $response->assertOk();
         $container->refresh();
         $this->assertEquals(12345, $container->maxcount);
+
+        // 测试大宗储位 maxcount 修改
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $bulkContainer = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
+            'user_id' => $this->user->id,
+        ]);
+        $response = $this->adminSignIn()->post(route('admin.warehouse-commodities.update-container', [
+            'id' => $bulkContainer->id
+        ]), [
+            'maxcount' => 54321,
+        ]);
+        $response->assertOk();
+        $bulkContainer->refresh();
+        $this->assertEquals(54321, $bulkContainer->maxcount);
     }
 }
