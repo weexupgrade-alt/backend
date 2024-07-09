@@ -106,6 +106,7 @@ class RobotPutawayJobsBulkControllerTest extends FeatureTestCase
         // 已上架数据
         $onShelfEntry = factory(BulkWarehouseEntry::class)->create([
             'warehouse_id' => 1,
+            'is_transport' => false
         ]);
         $onShelfEntryBox = factory(BulkWarehouseEntryBox::class)->create([
             'entry_id' => $onShelfEntry->id,

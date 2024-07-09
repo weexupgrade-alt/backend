@@ -155,7 +155,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         });
     }
 
-    private function getWarehouseCode()
+    protected function getWarehouseCode()
     {
         $warehouse = Warehouse::singleton($this->meta['warehouse_id']);
         return $warehouse->code;
