@@ -22,7 +22,7 @@ class BulkWarehouseEntryManager extends InventoryManager
     public function __construct(BulkCommodity $commodity)
     {
         $this->inventoryable = $commodity;
-        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('commodity', InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
+//        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('commodity', InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
     }
 
     public function saveInventories()

@@ -41,6 +41,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
             'source' => 'bulk_warehouse_entry',
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 1000,
+            'is_transport' => false,
         ]);
         $commodity = factory(BulkCommodity::class)->create([
             'user_id' => $user->id,

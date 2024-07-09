@@ -200,6 +200,7 @@ class StorageManager
             });
 
             // 开始判断2
+            /** @psalm-suppress UndefinedMagicPropertyFetch  */
             if ($stockTake->state == WarehouseEntriesStocktake::STATUS_FINISHED) {
                 throw new LogicException('请点状态已完成，不可以重复上架');
             }

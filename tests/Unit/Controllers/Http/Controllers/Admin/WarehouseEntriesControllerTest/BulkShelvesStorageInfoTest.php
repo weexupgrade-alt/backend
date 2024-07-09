@@ -516,15 +516,17 @@ class BulkShelvesStorageInfoTest extends TestCase
      */
     public function testBulkTransportShelvesStorageInfoNotFirtst()
     {
+        $warehouseId = 1;
         $url = route('admin.bulk-warehouse-entries.recommend');
         $commodity1 = factory(BulkCommodity::class)->create([
             'user_id' => 80000,
         ]);
         $entry = factory(BulkWarehouseEntry::class)->create([
-            'warehouse_id' => 1,
+            'warehouse_id' => $warehouseId,
         ]);
         factory(BulkWarehouseEntryBox::class, 5)->create([
             'entry_id' => $entry->id,
+            'order_id' => null,
         ]);
         $entryBoxList = BulkWarehouseEntryBox::query()->where('entry_id', $entry->id)->get();
         foreach ($entryBoxList as $info) {
@@ -553,7 +555,7 @@ class BulkShelvesStorageInfoTest extends TestCase
         $storageBoxMap = [];
         $storageList = WarehousesStorage::query()
             ->whereNull('commodity_id')
-            ->where('warehouse_id', 1)
+            ->where('warehouse_id', $warehouseId)
             ->where("storage_area", Warehouse::AREA_STACK)
             ->limit(3)->get();
         foreach ($storageList as $info) {

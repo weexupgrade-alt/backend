@@ -142,6 +142,11 @@ parameters:
 			path: app/BulkStorageBox.php
 
 		-
+			message: "#^Relation 'batch' is not found in App\\\\BulkStorageBoxItem model\\.$#"
+			count: 1
+			path: app/BulkStorageBoxItem.php
+
+		-
 			message: "#^If condition is always true\\.$#"
 			count: 1
 			path: app/BulkStorageBoxItem.php
@@ -215,11 +220,6 @@ parameters:
 			message: "#^Relation 'storageBoxes' is not found in App\\\\BulkWarehouseStorage model\\.$#"
 			count: 2
 			path: app/BulkWarehouseStorage.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkWarehousesPutCommodityBatch\\:\\:\\$parentBatch\\.$#"
-			count: 1
-			path: app/BulkWarehousesPutCommodityBatch.php
 
 		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n    \\*\", expected type at offset 48$#"

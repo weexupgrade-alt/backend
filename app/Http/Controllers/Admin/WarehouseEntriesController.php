@@ -312,7 +312,7 @@ class WarehouseEntriesController extends BaseController
                         //转运箱子详情表
                         $stockTakeBoxs = WarehouseEntriesStockTakeBox::query()->with(['box' => function ($query) {
                             $query->select('id', 'boxId', 'state');
-                        }])->where('stocktake_id', $stockTakeId)->select('box_id', 'id', 'stocktake_id')->get();
+                        }])->where('stocktake_id', $stockTakeId)->select(['box_id', 'id', 'stocktake_id'])->get();
                         if ($stockTakeBoxs->isEmpty()) {
                             throw new LogicException('清点数据箱子数据为空');
                         }

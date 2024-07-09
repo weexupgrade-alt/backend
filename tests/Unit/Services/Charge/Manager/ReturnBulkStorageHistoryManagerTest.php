@@ -58,6 +58,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'type' => BulkWarehouseStorage::TYPE_BOX,
             'user_id' => $commodity->user_id,
+            'is_transport' => false,
         ]);
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,

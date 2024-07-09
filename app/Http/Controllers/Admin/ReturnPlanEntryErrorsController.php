@@ -7,6 +7,7 @@ use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\Helper;
 use App\InventoryLog;
+use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\Manager\BulkReturnErrorMatchedManager;
@@ -70,7 +71,6 @@ class ReturnPlanEntryErrorsController extends BaseController
     /**
      * 大宗异常货物换标上架
      * @param Request $request
-     * @return \Illuminate\Http\JsonResponse|void
      * @throws \App\Exceptions\LogicException
      * @throws \Illuminate\Validation\ValidationException
      */
@@ -187,9 +187,11 @@ class ReturnPlanEntryErrorsController extends BaseController
 
                 $entryError->state = ReturnPlanEntryError::STATE_BARCODE_CHANGED;
                 $entryError->save();
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::CHANGE_METHOD_RETURN_PLAN_ERROR);
             } catch (\Throwable $e) {
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES);
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::CHANGE_METHOD_RETURN_PLAN_ERROR);
                 // 记录下系统级异常错误信息
                 if ($e instanceof \Exception) {
                     Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓异常货物换标入库上架异常', $e->getMessage(), $e->getTraceAsString()]));
@@ -307,9 +309,11 @@ class ReturnPlanEntryErrorsController extends BaseController
                 $entryError->state = ReturnPlanEntryError::STATE_BARCODE_CLAIMED;
                 $entryError->claim_state = ReturnPlanEntryError::CLAIM_STATE_END_CLAIM;
                 $entryError->save();
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::CHANGE_METHOD_RETURN_PLAN_ERROR);
             } catch (\Throwable $e) {
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES);
+                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::CHANGE_METHOD_RETURN_PLAN_ERROR);
                 // 记录下系统级异常错误信息
                 if ($e instanceof \Exception) {
                     Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓异常货物认领入库上架异常', $e->getMessage(), $e->getTraceAsString()]));

@@ -55,6 +55,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         $entry = $this->findResourceById($id);
 
         // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位
+        /** @var bool|null $isTransport */
         $isTransport = $entry->is_transport ?? null;
         /**
          * 货柜规格，和是否有当前卸柜费的判断和存储移到了清点环节进行
@@ -470,7 +471,9 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         $warehouseEntry = $this->findResourceById($id);
         if (!$warehouseEntry) {
             return $this->response([], '未找到对应的入库单，请核对', 400);
-        } else {
+        }
+
+        if ($warehouseEntry->is_transport) {
             $items = $warehouseEntry->items()->with('commodity')->with('box.entry')->whereHas('box', function ($query) {
                 return $query;
             })->whereHas('commodity', function ($query) {
@@ -479,5 +482,44 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
 
             return $this->response($items);
         }
+
+        // 非转运产品整合显示，现在没有箱子的概念了，都是选择产品清点上架的
+        $data = [];
+
+        if (isset($warehouseEntry->items)) {
+            $items = $warehouseEntry->items;
+
+            foreach ($items as $item) {
+                if (isset($data[$item->barCode])) {
+                    $data[$item->barCode]['count'] = $data[$item->barCode]['count'] + $item->count;
+                    $data[$item->barCode]['mounted_count'] = $data[$item->barCode]['mounted_count'] + $item->mounted_count;
+                    $data[$item->barCode]['real_count'] = $data[$item->barCode]['real_count'] + $item->real_count;
+                    $data[$item->barCode]['unqualified_count'] = $data[$item->barCode]['unqualified_count'] + $item->unqualified_count;
+                } else {
+                    $row['count'] = $item->count;
+                    $row['mounted_count'] = $item->mounted_count;
+                    $row['real_count'] = $item->real_count;
+                    $row['unqualified_count'] = $item->unqualified_count;
+                    $row['put_on_at'] = '';
+                    $row['commodity'] = [
+                        'barCode' => $item->barCode,
+                        'SKU' => $item->SKU,
+                        'declareChineseName' => $item->declareChineseName,
+                        'declareEnglishName' => $item->declareEnglishName,
+                    ];
+
+                    // 获取上架情况
+                    $info = BulkStorageBoxItem::where("warehouse_id", $warehouseEntry->warehouse_id)->where("user_id", $warehouseEntry->user_id)
+                        ->where("commodity_id", $item->commodity_id)->first();
+
+                    if ($info) {
+                        $row['put_on_at'] = $info->put_on_at;
+                    }
+
+                    $data[$item->barCode] = $row;
+                }
+            }
+        }
+        return $this->response(array_values($data));
     }
 }

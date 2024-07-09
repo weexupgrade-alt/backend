@@ -114,12 +114,25 @@ class WarehouseStorageController extends BaseController
             }
         }
 
-        return $this->response($query->orderBy('status', 'desc')
+        $results  = $query->orderBy('status', 'desc')
             ->with([
                 'items.commodity',
                 'boxes.box.items.commodity',
-                'items.bulkCommodity'
-            ])->get());
+                'items.bulkCommodity',
+                'items.returnBox'
+            ])->get();
+
+        $results = $results->map(function ($result) {
+            // 假设 items 是一个集合，并且你只需要第一个 item 的 returnBox 的 trackingNumber
+            if ($result->items->isNotEmpty()) {
+                $firstItem = $result->items->first();
+                if ($firstItem->returnBox) {
+                    $result->trackingNumber = $firstItem->returnBox->trackingNumber;
+                }
+            }
+            return $result;
+        });
+        return $this->response($results);
     }
 
     /**

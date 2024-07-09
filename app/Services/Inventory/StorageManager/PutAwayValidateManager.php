@@ -318,6 +318,9 @@ class PutAwayValidateManager
                 }
                 // 如果是上架到密集区，要根据 config/stack_storage.php 来校验，该用户是否能上到这个区域
                 $commodity = PutAwayValidateManager::getCommodityAndCheckExist($this->commodityId);
+                /**
+                 * @psalm-suppress UndefinedMagicMethod
+                 */
                 $this->container->canPutAwayToStackContainer($commodity->user_id);
             }
 

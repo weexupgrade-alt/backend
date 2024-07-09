@@ -138,10 +138,10 @@ class NonTransportEntryStockTakeAndPutAwayTest extends BulkEntryStockTakeAndPutA
         $stockBody = [
             'commodities' => [[
                 'id' => $bulkCommodity->id,
-                'weight' => $oldWeight * 1.4,
-                'length' => $oldLength * 1.5,
-                'width' => $oldWidth * 1.6,
-                'height' => $oldHeight * 1.7,
+                'weight' => ceil($oldWeight * 1.4),
+                'length' => ceil($oldLength * 1.5),
+                'width' => ceil($oldWidth * 1.6),
+                'height' => ceil($oldHeight * 1.7),
                 'count' => 100,
                 'unqualified_count' => 0,
             ]],

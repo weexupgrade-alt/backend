@@ -177,6 +177,8 @@ class StockTakeManager
                         'update_size_and_weight',
                         "大宗退仓入库头程：{$entry->entryId},仓库ID：{$entry->warehouse_id},商品ID：{$commodityData['id']},录入尺寸：{$commodityData['length']}x{$commodityData['width']}x{$commodityData['height']},重量：{$commodityData['weight']}"
                     );
+                    /** @psalm-suppress UndefinedMagicPropertyFetch  */
+                    /*** @psalm-suppress UndefinedPropertyAssignment */
                     $commodity->return_scan = 1;
                     $commodity->updateSizeAndWeight($commodityData['length'], $commodityData['width'], $commodityData['height'], $commodityData['weight']);
                 }
