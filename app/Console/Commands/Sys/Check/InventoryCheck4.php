@@ -158,16 +158,16 @@ class InventoryCheck4 extends Command
         }
         foreach ($orderByCommodity as $commodityId => $items) {
             $count = $items->sum('count');
-            $exists = BulkWarehouseInventoryLog::where([
-                'deduce_quantity' => $count,
+            $logs = BulkWarehouseInventoryLog::where([
                 'commodity_id' => $commodityId,
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
                 'order_id' => $order->id,
-            ])->exists();
-            if (!$exists) {
+            ])->get();
+            if ($logs->isEmpty() || $logs->sum('deduce_quantity') != $count) {
                 Helper::writeLog('inventory-check-4', "大宗订单 {$order->orderId} 中商品{$commodityId} 没有对应的出库日志");
+                return false;
             }
-            return $exists;
+            return true;
         }
         return false;
     }

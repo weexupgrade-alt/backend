@@ -205,6 +205,11 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             LockableOrder::STATE_WAITING_FOR_SORT,
             BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
             BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+            BulkOutboundOrder::STATE_UNCHARGED,
+            BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
+            BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
         ])
             ->where('stock_sufficiency', false)
             ->orderBy('confirm_at', 'asc')->get();
