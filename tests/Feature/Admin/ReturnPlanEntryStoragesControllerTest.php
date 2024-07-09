@@ -445,5 +445,6 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $data = $response->json("data");
         $this->assertEquals(1, $data['total']);
+        $response->assertSee($container->id);
     }
 }
