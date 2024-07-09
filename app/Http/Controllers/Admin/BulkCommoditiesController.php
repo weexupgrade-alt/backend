@@ -45,6 +45,10 @@ class BulkCommoditiesController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
 
         $query = BulkWarehouseInventoryLog::query()
+            ->whereIn('event', [
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE
+            ])
             ->with('commodity')
             ->where('warehouse_id', $warehouseId);
 
