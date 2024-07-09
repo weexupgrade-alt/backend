@@ -148,6 +148,10 @@ class CommoditiesController extends BaseController
 
         $query = BulkWarehouseInventoryLog::query()
             ->with('commodity')
+            ->whereIn('event', [
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE
+            ])
             ->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
 
         if ($multiSkuOrBarCode) {
