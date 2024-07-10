@@ -93,6 +93,10 @@ class ReturnPlanEntryErrorsController extends BaseController
         if ($entryError->state != ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE) {
             return $this->response([], '异常货物处理状态异常，请核对', 422);
         }
+        $sumCount = collect($shelvesData)->pluck('count')->sum();
+        if ($entryError->count != $sumCount) {
+            return $this->response([], '上架数量和异常货物总数不相等，请核对', 422);
+        }
         // 旧条码必须不存在于产品列表
         $commodity = BulkCommodity::query()
             ->where('barCode', $entryError->barcode)
@@ -167,7 +171,7 @@ class ReturnPlanEntryErrorsController extends BaseController
 
                     // 库存变更
                     /** @psalm-suppress UndefinedPropertyAssignment */
-                    $newCommodity->transferCount = $entryError->count;
+                    $newCommodity->transferCount = $shelves['count'];
                     $manager = $newCommodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR);
                     $manager->setExternalData(array_merge($shelves, [
                         'source_id' => $entryError->id,
@@ -221,6 +225,10 @@ class ReturnPlanEntryErrorsController extends BaseController
         $entryError = ReturnPlanEntryError::query()->find($id);
         if (!$entryError) {
             return $this->response([], '未找到对应的数据，请核对', 404);
+        }
+        $sumCount = collect($shelvesData)->pluck('count')->sum();
+        if ($entryError->count != $sumCount) {
+            return $this->response([], '上架数量和异常货物总数不相等，请核对', 422);
         }
         // 旧条码必须存在于产品列表
         $commodity = BulkCommodity::query()
@@ -291,7 +299,7 @@ class ReturnPlanEntryErrorsController extends BaseController
 
                     // 库存变更
                     /** @psalm-suppress UndefinedPropertyAssignment */
-                    $commodity->transferCount = $entryError->count;
+                    $commodity->transferCount = $shelves['count'];
                     $inventoryManager = new BulkReturnErrorMatchedManager($commodity);
                     $inventoryManager->setExternalData(array_merge($shelves, [
                         'source_id' => $entryError->id,
