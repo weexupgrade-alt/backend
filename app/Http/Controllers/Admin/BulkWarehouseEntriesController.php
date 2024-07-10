@@ -448,7 +448,12 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
 
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
-        $resources = BulkStorageBoxItem::query()->where('commodity_id', $id) /** @phpstan-ignore-line */
+        $resources = BulkStorageBoxItem::query() /** @phpstan-ignore-line */
+            ->with([
+                'box',
+                'box.container',
+            ])
+            ->where('commodity_id', $id)
             // 根据关联到的 bulk_storage_boxes 及 bulk_warehouse_storages 表的 warehouse_id 来筛选
             ->whereHas('box', function ($query) use ($warehouseId) {
                 $query->whereHas('container', function ($query) use ($warehouseId) {
@@ -460,6 +465,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         foreach ($resources as $item) {
             // 计算库龄
             $item->storage_age = $item->putOnDays();
+            $item->join_container_id = $item->box->container->join_container_id;
         }
 
         return $this->response($resources);
@@ -509,7 +515,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                     ];
 
                     // 获取上架情况
-                    $info = BulkStorageBoxItem::where("warehouse_id", $warehouseEntry->warehouse_id)->where("user_id", $warehouseEntry->user_id)
+                    $info = BulkStorageBoxItem::where("warehouse_id", $warehouseEntry->warehouse_id)->where("user_id", $warehouseEntry->user_id) /** @phpstan-ignore-line */
                         ->where("commodity_id", $item->commodity_id)->first();
 
                     if ($info) {
