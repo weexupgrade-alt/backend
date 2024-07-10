@@ -232,8 +232,9 @@ class InventoryCheck3 extends Command
         return $orderCount == $deduceQuantity;
     }
 
-    private function checkEntry($entryId, $commodityId)
+    private function checkEntry($remark, $commodityId)
     {
+        $entryId = str_replace("头程号：", '', $remark);
         $entry = WarehouseEntry::where('entryId', $entryId)->first();
         if (!$entry) {
             return false;
