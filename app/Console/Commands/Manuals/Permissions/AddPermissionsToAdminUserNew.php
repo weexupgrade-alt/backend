@@ -77,7 +77,7 @@ class AddPermissionsToAdminUserNew extends Command
                 'children' => [ // 表示 admin_permissions.php 中「一级权限组」的的 children
                     [
                         'group' => 'accounts', // 表示 admin_permissions.php 中「一级权限组」的 key
-                        'permission' => '7', // 表示 admin_permissions.php 中「二级权限组」所在的数字下标
+                        'permission' => 'admin-roles-edit', // 表示 admin_permissions.php 中「二级权限组」的唯一标识 key 字段
                         'attributes' => null, // 保持结构的字段
                         'effect' => 'allow', // 保持结构的字段
                         'ismenu' => true, // 保持结构的字段
@@ -113,7 +113,7 @@ class AddPermissionsToAdminUserNew extends Command
                     ],
                     [
                         'group' => 'accounts',
-                        'permission' => '8',
+                        'permission' => 'admin-roles-destroy',
                         'admin_attributes' => null,
                         'attributes' => null,
                         'effect' => 'allow',
@@ -132,7 +132,7 @@ class AddPermissionsToAdminUserNew extends Command
                     ],
                     [
                         'group' => 'accounts',
-                        'permission' => '9',
+                        'permission' => 'admin-roles-destroy-test',
                         'admin_attributes' => null,
                         'attributes' => null,
                         'effect' => 'allow',
@@ -162,7 +162,7 @@ class AddPermissionsToAdminUserNew extends Command
                 'children' => [
                     [
                         'group' => 'users',
-                        'permission' => '6',
+                        'permission' => 'users-reviewDiscounts',
                         'admin_attributes' => null,
                         'attributes' => null,
                         'effect' => 'allow',
@@ -181,7 +181,7 @@ class AddPermissionsToAdminUserNew extends Command
                     ],
                     [
                         'group' => 'users',
-                        'permission' => '7',
+                        'permission' => 'users-login',
                         'admin_attributes' => null,
                         'attributes' => null,
                         'effect' => 'allow',
@@ -210,7 +210,7 @@ class AddPermissionsToAdminUserNew extends Command
                 'children' => [
                     [
                         'group' => 'testUsers',
-                        'permission' => '6',
+                        'permission' => 'users-reviewDiscounts-test',
                         'admin_attributes' => null,
                         'attributes' => null,
                         'effect' => 'allow',
@@ -229,7 +229,7 @@ class AddPermissionsToAdminUserNew extends Command
                     ],
                     [
                         'group' => 'testUsers',
-                        'permission' => '7',
+                        'permission' => 'users-login-test',
                         'admin_attributes' => null,
                         'attributes' => null,
                         'effect' => 'allow',

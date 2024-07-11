@@ -412,13 +412,6 @@ class BatchOutboundOrder extends Model implements Auditable
 
                 // 释放料箱
                 $robotOrderJob->releaseToteBin();
-
-                // 订单退回到「等待分拣」状态
-                /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
-                $outboundOrder = $robotOrderJob->tasks[0]->orderable;
-                if (OutboundOrder::STATE_SORTING == $outboundOrder->state) {
-                    $outboundOrder->runEvent('cancel_sort');
-                }
             }
             return $robotJobs;
         });

@@ -872,7 +872,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
 
         // 查看批次数据是否写入
         $batch = BulkWarehousesPutStorageBatch::query()->where([
-            'source' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
+            'source' => 'bulk_warehouse_entry',
             'source_id' => $entry->id,
         ])->first();
         $this->assertNotNull($batch);

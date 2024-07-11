@@ -13,6 +13,7 @@ use App\Services\Lock\SimpleRoughLock;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Services\Inventory\Manager\BulkReturnPlanDeleteManager;
+use App\Warehouse;
 
 class ReturnPlanEntryStoragesController extends BaseController
 {
@@ -30,6 +31,24 @@ class ReturnPlanEntryStoragesController extends BaseController
         $containerId = $request->input('container_id', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $commodityTotal = 0;
+        $groupByContainer = $request->input('groupByContainer');
+        $commodityId = $request->input('commodityId', null);
+
+        if (1 == $groupByContainer) {
+            if (empty($commodityId)) {
+                return $this->response([], '商品ID必传', 400);
+            }
+            // 获取储位信息
+            $containers = BulkWarehouseStorage::query()
+                ->where('commodity_id', $commodityId)
+                ->where('warehouse_id', $warehouseId)
+                ->get()->groupBy('storage_area');
+            $data = [
+                'container_rack' => isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null,
+                'container_stack' => isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null,
+            ];
+            return $this->response($data);
+        }
 
         if ($request->has('commit')) {
             $query = BulkCommodity::query()
@@ -69,6 +88,8 @@ class ReturnPlanEntryStoragesController extends BaseController
             $storageItems = BulkWarehouseStorage::getOrderedContainers($item->id, $warehouseId, '-', null, null, true);
             $rows = [];
             foreach ($storageItems as $key => $val) {
+                $rows[$key]['id'] = $val->box->container->id;
+                $rows[$key]['maxcount'] = $val->box->container->maxcount ?? 0;
                 $rows[$key]['container_id'] = $val->join_container_id;
                 $rows[$key]['tracking_no'] = $val->box_tracking_no;
                 $rows[$key]['mounted_count'] = $val->mounted_count;

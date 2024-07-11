@@ -2,12 +2,8 @@
 
 namespace Tests\Feature\Home;
 
-use App\Commodity;
-use App\InventoryLog;
 use App\User;
 use App\UserEmployee;
-use App\Warehouse;
-use App\WarehouseInventoryLog;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
@@ -19,6 +15,7 @@ class EmployeeLoginControllerTest extends FeatureTestCase
     use WithFaker;
 
     private $user = null;
+    private $employeeUser = null;
     public function setUp(): void
     {
         parent::setUp();
@@ -31,6 +28,13 @@ class EmployeeLoginControllerTest extends FeatureTestCase
         $user->save();
         $this->mockUserPanel([]);
         $this->user = $user;
+
+        $this->employeeUser = factory(UserEmployee::class)->create([
+            'username' => 'ramtest',
+            'password' => 'testPass',
+            'user_id' => $this->user->id,
+            'status' => true
+        ]);
     }
 
     /**
@@ -56,19 +60,84 @@ class EmployeeLoginControllerTest extends FeatureTestCase
      */
     public function testLoginPassworIncorrectFail()
     {
-        $employeeUser = factory(UserEmployee::class)->create([
-            'username' => 'ramtest',
-            'password' => 'testPass',
-            'user_id' => $this->user->id,
-            'status' => true
-        ]);
-
         $response = $this->postJson(route('ram-login', ['account_id' => app('hash_id')->encode($this->user->id)]), [
-            'username' => $employeeUser->username,
+            'username' => $this->employeeUser->username,
             'password' => 'testPassx',
             'user_id' => app('hash_id')->encode($this->user->id),
         ]);
 
         $response->assertStatus(401);
+    }
+
+    /**
+     * 登录成功
+     */
+    public function testLoginSuccess()
+    {
+        $response = $this->postJson(route('ram-login', ['account_id' => app('hash_id')->encode($this->user->id)]), [
+            'username' => $this->employeeUser->username,
+            'password' => 'testPass',
+            'user_id' => app('hash_id')->encode($this->user->id),
+        ]);
+
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 子账号其他接口
+     */
+    public function testHomeRamMeSuccess()
+    {
+        $response = $this->postJson(route('ram-login', ['account_id' => app('hash_id')->encode($this->user->id)]), [
+            'username' => $this->employeeUser->username,
+            'password' => 'testPass',
+            'user_id' => app('hash_id')->encode($this->user->id),
+        ]);
+        $response->assertStatus(200);
+
+        // home.ram.me
+        $token = json_decode($response->getContent(), true)['access_token'];
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token
+        ])
+        ->get(route('home.ram.me'));
+        $response->assertStatus(200);
+
+        // 测试刷新 token
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token
+        ])
+        ->post(route('home.ram.refresh'));
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 测试抛出错误的情况
+     */
+    public function testGetEmpolyeeTokenFaild()
+    {
+        $res = UserEmployee::getUserEmployeeToken();
+        $this->assertEquals(401, $res->getStatusCode());
+    }
+
+    /**
+     * 子账号退出
+     */
+    public function testLogOutSuccess()
+    {
+        $response = $this->postJson(route('ram-login', ['account_id' => app('hash_id')->encode($this->user->id)]), [
+            'username' => $this->employeeUser->username,
+            'password' => 'testPass',
+            'user_id' => app('hash_id')->encode($this->user->id),
+        ]);
+        $response->assertStatus(200);
+        $token = json_decode($response->getContent(), true)['access_token'];
+
+        // 测试退出
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token
+        ])
+        ->delete(route('home.ram.logout'));
+        $response->assertStatus(200);
     }
 }

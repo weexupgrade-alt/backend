@@ -58,7 +58,8 @@ class InventoryCheck2Test extends FeatureTestCase
             'deduce_quantity' => 0,
             'after_quantity' => 1,
             'created_at' => now()->subDays(2)->toDateTimeString(),
-            'commodity_id' => $commodity->id
+            'commodity_id' => $commodity->id,
+            'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
         ]));
         $commodityLog2 = factory(WarehouseInventoryLog::class)->create(array_merge($commonData, [
             'change_method' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
@@ -67,7 +68,8 @@ class InventoryCheck2Test extends FeatureTestCase
             'deduce_quantity' => 0,
             'after_quantity' => 5, // 设置错误的after_quantity 数量，使其和当前库存对应不上，应当能检测出来
             'created_at' => now()->subDay()->toDateTimeString(),
-            'commodity_id' => $commodity->id
+            'commodity_id' => $commodity->id,
+            'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
         ]));
         // 设置当前的库存，不为 3
         $storage = factory(WarehousesStorage::class)->create([
@@ -94,7 +96,8 @@ class InventoryCheck2Test extends FeatureTestCase
             'deduce_quantity' => 0,
             'after_quantity' => 1,
             'created_at' => now()->subDay()->toDateTimeString(),
-            'commodity_id' => $bulkCommodity->id
+            'commodity_id' => $bulkCommodity->id,
+            'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
         ]));
 
         $this->artisan("inventory:check-2")

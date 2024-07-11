@@ -68,6 +68,11 @@ class InventoryCheck extends Command
             $query = BulkWarehouseInventoryLog::query();
         }
         $query->where('created_at', '>', now()->subDay()->startOfDay())
+            ->whereIn('event', [
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE,
+            ])
             ->chunkById(100, function ($logs) use (&$totalCount, &$errorCount) {
                 foreach ($logs as $log) {
                     $totalCount += 1;

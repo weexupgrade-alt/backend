@@ -24,6 +24,7 @@ class UserEmployee extends AuthenticatableUser implements
         'status',
         'user_id',
         'password',
+        'default_warehouse',
     ];
 
     protected $casts = [
@@ -123,5 +124,19 @@ class UserEmployee extends AuthenticatableUser implements
         $res = array_merge($res, $available);
 
         return $res;
+    }
+
+    public static function getUserEmployeeToken()
+    {
+        try {
+            return \Auth::guard('web')->getPayload()['employee_token'];
+        } catch (\Throwable $th) {
+            return response()->json([
+                'data' => [],
+                'meta' => [],
+                'message' => 'Unauthenticated',
+                'code' => 401,
+            ], 401, [], JSON_UNESCAPED_UNICODE);
+        }
     }
 }

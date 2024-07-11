@@ -115,7 +115,7 @@ trait RoleUser
             return true;
         }
 
-        if (in_array($permission, $this->getPermissions($currentWarehouse))) {
+        if (in_array($permission, $this->getPermissions($currentWarehouse))) { /** @phpstan-ignore-line */
             return true;
         }
 

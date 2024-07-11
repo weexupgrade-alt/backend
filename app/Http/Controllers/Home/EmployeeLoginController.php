@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Home;
 use App\Exceptions\LogicException;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\UserEmployee;
 use Carbon\Carbon;
 
 class EmployeeLoginController extends Controller
@@ -33,7 +34,7 @@ class EmployeeLoginController extends Controller
 
     public function me()
     {
-        if (!$emplyeeToken = \Auth::guard('web')->getPayload()['employee_token']) {
+        if (!$emplyeeToken = UserEmployee::getUserEmployeeToken()) {
             return response()->json(['errors' => 'Unauthorized'], 401);
         }
 
@@ -46,7 +47,7 @@ class EmployeeLoginController extends Controller
     public function logout()
     {
         // 登出子账户
-        if ($emplyeeToken = \Auth::guard('web')->getPayload()['employee_token']) {
+        if ($emplyeeToken = UserEmployee::getUserEmployeeToken()) {
             \Auth::guard('user_employee')->setToken($emplyeeToken)->logout();
         }
         auth()->logout();
@@ -56,7 +57,7 @@ class EmployeeLoginController extends Controller
     public function refresh()
     {
         // 刷新token
-        if ($emplyeeToken = \Auth::guard('web')->getPayload()['employee_token']) {
+        if ($emplyeeToken = UserEmployee::getUserEmployeeToken()) {
             return $this->respondWithToken(\Auth::guard('user_employee')->setToken($emplyeeToken)->refresh());
         }
     }

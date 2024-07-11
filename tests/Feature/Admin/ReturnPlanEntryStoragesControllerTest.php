@@ -120,19 +120,22 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
      * @param $type string 储位类型
      * @param $isTransport bool
      */
-    public function factoryData($type, $isTransport = false): array
+    public function factoryData($type, $isTransport = false, $storageArea = 'rack', $bulkCommodity = null): array
     {
         /** @var BulkCommodity $bulkCommodity */
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
+        if (!$bulkCommodity) {
+            $bulkCommodity = factory(BulkCommodity::class)->create([
+                'user_id' => $this->user->id,
+            ]);
+        }
+
         // 构建储位/box/item
         $container = factory(BulkWarehouseStorage::class)->create([
             'type' => $type,
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
             'is_transport' => $isTransport,
-            'storage_area' => Warehouse::AREA_RACK,
+            'storage_area' => $storageArea,
             'commodity_id' => $bulkCommodity->id,
             'maxcount' => 1000,
         ]);
@@ -153,7 +156,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'box_id' => $box,
             'mounted_count' => 1,
             'count' => 1,
-            'storage_area' => Warehouse::AREA_RACK,
+            'storage_area' => $storageArea,
             'container_id' => $container->container_id,
             'warehouse_id' => 1,
             'put_on_at' => now(),
@@ -445,5 +448,41 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $data = $response->json("data");
         $this->assertEquals(1, $data['total']);
+        $response->assertSee($container->id);
+    }
+
+    /**
+     * 按照储位维度查询储位失败
+     */
+    public function testIndexGroupByContainerWithoutCommodityIdFail()
+    {
+        $response = $this->adminSignIn()->get(
+            route('admin.return-plan-entry-storage', ['groupByContainer' => 1])
+        );
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 按照储位维度查询储位成功
+     */
+    public function testIndexGroupByContainerSuccess()
+    {
+        $commodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id
+        ]);
+
+        $this->factoryData('box', false, Warehouse::AREA_RACK, $commodity);
+        $this->factoryData('box', false, Warehouse::AREA_STACK, $commodity);
+
+        $response = $this->adminSignIn()->get(
+            route('admin.return-plan-entry-storage', [
+                'groupByContainer' => 1,
+                'waehouseId' => 1,
+                'commodityId' => $commodity->id,
+            ])
+        );
+        $response->assertStatus(200);
+        $response->assertSee('container_stack');
+        $response->assertSee('container_rack');
     }
 }

@@ -15,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
 class BulkCommoditiesController extends BaseController
@@ -44,6 +45,10 @@ class BulkCommoditiesController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
 
         $query = BulkWarehouseInventoryLog::query()
+            ->whereIn('event', [
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE
+            ])
             ->with('commodity')
             ->where('warehouse_id', $warehouseId);
 
@@ -84,6 +89,7 @@ class BulkCommoditiesController extends BaseController
         if ($containerId) {
             // 储位编号转为储位id
             $queryContainer = BulkWarehouseStorage::query()
+                ->where('warehouse_id', $warehouseId)
                 ->where(function (Builder $query) use ($containerId) {
                     $query->where('container_id', $containerId)
                         ->orWhere('letter_container_id', $containerId);
@@ -91,7 +97,7 @@ class BulkCommoditiesController extends BaseController
                 ->first();
             $containerId = $queryContainer->id ?? null;
             if ($containerId) {
-                $query->where('container_id', 'like', "%$containerId%");
+                $query->where('container_id', $containerId);
             }
         }
 
@@ -100,7 +106,21 @@ class BulkCommoditiesController extends BaseController
         $logs = $query->paginate(request('perPage', 20));
 
         /** @psalm-suppress UndefinedInterfaceMethod  */
-        $collect = $logs->getCollection()->transform(function ($log) {
+        $containerIds = $logs->pluck('container_id')->filter(function ($value) {
+            // 过滤非 int 类型的记录
+            return is_numeric($value);
+        });
+
+        // 批量查询储位
+        $containers = BulkWarehouseStorage::query()
+            ->whereIn('id', $containerIds)
+            ->get();
+
+        // 把 containers 变为以 id 为下标的数组
+        $containers = collect($containers)->keyBy('id');
+
+        /** @psalm-suppress UndefinedInterfaceMethod  */
+        $collect = $logs->getCollection()->transform(function ($log) use ($containers) {
             if ($log->commodity_id) {
                 $log['user_id'] = $log->user_id;
                 $log['name'] = $log->commodity_name;
@@ -109,9 +129,16 @@ class BulkCommoditiesController extends BaseController
             }
 
             // 将返回的 container 内容替换为 join_container_id
-            $rawContainer = $log->rawContainer();
-            $log->container = $rawContainer ?? $log->container;
-            $log->container_id = $rawContainer ?? $log->container;
+            // 如果 container_id 为数字，从 containers 中获取 join_container_id
+            if (is_numeric($log->container_id) && isset($containers[$log->container_id])) {
+                $log->container = $containers[$log->container_id]->join_container_id;
+                $log->container_id = $containers[$log->container_id]->join_container_id;
+            } else {
+                // 如果 container_id 为非数字类型通过 rawContainer 来获取储位编号
+                $rawContainer = $log->rawContainer();
+                $log->container = $rawContainer ?? $log->container;
+                $log->container_id = $rawContainer ?? $log->container;
+            }
 
             return $log;
         });

@@ -203,7 +203,7 @@ class ShelvesManager
 
             // 查询数据，查看里面，首次上架的储位是否存在已经被占用的情况，如果有，那么还是要重新组织数据
             $storageIds = collect($redisCacheData)->pluck('id')->toArray();
-            $storageList = $this->modelWarehousesStorageQuery()->whereIn('id', $storageIds)->get();
+            $storageList = $this->modelWarehousesStorageQuery()->withoutGlobalScope(DataTypeScope::class)->whereIn('id', $storageIds)->get();
             foreach ($storageList as $item) {
                 // 如果储位被占据，并且占据的不是当前商品，那么重新拿取数据
                 if ($item->commodity_id && $item->commodity_id != $this->commodityId) {
@@ -274,7 +274,7 @@ class ShelvesManager
         // 处理序列化时间相关事宜
         if ($isNewOrRefreshCache) {
             $storageIds = collect($returnData)->pluck('id')->toArray();
-            $storageList = $this->modelWarehousesStorageQuery()->whereIn('id', $storageIds)->get();
+            $storageList = $this->modelWarehousesStorageQuery()->withoutGlobalScope(DataTypeScope::class)->whereIn('id', $storageIds)->get();
             foreach ($storageList as $data) {
                 // 初始化有序集合工具
                 $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [

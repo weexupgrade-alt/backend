@@ -729,4 +729,41 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 //        $this->assertNotNull($bulkWarehouseStorage->take_batch_id);
 //        $this->assertNotNull($bulkWarehouseStorage->take_batch_time);
 //    }
+
+    /**
+     * @return void
+     */
+    public function testBulkBatch()
+    {
+        $user = User::query()->where(['id' => 80000])->first();
+        $commodity = factory(BulkCommodity::class)->create([
+            'user_id' => $user->id,
+        ]);
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'user_id' => $user->id,
+        ]);
+
+        $box = factory(BulkStorageBox::class)->create([
+            'container_id' => $container->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        factory(BulkStorageBoxItem::class)->create([
+            'user_id' => $user->id,
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'box_id' => $box->id,
+        ]);
+
+        $response = $this->adminSignIn()->json('GET', '/admin/bulk-commodities/' . $commodity->id . '/batch', [
+            'warehouseId' => 1,
+        ]);
+        $response->assertStatus(200);
+        $response->assertSee($container->join_container_id);
+    }
 }

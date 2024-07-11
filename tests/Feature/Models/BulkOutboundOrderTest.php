@@ -13,6 +13,7 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
+use App\Models\RobotOrderJobTask;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
@@ -94,6 +95,21 @@ class BulkOutboundOrderTest extends FeatureTestCase
         } else {
             $this->assertEquals($commodity->weight, $box->getAttributes()['weight']);
         }
+    }
+    /**
+     * 测试标记对应机器人任务完成
+     */
+    public function testMarkRobotTaskSuccess()
+    {
+        $order = factory(BulkOutboundOrder::class)->create();
+        $robotTask = factory(RobotOrderJobTask::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => BulkOutboundOrder::class
+        ]);
+        $this->assertEquals(BulkOutboundOrder::class, get_class($robotTask->orderable));
+        $this->assertFalse($robotTask->refresh()->order_completed);
+        $order->markRobotOrderJobTasks();
+        $this->assertTrue($robotTask->refresh()->order_completed);
     }
 
     /**
