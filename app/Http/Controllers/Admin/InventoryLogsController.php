@@ -31,20 +31,21 @@ class InventoryLogsController extends BaseController
 
         $logsQuery = WarehouseInventoryLog::query()->select($fields)->with('commodity')
             ->where('warehouse_id', $warehouseId)
-            ->orderBy('id', 'desc')
-            ->whereHas('commodity', function (Builder $query) use ($queryUserId, $multiSkuOrBarCode) {
-                if ($queryUserId) {
-                    $query->where('user_id', $queryUserId);
-                }
+            ->orderBy('id', 'desc');
 
-                if ($multiSkuOrBarCode) {
-                    $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
-                    $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
-                        $query->whereIn('barCode', $multiSkuOrBarCode)
-                            ->orWhereIn('SKU', $multiSkuOrBarCode);
-                    });
-                }
+        if ($queryUserId) {
+            $logsQuery->where('user_id', $queryUserId);
+        }
+
+        if ($multiSkuOrBarCode) {
+            $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
+            $logsQuery->whereHas('commodity', function (Builder $query) use ($multiSkuOrBarCode) {
+                $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
+                    $query->whereIn('barCode', $multiSkuOrBarCode)
+                        ->orWhereIn('SKU', $multiSkuOrBarCode);
+                });
             });
+        }
 
         if ($containerId) {
             // 储位编号转为储位id

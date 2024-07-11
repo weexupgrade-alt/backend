@@ -72,9 +72,20 @@ class InventoryLogsControllerTest extends FeatureTestCase
             ->get(route('admin.inventory-logs.index', [
                 'warehouseId' => 1,
                 'containerId' => $container->container_id,
+                'queryUserId' => $log->user_id,
+                'multiSkuOrBarCode' => $commodity->barCode . ',' . $commodity->SKU,
             ]));
 
         $response->assertSee($log->id);
+
+        $response =  $this->adminSignIn()
+            ->get(route('admin.inventory-logs.index', [
+                'warehouseId' => 1,
+                'containerId' => $container->container_id,
+                'queryUserId' => $log1->user_id,
+                'multiSkuOrBarCode' => $commodity1->barCode . ',' . $commodity1->SKU,
+            ]));
+
         $response->assertSee($log1->id);
     }
 }
