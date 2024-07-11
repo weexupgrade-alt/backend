@@ -10,6 +10,7 @@ use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
 use App\Warehouse;
+use Carbon\Carbon;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -762,6 +763,13 @@ class RobotOrderJob extends Model implements Auditable
                             // 不是 TOTEFULL 标记失败
                             if (RobotOrderJobTask::EXCEPTION_CODE_TOTEFULL != $task['ExceptionCode']) {
                                 $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
+                            }
+                            // SHORT 标记对应的出库单拣货失败
+                            if (RobotOrderJobTask::EXCEPTION_CODE_SHORT == $task['ExceptionCode']) {
+                                /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
+                                $outboundOrder = $robotOrderJobTask->orderable;
+                                $outboundOrder->robot_pick_failed_at = Carbon::now();
+                                $outboundOrder->save();
                             }
                         }
 

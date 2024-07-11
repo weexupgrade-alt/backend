@@ -252,9 +252,13 @@ class BatchOutboundOrdersController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
         $sortArea = $request->input('sortArea');
+        $excludePickFailed = $request->input('excludePickFailed', false); // 排除拣货失败的出库单
         $query = OutboundOrder::where('warehouse_id', $warehouseId)
             ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT);
 
+        if ($excludePickFailed) {
+            $query = $query->whereNull('robot_pick_failed_at');
+        }
         if ($queryIsMultiOrder != null) {
             $query->where('item_count', $queryIsMultiOrder == 'true' ? '>' : '=', 1);
         }
@@ -465,7 +469,15 @@ class BatchOutboundOrdersController extends BaseController
         ]);
 
         $sortWith = $request->input('sortWith', BatchOutboundOrder::SORT_WITH_MANUAL);
-        $orders = OutboundOrder::whereIn('id', $ids)->get();
+        $ordersQuery = OutboundOrder::query()->whereIn('id', $ids);
+        // 机器人分拣默认跳过机器人拣货失败的订单
+        if ($sortWith == BatchOutboundOrder::SORT_WITH_ROBOT) {
+            $ordersQuery->whereNull('robot_pick_failed_at');
+        }
+        if ($ordersQuery->count() == 0) {
+            throw new LogicException('批次订单为机器人拣货失败订单 无法创建');
+        }
+        $orders = $ordersQuery->get();
 
         DB::transaction(function () use ($orders, $sortWith) {
             $batch = new BatchOutboundOrder();
@@ -591,7 +603,16 @@ class BatchOutboundOrdersController extends BaseController
         ]);
 
         $sortWith = $request->input('sortWith', BatchOutboundOrder::SORT_WITH_MANUAL);
-        $orders = BulkOutboundOrder::whereIn('id', $ids)->get();
+        $ordersQuery = BulkOutboundOrder::query()->whereIn('id', $ids);
+        // 机器人分拣默认跳过机器人拣货失败的订单
+        if ($sortWith == BatchOutboundOrder::SORT_WITH_ROBOT) {
+            $ordersQuery->whereNull('robot_pick_failed_at');
+        }
+        if ($ordersQuery->count() == 0) {
+            throw new LogicException('批次订单为机器人拣货失败订单 无法创建');
+        }
+        // 默认跳过机器人拣货失败的订单
+        $orders = $ordersQuery->get();
 
         $batch = null;
         DB::transaction(function () use ($orders, &$batch, $sortWith) {
