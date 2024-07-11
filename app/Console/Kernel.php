@@ -61,6 +61,13 @@ use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleSmallStorage
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Temp\TempSeeChargeCount;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240503;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew2024050302;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse30;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse301;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse302;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse303;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse304;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse305;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse306;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
@@ -281,6 +288,15 @@ class Kernel extends ConsoleKernel
         InitTransportBulkWarehouseStorageCommand::class,
         SetTakeBatchIdTimeToNonTransportBulkStorageCommand::class,
         InitNonTransportBulkWarehouseStorageAllowTypeCommand::class,
+
+        // 大宗储位 3.0 添加权限
+        AddPermissionsToRoleNewBulkWarehouse30::class,
+        AddPermissionsToRoleNewBulkWarehouse301::class,
+        AddPermissionsToRoleNewBulkWarehouse302::class,
+        AddPermissionsToRoleNewBulkWarehouse303::class,
+        AddPermissionsToRoleNewBulkWarehouse304::class,
+        AddPermissionsToRoleNewBulkWarehouse305::class,
+        AddPermissionsToRoleNewBulkWarehouse306::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
