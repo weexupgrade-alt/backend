@@ -178,4 +178,135 @@ class RobotOrderJobCallbackTest extends TestCase
         $this->assertEquals(RobotOrderJob::STATE_COMPLETED, $orderJob->refresh()->state);
         $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SHIP, $bulkOutbound->refresh()->currentState());
     }
+    /**
+     * 测试机器人回调完成大宗拣货任务 - 缺货失败
+     * @group Robots/OrderJobs
+     */
+    public function testRobotOrderJobCompleteFail()
+    {
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'state' => BatchOutboundOrder::STATE_SORTING,
+            'batchable_type' => BulkOutboundOrder::class,
+            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT
+        ]);
+        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            'warehouse_id' => $batchOutboundOrder->warehouse_id,
+            'stock_sufficiency' => true,
+            'batch_id' => $batchOutboundOrder->id
+        ]);
+        $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutbound->id
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'label_image_url' => "label-image-url",
+        ]);
+        $item = factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+            'delivery_id' => $delivery->id,
+        ]);
+        // 储位信息
+        $storage = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $stackBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+        $stackItem = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $stackBox->id,
+            'warehouse_id' => $storage->warehouse_id,
+            'storage_area' => $storage->storage_area,
+            'container_id' => $storage->container_id,
+            'mounted_count' => 1,
+        ]);
+        $storage->take_batch_id = $stackItem->id;
+        $storage->take_batch_time = $stackItem->put_on_at;
+        $storage->save();
+        // 机器人作业
+        $orderJob = factory(RobotOrderJob::class)->create([
+            'batch_id' => $batchOutboundOrder->id,
+        ]);
+        $orderJobTask = factory(RobotOrderJobTask::class)->create([
+            'job_id' => $orderJob->id,
+            'user_id' => $bulkCommodity->user_id,
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => $bulkOutbound->warehouse_id,
+            'orderable_id' => $bulkOutbound->id,
+            'orderable_type' => BulkOutboundOrder::class,
+            'order_sn' => $bulkOutbound->orderId,
+            'container_id' => $storage->container_id,
+            'storage_area' => $storage->storage_area,
+            'task_qty' => $item->count,
+            'item_no' => $bulkCommodity->barCode,
+            'item_upc' => $bulkCommodity->SKU,
+        ]);
+        $orderJobTask->state = RobotOrderJobTask::STATE_PROCESSING;
+        $orderJobTask->save();
+        $orderJob->state = RobotOrderJob::STATE_PROCESSING;
+        $orderJob->save();
+
+        // 构建回调数据 - 缺货异常
+        $data = [
+            'EventType' => 'PICK',
+            'EventInfo' => '',
+            'JobId' => $orderJob->id,
+            'JobStatus' => 'COMPLETED',
+            'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+            'JobStation' => 'LOCUS',
+            'ToteId' => $orderJob->label_sn,
+            'JobRobot' => $orderJob->robot->robot_sn,
+            'JobMethod' => $orderJob->job_method,
+            'RequestId' => $this->faker->uuid(),
+        ];
+        $orderJobResultTasks[] = [
+            'JobTaskId' => $orderJobTask->id,
+            'OrderId' => $orderJobTask->order_sn,
+            'OrderLineId' => $orderJobTask->order_line_id,
+            'OrderTaskId' => $orderJobTask->order_task_id,
+            'CustOwner' => $orderJobTask->cust_owner,
+            'SiteId' => $orderJobTask->site_id,
+            'TaskStatus' => 'COMPLETED',
+            'TaskType' => $orderJobTask->task_type,
+            'TaskLocation' => $orderJobTask->task_location,
+            'TaskQty' => $orderJobTask->task_qty,
+            'ExecQty' => 0,
+            'ExecUser' => 'LOCUS',
+            'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
+            'ExecRobot' => $orderJob->robot->robot_sn,
+            'ItemNo' => $orderJobTask->item_no,
+            'ExceptionCode' => 'SHORT',
+            'ExceptionReason' => 'MISSING',
+            'LotNo' => '',
+            'SerialNo' => '',
+        ];
+        $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
+        $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+
+        $this->assertNull($bulkOutbound->robot_pick_failed_at);
+        $this->call(
+            'POST',
+            route('api.robot.orderJobResult'),
+            [],
+            [],
+            [],
+            $this->setHeaders(),
+            $xmlData
+        )->assertStatus(200);
+        $this->assertEquals(RobotOrderJob::STATE_PROCESSING, $orderJob->refresh()->state);
+        $this->assertEquals(RobotOrderJobTask::STATE_FAILED, $orderJobTask->refresh()->state);
+        $this->assertEquals(BulkOutboundOrder::STATE_SORTING, $bulkOutbound->refresh()->currentState());
+        $this->assertNotNull($bulkOutbound->robot_pick_failed_at);
+    }
 }
