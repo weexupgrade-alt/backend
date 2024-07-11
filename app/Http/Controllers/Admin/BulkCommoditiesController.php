@@ -89,6 +89,7 @@ class BulkCommoditiesController extends BaseController
         if ($containerId) {
             // 储位编号转为储位id
             $queryContainer = BulkWarehouseStorage::query()
+                ->where('warehouse_id', $warehouseId)
                 ->where(function (Builder $query) use ($containerId) {
                     $query->where('container_id', $containerId)
                         ->orWhere('letter_container_id', $containerId);
@@ -96,7 +97,7 @@ class BulkCommoditiesController extends BaseController
                 ->first();
             $containerId = $queryContainer->id ?? null;
             if ($containerId) {
-                $query->where('container_id', 'like', "%$containerId%");
+                $query->where('container_id', $containerId);
             }
         }
 
