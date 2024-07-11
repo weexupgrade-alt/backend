@@ -154,6 +154,8 @@ class ReturnPlanEntriesController extends BaseController
         /** @var string $now */
         $now = Carbon::now();
 
+        Helper::writeLog('return-plan-batch-putaway', '------------------------------------');
+        Helper::writeLog('return-plan-batch-putaway', '开始准备进行批量上架，清点id：' . $stockTakeId . '，上架数据' . json_encode($shelvesData));
         /**
          * 大宗的货物独有逻辑，大宗的货物不能上架流通区
          */
@@ -207,20 +209,33 @@ class ReturnPlanEntriesController extends BaseController
         // 执行上架
         DB::transaction(function () use ($shelvesData, $storageNumberList, $storageManager, $stockTakeItemsArray, &$res, $now, $warehouseId, $stockTakeItems) {
             // 每个循环的count就是可上架的数量，执行上架之后，减少count
+            $index = 0;
             foreach ($shelvesData as $data) {
+                $index ++;
+                Helper::writeLog('return-plan-batch-putaway', '第' . $index . '轮上架数据循环，上架data数据：' . json_encode($data));
                 // 查看下要上架哪个产品
                 $commodityId = $data['commodity_id'];
                 // 要上架的数量
                 $putCount = $data['count'];
+                Helper::writeLog('return-plan-batch-putaway', '产品ID：' . $commodityId . '；需要上架的数量：' . $putCount . '；开始进行储位分配');
                 // 去清点池子里面找到对应的产品，这里分两种情况，清点池子里面的产品数量够上，那么就整理数据进行上架
                 // 如果某一个清点单里面的商品只够上架一部分，那么这一部分就也先上。
+                $index2 = 0;
                 while (true) {
+                    $index2++;
+                    Helper::writeLog('return-plan-batch-putaway', "--|储位分配第{$index2}轮：剩余需要分配的产品数量：{$putCount}");
                     // 给需要上架的产品数量上架完，则跳出循环，继续上架下一个产品
                     if ($putCount == 0) {
                         break;
                     }
+                    $index3 = 0;
                     foreach ($stockTakeItemsArray as $key => $stockTakeItem) {
+                        if ($putCount == 0) {
+                            break;
+                        }
                         if ($commodityId == $stockTakeItem['commodity_id'] && $stockTakeItem['count'] > 0) {
+                            $index3++;
+                            Helper::writeLog('return-plan-batch-putaway', "----|清点详情分配第{$index3}轮：，清点详情可分配数量：{$stockTakeItem['count']}，清点详情详细数据：" . json_encode($stockTakeItem));
                             // 这种情况下，肯定会执行上架操作，所以提前整理上架数据
                             $putShelvesData = [];
                             // 清点id
@@ -229,7 +244,6 @@ class ReturnPlanEntriesController extends BaseController
                             $entry = $returnBox->entry;
                             $stockTakeItemId = $stockTakeItems[$stockTakeItem['id']]->id;
 
-//                        , &$res, $now, $warehouseId, $entry;
                             // 此清点单有可上架的商品
                             if ($stockTakeItem['count'] >= $putCount) {
                                 $putData = $data;
@@ -241,6 +255,7 @@ class ReturnPlanEntriesController extends BaseController
                                 $stockTakeItemsArray[$key]['count'] -= $putCount;
                                 // 这个上架数据的数量清零。
                                 $putCount = 0;
+                                Helper::writeLog('return-plan-batch-putaway', "----|清点详情分配第{$index3}轮：清点详情数据满足数量要求，剩余上架数量：{$putCount}：整理后的上架数据为：" . json_encode($putData));
                             } elseif ($stockTakeItem['count'] < $putCount) {
                                 // 如果清点单里面的数量小于需要上架的数量，那么也给上了，剩下需要上架的数量从其他地方去找
                                 $putData = $data;
@@ -251,6 +266,7 @@ class ReturnPlanEntriesController extends BaseController
                                 $putCount -= $stockTakeItem['count'];
                                 // 这个清点数据的数量清零。
                                 $stockTakeItemsArray[$key]['count'] = 0;
+                                Helper::writeLog('return-plan-batch-putaway', "----|清点详情分配第{$index3}轮：清点详情数据【不满足】数量要求！剩余上架数量：{$putCount}：整理后的上架数据为：" . json_encode($putData));
                             }
 
                             $userId = $entry->user_id;
@@ -335,10 +351,18 @@ class ReturnPlanEntriesController extends BaseController
                 }
             }
             // 给上架的tracking进行扣费
-            $stockTakeItems->each(function ($item) {
+            // 根据清点详情来进行扣费会产生重复扣费的问题
+            // 记录下已经扣费的箱子，不要重复的扣费
+            $chargeBoxList = [];
+            $stockTakeItems->each(function ($item) use (&$chargeBoxList) {
                 $returnBox = $item->returnBox;
-                $returnBox->performCheck();
-                $returnBox->charge();
+                if (!in_array($returnBox->id, $chargeBoxList)) {
+                    $returnBox->performCheck();
+                    $returnBox->charge();
+
+                    // 记录下已经扣费的箱子
+                    $chargeBoxList[] = $returnBox->id;
+                }
             });
         });
         return $this->response($res);
