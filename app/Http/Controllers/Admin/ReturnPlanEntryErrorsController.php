@@ -170,8 +170,6 @@ class ReturnPlanEntryErrorsController extends BaseController
                     $containerId = $shelves['container_id'];
 
                     // 库存变更
-                    /** @psalm-suppress UndefinedPropertyAssignment */
-                    $newCommodity->transferCount = $shelves['count'];
                     $manager = $newCommodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR);
                     $manager->setExternalData(array_merge($shelves, [
                         'source_id' => $entryError->id,
@@ -179,6 +177,7 @@ class ReturnPlanEntryErrorsController extends BaseController
                         'storageBatch' => $storageBatch,
                         'warehouse_id' => $warehouseId,
                         'now' => $now,
+                        'count '=> $shelves['count']
                     ]));
                     $manager->setStorageArea($storageArea); // 设置区域
                     $manager->setMaxcount($maxcount);  // 最大发货数量

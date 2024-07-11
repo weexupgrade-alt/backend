@@ -20,7 +20,7 @@ class ReturnPlanErrorManager extends InventoryManager
     public function __construct(BulkCommodity $bulkCommodity)
     {
         $this->inventoryable = $bulkCommodity;
-        $this->inventoryChangeCount = $bulkCommodity->transferCount;
+        //$this->inventoryChangeCount = $bulkCommodity->transferCount;
     }
 
     public function saveInventories()
@@ -33,7 +33,7 @@ class ReturnPlanErrorManager extends InventoryManager
         $this->result = $this->warehouseManager->putAway(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
-            $this->inventoryChangeCount,
+            $this->externalData['count'],
             BulkWarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR,
             $this->getMeta(),
             null,
