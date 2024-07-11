@@ -27,6 +27,9 @@ class BatchShelvesTest extends UnitTestCase
     public function testBatchReturnPlanShelvesError()
     {
         $this->artisan('migrate');
+        $this->mock('message_server', function (MockInterface $mock) {
+            $mock->shouldReceive('createMessage')->withAnyArgs()->andReturn([]);
+        });
         // 整理一下数据
         $userId = 80000;
         $warehouseId = 1;
