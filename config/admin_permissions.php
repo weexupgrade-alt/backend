@@ -1801,16 +1801,10 @@ return [
                 ],
             ],
             [
-                'key' => 'Mmanifests-index',
-                'name' => 'Manifests列表',
-                'values' => [
-                    'admin.manifests.index'
-                ],
-            ],
-            [
                 'key' => 'manifests-create',
                 'name' => '生成当前Manifests',
                 'values' => [
+                    'admin.manifests.index',
                     'admin.manifests.create',
                     'admin.manifests.store',
                     'admin.manifests.edit',
