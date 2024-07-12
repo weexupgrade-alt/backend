@@ -91,15 +91,21 @@ class ReturnPlanStockTakeManager extends StockTakeManager
     {
         // 查看是否有卡车 和 优先入库的参数
         $isSave = false;
+        // 拿取退仓计划和箱子
         $entry = $this->getEntry();
+        $box = ReturnPlanEntryBox::where('trackingNumber', $this->tracking)
+            ->first();
 
-        if (!is_null($this->params['isTruck'])) {
-            $entry->is_inbound_first = $this->params['isTruck'];
-            $isSave = true;
+        // 优先入库费
+        if (!is_null($this->params['is_inbound_first'])) {
+            $entry->is_inbound_first = $this->params['is_inbound_first'];
+            $box->is_inbound_first = $this->params['is_inbound_first'];
+            $box->save();
         }
 
-        if (!is_null($this->params['isTruck'])) {
-            $entry->is_truck = $this->params['isTruck'];
+        // 是否卡车
+        if (!is_null($this->params['is_truck'])) {
+            $entry->is_truck = $this->params['is_truck'];
             $isSave = true;
         }
 

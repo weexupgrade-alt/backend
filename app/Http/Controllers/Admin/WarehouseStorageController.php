@@ -51,8 +51,8 @@ class WarehouseStorageController extends BaseController
         $isRobotJob = false;
         // 参数越来越多，以后针对于个别的清点类型需要的参数，放到$params里面来进行传递
         $params = [
-            'isTruck' => $request->input('isTruck', null),
-            'isInboundFirst' => $request->input('isInboundFirst', null),
+            'is_truck' => $request->input('is_truck', null),
+            'is_inbound_first' => $request->input('is_inbound_first', null),
         ];
 
         try {

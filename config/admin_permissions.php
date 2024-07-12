@@ -272,9 +272,15 @@ return [
                 ],
             ],[
                 'key' => 'storage-task-finish-bulk-commodity',
-                'name' => '小转大/小转大完成',
+                'name' => '大转小/大转小完成',
                 'values' => [
                     'admin.storage-task.finish-bulk-commodity'
+                ],
+            ],[
+                'key' => 'storage-task-finish-commodity',
+                'name' => '小转大/小转大完成',
+                'values' => [
+                    'admin.storage-task.finish-commodity'
                 ],
             ],[
                 'key' => 'storage-task-show',

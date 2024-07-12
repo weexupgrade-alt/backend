@@ -46,6 +46,7 @@ class UserPanelService
     public const TYPE_COMMODITY = "commodity";
     public const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
     public const TYPE_BULK_COMMODITY = "bulk_commodity";
+    public const TYPE_RETURN_PLAN = "return_plan";
 
     public const KEY_PRODUCT_ACTIVE_MAX = "active_max";
     public const KEY_PRODUCT_HAS_BATTERY = "has_battery";

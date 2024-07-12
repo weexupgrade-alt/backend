@@ -54,7 +54,8 @@ class CommodityDiscardController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $query = CommodityDiscard::where('state', '>=', CommodityDiscard::STATE_CONFIRM)
             ->where('warehouse_id', $warehouseId)
-            ->with('commodity');
+            ->with('commodity')
+            ->with('backlogs');
 
         if ($request->has('state')) {
             if ($request->get('state') == CommodityDiscard::STATE_DELETED) {
