@@ -131,7 +131,7 @@ class RobotOrderJobCallbackTest extends TestCase
             'item_no' => $bulkCommodity->barCode,
             'item_upc' => $bulkCommodity->SKU,
         ]);
-        $orderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
+        $orderJobTask->state = RobotOrderJobTask::STATE_SORTED;
         $orderJobTask->save();
         $orderJob->state = RobotOrderJob::STATE_PROCESSING;
         $orderJob->save();
@@ -175,7 +175,7 @@ class RobotOrderJobCallbackTest extends TestCase
             $this->setHeaders(),
             $xmlData
         )->assertStatus(200);
-        $this->assertEquals(RobotOrderJob::STATE_COMPLETED, $orderJob->refresh()->state);
+        $this->assertEquals(RobotOrderJob::STATE_SORTED, $orderJob->refresh()->state);
         $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SHIP, $bulkOutbound->refresh()->currentState());
     }
     /**
