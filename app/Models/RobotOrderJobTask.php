@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\AdminUser;
 use App\Traits\StateMachine;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -26,6 +27,9 @@ class RobotOrderJobTask extends Model implements Auditable
     public const STATE_CREATED = 'CREATED';
     public const STATE_PROCESSING = 'PROCESSING';
     public const STATE_HOLD = 'HOLD';
+    public const STATE_SORTED = 'SORTED'; // 已拣货
+    public const STATE_SCANED = 'SCANED'; // 已扫描
+    public const STATE_OUTBOUNDED = 'OUTBOUNDED'; // 已出库
     public const STATE_COMPLETED = 'COMPLETED';
     public const STATE_DELETED = 'DELETED';
     public const STATE_FAILED = 'FAILED';
@@ -88,6 +92,9 @@ class RobotOrderJobTask extends Model implements Auditable
         'capture_serial_no_qty',
         'exec_barcode',
     ];
+    protected $appends = [
+        'scan_user_name', // 显示扫描管理员名字
+    ];
 
     public static function boot()
     {
@@ -110,6 +117,9 @@ class RobotOrderJobTask extends Model implements Auditable
             self::STATE_CREATED,
             self::STATE_HOLD,
             self::STATE_PROCESSING,
+            self::STATE_SORTED,
+            self::STATE_SCANED,
+            self::STATE_OUTBOUNDED,
             self::STATE_COMPLETED,
             self::STATE_DELETED,
             self::STATE_FAILED,
@@ -149,5 +159,54 @@ class RobotOrderJobTask extends Model implements Auditable
     public function orderable()
     {
         return $this->morphTo()->withTrashed(); /** @phpstan-ignore-line */
+    }
+
+    /**
+     * 获取扫描管理员姓名
+     */
+    public function getScanUserNameAttribute()
+    {
+        $userName = '';
+        if ($this->scan_user_id) {
+            $adminUser = AdminUser::find($this->scan_user_id);
+            if ($adminUser) {
+                $userName = $adminUser->name;
+            }
+        }
+        return $userName;
+    }
+
+    /**
+     * 根据出库单标记拣货作业已出库
+     * @param int $orderId
+     * @param string $orderType
+     * @return void
+     */
+    public static function orderOutbound(int $orderId, string $orderType)
+    {
+        $tasks = self::where('orderable_id', $orderId)->where('orderable_type', $orderType)->get();
+        foreach ($tasks as $task) {
+            $task->state = self::STATE_OUTBOUNDED;
+            $task->save();
+            // 拣货作业检查是否都已出库
+            $task->job->checkTaskOutbounded();
+        }
+    }
+    /**
+     * 根据出库单标记拣货作业已完成
+     * @param int $orderId
+     * @param string $orderType
+     * @return void
+     */
+    public static function orderComplete(int $orderId, string $orderType)
+    {
+        $tasks = self::where('orderable_id', $orderId)->where('orderable_type', $orderType)->get();
+        foreach ($tasks as $task) {
+            $task->state = self::STATE_COMPLETED;
+            $task->order_completed = true;
+            $task->save();
+            // 拣货作业检查是否都已完成
+            $task->job->checkTaskCompleted();
+        }
     }
 }

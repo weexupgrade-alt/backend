@@ -7,6 +7,7 @@ use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\OrderLogistics;
+use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
@@ -29,6 +30,7 @@ use Illuminate\Support\Facades\Redis;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -2817,11 +2819,37 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
      */
     public function markRobotOrderJobTasks()
     {
-        $query = RobotOrderJobTask::where('order_completed', false)
-                    ->where('orderable_id', $this->id)
-                    ->where('orderable_type', self::class);
-        if ($query->count() > 0) {
-            $query->update(['order_completed' => true]);
+        RobotOrderJobTask::orderComplete($this->id, self::class);
+    }
+    /**
+     * 当订单删除时，取消对应的机器人拣货作业
+     */
+    public function cancelRobotOrderJob()
+    {
+        // 如果订单是 Sorting 状态
+        if (self::STATE_SORTING == $this->currentState()) {
+            $robotOrderJobs = RobotOrderJob::query()
+                ->whereHas('tasks', function (Builder $query) {
+                    $query->where([
+                        ['orderable_id', $this->id],
+                        ['orderable_type', self::class],
+                    ]);
+                })
+                ->whereNotIn('state', [
+                    RobotOrderJob::STATE_SORTED,
+                    RobotOrderJob::STATE_SCANED,
+                    RobotOrderJob::STATE_OUTBOUNDED,
+                    RobotOrderJob::STATE_COMPLETED,
+                    RobotOrderJob::STATE_FAILED,
+                    RobotOrderJob::STATE_CANCELED,
+                ])
+                ->orderByDesc('created_at')
+                ->get();
+
+            // 如果存在机器人作业
+            if ($robotOrderJobs->count() > 0) {
+                BatchOutboundOrder::cancelRobotSort($robotOrderJobs);
+            }
         }
     }
 
@@ -3142,6 +3170,9 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
                 // 作废订单 释放占用数量
                 $model->freeStockSufficiency();
                 $model->cancelBackLog();
+
+                // 取消对应的机器人拣货作业
+                $model->cancelRobotOrderJob();
             }
         );
 

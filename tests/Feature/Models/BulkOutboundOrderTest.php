@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Models;
 
+use App\BackendTask;
+use App\BatchOutboundOrder;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
@@ -13,14 +15,18 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
+use App\Jobs\BackendTaskProcessJob;
+use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class BulkOutboundOrderTest extends FeatureTestCase
@@ -109,7 +115,39 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals(BulkOutboundOrder::class, get_class($robotTask->orderable));
         $this->assertFalse($robotTask->refresh()->order_completed);
         $order->markRobotOrderJobTasks();
+        $this->assertEquals(RobotOrderJobTask::STATE_COMPLETED, $robotTask->refresh()->state);
+        $this->assertEquals(RobotOrderJob::STATE_COMPLETED, $robotTask->job->refresh()->state);
         $this->assertTrue($robotTask->refresh()->order_completed);
+    }
+    /**
+     * 测试大宗作废取消机器人拣货作业
+     */
+    public function testBulkOutboundOrderDeleteAndCancelRobotOrderJob()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create();
+        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'robot_pick_failed_at' => Carbon::now(),
+            'batch_id' => $batchOutboundOrder->id,
+        ]);
+        $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
+        $robotTask = factory(RobotOrderJobTask::class)->create([
+            'orderable_id' => $bulkOutbound->id,
+            'orderable_type' => BulkOutboundOrder::class
+        ]);
+        $robotTask->state = RobotOrderJobTask::STATE_PROCESSING;
+        $robotTask->save();
+        $robotJob = $robotTask->job;
+        $robotJob->state = RobotOrderJob::STATE_PROCESSING;
+        $robotJob->save();
+        Queue::fake();
+        $bulkOutbound->delete();
+        $this->assertEquals(RobotOrderJob::STATE_CANCELING_FROM_PROCESSING, $robotJob->refresh()->state);
     }
 
     /**

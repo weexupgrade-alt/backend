@@ -1,0 +1,70 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
+
+class BulkScanOrdersControllerTest extends FeatureTestCase
+{
+    use WithFaker;
+    use SignIn;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([
+            'credit' => 1000,
+            'balance' => 1000,
+        ]);
+    }
+
+    /**
+     * 大宗出库更新 - 成功且更新机器人作业
+     * @group BulkOutboundOrders
+     */
+    public function testScanOrdersUpdateMarkOrderJobSuccess()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $order->changeState(BulkOutboundOrder::STATE_SORTED);
+        // 拣货作业
+        $robotTask = factory(RobotOrderJobTask::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => BulkOutboundOrder::class,
+            'state' => RobotOrderJobTask::STATE_SCANED
+        ]);
+        // 切换作业状态为已扫描
+        $robotTask->job->checkTaskScaned();
+
+        $this->adminSignIn()->patchJson(
+            route('admin.bulk-scan-order.update', ['id' => $order->id]),
+            [
+                'actual_weight' => $this->faker->numberBetween(10, 50),
+                'actual_length' => $this->faker->numberBetween(10, 50),
+                'actual_width' => $this->faker->numberBetween(10, 50),
+                'actual_height' => $this->faker->numberBetween(1, 10),
+            ]
+        )->assertStatus(200);
+        // 拣货作业状态更新
+        $this->assertEquals(RobotOrderJob::STATE_OUTBOUNDED, $robotTask->job->refresh()->state);
+        $this->assertEquals(RobotOrderJobTask::STATE_OUTBOUNDED, $robotTask->refresh()->state);
+    }
+}
