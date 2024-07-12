@@ -21,8 +21,9 @@ use Illuminate\Support\Facades\DB;
 class BulkPutCommodityBatchManager extends ChargeManager
 {
     // TODO 2023-11-29 延期旺季附加费时间 2024-12-30
-    private $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
-    private $today;
+    // ReturnBulkStorageHistoryManager 中会继承 busyTime(旺季附加费时间) 和 today 属性
+    protected $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
+    protected $today;
 
     // 执行扣费的周期(天)
     private $costTerm = 1;
@@ -131,18 +132,18 @@ class BulkPutCommodityBatchManager extends ChargeManager
         return $this->chargeableBoxItems;
     }
 
-    private function lastPaidAt(BulkStorageBoxItem $boxItem)
+    protected function lastPaidAt(BulkStorageBoxItem $boxItem)
     {
         $scheduleDate = $this->scheduleService->getScheduleDate();
         return Carbon::parse($scheduleDate . ' ' . $this->scheduleService::PAID_AT_STATIC_TIME);
     }
 
-    private function nextPaidAt(BulkStorageBoxItem $boxItem)
+    protected function nextPaidAt(BulkStorageBoxItem $boxItem)
     {
         return $this->lastPaidAt($boxItem)->addDays($this->costTerm);
     }
 
-    private function refreshPaidAt()
+    protected function refreshPaidAt()
     {
         DB::transaction(function () {
             $executedAt = $this->today;
@@ -161,7 +162,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         return $warehouse->code;
     }
 
-    private function calcVolume($volumeOfMeter, $count)
+    protected function calcVolume($volumeOfMeter, $count)
     {
         // 体积换算 cm转换成m. 精度取小数4位
         $originVolume = sprintf("%f", $volumeOfMeter);

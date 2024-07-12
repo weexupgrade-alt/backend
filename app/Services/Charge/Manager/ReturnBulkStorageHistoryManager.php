@@ -2,6 +2,7 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehouseStorage;
@@ -20,8 +21,6 @@ use Illuminate\Support\Facades\DB;
 
 class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
 {
-    private $today;
-
     // 执行扣费的周期(天)
     private $costTerm = 1;
 
@@ -256,5 +255,34 @@ class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
         $this->newMessage[] = "{$this->bulkCommodity->barCode}, 在{$this->getWarehouseCode()}, {$batchStartPaidAtText}~{$this->today->toDateString()}, 数量:{$totalCommodityCount}, 退仓仓租:{$totalChargeMoney}";
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $totalChargeMoney, [], [], $logMetaList);
+    }
+    /**
+     * @param BulkStorageBoxItem $boxItem
+     * @param BulkCommodity $bulkCommodity
+     * @param $priceTable
+     * @return array|null
+     * @throws \Exception
+     * 退仓旺季附加费
+     */
+    protected function boxItemExtraCharge(BulkStorageBoxItem $boxItem, BulkCommodity $bulkCommodity, $priceTable)
+    {
+        $chargePrice = 0.1; // 退仓旺季附加费的单价
+        $originPrice = $boxItem->getCurrentPrice($priceTable);
+
+        //处于免租期内，无旺季附加费
+        if ($originPrice <= 0) {
+            return null;
+        }
+
+        $count = $boxItem->mounted_count;
+        list($originVolume, $volume, $totalVolume) = $this->calcVolume($bulkCommodity->volume('m', 4), $count);
+        //这里的价格计算都要保持足够精度，留待合并
+        $charge = $chargePrice * $totalVolume;
+        $discount = $boxItem->getStorageBusySeasonAddtionChargeDiscount();
+        $finalCharge = ChargeManager::countMoneyByDiscount($charge, $discount, 6);
+
+        Helper::writeLog("return-plan-charge", "大宗：ID:{$boxItem->id}, 商品:{$bulkCommodity->barCode}, 体积：{$totalVolume}, 数量:{$count}, 折前{$charge}, 折扣{$discount}, 旺季附加费: {$finalCharge}");
+
+        return [$finalCharge];
     }
 }
