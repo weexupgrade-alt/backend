@@ -154,7 +154,7 @@ class BulkWarehouseManager
                     $log->setBeforeQuantity($beforeQuantity);
                     $log->setAddQuantity($count);
                     $log->setRemark($remark);
-                    $log->setBeforeMaxCount($beforeMaxCount);
+                    $log->setBeforeMaxCount($beforeMaxCount ?? 0);
                     $log->setAfterMaxCount($afterMaxCount);
                     $log->setContainerType($containerType);
                     $log->setEvent('bulk-commodity-storage-change');
@@ -276,7 +276,7 @@ class BulkWarehouseManager
             $log->setBeforeQuantity($beforeQuantity);
             $log->setAddQuantity($count);
             $log->setRemark($remark);
-            $log->setBeforeMaxCount($beforeMaxCount);
+            $log->setBeforeMaxCount($beforeMaxCount ?? 0);
             $log->setAfterMaxCount($afterMaxCount);
             $log->setContainerType($containerType);
             $log->setEvent('bulk-commodity-storage-change');
