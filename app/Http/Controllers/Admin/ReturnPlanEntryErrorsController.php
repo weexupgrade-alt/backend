@@ -325,7 +325,7 @@ class ReturnPlanEntryErrorsController extends BaseController
                 if ($e instanceof \Exception) {
                     Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓异常货物认领入库上架异常', $e->getMessage(), $e->getTraceAsString()]));
                 }
-                throw new \Exception($e);
+                throw $e;
             }
         });
     }
