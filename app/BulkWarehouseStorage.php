@@ -1252,12 +1252,14 @@ class BulkWarehouseStorage extends Storage implements Auditable
                 $container = self::where('warehouse_id', $warehouseId)
                     ->where('storage_area', Warehouse::AREA_RACK)
                     ->where('commodity_id', $commodityId)
+                    ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                     ->orderBy('container_id', 'asc')
                     ->first();
             }
             if (!$container) {
                 $container = self::where('warehouse_id', $warehouseId)
                     ->where('storage_area', Warehouse::AREA_RACK)
+                    ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                     ->where('commodity_id', null)
                     ->orderBy('container_id', 'asc')
                     ->first();
@@ -1273,6 +1275,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
             $stackContainers = self::where('warehouse_id', $warehouseId)
                 ->where('storage_area', Warehouse::AREA_STACK)
                 ->where('commodity_id', $commodityId)
+                ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                 ->where('id', '!=', $fromContainer->id) //排除自身
                 ->orderBy('maxcount', 'desc') // 按照容量排序
                 ->get();
@@ -1287,6 +1290,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
             if (count($recommendContainers) == 0) { // 如果已有储位放不下，则推荐一个空储位
                 $container = self::where('warehouse_id', $warehouseId)
                     ->where('storage_area', Warehouse::AREA_STACK)
+                    ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                     ->where('commodity_id', null)
                     ->orderBy('id', 'asc')
                     ->first();

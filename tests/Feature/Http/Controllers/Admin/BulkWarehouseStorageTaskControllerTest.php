@@ -140,6 +140,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
+            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_ALL,
             'release_at' => null,
         ]);
 
@@ -186,6 +187,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
+            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_ALL,
             'release_at' => null,
         ]);
         $this->adminSignIn()->postJson(
@@ -268,6 +270,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
+            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_ALL,
             'maxcount' => 200,
             'release_at' => null,
         ]);
@@ -345,6 +348,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
+            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_ALL,
             'release_at' => null,
         ]);
         factory(BulkStorageBox::class)->create([
@@ -374,6 +378,69 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
         $this->assertEquals(WarehouseStorageTask::STATUS_FINISHED, $task->refresh()->status);
+    }
+    /**
+     * 大宗商品库内转移 - 同区域转移历史储位失败
+     */
+    public function testFinishSameAreaTransferTaskFail()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $containerRack = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+            'user_id' => $bulkCommodity->user_id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'maxcount' => 100,
+            'release_at' => null,
+        ]);
+        $rackBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $containerRack->id,
+        ]);
+        $rackItem = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $rackBox->id,
+            'warehouse_id' => $containerRack->warehouse_id,
+            'storage_area' => $containerRack->storage_area,
+            'container_id' => $containerRack->container_id,
+        ]);
+        $containerRack->take_batch_id = $rackItem->id;
+        $containerRack->take_batch_time = $rackItem->put_on_at;
+        $containerRack->save();
+        factory(BulkStorageHistory::class)->create([
+            'container_id' => $containerRack->id,
+            'user_id' => $bulkCommodity->user_id,
+            'released_at' => null,
+        ]);
+        $targetContaner = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => null,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_OUTBOUND, // 历史储位类型
+            'release_at' => null,
+        ]);
+        factory(BulkStorageBox::class)->create([
+            'container_id' => $targetContaner->id,
+        ]);
+
+        $task = factory(WarehouseStorageTask::class)->create([
+            'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER,
+            'source_id' => $bulkCommodity->id,
+            'commodity_id' => $bulkCommodity->id,
+            'user_id' => $bulkCommodity->user_id,
+            'count' => $containerRack->total_mounted_count
+        ]);
+
+        $this->adminSignIn()->postJson(
+            route("admin.bulk-storage-task.commodity-transfer-finish"),
+            [
+                'id' => $task->id,
+                'storage_area' => $targetContaner->storage_area,
+                'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER,
+                'container_id' => $targetContaner->container_id
+            ]
+        )->assertStatus(422)
+        // 储位 XXX 为历史储位，不允许转入
+        ->assertSee("\u4e3a\u5386\u53f2\u50a8\u4f4d\uff0c\u4e0d\u5141\u8bb8\u8f6c\u5165");
     }
     /**
      * 大宗商品补货 - 可补货列表
@@ -451,6 +518,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
+            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_ALL,
             'maxcount' => 100,
             'release_at' => null,
         ]);
@@ -513,6 +581,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
+            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_ALL,
             'maxcount' => 100,
             'release_at' => null,
         ]);

@@ -704,6 +704,10 @@ class WarehouseStorageTaskController extends BaseController
         if (!$targetContainer) {
             throw new LogicException("{$storageArea}的储位{$containerId}不存在");
         }
+        // 大宗历史储位，不允许转入
+        if ($isBulk && $targetContainer->allow_type == BulkWarehouseStorage::ALLOW_TYPE_OUTBOUND) {
+            throw new LogicException("{$storageArea}的储位{$containerId}为历史储位，不允许转入");
+        }
         $task = WarehouseStorageTask::find($id);
         $task->finishCommodityTransfer($targetContainer, $orderArea);
         return $this->response([], '操作成功');
