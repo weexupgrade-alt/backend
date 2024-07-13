@@ -81,6 +81,7 @@ class ReturnPlanErrorManagerTest extends FeatureTestCase
             'storageBatch' => $storageBatch,
             'warehouse_id' => $warehouseId,
             'now' => $now,
+            'count' => 1,
         ]);
         $manager->setStorageArea($container->storage_area); // 设置区域
         $manager->setMaxcount(100);  // 最大发货数量
