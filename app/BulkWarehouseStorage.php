@@ -1250,6 +1250,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
             // 如果是跨区域转移到流通区，那么先看该商品有无占据流通区储位
             if ($type == WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER) {
                 $container = self::where('warehouse_id', $warehouseId)
+                    ->withoutGlobalScope(DataTypeScope::class)->withoutGlobalScope(DataTypeScope::class)
                     ->where('storage_area', Warehouse::AREA_RACK)
                     ->where('commodity_id', $commodityId)
                     ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
@@ -1258,6 +1259,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
             }
             if (!$container) {
                 $container = self::where('warehouse_id', $warehouseId)
+                    ->withoutGlobalScope(DataTypeScope::class)
                     ->where('storage_area', Warehouse::AREA_RACK)
                     ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                     ->where('commodity_id', null)
@@ -1273,6 +1275,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
         } elseif ($storageArea == Warehouse::AREA_STACK) {
             // 先找这个商品当前占据的密集区储位，把能够放下的储位都找出来
             $stackContainers = self::where('warehouse_id', $warehouseId)
+                ->withoutGlobalScope(DataTypeScope::class)
                 ->where('storage_area', Warehouse::AREA_STACK)
                 ->where('commodity_id', $commodityId)
                 ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
@@ -1289,6 +1292,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
             Helper::writeLog('bulktransfer', $recommendContainers);
             if (count($recommendContainers) == 0) { // 如果已有储位放不下，则推荐一个空储位
                 $container = self::where('warehouse_id', $warehouseId)
+                    ->withoutGlobalScope(DataTypeScope::class)
                     ->where('storage_area', Warehouse::AREA_STACK)
                     ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                     ->where('commodity_id', null)
