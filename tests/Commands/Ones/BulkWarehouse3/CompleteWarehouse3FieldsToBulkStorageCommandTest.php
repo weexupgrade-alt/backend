@@ -63,6 +63,7 @@ class CompleteWarehouse3FieldsToBulkStorageCommandTest extends FeatureTestCase
                 'container_id' => null,
                 'source' => null,
                 'source_id' => null,
+                'user_id' => null,
             ]);
         }
 
