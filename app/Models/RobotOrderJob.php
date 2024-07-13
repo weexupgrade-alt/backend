@@ -60,8 +60,8 @@ class RobotOrderJob extends Model implements Auditable
     public const STATE_CANCELED = 'CANCELED'; // 已取消
     public const STATE_UPDATING = 'UPDATING'; // 更新中
     public const STATE_SORTED = 'SORTED'; // 已拣货
-    public const STATE_SCANED = 'SCANED'; // 已扫描
-    public const STATE_OUTBOUNDED = 'OUTBOUNDED'; // 已出库
+    public const STATE_SCANNED = 'SCANNED'; // 已扫描
+    public const STATE_OUTBOUND = 'OUTBOUND'; // 已出库
     public const STATE_COMPLETED = 'COMPLETED'; // 已完成
     public const STATE_FAILED = 'FAILED'; // 失败
     public const STATE_DELETED = 'DELETED'; // 已删除
@@ -140,8 +140,8 @@ class RobotOrderJob extends Model implements Auditable
             self::STATE_HOLD,
             self::STATE_HELD_RELEASING,
             self::STATE_SORTED,
-            self::STATE_SCANED,
-            self::STATE_OUTBOUNDED,
+            self::STATE_SCANNED,
+            self::STATE_OUTBOUND,
             self::STATE_COMPLETED,
             self::STATE_FAILED,
             self::STATE_CANCELING_FROM_ACCEPT,
@@ -971,14 +971,14 @@ class RobotOrderJob extends Model implements Auditable
      */
     public function checkTaskScaned()
     {
-        $this->checkTaskStateAndSave(RobotOrderJobTask::STATE_SCANED, self::STATE_SCANED);
+        $this->checkTaskStateAndSave(RobotOrderJobTask::STATE_SCANNED, self::STATE_SCANNED);
     }
     /**
      * 检查作业所属批次的拣货任务是否全部出库完成
      */
     public function checkTaskOutbounded()
     {
-        $this->checkTaskStateAndSave(RobotOrderJobTask::STATE_OUTBOUNDED, self::STATE_OUTBOUNDED);
+        $this->checkTaskStateAndSave(RobotOrderJobTask::STATE_OUTBOUND, self::STATE_OUTBOUND);
     }
     /**
      * 检查作业所属批次的拣货任务是否全部完成

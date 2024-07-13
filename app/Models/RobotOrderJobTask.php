@@ -28,8 +28,8 @@ class RobotOrderJobTask extends Model implements Auditable
     public const STATE_PROCESSING = 'PROCESSING';
     public const STATE_HOLD = 'HOLD';
     public const STATE_SORTED = 'SORTED'; // 已拣货
-    public const STATE_SCANED = 'SCANED'; // 已扫描
-    public const STATE_OUTBOUNDED = 'OUTBOUNDED'; // 已出库
+    public const STATE_SCANNED = 'SCANNED'; // 已扫描
+    public const STATE_OUTBOUND = 'OUTBOUND'; // 已出库
     public const STATE_COMPLETED = 'COMPLETED';
     public const STATE_DELETED = 'DELETED';
     public const STATE_FAILED = 'FAILED';
@@ -118,8 +118,8 @@ class RobotOrderJobTask extends Model implements Auditable
             self::STATE_HOLD,
             self::STATE_PROCESSING,
             self::STATE_SORTED,
-            self::STATE_SCANED,
-            self::STATE_OUTBOUNDED,
+            self::STATE_SCANNED,
+            self::STATE_OUTBOUND,
             self::STATE_COMPLETED,
             self::STATE_DELETED,
             self::STATE_FAILED,
@@ -186,7 +186,7 @@ class RobotOrderJobTask extends Model implements Auditable
     {
         $tasks = self::where('orderable_id', $orderId)->where('orderable_type', $orderType)->get();
         foreach ($tasks as $task) {
-            $task->state = self::STATE_OUTBOUNDED;
+            $task->state = self::STATE_OUTBOUND;
             $task->save();
             // 拣货作业检查是否都已出库
             $task->job->checkTaskOutbounded();

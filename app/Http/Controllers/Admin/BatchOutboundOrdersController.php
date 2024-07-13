@@ -256,7 +256,7 @@ class BatchOutboundOrdersController extends BaseController
         $query = OutboundOrder::where('warehouse_id', $warehouseId)
             ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT);
 
-        if ($excludePickFailed) {
+        if ($excludePickFailed === 'true') {
             $query = $query->whereNull('robot_pick_failed_at');
         }
         if ($queryIsMultiOrder != null) {

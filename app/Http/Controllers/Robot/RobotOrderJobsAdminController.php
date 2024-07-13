@@ -118,7 +118,7 @@ class RobotOrderJobsAdminController extends Controller
         $data = null;
         DB::transaction(function () use ($query, $searchLabelSn, $adminId, &$data) {
             $taskQuery = RobotOrderJobTask::where('order_completed', false)
-                                ->whereIn('state', [RobotOrderJobTask::STATE_SORTED, RobotOrderJobTask::STATE_SCANED]);
+                                ->whereIn('state', [RobotOrderJobTask::STATE_SORTED, RobotOrderJobTask::STATE_SCANNED]);
             // 区分大宗/小包
             $isBulk = $this->isBulkRoute();
             /** @var OutboundOrder|BulkOutboundOrder $outboundOrderClass */
@@ -200,7 +200,7 @@ class RobotOrderJobsAdminController extends Controller
                     // 此订单只能被一个管理员扫描，不能被其他管理员扫描
                     $task->scan_user_id = $adminId;
                 }
-                $task->state = RobotOrderJobTask::STATE_SCANED;
+                $task->state = RobotOrderJobTask::STATE_SCANNED;
                 $task->save();
                 // 检查对应拣货作业是否都已扫描
                 $task->job->checkTaskScaned();
