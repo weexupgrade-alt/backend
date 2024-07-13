@@ -21,6 +21,7 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
 use App\Rules\IntegerArray;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -687,8 +688,6 @@ class WarehouseStorageTaskController extends BaseController
         $isBulk = $this->isBulkRoute();
         /** @var Commodity|BulkCommodity $commodityClass */
         $commodityClass = $isBulk ? BulkCommodity::class : Commodity::class;
-        /** @var WarehousesStorage|BulkWarehouseStorage $storageClass */
-        $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
 
         $id = request('id');
         $containerId = request('container_id');
@@ -696,13 +695,20 @@ class WarehouseStorageTaskController extends BaseController
         $warehouseId = request('warehouse_id', $commodityClass::currentWarehouse());
         $orderArea = request('order_area', null);
 
-        $targetContainer = $storageClass::where([
-            'container_id' => $containerId,
-            'storage_area' => $storageArea,
-            'warehouse_id' => $warehouseId
-        ])->first(); //目标储位
+        $targetContainer = WarehousesStorage::query()
+            ->withoutGlobalScope(DataTypeScope::class)
+            ->where([
+                'container_id' => $containerId,
+                'storage_area' => $storageArea,
+                'warehouse_id' => $warehouseId
+            ])->first(); //目标储位
+
         if (!$targetContainer) {
             throw new LogicException("{$storageArea}的储位{$containerId}不存在");
+        }
+        // 重新根据 Data_type 确定储位类型
+        if ($targetContainer->data_type == 'bulk_commodity') {
+            $targetContainer = BulkWarehouseStorage::find($targetContainer->id);
         }
         // 大宗历史储位，不允许转入
         if ($isBulk && $targetContainer->allow_type == BulkWarehouseStorage::ALLOW_TYPE_OUTBOUND) {

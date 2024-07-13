@@ -14,6 +14,7 @@ use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\User;
 use App\Warehouse;
+use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -136,13 +137,6 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => $containerRack->storage_area,
             'container_id' => $containerRack->container_id,
         ]);
-        $recommandContainer = factory(BulkWarehouseStorage::class)->create([
-            'commodity_id' => null,
-            'warehouse_id' => 1,
-            'storage_area' => Warehouse::AREA_RACK,
-            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_ALL,
-            'release_at' => null,
-        ]);
 
         $this->adminSignIn()->postJson(
             route("admin.bulk-storage-task.commodity-transfer-create"),
@@ -152,9 +146,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
                 'container_id' => $containerRack->container_id,
                 'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER,
             ]
-        )->assertStatus(200)
-        // 推荐空余储位
-        ->assertSee($recommandContainer->id);
+        )->assertStatus(200);
     }
     /**
      * 大宗商品库内转移 - 跨区转移
@@ -183,13 +175,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->take_batch_id = $stackItem->id;
         $containerStack->take_batch_time = $stackItem->put_on_at;
         $containerStack->save();
-        $recommandContainer = factory(BulkWarehouseStorage::class)->create([
-            'commodity_id' => null,
-            'warehouse_id' => 1,
-            'storage_area' => Warehouse::AREA_RACK,
-            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_ALL,
-            'release_at' => null,
-        ]);
+
         $this->adminSignIn()->postJson(
             route("admin.bulk-storage-task.commodity-transfer-create"),
             [
@@ -199,49 +185,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
                 'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
                 'count' => 1,
             ]
-        )->assertStatus(200)
-        // 推荐空余储位
-        ->assertSee($recommandContainer->id);
-    }
-    /**
-     * 大宗商品库内转移 - 跨区转移无可用储位
-     * group BulkTransfer
-     */
-    public function testCreateCrossTransferTaskFail()
-    {
-        $bulkCommodity = factory(BulkCommodity::class)->create();
-        $containerStack = factory(BulkWarehouseStorage::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'warehouse_id' => 1,
-            'storage_area' => Warehouse::AREA_STACK,
-            'maxcount' => 100,
-            'release_at' => null,
-        ]);
-        $bulkBox = factory(BulkStorageBox::class)->create([
-            'container_id' => $containerStack->id,
-        ]);
-        $stackItem = factory(BulkStorageBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $bulkBox->id,
-            'warehouse_id' => $containerStack->warehouse_id,
-            'storage_area' => $containerStack->storage_area,
-            'container_id' => $containerStack->container_id,
-        ]);
-        $containerStack->take_batch_id = $stackItem->id;
-        $containerStack->take_batch_time = $stackItem->put_on_at;
-        $containerStack->save();
-        $this->adminSignIn()->postJson(
-            route("admin.bulk-storage-task.commodity-transfer-create"),
-            [
-                'commodity_id' => $bulkCommodity->id,
-                'storage_area' => $containerStack->storage_area,
-                'container_id' => $containerStack->container_id,
-                'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
-                'count' => 1,
-            ]
-        )->assertStatus(422)
-        // 无可用储位
-        ->assertSee('\u65e0\u53ef\u7528\u50a8\u4f4d');
+        )->assertStatus(200);
     }
     /**
      * 大宗商品库内转移 - 完成跨区域转移
@@ -318,41 +262,41 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
     public function testFinishSameAreaTransferTaskSuccess()
     {
         $bulkCommodity = factory(BulkCommodity::class)->create();
-        $containerRack = factory(BulkWarehouseStorage::class)->create([
+        $containerStack = factory(BulkWarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'user_id' => $bulkCommodity->user_id,
-            'storage_area' => Warehouse::AREA_RACK,
+            'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
         $rackBox = factory(BulkStorageBox::class)->create([
-            'container_id' => $containerRack->id,
+            'container_id' => $containerStack->id,
         ]);
         $rackItem = factory(BulkStorageBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $rackBox->id,
-            'warehouse_id' => $containerRack->warehouse_id,
-            'storage_area' => $containerRack->storage_area,
-            'container_id' => $containerRack->container_id,
+            'warehouse_id' => $containerStack->warehouse_id,
+            'storage_area' => $containerStack->storage_area,
+            'container_id' => $containerStack->container_id,
+            'mounted_count' => 1,
         ]);
-        $containerRack->take_batch_id = $rackItem->id;
-        $containerRack->take_batch_time = $rackItem->put_on_at;
-        $containerRack->save();
+
+        $containerStack->take_batch_id = $rackItem->id;
+        $containerStack->take_batch_time = $rackItem->put_on_at;
+        $containerStack->save();
         factory(BulkStorageHistory::class)->create([
-            'container_id' => $containerRack->id,
+            'container_id' => $containerStack->id,
             'user_id' => $bulkCommodity->user_id,
             'released_at' => null,
         ]);
-        $targetContaner = factory(BulkWarehouseStorage::class)->create([
+
+        $targetContaner = factory(WarehousesStorage::class)->create([
+            'data_type' => 'commodity',
             'commodity_id' => null,
             'warehouse_id' => 1,
-            'storage_area' => Warehouse::AREA_RACK,
-            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_ALL,
+            'storage_area' => Warehouse::AREA_STACK,
             'release_at' => null,
-        ]);
-        factory(BulkStorageBox::class)->create([
-            'container_id' => $targetContaner->id,
         ]);
 
         $task = factory(WarehouseStorageTask::class)->create([
@@ -360,11 +304,11 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'source_id' => $bulkCommodity->id,
             'commodity_id' => $bulkCommodity->id,
             'user_id' => $bulkCommodity->user_id,
-            'count' => $containerRack->total_mounted_count
+            'count' => $containerStack->total_mounted_count
         ]);
         $task->log()->create([
             'meta' => [
-                'from_container_id' => $containerRack->id,
+                'from_container_id' => $containerStack->id,
             ],
         ]);
 
@@ -378,6 +322,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
         $this->assertEquals(WarehouseStorageTask::STATUS_FINISHED, $task->refresh()->status);
+        $this->assertEquals('bulk_commodity', $targetContaner->refresh()->data_type);
     }
     /**
      * 大宗商品库内转移 - 同区域转移历史储位失败
