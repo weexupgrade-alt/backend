@@ -69,6 +69,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse304;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse305;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse306;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
+use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\InitNonTransportBulkWarehouseStorageAllowTypeCommand;
@@ -288,6 +289,7 @@ class Kernel extends ConsoleKernel
         InitTransportBulkWarehouseStorageCommand::class,
         SetTakeBatchIdTimeToNonTransportBulkStorageCommand::class,
         InitNonTransportBulkWarehouseStorageAllowTypeCommand::class,
+        CompleteMaxcountToBulkStorageCommand::class,
 
         // 大宗储位 3.0 添加权限
         AddPermissionsToRoleNewBulkWarehouse30::class,
