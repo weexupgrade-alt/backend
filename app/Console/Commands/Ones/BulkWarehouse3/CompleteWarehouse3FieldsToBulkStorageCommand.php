@@ -148,6 +148,7 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
                 OR wsbc.warehouse_id IS NULL
                 OR wsbc.storage_area IS NULL
                 OR wsbc.source IS NULL
+                OR wsbc.user_id IS NULL
             )
             AND wsb.deleted_at IS NULL
             AND wsbc.deleted_at IS NULL
@@ -212,11 +213,13 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
                     warehouse_id = subquery.warehouse_id,
                     storage_area = 'stack',
                     source = subquery.source,
-                    source_id = subquery.source_id
+                    source_id = subquery.source_id,
+                    user_id = subquery.ws_user_id
                 FROM (
                     SELECT
                         ws.container_id::integer AS ws_container_id,
                         ws.warehouse_id,
+                        ws.user_id as ws_user_id,
                         bwpsb.source,
                         bwpsb.source_id,
                         wsbc.id AS wsbc_id
@@ -231,6 +234,7 @@ class CompleteWarehouse3FieldsToBulkStorageCommand extends Command
                         OR wsbc.storage_area IS NULL
                         OR wsbc.source IS NULL
                         OR wsbc.source_id IS NULL
+                        OR wsbc.user_id IS NULL
                     )
                     AND ws.user_id IS NOT NULL
                     AND ws.type IN ('box', 'truck')
