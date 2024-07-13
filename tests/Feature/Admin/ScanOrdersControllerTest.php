@@ -95,7 +95,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $robotTask = factory(RobotOrderJobTask::class)->create([
             'orderable_id' => $order->id,
             'orderable_type' => OutboundOrder::class,
-            'state' => RobotOrderJobTask::STATE_SCANED
+            'state' => RobotOrderJobTask::STATE_SCANNED
         ]);
         // 切换作业状态为已扫描
         $robotTask->job->checkTaskScaned();
@@ -110,8 +110,8 @@ class ScanOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
         // 拣货作业状态更新
-        $this->assertEquals(RobotOrderJob::STATE_OUTBOUNDED, $robotTask->job->refresh()->state);
-        $this->assertEquals(RobotOrderJobTask::STATE_OUTBOUNDED, $robotTask->refresh()->state);
+        $this->assertEquals(RobotOrderJob::STATE_OUTBOUND, $robotTask->job->refresh()->state);
+        $this->assertEquals(RobotOrderJobTask::STATE_OUTBOUND, $robotTask->refresh()->state);
     }
 
     /**

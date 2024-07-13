@@ -1957,8 +1957,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 })
                 ->whereNotIn('state', [
                     RobotOrderJob::STATE_SORTED,
-                    RobotOrderJob::STATE_SCANED,
-                    RobotOrderJob::STATE_OUTBOUNDED,
+                    RobotOrderJob::STATE_SCANNED,
+                    RobotOrderJob::STATE_OUTBOUND,
                     RobotOrderJob::STATE_COMPLETED,
                     RobotOrderJob::STATE_FAILED,
                     RobotOrderJob::STATE_CANCELED,

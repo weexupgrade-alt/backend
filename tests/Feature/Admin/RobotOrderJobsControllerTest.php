@@ -264,7 +264,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('commodity', $data['items'][0]);
         $this->assertArrayHasKey('ship_to', $data);
-        $this->assertEquals(RobotOrderJobTask::STATE_SCANED, $task->refresh()->state);
+        $this->assertEquals(RobotOrderJobTask::STATE_SCANNED, $task->refresh()->state);
     }
     /**
      * 通过料箱格编码获取对应出库单 - 料箱编码不允许搜索
