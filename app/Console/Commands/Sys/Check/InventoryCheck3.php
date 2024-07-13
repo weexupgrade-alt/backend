@@ -227,8 +227,9 @@ class InventoryCheck3 extends Command
         return $orderCount == $deduceQuantity;
     }
 
-    private function checkReturnOrder($orderId, $commodityId, $deduceQuantity)
+    private function checkReturnOrder($remark, $commodityId, $deduceQuantity)
     {
+        $orderId = str_replace("订单号：", '', $remark);
         $order = ReturnOrder::where('orderId', $orderId)->first();
         if (!$order) {
             return false;
@@ -240,8 +241,9 @@ class InventoryCheck3 extends Command
         return $orderCount == $deduceQuantity;
     }
 
-    private function checkEntry($entryId, $commodityId)
+    private function checkEntry($remark, $commodityId)
     {
+        $entryId = str_replace("头程号：", '', $remark);
         $entry = WarehouseEntry::where('entryId', $entryId)->first();
         if (!$entry) {
             return false;
@@ -250,7 +252,7 @@ class InventoryCheck3 extends Command
             return $item->commodity_id == $commodityId;
         })->sum("real_count");
         $inventoryCount = WarehouseInventoryLog::where('commodity_id', $commodityId)
-            ->where('remark', $entryId)
+            ->where('remark', $remark)
             ->get()->reduce(function ($count, $item) {
                 return $count + $item->add_quantity - $item->deduce_quantity;
             }, 0);

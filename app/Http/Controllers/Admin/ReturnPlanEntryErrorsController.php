@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\BulkCommodity;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
 use App\ReturnPlanEntry;
@@ -29,7 +30,7 @@ class ReturnPlanEntryErrorsController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $queryTrackingNo = $request->input('queryTrackingNo');
         $queryDateRange = $request->input('queryDateRange');
-        $warehouseId = $request->input('warehouseId', 1);
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $errorsQuery = ReturnPlanEntryError::query();
 
