@@ -238,8 +238,8 @@ class BulkWarehouseStorage extends Model implements Auditable
             ->join('v2_warehouses_storages', 'v2_warehouses_storage_boxes.container_id', '=', 'v2_warehouses_storages.id')
             ->select('v2_warehouses_storage_box_commodities.*', $selectSpecific1, DB::raw("CONCAT(v2_warehouses_storages.letter_container_id, '(', v2_warehouses_storages.container_id, ')') as join_container_id"), 'v2_warehouses_storages.source', 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no')
             ->where('v2_warehouses_storages.warehouse_id', $warehouseId)
-            ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId)
-            ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
+            ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId);
+//            ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
 
         if ($ignoreMountedEmpty === false) {
             // 默认只从该产品还有库存的储位批次中，按先进先出原则取
