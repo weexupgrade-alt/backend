@@ -335,6 +335,16 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $this->userFromUserpanel;
     }
 
+    /**
+     * 根据币种信息去用户面板拿取用户信息
+     * @param $currency
+     */
+    public function getUserForPanelForCurrency($currency)
+    {
+        $panel = app('user_panel');
+        return $panel->getUser($this->id, $currency);
+    }
+
     public function getNameToStringAttribute()
     {
         return $this->nameToString();

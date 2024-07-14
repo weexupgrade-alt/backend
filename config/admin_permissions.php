@@ -642,7 +642,7 @@ return [
                 ],
             ],
             [
-                'key' => 'admin-commodity-discard-cancel',
+                'key' => 'commodity-discard-cancel',
                 'name' => '作废',
                 'values' => [
                     'admin.commodity-discard.cancel'
@@ -1979,16 +1979,10 @@ return [
                 ],
             ],
             [
-                'key' => 'Mmanifests-index',
-                'name' => 'Manifests列表',
-                'values' => [
-                    'admin.manifests.index'
-                ],
-            ],
-            [
                 'key' => 'manifests-create',
                 'name' => '生成当前Manifests',
                 'values' => [
+                    'admin.manifests.index',
                     'admin.manifests.create',
                     'admin.manifests.store',
                     'admin.manifests.edit',

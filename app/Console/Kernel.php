@@ -61,6 +61,7 @@ use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleSmallStorage
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Temp\TempSeeChargeCount;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240503;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew2024050302;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewManifests20240711;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse30;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse301;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse302;
@@ -264,6 +265,7 @@ class Kernel extends ConsoleKernel
         UpdateHostAdminUsertPermissionsIndex::class,
         AddPermissionsToRoleNew20240503::class,
         AddPermissionsToRoleNew2024050302::class,
+        AddPermissionsToRoleNewManifests20240711::class,
 
         // 单次执行数据修复
         ProcessAliOrdersCharge::class,

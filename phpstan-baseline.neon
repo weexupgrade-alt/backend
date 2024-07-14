@@ -2642,3 +2642,8 @@ parameters:
 			message: "#^Relation 'box' is not found in App\\\\WarehousesStorageCommodity model\\.$#"
 			count: 1
 			path: app/Console/Commands/Ones/BigSmallMergeTwoStage/Temp/TempSeeChargeCount.php
+
+		-
+			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Auth\\\\StatefulGuard\\:\\:factory\\(\\)\\.$#"
+			count: 1
+			path: app/Http/Controllers/Mobile/MobileAppController.php
