@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -11,13 +13,17 @@ class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-    public const STATE_WAIT = 'waiting_check';
-    public const STATE_CHECKED = 'checked';
+    public const STATE_WAIT = 'waiting_check'; // 初始状态：未上架、未清点
+    public const STATE_STOCKTAKE = 'stock_take'; // 已清点
+    public const STATE_CHECKED = 'checked'; // 已上架
     public const STATE_DISABLED = 'disabled';
+
+    protected $table = 'v2_warehouse_entry_boxes';
 
     public static function boot()
     {
         parent::boot();
+        self::observe(CreateDataTypeObserver::class);
 
         self::updating(function (BulkWarehouseEntryBox $model) {
             if ($model->getOriginal('state') === self::STATE_DISABLED) { //弃用的箱子一般不给update
@@ -32,6 +38,11 @@ class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
                 }
             }
         });
+    }
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 
     public function items()
@@ -51,7 +62,7 @@ class BulkWarehouseEntryBox extends WarehouseEntryBox implements Auditable
 
     public function check()
     {
-        if ($this->state == static::STATE_WAIT) {
+        if (in_array($this->state, [static::STATE_WAIT, static::STATE_STOCKTAKE])) {
             $this->state = static::STATE_CHECKED;
             $this->save();
         }

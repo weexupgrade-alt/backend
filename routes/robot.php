@@ -13,6 +13,7 @@ Route::group(['namespace' => 'Robot', 'prefix' => 'admin/robot', 'as' => 'admin.
     Route::get('robot-putaway-jobs', 'RobotPutawayJobsAdminController@index')->name('robot-putaway-jobs.index');
     Route::get('robot-putaway-job-detail', 'RobotPutawayJobsAdminController@detail')->name('robot-putaway-job.detail');
     Route::get('robot-putaway-job-tasks', 'RobotPutawayJobsAdminController@task')->name('robot-putaway-job.task');
+    // 小包
     //头程上架
     Route::get('robot-warehouse-entry-search', 'RobotPutawayJobsAdminController@warehouseEntrySearch')->name('robot-warehouse-entry-search');
     Route::post('robot-warehouse-entry-stocktake', 'RobotPutawayJobsAdminController@warehouseEntryStocktake')->name('robot-warehouse-entry-stocktake');
@@ -28,6 +29,10 @@ Route::group(['namespace' => 'Robot', 'prefix' => 'admin/robot', 'as' => 'admin.
     Route::put('robot-transfer-cancel-put-away-job', 'RobotPutawayJobsAdminController@transferCancelPutAwayJob')->name('robot-transfer-cancel-put-away-job');
     //拣货
     Route::get('robot-scan-order', 'RobotOrderJobsAdminController@scanOrder')->name('robot-scan-order');
+    // 大宗头程上架搜索
+    Route::get('robot-bulk-warehouse-entry-search', 'RobotPutawayJobsAdminController@warehouseEntrySearch')->name('robot-bulk-warehouse-entry-search');
+    // 大宗拣货搜索
+    Route::get('robot-bulk-scan-order', 'RobotOrderJobsAdminController@scanOrder')->name('robot-bulk-scan-order');
     // eventLogs
     Route::get('event-logs', 'RobotEventLogsController@index')->name('event-logs.index');
 });

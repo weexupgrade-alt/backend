@@ -2,9 +2,11 @@
 
 namespace App\Services\Inventory\Logger;
 
+use App\BulkWarehouseStorage;
 use App\Helper;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Database\Eloquent\Model;
 
@@ -25,6 +27,31 @@ class WarehouseInventoryLogger extends Logger
 
     protected $beforeMaxCount = 0;
     protected $afterMaxCount = 0;
+
+    protected $event;
+
+    // 储位模型
+    protected $containerId;
+
+    public function setContainerId($containerId): void
+    {
+        $this->containerId = $containerId;
+    }
+
+    public function getContainerId()
+    {
+        return $this->containerId;
+    }
+
+    public function setEvent(string $event): void
+    {
+        $this->event = $event;
+    }
+
+    public function getEvent()
+    {
+        return $this->event;
+    }
 
     public function setStorageArea(string $storageArea): void
     {
@@ -161,10 +188,10 @@ class WarehouseInventoryLogger extends Logger
     public function buildLog()
     {
         return [
-//            'storage_area' => $this->storageCommodity->id,
             'storage_area' => $this->getStorageArea(),
             'container_type' => $this->getContainerType(),
-            'container_id' => $this->storageCommodity->container_id,
+            'container_id' => $this->getContainerId(),
+            'container' => $this->storageCommodity->container_id,
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,
@@ -178,6 +205,7 @@ class WarehouseInventoryLogger extends Logger
             'before_maxcount' => $this->getBeforeMaxCount(),
             'after_maxcount' => $this->getAfterMaxCount(),
             'data_type' => 'commodity',
+            'event' => $this->getEvent(),
         ];
     }
 }

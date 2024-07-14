@@ -4,15 +4,25 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
+use App\Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingPartlyManager;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
+use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @property int $arrived_truck_count
+ * @property Collection $boxes
+ * @property bool $is_truck
+ */
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -22,6 +32,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     use CurrencyStorage;
 
     public $arrivedTruckCount; // 卡车实到卡板数量
+
+    protected $table = 'v2_warehouse_entries';
 
     protected $casts = [
         'state_table' => 'array',
@@ -87,7 +99,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         }
         return $entries;
     }
-
 
 
     // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
@@ -226,6 +237,29 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         return $buildBox;
     }
 
+    /**
+     * 构建非转运箱子： 1个储位 = 1个箱子 = 1个产品
+     */
+    public function buildNonTransportBox($boxitem, $isTruck)
+    {
+        $buildBox = BulkWarehouseBox::putAwayBuild(
+            [
+                [
+                    'barcode' => BulkCommodity::find($boxitem['commodity_id'])->barCode,
+                    'count' => $boxitem['count']
+                ]
+            ],
+            $this->warehouse_id,
+            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            null,
+            $isTruck,
+            false
+        );
+
+        $buildBox->setMeta('entryId', $this->entryId);
+        return $buildBox;
+    }
+
     private function mapBoxesByPrimaryId($boxItems, $withTotalCount = false)
     {
         $totalCount = 0;
@@ -295,7 +329,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         imagecolorallocate($image, 255, 255, 255);
         $textColor = imagecolorallocate($image, 0, 0, 0);
 
-        $this->writeText($image, $textColor, $fontSize, $width, 300, $this->entryId . '.' . $box->boxId);
+        // todo: 修改为 1储位1箱子1产品之后，需要确定打印内容如何变化
+        // $this->writeText($image, $textColor, $fontSize, $width, 300, $this->entryId . '.' . $box->boxId);
         $this->writeText($image, $textColor, $fontSize, $width, 600, ($key + 1) . '/' . count($this->boxes));
         $this->writeText($image, $textColor, $fontSize, $width, 900, $containerId);
 
@@ -310,13 +345,13 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         $month = date('m');
         $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->entryId;
         Helper::uploadOss($filePath, $fileKey);
-        $originUrl =  Helper::ossUrl($fileKey);
+        $originUrl = Helper::ossUrl($fileKey);
 
         //清理临时文件
         Helper::writeLog('rm_sort_image', $filePath);
         @unlink($filePath);
 
-        return  $originUrl;
+        return $originUrl;
     }
 
     public function saveStateTable()
@@ -330,94 +365,104 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     // IChargeable implements
     public function runCharge($params)
     {
-        $labels = [];
-        list($boxItems, $containerStandard, $isTruck, $arrivedTruckCount, $isTransport, $hasLiveUnloadingCharge) = $params;
+        $res = [];
+        $now = Carbon::now();
+        list($shelvesData, $stockTakeId, $isTransport) = $params;
 
-        DB::transaction(function () use (&$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport, $hasLiveUnloadingCharge) {
-            $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
-
-            if (count($warehouseBoxCollect) > 0) {
-                //创建上架批次记录
-                $storageBatch = new BulkWarehousesPutStorageBatch();
-                $storageBatch->user_id = $warehouseBoxCollect[0]->userId();
-                $storageBatch->warehouse_id = $warehouseBoxCollect[0]->warehouseId();
-                //$storageBatch->type = $warehouseBoxCollect[0]->storageType();
-                $storageBatch->source = $warehouseBoxCollect[0]->sourceFrom();
-                $storageBatch->source_id = $this->id;
-                $storageBatch->put_at = Carbon::now();
-                $storageBatch->save();
-
-                /** @var BulkWarehouseBox $warehouseBox */
-                foreach ($warehouseBoxCollect as $warehouseBox) {
-                    $warehouseBox->setMeta('storageBatch', $storageBatch);
-                    /** @var BulkWarehouseEntryManager $manager */
-                    $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
-                    $manager->setMeta([
-                        "entry_no" => $this->entryId,
-                        'entry_id' => $this->id,
-                    ]);
-                    $manager->doInventory();
-
-                    $container = $manager->result;
-
-                    // TODO 卡车批次不打印label
-                    if (!$isTruck) {
-                        $container->sort_image_url = $this->sortImageUrl(
-                            $warehouseBox->getMeta('key'),
-                            $warehouseBox->getMeta('box'),
-                            $container->join_container_id
-                        );
-                    }
-
-                    $labels[] = $container;
-                }
-            }
-
-            $this->is_truck = $isTruck;
-
+        DB::transaction(function () use (&$res, $shelvesData, $stockTakeId, $now, $isTransport) {
             // 保存货柜规格，执行扣费
             // 入库单可重复上架，只有第一次上架需要执行扣费
-            // 确保库存被正确扣除，异步扣费置于库存扣减之后
             if ($this->canRunEvent('finished')) {
                 $this->setChargeType(static::CHARGE_UNLOADING);
-                $this->container_standard = $containerStandard;
-                if ($this->entry_type == static::TYPE_FULL) {
-                    $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
-                }
+//                $this->container_standard = $containerStandard;
+//                if ($this->entry_type == static::TYPE_FULL) {
+//                    $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
+//                }
                 $this->save();
 
-                // 卡车卡板实到数量在计费的时候 需要用到
-                $this->arrivedTruckCount = $arrivedTruckCount;
                 $manager = $this->getChargeManager();
-                $manager->setMeta(['warehouse_id' => $this->warehouse_id,]);
+                $manager->setMeta(['warehouse_id' => $this->warehouse_id]);
                 $manager->doCharge();
             }
 
-            // 只更新已选择且已上架的箱子中的货物数
-            foreach ($boxItems as $boxItem) {
-                $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
-                $item->check($boxItem['count']);
-                // TODO:大宗头程，上架阶段更新尺寸重量
-                $commodity = BulkCommodity::find($boxItem['commodity_id']);
-                // 大宗转运的头程产品首次上架不录入尺寸重量
-                if (!$isTransport && $commodity->isFirstEntry($this->warehouse_id)) {
-                    Helper::writeLog(
-                        'update_size_and_weight',
-                        "大宗头程：{$this->entryId},仓库ID：{$this->warehouse_id},商品ID：{$boxItem['commodity_id']},录入尺寸：{$boxItem['length']}x{$boxItem['width']}x{$boxItem['height']},重量：{$boxItem['weight']}"
-                    );
-                    $commodity->updateSizeAndWeight($boxItem['length'], $boxItem['width'], $boxItem['height'], $boxItem['weight']);
+            // 获取清点详情
+            $stockTake = WarehouseEntriesStocktake::query()->findOrFail($stockTakeId);
+
+            // 走到这一步接下来就是要上架了，将本次上架数量 回写到 $entry 的 item_real_count 属性内
+            // 如果是转运，那么则从箱子内拿取上架的商品数量
+            if ($isTransport) {
+                $stockTakeBoxes = $stockTake->boxes;
+                $boxItems = BulkWarehouseEntryBoxItem::query()->select(['id', 'count', 'commodity_id', 'box_id'])
+                    ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
+                    ->get();
+                $this->item_real_count += $boxItems->sum('count');
+                $this->item_mounted_count += $boxItems->sum('count');
+                $this->save();
+            } else {
+                $item_real_count = collect($shelvesData)->pluck('count')->sum();
+                $this->item_real_count += $item_real_count;
+                $this->item_mounted_count += $item_real_count;
+                $this->save();
+            }
+
+            // 大宗小包合并tag，在这里创建批次记录
+            $storageBatch = new BulkWarehousesPutStorageBatch();
+            $storageBatch->user_id = $this->user_id;
+            $storageBatch->warehouse_id = $this->warehouse_id;
+            $storageBatch->source = BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY;
+            $storageBatch->source_id = $this->id;
+            $storageBatch->put_at = $now;
+            $storageBatch->save();
+            // 执行上架，增加库存
+            foreach ($shelvesData as $data) {
+                // 如果是转运，则是以整箱来上架的，不走产品的transferCount参数,
+                // 将需要上架的箱子通过externalData 传递
+                $commodity = new BulkCommodity();
+                $commodity->transferCount = 0;
+                // 如果是非转运，则以产品为主
+                if (!$isTransport) {
+                    $commodity = BulkCommodity::query()->find($data['commodity_id']);
+                    if (empty($commodity)) {
+                        throw new LogicException($data['commodity_id'] . '，商品不存在');
+                    }
+                    $commodity->transferCount = $data['count'];
+                }
+                // 库存变更
+                /** @var WarehouseEntryManager|BulkWarehouseEntryManager $manager */
+                $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
+                $manager->setExternalData(
+                    array_merge(
+                        $data,
+                        [
+                            'stockTake' => $stockTake,
+                            'warehouse_id' => $this->warehouse_id,
+                            'warehouse_entry_id' => $this->id,
+                            'stocktake_id' => $stockTakeId,
+                            'entry' => $this,
+                            'stocktake_item_id' => $data['stocktake_item_id'] ?? null,
+                            'storageBatch' => $storageBatch,
+                            'now' => $now,
+                            // is_full 的判断比较特殊，传递的是 true or false
+                            // 这里如果传递进来的有这个字段，那么直接拿取数据来使用
+                            'is_full' => in_array('is_full', array_keys($data)) ? $data['is_full'] : null,
+                            'is_transport' => $isTransport,
+                            'is_truck' => $this->is_truck ?? null,
+                        ]
+                    )
+                );
+                $manager->setMeta('头程号：' . $this->entryId);
+                $manager->setStorageArea($data['storage_area']); // 设置区域
+                $manager->setMaxcount($data['maxcount'] ?? null);  // 最大发货数量
+                $manager->setContainerId($data['container_id']);  // 储位编号
+                $manager->doInventory();
+
+                if (!$isTransport) {
+                    $res[$commodity->id] = $manager->result;
+                } else {
+                    $res[$data['container_id']] = $manager->result;
                 }
             }
 
-            // 拿取上架数量，更新入库单参数
-            $itemMountedCount = collect($boxItems)->map(function ($item) {
-                return $item['count'];
-            })->sum();
-            $this->item_mounted_count += $itemMountedCount;
-
-            $this->container_standard = $containerStandard;
-            $this->is_transport = $isTransport;
-            $this->save();
             $this->saveStateTable();
 
             // 入库单可重复上架，只有第一次上架需要执行finished
@@ -425,7 +470,128 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
                 $this->runEvent('finished');
             }
         });
-        return $labels;
+        return $res;
+
+//        $labels = [];
+//        list(
+//            $boxItems,
+//            $containerStandard,
+//            $isTruck,
+//            $arrivedTruckCount,
+//            $isTransport,
+//            $hasLiveUnloadingCharge,
+//            $stockTake
+//        ) = $params;
+//
+//        DB::transaction(function () use ($stockTake, &$labels, $boxItems, $isTruck, $arrivedTruckCount, $containerStandard, $isTransport, $hasLiveUnloadingCharge) {
+//            if ($isTransport) {
+//                $warehouseBoxCollect = $this->transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport);
+//            } else {
+//                $warehouseBoxCollect = [];
+//                foreach ($boxItems as $boxItem) {
+//                    $warehouseBoxCollect[] = $this->buildNonTransportBox($boxItem, $isTruck);
+//                }
+//            }
+//            if (count($warehouseBoxCollect) > 0) {
+//                //创建上架批次记录
+//                $storageBatch = new BulkWarehousesPutStorageBatch();
+//                $storageBatch->user_id = $warehouseBoxCollect[0]->userId();
+//                $storageBatch->warehouse_id = $warehouseBoxCollect[0]->warehouseId();
+//                //$storageBatch->type = $warehouseBoxCollect[0]->storageType();
+//                $storageBatch->source = $warehouseBoxCollect[0]->sourceFrom();
+//                $storageBatch->source_id = $this->id;
+//                $storageBatch->put_at = Carbon::now();
+//                $storageBatch->save();
+//
+//                /** @var BulkWarehouseBox $warehouseBox */
+//                foreach ($warehouseBoxCollect as $warehouseBox) {
+//                    $warehouseBox->setMeta('storageBatch', $storageBatch);
+//                    /** @var BulkWarehouseEntryManager $manager */
+//                    $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
+//                    $manager->setMeta([
+//                        "entry_no" => $this->entryId,
+//                        'entry_id' => $this->id,
+//                    ]);
+//                    $manager->doInventory();
+//
+//                    $container = $manager->result;
+//
+//                    // TODO 卡车批次不打印label
+//                    if (!$isTruck) {
+//                        $container->sort_image_url = $this->sortImageUrl(
+//                            $warehouseBox->getMeta('key'),
+//                            $warehouseBox->getMeta('box'),
+//                            $container->join_container_id
+//                        );
+//                    }
+//
+//                    $labels[] = $container;
+//                }
+//            }
+//
+//            $this->is_truck = $isTruck;
+//
+//            // 保存货柜规格，执行扣费
+//            // 入库单可重复上架，只有第一次上架需要执行扣费
+//            // 确保库存被正确扣除，异步扣费置于库存扣减之后
+//            if ($this->canRunEvent('finished')) {
+//                $this->setChargeType(static::CHARGE_UNLOADING);
+//                $this->container_standard = $containerStandard;
+//
+//                if ($this->entry_type == static::TYPE_FULL) {
+//                    $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
+//                }
+//                $this->save();
+//
+//                $manager = $this->getChargeManager();
+//                $manager->setMeta(['warehouse_id' => $this->warehouse_id,]);
+//                $manager->doCharge();
+//            }
+//
+//            if (!$isTransport) {
+//                foreach ($boxItems as $boxItem) {
+//                    $commodity = BulkCommodity::find($boxItem['commodity_id']);
+//                    // 更新实到数量, 找到第一个 item
+//                    foreach ($this->boxes as $box) {
+//                        foreach ($box->items as $item) {
+//                            if ($item->commodity_id == $commodity->id) {
+//                                $item->check($boxItem['count']);
+//                                break;
+//                            }
+//                        }
+//                    }
+//                }
+//            } else {
+//                // 只更新已选择且已上架的箱子中的货物数
+//                foreach ($boxItems as $boxItem) {
+//                    $item = BulkWarehouseEntryBoxItem::find($boxItem['id']);
+//                    $item->check($boxItem['count']);
+//                }
+//            }
+//
+//            // 拿取上架数量，更新入库单参数
+//            $itemMountedCount = collect($boxItems)->map(function ($item) {
+//                return $item['count'];
+//            })->sum();
+//            $this->item_mounted_count += $itemMountedCount;
+//
+//            $this->container_standard = $containerStandard;
+//            $this->is_transport = $isTransport;
+//            $this->save();
+//            $this->saveStateTable();
+//
+//            $stockTake->runEvent('finished');
+//            $stockTake->boxes->each(function ($box) {
+//                // 对于转运头程，需要把清点的箱子 都置为已清点
+//                $box->box->check();
+//            });
+//
+//            // 入库单可重复上架，只有第一次上架需要执行finished
+//            if ($this->canRunEvent('finished')) {
+//                $this->runEvent('finished');
+//            }
+//        });
+//        return $labels;
     }
 
     protected function chargeItemsMap()
@@ -440,45 +606,6 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         ];
     }
 
-    /**
-     * @param bool $isTruck
-     * @param bool $isTransport
-     * @param $arrivedTruckCount
-     * @param $containerStandard
-     * @return array
-     * 大宗头程上架校验函数
-     */
-    public function validBeforePutAway(bool $isTruck, bool $isTransport, $arrivedTruckCount, $containerStandard)
-    {
-        $valid = true;
-        $message = '';
-        // 实到卡板数校验
-        if ($isTruck && !$isTransport && !$arrivedTruckCount) {
-            $valid = false;
-            $message = '实到卡板数必填';
-        } elseif (!$isTruck && $arrivedTruckCount) {
-            $valid = false;
-            $message = '非卡车批次不可填写实到卡板数';
-        }
-        if (!$containerStandard && $this->entry_type == BulkWarehouseEntry::TYPE_FULL) {
-            $valid = false;
-            $message = '货柜规格必填';
-        }
-        if ($this->state == BulkWarehouseEntry::STATE_ON_SHELVES && $this->is_truck) {
-            $valid = false;
-            $message = '该入库单已上架且为卡车批次，不可重复上架';
-        }
-        if ($this->state == BulkWarehouseEntry::STATE_ON_SHELVES && $this->is_transport != $isTransport) {
-            $valid = false;
-            $message = '该入库单已上架且为转运，不可修改为非转运';
-        }
-        if ($this->state == BulkWarehouseEntry::STATE_ON_SHELVES && $this->container_standard != $containerStandard) {
-            $valid = false;
-            $message = '该入库单已上架且设置货柜规格为' . $this->container_standard . '，不可修改为' . $containerStandard;
-        }
-        return [$valid, $message];
-    }
-
     public function hasFullDataAccess($currentWarehouse = null)
     {
         return app('admin_permission_guard')->can(
@@ -487,17 +614,34 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
         );
     }
 
+    // 关联清点表
+    public function stockTake()
+    {
+        return $this->hasMany(WarehouseEntriesStocktake::class, 'source_id', 'id')
+            ->whereIn('source', [
+                WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+                WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            ]);
+    }
+
     public static function boot()
     {
         parent::boot();
         self::currencyBoot();
+        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
+    }
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 
     public function getBoxInstances()
     {
         return new BulkWarehouseEntryBox();
     }
+
     public function getBoxItemInstances()
     {
         return new BulkWarehouseEntryBoxItem();

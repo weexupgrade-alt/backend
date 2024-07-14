@@ -36,6 +36,6 @@ class MessagesControllerTest extends FeatureTestCase
         ]);
         $messagesController = new MessagesController();
         $findPosition = $this->invokePrivateMethod($messagesController, "findSourcePosition", [$commodityId]);
-        $this->assertEquals($container->container_id . "($container->warehouse_id)", $findPosition);
+        $this->assertEquals($container->join_container_id . "($container->warehouse_id)", $findPosition);
     }
 }

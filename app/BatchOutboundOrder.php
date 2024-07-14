@@ -234,7 +234,7 @@ class BatchOutboundOrder extends Model implements Auditable
     public function createRobotOrderJob($adminId, bool $isHold)
     {
         DB::transaction(function () use ($adminId, $isHold) {
-            /** @var OutboundOrder $order */
+            /** @var OutboundOrder|BulkOutboundOrder $order */
             foreach ($this->orders as $order) {
                 // 订单已删除则跳过创建作业
                 if (null != $order->deleted_at) {
@@ -268,7 +268,7 @@ class BatchOutboundOrder extends Model implements Auditable
                         'user_id'               => $adminId,                            // 用户（管理员）id
                         'commodity_id'          => $item->commodity_id,                 // 商品id
                         'orderable_id'          => $order->id,                          // 订单id
-                        'orderable_type'        => OutboundOrder::class,                // 订单类型
+                        'orderable_type'        => $this->batchable_type,               // 订单类型(OutboundOrder/BulkOutboundOrder)
                         'order_sn'              => $order->orderId,
                         // 'order_line_id'         => '',                           // 任务相关的订单行号 sku 顺序
                         // 'order_task_id'         =>  '生成规则',                  // 与任务相关的订单任务标识符 - 自己生成 - 唯一 直接用 task 表主键id
@@ -313,7 +313,7 @@ class BatchOutboundOrder extends Model implements Auditable
                     // 读出下架方案
                     $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
                         ->where([
-                            'source_id' => $item->orderable_id,
+                            'source_id' => $order->id,
                             'commodity_id' => $item->commodity_id,
                             'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
                         ])
@@ -448,6 +448,9 @@ class BatchOutboundOrder extends Model implements Auditable
                     RobotOrderJob::STATE_CANCELED,
                     RobotOrderJob::STATE_REJECT,
                     RobotOrderJob::STATE_FAILED,
+                    RobotOrderJob::STATE_SORTED,
+                    RobotOrderJob::STATE_SCANNED,
+                    RobotOrderJob::STATE_OUTBOUND,
                     RobotOrderJob::STATE_COMPLETED,
                     RobotOrderJob::STATE_MANUAL_SORTED,
                     RobotOrderJob::STATE_DESTROYED,

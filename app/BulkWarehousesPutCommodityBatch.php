@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Services\Charge\Manager\BulkPutCommodityBatchManager;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -16,15 +18,15 @@ class BulkWarehousesPutCommodityBatch extends Model implements Auditable
     use SoftDeletes;
     use CurrencyStorage;
 
-    protected $table = 'bulk_warehouses_put_commodity_batch';
+    protected $table = 'v2_warehouse_putaway_commodity_batches';
 
     private $chargeManager = null;
 
-    public static function tryGenerate(BulkWarehousesPutStorageBatch $storageBatch, BulkStorageBoxItem $boxItem)
+    public static function tryGenerate(BulkWarehousesPutStorageBatch $storageBatch, $commodityId)
     {
         $existed = static::query()
             ->where('parent_batch_id', $storageBatch->id)
-            ->where('commodity_id', $boxItem->commodity_id)
+            ->where('commodity_id', $commodityId)
             ->first();
         if ($existed) {
             return false;
@@ -32,7 +34,7 @@ class BulkWarehousesPutCommodityBatch extends Model implements Auditable
 
         $new = new static();
         $new->parent_batch_id = $storageBatch->id;
-        $new->commodity_id = $boxItem->commodity_id;
+        $new->commodity_id = $commodityId;
         $new->save();
         return $new;
     }
@@ -67,8 +69,7 @@ class BulkWarehousesPutCommodityBatch extends Model implements Auditable
 
     /**
      * IChargeable implements
-     * @throws
-    **/
+     **/
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
@@ -81,5 +82,11 @@ class BulkWarehousesPutCommodityBatch extends Model implements Auditable
     {
         parent::boot();
         self::currencyBoot();
+        self::observe(CreateDataTypeObserver::class);
+    }
+
+    protected static function booted()
+    {
+        static::addGlobalScope(new DataTypeScope());
     }
 }

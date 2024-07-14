@@ -16,7 +16,7 @@ use App\Services\UserPanel\UserPanelService;
  * @property string|null $tracking_no
  * @package App
  */
-abstract class ShippingOrder extends SortableOrder implements ShippingOrderInterface, Auditable
+abstract class ShippingOrder extends LockableOrder implements ShippingOrderInterface, Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasPriceTable;
@@ -640,7 +640,6 @@ abstract class ShippingOrder extends SortableOrder implements ShippingOrderInter
             return null;
         }
     }
-
 
 
     public function setLabelImageUrlAttribute($value)

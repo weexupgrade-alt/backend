@@ -45,7 +45,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
                 // 若重复清点商品，只设置一次储位信息
                 continue;
             }
-            $shelveManager = new ShelvesManager($item['id'], $entry->warehouse_id, $entry->total_items_count, ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES, $entry->id);
+            $shelveManager = new ShelvesManager('commodity', $item['id'], $entry->warehouse_id, $entry->total_items_count, ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES, $entry->id);
             // ShelvesManager中会检查商品是否存在
             /** @var Commodity $commodity */
             $commodity = Commodity::find($item['id']);
@@ -95,24 +95,11 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
      */
     public function stockTakeSave()
     {
+        StockTakeManager::stockTakeSave();
         // 拿取头程数据
         $entry = $this->getEntry();
         // 检查料箱是否已被占用
         $tote = RobotTote::occupy($this->toteId, $entry->warehouse_id);
-        /** @var AdminUser $user */
-        $user = auth('admin')->user();
-        // 主要的存储逻辑
-        $model = new WarehouseEntriesStocktake();
-        $model->source_id = $this->sourceId;
-        $model->source = $this->sourceType;
-        $model->container_standard = $this->containerStandard;
-        $model->has_live_unloading_charge = $this->hasLiveUnloadingCharge;
-        $model->is_robot_job = $this->isRobotJob;
-        $model->user_id = $user->id;
-        $model->save();
-
-        // 记录保存的模型
-        $this->stockTake = $model;
 
         $job = RobotPutawayJob::create([
             'admin_id' => $this->adminUser->id,
@@ -137,12 +124,20 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
             $stocktakeItem->unqualified_count = $item['unqualified_count'];
             $stocktakeItem->put_item_count = 0;
             $stocktakeItem->entry_max_count = $entry->total_items_count;
-            $stocktakeItem->user_id = $user->id;
+            $stocktakeItem->user_id = $this->adminUser->id;
             $stocktakeItem->box_id = !empty($item['box_id']) ? $item['box_id'] : 1;
             if (mb_strlen(strval($stocktakeItem->box_id)) > 2000) {
                 $stocktakeItem->box_id = mb_substr(strval($stocktakeItem->box_id), 0, 2000);
             }
             $stocktakeItem->save();
+            // 保存不合格数量
+            foreach ($entry->items as $entryItem) {
+                if ($entryItem->commodity_id == $item['id']) {
+                    $entryItem->unqualified_count += $item['unqualified_count'];
+                    $entryItem->save();
+                    break;
+                }
+            }
             /**
              * 要支持多个密集区储位上架 根据管理员要上架商品的总数，查询商品已占据的储位
              * 由程序分配每个储位需要上架的数量，拆分出多个上架作业的子任务
@@ -214,21 +209,5 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
             $entry->warehouse_id,
             array_values($holdStorages)
         );
-    }
-
-    /**
-     * 保存后的处理
-     * 将清点产品的不合格数量回写到头程中
-     */
-    public function stockTakeAfter()
-    {
-        // 拿取头程数据
-        $entry = $this->getEntry();
-        $commodities = collect($this->commodities);
-        foreach ($entry->items as $item) {
-            $unQualifiedCount = $commodities->where('id', $item->commodity_id)->sum('unqualified_count');
-            $item->unqualified_count += $unQualifiedCount;
-            $item->save();
-        }
     }
 }

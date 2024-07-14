@@ -29,7 +29,7 @@ class PutAwayValidateManagerTest extends FeatureTestCase
 
     public function testValidateFirstPutAwayRackWhileCouldNotFindCommodity()
     {
-        $manage = new PutAwayValidateManager([], 1);
+        $manage = new PutAwayValidateManager([], 1, false);
 
         $validataClass = $this->getPrivateValue($manage, 'validateClass');
         $this->setPrivateValue($validataClass, 'isFirstPut', true);

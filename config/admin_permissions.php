@@ -272,9 +272,15 @@ return [
                 ],
             ],[
                 'key' => 'storage-task-finish-bulk-commodity',
-                'name' => '小转大/小转大完成',
+                'name' => '大转小/大转小完成',
                 'values' => [
                     'admin.storage-task.finish-bulk-commodity'
+                ],
+            ],[
+                'key' => 'storage-task-finish-commodity',
+                'name' => '小转大/小转大完成',
+                'values' => [
+                    'admin.storage-task.finish-commodity'
                 ],
             ],[
                 'key' => 'storage-task-show',
@@ -494,13 +500,37 @@ return [
             ],
             [
                 'key' => 'robot-robot-warehouse-entry-search',
-                'name' => '机器人上架',
+                'name' => '机器人上架搜索头程单',
                 'values' => [
                     'admin.robot.robot-warehouse-entry-search',
+                ],
+            ],
+            [
+                'key' => 'robot-robot-warehouse-entry-stocktake',
+                'name' => '机器人头程清点',
+                'values' => [
                     'admin.robot.robot-warehouse-entry-stocktake',
                     'admin.robot.robot-warehouse-entry-get-stock-take',
+                ],
+            ],
+            [
+                'key' => 'robot-robot-warehouse-entry-do-put-away-job',
+                'name' => '机器人提交上架作业',
+                'values' => [
                     'admin.robot.robot-warehouse-entry-do-put-away-job',
+                ],
+            ],
+            [
+                'key' => 'robot-robot-warehouse-entry-cancel-put-away-job',
+                'name' => '机器人取消上架作业',
+                'values' => [
                     'admin.robot.robot-warehouse-entry-cancel-put-away-job',
+                ],
+            ],
+            [
+                'key' => 'robot-robot-warehouse-entry-retry-put-away-job',
+                'name' => '机器人重试上架作业',
+                'values' => [
                     'admin.robot.robot-warehouse-entry-retry-put-away-job',
                 ],
             ],
@@ -839,6 +869,41 @@ return [
                     'admin.batch-outbound-orders.finish'
                 ],
             ],
+            [
+                'key' => 'batch-bulk-outbound-orders-batch-sort-with-robot',
+                'name' => '批量提交机器人分拣',
+                'values' => ['admin.batch-outbound-orders.batch-sort-with-robot'],
+            ],
+            [
+                'key' => 'batch-bulk-outbound-orders-sort-with-robot',
+                'name' => '提交机器人分拣',
+                'values' => ['admin.batch-outbound-orders.sort-with-robot'],
+            ],
+            [
+                'key' => 'batch-bulk-outbound-orders-resend-robot-sort',
+                'name' => '重新推送拣货作业到机器人',
+                'values' => ['admin.batch-outbound-orders.resend-robot-sort'],
+            ],
+            [
+                'key' => 'batch-bulk-outbound-orders-cancel-robot-sort',
+                'name' => '取消机器人分拣（终止拣货）',
+                'values' => ['admin.batch-outbound-orders.cancel-robot-sort'],
+            ],
+            [
+                'key' => 'batch-bulk-outbound-orders-remove-order-from-robot-sort',
+                'name' => '从机器人分拣移除订单',
+                'values' => ['admin.batch-outbound-orders.remove-order-from-robot-sort'],
+            ],
+            [
+                'key' => 'batch-bulk-outbound-orders-get-robot-sort-status',
+                'name' => '查询机器人分拣状态',
+                'values' => ['admin.batch-outbound-orders.get-robot-sort-status'],
+            ],
+            [
+                'key' => 'robot-robot-bulk-scan-order',
+                'name' => '扫描机器人出库单',
+                'values' => ['admin.robot.robot-bulk-scan-order'],
+            ],
         ]
     ],
     [
@@ -977,6 +1042,34 @@ return [
                 ],
             ],
             [
+                'key' => 'bulk-warehouse-entries-recommend',
+                'name' => '获取推荐储位',
+                'values' => [
+                    'admin.bulk-warehouse-entries.recommend'
+                ],
+            ],
+            [
+                'key' => 'bulk-warehouse-storage-stock-take',
+                'name' => '提交清点商品数据',
+                'values' => [
+                    'admin.warehouse-storage.stock-take'
+                ],
+            ],
+            [
+                'key' => 'bulk-warehouse-storage-get-stock-take',
+                'name' => '获取对应订单商品清点数据',
+                'values' => [
+                    'admin.warehouse-storage.get-stock-take'
+                ],
+            ],
+            [
+                'key' => 'bulk-warehouse-storage-stock-take-print',
+                'name' => '修改清点单打印',
+                'values' => [
+                    'admin.warehouse-storage.stock-take-print'
+                ],
+            ],
+            [
                 'key' => 'return-plan-entry-storage',
                 'name' => '大宗储位查询',
                 'values' => [
@@ -989,7 +1082,8 @@ return [
                 'name' => '大宗零星上下架',
                 'values' => [
                     'admin.bulk-scattered.query',
-                    'admin.bulk-scattered.change'
+                    'admin.bulk-scattered.change',
+                    'admin.bulk-scattered-put-away.shelves',
                 ],
             ],
             [
@@ -1005,7 +1099,25 @@ return [
                 'values' => [
                     'admin.bulk-warehouse-commodities.export-excel',
                 ],
-            ]
+            ],
+            [
+                'key' => 'bulk-storage-task-commodity-transfer',
+                'name' => '大宗库内转移',
+                'values' => [
+                    'admin.bulk-storage-task.commodity-transfer-search',
+                    'admin.bulk-storage-task.commodity-transfer-create',
+                    'admin.bulk-storage-task.commodity-transfer-finish',
+                ],
+            ],
+            [
+                'key' => 'bulk-storage-task-create-commodity-transfer',
+                'name' => '大宗库存补货',
+                'values' => [
+                    'admin.bulk-storage-task.can-transfer-list',
+                    'admin.bulk-storage-task.create-transfer',
+                    'admin.bulk-storage-task.create-outbound-transfer',
+                ],
+            ],
         ],
     ],
     [
@@ -1056,6 +1168,13 @@ return [
                 ],
             ],
             [
+                'key' => 'bulk-warehouse-entries-update',
+                'name' => '修改大宗头程单',
+                'values' => [
+                    'admin.bulk-warehouse-entries.update',
+                ],
+            ],
+            [
                 'key' => 'bulk-warehouse-entries.count-tail',
                 'name' => '查看头程产品',
                 'values' => [
@@ -1090,6 +1209,42 @@ return [
                 'name' => '删除大宗头程单',
                 'values' => [
                     'admin.bulk-warehouse-entries.destroy'
+                ],
+            ],
+            [
+                'key' => 'robot-robot-bulk-warehouse-entries-search',
+                'name' => '机器人上架搜索头程单',
+                'values' => [
+                    'admin.robot.robot-bulk-warehouse-entry-search',
+                ],
+            ],
+            [
+                'key' => 'robot-robot-bulk-warehouse-entries-stocktake',
+                'name' => '机器人头程清点',
+                'values' => [
+                    'admin.robot.robot-warehouse-entry-stocktake',
+                    'admin.robot.robot-warehouse-entry-get-stock-take',
+                ],
+            ],
+            [
+                'key' => 'robot-robot-bulk-warehouse-entries-do-put-away-job',
+                'name' => '机器人提交上架作业',
+                'values' => [
+                    'admin.robot.robot-warehouse-entry-do-put-away-job',
+                ],
+            ],
+            [
+                'key' => 'robot-robot-bulk-warehouse-entries-cancel-put-away-job',
+                'name' => '机器人取消上架作业',
+                'values' => [
+                    'admin.robot.robot-warehouse-entry-cancel-put-away-job',
+                ],
+            ],
+            [
+                'key' => 'robot-robot-bulk-warehouse-entries-retry-put-away-job',
+                'name' => '机器人重试上架作业',
+                'values' => [
+                    'admin.robot.robot-warehouse-entry-retry-put-away-job',
                 ],
             ],
         ],
@@ -1298,6 +1453,15 @@ return [
                 ],
             ],
             [
+                'key' => 'return-plan-entries-put-away-shelves',
+                'name' => '退仓订单上架',
+                'values' => [
+                    'admin.return-plan-entries.put-away-shelves',
+                    'admin.return-plan-entries.put-away-batch-shelves',
+                    'admin.return-plan-entries.search',
+                ],
+            ],
+            [
                 'key' => 'return-plan-entries-list-export-excel',
                 'name' => '退仓订单导出',
                 'values' => [
@@ -1324,6 +1488,20 @@ return [
                 'values' => [
                     'admin.return-plan-entry-errors.edit',
                     'admin.return-plan-entry-errors.update',
+                ]
+            ],
+            [
+                'key' => 'return-plan-entry-errors-charge',
+                'name' => '异常货物换标上架',
+                'values' => [
+                    'admin.return-plan-entry-errors.charge-barcode-put-away',
+                ]
+            ],
+            [
+                'key' => 'return-plan-entry-errors-claim',
+                'name' => '异常货物认领上架',
+                'values' => [
+                    'admin.return-plan-entry-errors.claim-barcode-put-away',
                 ]
             ],
             [

@@ -2,20 +2,32 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Jobs\Kafka\OutboundOrderLabelWatermark;
-use Database\Seeders\AdminUserSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\FeatureTestCase;
-use App\OutboundOrder;
-use App\Commodity;
-use App\User;
-use App\BatchOutboundOrder;
-use App\OrderItem;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Support\Facades\Queue;
-use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\BackendTask;
+use App\BatchOutboundOrder;
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
+use App\BulkOutboundOrderDeliveryBoxItem;
+use App\BulkOutboundOrderDeliveryItem;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\BulkWarehouseStorage;
+use App\Commodity;
+use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\OrderItem;
+use App\OutboundOrder;
 use APp\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
+use App\User;
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
+use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
+use Tests\FeatureTestCase;
 
 class BatchOutboundOrdersControllerTest extends FeatureTestCase
 {
@@ -482,5 +494,154 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             route("admin.batch-outbound-orders.store", ['ids' => [$order->id]])
         );
         $response->assertStatus(200);
+    }
+    /**
+     * 测试小包创建分拣出库失败 - 提交机器人拣货失败的订单
+     */
+    public function testStoreRobotBatchOrderFail()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $commodity->user_id,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+            'robot_pick_failed_at' => Carbon::now()
+        ]);
+        $outboundOrder->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.bulk-store"),
+            ['ids' => [$outboundOrder->id], 'sortWith' => BatchOutboundOrder::SORT_WITH_ROBOT]
+        )->assertStatus(422)
+        //批次订单为机器人拣货失败订单 无法创建
+        ->assertSee('\u6279\u6b21\u8ba2\u5355\u4e3a\u673a\u5668\u4eba\u62e3\u8d27\u5931\u8d25\u8ba2\u5355 \u65e0\u6cd5\u521b\u5efa');
+    }
+
+    /**
+     * 测试大宗创建分拣出库(人工)
+     */
+    public function testBulkStoreBatchOrderSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $bulkOutbound->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutbound->id
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'label_image_url' => "label-image-url",
+        ]);
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+            'delivery_id' => $delivery->id,
+        ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'warehouse_id' => $bulkOutbound->warehouse_id,
+            'commodity_id' => $bulkCommodity->id,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        Queue::fake();
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.bulk-store", ['ids' => [$bulkOutbound->id]])
+        )->assertStatus(200)
+        ->assertJsonFragment([
+            'state' => BulkOutboundOrder::STATE_SORTING,
+            'sort_with' => BatchOutboundOrder::SORT_WITH_MANUAL
+        ]);
+    }
+    /**
+     * 测试大宗创建分拣出库(机器人)
+     */
+    public function testBulkStoreRobotBatchOrderSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $bulkOutbound->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutbound->id
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'label_image_url' => "label-image-url",
+        ]);
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+            'delivery_id' => $delivery->id,
+        ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'warehouse_id' => $bulkOutbound->warehouse_id,
+            'commodity_id' => $bulkCommodity->id,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        // 下架方案 - 校验储位ID是否可以使用机器人时使用
+        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->make([
+            'id' => $this->faker->unique()->randomNumber(),
+            'source_id' => $bulkOutbound->id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => $bulkOutbound->warehouse_id,
+            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            'count' => 1,
+            'container_id' => 1,
+            'batch_id' => 1,
+            'warehouses_storages_id' => 1,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $backlog->saveQuietly();
+        Queue::fake();
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.bulk-store"),
+            ['ids' => [$bulkOutbound->id], 'sortWith' => BatchOutboundOrder::SORT_WITH_ROBOT]
+        )->assertStatus(200)
+        ->assertJsonFragment([
+            'state' => BulkOutboundOrder::STATE_SORTING,
+            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT
+        ]);
+    }
+    /**
+     * 测试大宗创建分拣出库失败
+     */
+    public function testBulkStoreRobotBatchOrderFail()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+            'robot_pick_failed_at' => Carbon::now()
+        ]);
+        $bulkOutbound->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.bulk-store"),
+            ['ids' => [$bulkOutbound->id], 'sortWith' => BatchOutboundOrder::SORT_WITH_ROBOT]
+        )->assertStatus(422)
+        //批次订单为机器人拣货失败订单 无法创建
+        ->assertSee('\u6279\u6b21\u8ba2\u5355\u4e3a\u673a\u5668\u4eba\u62e3\u8d27\u5931\u8d25\u8ba2\u5355 \u65e0\u6cd5\u521b\u5efa');
     }
 }

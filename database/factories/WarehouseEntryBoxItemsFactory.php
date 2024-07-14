@@ -23,5 +23,6 @@ $factory->define(WarehouseEntryBoxItem::class, function (Faker $faker) {
         'box_id' => function () {
             return factory(WarehouseEntryBox::class)->create()->id;
         },
+        'data_type' => 'commodity',
     ];
 });

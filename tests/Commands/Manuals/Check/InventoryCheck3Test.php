@@ -7,6 +7,8 @@ use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
@@ -18,6 +20,9 @@ use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
+use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryBoxItem;
 use App\User;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
@@ -81,7 +86,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulk = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $containerData = [
@@ -94,15 +99,40 @@ class InventoryCheck3Test extends FeatureTestCase
         //构建多个空储位，并初始化数据
         $containers = factory(BulkWarehouseStorage::class, 50)->create($containerData);
         $this->mockMessageServer();
-        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
-            'commodity_id' => $bulkCommodity->id,
+        $container = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'count' => 100,
-            'from' => 'special_admin_scatter_putaway',
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulk->id,
+            'container_id' => $this->faker->randomNumber(),
+            'maxcount' => 1000,
         ]);
 
+        $item = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulk->id,
+            'box_id' => factory(BulkStorageBox::class)->create([
+                'container_id' => $container,
+            ]),
+            'mounted_count' => 100,
+            'count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
+        ]);
+        $container->take_batch_id = $item->id;
+        $container->take_batch_time = $item->put_on_at;
+        $container->save();
+
+//        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
+//            'commodity_id' => $bulkCommodity->id,
+//            'warehouse_id' => 1,
+//            'count' => 100,
+//            'from' => 'special_admin_scatter_putaway',
+//        ]);
+
         $this->commodity = $commodity;
-        $this->bulkCommodity = $bulkCommodity;
+        $this->bulkCommodity = $bulk;
     }
 
     /**
@@ -160,69 +190,49 @@ class InventoryCheck3Test extends FeatureTestCase
      */
     public function testReturnPlan()
     {
-        $bulkCommodity2 = factory(BulkCommodity::class)->create();
         $warehouseId = 1;
-        $barcodes = array(
-            0 =>
-                array(
-                    'barcode' => $this->bulkCommodity->barcode,
-                    'count' => 22,
-                    'height' => '14.00',
-                    'length' => '90.00',
-                    'width' => '48.00',
-                    'weight' => '10500.00',
-                    'return_scan' => 1,
-                ),
-        );
-        BulkWarehouseBox::build(
-            $barcodes,
-            $warehouseId,
-            BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
-            '2440060286',
-            [],
-            false
-        );
-        $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', [
-            'isTruck' => false,
-            'isInboundFirst' => false,
-            'tracking' => '2440060286',
-            'barcodes' => $barcodes,
-            'unExistBarcodes' => []
+        $returnPlanEntry = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => $warehouseId,
+        ]);
+        $box = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $returnPlanEntry->id
+        ]);
+        factory(ReturnPlanEntryBoxItem::class)->create([
+            'commodity_id' => $this->bulkCommodity->id,
+            'count' => 1,
+            'box_id' => $box->id
+        ]);
+        $logCorrect = factory(BulkWarehouseInventoryLog::class)->create([
+            'add_quantity' => 1,
+            'deduce_quantity' => 0,
+            'entry_id' => $returnPlanEntry->id,
+            'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
+            'commodity_id' => $this->bulkCommodity->id,
+            'warehouse_id' => 1,
+            'remark' => "头程号：" . $returnPlanEntry->entryId,
         ]);
 
-        $response->assertStatus(200);
-        $logCorrect = BulkWarehouseInventoryLog::latest('id')->first();
 
-        BulkWarehouseBox::build(
-            $barcodes,
-            $warehouseId,
-            BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
-            '2440060287',
-            [],
-            false
-        );
-        $response = $this->adminSignIn()->json('PATCH', 'admin/return-plan-entries/warehouse', [
-            'isTruck' => false,
-            'isInboundFirst' => false,
-            'tracking' => '2440060287',
-            'barcodes' => array(
-                0 =>
-                    array(
-                        'barcode' => $bulkCommodity2->barcode,
-                        'count' => 22,
-                        'height' => '14.00',
-                        'length' => '90.00',
-                        'width' => '48.00',
-                        'weight' => '10500.00',
-                        'return_scan' => 1,
-                    ),
-            ),
-            'unExistBarcodes' => []
+        $returnPlanEntry = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => $warehouseId,
         ]);
-        $response->assertStatus(200);
-        $logError = BulkWarehouseInventoryLog::latest('id')->first();
-        $logError->add_quantity = 2; //修改出入库记录的出库数量为2
-        $logError->save();
+        $box = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $returnPlanEntry->id
+        ]);
+        factory(ReturnPlanEntryBoxItem::class)->create([
+            'commodity_id' => $this->bulkCommodity->id,
+            'count' => 2,
+            'box_id' => $box->id
+        ]);
+        $logError = factory(BulkWarehouseInventoryLog::class)->create([
+            'add_quantity' => 1,
+            'deduce_quantity' => 0,
+            'entry_id' => $returnPlanEntry->id,
+            'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
+            'commodity_id' => $this->bulkCommodity->id,
+            'warehouse_id' => 1,
+            'remark' => "头程号：" . $returnPlanEntry->entryId,
+        ]);
 
         $this->runAndCheck($logError, $logCorrect);
     }
@@ -287,11 +297,10 @@ class InventoryCheck3Test extends FeatureTestCase
         $logCorrect = factory(BulkWarehouseInventoryLog::class)->create([
             'add_quantity' => 1,
             'deduce_quantity' => 0,
-            'entry_id' => $entries->first()->id,
-            'entry_no' => $entries->first()->orderId,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
+            'remark' => "头程号：" . $entries->first()->entryId,
         ]);
 
         factory(BulkWarehouseEntryBoxItem::class)->create([
@@ -304,11 +313,10 @@ class InventoryCheck3Test extends FeatureTestCase
         $logError = factory(BulkWarehouseInventoryLog::class)->create([
             'add_quantity' => 2,
             'deduce_quantity' => 0,
-            'entry_id' => $entries->last()->id,
-            'entry_no' => $entries->last()->orderId,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
+            'remark' => "头程号：" . $entries->last()->entryId,
         ]);
         $this->runAndCheck($logError, $logCorrect);
     }

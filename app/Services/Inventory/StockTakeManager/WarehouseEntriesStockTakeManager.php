@@ -45,6 +45,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
     {
         $entry = $this->entry;
         $isSave = false;
+
         // 如果已经存在箱规属性了，那么就不用在次修改了
         if (!empty($entry->container_standard)) {
             return;

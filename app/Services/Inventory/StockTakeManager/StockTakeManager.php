@@ -3,9 +3,13 @@
 namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
+use App\BulkCommodity;
+use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
@@ -22,7 +26,23 @@ class StockTakeManager
 
     public $stockTake;
 
-    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false)
+    /**
+     * 清点的箱子，大宗转运头程是按照箱子来清点的
+     */
+    public $boxes;
+
+    /**
+     * tracking：退仓计划清点是按照 tracking 来清点的
+     */
+    public $tracking;
+
+    /**
+     * 额外的参数，自由组合
+     * @var array
+     */
+    public $params;
+
+    public function __construct($commodities, $sourceType, $sourceId, $containerStandard = null, $hasLiveUnloadingCharge = false, $isRobotJob = false, $boxes = [], $tracking = null, $params = [])
     {
         $this->commodities = $commodities;
         $this->sourceType = $sourceType;
@@ -30,6 +50,9 @@ class StockTakeManager
         $this->containerStandard = $containerStandard;
         $this->hasLiveUnloadingCharge = $hasLiveUnloadingCharge;
         $this->isRobotJob = $isRobotJob;
+        $this->boxes = $boxes;
+        $this->tracking = $tracking;
+        $this->params = $params;
     }
 
     /**
@@ -50,6 +73,11 @@ class StockTakeManager
         // pass 子集里面自己实现
     }
 
+    public function getEntry()
+    {
+        // pass 自己里面根据自己需要来进行实现
+    }
+
     /**
      * 开始进行保存
      */
@@ -65,6 +93,7 @@ class StockTakeManager
         $model->has_live_unloading_charge = $this->hasLiveUnloadingCharge;
         $model->is_robot_job = $this->isRobotJob;
         $model->user_id = $user->id;
+        $model->is_transport = $this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT ? true : false;
         $model->save();
 
         // 记录保存的模型
@@ -77,6 +106,12 @@ class StockTakeManager
      */
     public function validateData(): void
     {
+        // 大宗转运头程，是按照箱子清点的，比较特殊
+        // 放在 BulkWarehouseEntriesTransportStockTakeManager 校验数据
+        if ($this->sourceType === WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT) {
+            return;
+        }
+
         if (empty($this->commodities)) {
             throw new LogicException('请传递清点商品数据');
         }
@@ -104,6 +139,47 @@ class StockTakeManager
                         'update_size_and_weight',
                         "小包头程：{$entry->entryId},仓库ID：{$entry->warehouse_id},商品ID：{$commodityData['id']},录入尺寸：{$commodityData['length']}x{$commodityData['width']}x{$commodityData['height']},重量：{$commodityData['weight']}"
                     );
+                    $commodity->updateSizeAndWeight($commodityData['length'], $commodityData['width'], $commodityData['height'], $commodityData['weight']);
+                }
+            }
+        }
+
+        /** 大宗头程的首次上架修正长宽高重量 */
+        if ($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT) {
+            /** @var WarehouseEntry $entry */
+            $entry = BulkWarehouseEntry::findOrFail($this->sourceId);
+            foreach ($this->commodities as $commodityData) {
+                $commodity = BulkCommodity::find($commodityData['id']);
+                if ($commodity->isFirstEntry($entry->warehouse_id)) {
+                    // 校验头程上架
+                    self::validateFirstEntry($entry->warehouse_id, $commodity, $commodityData);
+                    Helper::writeLog(
+                        'update_size_and_weight',
+                        "大宗头程：{$entry->entryId},仓库ID：{$entry->warehouse_id},商品ID：{$commodityData['id']},录入尺寸：{$commodityData['length']}x{$commodityData['width']}x{$commodityData['height']},重量：{$commodityData['weight']}"
+                    );
+                    $commodity->updateSizeAndWeight($commodityData['length'], $commodityData['width'], $commodityData['height'], $commodityData['weight']);
+                }
+            }
+        }
+
+        if ($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+            // 退仓计划 存在客户没有填写退仓计划，直接邮寄的情况，所以此处先拿取下退仓单
+            $this->getEntry();
+            $box = ReturnPlanEntryBox::query()->where('trackingNumber', $this->tracking)->first();
+            /** @var ReturnPlanEntry $entry */
+            $entry = $box->entry;
+            foreach ($this->commodities as $commodityData) {
+                $commodity = BulkCommodity::query()->find($commodityData['id']);
+                if ($commodity->isFirstEntry($entry->warehouse_id)) {
+                    // 校验产品上架尺寸数据
+                    self::validateFirstEntry($entry->warehouse_id, $commodity, $commodityData);
+                    Helper::writeLog(
+                        'update_size_and_weight',
+                        "大宗退仓入库头程：{$entry->entryId},仓库ID：{$entry->warehouse_id},商品ID：{$commodityData['id']},录入尺寸：{$commodityData['length']}x{$commodityData['width']}x{$commodityData['height']},重量：{$commodityData['weight']}"
+                    );
+                    /** @psalm-suppress UndefinedMagicPropertyFetch  */
+                    /*** @psalm-suppress UndefinedPropertyAssignment */
+                    $commodity->return_scan = 1;
                     $commodity->updateSizeAndWeight($commodityData['length'], $commodityData['width'], $commodityData['height'], $commodityData['weight']);
                 }
             }
@@ -152,6 +228,7 @@ class StockTakeManager
             // 如果有必要 这里可以在增加一个 保存前的处理
             $this->stockTakeBefore(); // 退件订单上架， 需要在保存数据前 进行长宽高的处理
             $res = $this->stockTakeSave();  // 保存数据
+
             $this->stockTakeAfter();  // 保存后的处理
 
             return $res;

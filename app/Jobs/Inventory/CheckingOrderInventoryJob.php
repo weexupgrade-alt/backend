@@ -7,7 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\Lock\LockDefine;
-use App\SortableOrder;
+use App\LockableOrder;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Queue\SerializesModels;
@@ -66,7 +66,7 @@ class CheckingOrderInventoryJob implements ShouldQueue
 
         Helper::WriteLog('inventory', json_encode($this->order));
 
-        if (!$this->order || $this->order->state !== SortableOrder::STATE_ACCOUNTING_INVENTORY) {
+        if (!$this->order || $this->order->state !== LockableOrder::STATE_ACCOUNTING_INVENTORY) {
             return;
         }
         Helper::WriteLog('inventory', __CLASS__ . ' Start: ' . $this->order->id);

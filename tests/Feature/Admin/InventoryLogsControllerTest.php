@@ -6,6 +6,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\User;
 use App\WarehouseInventoryLog;
+use App\WarehousesStorage;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
@@ -50,6 +51,8 @@ class InventoryLogsControllerTest extends FeatureTestCase
             'after_quantity' => 1,
         ]);
 
+        $container = WarehousesStorage::query()->find($log->container_id);
+
         $commodity1 = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
             'SKU' => 'testSku',
@@ -62,14 +65,27 @@ class InventoryLogsControllerTest extends FeatureTestCase
             'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             'add_quantity' => 1,
             'after_quantity' => 1,
+            'container_id' => $container->id,
         ]);
 
         $response =  $this->adminSignIn()
             ->get(route('admin.inventory-logs.index', [
                 'warehouseId' => 1,
+                'containerId' => $container->container_id,
+                'queryUserId' => $log->user_id,
+                'multiSkuOrBarCode' => $commodity->barCode . ',' . $commodity->SKU,
             ]));
 
         $response->assertSee($log->id);
+
+        $response =  $this->adminSignIn()
+            ->get(route('admin.inventory-logs.index', [
+                'warehouseId' => 1,
+                'containerId' => $container->container_id,
+                'queryUserId' => $log1->user_id,
+                'multiSkuOrBarCode' => $commodity1->barCode . ',' . $commodity1->SKU,
+            ]));
+
         $response->assertSee($log1->id);
     }
 }

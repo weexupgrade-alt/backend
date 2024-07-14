@@ -10,61 +10,79 @@ class StockTakeRequest extends FormRequest
 {
     public function rules(): array
     {
-        return [
-            'source_id' => [
-                'required',
-                'numeric',
-            ],
-            'source_type' => [
+        $rules['source_type'] = [
+            'required',
+            'string',
+            Rule::in(WarehouseEntriesStocktake::getSourceList())
+        ];
+
+        if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+            $rules['tracking'] = [
                 'required',
                 'string',
-                Rule::in(WarehouseEntriesStocktake::getSourceList())
-            ],
-            'commodities' => [
+            ];
+        } else {
+            $rules['source_id'] = [
+                'required',
+                'numeric',
+            ];
+            $rules['container_standard'] = [
+                'string',
+            ];
+            $rules['has_live_unloading_charge'] = [
+                'bool',
+            ];
+        }
+        // 转运是按照箱子清点的，所以不需要传递商品信息
+        if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT) {
+            $rules['boxes'] = [
                 'required',
                 'array',
-            ],
-            'commodities.*.id' => [
+            ];
+            $rules['boxes.*.id'] = [
                 'required',
                 'numeric',
-            ],
-            'commodities.*.unqualified_count' => [
-                'numeric',
-                'min:0',
-            ],
-            'commodities.*.count' => [
+            ];
+            $weightAndLenghtRule = [
                 'required',
                 'numeric',
                 'min:1',
                 'max:100000'
-            ],
-            'commodities.*.weight' => [
+            ];
+            $rules['boxes.*.weight'] = $weightAndLenghtRule;
+            $rules['boxes.*.length'] = $weightAndLenghtRule;
+            $rules['boxes.*.width'] = $weightAndLenghtRule;
+            $rules['boxes.*.height'] = $weightAndLenghtRule;
+        } else { // 除了转运，其他是按照商品清点的
+            $rules['commodities'] = [
+                'required',
+                'array',
+            ];
+            $rules['commodities.*.id'] = [
+                'required',
+                'numeric',
+            ];
+            $rules['commodities.*.unqualified_count'] = [
+                'numeric',
+                'min:0',
+            ];
+            $rules['commodities.*.count'] = [
+                'required',
+                'numeric',
+                'min:1',
+                'max:100000'
+            ];
+            $weightAndLenghtRule = [
                 'numeric',
                 'gt:0',
                 'max:100000000',
-            ],
-            'commodities.*.length' => [
-                'numeric',
-                'gt:0',
-                'max:100000000',
-            ],
-            'commodities.*.width' => [
-                'numeric',
-                'gt:0',
-                'max:100000000',
-            ],
-            'commodities.*.height' => [
-                'numeric',
-                'gt:0',
-                'max:100000000',
-            ],
-            'container_standard' => [
-                'string',
-            ],
-            'has_live_unloading_charge' => [
-                'bool',
-            ],
-        ];
+            ];
+            $rules['commodities.*.weight'] = $weightAndLenghtRule;
+            $rules['commodities.*.length'] = $weightAndLenghtRule;
+            $rules['commodities.*.width'] = $weightAndLenghtRule;
+            $rules['commodities.*.height'] = $weightAndLenghtRule;
+        }
+        return $rules;
     }
 
     public function messages()

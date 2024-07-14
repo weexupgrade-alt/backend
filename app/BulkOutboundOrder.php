@@ -7,6 +7,8 @@ use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\OrderLogistics;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\ChargeItem;
@@ -28,6 +30,7 @@ use Illuminate\Support\Facades\Redis;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -132,7 +135,7 @@ use Illuminate\Support\Str;
  * @method        static \Illuminate\Database\Query\Builder|BulkOutboundOrder withoutTrashed()
  * @mixin         \Eloquent
  */
-class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
+class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
 {
     use HasSnowflakePrimary;
     use ImagesToPdf;
@@ -348,25 +351,17 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
 
         $events = [
             [
-                'name' => 'mark_label', // 确认中，也就是打水印
-                'from' => static::STATE_DRAFT,
-                'to' => static::STATE_CONFIRMING,
+                'name' => 'to_lock_and_sort', //锁定进入等待分拣
+                'from' => [static::STATE_DRAFT, static::STATE_CONFIRMING],
+                'to' => static::STATE_ACCOUNTING_INVENTORY,
                 'before' => function () {
                     $this->validateLable();
+
                     $this->validateShippingChannel();
+
                     if (!$this->autoGetLable()) {
                         throw new LogicException('get label failed.');
                     }
-                    $this->markBarcodesToPDF(); // 打水印
-                },
-                'after' => function () {
-                }
-            ],
-            [
-                'name' => 'to_lock_and_sort', //锁定进入等待分拣
-                'from' => static::STATE_CONFIRMING,
-                'to' => static::STATE_ACCOUNTING_INVENTORY,
-                'before' => function () {
                     SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
                     $this->confirm_at = Carbon::now();
                 },
@@ -383,6 +378,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                     $this->tryLockStockSufficiency();
                 },
                 'after' => function () {
+                    \DB::transaction(function () {
+                        $this->tryLockItems();
+                    });
                 },
             ],
 
@@ -392,6 +390,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'to' => static::STATE_DRAFT,
                 'before' => function () {
                     $this->cancelConfirm();
+                    $this->cancelBackLog();
                 },
                 'after' => function () {
                     $this->freeStockSufficiency();
@@ -478,6 +477,16 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'name' => 'sub_box',
                 'from' => static::STATE_WAITING_FOR_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                'before' => function () {
+                    // 检查订单是否缺货
+                    if (true !== $this->isStockSufficiency()) {
+                        // 订单锁库失败
+                        throw new LogicException('库存不足，订单锁定库存失败');
+                    }
+
+                    // 检查订单 item 是否库充足
+                    $this->isAllItemsHasBackLog();
+                },
                 'after' => function () {
                     $this->saveStateTable();
                     MessageHelper::createBulkOutboundOrderSubBoxMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
@@ -495,6 +504,16 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 'name' => 'confirm_sub_box',
                 'from' => static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                 'to' => static::STATE_WAITING_FOR_PACKING_SLIP,
+                'before' => function () {
+                    // 检查订单是否缺货
+                    if (true !== $this->isStockSufficiency()) {
+                        // 订单锁库失败
+                        throw new LogicException('库存不足，订单锁定库存失败');
+                    }
+
+                    // 检查订单 item 是否库充足
+                    $this->isAllItemsHasBackLog();
+                },
                 'after' => function () {
                     $this->saveStateTable();
                 }
@@ -571,6 +590,8 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 },
                 'after' => function () {
                     $this->saveStateTable();
+                    // 标记关联的机器人任务已出库
+                    $this->markRobotOrderJobTasks();
                 }
             ],
             [
@@ -1046,7 +1067,9 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     public function confirm()
     {
         if ($this->isThird()) { //第三方订单走分拣流程
-            $this->runEvent('mark_label');
+            // 之前是调用 mark_label 打水印，然后进入等待分拣状态
+            // 现在打水印放在锁定库存之后，所以这里流程变更，触发 to_lock_and_sort 事件
+            $this->runEvent('to_lock_and_sort');
         } else {
             $this->decideAndDoConfirm(); //其他订单不变
         }
@@ -1062,6 +1085,12 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         } elseif ($this->canTransport()) {
             $this->runEvent('waiting_for_packing_slip_confirm');
         } else {
+            // 触发锁库
+            $this->tryLockStockSufficiency();
+
+            // 生成下架方案
+            $this->tryLockItems();
+
             if ($this->noAutoSubBox()) {
                 $this->runEvent('no_sub_box_confirm');
             } else {
@@ -2309,6 +2338,7 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
             foreach ($box->items as $item) {
                 $text[] = $item->commodity->barCode . " * " . $item->count;
                 $text[] = $item->commodity->SKU . " * " . $item->count;
+                $text[] = $item->deliveryItem()->getLabelContainers();
             }
             $watermarkText = trim(implode("\n", $text), "\n");
 
@@ -2787,6 +2817,45 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
     }
 
     /**
+     * 标记关联的机器人拣货任务为已完成
+     */
+    public function markRobotOrderJobTasks()
+    {
+        RobotOrderJobTask::orderComplete($this->id, self::class);
+    }
+    /**
+     * 当订单删除时，取消对应的机器人拣货作业
+     */
+    public function cancelRobotOrderJob()
+    {
+        // 如果订单是 Sorting 状态
+        if (self::STATE_SORTING == $this->currentState()) {
+            $robotOrderJobs = RobotOrderJob::query()
+                ->whereHas('tasks', function (Builder $query) {
+                    $query->where([
+                        ['orderable_id', $this->id],
+                        ['orderable_type', self::class],
+                    ]);
+                })
+                ->whereNotIn('state', [
+                    RobotOrderJob::STATE_SORTED,
+                    RobotOrderJob::STATE_SCANNED,
+                    RobotOrderJob::STATE_OUTBOUND,
+                    RobotOrderJob::STATE_COMPLETED,
+                    RobotOrderJob::STATE_FAILED,
+                    RobotOrderJob::STATE_CANCELED,
+                ])
+                ->orderByDesc('created_at')
+                ->get();
+
+            // 如果存在机器人作业
+            if ($robotOrderJobs->count() > 0) {
+                BatchOutboundOrder::cancelRobotSort($robotOrderJobs);
+            }
+        }
+    }
+
+    /**
      * 从缓存中生成SKU的组合。（因为暂不排除SKU被改的可能，这里没做到极致的缓存，后面有需要再做。）
      *
      * @param bool $insertBr
@@ -2799,7 +2868,8 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
         $ret = [];
         for ($i = 0; $i < count($this->cached_commodities); $i++) {
             list($cId, $cCount) = $this->cached_commodities[$i];
-            $sku = BulkCommodity::miniSingleton($cId)->SKU;
+            $bulk = BulkCommodity::miniSingleton($cId);
+            $sku = $bulk ? $bulk->SKU : "";
             if ($withCount) {
                 $sku .= '*' . $cCount;
             }
@@ -3101,6 +3171,10 @@ class BulkOutboundOrder extends SortableOrder implements Auditable, IChargeable
                 SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
                 // 作废订单 释放占用数量
                 $model->freeStockSufficiency();
+                $model->cancelBackLog();
+
+                // 取消对应的机器人拣货作业
+                $model->cancelRobotOrderJob();
             }
         );
 

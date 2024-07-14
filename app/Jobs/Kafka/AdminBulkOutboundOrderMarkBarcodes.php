@@ -2,8 +2,8 @@
 
 namespace App\Jobs\Kafka;
 
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
-use App\Jobs\Kafka\KafkaJob;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Notify\Feishu;
 use Illuminate\Bus\Queueable;
@@ -65,8 +65,15 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                 }
 
                 // 当订单状态异常时，停止继续处理
-                if ($order->state != \App\BulkOutboundOrder::STATE_CONFIRMING) {
-                    $log .= "error : order state not confirming , abort ";
+                if (
+                    !in_array($order->state, [
+                    BulkOutboundOrder::STATE_WAITING_FOR_SORT,
+                    BulkOutboundOrder::STATE_SORTING,
+                    BulkOutboundOrder::STATE_CONFIRMING,
+                    BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY,
+                    ])
+                ) {
+                    $log .= "error : order state not confirming , abort " . $order->state;
                     \App\Helper::writeLog("kafka_bulk_outbound_order_watermark_handle", $log);
                     $lock->release();
                     return -4;
@@ -113,14 +120,15 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                     Redis::del('bulk_outbound_order_watermark_counter_' . $orderId);
                     $order = \App\BulkOutboundOrder::find($dataId);
                     \DB::transaction(function () use ($order, &$log, $backendTaskId) {
-                        $order->runEvent('to_lock_and_sort');
                         if ($backendTaskId != null) {
                             $log .= "，backendTask {$backendTaskId} AsyncDealSuccessJobs .";
                             $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
                             $backendTask->asyncDealSuccessJobs($order->id);
                         }
                     });
-                    $log .= 'order state changed to locked and sorted。';
+                    // 标记一下订单已经打好水印
+                    $order->meta = array_merge($order->meta ?? [], ['watermarked' => true]);
+                    $order->save();
                 } else {
                     Redis::set('bulk_outbound_order_watermark_counter_' . $orderId, $watermarkedCount);
                     $log .= 'watermarked count: ' . $watermarkedCount . ' box count: ' . $boxCount . "。";

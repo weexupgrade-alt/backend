@@ -2,26 +2,45 @@
 
 namespace App\Services\Inventory\StorageManager;
 
+use App\BulkStorageBoxMap;
+use App\BulkWarehouseEntryBox;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseStoragePutawayHoldLog;
+use App\Services\DataType\Scopes\DataTypeScope;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\SortedSetTimeService;
+use App\Traits\DataTypeSwitchModelTrait;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
+use App\WarehouseEntryBox;
 use App\WarehousesStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 
 class StorageManager
 {
+    use DataTypeSwitchModelTrait;
+
     public const PUT_AWAY_LOCK = "LOCK_COMMODITY_PUT_AWAY_WAREHOUSE_ID_%s_STORAGE_NUMBER_%s_STORAGE_AREA_%s";
 
     public const SOURCE_TYPE_PUTAWAY = 'PUTAWAY'; // 人工上架
     public const SOURCE_TYPE_ROBOT_PUTAWAY = 'ROBOT_PUTAWAY'; // 机器人上架
     public const SOURCE_TYPE_SCATTER_PUTAWAY = 'SCATTER_PUTAWAY'; // 零星上架
     public const SOURCE_TYPE_TO_COMMODITY = 'TO_COMMODITY'; // 大转小
+    public const SOURCE_TYPE_TO_BULK_COMMODITY = 'TO_BULK_COMMODITY'; // 小转大
     public const SOURCE_TYPE_RETURN_PLAN = 'RETURN_PLAN'; // 退件
+
+    public const SOURCE_TYPE_RETURN_PLAN_ENTRIES = 'RETURN_PLAN_ENTRIES'; // 退仓
+    public const CHANGE_METHOD_RETURN_PLAN_ERROR = 'RETURN_PLAN_ERROR'; // 退仓 异常货物
+
+
+    public function __construct($dataType = 'commodity')
+    {
+        $this->setDataType($dataType);
+    }
 
     /**
      * 获取储位上架锁来源类型
@@ -33,6 +52,7 @@ class StorageManager
             self::SOURCE_TYPE_ROBOT_PUTAWAY,
             self::SOURCE_TYPE_SCATTER_PUTAWAY,
             self::SOURCE_TYPE_TO_COMMODITY,
+            self::SOURCE_TYPE_TO_BULK_COMMODITY,
             self::SOURCE_TYPE_RETURN_PLAN,
         ];
     }
@@ -65,6 +85,24 @@ class StorageManager
         ];
     }
 
+    public static function validateTransportShelvesArray(): array
+    {
+        return [
+            'shelves_data.*.box_id' => [
+                'required',
+            ],
+            'shelves_data.*.container_id' => [
+                'required',
+            ],
+            'shelves_data.*.storage_area' => [
+                'required',
+            ],
+            'shelves_data.*.is_full' => [
+                Rule::in(GeneralParameterValidationParams::$validateBoolean),
+            ],
+        ];
+    }
+
     public static function validateShelvesErrorMessageArray()
     {
         return [
@@ -79,38 +117,103 @@ class StorageManager
             'shelves_data.*.maxcount.min' => '最大存放数量必须大于1',
             'shelves_data.*.maxcount.max' => '最大存放数量不能超过10万',
             'shelves_data.*.container_id.required' => '存放储位信息必须填写',
+            //'shelves_data.*.box_id.required' => '转运上架箱子数据必须填写',
         ];
+    }
+
+    /**
+     * 临时控制逻辑，大宗产品上架的时候，不可以上架到流通区
+     */
+    public static function tempBulkEntriesPutAwayNotRack($shelvesData)
+    {
+        $rackArea = collect($shelvesData)->filter(function ($data) {
+            return $data['storage_area'] == Warehouse::AREA_RACK;
+        })->first();
+
+        if ($rackArea) {
+            throw new LogicException('大宗上架不可以上架到流通区');
+        }
     }
 
     /**
      * 有清点单的上架，这里需要一个验证，验证上架的商品数量，和清点的商品数量要一致
      * 不一致要报错
      */
-    public static function validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData)
+    public static function validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData, $isTransport = false, $isTruck = false, $arrivedTruckCount = 0)
     {
         /** @var WarehouseEntriesStocktake $stockTake */
         $stockTake = WarehouseEntriesStocktake::query()->with('items')->find($stockTakeId);
         if ($stockTake == null) {
             throw new LogicException('清点数据不存在！');
         }
-        $commodityIdShelvesList = collect($shelvesData)->pluck('commodity_id')->toArray();
-//        $commodityCountShelvesList = collect($shelvesData)->pluck('count');
-        /** @psalm-suppress InaccessibleProperty */
-        foreach ($stockTake->items as $item) {
-            if (!in_array($item->commodity_id, $commodityIdShelvesList)) {
-                throw new LogicException('发现清点中的商品没有进行上架');
-            }
-            foreach ($shelvesData as $datum) {
-                if ($datum['commodity_id'] == $item->commodity_id) {
-                    $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
-                        return $row['commodity_id'] == $item->commodity_id;
-                    })->sum('count');
-                    if ($commodityShelvesCount != intval($item->count)) {
-                        $commodity = $item->commodity;
-                        throw new LogicException('商品：' . $commodity->barCode . ' 清点和上架数量不一致');
+//        if ($stockTake->status != WarehouseEntriesStocktake::STATUS_WAIT_PUT) {
+//            throw new LogicException('该清点记录不是等待上架状态');
+//        }
+
+        // 实到卡板数校验
+        if ($isTruck && !$isTransport && !$arrivedTruckCount) {
+            throw new LogicException('实到卡板数必填');
+        } elseif (!$isTruck && intval($arrivedTruckCount) > 0) {
+            throw new LogicException('非卡车批次不可填写实到卡板数');
+        }
+
+        if (!$isTransport) {
+            $commodityIdShelvesList = collect($shelvesData)->pluck('commodity_id')->toArray();
+            /** @psalm-suppress InaccessibleProperty */
+            foreach ($stockTake->items as $item) {
+                if (!in_array($item->commodity_id, $commodityIdShelvesList)) {
+                    throw new LogicException('发现清点中的商品没有进行上架');
+                }
+                foreach ($shelvesData as $datum) {
+                    if ($datum['commodity_id'] == $item->commodity_id) {
+                        $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
+                            return $row['commodity_id'] == $item->commodity_id;
+                        })->sum('count');
+                        if ($commodityShelvesCount != intval($item->count)) {
+                            $commodity = $item->commodity;
+                            throw new LogicException('商品：' . $commodity->barCode . ' 清点和上架数量不一致');
+                        }
                     }
                 }
             }
+        } else {
+            // 关于转运的清点要加一些验证
+            // 1. 本次上架的box_id 应该是和清点详情内的箱子id 一一对应的，不能多，不能少
+            // 2. 判断清点状态，转运的不可以重复上架
+            // 3. 已经上架过得箱子，不可以重复上架
+            // 开始判断 1
+            $stockTakeBoxes = $stockTake->boxes;
+            // 拿取上架数据的箱子id
+            $shelvesBoxList = implode(',', collect($shelvesData)->pluck('box_id')->toArray());
+            // 将所有上架箱子整理一下
+            $shelvesBoxList = explode(',', $shelvesBoxList);
+
+            if ($stockTakeBoxes->count() != count($shelvesBoxList)) {
+                throw new LogicException('上架的箱子数量和清点的不一致');
+            }
+
+            $stockTakeBoxes->each(function ($item) use ($shelvesBoxList) {
+                // 查看清点的箱子 和 准备上架的箱子是否一一对应
+                if (!in_array($item->box_id, $shelvesBoxList)) {
+                    throw new LogicException('箱子ID：' . $item->box_id . '；清点过了，但是没上架');
+                }
+            });
+
+            // 开始判断2
+            /** @psalm-suppress UndefinedMagicPropertyFetch  */
+            if ($stockTake->state == WarehouseEntriesStocktake::STATUS_FINISHED) {
+                throw new LogicException('请点状态已完成，不可以重复上架');
+            }
+
+            // 开始判断3
+            WarehouseEntryBox::query()
+                ->withoutGlobalScope(DataTypeScope::class)
+                ->whereIn('id', $shelvesBoxList)
+                ->each(function ($box) {
+                    if ($box->state == BulkWarehouseEntryBox::STATE_CHECKED) {
+                        throw new LogicException('箱子ID：' . $box->id . '；已经上架过了，不可以重复上架');
+                    }
+                });
         }
     }
 
@@ -128,7 +231,7 @@ class StorageManager
     {
         foreach ($storageNumberList as $containerId => $storageArea) {
             if (empty($containerId)) {
-                Helper::writeLog('put-away-lock-error', '头程被锁，但是储位id为空:' . json_encode($storageNumberList));
+                Helper::writeLog('put-away-lock-error', '准备锁定头程，但是储位id为空:' . json_encode($storageNumberList));
                 continue;
             }
             $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
@@ -143,13 +246,13 @@ class StorageManager
      * 排他锁(包含批量锁定)
      * 人工上架、机器人上架、零星上架、大转小、退件几个操作互斥
      */
-    public function exclusiveBatchStorageLock(string $sourceType, int $orderId, string $orderType, int $adminId, int $warehouseId, array $shelvesData): void
+    public function exclusiveBatchStorageLock(string $sourceType, int $orderId, string $orderType, int $adminId, int $warehouseId, array $shelvesData, bool $isTransport = false): void
     {
         foreach ($shelvesData as $data) {
             $containerId = $data['container_id'];
             $storageArea = $data['storage_area'];
-            $commodityId = $data['commodity_id'];
-            $count = $data['count'];
+            $commodityId = $data['commodity_id'] ?? null;
+            $count = $data['count'] ?? 0;
             $lockStr = sprintf(self::PUT_AWAY_LOCK, $warehouseId, $containerId, $storageArea);
             Cache::put($lockStr, 1, 10);
             WarehouseStoragePutawayHoldLog::holdExclusiveLock([
@@ -162,9 +265,11 @@ class StorageManager
                 'storage_area' => $storageArea,
                 'commodity_id' => $commodityId,
                 'count' => $count,
+                'isTransport' => $isTransport,
             ]);
         }
     }
+
     /**
      * 移除储位锁(包含排他锁)
      */
@@ -192,16 +297,66 @@ class StorageManager
             'count' => 0,  // 总占据的数量
         ];
         // 根据商品id 去查询储位
-        $warehouseStorage = WarehousesStorage::query()
+        $warehouseStorage = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)
             ->where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
+            ->whereIn('allow_type', ['all', 'putaway'])
             ->get();
         foreach ($warehouseStorage as $storage) {
             $returnData['storageInfo'][] = $storage;
             $returnData['count'] += $storage->total_mounted_count; // 记录每个储位的所有批次现在已占用的数量
         }
-        if (count($warehouseStorage) > 0) {
+        $warehouseStorageCount = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)
+            ->where('commodity_id', $commodityId)
+            ->where('warehouse_id', $warehouseId)->count();
+        if ($warehouseStorageCount > 0) {
             $returnData['status'] = WarehousesStorage::AVAILABLE_STATUS_OCCUPY;
+        }
+
+        // 对于储位具体信息进行一个排序, 方便去拿的时候，从前到后拿到正序排序的储位。
+        $collection = collect($returnData['storageInfo']);
+        $returnData['storageInfo'] = $collection->sortBy('id')->values()->all();
+        return $returnData;
+    }
+
+    /**
+     * 根据头程ID获取对应转运储位信息
+     * @param int $entryId
+     * @param int $warehouseId
+     * @return array
+     */
+    public function getTransportStorageInfo(int $entryId, int $warehouseId): array
+    {
+        $returnData = [
+            'status' => WarehousesStorage::AVAILABLE_STATUS_NOT_OCCUPY, // 默认未占据
+            'storageInfo' => [], // 储位具体信息
+            'count' => 0,  // 总占据的数量
+        ];
+
+        //找到头程的所有箱子和头程箱子
+        $entry = $this->modelEntryQuery()->where('id', $entryId)->first();
+        $entryBoxIds = $entry->boxes()->select('id');
+        //找到头程箱子对应的储位箱子
+        $storageBoxIds = BulkStorageBoxMap::query()->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds)
+            ->select('bulk_storage_box_id');
+        //找到储位箱子对应的储位有哪些未满
+        $maxLimit = 20;//最多20个储位
+        $warehouseStorageModel = $this->modelWarehousesStorageQuery()
+            ->whereHas('storageBoxes', function (Builder $query) use ($storageBoxIds) {
+                return $query->whereIn('id', $storageBoxIds);
+            })
+            ->where('warehouse_id', $warehouseId)
+            ->where('is_transport', true)
+            ->limit($maxLimit);
+        $warehouseStorageNoTypeModel = clone $warehouseStorageModel;
+        $warehouseStorage = $warehouseStorageModel->whereIn('allow_type', ['all', 'putaway'])->where('is_full', false)->get();
+        $warehouseStorageCount = $warehouseStorageNoTypeModel->count();
+        if ($warehouseStorageCount > 0) {
+            $returnData['status'] = WarehousesStorage::AVAILABLE_STATUS_OCCUPY;
+        }
+        foreach ($warehouseStorage as $storage) {
+            $returnData['storageInfo'][] = $storage;
+            $returnData['count'] += $storage->total_mounted_count; // 记录每个储位的所有批次现在已占用的数量
         }
 
         // 对于储位具体信息进行一个排序, 方便去拿的时候，从前到后拿到正序排序的储位。
@@ -217,7 +372,7 @@ class StorageManager
      */
     public function getStorageInfo(int $containerId, string $storageArea, int $warehouseId)
     {
-        return WarehousesStorage::query()
+        return WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
@@ -229,10 +384,13 @@ class StorageManager
      * @param int $warehouseId
      * @param string $warehouseArea
      * @param array $excludeIds 此数组中的id 去除不用
+     * @param int $userId
+     * @param array $withoutGlobalScopes 取消部分全局作用域
+     * @param bool $containerIsNullException 储位数据为空时是否抛异常，否则返回NULL
      * @return Builder|Model|object
      * @throws LogicException
      */
-    public function getNewStorage(int $warehouseId, string $warehouseArea, array $excludeIds, $userId)
+    public function getNewStorage(int $warehouseId, string $warehouseArea, array $excludeIds, $userId, array $withoutGlobalScopes = [], bool $containerIsNullException = true)
     {
         // 近期推荐过的储位不在进行重复推荐，
         $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
@@ -245,11 +403,15 @@ class StorageManager
         $excludeIds = array_merge($excludeIds, $notIds);
 
         // 按正序排列，查找出来一个未占用的储位
-        $query = WarehousesStorage::query()
-            ->whereNull('commodity_id')
+        $query = $this->modelWarehousesStorageQuery();
+        if ($withoutGlobalScopes) {
+            $query->withoutGlobalScopes($withoutGlobalScopes);
+        }
+        $query->whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)
             ->where('storage_area', $warehouseArea)
-            ->whereNotIn('id', $excludeIds);
+            ->whereNotIn('id', $excludeIds)
+            ->whereIn('allow_type', ['all', 'putaway']);
         if ($warehouseArea == Warehouse::AREA_STACK) {
             $query = $this->setStackContainerArea($userId, $warehouseId, $query);
         }
@@ -257,7 +419,9 @@ class StorageManager
             ->orderByRaw("CAST(container_id AS BIGINT) ASC")
             ->first();
         if (is_null($container)) {
-            throw new LogicException('系统中没有新的闲置储位了');
+            if ($containerIsNullException) {
+                throw new LogicException('系统中没有新的闲置储位了');
+            }
         }
         return $container;
     }

@@ -61,7 +61,8 @@ class BulkCommodityDiscardController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $query = BulkCommodityDiscard::where('state', '>=', BulkCommodityDiscard::STATE_CONFIRM)
             ->where('warehouse_id', $warehouseId)
-            ->with('commodity');
+            ->with('commodity')
+            ->with('backlogs');
 
         if ($request->has('state')) {
             if ($request->get('state') == BulkCommodityDiscard::STATE_DELETED) {
@@ -106,7 +107,7 @@ class BulkCommodityDiscardController extends BaseController
         if (empty($commodityDiscard) || $commodityDiscard->state == BulkCommodityDiscard::STATE_FINISHED) {
             return $this->response([], '当前状态不能作废', 400);
         }
-        $commodityDiscard->delete();
+        $commodityDiscard->cancel();
 
         return $this->response();
     }

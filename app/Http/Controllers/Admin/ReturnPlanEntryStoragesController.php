@@ -8,10 +8,12 @@ use App\BulkWarehouseStorage;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
+use App\Helper;
 use App\Services\Lock\SimpleRoughLock;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Services\Inventory\Manager\BulkReturnPlanDeleteManager;
+use App\Warehouse;
 
 class ReturnPlanEntryStoragesController extends BaseController
 {
@@ -29,6 +31,24 @@ class ReturnPlanEntryStoragesController extends BaseController
         $containerId = $request->input('container_id', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $commodityTotal = 0;
+        $groupByContainer = $request->input('groupByContainer');
+        $commodityId = $request->input('commodityId', null);
+
+        if (1 == $groupByContainer) {
+            if (empty($commodityId)) {
+                return $this->response([], '商品ID必传', 400);
+            }
+            // 获取储位信息
+            $containers = BulkWarehouseStorage::query()
+                ->where('commodity_id', $commodityId)
+                ->where('warehouse_id', $warehouseId)
+                ->get()->groupBy('storage_area');
+            $data = [
+                'container_rack' => isset($containers[Warehouse::AREA_RACK]) ? $containers[Warehouse::AREA_RACK]->first() : null,
+                'container_stack' => isset($containers[Warehouse::AREA_STACK]) ? $containers[Warehouse::AREA_STACK] : null,
+            ];
+            return $this->response($data);
+        }
 
         if ($request->has('commit')) {
             $query = BulkCommodity::query()
@@ -68,10 +88,13 @@ class ReturnPlanEntryStoragesController extends BaseController
             $storageItems = BulkWarehouseStorage::getOrderedContainers($item->id, $warehouseId, '-', null, null, true);
             $rows = [];
             foreach ($storageItems as $key => $val) {
+                $rows[$key]['id'] = $val->box->container->id;
+                $rows[$key]['maxcount'] = $val->box->container->maxcount ?? 0;
                 $rows[$key]['container_id'] = $val->join_container_id;
                 $rows[$key]['tracking_no'] = $val->box_tracking_no;
                 $rows[$key]['mounted_count'] = $val->mounted_count;
                 $rows[$key]['time'] = $val->created_at->format('Y-m-d H:i:s');
+                $rows[$key]['storage_area'] = $val->storage_area;
             }
             $items[$k]->storageItems = $rows;
         }
@@ -81,16 +104,24 @@ class ReturnPlanEntryStoragesController extends BaseController
     public function warehouseStorage(Request $request)
     {
         $containerId = $request->get('container_id', '');
+        $storageArea = $request->get('storage_area', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = BulkStorageBox::with(['items.commodity'])->whereHas('container', function ($query) use ($warehouseId) {
+        $query = BulkStorageBox::with(['items.commodity','container'])->whereHas('container', function ($query) use ($warehouseId) {
             return $query->where('warehouse_id', $warehouseId);
         });
 
-        if ($containerId) {
-            $query = $query->whereHas('container', function ($query) use ($containerId) {
-                return $query->where('container_id', $containerId)
-                    ->orWhere('letter_container_id', $containerId);
+        if ($containerId || $storageArea) {
+            $query = $query->whereHas('container', function ($query) use ($containerId, $storageArea) {
+                if ($containerId) {
+                    $query->where(function ($query) use ($containerId) {
+                        $query->where('container_id', $containerId)
+                            ->orWhere('letter_container_id', $containerId);
+                    });
+                }
+                if ($storageArea) {
+                    $query->where('storage_area', $storageArea);
+                }
             });
             $trackings = $query->get();
         } else {
@@ -121,16 +152,14 @@ class ReturnPlanEntryStoragesController extends BaseController
                 $warehouseId = $container->warehouse_id;
 
                 $items = BulkStorageBoxItem::where('box_id', $id)->get();
-                $barcodes = [];
                 /** @var BulkStorageBoxItem $item */
                 foreach ($items as $item) {
-                    $barcodes[] = [
-                        'barcode' => $item->commodity->barCode,
-                        'count' => $item->mounted_count
-                    ];
-
-                    if (in_array($container->type, [BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK])) {
+                    if (!$container->is_transport) {
                         $aviableCount = $item->commodity->availableCount($warehouseId);
+                        $backlogDraftCount = $item->backlogsDraft()->sum('count');
+                        if ($backlogDraftCount > 0) {
+                            throw new LogicException("箱子：{$box->tracking_no} 有 {$backlogDraftCount} 个库存被锁定，不能删除");
+                        }
                     } else {
                         $aviableCount = $item->commodity->warehouseTransportMountedCountRealTime($warehouseId);
                     }
@@ -140,20 +169,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                     }
                 }
 
-                if (!$barcodes) {
-                    throw new LogicException(__("exceptions.barcode-required"));
-                }
-
-                $warehouseBox = BulkWarehouseBox::outboundBuild(
-                    $barcodes,
-                    $warehouseId,
-                    BulkWarehouseStorage::SOURCE_RETURN_PLAN_DELETE,
-                    false,
-                    $container->container_id,
-                    $box->id
-                );
-
-                $inventoryManager = new BulkReturnPlanDeleteManager($warehouseBox);
+                $inventoryManager = new BulkReturnPlanDeleteManager($box);
                 $meta = [
                     'change-type' => 'delete-plan',
                     'container_id' => $container->container_id,

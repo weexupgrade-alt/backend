@@ -104,7 +104,8 @@ trait MessagesController
             }
         } else {
             //如果根据box查不到 则到日志里查询
-            $logs = BulkWarehouseInventoryLog::query()->where('event', InventoryLog::EVENT_BULK_STORAGE_CHANGE)
+            $logs = BulkWarehouseInventoryLog::query()
+                ->where('event', InventoryLog::EVENT_BULK_STORAGE_CHANGE)
                 //->whereRaw("meta::json->>'change-type' = 'outbound'")
                 //->whereRaw("meta::json->>'commodity_id'=?", $commodityID);
                 ->whereRaw("meta @> ?", json_encode(['change-type' => 'outbound']))
@@ -127,8 +128,8 @@ trait MessagesController
 
             if (is_numeric($pid)) {
                 $container = BulkWarehouseStorage::find($pid);
-                $containerId = $container->container_id;
-                $warehouseId = $container->warehouse_id;
+                $containerId = $container->join_container_id ?? $pid;
+                $warehouseId = $container->warehouse_id ?? $warehouseId;
             }
 
             $sourceContainers[] = $containerId . "($warehouseId)";

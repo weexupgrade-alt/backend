@@ -2,8 +2,14 @@
 
 namespace App;
 
+use App\Models\WarehouseEntriesStockTakeBox;
+use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesNonTransportStockTakeManager;
+use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
+use App\Services\Inventory\StockTakeManager\ReturnPlanStockTakeManager;
+use App\Services\Inventory\StockTakeManager\RobotBulkWarehouseEntriesNonTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
+use App\Services\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
 use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
@@ -14,6 +20,10 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property Collection $items
+ * @property Collection $boxes
+ * @property string $container_standard
+ * @property bool $has_live_unloading_charge
+ * @property ReturnPlanEntryBox $returnBox
  */
 class WarehouseEntriesStocktake extends Model implements Auditable
 {
@@ -26,6 +36,9 @@ class WarehouseEntriesStocktake extends Model implements Auditable
     // 来源
     public const SOURCE_TYPE_WAREHOUSE_ENTRIES = 'entries';
     public const SOURCE_TYPE_RETURN_ORDER = 'return';
+    public const SOURCE_TYPE_BULK_ENTRIES_TRANSPORT = 'bulk_entries_transport';
+    public const SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT = 'bulk_entries_non_transport';
+    public const SOURCE_TYPE_RETURN_PLAN = 'return_plan';
     public const SOURCE_TYPE_ROBOTTRANSFER = 'robottransfer';
 
     // 状态
@@ -114,6 +127,9 @@ class WarehouseEntriesStocktake extends Model implements Auditable
             self::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             self::SOURCE_TYPE_RETURN_ORDER,
             self::SOURCE_TYPE_ROBOTTRANSFER,
+            self::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+            self::SOURCE_TYPE_RETURN_PLAN,
+            self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
         ];
     }
 
@@ -129,8 +145,28 @@ class WarehouseEntriesStocktake extends Model implements Auditable
                 return ReturnOrderStockTakeManager::class;
             case self::SOURCE_TYPE_WAREHOUSE_ENTRIES:
                 return WarehouseEntriesStockTakeManager::class;
+            case self::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT:
+                return BulkWarehouseEntriesTransportStockTakeManager::class;
+            case self::SOURCE_TYPE_RETURN_PLAN:
+                return ReturnPlanStockTakeManager::class;
+            case self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT:
+                return BulkWarehouseEntriesNonTransportStockTakeManager::class;
+        }
+    }
+    /**
+     * 获取对应的机器人清点管理函数
+     * @param $sourceType
+     * @return string|void
+     */
+    public static function getRobotStockTakeManager($sourceType)
+    {
+        switch ($sourceType) {
+            case self::SOURCE_TYPE_WAREHOUSE_ENTRIES:
+                return RobotWarehouseEntriesStockTakeManager::class;
             case self::SOURCE_TYPE_ROBOTTRANSFER:
                 return RobotTransferStockTakeManager::class;
+            case self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT:
+                return RobotBulkWarehouseEntriesNonTransportStockTakeManager::class;
         }
     }
 
@@ -146,5 +182,10 @@ class WarehouseEntriesStocktake extends Model implements Auditable
     public function items(): HasMany
     {
         return $this->hasMany(WarehouseEntriesStocktakeItem::class, 'stocktake_id');
+    }
+
+    public function boxes()
+    {
+        return $this->hasMany(WarehouseEntriesStocktakeBox::class, 'stocktake_id');
     }
 }

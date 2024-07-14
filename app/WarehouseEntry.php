@@ -2,20 +2,23 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
+use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\AssignWarehouse;
+use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Traits\CurrencyStorage;
+use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Traits\HasSnowflakePrimary;
-use App\Exceptions\LogicException;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -98,6 +101,12 @@ class WarehouseEntry extends AppModel implements Auditable
         'show_state'
     ];
 
+    protected $table = 'v2_warehouse_entries';
+
+    protected $casts = [
+        'state_table' => 'array',
+    ];
+
     public static function getFilters()
     {
         return [
@@ -131,10 +140,10 @@ class WarehouseEntry extends AppModel implements Auditable
                 'options' => 'enums.warehouse-entries-plan.entryType',
             ],
             [
-              'type' => 'select',
-              'name' => 'isOfficialShipper',
-              'label' => '是否由至美通承运',
-              'options' => 'enums.bool',
+                'type' => 'select',
+                'name' => 'isOfficialShipper',
+                'label' => '是否由至美通承运',
+                'options' => 'enums.bool',
             ],
         ];
     }
@@ -516,14 +525,22 @@ class WarehouseEntry extends AppModel implements Auditable
         }
     }
 
+    public function saveStateTable()
+    {
+        $this->state_table = array_merge($this->state_table ?? [], [
+            $this->state => Carbon::now(),
+        ]);
+        $this->save();
+    }
+
     // IChargeable implements
     public function runCharge($params)
     {
         $res = [];
         $now = Carbon::now();
-        list($shelvesData, $stockTakeId) = $params;
+        list($shelvesData, $stockTakeId, $isTransport) = $params;
 
-        DB::transaction(function () use (&$res, $shelvesData, $stockTakeId, $now) {
+        DB::transaction(function () use (&$res, $shelvesData, $stockTakeId, $now, $isTransport) {
             // 保存货柜规格，执行扣费
             // 入库单可重复上架，只有第一次上架需要执行扣费
             if ($this->canRunEvent('finished')) {
@@ -539,10 +556,23 @@ class WarehouseEntry extends AppModel implements Auditable
                 $manager->doCharge();
             }
 
+            // 获取清点详情
+            $stockTake = WarehouseEntriesStocktake::query()->findOrFail($stockTakeId);
+
             // 走到这一步接下来就是要上架了，将本次上架数量 回写到 $entry 的 item_real_count 属性内
-            $item_real_count = collect($shelvesData)->pluck('count')->sum();
-            $this->item_real_count += $item_real_count;
-            $this->save();
+            // 如果是转运，那么则从箱子内拿取上架的商品数量
+            if ($isTransport) {
+                $stockTakeBoxes = $stockTake->boxes;
+                $boxItems = BulkWarehouseEntryBoxItem::query()->select(['id', 'count', 'commodity_id', 'box_id'])
+                    ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
+                    ->get();
+                $this->item_real_count += $boxItems->sum('count');
+                $this->save();
+            } else {
+                $item_real_count = collect($shelvesData)->pluck('count')->sum();
+                $this->item_real_count += $item_real_count;
+                $this->save();
+            }
 
             // 大宗小包合并tag，在这里创建批次记录
             $storageBatch = new WarehousesPutStorageBatch();
@@ -555,31 +585,42 @@ class WarehouseEntry extends AppModel implements Auditable
 
             // 执行上架，增加库存
             foreach ($shelvesData as $data) {
-                $commodity = Commodity::query()->find($data['commodity_id']);
-                if (empty($commodity)) {
-                    throw new LogicException($data['commodity_id'] . '，商品不存在');
+                // 如果是转运，则是以整箱来上架的，不走产品的transferCount参数,
+                // 将需要上架的箱子通过externalData 传递
+                $commodity = new Commodity();
+                $commodity->transferCount = 0;
+                // 如果是非转运，则以产品为主
+                if (!$isTransport) {
+                    $commodity = Commodity::query()->find($data['commodity_id']);
+                    if (empty($commodity)) {
+                        throw new LogicException($data['commodity_id'] . '，商品不存在');
+                    }
+                    $commodity->transferCount = $data['count'];
                 }
-                $commodity->transferCount = $data['count'];
                 // 库存变更
-                /** @var WarehouseEntryManager $manager */
+                /** @var WarehouseEntryManager|BulkWarehouseEntryManager $manager */
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
                 $manager->setExternalData(
                     array_merge(
                         $data,
                         [
+                            'stockTake' => $stockTake,
                             'warehouse_id' => $this->warehouse_id,
                             'warehouse_entry_id' => $this->id,
                             'stocktake_id' => $stockTakeId,
                             'entry' => $this,
-                            'stocktake_item_id' => $data['stocktake_item_id'],
+                            'stocktake_item_id' => $data['stocktake_item_id'] ?? null,
                             'storageBatch' => $storageBatch,
                             'now' => $now,
+                            'is_full' => $data['is_full'] ?? null,
+                            'is_transport' => $isTransport,
+                            'is_truck' => $this->is_truck ?? null,
                         ]
                     )
                 );
-                $manager->setMeta($this->entryId);
+                $manager->setMeta('头程号：' . $this->entryId);
                 $manager->setStorageArea($data['storage_area']); // 设置区域
-                $manager->setMaxcount($data['maxcount']);  // 最大发货数量
+                $manager->setMaxcount($data['maxcount'] ?? null);  // 最大发货数量
                 $manager->setContainerId($data['container_id']);  // 储位编号
                 $manager->doInventory();
 
@@ -602,6 +643,7 @@ class WarehouseEntry extends AppModel implements Auditable
 //                $res[$commodity->id] = $manager->result;
 //            }
 
+            $this->saveStateTable();
             // 入库单可重复上架，只有第一次上架需要执行finished
             if ($this->canRunEvent('finished')) {
                 $this->runEvent('finished');
@@ -731,6 +773,18 @@ class WarehouseEntry extends AppModel implements Auditable
             $model->performWarehouseHandleItems();
         });
 
+        //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
+        if (get_called_class() == __CLASS__) {
+            self::observe(CreateDataTypeObserver::class);
+        }
         self::observe(UserDisableObserver::class);
+    }
+
+    protected static function booted()
+    {
+        //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
+        if (get_called_class() == __CLASS__) {
+            static::addGlobalScope(new DataTypeScope());
+        }
     }
 }

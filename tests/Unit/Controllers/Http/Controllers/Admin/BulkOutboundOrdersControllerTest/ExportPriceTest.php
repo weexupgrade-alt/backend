@@ -249,7 +249,7 @@ class ExportPriceTest extends TestCase
 
         // 整理下数据开始验证
         $resultData = array_combine($header, $data);
-        $this->assertEquals(10001, $resultData['收件邮编']);
+        $this->assertEquals(10002, $resultData['收件邮编']);
         $this->assertEquals(0, $resultData['费用总金额']);
         $this->assertEquals(0, $resultData['运费']);
         $this->assertEquals(0, $resultData['处理费']);

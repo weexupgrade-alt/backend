@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseInventoryLog;
+use App\BulkWarehouseStorage;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\InventoryLog;
 use App\ModelLog;
@@ -14,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
 class BulkCommoditiesController extends BaseController
@@ -42,20 +44,14 @@ class BulkCommoditiesController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
 
-        // 新表旧表对齐字段
-        $oldModel = new OldBulkWarehouseInventoryLog();
-        $fields = Schema::getColumnListing($oldModel->getTable());
-        $query = BulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
-            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
+        $query = BulkWarehouseInventoryLog::query()
+            ->whereIn('event', [
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE
+            ])
+            ->with('commodity')
             ->where('warehouse_id', $warehouseId);
 
-        $oldQuery = OldBulkWarehouseInventoryLog::query()->select($fields)->whereIn('event', [
-            InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,InventoryLog::EVENT_BULK_SCATTERED_CHANGE])
-            ->where('warehouse_id', $warehouseId)
-            ->where('created_at', '<', '2024-01-01 00:00:00');
-
-        // 此变量标识是否连表查询，如果有查询条件那么就连表查询
-        $isUnionAll = false;
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
             $commodityQuery = BulkCommodity::query();
@@ -69,19 +65,14 @@ class BulkCommoditiesController extends BaseController
             }
             $commodityIds = $commodityQuery->pluck('id')->toArray();
             $query->whereIn('commodity_id', $commodityIds);
-            $oldQuery->whereIn('commodity_id', $commodityIds);
-            $isUnionAll = true;
         }
 
         if ($queryType) {
             if (in_array($queryType, array_column(BulkOutboundOrder::types(), 'type'))) {
                 $query->where('order_type', $queryType);
-                $oldQuery->where('order_type', $queryType);
             } else {
                 $query->where('change_method', $queryType);
-                $oldQuery->where('change_method', $queryType);
             }
-            $isUnionAll = true;
         }
 
         if ($queryDateRange) {
@@ -89,91 +80,65 @@ class BulkCommoditiesController extends BaseController
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
             $query->whereBetween('created_at', [$from, $to]);
-            $oldQuery->whereBetween('created_at', [$from, $to]);
-            $isUnionAll = true;
         }
 
         if ($queryUserId) {
             $query->where('user_id', $queryUserId);
-            $oldQuery->where('user_id', $queryUserId);
-            $isUnionAll = true;
         }
 
         if ($containerId) {
-            $query->where('container_id', $containerId);
-            $oldQuery->where('container_id', $containerId);
-            $isUnionAll = true;
+            // 储位编号转为储位id
+            $queryContainer = BulkWarehouseStorage::query()
+                ->where('warehouse_id', $warehouseId)
+                ->where(function (Builder $query) use ($containerId) {
+                    $query->where('container_id', $containerId)
+                        ->orWhere('letter_container_id', $containerId);
+                })
+                ->first();
+            $containerId = $queryContainer->id ?? null;
+            if ($containerId) {
+                $query->where('container_id', $containerId);
+            }
         }
 
         $query->orderBy('id', 'desc');
-        $oldQuery->orderBy('id', 'desc');
 
-        /** @psalm-suppress InvalidArgument */
-        $newLogsQuery = $query->unionAll($oldQuery);
-        // 合并两张表的查询
-//        if ($isUnionAll) {
-//            /** @psalm-suppress InvalidArgument */
-//            $newLogsQuery = $query->unionAll($oldQuery);
-//        } else {
-//            $newLogsQuery = $query;
-//        }
-
-        $logs = $this->paginate($newLogsQuery, request('page', 1), request('perPage', 20));
-//        $logs = $newLogsQuery->paginate(request('perPage', 20));
-        // TODO 20200910 中英文临时处理
-        $isChinese = \App::getLocale() == 'zh_CN';
+        $logs = $query->paginate(request('perPage', 20));
 
         /** @psalm-suppress UndefinedInterfaceMethod  */
-        $collect = $logs->getCollection()->transform(function ($log) use ($isChinese) {
-            //获取商品信息
-            //$commodity = BulkCommodity::withTrashed()->find($log->meta['commodity_id'] ?? $log->commodity_id);
+        $containerIds = $logs->pluck('container_id')->filter(function ($value) {
+            // 过滤非 int 类型的记录
+            return is_numeric($value);
+        });
 
+        // 批量查询储位
+        $containers = BulkWarehouseStorage::query()
+            ->whereIn('id', $containerIds)
+            ->get();
+
+        // 把 containers 变为以 id 为下标的数组
+        $containers = collect($containers)->keyBy('id');
+
+        /** @psalm-suppress UndefinedInterfaceMethod  */
+        $collect = $logs->getCollection()->transform(function ($log) use ($containers) {
             if ($log->commodity_id) {
                 $log['user_id'] = $log->user_id;
                 $log['name'] = $log->commodity_name;
                 $log['bar_code'] = $log->commodity_barcode;
                 $log['count'] = $log->add_quantity > 0 ? $log->add_quantity : $log->deduce_quantity;
-
-                switch ($log->change_method) {
-                    case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
-                        $log['type'] =  $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY:
-                        $name = $log['add_quantity'] > 0 ? '零星上架' : '零星下架';
-                        $log['type'] =  $isChinese ? $name : 'BULK SCATTER PUTAWAY';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
-                        $log['type'] =  $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
-                        $log['type'] =  $isChinese ? '头程入库' : 'BULK WAREHOUSE ENTRY';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY:
-                        $log['type'] =  $isChinese ? '退仓入库' : 'RETURN PLAN ENTRY';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE:
-                        $log['type'] =  $isChinese ? '退仓计划删除' : 'RETURN PLAN DELETE';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
-                        $log['type'] =  $isChinese ? '弃置' : 'BULK COMMODITY DISCARD';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER:
-                        $log['type'] =  $isChinese ? '出库' : 'BULK OUTBOUND ORDER';
-                        $log['type'] .=  '(' . $log->order_type . ')';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
-                        $log['type'] =  $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
-                        break;
-                    case InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED:
-                        $log['type'] =  $isChinese ? '异常货物认领' : 'ERROR COMMODITY MATCHED';
-                        break;
-                    default:
-                        $log['type'] = $log->change_method;
-                }
             }
 
             // 将返回的 container 内容替换为 join_container_id
-            $log->container = $log->rawContainer() ?? $log->container;
+            // 如果 container_id 为数字，从 containers 中获取 join_container_id
+            if (is_numeric($log->container_id) && isset($containers[$log->container_id])) {
+                $log->container = $containers[$log->container_id]->join_container_id;
+                $log->container_id = $containers[$log->container_id]->join_container_id;
+            } else {
+                // 如果 container_id 为非数字类型通过 rawContainer 来获取储位编号
+                $rawContainer = $log->rawContainer();
+                $log->container = $rawContainer ?? $log->container;
+                $log->container_id = $rawContainer ?? $log->container;
+            }
 
             return $log;
         });
@@ -181,7 +146,6 @@ class BulkCommoditiesController extends BaseController
 
         /** @psalm-suppress UndefinedInterfaceMethod  */
         $logs->setCollection($collect->values());
-        // $logs = new LengthAwarePaginator($collect, $collect->count(), 50);
 
         return $this->response($logs);
     }

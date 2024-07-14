@@ -26,6 +26,7 @@ class HomeControllerTest extends FeatureTestCase
             'balance' => 0,
             'credit' => 0,
         ]);
+        $this->mockMessageServer();
         $userInfo = User::where(['id' => 80000])->first();
         $this->signIn($userInfo);
     }

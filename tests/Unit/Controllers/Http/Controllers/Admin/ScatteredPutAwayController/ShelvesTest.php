@@ -75,6 +75,7 @@ class ShelvesTest extends TestCase
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)
+            ->orderBy('id')
             ->first();
         // 整理需要上架的商品数据
         $requestData = [

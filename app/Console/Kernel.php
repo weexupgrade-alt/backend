@@ -38,6 +38,22 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\BulkStorage3UpdateOldTableName;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\InventoryLogs\OneMergeInventoryLogsTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\InventoryLogs\TwoUnifyAllInventoryLogsData;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\StorageBatch\OneMergeCommodityBatchTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\StorageBatch\OneMergeStorageBatchTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\StorageHistory\OneMergeStorageHistoryTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\FourSqlToUpdateUserPanelInvoices;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\OneWarehouseEntriesIdConflict;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\ThreeMergeWarehouseEntriesTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\TwoWarehouseEntriesRelatedTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\OneWarehouseEntryBoxesIdConflict;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\ThreeMergeWarehouseEntryBoxesTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\TwoWarehouseEntryBoxesRelatedTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxItems\OneWarehouseEntryBoxItemsIdConflict;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxItems\ThreeMergeWarehouseEntryBoxItemsTable;
+use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxItems\TwoWarehouseEntryBoxItemsRelatedTable;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleHistoryInit;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandlePutInit;
@@ -46,7 +62,24 @@ use App\Console\Commands\Ones\BigSmallMergeTwoStage\Temp\TempSeeChargeCount;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240503;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew2024050302;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewManifests20240711;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse30;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse301;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse302;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse303;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse304;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse305;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse306;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
+use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
+use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
+use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
+use App\Console\Commands\Ones\BulkWarehouse3\InitNonTransportBulkWarehouseStorageAllowTypeCommand;
+use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
+use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
+use App\Console\Commands\Ones\BulkWarehouse3\InitTransportBulkWarehouseStorageCommand;
+use App\Console\Commands\Ones\BulkWarehouse3\SetBulkCommoditiesWarehouseAreaAsStackCommand;
+use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBulkStorageCommand;
+use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
 use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
@@ -91,6 +124,7 @@ use App\Console\Commands\Sys\Check\InventoryCheck2;
 use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
+use App\Console\Commands\Sys\Check\StorageRelationCheck;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
@@ -249,6 +283,25 @@ class Kernel extends ConsoleKernel
         BulkWarehouseStorageMapingNumberContainerIdCommand::class,
         BulkCommodityDiscardRecordsAddContainerIdCommand::class,
 
+        // 大宗储位3.0历史数据处理
+        ExpandNonTransportBulkWarehouseStorageCommand::class,
+        UpdateRelationTableAfterExpandBulkWarehouseStorageCommand::class,
+        SetBulkCommoditiesWarehouseAreaAsStackCommand::class,
+        CompleteWarehouse3FieldsToBulkStorageCommand::class,
+        InitTransportBulkWarehouseStorageCommand::class,
+        SetTakeBatchIdTimeToNonTransportBulkStorageCommand::class,
+        InitNonTransportBulkWarehouseStorageAllowTypeCommand::class,
+        CompleteMaxcountToBulkStorageCommand::class,
+
+        // 大宗储位 3.0 添加权限
+        AddPermissionsToRoleNewBulkWarehouse30::class,
+        AddPermissionsToRoleNewBulkWarehouse301::class,
+        AddPermissionsToRoleNewBulkWarehouse302::class,
+        AddPermissionsToRoleNewBulkWarehouse303::class,
+        AddPermissionsToRoleNewBulkWarehouse304::class,
+        AddPermissionsToRoleNewBulkWarehouse305::class,
+        AddPermissionsToRoleNewBulkWarehouse306::class,
+
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         AddAdminPermissions1222::class,  // 临时处理新增菜单的权限
@@ -310,6 +363,41 @@ class Kernel extends ConsoleKernel
         AddTrayStorage::class, // 新增卡板区储位
         TempSeeChargeCount::class,
         CreateCommodityForChangeTypeCommand::class,
+
+        //大宗小包合并储位3.0脚本
+        //合并头程warehouse-entries表数据脚本
+        OneWarehouseEntriesIdConflict::class,
+        TwoWarehouseEntriesRelatedTable::class,
+        ThreeMergeWarehouseEntriesTable::class,
+        FourSqlToUpdateUserPanelInvoices::class,
+
+        //合并头程warehouse_entry_boxes表数据脚本
+        OneWarehouseEntryBoxesIdConflict::class,
+        TwoWarehouseEntryBoxesRelatedTable::class,
+        ThreeMergeWarehouseEntryBoxesTable::class,
+
+        //合并头程warehouse_entry_box_items表数据脚本
+        OneWarehouseEntryBoxItemsIdConflict::class,
+        TwoWarehouseEntryBoxItemsRelatedTable::class,
+        ThreeMergeWarehouseEntryBoxItemsTable::class,
+
+        //合并storage_history表数据脚本
+        OneMergeStorageHistoryTable::class,
+
+        //合并warehouses_put_commodity_batch表数据脚本
+        OneMergeStorageBatchTable::class,
+        //合并warehouses_put_storage_batch表数据脚本
+        OneMergeCommodityBatchTable::class,
+
+        //出入库日志合并
+        OneMergeInventoryLogsTable::class,
+        TwoUnifyAllInventoryLogsData::class,
+
+        //大宗储位3.0修改弃用表名，加上 v1 前缀
+        BulkStorage3UpdateOldTableName::class,
+        InitOrderBacklog::class,
+        InitOrderBacklogCheck::class,
+        StorageRelationCheck::class,
     ];
 
     /**

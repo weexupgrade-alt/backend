@@ -7,6 +7,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\User;
+use App\Warehouse;
 use Tests\Unit\UnitTestCase;
 
 class IndexTest extends UnitTestCase
@@ -26,7 +27,10 @@ class IndexTest extends UnitTestCase
         $storage = factory(BulkWarehouseStorage::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'source' => 'bulk_warehouse_entry',
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
+            'is_transport' => false,
         ]);
 
         // 大宗箱子表
@@ -39,6 +43,9 @@ class IndexTest extends UnitTestCase
             'commodity_id' => $commodity->id,
             'box_id' => $box->id,
             'mounted_count' => 20,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
         ]);
 
         // 开始进行查询

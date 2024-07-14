@@ -135,7 +135,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $job = RobotOrderJob::find($task->job_id);
         $job->single_unit = true;
         $job->save();
-        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
         $order = OutboundOrder::find($task->orderable_id);
         $order->state = OutboundOrder::STATE_SORTED;
@@ -170,7 +170,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $job = RobotOrderJob::find($task->job_id);
         $job->single_unit = true;
         $job->save();
-        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
         $order = OutboundOrder::find($task->orderable_id);
         $order->state = OutboundOrder::STATE_SORTED;
@@ -207,7 +207,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $job = RobotOrderJob::find($task->job_id);
         $job->single_unit = true;
         $job->save();
-        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
         $order = OutboundOrder::find($task->orderable_id);
         $order->state = OutboundOrder::STATE_SORTED;
@@ -244,7 +244,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
             'orderable_id' => $order->id,
             'count' => 11
         ]);
-        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
         $order->state = OutboundOrder::STATE_SORTED;
         $order->save();
@@ -264,6 +264,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('commodity', $data['items'][0]);
         $this->assertArrayHasKey('ship_to', $data);
+        $this->assertEquals(RobotOrderJobTask::STATE_SCANNED, $task->refresh()->state);
     }
     /**
      * 通过料箱格编码获取对应出库单 - 料箱编码不允许搜索
@@ -302,7 +303,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
     public function testRobotSearchOutboundOrderNotFindOrderFail()
     {
         $task = factory(RobotOrderJobTask::class)->create();
-        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->orderable_id = 0;
         $task->save();
         $job = RobotOrderJob::find($task->job_id);
@@ -320,7 +321,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
     public function testRobotSearchOutboundOrderWrongStatusFail()
     {
         $task = factory(RobotOrderJobTask::class)->create();
-        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
         $job = RobotOrderJob::find($task->job_id);
         $job->single_unit = true;
@@ -337,7 +338,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
     public function testRobotSearchOutboundOrderWrongChannelFail()
     {
         $task = factory(RobotOrderJobTask::class)->create();
-        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
         $order = OutboundOrder::find($task->orderable_id);
         $order->state = OutboundOrder::STATE_SORTED;
@@ -365,17 +366,21 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $job = RobotOrderJob::find($task->job_id);
         $job->single_unit = true;
         $job->save();
-        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
         $job2 = RobotOrderJob::find($task2->job_id);
         $job2->single_unit = true;
         $job2->save();
-        $task2->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task2->state = RobotOrderJobTask::STATE_SORTED;
         $task2->save();
 
         $this->adminSignIn()->get(
             route("admin.robot.robot-scan-order", ['query' => $task->item_upc]),
         )->assertStatus(422)
         ->assertSee('\u672a\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u51fa\u5e93\u5355'); // 未找到符合条件的出库单
+        $this->assertEquals(RobotOrderJobTask::STATE_SORTED, $task->refresh()->state);
+        $this->assertEquals(RobotOrderJobTask::STATE_SORTED, $task2->refresh()->state);
+        $this->assertNull($task->refresh()->scan_user_id);
+        $this->assertNull($task2->refresh()->scan_user_id);
     }
 }

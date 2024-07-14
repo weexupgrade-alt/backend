@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $after_quantity
  * @property string $request_id
  * @property string $remark
+ * @property array<string,mixed> $meta
  */
 class WarehouseInventoryLog extends InventoryLog
 {
@@ -29,6 +30,7 @@ class WarehouseInventoryLog extends InventoryLog
         'add_quantity',
         'deduce_quantity',
         'container_id',
+        'container',
         'commodity_id',
         'remark',
         'total_quantity',
@@ -37,6 +39,7 @@ class WarehouseInventoryLog extends InventoryLog
         'request_id',
         'data_type',
         'container_type',
+        'event',
     ];
 
     protected $hidden = [
@@ -108,5 +111,36 @@ class WarehouseInventoryLog extends InventoryLog
     protected static function booted(): void
     {
         static::addGlobalScope(new DataTypeScope());
+    }
+
+    /**
+     * 通过 container_id 关联查询对应的 join_container_id 储位编号
+     * @return mixed
+     */
+    public function rawContainer()
+    {
+        $container = $this->container;
+        // 将返回的 container 内容替换为 join_container_id
+        // container_id 不是 json 格式，有值时进行替换
+        if (!empty($this->container_id) && !is_array(json_decode($this->container_id, true))) {
+            // 过滤空值和非数字的值
+            $containerIdArray = array_filter(explode(',', $this->container_id), function ($value) {
+                return !empty($value) && is_numeric($value);
+            });
+
+            // 过滤后个数大于 0 时进行替换
+            if (count($containerIdArray) > 0) {
+                $containerIds = WarehousesStorage::query()
+                    ->whereIn('id', $containerIdArray)
+                    ->orderBy('created_at')
+                    ->get()
+                    ->pluck('join_container_id');
+
+                if (count($containerIds) > 0) {
+                    $container = implode(',', array_values($containerIds->toArray()));
+                }
+            }
+        }
+        return $container;
     }
 }

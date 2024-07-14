@@ -2,7 +2,7 @@
 
 namespace App\Services\Charge\Schedule;
 
-use App\BulkStorageHistory;
+use App\BulkStorageBoxItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 
@@ -15,7 +15,7 @@ class ScheduleReturnBulkStorageHistory extends ScheduleServer
 
     public static $chargeMangerTerm = ChargeManager::CHARGE_TERM_PERIODICALLY;
 
-    public static $chargeableClass = BulkStorageHistory::class;
+    public static $chargeableClass = BulkStorageBoxItem::class;
 
     /**
      * @param $scheduleSymbol
@@ -28,6 +28,6 @@ class ScheduleReturnBulkStorageHistory extends ScheduleServer
         }
         $this->chargeable = $chargeable;
         $this->typeId = $this->chargeable->id;
-        $this->warehouseId = $this->chargeable->container->warehouse_id;
+        $this->warehouseId = $this->chargeable->parentBatch->warehouse_id;
     }
 }

@@ -2,13 +2,14 @@
 
 namespace Tests\Feature\Http\Controllers\Home;
 
+use App\AdminUser;
 use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
-use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
 use App\Models\WarehouseStorageTask;
 use App\User;
 use App\Warehouse;
@@ -167,6 +168,7 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
 
     public function checkStart(WarehouseStorageTask $task, $container, $batch)
     {
+        auth('admin')->login(AdminUser::find(1));
         $task->runEvent('start');
         $task->refresh();
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_STARTING);
@@ -188,6 +190,24 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
 
     private function checkFinish(WarehouseStorageTask $task, $container, $batch, $commodity)
     {
+        $storage = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->first();
+        $requestParams = [
+            'shelves_data' => [
+                [
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => $task->count,
+                    'maxcount' => '300',
+                ]
+            ]
+        ];
+        $request = new FinishCommodityRequest();
+        $request->offsetSet('shelves_data', $requestParams['shelves_data']);
+        $task->commodityShelvesRequest = $request;
         $task->runEvent('finish');
 
         //验证小包产品库存扣减验证-1
@@ -220,16 +240,15 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         //验证大宗产品还是有占用到储位
         $containers = BulkWarehouseStorage::where([
             'warehouse_id' => $this->warehouseId,
-            'source' => 'from_commodity',
             "type" => BulkWarehouseStorage::TYPE_BOX,
         ])->whereNotNull('container_id')->get();
         Assert::assertEquals($containers->count(), 1);
 
-        $bulkBatch = BulkWarehousesPutStorageBatch::where([
+        $bulkBatch = BulkStorageBoxItem::where([
             'warehouse_id' => $this->warehouseId,
-            'source_id' => $commodity->id,
+            'commodity_id' => $bulkCommodityId,
         ])->get();
-        Assert::assertEquals($batches[0]->put_on_at, $bulkBatch[0]->put_at);
+        Assert::assertEquals($batches[0]->put_on_at, $bulkBatch[0]->put_on_at);
 
         $chargeDetails = $commodity->chargeDetails()->getResults()->toArray();
         Assert::assertNotEmpty($chargeDetails);
@@ -274,11 +293,29 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
 
         $this->checkTaskList($task, $newBarcode);
 
+        $this->expectExceptionMessage("条码为{$newBarcode}的大宗商品不存在，无法转换");
         $this->checkStart($task, $container, $batch);
 
         // 删除大宗商品, 无法完成任务，会抛出异常
         BulkCommodity::where(['barCode' => $newBarcode, 'SKU' => $commodity->SKU])->delete();
-        $this->expectExceptionMessage("条码为{$newBarcode}的大宗商品不存在，无法转换");
+        $storage = WarehousesStorage::query()
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->first();
+        $requestParams = [
+            'shelves_data' => [
+                [
+                    'storage_area' => $storage->storage_area,
+                    'container_id' => $storage->container_id,
+                    'count' => $task->count,
+                    'maxcount' => '300',
+                ]
+            ]
+        ];
+        $request = new FinishCommodityRequest();
+        $request->offsetSet('shelves_data', $requestParams['shelves_data']);
+        $task->commodityShelvesRequest = $request;
         $task->runEvent('finish');
     }
 }

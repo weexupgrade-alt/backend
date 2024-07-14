@@ -11,11 +11,12 @@ use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
 use App\WarehousesPutCommodityBatch;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class PutCommodityBatchManager extends ChargeManager
 {
@@ -34,6 +35,7 @@ class PutCommodityBatchManager extends ChargeManager
     public static function getAllChargeables()
     {
         $query = WarehousesStorageCommodity::chargeableItemsQuery();
+        self::getMountedCountRealAllChargeablesCountCache();
 
         $commodityBatchMap = [];
         $resultCollect = new Collection();
@@ -78,6 +80,36 @@ class PutCommodityBatchManager extends ChargeManager
          * return $query->count();
          * }*/
 //        return $query->get();
+    }
+
+    public static function getMountedCountRealAllChargeablesCountCache()
+    {
+        $startTime = microtime(true);
+        $count = self::getMountedCountRealAllChargeablesCount();
+        $key = 'CHARGE_SCHEDULE:' . get_called_class() . ':' . Carbon::now()->format('Y-m-d');
+        Helper::WriteLog('charge_schedule', 'getMountedCountRealAllChargeablesCountCache count=' . $count . ',key=' . $key . ',time=' . number_format((microtime(true) - $startTime) * 1000, 2));
+        return Cache::put($key, $count, 3600 * 3 + 1800);
+    }
+
+    /**
+     * 以储位箱子表为主表关联储位表获取当前储位费计费总数
+     * @return int
+     */
+    public static function getMountedCountRealAllChargeablesCount()
+    {
+        $storageTable = (new WarehousesStorage())->getTable();
+        $boxItemTable = (new WarehousesStorageCommodity())->getTable();
+        $boxItemQuery = WarehousesStorageCommodity::query()->select(["{$boxItemTable}.storage_batch_id", "{$boxItemTable}.commodity_id"])
+            ->leftJoin($storageTable . ' as s', function ($join) use ($boxItemTable) {
+                $join->on($boxItemTable . '.warehouse_id', '=', 's.warehouse_id')
+                    ->on($boxItemTable . '.commodity_id', '=', 's.commodity_id')
+                    ->on($boxItemTable . '.container_id', '=', DB::Raw('s.container_id::bigint'))
+                    ->on($boxItemTable . '.storage_area', '=', 's.storage_area')
+                    ->whereNull('s.release_at');
+            })->where('mounted_count', '>', 0)
+            ->whereNull('released_at');
+        $query = WarehousesPutCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
+        return $query->count();
     }
 
     public function __construct(WarehousesPutCommodityBatch $putCommodityBatch)

@@ -10,6 +10,7 @@ use App\CommodityWarehouse;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkWarehouseStorage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class InitWarehouse extends Command
@@ -158,7 +159,7 @@ class InitWarehouse extends Command
                     $container = new BulkWarehouseStorage();
                     $container->container_id = $containerId;
                     $container->letter_container_id = $letterContainerId;
-                    $container->warehouse_id = $warehouseId;
+                    $container->warehouse_id = (int)$warehouseId;
                     $container->type = BulkWarehouseStorage::TYPE_TRUCK;
                     $container->save();
                 }
@@ -195,7 +196,7 @@ class InitWarehouse extends Command
                     $container = new BulkWarehouseStorage();
                     $container->letter_container_id = $letterContainerId;
                     $container->container_id = $containerId;
-                    $container->warehouse_id = $warehouseId;
+                    $container->warehouse_id = (int)$warehouseId;
                     $container->type = BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK;
                     $container->save();
                 }
@@ -232,7 +233,7 @@ class InitWarehouse extends Command
                         $container = new BulkWarehouseStorage();
                         $container->container_id = $containerId;
                         $container->letter_container_id = $letterContainerId;
-                        $container->warehouse_id = $warehouseId;
+                        $container->warehouse_id = (int)$warehouseId;
                         $container->type = BulkWarehouseStorage::TYPE_BOX;
                         $container->numeric_container_id = intval($numericContainerID);
                         $container->save();
@@ -271,7 +272,7 @@ class InitWarehouse extends Command
                     $container = new BulkWarehouseStorage();
                     $container->letter_container_id = $letterContainerId;
                     $container->container_id = $containerId;
-                    $container->warehouse_id = $warehouseId;
+                    $container->warehouse_id = (int)$warehouseId;
                     $container->type = BulkWarehouseStorage::TYPE_TRANSPORT_BOX;
                     $container->save();
                 }
@@ -293,7 +294,7 @@ class InitWarehouse extends Command
     {
         // 查询大宗最大储位编号
         $lastBulkContainer = BulkWarehouseStorage::query()
-            ->orderByDesc('container_id')
+            ->orderByDesc(DB::raw('container_id::integer'))
             ->first();
         $lastBulkContainerId = isset($lastBulkContainer->container_id) ? (int)$lastBulkContainer->container_id + 1 : 100000;
         $lastBulkContainerId = explode('(', (string)$lastBulkContainerId)['0'];

@@ -2,20 +2,20 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
 use App\Services\Charge\Manager\BulkStorageBoxItemManager;
+use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Arr;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class BulkStorageBoxItem extends Model implements Auditable
+/**
+ * @property BulkStorageBox $box
+ */
+class BulkStorageBoxItem extends BoxItem implements Auditable
 {
     use HasSnowflakePrimary;
 
@@ -36,7 +36,15 @@ class BulkStorageBoxItem extends Model implements Auditable
         'last_executed_at',
         'last_paid_at',
         'next_paid_at',
-        'storage_batch_id'
+
+        //储位3.0字段
+        'warehouse_id',
+        'container_id',
+        'storage_area',
+        'source',
+        'box_id',
+        'storage_batch_id',
+        'user_id',
     ];
 
     public function box()
@@ -58,17 +66,10 @@ class BulkStorageBoxItem extends Model implements Auditable
         return $this->belongsTo(BulkWarehousesPutStorageBatch::class, 'storage_batch_id');
     }
 
-    public function container()
-    {
-        if (!$this->box || !$this->box->container) {
-            return null;
-        }
-        return $this->box->container;
-    }
 
     public function currentContainer()
     {
-        if (!$this->box || !$this->box->container) {
+        if (!$this->box || !$this->box->container) { /** @phpstan-ignore-line */
             return null;
         }
         return $this->box->container->currentHistory();
@@ -76,7 +77,7 @@ class BulkStorageBoxItem extends Model implements Auditable
 
     public function getContainerIdAttribute()
     {
-        if (!$this->box) {
+        if (!$this->box) { /** @phpstan-ignore-line */
             return null;
         }
 
@@ -88,21 +89,6 @@ class BulkStorageBoxItem extends Model implements Auditable
         return $this->commodity->user_id;
     }
 
-    /**
-     * 计算库龄（已经上架了多少天，向上取整， 满 24 小时算一天，不足一天算一天 ）
-     * 如果不传时间，就按照当前时间来计算
-     */
-    public function putOnDays($current_time = null)
-    {
-        if ($this->put_on_at == null) {
-            throw  new LogicException("没有上架时间");
-        }
-        if (!$current_time) {
-            $current_time = Carbon::now();
-        }
-        $seconds = Carbon::parse($this->put_on_at)->diffInSeconds($current_time, true);
-        return ceil($seconds / 86400);
-    }
 
     /*
      * 根据当前库龄，及货物类型，到价格表中查找当天单价
@@ -142,7 +128,12 @@ class BulkStorageBoxItem extends Model implements Auditable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = new BulkStorageBoxItemManager($this);
+            // 如果是转运 则换一个计费manager
+            if ($this->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
+                $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
+            } else {
+                $this->chargeManager = new BulkStorageBoxItemManager($this);
+            }
         }
         return $this->chargeManager;
     }
@@ -200,9 +191,14 @@ class BulkStorageBoxItem extends Model implements Auditable
         $query = BulkStorageBoxItem::query()
             // ->where('next_paid_at', '<=', Carbon::now())
             ->where('mounted_count', '>', 0)
-            ->whereHas('box.container.histories', function ($query) {
-                $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
-                return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
+            ->whereHas('batch', function ($query) {
+                // 大宗非转运扣除储位费，要去除退仓的那部分，
+                // 但是这里从批次来源来拿取数据的话，会拿取到转运的数据，所以在下面继续判断非转运
+                return $query->where('source', '!=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+            })
+            ->whereHas('box.container', function ($query) {
+                // 由于拿的是所有的大宗的批次，会涉及到转运批次，所以此处去除转运部分的
+                return $query->where('is_transport', false);
             });
 
         if ($select) {
@@ -211,7 +207,6 @@ class BulkStorageBoxItem extends Model implements Auditable
         $query->setEagerLoads([]);
         return $query;
     }
-
 
     /**
      * @param $userId

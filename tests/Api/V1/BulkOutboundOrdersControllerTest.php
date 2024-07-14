@@ -26,11 +26,12 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
 
         $this->user = User::find(80000);
         $this->user->api_token = str_random(10);
+        $this->user->balance = 1000;
         $this->user->save();
+        $this->mockUserPanel($this->user->getAttributes());
     }
 
     /**
@@ -79,7 +80,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $commodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id
         ]);
-        $this->withHeaders([
+        $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->postJson(
             "api/v1/bulk-outbound-orders",
@@ -105,15 +106,29 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                     ]
                 ],
             ]
-        )->assertStatus(200);
+        );
+        $response->assertStatus(200);
         // 合并后只创建一个 BulkOutboundOrderDeliveryItem
         $query = BulkOutboundOrderDeliveryItem::query()->where('commodity_id', $commodity->id);
         $this->assertEquals(1, $query->count());
         // 合并 items 中的 count 数量
         $this->assertEquals(2, $query->first()->count);
-        // 打水印任务
-        Queue::assertPushed(AdminBulkOutboundOrderMarkBarcodes::class);
-        Queue::assertPushed(AdminBulkOutboundOrderMarkBarcodesTimeout::class);
+
+        $orderId = $response->json('orderId');
+        $order = BulkOutboundOrder::where('orderId', $orderId)->first();
+
+        // 订单会进行锁库存，状态应当会到： STATE_ACCOUNTING_INVENTORY ，然后交由 CheckingOrderInventoryJob 处理
+        // 先断言订单状态为 STATE_ACCOUNTING_INVENTORY
+        $this->assertEquals(BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->state);
+
+        // 手动触发一下 CheckingOrderInventoryJob
+        $order->runEvent('accounting_inventory');
+
+        // 此时库存是不足的
+        $this->assertEquals(false, $order->isStockSufficiency());
+        // 未有锁到库存，不会触发打水印任务
+        Queue::assertNotPushed(AdminBulkOutboundOrderMarkBarcodes::class);
+        Queue::assertNotPushed(AdminBulkOutboundOrderMarkBarcodesTimeout::class);
     }
 
     public function testStoreWithMaterial()

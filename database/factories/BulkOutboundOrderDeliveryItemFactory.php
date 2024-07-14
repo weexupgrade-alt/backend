@@ -17,5 +17,6 @@ $factory->define(BulkOutboundOrderDeliveryItem::class, function (Faker $faker) {
         'commodity_id' => function () {
             return factory(BulkCommodity::class)->create()->id;
         },
+        'lock_status' => null,
     ];
 });

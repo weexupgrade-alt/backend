@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Robot;
 
+use App\BulkOutboundOrder;
 use App\AdminUser;
 use App\OutboundOrder;
 use App\Models\RobotToteBin;
@@ -19,6 +20,7 @@ use App\Http\Requests\Admin\Robot\RobotScanOrderReqeust;
 use App\Http\Requests\Admin\Robot\RobotOrderJobTasksRequest;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
+use Illuminate\Support\Facades\DB;
 
 class RobotOrderJobsAdminController extends Controller
 {
@@ -42,6 +44,7 @@ class RobotOrderJobsAdminController extends Controller
         $barcodeOrSku = $request->input('barcodeOrSku');
         $withTrashed = $request->input('withTrashed', true); // 是否显示已删除的作业
         $filterFailed = $request->input('filterFailed', false); // 是否筛选已失败的作业
+        $isBulk = $request->input('isBulk', false); // 区分大宗小包的作业
 
         $query = $this->chainQueryWithRequest(
             RobotOrderJob::query()
@@ -60,8 +63,9 @@ class RobotOrderJobsAdminController extends Controller
             $searchList
         );
 
-        $query = $query->whereHas('tasks', function ($query) use ($orderId, $barcodeOrSku) {
-            $query->withTrashed();
+        $query = $query->whereHas('tasks', function ($query) use ($orderId, $barcodeOrSku, $isBulk) {
+            $outboundOrderClass = $isBulk ? BulkOutboundOrder::class : OutboundOrder::class;
+            $query->withTrashed()->where('orderable_type', $outboundOrderClass);
             $orderId && $query->where('order_sn', $orderId);
             if ($barcodeOrSku) {
                 $query->where(function ($subQuery) use ($barcodeOrSku) {
@@ -111,119 +115,127 @@ class RobotOrderJobsAdminController extends Controller
         $query = $request->input('query');
         $searchLabelSn = RobotToteBin::where('label_sn', $query)->exists();
         $adminId = auth()->user()->id;
-
-        $taskQuery = RobotOrderJobTask::where('order_completed', false)
-                            ->where('state', RobotOrderJobTask::STATE_COMPLETED);
-        // 优先匹配 料箱编号
-        if ($searchLabelSn) {
-            if (!$this->labelScanable($query)) {
-                throw new LogicException("不允许搜索输入的料箱编号");
-            }
-            $taskQuery = $taskQuery->whereHas('picks', function ($sub) use ($query) {
-                return $sub->where('label_sn', $query);
-            });
-        } else {
-            $taskQuery = $taskQuery->whereHas('job', function ($sub) {
-                return $sub->where('single_unit', true);
-            })->where('item_upc', $query);
-        }
-        $taskCount = $taskQuery->count();
-        if ($taskCount == 0) {
-            throw new LogicException('未找到机器人任务记录');
-        }
-        /**
-         * 针对商品条码搜索的情况，同一个商品条码可能关联多个出库单
-         * 在扫描时，需要找到符合条件的出库单，若找到的出库单不符合出库条件，
-         * 分两种情况：
-         * 1. 有且仅有一个出库单，抛出不符合条件的异常
-         * 2. 仍有其他出库单，跳过不符合条件的，搜索下一个
-         * 料箱条码搜索的情况，同一个料箱条码只关联一个出库单，扫多少次都是同一个
-         */
-        $order = null;
-        $hitLock = false; // 重复扫描到被锁的订单
-        $allLabelSn = [];
-        $exceptionArr = [];
-        foreach ($taskQuery->cursor() as $task) {
-            try {
-                $order = OutboundOrder::where('id', $task->orderable_id)->with('items.commodity')->first();
-                if (!$order) {
-                     throw new LogicException('未找到订单记录');
+        $data = null;
+        DB::transaction(function () use ($query, $searchLabelSn, $adminId, &$data) {
+            $taskQuery = RobotOrderJobTask::where('order_completed', false)
+                                ->whereIn('state', [RobotOrderJobTask::STATE_SORTED, RobotOrderJobTask::STATE_SCANNED]);
+            // 区分大宗/小包
+            $isBulk = $this->isBulkRoute();
+            /** @var OutboundOrder|BulkOutboundOrder $outboundOrderClass */
+            $outboundOrderClass = $isBulk ? BulkOutboundOrder::class : OutboundOrder::class;
+            // 优先匹配 料箱编号
+            if ($searchLabelSn) {
+                if (!$this->labelScanable($query)) {
+                    throw new LogicException("不允许搜索输入的料箱编号");
                 }
-                $lockAdminId = Cache::get(RobotOrderJob::ROBOT_SCAN_ORDER_LOCK_CACHE_KEY . $order->orderId);
-                if ($lockAdminId) {
-                    /** @var AdminUser $lockAdmin */
-                    $lockAdmin = AdminUser::find($lockAdminId);
-                    if ($lockAdminId != $adminId) {
-                        // 同一个订单可以被锁定它的管理员多次扫出，但不能被其他管理员扫出
-                        throw new LogicException("订单：{$order->orderId} 已被 {$lockAdmin->name} 锁定");
-                    } else {
-                        // 提醒管理员这是个已被锁定的订单,被重复扫描出来
-                        $hitLock = true;
-                        NotifyServer::sendInfo("机器人拣货出库单：{$order->orderId} 被 {$lockAdmin->name} 重复扫描。", [Feishu::TAG_ROBOT], Feishu::LEVEL_WARN, false);
-                    }
-                }
-                if (!$order->isState(OutboundOrder::STATE_SORTED)) {
-                    $humanState = $order->humanState();
-                    throw new LogicException("订单：{$order->orderId} 状态不正确，该订单状态为：" . $humanState);
-                }
-                if ($order->scan_order_at) {
-                    // https://github.com/zipto/backend-app/issues/2280#issuecomment-2201508198
-                    // 已经扫描出库贴上LABEL的订单不允许再次扫描，这个时候订单因为缺货等其他原因，可能还没有被标记为完成
-                    throw new LogicException("订单：{$order->orderId} 已被扫描并已打印LABEL。");
-                }
-                // PAC_SS 渠道,未填写价格不允许执行扣费
-                if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
-                    throw new LogicException("订单：{$order->orderId} 为 PAC_SS 渠道，未添加费用，不能扫描出库。");
-                }
-            } catch (LogicException $e) {
-                // 找到的出库单不符合出库条件
-                if ($taskCount == 1) {
-                    // 若只剩一个订单，抛出异常
-                    throw $e;
-                }
-                $exceptionArr[] = $e->getMessage();
-                // 若还有其他出库单，跳过当前订单，寻找下一个符合条件的
-                $order = null;
-                continue;
-            }
-            if (!$searchLabelSn) {
-                // 只针对商品条码扫码的情况上锁，料箱编码只对应一个出库单
-                // 这个锁会在管理员完成扫描的时候删除，并添加订单的 scan_order_at 属性
-                // 设置锁为7天锁定时间，方便排查已经锁了多久
-                Cache::put(RobotOrderJob::ROBOT_SCAN_ORDER_LOCK_CACHE_KEY . $order->orderId, $adminId, RobotOrderJob::ROBOT_SCAN_ORDER_LOCK_TTL);
-            }
-            // 所有相关的料箱编码都获取出来
-            $task->picks()->each(function ($pick) use (&$allLabelSn) {
-                // 合并重复的料箱编码
-                if (!in_array($pick->label_sn, $allLabelSn)) {
-                    $allLabelSn[] = $pick->label_sn;
-                }
-            });
-            // 符合条件，跳出搜索循环
-            break;
-        }
-        // 所有的关联出库单都扫描过一次了，仍未找到符合条件的出库单
-        // 有可能所有出库单都已经被锁定，输出所有异常提示信息
-        if (!$order) {
-            $msg = '未找到符合条件的出库单:' . join(';', $exceptionArr);
-            Helper::writeLog('robot_scan_order', 'Query:' . $query . 'taskCount:' . $taskCount . ' , ' . $msg);
-            throw new LogicException($msg);
-        }
-
-        $data = $order->toArray();
-        $newItems = [];
-        // 存在一样的商品 需要合并
-        foreach ($data['items'] as $item) {
-            if (isset($newItems[$item['commodity_id']])) {
-                $newItems[$item['commodity_id']]['count'] += $item['count'];
+                $taskQuery = $taskQuery->whereHas('picks', function ($sub) use ($query) {
+                    return $sub->where('label_sn', $query);
+                });
             } else {
-                $newItems[$item['commodity_id']] = $item;
+                $taskQuery = $taskQuery->whereHas('job', function ($sub) {
+                    return $sub->where('single_unit', true);
+                })->where('item_upc', $query);
             }
-        }
+            $taskCount = $taskQuery->count();
+            if ($taskCount == 0) {
+                throw new LogicException('未找到机器人任务记录');
+            }
+            /**
+             * 针对商品条码搜索的情况，同一个商品条码可能关联多个出库单
+             * 在扫描时，需要找到符合条件的出库单，若找到的出库单不符合出库条件，
+             * 分两种情况：
+             * 1. 有且仅有一个出库单，抛出不符合条件的异常
+             * 2. 仍有其他出库单，跳过不符合条件的，搜索下一个
+             * 料箱条码搜索的情况，同一个料箱条码只关联一个出库单，扫多少次都是同一个
+             */
+            $order = null;
+            $hitLock = false; // 重复扫描到被锁的订单
+            $allLabelSn = [];
+            $exceptionArr = [];
+            foreach ($taskQuery->orderBy('id')->cursor() as $task) {
+                try {
+                    $order = $outboundOrderClass::where('id', $task->orderable_id)->with('items.commodity')->first();
+                    if (!$order) {
+                        throw new LogicException('未找到订单记录');
+                    }
+                    $lockAdminId = $task->scan_user_id;
+                    if ($lockAdminId) {
+                        /** @var AdminUser $lockAdmin */
+                        $lockAdmin = AdminUser::find($lockAdminId);
+                        if ($lockAdminId != $adminId) {
+                            // 同一个订单可以被锁定它的管理员多次扫出，但不能被其他管理员扫出
+                            throw new LogicException("订单：{$order->orderId} 已被 {$lockAdmin->name} 锁定");
+                        } else {
+                            // 提醒管理员这是个已被锁定的订单,被重复扫描出来
+                            $hitLock = true;
+                            NotifyServer::sendInfo("机器人拣货出库单：{$order->orderId} 被 {$lockAdmin->name} 重复扫描。", [Feishu::TAG_ROBOT], Feishu::LEVEL_WARN, false);
+                        }
+                    }
+                    if (!$order->isState($outboundOrderClass::STATE_SORTED)) {
+                        $humanState = $order->humanState();
+                        throw new LogicException("订单：{$order->orderId} 状态不正确，该订单状态为：" . $humanState);
+                    }
+                    if ($order->scan_order_at) {
+                        // https://github.com/zipto/backend-app/issues/2280#issuecomment-2201508198
+                        // 已经扫描出库贴上LABEL的订单不允许再次扫描，这个时候订单因为缺货等其他原因，可能还没有被标记为完成
+                        throw new LogicException("订单：{$order->orderId} 已被扫描并已打印LABEL。");
+                    }
+                    // PAC_SS 渠道,未填写价格不允许执行扣费
+                    if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
+                        throw new LogicException("订单：{$order->orderId} 为 PAC_SS 渠道，未添加费用，不能扫描出库。");
+                    }
+                } catch (LogicException $e) {
+                    // 找到的出库单不符合出库条件
+                    if ($taskCount == 1) {
+                        // 若只剩一个订单，抛出异常
+                        throw $e;
+                    }
+                    $exceptionArr[] = $e->getMessage();
+                    // 若还有其他出库单，跳过当前订单，寻找下一个符合条件的
+                    $order = null;
+                    continue;
+                }
+                if (!$searchLabelSn) {
+                    // 只针对商品条码扫码的情况上锁，料箱编码只对应一个出库单
+                    // 此订单只能被一个管理员扫描，不能被其他管理员扫描
+                    $task->scan_user_id = $adminId;
+                }
+                $task->state = RobotOrderJobTask::STATE_SCANNED;
+                $task->save();
+                // 检查对应拣货作业是否都已扫描
+                $task->job->checkTaskScaned();
+                // 所有相关的料箱编码都获取出来
+                $task->picks()->each(function ($pick) use (&$allLabelSn) {
+                    // 合并重复的料箱编码
+                    if (!in_array($pick->label_sn, $allLabelSn)) {
+                        $allLabelSn[] = $pick->label_sn;
+                    }
+                });
+                // 符合条件，跳出搜索循环
+                break;
+            }
+            // 所有的关联出库单都扫描过一次了，仍未找到符合条件的出库单
+            // 有可能所有出库单都已经被锁定，输出所有异常提示信息
+            if (!$order) {
+                $msg = '未找到符合条件的出库单:' . join(';', $exceptionArr);
+                Helper::writeLog('robot_scan_order', 'Query:' . $query . 'taskCount:' . $taskCount . ' , ' . $msg);
+                throw new LogicException($msg);
+            }
 
-        $data['items'] = array_values($newItems);
-        $data['all_label_sn'] = $allLabelSn;
-        $data['hit_lock'] = $hitLock;
+            $data = $order->toArray();
+            $newItems = [];
+            // 存在一样的商品 需要合并
+            foreach ($data['items'] as $item) {
+                if (isset($newItems[$item['commodity_id']])) {
+                    $newItems[$item['commodity_id']]['count'] += $item['count'];
+                } else {
+                    $newItems[$item['commodity_id']] = $item;
+                }
+            }
+            $data['items'] = array_values($newItems);
+            $data['all_label_sn'] = $allLabelSn;
+            $data['hit_lock'] = $hitLock;
+        });
         Helper::writeLog('robot_scan_order', 'Query:' . $query . ',Result:' . json_encode($data));
         return $this->response($data);
     }

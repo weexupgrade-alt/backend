@@ -307,6 +307,7 @@ class OrderJobResulstTest extends RobotTestCase
 
             $orderJobResultTasks = [];
             foreach ($orderJob->tasks as $orderJobTask) {
+                $this->assertNull($orderJobTask->orderable->robot_pick_failed_at);
                 $orderJobResultTasks[] = [
                     'JobTaskId' => $orderJobTask->id,
                     'OrderId' => $orderJobTask->order_sn,
@@ -352,6 +353,7 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertNotEquals(null, $task->exec_user);
                 $this->assertNotEquals(null, $task->exec_date);
                 $this->assertNotEquals(null, $task->exec_robot);
+                $this->assertNotEquals(null, $task->orderable->robot_pick_failed_at);
                 $this->assertEquals(RobotOrderJobTask::STATE_FAILED, $task->state);
                 $this->assertEquals(1, $task->picks()->count());
             }
@@ -459,12 +461,12 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertNotEquals(null, $task->exec_user);
                 $this->assertNotEquals(null, $task->exec_date);
                 $this->assertNotEquals(null, $task->exec_robot);
-                $this->assertEquals(RobotOrderJobTask::STATE_COMPLETED, $task->state);
+                $this->assertEquals(RobotOrderJobTask::STATE_SORTED, $task->state);
                 $this->assertEquals(1, $task->picks()->count());
                 $this->assertEquals(OutboundOrder::STATE_SORTED, $task->orderable->state);
             }
 
-            $this->assertEquals(RobotOrderJob::STATE_COMPLETED, $orderJob->state);
+            $this->assertEquals(RobotOrderJob::STATE_SORTED, $orderJob->state);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
             $this->assertEquals(\false, $orderJob->bin->occupied);
         }
@@ -707,11 +709,11 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertNotEquals(null, $task->exec_user);
                 $this->assertNotEquals(null, $task->exec_date);
                 $this->assertNotEquals(null, $task->exec_robot);
-                $this->assertEquals(RobotOrderJobTask::STATE_COMPLETED, $task->state);
+                $this->assertEquals(RobotOrderJobTask::STATE_SORTED, $task->state);
                 $this->assertEquals(1, $task->picks()->count());
             }
 
-            $this->assertEquals(RobotOrderJob::STATE_COMPLETED, $orderJob->state);
+            $this->assertEquals(RobotOrderJob::STATE_SORTED, $orderJob->state);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
             $this->assertEquals(\false, $orderJob->bin->occupied);
         }

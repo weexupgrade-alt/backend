@@ -12,7 +12,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $lock_status
  * @property \App\Commodity|\App\BulkCommodity $commodity
  */
-class OrderItem extends Model implements Auditable
+class OrderItem extends CommonOrderItem implements Auditable
 {
     use HasSnowflakePrimary;
 
@@ -103,26 +103,6 @@ class OrderItem extends Model implements Auditable
         return $otherSortingCount;
     }
 
-    // 库存充足
-    public function isSufficiency()
-    {
-        $order = $this->getOrder();
-
-        // 商品库存数量
-        $totalCount = $this->commodity->totalCountByWarehouse($order->warehouse_id);
-        $otherSortingCount = $this->otherSortingCount();
-
-        $availableCount = $totalCount - $otherSortingCount;
-
-        Helper::WriteLog('zipto_charging', "[" . static::class . $this->id . "] " . json_encode(['totalCount' => $totalCount, 'otherSortingCount' => $otherSortingCount, 'needCount' => $this->count]));
-        if ($this->count <= $availableCount) {
-            Helper::WriteLog('zipto_charging', "[" . static::class . $this->id . "] isSufficiency...");
-            return true;
-        }
-
-        return false;
-    }
-
     public function getInventoryManager($type)
     {
         if (!$this->inventoryManager) {
@@ -137,36 +117,6 @@ class OrderItem extends Model implements Auditable
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager($this),
         ];
     }
-
-
-    public function backlogs()
-    {
-        return WarehousesStorageCommoditiesBacklog::where([
-            'source_id' => $this->orderable_id,
-            'commodity_id' => $this->commodity_id,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
-        ])->get();
-    }
-
-    public function backlogConfirmed()
-    {
-        return WarehousesStorageCommoditiesBacklog::where([
-            'source_id' => $this->orderable_id,
-            'commodity_id' => $this->commodity_id,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM,
-        ])->get();
-    }
-
-    public function getLabelContainers()
-    {
-        $backlogs = $this->backlogs();
-        $containers = [];
-        foreach ($backlogs as $backlog) {
-            $containers[$backlog['warehouses_storages_id']] = $backlog->container->storage_area . '-' . $backlog->container->container_id;
-        }
-        return implode(',', $containers);
-    }
-
 
     public static function boot()
     {

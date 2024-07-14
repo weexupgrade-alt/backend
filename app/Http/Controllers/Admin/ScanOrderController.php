@@ -16,8 +16,7 @@ use Illuminate\Http\Request;
 use App\Exceptions\UserStatementException;
 use App\Exceptions\LogicException;
 use App\Exceptions\ChargeException;
-use App\Models\RobotOrderJob;
-use Illuminate\Support\Facades\Cache;
+use App\Models\RobotOrderJobTask;
 
 class ScanOrderController extends BaseController
 {
@@ -191,6 +190,9 @@ class ScanOrderController extends BaseController
             $order->dimension_unit = 'cm';
             $order->save();
 
+            // 标记对应机器人作业已出库
+            RobotOrderJobTask::orderOutbound($order->id, OutboundOrder::class);
+
             // 恢复已删除的订单
             if (!is_null($order->deleted_at)) {
                 $order->restore();
@@ -199,10 +201,6 @@ class ScanOrderController extends BaseController
             if ($order->canRunEvent('check_finish')) {
                 $order->runEvent('check_finish');
             }
-
-            // 若机器人有这个订单的锁，则删除
-            $lockKey = RobotOrderJob::ROBOT_SCAN_ORDER_LOCK_CACHE_KEY . $order->orderId;
-            Cache::forget($lockKey);
         });
 
         return $this->response($order);

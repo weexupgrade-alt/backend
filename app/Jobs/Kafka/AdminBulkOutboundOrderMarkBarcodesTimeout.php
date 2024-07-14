@@ -68,8 +68,8 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
                     return -1;
                 }
 
-
-                if ($order->fresh()->state == \App\BulkOutboundOrder::STATE_CONFIRMING) {
+                // 水印打好后，会标记 meta.watermarked 为 true，如果没有标记，说明还没有打水印
+                if (!$order->meta || $order->meta['watermarked'] !== true) {
                     $retryKey = 'bulk_order_watermark_timeout_retry_times_' . $orderId;
                     $retry = false;
                     $rollback  = false;

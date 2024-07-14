@@ -131,15 +131,16 @@ trait WarehouseCommoditiesTrait
         // 取出产品ID，后续批量查询用
         $commodityIds = $result->pluck('id')->toArray();
         // 计算在途的产品数量
-        $shippingCounts = DB::table('warehouse_entries')
-            ->join('warehouse_entry_boxes', 'warehouse_entries.id', '=', 'warehouse_entry_boxes.entry_id')
-            ->join('warehouse_entry_box_items', 'warehouse_entry_boxes.id', '=', 'warehouse_entry_box_items.box_id')
-            ->whereNull('warehouse_entries.deleted_at') // 联表查询需要排除已删除的数据
-            ->where('warehouse_entries.warehouse_id', $warehouseId)
-            ->where('warehouse_entries.state', WarehouseEntry::STATE_SHIPPING)
-            ->whereIn('warehouse_entry_box_items.commodity_id', $commodityIds)
-            ->select('warehouse_entry_box_items.commodity_id', DB::raw('sum(warehouse_entry_box_items.count) as shipping_count'))
-            ->groupBy('warehouse_entry_box_items.commodity_id')
+        $shippingCounts = DB::table('v2_warehouse_entries')
+            ->join('v2_warehouse_entry_boxes', 'v2_warehouse_entries.id', '=', 'v2_warehouse_entry_boxes.entry_id')
+            ->join('v2_warehouse_entry_box_items', 'v2_warehouse_entry_boxes.id', '=', 'v2_warehouse_entry_box_items.box_id')
+            ->whereNull('v2_warehouse_entries.deleted_at') // 联表查询需要排除已删除的数据
+            ->where('v2_warehouse_entries.warehouse_id', $warehouseId)
+            ->where('v2_warehouse_entries.state', WarehouseEntry::STATE_SHIPPING)
+            ->where("v2_warehouse_entries.data_type", 'commodity')
+            ->whereIn('v2_warehouse_entry_box_items.commodity_id', $commodityIds)
+            ->select('v2_warehouse_entry_box_items.commodity_id', DB::raw('sum(v2_warehouse_entry_box_items.count) as shipping_count'))
+            ->groupBy('v2_warehouse_entry_box_items.commodity_id')
             ->get()->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item->shipping_count];
             })->toArray();

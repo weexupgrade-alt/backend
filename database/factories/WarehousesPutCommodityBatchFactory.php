@@ -17,6 +17,7 @@ $factory->define(WarehousesPutCommodityBatch::class, function (Faker $faker) {
                 'user_id' => 80000,
             ])->id;
         },
+        'data_type' => 'commodity',
         'deleted_at' => null,
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),

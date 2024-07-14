@@ -12,6 +12,7 @@ use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
 use App\OldBulkWarehouseInventoryLog;
 use App\OldWarehouseInventoryLog;
+use Illuminate\Support\Facades\DB;
 
 /**
  * https://github.com/zipto/backend-app/issues/1381#issuecomment-1631708809
@@ -28,18 +29,12 @@ class InventoryCheck2 extends Command
 
     private function getQueryByType($type, $commodityId, $warehouseId, $oldTable = false)
     {
-        if ($type == 'bulk') {
-            $model = $oldTable ? OldBulkWarehouseInventoryLog::query() : BulkWarehouseInventoryLog::query();
-            $query = $model
-                ->whereIn('event', [
-                    InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                    InventoryLog::EVENT_BULK_SCATTERED_CHANGE
-                ]);
+        if ($oldTable) {
+            $model = DB::table('v2_warehouse_inventory_log_histories');
         } else {
-            $model = $oldTable ? OldWarehouseInventoryLog::query() : WarehouseInventoryLog::query();
-            $query = $model;
+            $model = DB::table('v2_warehouse_inventory_logs');
         }
-        return $query->where([
+        return $model->where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ]);
@@ -58,6 +53,11 @@ class InventoryCheck2 extends Command
         }
         return $table::query()->select(['commodity_id', 'warehouse_id'])
             ->where('created_at', '>', now()->subDay()->startOfDay())
+            ->whereIn('event', [
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE, //兼容老数据
+            ])
             ->groupBy(['commodity_id', 'warehouse_id'])->get();
     }
 
@@ -67,13 +67,17 @@ class InventoryCheck2 extends Command
      */
     private function getLatestBeforeToday($item, $type)
     {
-        $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id, false);
+        $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
         $beforeLog = $query->where('created_at', '<', now()->subDay()->startOfDay())
+            ->whereIn('event', [
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE, //兼容老数据
+            ])
             ->latest('id')->first();
         if (!$beforeLog) {
             $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id, true);
-            $beforeLog = $query->where('created_at', '<', '2024-01-01 00:00:00')
-                ->latest('id')->first();
+            $beforeLog = $query->latest('id')->first();
         }
         if ($beforeLog && $beforeLog->total_quantity) {
             return $beforeLog->total_quantity;
@@ -93,8 +97,13 @@ class InventoryCheck2 extends Command
     {
         $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
         return $query->where('created_at', '>=', now()->subDay()->startOfDay())
+            ->whereIn('event', [
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE, // 兼容老数据
+            ])
             ->get()->reduce(function (int $count, $item) {
-                return $count + $item['add_quantity'] - $item['deduce_quantity'];
+                return $count + $item->add_quantity - $item->deduce_quantity;
             }, 0);
     }
 
@@ -151,7 +160,7 @@ class InventoryCheck2 extends Command
                     'type' => $type,
                     'commodity_id' => $commodity->id,
                     'warehouse_id' => $item->warehouse_id,
-                    'latest' => $latest->toArray(),
+                    'latest' => $latest,
                     'changed' => $changedCount,
                     'current' => $currentCount,
                 ];

@@ -3,11 +3,16 @@
 namespace App;
 
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
+use App\Models\WarehousesStorageCommoditiesBacklog;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class BulkOutboundOrderDeliveryItem extends Model implements Auditable
+/**
+ * @property BulkOutboundOrderDelivery $delivery
+ * @property BulkCommodity $commodity
+ */
+class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 {
     use HasSnowflakePrimary;
 

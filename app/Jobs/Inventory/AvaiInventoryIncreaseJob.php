@@ -5,17 +5,11 @@ namespace App\Jobs\Inventory;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Exceptions\InventoryException;
-use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
-use App\SortableOrder;
-use App\Warehouse;
-use Illuminate\Database\QueryException;
+use App\LockableOrder;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Queue\SerializesModels;
@@ -124,7 +118,11 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             $query = $this->type == OutboundOrder::class ? OutboundOrder::query() : BulkOutboundOrder::query();
             $orderQuery = $query
                 ->where('user_id', $commodity->user_id)
-                ->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
+                ->whereIn('state', [
+                    LockableOrder::STATE_WAITING_FOR_SORT,
+                    BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+                    BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                ])
                 ->where('stock_sufficiency', false)
                 ->whereHas('items', function ($query) use ($commodity, $availableCount) {
                     $query->where('commodity_id', $commodity->id)
@@ -141,24 +139,27 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             }
         }
 
-        // 此外，可能还有一些订单，在总库存层面是充足的，但是未有锁定库存（比如等待补货状态下），也需此次库存增加，其可以生成下架方案了，尝试对其锁库存生成下架方案；
-        if ($this->type == OutboundOrder::class) {
-            Helper::writeLog('item_lock', "relock item in available increase job, commodity_id: {$commodity->id}, warehouse_id: {$this->warehouseId}");
-            $orders = OutboundOrder::where('user_id', $commodity->user_id)
-                ->where('state', SortableOrder::STATE_WAITING_FOR_SORT)
-                ->where('stock_sufficiency', true) // 必须要订单所有 sku 都库存充足。如果是增加库存的操作，如上架/撤回订单，该脚本的前面的逻辑会将订单置为库存充足
-                ->whereHas('items', function ($query) use ($commodity) {
-                    $query->where('commodity_id', $commodity->id)
-                        ->where(function ($query) {
-                            $query->whereNull('lock_status')
-                                ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
-                        });
-                })->orderBy('confirm_at', 'asc')->get();
-            $chunks = $orders->chunk(10);
-            foreach ($chunks as $orders) {
-                OrderBacklogLockJob::dispatch($orders->pluck('id')->toArray())
-                    ->onQueue($queue);
-            }
+        // 此外，可能还有一些订单，在总库存层面是充足的，但是未有锁定库存（比如等待补货状态下），也许此次库存增加，其可以生成下架方案了，尝试对其锁库存生成下架方案；
+        Helper::writeLog('item_lock', "relock item in available increase job, commodity_id: {$commodity->id}, warehouse_id: {$this->warehouseId}");
+        $query = $this->type == OutboundOrder::class ? OutboundOrder::query() : BulkOutboundOrder::query();
+        $orders = $query->where('user_id', $commodity->user_id)
+            ->whereIn('state', [
+                LockableOrder::STATE_WAITING_FOR_SORT,
+                BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+                BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+            ])
+            ->where('stock_sufficiency', true) // 必须要订单所有 sku 都库存充足。如果是增加库存的操作，如上架/撤回订单，该脚本的前面的逻辑会将订单置为库存充足
+            ->whereHas('items', function ($query) use ($commodity) {
+                $query->where('commodity_id', $commodity->id)
+                    ->where(function ($query) {
+                        $query->whereNull('lock_status')
+                            ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
+                    });
+            })->orderBy('confirm_at', 'asc')->get();
+        $chunks = $orders->chunk(10);
+        foreach ($chunks as $orders) {
+            OrderBacklogLockJob::dispatch($orders->pluck('id')->toArray(), $this->type)
+                ->onQueue($queue);
         }
     }
 }

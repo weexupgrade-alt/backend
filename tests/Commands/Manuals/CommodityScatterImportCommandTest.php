@@ -173,7 +173,7 @@ class CommodityScatterImportCommandTest extends FeatureTestCase
 
         // 断言储位释放
         $container = WarehousesStorage::where([
-            'container_id' => $inventoryLogs->first()->container_id,
+            'container_id' => $inventoryLogs->first()->container,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ])->first();

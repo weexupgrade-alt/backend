@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehousesPutCommodityBatch;
+use App\BulkWarehouseStorage;
 use App\Helper;
 use App\Services\Charge\Manager\BulkPutCommodityBatchManager;
 use App\Services\Charge\Schedule\ScheduleBulkPutCommodityBatch;
@@ -13,6 +14,7 @@ use App\User;
 use App\Warehouse;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Mockery;
 use Tests\FeatureTestCase;
 
@@ -29,6 +31,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
             'currency' => Warehouse::CURRENCY_CAD
         ]);
     }
+
     /**
      * 获取测试数据
      */
@@ -38,6 +41,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费
@@ -61,7 +65,11 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
             $bulkCommodity->width = $item['width'];
             $bulkCommodity->height = $item['height'];
             $bulkCommodity->user = $user;
-            $storageBoxItem->shouldReceive('container->currentHistory')->andReturn($storageHistory);
+            $container = Mockery::mock(BulkWarehouseStorage::class)->makePartial();
+            $belongsToContainer = Mockery::mock(BelongsTo::class);
+            $belongsToContainer->shouldReceive('getResults')->andReturn($container);
+            $storageBoxItem->shouldReceive('container')->andReturn($belongsToContainer);
+            $container->shouldReceive('currentHistory')->andReturn($storageHistory);
             $storageBoxItem->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
             $storageBoxItem->shouldReceive('putOnDays')->andReturn($item['put_on_days']);
             $storageBoxItem->mounted_count = $item['mounted_count'];
@@ -81,6 +89,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
             $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费异常
@@ -97,6 +106,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
         $this->expectExceptionMessage('last_paid_at was executed in 12 hours. itemId=');
         $manager->getStorageCharge();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费异常
@@ -113,6 +123,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
         $this->expectExceptionMessage('boxItem commodity_id not equal to batch commodity_id. itemId=');
         $manager->getStorageCharge();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费储位已释放异常
@@ -128,7 +139,11 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
         $storageBoxItem->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
         $bulkCommodity->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
         $commodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$storageBoxItem]));
-        $storageBoxItem->shouldReceive('container->currentHistory')->andReturn($storageHistory);
+        $container = Mockery::mock(BulkWarehouseStorage::class)->makePartial();
+        $belongsToContainer = Mockery::mock(BelongsTo::class);
+        $belongsToContainer->shouldReceive('getResults')->andReturn($container);
+        $storageBoxItem->shouldReceive('container')->andReturn($belongsToContainer);
+        $container->shouldReceive('currentHistory')->andReturn($storageHistory);
         $storageHistory->released_at = Carbon::now();
         $bulkCommodity->user_id = 80000;
         $bulkCommodity->user = $user;
@@ -138,6 +153,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
         $this->expectExceptionMessage('released_at bulk storage found. itemId=');
         $manager->getStorageCharge();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费转运储位异常
@@ -154,7 +170,11 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
         $storageBoxItem->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
         $bulkCommodity->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
         $commodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$storageBoxItem]));
-        $storageBoxItem->shouldReceive('container->currentHistory')->andReturn($storageHistory);
+        $container = Mockery::mock(BulkWarehouseStorage::class)->makePartial();
+        $belongsToContainer = Mockery::mock(BelongsTo::class);
+        $belongsToContainer->shouldReceive('getResults')->andReturn($container);
+        $storageBoxItem->shouldReceive('container')->andReturn($belongsToContainer);
+        $container->shouldReceive('currentHistory')->andReturn($storageHistory);
         $bulkCommodity->user_id = 80000;
         $bulkCommodity->user = $user;
         $commodityBatch->commodity = $bulkCommodity;
@@ -163,6 +183,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
         $this->expectExceptionMessage("Bulk storage charge of box item can't be from transport container. itemId=");
         $manager->getStorageCharge();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费上架数量为空异常
@@ -179,7 +200,11 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
         $storageBoxItem->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
         $bulkCommodity->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
         $commodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$storageBoxItem]));
-        $storageBoxItem->shouldReceive('container->currentHistory')->andReturn($storageHistory);
+        $container = Mockery::mock(BulkWarehouseStorage::class)->makePartial();
+        $belongsToContainer = Mockery::mock(BelongsTo::class);
+        $belongsToContainer->shouldReceive('getResults')->andReturn($container);
+        $storageBoxItem->shouldReceive('container')->andReturn($belongsToContainer);
+        $container->shouldReceive('currentHistory')->andReturn($storageHistory);
         $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
         $storageBoxItem->mounted_count = 0;
         $bulkCommodity->user_id = 80000;
@@ -191,6 +216,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
         $this->expectExceptionMessage("bulk item mounted_count is 0");
         $manager->getStorageCharge();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取附加费

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Models;
 
+use App\BackendTask;
+use App\BatchOutboundOrder;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
@@ -13,11 +15,18 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
+use App\Jobs\BackendTaskProcessJob;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use App\PackingMaterial;
 use App\User;
+use App\Warehouse;
+use App\WarehouseCommoditiesArea;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class BulkOutboundOrderTest extends FeatureTestCase
@@ -93,27 +102,71 @@ class BulkOutboundOrderTest extends FeatureTestCase
             $this->assertEquals($commodity->weight, $box->getAttributes()['weight']);
         }
     }
+    /**
+     * 测试标记对应机器人任务完成
+     */
+    public function testMarkRobotTaskSuccess()
+    {
+        $order = factory(BulkOutboundOrder::class)->create();
+        $robotTask = factory(RobotOrderJobTask::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => BulkOutboundOrder::class
+        ]);
+        $this->assertEquals(BulkOutboundOrder::class, get_class($robotTask->orderable));
+        $this->assertFalse($robotTask->refresh()->order_completed);
+        $order->markRobotOrderJobTasks();
+        $this->assertEquals(RobotOrderJobTask::STATE_COMPLETED, $robotTask->refresh()->state);
+        $this->assertEquals(RobotOrderJob::STATE_COMPLETED, $robotTask->job->refresh()->state);
+        $this->assertTrue($robotTask->refresh()->order_completed);
+    }
+    /**
+     * 测试大宗作废取消机器人拣货作业
+     */
+    public function testBulkOutboundOrderDeleteAndCancelRobotOrderJob()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create();
+        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'robot_pick_failed_at' => Carbon::now(),
+            'batch_id' => $batchOutboundOrder->id,
+        ]);
+        $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
+        $robotTask = factory(RobotOrderJobTask::class)->create([
+            'orderable_id' => $bulkOutbound->id,
+            'orderable_type' => BulkOutboundOrder::class
+        ]);
+        $robotTask->state = RobotOrderJobTask::STATE_PROCESSING;
+        $robotTask->save();
+        $robotJob = $robotTask->job;
+        $robotJob->state = RobotOrderJob::STATE_PROCESSING;
+        $robotJob->save();
+        Queue::fake();
+        $bulkOutbound->delete();
+        $this->assertEquals(RobotOrderJob::STATE_CANCELING_FROM_PROCESSING, $robotJob->refresh()->state);
+    }
 
     /**
      * 测试扣减库存
      */
     public function testDeduceInventorySuccess()
     {
-        // 构造大宗数据
-        $bulkCommodityWarehouse = \factory(BulkCommodityWarehouse::class)->create([
-            'sorting_count' => 3,
-            'total_mounted_count' => 100,
-            'warehouse_id' => 1,
+        $bulk = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
         ]);
 
         // 构造有货大宗订单
         /** @var BulkOutboundOrder $bulkOrder */
         $bulkOrder = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
-            'warehouse_id' => $bulkCommodityWarehouse->warehouse_id,
+            'warehouse_id' => 1,
             'stock_sufficiency' => true,
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
-        $bulkOrder->changeState(BulkOutboundOrder::STATE_SORTED);
 
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $bulkOrder->id
@@ -121,49 +174,75 @@ class BulkOutboundOrderTest extends FeatureTestCase
 
         factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
+            'label_image_url' => 'http://www.baidu.com'
         ]);
 
         $deliveryItem = factory(BulkOutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
-            'commodity_id' => $bulkCommodityWarehouse->commodity_id,
+            'commodity_id' => $bulk->id,
             'count' => 2,
         ]);
 
-        /** @var BulkCommodity $bulkCommodity */
-        $bulkCommodity = $deliveryItem->commodity;
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $bulk->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
 
-        factory(BulkStorageBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
+        $container = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulk->id,
+            'container_id' => $this->faker->randomNumber(),
+            'maxcount' => 1000,
+        ]);
+
+        $item = factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $bulk->id,
             'box_id' => factory(BulkStorageBox::class)->create([
-                'container_id' => factory(BulkWarehouseStorage::class)->create([
-                    'warehouse_id' => 1,
-                    'type' => BulkWarehouseStorage::TYPE_BOX,
-                    'user_id' => $this->user->id
-                ]),
+                'container_id' => $container,
             ]),
             'mounted_count' => 100,
+            'count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
         ]);
+        $container->take_batch_id = $item->id;
+        $container->take_batch_time = $item->put_on_at;
+        $container->save();
+
+        $bulkCommodityWarehouse = $bulk->commodityWarehouse(1);
+        $bulkCommodityWarehouse->total_mounted_count = 100;
+        $bulkCommodityWarehouse->save();
+
+
+        $bulkOrder->runEvent('to_lock_and_sort');
+        $bulkOrder->runEvent('accounting_inventory');
+        $bulkOrder->changeState(BulkOutboundOrder::STATE_SORTED);
         $bulkOrder->deduceInventory();
 
+
         // 断言大宗库存
+        $this->assertEquals(98, $item->refresh()->mounted_count);
         $this->assertEquals(98, $bulkCommodityWarehouse->refresh()->total_mounted_count);
 
         // 断言出库日志
         $log = BulkWarehouseInventoryLog::query()
-            ->where('commodity_id', $bulkCommodity->id)
+            ->where('commodity_id', $bulk->id)
+            ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
             ->latest()
             ->first();
-        $this->assertEquals(InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER, $log->change_method);
         $this->assertEquals(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE, $log->event);
         $this->assertEquals(2, $log->deduce_quantity);
         $this->assertEquals(100, $log->before_quantity);
         $this->assertEquals(98, $log->after_quantity);
-        $this->assertEquals($bulkCommodity->user_id, $log->user_id);
+        $this->assertEquals($bulk->user_id, $log->user_id);
+
         $this->assertEquals($bulkOrder->type, $log->order_type);
         $this->assertNotNull($log->order_id);
-        $this->assertNotNull($log->meta['order_id']);
         $this->assertNotNull($log->order_no);
-        $this->assertNotNull($log->meta['order_no']);
-        $this->assertNotNull($log->meta['boxes']);
     }
 }

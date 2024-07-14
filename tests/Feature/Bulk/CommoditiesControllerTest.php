@@ -11,6 +11,7 @@ use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\ReturnPlanEntryError;
 use App\User;
+use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Http\UploadedFile;
@@ -124,10 +125,15 @@ class CommoditiesControllerTest extends FeatureTestCase
                     'warehouse_id' => 1,
                     'type' => BulkWarehouseStorage::TYPE_BOX,
                     'user_id' => $this->user->id,
-                    'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'commodity_id' => $bulkCommodity->id,
+                    'is_transport' => false,
                 ]),
             ]),
             'mounted_count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
         ]);
 
         // 初始化转运库存 200
@@ -138,10 +144,15 @@ class CommoditiesControllerTest extends FeatureTestCase
                     'warehouse_id' => 1,
                     'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
                     'user_id' => $this->user->id,
-                    'source' => BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'commodity_id' => $bulkCommodity->id,
+                    'is_transport' => true,
                 ]),
             ]),
             'mounted_count' => 200,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'source' => BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
 
         // 初始化分拣锁定库存 10
@@ -222,20 +233,34 @@ class CommoditiesControllerTest extends FeatureTestCase
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        //构建一个空储位
-        factory(BulkWarehouseStorage::class)->create([
-            'type' => 'box',
+
+        $container = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'user_id' => null,
-            'source' => null,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $bulkCommodity->user_id,
+            'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        $bulkStorageBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+            'container_id' => $container->container_id,
+            'box_id' => $bulkStorageBox->id,
+            'commodity_id' => $bulkCommodity->id,
+            'mounted_count' => 1,
+            'count' => 1,
+            'put_on_at' => now()->addDays(-1),
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
-            'commodity_id' => $bulkCommodity->id,
-            'warehouse_id' => 1,
-            'count' => 1,
-            'from' => 'special_admin_scatter_putaway',
-        ]);
+        $container->take_batch_id = $bulkStorageBoxItem->id;
+        $container->take_batch_time = $bulkStorageBoxItem->put_on_at;
+        $container->save();
+
+        // 因为这里是 mock 的 BulkStorageBoxItem 需要给 BulkCommodityWarehouse 也增加对应的数量
+        $bulkCommodity->addWarehouseMountedCount(1, 1);
 
         // 锁住库存
         $storage = BulkCommodityWarehouse::where([
@@ -380,16 +405,13 @@ class CommoditiesControllerTest extends FeatureTestCase
             'state' => 'enabled',
         ]);
 
-        $this->signIn($this->user)
+        $response = $this->signIn($this->user)
             ->post(route('bulk.commodities.store', $commodity->toArray()));
+        $response->assertOk();
 
-        // 断言有一条出入库日志， 且出入库日志各项字段都能对上：
-        $this->assertDatabaseHas('v2_warehouse_inventory_logs', [
-            'warehouse_id' => 1,
-            'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
-            'add_quantity' => 1,
-            'after_quantity' => 1,
-        ]);
+        $error->refresh();
+        $this->assertEquals(ReturnPlanEntryError::CLAIM_STATE_NEW_CLAIM, $error->claim_state);
+        $this->assertEquals(ReturnPlanEntryError::STATE_WAITING_FOR_PROCESS, $error->state);
     }
 
 
@@ -480,6 +502,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         // 断言没有返回拼接储位编号
         $response->assertDontSee($container->join_container_id . ',' . $container1->join_container_id);
     }
+
     /**
      * SKU编码规则 商品创建失败
      * @return void
@@ -487,20 +510,20 @@ class CommoditiesControllerTest extends FeatureTestCase
     public function testFailSkuErrorCommoditiesBatchStore()
     {
         $header = [
-            'SKU' ,
-            '分类(必选)' ,
-            '条码' ,
-            '申报中文名称' ,
-            '申报英文名称' ,
-            '描述' ,
-            '申报价值($)' ,
-            '重量(g)' ,
-            '长(cm)' ,
-            '宽(cm)' ,
-            '高(cm)' ,
-            '海关编码' ,
-            '是否带电池' ,
-            '平台SKU' ,
+            'SKU',
+            '分类(必选)',
+            '条码',
+            '申报中文名称',
+            '申报英文名称',
+            '描述',
+            '申报价值($)',
+            '重量(g)',
+            '长(cm)',
+            '宽(cm)',
+            '高(cm)',
+            '海关编码',
+            '是否带电池',
+            '平台SKU',
         ];
         $data = [
             $header,
@@ -526,7 +549,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             route('bulk.commodities.batch-store'),
             ['file' => new UploadedFile($excel, 'test.xlsx')]
         )
-        ->assertStatus(422)
-        ->assertSee('Line: 2 SKU \u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26;'); // Line: 2 SKU 的最小长度为 5 字符;
+            ->assertStatus(422)
+            ->assertSee('Line: 2 SKU \u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26;'); // Line: 2 SKU 的最小长度为 5 字符;
     }
 }

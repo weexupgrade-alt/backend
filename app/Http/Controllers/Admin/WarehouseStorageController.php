@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\WarehousesStorage\ContainerRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
+use App\ReturnPlanEntryBox;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -40,17 +41,25 @@ class WarehouseStorageController extends BaseController
     public function stockTake(StockTakeRequest $request)
     {
         $commodities = $request->input('commodities', null);
+        $boxes = $request->input('boxes', null);
         $sourceId = $request->input('source_id', null);
         $sourceType = $request->input('source_type', null);
         $containerStandard = $request->input('container_standard', null);
         $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge', null);
+        $tracking = $request->input('tracking', null);
         // 机器人清点任务部分在机器人上架中处理，此处为人工（非机器人）清点部分
         $isRobotJob = false;
+        // 参数越来越多，以后针对于个别的清点类型需要的参数，放到$params里面来进行传递
+        $params = [
+            'is_truck' => $request->input('is_truck', null),
+            'is_inbound_first' => $request->input('is_inbound_first', null),
+        ];
+
         try {
             /** @var StockTakeManager $managerClass */
             $managerClass = WarehouseEntriesStocktake::getStockTakeManager($sourceType);
             /** @var WarehouseEntriesStockTakeManager $manager */
-            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob);
+            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $tracking, $params);
             $res = $manager->stockTake();
         } catch (\LogicException $e) {
             return $this->response([], $e->getMessage(), 400);
@@ -62,10 +71,33 @@ class WarehouseStorageController extends BaseController
     {
         $sourceType = $request->input('source_type', null);
         $sourceId = $request->input('source_id', null);
+        $tracking = $request->input('tracking', null);
+
+        if (!empty($tracking)) {
+            // tracking 支持多选
+            $trackingList = explode(',', $tracking);
+            $box = ReturnPlanEntryBox::query()->whereIn('trackingNumber', $trackingList)->get();
+            if ($box->count() > 0) {
+                $sourceId = implode(',', $box->pluck('entry_id')->unique()->toArray());
+            } else {
+                // tracking 查询比较特殊，独立于 sourceId 的查询，这里如果查询不到箱子，则返回一个空数据，表明没有清点数据
+                return $this->response();
+            }
+        }
 
         $query = WarehouseEntriesStocktake::query()
             ->where('source', $sourceType)
-            ->where('source_id', $sourceId)
+            ->when($sourceId, function ($query) use ($sourceId) {
+                $sourceIds = explode(',', $sourceId);
+                $query->whereIn('source_id', $sourceIds);
+            })
+//            ->when($tracking, function ($query) use ($tracking) {
+//                $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
+//                if (empty($box)) {
+//                    return null;
+//                }
+//                $query->where('source_id', $box->entry_id);
+//            })
             ->where('is_robot_job', false);
 
         $orderId = $request->input('order_id', null);
@@ -82,10 +114,25 @@ class WarehouseStorageController extends BaseController
             }
         }
 
-        return $this->response($query->orderBy('status', 'desc')
+        $results  = $query->orderBy('status', 'desc')
             ->with([
-                'items.commodity'
-            ])->get());
+                'items.commodity',
+                'boxes.box.items.commodity',
+                'items.bulkCommodity',
+                'items.returnBox'
+            ])->get();
+
+        $results = $results->map(function ($result) {
+            // 假设 items 是一个集合，并且你只需要第一个 item 的 returnBox 的 trackingNumber
+            if ($result->items->isNotEmpty()) {
+                $firstItem = $result->items->first();
+                if ($firstItem->returnBox) {
+                    $result->trackingNumber = $firstItem->returnBox->trackingNumber;
+                }
+            }
+            return $result;
+        });
+        return $this->response($results);
     }
 
     /**

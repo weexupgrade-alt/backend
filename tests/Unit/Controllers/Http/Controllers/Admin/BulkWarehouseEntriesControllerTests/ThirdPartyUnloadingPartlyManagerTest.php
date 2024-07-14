@@ -14,6 +14,7 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->mockUserPanel([]);
+        $this->mockMessageServer();
     }
     public function getChargeTestData($name)
     {
@@ -46,8 +47,9 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
             $entry = Mockery::mock(BulkWarehouseEntry::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
-            $entry->arrivedTruckCount = $item['arrived_truck_count'];
+            $entry->arrived_truck_count = $item['arrived_truck_count'];
             $entry->is_truck = !(($item['is_truck'] == 0));
+            $entry->state = BulkWarehouseEntry::STATE_SHIPPING;
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
             $manager = new UnloadingPartlyManager($entry);
             $chargeItem = $manager->getUnloadingCharge();

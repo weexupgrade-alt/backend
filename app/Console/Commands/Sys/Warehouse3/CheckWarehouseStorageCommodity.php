@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Sys\Warehouse3;
 
 use App\Helper;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\WarehousesStorage;
@@ -43,6 +44,7 @@ class CheckWarehouseStorageCommodity extends Command
     public function handle()
     {
         $data = WarehousesStorage::query()
+            ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
             ->selectRaw(
                 'distinct v2_warehouses_storages.commodity_id,v2_warehouses_storages.container_id,v2_warehouses_storages.warehouse_id,v2_warehouses_storages.storage_area'
             )
@@ -55,6 +57,7 @@ class CheckWarehouseStorageCommodity extends Command
                     ->where("c.mounted_count", '>', 0);
             })->whereNotNull("v2_warehouses_storages.commodity_id")
             ->whereNull("v2_warehouses_storages.release_at")
+            ->whereRaw('v2_warehouses_storages.is_transport = false') // 需要排除掉 转运储位
             ->whereRaw(" v2_warehouses_storages.commodity_id <> c.commodity_id")
             ->get();
         $message = '脚本未检测到储位和批次商品数据不一致（正常）' . PHP_EOL;
@@ -65,6 +68,7 @@ class CheckWarehouseStorageCommodity extends Command
             $num = 1;
             foreach ($data as $val) {
                 $checkCommodity = WarehousesStorageCommodity::query()
+                    ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
                     ->select('commodity_id')
                     ->where("container_id", $val->container_id)
                     ->where("warehouse_id", $val->warehouse_id)
@@ -72,6 +76,7 @@ class CheckWarehouseStorageCommodity extends Command
                     ->where("mounted_count", '>', 0)
                     ->whereNull("released_at")
                     ->whereNull("deleted_at")
+                    ->orderBy('commodity_id')
                     ->get();
                 $message .= $num . '. 储位序号: ' . $val->container_id . ' 区域: ' . $val->storage_area . ' 仓库ID: ' . $val->warehouse_id;
                 $message .= ' 储位表有商品ID: ' . $val->commodity_id;

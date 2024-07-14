@@ -10,7 +10,9 @@ use Illuminate\Support\Facades\DB;
 use App\BulkCommodity;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
-use App\Services\Inventory\Manager\BulkDiscardManager;
+use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Lock\SimpleRoughLock;
 use App\Warehouse;
 
 /**
@@ -62,7 +64,6 @@ class BulkCommodityDiscard extends AppModel implements Auditable
             throw new LogicException('当前订单状态无法确认完成');
         }
 
-        $discardId = $this->id;
         $count = $this->count;
         $warehouseId = $this->warehouse_id;
         $commodity = $this->commodity;
@@ -72,7 +73,7 @@ class BulkCommodityDiscard extends AppModel implements Auditable
             throw new LogicException('商品库存不足(只能从非转运储位,且未锁定部分弃置)');
         }
 
-        DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount, $discardId) {
+        DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {
             $commodity->transferCount = $count;
             $deduceCount = 0;
 
@@ -93,22 +94,38 @@ class BulkCommodityDiscard extends AppModel implements Auditable
                     $deduceCount = $warehouseMountedCount;
                 }
 
-                $bulkWarehouseBox = BulkWarehouseBox::outboundBuild(
-                    ['commodity' => $commodity, 'count' => $deduceCount],
+                $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'finish-bulk-commodity-discard');
+
+                // 一个下架方案生成一个弃置记录
+                foreach ($this->backlogs as $backLog) {
+                    BulkCommodityDiscardRecord::create([
+                        'entry_id' => BulkCommodityDiscardRecord::createEntryId(
+                            $this->user_id
+                        ),
+                        'user_id' => $this->user_id,
+                        'barCode' => $this->commodity->barCode,
+                        'warehouse_id' => $warehouseId,
+                        'container_id' => $backLog->batch->container->id,
+                        'container' => $backLog->batch->container->container_id,
+                        'tracking' => $backLog->batch->box->tracking_no,
+                        'number' => $backLog->count,
+                    ]);
+                }
+
+                $inventoryManager = new BulkWarehouseManager();
+                $inventoryManager->outbundByBacklog(
+                    $commodity->id,
                     $warehouseId,
-                    BulkWarehouseStorage::SOURCE_BULK_COMMODITY_DISCARD
+                    $deduceCount,
+                    InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD,
+                    $this->id,
+                    WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+                    "弃置订单：{$this->id}",
+                    ["discard_id" => $this->id]
                 );
-                $bulkWarehouseBox->setMeta('commodity', $commodity);
-
-                $inventoryManager = new BulkDiscardManager($bulkWarehouseBox);
-                $logMeta = [
-                    'discard_id' => $discardId,
-                ];
-                $inventoryManager->setMeta($logMeta);
-                $inventoryManager->doInventory();
+                Commodity::releaseLock($lock, $this->commodity_id, 'finish-bulk-commodity-discard');
             }
-
-            Helper::writeLog('debug', 'DISCARD ' . sprintf("count: %d, deduceCount: %d, warehouseMountedCount: %d", $count, $deduceCount, $warehouseMountedCount));
+            Helper::writeLog('bulk-commodity-discard', sprintf("count: %d,  deduceCount: %d, warehouseMountedCount: %d", $count, $deduceCount, $warehouseMountedCount));
 
             $commodity->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
             $chargeManager = $commodity->getChargeManager();
@@ -146,5 +163,72 @@ class BulkCommodityDiscard extends AppModel implements Auditable
             return $map[self::STATE_DELETED];
         }
         return $map[$this->state];
+    }
+
+    /**
+     * 确认弃置订单
+     */
+    public function confirm()
+    {
+        Helper::writeLog('bulk-commodity-discard', 'into confirm');
+        Helper::writeLog('bulk-commodity-discard', $this);
+
+        DB::transaction(function () {
+            $this->state = BulkCommodityDiscard::STATE_CONFIRM;
+            $this->save();
+
+            // 判断能否下架对应库存数
+            $this->checkAvailableCount();
+            Helper::writeLog('bulk-commodity-discard', 'sufficiency');
+
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+            $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'bulk-commodity-discard-confirm');
+
+            // 生成下架方案，
+            WarehousesStorageCommoditiesBacklog::generate(
+                $this->commodity_id,
+                $this->warehouse_id,
+                $this->count,
+                $this->id,
+                WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD
+            );
+            Commodity::releaseLock($lock, $this->commodity_id, 'bulk-commodity-discard-confirm');
+        });
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function backlogs()
+    {
+        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'source_id', 'id')
+            ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD)
+            ->whereColumn('commodity_id', 'commodity_id')
+            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+    }
+
+    /**
+     * 废除弃置订单
+     */
+    public function cancel()
+    {
+        Helper::writeLog('bulk-commodity-discard', 'into cancel');
+        Helper::writeLog('bulk-commodity-discard', $this);
+
+        DB::transaction(function () {
+            $this->state = BulkCommodityDiscard::STATE_DELETED;
+            $this->save();
+
+            // 存在下架方案则删除下架方案
+            if ($this->backlogs->count() > 0) {
+                WarehousesStorageCommoditiesBacklog::cancelByCondition([
+                    'commodity_id' => $this->commodity->id,
+                    'warehouse_id' => $this->warehouse_id,
+                    'source_id' => $this->id,
+                    'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD
+                ]);
+            }
+            $this->delete();
+        });
     }
 }
