@@ -195,7 +195,6 @@ class CommoditiesController extends BaseController
                 $query->whereBetween('created_at', [$from, $to]);
                 $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
             }
-            $query->select(BulkCommodityStorageRecordsWriter::selectFields());
 
             $records = $query->get();
             return (new BulkCommodityStorageRecordsWriter($records, \auth()->id() . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();
