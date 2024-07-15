@@ -274,6 +274,14 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
             'container' => $container->container_id,
         ]);
 
+        factory(BulkCommodityDiscardRecord::class)->create([
+            'container_id' => null,
+            'user_id' => $container->user_id,
+            'warehouse_id' => $container->warehouse_id,
+            'barCode' => 'barcode1',
+            'container' => null,
+        ]);
+
         $bodyList = array(
             0 =>
                 array(
