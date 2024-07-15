@@ -72,5 +72,6 @@ class Kernel extends HttpKernel
         'home' => \App\Http\Middleware\HomeMiddleware::class,
         'robot.api.token' => \App\Http\Middleware\ApiForRobotTokenMiddleware::class,
         'feature_filter' => \App\Http\Middleware\FeatureFilterMiddleware::class,
+        'auth.basic' => \App\Http\Middleware\BasicAuthMiddleware::class,
     ];
 }
