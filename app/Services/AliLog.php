@@ -101,6 +101,7 @@ class AliLog
      */
     public function sendBatch()
     {
+        $array = [];
         if (!$this->canPush()) {
             return;
         }
@@ -118,7 +119,12 @@ class AliLog
                         $content->setKey($key);
                         $content->setValue($value);
                         $contents[] = $content;
+                        $array[] = [
+                            'key' => $key,
+                            'value' => $value
+                        ];
                     }
+
                     $log->setContents($contents);
                     $logs[] = $log;
                 }
@@ -133,6 +139,7 @@ class AliLog
             Feishu::sendNotifyText("日志推送阿里云报错" . $e->getMessage(), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_ALIYUN
             ]);
+            file_put_contents("/var/www/webapp/storage/logs/ali_error.log", "日志推送阿里云报错:" . json_encode($array) . PHP_EOL, FILE_APPEND);
         }
     }
     /**

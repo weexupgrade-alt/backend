@@ -243,7 +243,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
 
         // 如果有箱子还未释放，不释放储位
         if ($this->storageBoxes()->count() > 0) {
-            Helper::writeLog('storage_release', "box Count： {$this->storageBoxes()->count()}, return ");
+            Helper::writeLog('storage_release', "box Count: {$this->storageBoxes()->count()}, return ");
             return;
         }
 
