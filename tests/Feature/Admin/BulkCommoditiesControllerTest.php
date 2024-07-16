@@ -49,7 +49,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
         $log = factory(BulkWarehouseInventoryLog::class)->create([
             'warehouse_id' => 1,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
-            'add_quantity' => 1,
+            'deduce_quantity' => 1,
             'after_quantity' => 1,
             'commodity_id' => $this->bulkCommodity->id,
         ]);
@@ -64,6 +64,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
             ->get(route('admin.bulk-commodities.storage-records', [
                 'warehouseId' => 1,
                 'containerId' => $container->letter_container_id,
+                'queryType' => 'out',
             ]));
         $response->assertSee($log->id);
         $response->assertSee($log->human_change_method);
@@ -169,6 +170,8 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()
                 ->get(route('admin.bulk-commodities.storage-records', [
                     'warehouseId' => 1,
+                    'changeMthod' => $changeMethod,
+                    'queryType' => 'in',
                 ]));
             $response->assertOk();
             $response->assertSee($logWithMethod->id);

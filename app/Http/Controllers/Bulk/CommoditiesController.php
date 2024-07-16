@@ -141,7 +141,8 @@ class CommoditiesController extends BaseController
     public function storageRecords(Request $request)
     {
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
-        $queryType = $request->input('queryType', '');
+        $changeMethod = $request->input('changeMethod', '');
+        $queryType = $request->input('queryType');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
@@ -169,12 +170,20 @@ class CommoditiesController extends BaseController
             $query->whereIn('commodity_id', $commodityIds);
         }
 
-        if ($queryType) {
-            if (in_array($queryType, array_column(BulkOutboundOrder::types(), 'type'))) {
-                $query->where('order_type', $queryType);
+        if ($changeMethod) {
+            if (in_array($changeMethod, array_column(BulkOutboundOrder::types(), 'type'))) {
+                $query->where('order_type', $changeMethod);
             } else {
-                $query->where('change_method', $queryType);
+                $query->where('change_method', $changeMethod);
             }
+        }
+
+        if ($queryType == 'in') {
+            $query->where('add_quantity', '>', 0);
+        }
+
+        if ($queryType == 'out') {
+            $query->where('deduce_quantity', '>', 0);
         }
 
         if ($queryDateRange) {

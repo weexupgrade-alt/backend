@@ -38,6 +38,7 @@ class BulkCommoditiesController extends BaseController
             'queryUserId' => 'integer',
         ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
+        $changeMethod = $request->input('changeMethod');
         $queryType = $request->input('queryType');
         $containerId = $request->input('containerId');
         $queryUserId = $request->input('queryUserId');
@@ -67,12 +68,20 @@ class BulkCommoditiesController extends BaseController
             $query->whereIn('commodity_id', $commodityIds);
         }
 
-        if ($queryType) {
-            if (in_array($queryType, array_column(BulkOutboundOrder::types(), 'type'))) {
-                $query->where('order_type', $queryType);
+        if ($changeMethod) {
+            if (in_array($changeMethod, array_column(BulkOutboundOrder::types(), 'type'))) {
+                $query->where('order_type', $changeMethod);
             } else {
-                $query->where('change_method', $queryType);
+                $query->where('change_method', $changeMethod);
             }
+        }
+
+        if ($queryType == 'in') {
+            $query->where('add_quantity', '>', 0);
+        }
+
+        if ($queryType == 'out') {
+            $query->where('deduce_quantity', '>', 0);
         }
 
         if ($queryDateRange) {

@@ -477,7 +477,8 @@ class CommoditiesControllerTest extends FeatureTestCase
                     'page' => '1',
                     'multiSkuOrBarCode' => '736519185586',
                     'warehouseId' => '1',
-                    'queryType' => 'return-plan-entry',
+                    'changeMethod' => 'return-plan-entry',
+                    'queryType' => 'in',
                 ),
         );
         foreach ($bodyList as $body) {
