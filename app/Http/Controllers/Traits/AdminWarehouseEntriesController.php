@@ -134,7 +134,7 @@ trait AdminWarehouseEntriesController
                     break;
             }
         }
-        $resourcesQuery = $resourcesQuery->orderBy('id', 'desc');
+        $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
         if ($exportExcel) {
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
