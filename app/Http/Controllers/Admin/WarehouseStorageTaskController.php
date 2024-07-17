@@ -117,6 +117,9 @@ class WarehouseStorageTaskController extends BaseController
                             ->orWhere('SKU', 'like', "%$barCode%")->get();
                         $barcodes = array_merge($commodities->pluck('barCode')->toArray(), $bulkCommodities->pluck('barCode')->toArray());
                         $query->whereIn(DB::raw("(meta->>'new_barCode')::text"), $barcodes);
+                    } else {
+                        // 如果不是筛选筛选大小转换，本 orWhereHas 不应该参与查询，直接返回一个查不到的结果
+                        $query->where('id', 0);
                     }
                 });
             });
