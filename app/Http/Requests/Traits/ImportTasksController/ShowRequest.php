@@ -11,9 +11,15 @@ class ShowRequest extends FormRequest
         return [
             'id' => [
                 'required',
-                'numeric',
-                'min:1',
+                'uuid',
             ],
+        ];
+    }
+
+    public function messages()
+    {
+        return [
+            'uuid' => 'import_task 参数不合法',
         ];
     }
 
