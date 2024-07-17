@@ -64,6 +64,7 @@ class InventoryCheck3 extends Command
         $data = []; // 变动的商品 及 库存； 因为一个订单中，同一个商品，可能有多条出入库记录，需要按商品聚合到一起，去校验
         $query->where('created_at', '>', now()->subDay()->startOfDay())
             ->get()->each(function ($log) use (&$data) {
+
                 $key = $log->commodity_id . '-' . $log->warehouse_id . '-' . $log->change_method . '-'
                     . $log->entry_id . $log->order_id . $log->remark;
 
@@ -252,7 +253,11 @@ class InventoryCheck3 extends Command
             return $item->commodity_id == $commodityId;
         })->sum("real_count");
         $inventoryCount = WarehouseInventoryLog::where('commodity_id', $commodityId)
-            ->where('remark', $remark)
+            ->where('warehouse_id', $entry->warehouse_id)
+            ->where(function ($query) use ($remark, $entryId) {
+                $query->where('remark', $remark)
+                    ->orWhere('remark', $entryId);
+            })
             ->get()->reduce(function ($count, $item) {
                 return $count + $item->add_quantity - $item->deduce_quantity;
             }, 0);
