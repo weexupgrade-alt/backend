@@ -1,0 +1,46 @@
+<?php
+
+namespace Tests\Unit\Controllers\Http\Controllers\Home\CommodityMergePreprocess;
+
+use App\CommodityPlan;
+use App\User;
+use Database\Seeders\TestingSeeder;
+use Tests\FeatureTestCase;
+
+class CommodityPlansTest extends FeatureTestCase
+{
+    protected $user;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->user = User::query()->first();
+        $this->mockUserPanel([]);
+    }
+
+    /**
+     * commodityPlans - 产品合并计划列表 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testCommodityPlansSuccess()
+    {
+        $commodityPlan = factory(CommodityPlan::class)->create();
+
+
+        $resposne = $this->signIn($this->user)->get(route('home.commodities-merge-preprocess.commodity-plans', [
+            'barCode' =>  $commodityPlan->fromCommodity->barCode . ',' . $commodityPlan->toCommodity->SKU,
+            'name' =>  $commodityPlan->fromCommodity->declareChineseName,
+            'categoryId' => $commodityPlan->fromCommodity->category_id,
+            'state' => $commodityPlan->state,
+        ]));
+        $resposne->assertOk();
+
+        // SKU 重复的商品应该出现在查询结果
+        $resposne->assertSee($commodityPlan->fromCommodity->SKU);
+        $resposne->assertSee($commodityPlan->toCommodity->SKU);
+    }
+}

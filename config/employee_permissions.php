@@ -1357,4 +1357,22 @@ return [
             ]
         ]
     ],
+    [
+        'key' => 'commodity-merge-preprocess',
+        'name' => '产品合并预处理',
+        'children' => [
+            [
+                'name' => '待处理产品',
+                'values' => [
+                    'admin.commodities-merge-preprocess.pending-commodities',
+                ],
+            ],
+            [
+                'name' => '产品处理计划',
+                'values' => [
+                    'admin.commodities-merge-preprocess.commodity-plans',
+                ],
+            ]
+        ]
+    ],
 ];

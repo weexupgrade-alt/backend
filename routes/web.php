@@ -226,6 +226,10 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::delete('commodity-discard/{id}', 'CommodityDiscardController@cancel')->name('home.commodity-discard.cancel');
         Route::put('commodity-discard-batch-confirm', 'CommodityDiscardController@batchConfirm')->name('home.commodity-discard.batch-confirm');
         Route::delete('commodity-discard-batch-cancel', 'CommodityDiscardController@batchCancel')->name('home.commodity-discard.batch-cancel');
+
+        // 产品合并预处理
+        Route::get('commodity-merge-preprocess/pending-commodities', 'CommodityMergePreprocessController@pendingCommodities')->name('home.commodities-merge-preprocess.pending-commodities');
+        Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('home.commodities-merge-preprocess.commodity-plans');
     });
 });
 
@@ -642,4 +646,9 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('reservations', 'ReservationController', ['as' => 'admin']);
 
     Route::get('get-filters', 'FiltersController@index')->name('admin.get-filters.index');
+
+
+    // 产品合并预处理
+    Route::get('commodity-merge-preprocess/pending-commodities', 'CommodityMergePreprocessController@pendingCommodities')->name('admin.commodities-merge-preprocess.pending-commodities');
+    Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('admin.commodities-merge-preprocess.commodity-plans');
 });
