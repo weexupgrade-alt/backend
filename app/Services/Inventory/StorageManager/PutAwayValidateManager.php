@@ -516,15 +516,18 @@ class PutAwayValidateManager
 
     /**
      * @param int|string $commodityId
-     * @return Commodity|BulkCommodity
      * @throws LogicException
      */
-    public static function getCommodityAndCheckExist($commodityId): Commodity|BulkCommodity
+    public static function getCommodityAndCheckExist($commodityId)
     {
-        $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->find($commodityId);
-        if (!$commodity) {
-            throw new LogicException("找不到：{$commodityId}的商品,请确认商品存在或是否有权限");
+        $commodity = Commodity::query()->find($commodityId);
+        if (!is_null($commodity)) {
+            return $commodity;
         }
-        return $commodity;
+        $bulkCommodity = BulkCommodity::query()->find($commodityId);
+        if (!is_null($bulkCommodity)) {
+            return $bulkCommodity;
+        }
+        throw new LogicException("找不到：{$commodityId}的商品,请确认商品存在或是否有权限");
     }
 }
