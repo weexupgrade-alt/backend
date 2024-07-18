@@ -35,11 +35,11 @@ class ReturnPlanEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
 
     public function getSKUAttribute()
     {
-        return $this->commodity->SKU;
+        return $this->commodity->SKU ?? '-';
     }
 
     public function getBarCodeAttribute()
     {
-        return $this->commodity->barCode;
+        return $this->commodity->barCode ?? '-';
     }
 }

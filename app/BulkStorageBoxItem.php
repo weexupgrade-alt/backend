@@ -85,7 +85,7 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
 
     public function getUserIdAttribute()
     {
-        return $this->commodity->user_id;
+        return $this->batch->user_id;
     }
 
 

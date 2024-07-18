@@ -14,7 +14,6 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
 use App\WarehouseEntry;
 use Illuminate\Support\Facades\Redis;
-use function Clue\StreamFilter\fun;
 
 /**
  * @description 此处存放需要用的到不怎么经常变动的基础数据
@@ -46,14 +45,62 @@ class BaseData
     public static function getModelList()
     {
         return [
-            self::MODEL_WAREHOUSE_ENTRY, // 小包头程
-            self::MODEL_BULK_WAREHOUSE_ENTRY, // 大宗头程
-            self::MODEL_OUTBOUND, // 小包出库单
-            self::MODEL_BULK_OUTBOUND, // 大宗出库单
-            self::MODEL_TASK, // 任务
-            self::MODEL_RETURN_PLAN_ORDER, // 大宗退仓订单
-            self::MODEL_RETURN_ORDER, // 小包退件订单
-            self::MODEL_RETURN_PLAN_ENTRY_ERRORS, // 异常货物等待处理状态
+            WarehouseEntry::class => self::MODEL_WAREHOUSE_ENTRY, // 小包头程
+            BulkWarehouseEntry::class => self::MODEL_BULK_WAREHOUSE_ENTRY, // 大宗头程
+            OutboundOrder::class => self::MODEL_OUTBOUND, // 小包出库单
+            BulkOutboundOrder::class => self::MODEL_BULK_OUTBOUND, // 大宗出库单
+            WarehouseStorageTask::class => self::MODEL_TASK, // 任务
+            ReturnPlanEntry::class => self::MODEL_RETURN_PLAN_ORDER, // 大宗退仓订单
+            ReturnOrder::class => self::MODEL_RETURN_ORDER, // 小包退件订单
+            ReturnPlanEntryError::class => self::MODEL_RETURN_PLAN_ENTRY_ERRORS, // 异常货物等待处理状态
+        ];
+    }
+
+    /**
+     * 获取业务的开始喝完成状态节点
+     * start 如果变更前的状态在 start 列表内容内，说明业务要开始了
+     * finish 如果变更后的状态 在 finish 列表内容内，说明业务结束了
+     * @return array
+     * @return void
+     */
+    public static function buStateNode()
+    {
+        return [
+            WarehouseEntry::class => [
+                'start' => [
+                    WarehouseEntry::STATE_DRAFT,
+                ],
+                'finish' => [
+                    WarehouseEntry::STATE_ON_SHELVES,
+                ],
+            ],
+            BulkWarehouseEntry::class => [
+                'start' => [
+                    BulkWarehouseEntry::STATE_DRAFT,
+                ],
+                'finish' => [
+                    BulkWarehouseEntry::STATE_ON_SHELVES,
+                ],
+            ],
+            OutboundOrder::class => [
+                'start' => [
+                    OutboundOrder::STATE_CONFIRMING,
+                ],
+                'finish' => [
+                    OutboundOrder::STATE_FINISHED,
+                ],
+            ],
+            BulkOutboundOrder::class => [
+                'start' => [
+                    BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY,
+                    BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                    BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+                    BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                ],
+                'finish' => [
+                    BulkOutboundOrder::STATE_FINISHED,
+                ],
+            ],
         ];
     }
 
@@ -121,6 +168,90 @@ class BaseData
             $result[$modelName] = self::baseModelQuery($commodityId)[$modelName]['func']();
         }
         return $result;
+    }
+
+    /**
+     * 获取当前业务涉及到的产品id
+     */
+    public static function getBuCommodityIds($modelName, $modelId)
+    {
+        if (!in_array($modelName, array_keys(self::getModelList()))) {
+            throw new LogicException('不支持的模型：' . $modelName);
+        }
+        switch ($modelName) {
+            case WarehouseEntry::class:
+                return WarehouseEntry::query()
+                    ->with(['items'])
+                    ->where('id', $modelId)
+                    ->first()
+                    ->items
+                    ->pluck('commodity_id')
+                    ->unique()
+                    ->toArray();
+            case BulkWarehouseEntry::class:
+                return BulkWarehouseEntry::query()
+                    ->with(['items'])
+                    ->where('id', $modelId)
+                    ->first()
+                    ->items
+                    ->pluck('commodity_id')
+                    ->unique()
+                    ->toArray();
+            case OutboundOrder::class:
+                return OutboundOrder::query()
+                    ->with(['items'])
+                    ->where('id', $modelId)
+                    ->first()
+                    ->items
+                    ->pluck('commodity_id')
+                    ->unique()
+                    ->toArray();
+            case BulkOutboundOrder::class:
+                return BulkOutboundOrder::query()
+                    ->with(['items'])
+                    ->where('id', $modelId)
+                    ->first()
+                    ->items
+                    ->pluck('commodity_id')
+                    ->unique()
+                    ->toArray();
+            case WarehouseStorageTask::class:
+                $commodityId = WarehouseStorageTask::query()
+                    ->where('id', $modelId)
+                    ->first()
+                    ->commodity_id;
+                return [$commodityId];
+            case ReturnOrder::class:
+                return ReturnOrder::query()
+                    ->with(['items'])
+                    ->where('id', $modelId)
+                    ->first()
+                    ->items
+                    ->pluck('commodity_id')
+                    ->unique()
+                    ->toArray();
+            case ReturnPlanEntry::class:
+                return ReturnPlanEntry::query()
+                    ->with(['items'])
+                    ->where('id', $modelId)
+                    ->first()
+                    ->items
+                    ->pluck('commodity_id')
+                    ->unique()
+                    ->toArray();
+            case ReturnPlanEntryError::class:
+                return ReturnPlanEntryError::query()
+                    ->with(['entryBox.items'])
+                    ->where('id', $modelId)
+                    ->first()
+                    ->entryBox
+                    ->items
+                    ->pluck('commodity_id')
+                    ->unique()
+                    ->toArray();
+            default:
+                throw new LogicException('不支持的模型：' . $modelName);
+        }
     }
 
     /**
