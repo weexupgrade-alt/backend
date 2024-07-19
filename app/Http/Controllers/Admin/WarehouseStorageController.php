@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehousesStorage\ContainerRequest;
+use App\Http\Requests\Admin\WarehousesStorage\DeleteStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
@@ -153,5 +154,18 @@ class WarehouseStorageController extends BaseController
 
         $stockTake->runEvent('print');
         return $this->response();
+    }
+
+    /**
+     * 删除清点单
+     */
+    public function deleteStockTake($id, DeleteStockTakeRequest $request)
+    {
+        $stockTake = WarehouseEntriesStocktake::query()->findOrFail($id);
+        if (!in_array($stockTake->status, WarehouseEntriesStocktake::canDeleteState())) {
+            throw new LogicException('当前清点单的状态不允许删除');
+        }
+        $stockTake->delete();
+        return $this->response([], '删除成功');
     }
 }

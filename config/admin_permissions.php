@@ -253,6 +253,13 @@ return [
                 ],
             ],
             [
+                'key' => 'warehouse-storage-delete',
+                'name' => '删除清点单',
+                'values' => [
+                    'admin.warehouse-storage.delete'
+                ],
+            ],
+            [
                 'key' => 'storage-task-list',
                 'name' => '下架任务列表',
                 'values' => [
@@ -1067,6 +1074,13 @@ return [
                 'name' => '修改清点单打印',
                 'values' => [
                     'admin.warehouse-storage.stock-take-print'
+                ],
+            ],
+            [
+                'key' => 'bulk-warehouse-storage-delete',
+                'name' => '删除清点单',
+                'values' => [
+                    'admin.warehouse-storage.delete'
                 ],
             ],
             [
