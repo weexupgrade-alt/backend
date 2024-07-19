@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Home;
 
 use App\Commodity;
 use App\CommodityPlan;
+use App\Http\Requests\Home\CommodityMergePreprocessController\ConfirmCommodityPlanRequest;
 use App\Http\Requests\Home\CommodityMergePreprocessController\StoreCommodityPlanRequest;
 use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
 use App\Services\DataType\Scopes\DataTypeScope;
@@ -182,6 +183,17 @@ class CommodityMergePreprocessController extends BaseController
                 });
                 break;
         }
+
+        return $this->response([], "操作成功");
+    }
+
+    /**
+     * 确认处理计划
+     */
+    public function confirmCommodityPlan(ConfirmCommodityPlanRequest $request)
+    {
+        $commodityPlan = $request->input('commodityPlan');
+        $commodityPlan->confirm();
 
         return $this->response([], "操作成功");
     }

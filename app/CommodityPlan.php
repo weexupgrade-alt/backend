@@ -30,6 +30,7 @@ class CommodityPlan extends AppModel implements Auditable
      * @var string[]
      */
     public static $validationAttributes = [
+        'id'                => '产品处理计划',
         'fromCommodityIds'  => '来源产品',
         'planType'          => '计划类型',
         'toCommodity'       => '目标产品',
@@ -78,5 +79,28 @@ class CommodityPlan extends AppModel implements Auditable
     public function toCommodity()
     {
         return $this->hasOne(UniqueCommodity::class, 'id', 'to_commodity_id');
+    }
+
+    /**
+     * 确认处理计划
+     */
+    public function confirm()
+    {
+        // 判断是否有未完成的业务
+        // TODO
+        $hasProcessinigBusiness = true;
+
+        if (!$hasProcessinigBusiness) { /** @phpstan-ignore-line */
+            // 没有未完成的业务开始处理
+            $this->state = self::STATE_PROCESSING;
+            $this->save();
+
+            // 分发异步任务进行处理
+            // TODO
+        } else {
+            // 有完成的任务状态变为等待业务完成
+            $this->state = self::STATE_WAITING_FOR_BUSINESS_END;
+            $this->save();
+        }
     }
 }

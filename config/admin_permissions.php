@@ -2163,6 +2163,13 @@ return [
                 'values' => [
                     'admin.commodities-merge-preprocess.commodity-plans.store',
                 ],
+            ],
+            [
+                'key' => 'commodities-merge-preprocess-commodity-plans-confirm',
+                'name' => '确认产品处理计划',
+                'values' => [
+                    'admin.commodities-merge-preprocess.commodity-plans.confirm',
+                ],
             ]
         ]
     ],
