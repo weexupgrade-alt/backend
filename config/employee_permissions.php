@@ -1364,25 +1364,31 @@ return [
             [
                 'name' => '待处理产品',
                 'values' => [
-                    'admin.commodities-merge-preprocess.pending-commodities',
+                    'home.commodities-merge-preprocess.pending-commodities',
                 ],
             ],
             [
                 'name' => '产品处理计划列表',
                 'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans',
+                    'home.commodities-merge-preprocess.commodity-plans',
                 ],
             ],
             [
                 'name' => '创建产品处理计划',
                 'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans.store',
+                    'home.commodities-merge-preprocess.commodity-plans.store',
                 ],
             ],
             [
                 'name' => '确认产品处理计划',
                 'values' => [
-                    'admin.commodities-merge-preprocess.commodity-plans.confirm',
+                    'home.commodities-merge-preprocess.commodity-plans.confirm',
+                ],
+            ],
+            [
+                'name' => '作废产品处理计划',
+                'values' => [
+                    'home.commodities-merge-preprocess.commodity-plans.cancel',
                 ],
             ]
         ]

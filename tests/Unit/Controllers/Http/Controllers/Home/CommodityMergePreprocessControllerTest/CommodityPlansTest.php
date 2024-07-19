@@ -36,6 +36,7 @@ class CommodityPlansTest extends FeatureTestCase
             'name' =>  $commodityPlan->fromCommodity->declareChineseName,
             'categoryId' => $commodityPlan->fromCommodity->category_id,
             'state' => $commodityPlan->state,
+            'planType' => $commodityPlan->plan_type,
         ]));
         $resposne->assertOk();
 

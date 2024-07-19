@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Admin\CommodityMergePreprocessController\CancelCommodityPlanRequest;
 use App\Http\Requests\Admin\CommodityMergePreprocessController\ConfirmCommodityPlanRequest;
 use App\Http\Requests\Admin\CommodityMergePreprocessController\StoreCommodityPlanRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
@@ -75,6 +76,7 @@ class CommodityMergePreprocessController extends BaseController
         $name = $request->input('name');
         $categoryId = $request->input('categoryId');
         $state = $request->input('state');
+        $planType = $request->input('planType');
         $userId = $request->input('userId');
 
         $query = CommodityPlan::query()
@@ -88,6 +90,10 @@ class CommodityMergePreprocessController extends BaseController
 
         if ($state) {
             $query = $query->where('state', $state);
+        }
+
+        if ($planType) {
+            $query = $query->where('plan_type', $planType);
         }
 
         if ($barCode) {
@@ -200,6 +206,17 @@ class CommodityMergePreprocessController extends BaseController
     {
         $commodityPlan = $request->input('commodityPlan');
         $commodityPlan->confirm();
+
+        return $this->response([], "操作成功");
+    }
+
+    /**
+     * 作废处理计划
+     */
+    public function cancelCommodityPlan(CancelCommodityPlanRequest $request)
+    {
+        $commodityPlan = $request->input('commodityPlan');
+        $commodityPlan->cancel();
 
         return $this->response([], "操作成功");
     }

@@ -2170,6 +2170,13 @@ return [
                 'values' => [
                     'admin.commodities-merge-preprocess.commodity-plans.confirm',
                 ],
+            ],
+            [
+                'key' => 'commodities-merge-preprocess-commodity-plans-cancel',
+                'name' => '作废产品处理计划',
+                'values' => [
+                    'admin.commodities-merge-preprocess.commodity-plans.cancel',
+                ],
             ]
         ]
     ],

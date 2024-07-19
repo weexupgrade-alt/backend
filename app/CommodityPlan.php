@@ -7,6 +7,7 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class CommodityPlan extends AppModel implements Auditable
@@ -38,9 +39,9 @@ class CommodityPlan extends AppModel implements Auditable
 
     public const STATE_DRAFT = 'draft'; // 草稿
     public const STATE_PROCESSING = 'processing'; // 处理中
-    public const STATE_WAITING_FOR_BUSINESS_END = 'state_waiting_for_business_end'; // 等待业务完成
+    public const STATE_WAITING_FOR_BUSINESS_END = 'waiting_for_business_end'; // 等待业务完成
     public const STATE_PROCESSED = 'processed'; // 已处理
-    public const STATE_DELETED = 'DELETED'; // 已删除
+    public const STATE_DELETED = 'deleted'; // 已删除
 
     public const PLAN_TYPE_PRESERVE = 'preserve'; // 保留
     public const PLAN_TYPE_DELETE = 'delete'; // 删除
@@ -102,5 +103,23 @@ class CommodityPlan extends AppModel implements Auditable
             $this->state = self::STATE_WAITING_FOR_BUSINESS_END;
             $this->save();
         }
+    }
+
+    /**
+     * 作废处理计划
+     */
+    public function cancel()
+    {
+        DB::transaction(function () {
+            $this->state = self::STATE_DELETED;
+            $this->save();
+
+            // 删除唯一产品表的记录
+            if ($this->toCommodity) {
+                $this->toCommodity->delete();
+            }
+
+            $this->delete();
+        });
     }
 }
