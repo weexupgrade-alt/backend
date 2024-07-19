@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property integer $id
+ * @property String $platformSKUs
+ */
 class UniqueCommodity extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

@@ -26,6 +26,34 @@ class CommodityPlan extends AppModel implements Auditable
     ];
 
     /**
+     * 表单验证字段中文对照表
+     * @var string[]
+     */
+    public static $validationAttributes = [
+        'fromCommodityIds'  => '来源产品',
+        'planType'          => '计划类型',
+        'toCommodity'       => '目标产品',
+    ];
+
+    public const STATE_DRAFT = 'draft'; // 草稿
+    public const STATE_PROCESSING = 'processing'; // 处理中
+    public const STATE_WAITING_FOR_BUSINESS_END = 'state_waiting_for_business_end'; // 等待业务完成
+    public const STATE_PROCESSED = 'processed'; // 已处理
+    public const STATE_DELETED = 'DELETED'; // 已删除
+
+    public const PLAN_TYPE_PRESERVE = 'preserve'; // 保留
+    public const PLAN_TYPE_DELETE = 'delete'; // 删除
+    public const PLAN_TYPE_MODIFY = 'modify'; // 修改
+    public const PLAN_TYPE_MERGE = 'merge'; // 合并
+
+    public static $planTypesMap = [
+        self::PLAN_TYPE_PRESERVE,
+        self::PLAN_TYPE_DELETE,
+        self::PLAN_TYPE_MODIFY,
+        self::PLAN_TYPE_MERGE,
+    ];
+
+    /**
      * user
      * @return BelongsTo
      */

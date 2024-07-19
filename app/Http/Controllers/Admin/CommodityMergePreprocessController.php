@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\CommodityPlan;
+use App\Exceptions\LogicException;
+use App\Http\Requests\Admin\CommodityMergePreprocessController\StoreCommodityPlanRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
 use App\Services\DataType\Scopes\DataTypeScope;
+use App\UniqueCommodity;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class CommodityMergePreprocessController extends BaseController
 {
@@ -137,5 +141,54 @@ class CommodityMergePreprocessController extends BaseController
             ->paginate(50);
 
         return $this->response($commodityPlans);
+    }
+
+    /**
+     * 创建处理计划
+     */
+    public function storeCommodityPlan(StoreCommodityPlanRequest $request)
+    {
+        $fromCommodities = $request->input('fromCommodities');
+        $planType = $request->input('planType');
+        $toCommodity = $request->input('toCommodity');
+        $userId = $request->input('userId');
+
+        $commodityPlans = [];
+        switch ($planType) {
+            case CommodityPlan::PLAN_TYPE_DELETE:
+                // 删除
+                // 软删，不用创建唯一产品
+                foreach ($fromCommodities as $fromCommodity) {
+                    $commodityPlans[] = CommodityPlan::create([
+                        'plan_type'         => $planType,
+                        'user_id'           => $userId,
+                        'from_commodity_id' => $fromCommodity->id,
+                    ]);
+                }
+                break;
+            case CommodityPlan::PLAN_TYPE_PRESERVE:
+            case CommodityPlan::PLAN_TYPE_MERGE:
+            case CommodityPlan::PLAN_TYPE_MODIFY:
+                // 保留、修改、合并
+                // 创建唯一产品
+                DB::transaction(function () use ($fromCommodities, $planType, $toCommodity, $userId) {
+                    $uniqueCommodity = UniqueCommodity::create($toCommodity);
+                    $platformSKUs = [];
+                    foreach ($fromCommodities as $fromCommodity) {
+                        $commodityPlans[] = CommodityPlan::create([
+                            'plan_type'         => $planType,
+                            'user_id'           => $userId,
+                            'from_commodity_id' => $fromCommodity->id,
+                            'to_commodity_id'   => $uniqueCommodity->id,
+                        ]);
+                        $platformSKUs[] = $fromCommodity->SKU;
+                    }
+                    $uniqueCommodity->platformSKUs = implode(',', $platformSKUs);
+                    $uniqueCommodity->save();
+                });
+                break;
+        }
+
+        return $this->response([], "操作成功");
     }
 }

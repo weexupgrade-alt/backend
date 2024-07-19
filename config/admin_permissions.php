@@ -2152,9 +2152,16 @@ return [
             ],
             [
                 'key' => 'commodities-merge-preprocess-commodity-plans',
-                'name' => '产品处理计划',
+                'name' => '产品处理计划列表',
                 'values' => [
                     'admin.commodities-merge-preprocess.commodity-plans',
+                ],
+            ],
+            [
+                'key' => 'commodities-merge-preprocess-commodity-plans-store',
+                'name' => '创建产品处理计划',
+                'values' => [
+                    'admin.commodities-merge-preprocess.commodity-plans.store',
                 ],
             ]
         ]
