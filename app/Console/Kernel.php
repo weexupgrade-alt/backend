@@ -118,6 +118,7 @@ use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Console\Commands\Sys\Check\CheckContainerSupplyCommand;
 use App\Console\Commands\Sys\Check\CommodityTotalMountedCountCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck2;
@@ -398,6 +399,7 @@ class Kernel extends ConsoleKernel
         InitOrderBacklog::class,
         InitOrderBacklogCheck::class,
         StorageRelationCheck::class,
+        CheckContainerSupplyCommand::class,
     ];
 
     /**
@@ -495,6 +497,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(PgStatStatementsCheck::class)->dailyAt('07:10');
 
         $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
+        $schedule->command(CheckContainerSupplyCommand::class)->everyTwoMinutes();
     }
 
     /**

@@ -7,11 +7,12 @@ use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Lock\SimpleRoughLock;
+use Cache;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Redis;
 
 /**
  * LockableOrder: 可锁定订单，把订单锁定的相关逻辑抽象到这个类中
-
  * 大宗和小包订单继承自此类
  * @property int|string $warehouse_id
  * @property bool|null $stock_sufficiency
@@ -37,6 +38,8 @@ class LockableOrder extends AppModel
     const STATE_SORTING = 'sorting';
     const STATE_SORTED = 'sorted';
 
+    private $areaRack = 0; // 流通区发货 SKU 数
+    private $areaStack = 0; // 密集区发货 SKU 数
 
     /**
      * 判断是否大宗订单
@@ -285,6 +288,20 @@ class LockableOrder extends AppModel
     }
 
 
+    public function validTryLockItem()
+    {
+        // 1, 如果订单有某个 sku 总库存不足，也就是订单为缺货，则不生成下架方案
+        if ($this->refresh()->stock_sufficiency !== true) {
+            Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 为缺货，不生成下架方案");
+            return false;
+        }
+        if ($this->is_transport === true) {
+            Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 为转运订单，不生成下架方案");
+            return false;
+        }
+        return true;
+    }
+
     /**
      * 1. 对于流通区发货的SKU，在确认时，就为其锁定库存(生成下架方案)
      * 2. 根据每个订单商品的发货区域标记订单的发货区域为：stack/密集区,rack/流通区,mix/混合区
@@ -292,19 +309,12 @@ class LockableOrder extends AppModel
     public function tryLockItems()
     {
         Helper::writeLog('item_lock', 'into try lock item');
-        // 1, 如果订单有某个 sku 总库存不足，也就是订单为缺货，则不生成下架方案
-        if ($this->refresh()->stock_sufficiency !== true) {
-            Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 为缺货，不生成下架方案");
-            return;
-        }
-        if ($this->is_transport === true) {
-            Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 为转运订单，不生成下架方案");
+
+        if (!$this->validTryLockItem()) {
             return;
         }
 
         \DB::transaction(function () {
-            $areaRack = 0; // 流通区发货 SKU 数
-            $areaStack = 0; // 密集区发货 SKU 数
             foreach ($this->items as $item) {
                 if ($item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY) {
                     Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 库存已经标记充足，跳过");
@@ -317,86 +327,21 @@ class LockableOrder extends AppModel
                 Helper::writeLog('item_lock', $item);
                 // sku 为流通区发货的情况
                 if ($item->commodity->getOutboundArea($this->warehouse_id) == Warehouse::AREA_RACK) {
-                    Helper::writeLog('item_lock', 'sku 为流通区发货的情况');
-                    $query = $this->isBulkOrder() ? BulkWarehouseStorage::query()->whereIn('type', [
-                        BulkWarehouseStorage::TYPE_BOX,
-                        BulkWarehouseStorage::TYPE_TRUCK,
-                        null,
-                    ]) : WarehousesStorage::query();
-                    $container = $query->where([
-                        'warehouse_id' => $this->warehouse_id,
-                        'commodity_id' => $item->commodity->id,
-                        'storage_area' => Warehouse::AREA_RACK,
-                    ])->first();
-                    Helper::writeLog('item_lock', $container);
-                    if (empty($container)) {
-                        $message = "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 为流通区发货，未找到流通区储位";
-                        Helper::writeLog('item_lock', $message);
-                        throw new LogicException($message);
-                    }
-                    $countRackFree = $container->countFree(); // 流通区未锁定数量
-                    Helper::writeLog('item_lock', $countRackFree);
-                    $countStack = $item->commodity->totalCountByWarehouse($this->warehouse_id, Warehouse::AREA_STACK);
-                    Helper::writeLog('item_lock', $countStack);
-
-                    // 3. 如果该 sku 发货数量，大于流通区储位容量，则状态置为：超过储位上限
-                    if ($container->maxcount < $item['count']) {
-                        $item->lock_status = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
-                        $item->save();
-                        Helper::writeLog('item_lock', $item->lock_status);
-                    } elseif ($countRackFree < $item['count'] && $countStack + $countRackFree >= $item['count']) {
-                        // 4. 流通区未锁定库存不足，但是流通区+密集区满足需求，状态置为：等待补货
-                        $item->lock_status = OrderItem::SKU_WAIT_SUPPLY;
-                        $item->save();
-                        Helper::writeLog('item_lock', $item->lock_status);
-                    } else {
-                        // 5. 逻辑走到这里，应当是库存充足，生成下架方案
-                        $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
-                        Helper::writeLog('item_lock', $item->lock_status);
-                        $item->save();
-                        $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'tryLockRack');
-                        WarehousesStorageCommoditiesBacklog::generate(
-                            $item->commodity->id,
-                            $this->warehouse_id,
-                            $item->count,
-                            $this->id,
-                            $this->isBulkOrder() ? WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER :
-                                WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
-                        );
-                        Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
-                    }
-
-                    // 统计发货区域
-                    $areaRack++;
+                    $this->backlogByRack($item);
                 } else {
-                    // 走到这里是密集区发货，且订单整体来说是有货的情况，那么密集区是够发的，可以直接生成下架方案
-                    $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
-                    Helper::writeLog('item_lock', $item->lock_status);
-                    $item->save();
-                    $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'tryLockStack');
-                    WarehousesStorageCommoditiesBacklog::generate(
-                        $item->commodity->id,
-                        $this->warehouse_id,
-                        $item->count,
-                        $this->id,
-                        $this->isBulkOrder() ? WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER :
-                            WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
-                    );
-                    Commodity::releaseLock($lock, $item->commodity->id, 'tryLockStack');
-
-                    // 统计发货区域
-                    $areaStack++;
+                    // 走到这里是密集区发货，且订单整体来说是有货( stock_suffiency = true )的情况，那么密集区是够发的，可以直接生成下架方案
+                    $this->backlogByStack($item);
                 }
             }
 
             // 流通区拣货
-            if (0 != $areaRack && 0 == $areaStack) {
+            if (0 != $this->areaRack && 0 == $this->areaStack) {
                 $this->sort_area = OutboundOrder::SORT_AREA_RACK;
                 // 密集区拣货
-            } elseif (0 != $areaStack && 0 == $areaRack) {
+            } elseif (0 != $this->areaStack && 0 == $this->areaRack) {
                 $this->sort_area = OutboundOrder::SORT_AREA_STACK;
                 // 混合拣货
-            } elseif (0 != $areaRack && 0 != $areaStack) {
+            } elseif (0 != $this->areaRack && 0 != $this->areaStack) {
                 $this->sort_area = OutboundOrder::SORT_AREA_MIX;
             }
             $this->save();
@@ -470,5 +415,130 @@ class LockableOrder extends AppModel
                 }
             });
         });
+    }
+
+    /**
+     * 流通区生成下架方案
+     * @param mixed $item
+     * @throws Exceptions\InventoryException
+     * @throws LogicException
+     */
+    function backlogByRack(mixed $item)
+    {
+        Helper::writeLog('item_lock', 'sku 为流通区发货的情况');
+        $containerRack = $this->getContainerRack($item->commodity_id);
+        Helper::writeLog('item_lock', $containerRack);
+        if (empty($containerRack)) {
+            $message = "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 为流通区发货，未找到流通区储位";
+            Helper::writeLog('item_lock', $message);
+            throw new LogicException($message);
+        }
+        $countRackFree = $containerRack->countFree(); // 流通区未锁定数量
+        Helper::writeLog('item_lock', $countRackFree);
+
+        $containerStacks = $this->getContainerStacks($item->commodity_id);
+        $containerStacksFree = 0; // 统计密集区可用数量
+        foreach ($containerStacks as $containerStack) {
+            $containerStacksFree += $containerStack->countFree();
+        }
+
+        // 如果流通区不够，密集区够，转由密集区发货：https://github.com/zipto/backend-app/issues/2826
+        if ($countRackFree < $item['count'] && $containerStacksFree >= $item['count']) {
+            Helper::writeLog('item_lock', "订单{$this->orderId} 的商品：{$item->commodity_id}，订单需要库存:{$item['count']} 流通区可用库存为：{$countRackFree}，密集区可用库存为：{$containerStacksFree}，转由密集区发货");
+
+            $field = "{$item->commodity_id}-{$this->warehouse_id}";
+            if (!Redis::hexists("container_supply", $field)) {
+                Redis::hset("container_supply", $field, now()->addDay()->timestamp); // 这个时间戳之前，应该要补货；
+            }
+            $this->backlogByStack($item);
+        } elseif ($containerRack->maxcount < $item['count']) { // 超过储位上线
+            $item->lock_status = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
+            $item->save();
+            Helper::writeLog('item_lock', $item->lock_status);
+        } elseif ($countRackFree < $item['count'] && $containerStacksFree + $countRackFree >= $item['count']) { // 流通区 和 密集区各自都不够，但是加起来是够的，那么为 等待补货
+            // 4. 流通区未锁定库存不足，但是流通区+密集区满足需求，状态置为：等待补货
+            $item->lock_status = OrderItem::SKU_WAIT_SUPPLY;
+            $item->save();
+            Helper::writeLog('item_lock', $item->lock_status);
+        } else {
+            // 5. 逻辑走到这里，应当是库存充足，生成下架方案
+            $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
+            Helper::writeLog('item_lock', $item->lock_status);
+            $item->save();
+            $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'tryLockRack');
+            WarehousesStorageCommoditiesBacklog::generate(
+                $item->commodity->id,
+                $this->warehouse_id,
+                $item->count,
+                $this->id,
+                $this->isBulkOrder() ? WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER :
+                    WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
+            );
+            Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
+            $this->areaRack++; // 统计发货区域
+        }
+    }
+
+    /**
+     * 密集区生成下架方案
+     * @param mixed $item
+     * @throws Exceptions\InventoryException
+     * @throws LogicException
+     */
+    function backlogByStack(mixed $item)
+    {
+        $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
+        Helper::writeLog('item_lock', $item->lock_status);
+        $item->save();
+        $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'tryLockStack');
+        WarehousesStorageCommoditiesBacklog::generate(
+            $item->commodity->id,
+            $this->warehouse_id,
+            $item->count,
+            $this->id,
+            $this->isBulkOrder() ? WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER :
+                WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            [],
+            Warehouse::AREA_STACK
+        );
+        Commodity::releaseLock($lock, $item->commodity->id, 'tryLockStack');
+        $this->areaStack++; // 统计发货区域
+    }
+
+    /**
+     * @param mixed $item
+     * 获得某个商品的流通区储位
+     * 返回单个储位
+     */
+    public function getContainerRack($commodityId)
+    {
+        $query = $this->isBulkOrder() ? BulkWarehouseStorage::query()->whereIn('type', [
+            BulkWarehouseStorage::TYPE_BOX,
+            BulkWarehouseStorage::TYPE_TRUCK,
+            null,
+        ]) : WarehousesStorage::query();
+        return $query->where([
+            'warehouse_id' => $this->warehouse_id,
+            'commodity_id' => $commodityId,
+            'storage_area' => Warehouse::AREA_RACK,
+        ])->first();
+    }
+
+    /**
+     * @param mixed $item
+     * 获得某个商品的 密集区储位，返回集合
+     */
+    public function getContainerStacks($commodityId)
+    {
+        $query = $this->isBulkOrder() ? BulkWarehouseStorage::query()->whereIn('type', [
+            BulkWarehouseStorage::TYPE_BOX,
+            BulkWarehouseStorage::TYPE_TRUCK,
+            null,
+        ]) : WarehousesStorage::query();
+        return $query->where([
+            'warehouse_id' => $this->warehouse_id,
+            'commodity_id' => $commodityId,
+            'storage_area' => Warehouse::AREA_STACK,
+        ])->get();
     }
 }
