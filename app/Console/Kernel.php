@@ -85,6 +85,7 @@ use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
+use App\Console\Commands\Ones\CommodityMergePreprocess\InsertUniqueCommodities;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkCommodityDiscardRecordsAddContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageAddNumberContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageMapingNumberContainerIdCommand;
@@ -300,6 +301,9 @@ class Kernel extends ConsoleKernel
         AddPermissionsToRoleNewBulkWarehouse304::class,
         AddPermissionsToRoleNewBulkWarehouse305::class,
         AddPermissionsToRoleNewBulkWarehouse306::class,
+
+        // 商品合并预处理
+        InsertUniqueCommodities::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
