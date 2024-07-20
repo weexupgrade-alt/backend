@@ -31,6 +31,7 @@ class CommodityMergePreprocessController extends BaseController
             ->whereRaw('(user_id, "SKU") IN (
                 SELECT user_id, "SKU"
                 FROM v2_commodities
+                WHERE deleted_at IS NULL
                 GROUP BY user_id, "SKU"
                 HAVING COUNT(*) > 1
             )')
@@ -58,8 +59,8 @@ class CommodityMergePreprocessController extends BaseController
             });
         }
 
-        $commodities = $query->orderBy('id')
-            ->orderBy('SKU')
+        $commodities = $query->orderBy('SKU')
+            ->orderBy('id')
             ->paginate(50);
 
         return $this->response($commodities);
