@@ -161,7 +161,7 @@ class ValidateSourceMiddleware
         $forbidden = false;
         if ($signature) {
             $timestamp = self::decryptString($signature);
-            Helper::writeLog('validate_source', $request->path() . "signature: " . $signature . " timestamp: " . $timestamp);
+            Helper::writeLog('validate_source', $request->path() . " userid: " . $userId . " signature: " . $signature . " timestamp: " . $timestamp);
             if ($timestamp === false || Carbon::now()->timestamp - $timestamp > self::REQUEST_TIME_LIMIT) {
                 $forbidden = true;
             }
