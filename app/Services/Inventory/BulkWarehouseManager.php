@@ -550,7 +550,6 @@ class BulkWarehouseManager
             $log->setCommodity($item->commodity);
             $log->newSaveLog();
 
-            $beforeQuantity -= $item->mounted_count;
             $item->commodity->deduceWarehouseMountedCount($item->mounted_count, $item->warehouse_id);
             $item->mounted_count = 0;
             $item->save();
