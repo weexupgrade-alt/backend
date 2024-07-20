@@ -527,7 +527,7 @@ class BulkWarehouseManager
     {
         $container = $box->container;
         foreach ($box->items as $item) {
-            $beforeQuantity = $item->commodity->warehouseMountedCountRealTime($item->warehouse_id);
+            $beforeQuantity = $item->commodity->warehouseMountedCountRealTime($container->warehouse_id);
 
             if (!$item->warehouse_id) { // 避免转运批次，没有填充warehouse_id，而报错。 暂时过度方案，可能有更好解法
                 $item->warehouse_id = $container->warehouse_id;
@@ -550,6 +550,7 @@ class BulkWarehouseManager
             $log->setCommodity($item->commodity);
             $log->newSaveLog();
 
+            $beforeQuantity -= $item->mounted_count;
             $item->commodity->deduceWarehouseMountedCount($item->mounted_count, $item->warehouse_id);
             $item->mounted_count = 0;
             $item->save();
