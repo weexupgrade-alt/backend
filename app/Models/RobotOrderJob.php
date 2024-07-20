@@ -148,7 +148,10 @@ class RobotOrderJob extends Model implements Auditable
             self::STATE_CANCELING_FROM_HOLD,
             self::STATE_CANCELING_FROM_PROCESSING,
             self::STATE_CANCELED,
-            self::STATE_UPDATING
+            self::STATE_UPDATING,
+            self::STATE_DELETED,
+            self::STATE_MANUAL_SORTED,
+            self::STATE_DESTROYED,
         ];
     }
     public static function getJobMethods()

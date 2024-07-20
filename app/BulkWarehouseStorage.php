@@ -481,8 +481,8 @@ class BulkWarehouseStorage extends Storage implements Auditable
                 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no'
             )
             ->where('v2_warehouses_storages.warehouse_id', $warehouseId)
-            ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId)
-            ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
+            ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId);
+//            ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
 
         if ($ignoreMountedEmpty === false) {
             // 默认只从该产品还有库存的储位批次中，按先进先出原则取

@@ -58,6 +58,7 @@ trait AdminRoleUser
             "admin.import-82793-bulk-warehouse-entries",
             "admin.import-82793-bulk-outbound-orders",
             'admin.get-filters.index',
+            'admin.mobile.get-login-code',
             'admin.user-statements.get-user-id-from-order-id',
         ];
 
