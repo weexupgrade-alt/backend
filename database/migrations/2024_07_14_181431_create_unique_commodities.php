@@ -21,8 +21,9 @@ class CreateUniqueCommodities extends Migration
         // 删除 data_type 字段，设置 barCode,SKU 为 unique
         Schema::table('unique_commodities', function (Blueprint $table) {
             $table->dropColumn('data_type');
-            $table->unique(['barCode']);
-            $table->unique(['SKU']);
+            // 因为还存在不同用户 SKU、barCode 冲突的数据所以暂时去掉这两个字段的 unique 校验
+            // $table->unique(['barCode']);
+            // $table->unique(['SKU']);
         });
     }
 

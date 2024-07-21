@@ -9,7 +9,9 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property integer $id
+ * @property String $barCode
  * @property String $platformSKUs
+ * @property String $platformBarCodes
  */
 class UniqueCommodity extends AppModel implements Auditable
 {

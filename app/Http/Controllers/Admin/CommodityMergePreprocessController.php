@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
-use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\CommodityMergePreprocessController\CancelCommodityPlanRequest;
 use App\Http\Requests\Admin\CommodityMergePreprocessController\ConfirmCommodityPlanRequest;
 use App\Http\Requests\Admin\CommodityMergePreprocessController\StoreCommodityPlanRequest;
@@ -18,6 +18,9 @@ class CommodityMergePreprocessController extends BaseController
 {
     use \App\Http\Controllers\Traits\CommoditiesController;
 
+    /**
+     * 待处理的商品列表
+     */
     public function pendingCommodities(IndexRequest $request)
     {
         $barCode = $request->input('barCode');
@@ -30,6 +33,7 @@ class CommodityMergePreprocessController extends BaseController
             ->whereRaw('(user_id, "SKU") IN (
                 SELECT user_id, "SKU"
                 FROM v2_commodities
+                WHERE deleted_at IS NULL
                 GROUP BY user_id, "SKU"
                 HAVING COUNT(*) > 1
             )');
@@ -60,8 +64,8 @@ class CommodityMergePreprocessController extends BaseController
             $query->where('user_id', $userId);
         }
 
-        $commodities = $query->orderBy('id')
-            ->orderBy('SKU')
+        $commodities = $query->orderBy('SKU')
+            ->orderBy('id')
             ->paginate(50);
 
         return $this->response($commodities);
@@ -158,6 +162,7 @@ class CommodityMergePreprocessController extends BaseController
         $fromCommodities = $request->input('fromCommodities');
         $planType = $request->input('planType');
         $toCommodity = $request->input('toCommodity');
+        $warehouseId = Commodity::currentWarehouse();
         $userId = $request->input('userId');
 
         $commodityPlans = [];
@@ -178,10 +183,30 @@ class CommodityMergePreprocessController extends BaseController
             case CommodityPlan::PLAN_TYPE_MODIFY:
                 // 保留、修改、合并
                 // 创建唯一产品
-                DB::transaction(function () use ($fromCommodities, $planType, $toCommodity, $userId) {
+                DB::transaction(function () use ($fromCommodities, $planType, $toCommodity, $userId, $warehouseId) {
                     $uniqueCommodity = UniqueCommodity::create($toCommodity);
                     $platformSKUs = [];
+                    $platformBarCodes = [];
+
+                    // 按大宗、小包统计来源产品
+                    $commodities = [];
+                    $bulkCommodities = [];
                     foreach ($fromCommodities as $fromCommodity) {
+                        // 统计来源商品类型及库存
+                        if ('bulk_commodity' == $fromCommodity->data_type) {
+                            $bulkCommodity = BulkCommodity::query()->find($fromCommodity->id);
+                            $bulkCommodities[$fromCommodity->id] = [
+                                'barCode' => $fromCommodity->barCode,
+                                'total_mounted_count' => $bulkCommodity->warehouseMountedCount($warehouseId),
+                            ];
+                        } else {
+                            $commodity = Commodity::query()->find($fromCommodity->id);
+                            $commodities[$fromCommodity->id] = [
+                                'barCode' => $fromCommodity->barCode,
+                                'total_mounted_count' => $commodity->warehouseMountedCount($warehouseId),
+                            ];
+                        }
+
                         $commodityPlans[] = CommodityPlan::create([
                             'plan_type'         => $planType,
                             'user_id'           => $userId,
@@ -189,8 +214,30 @@ class CommodityMergePreprocessController extends BaseController
                             'to_commodity_id'   => $uniqueCommodity->id,
                         ]);
                         $platformSKUs[] = $fromCommodity->SKU;
+                        $platformBarCodes[] = $fromCommodity->barCode;
                     }
                     $uniqueCommodity->platformSKUs = implode(',', $platformSKUs);
+                    $uniqueCommodity->platformBarCodes = implode(',', $platformBarCodes);
+
+                    // 判断保留哪个条码
+                    if (empty($commodities) && !empty($bulkCommodities)) {
+                        // 只有大宗商品，找出大宗商品中 total_mounted_count 最大的商品的 barCode
+                        $bulkCommodities = array_values($bulkCommodities);
+                        usort($bulkCommodities, function ($a, $b) {
+                            return $b['total_mounted_count'] - $a['total_mounted_count'];
+                        });
+                        $bulkCommodity = $bulkCommodities[0];
+                        $uniqueCommodity->barCode = $bulkCommodity['barCode'];
+                    } elseif (!empty($commodities)) {
+                        // 有小包商品，找出小包商品中 total_mounted_count 最大的商品的 barCode
+                        $commodities = array_values($commodities);
+                        usort($commodities, function ($a, $b) {
+                            return $b['total_mounted_count'] - $a['total_mounted_count'];
+                        });
+                        $commodity = $commodities[0];
+                        $uniqueCommodity->barCode = $commodity['barCode'];
+                    }
+
                     $uniqueCommodity->save();
                 });
                 break;
