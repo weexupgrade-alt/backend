@@ -293,7 +293,8 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->get(
             route('bulk.commodities.storage-records', [
                 'queryCommodityName' => 'rem',
-                'queryType' => 'transfer',
+                'changeMethod' => 'transfer',
+                'queryType' => 'in',
                 'warehouseId' => 1,
                 'queryDateRange' => '2023-01-01 - 2023-06-08'
             ])
@@ -312,7 +313,8 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->get(
             route('bulk.commodities.storage-records', [
                 'queryCommodityName' => 'rem',
-                'queryType' => 'transfer',
+                'changeMethod' => 'transfer',
+                'queryType' => 'out',
                 'warehouseId' => 1,
                 'queryDateRange' => '2023-01-01 - 2023-04-01',
                 'exportExcel' => true
@@ -332,7 +334,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->get(
             route('bulk.commodities.storage-records', [
                 'queryCommodityName' => 'rem',
-                'queryType' => 'transfer',
+                'changeMethod' => 'transfer',
                 'warehouseId' => 1,
                 'queryDateRange' => '2023-01-01 - 2023-06-31',
                 'exportExcel' => true
@@ -358,7 +360,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->get(
             route('bulk.commodities.storage-records', [
                 'queryCommodityName' => 'rem',
-                'queryType' => 'transfer',
+                'changeMethod' => 'transfer',
                 'warehouseId' => 1,
                 'exportExcel' => true
             ])
