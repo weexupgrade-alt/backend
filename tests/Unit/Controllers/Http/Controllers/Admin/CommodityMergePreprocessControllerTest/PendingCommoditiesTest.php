@@ -4,6 +4,8 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\CommodityMergePreprocess
 
 use App\BulkCommodity;
 use App\Commodity;
+use App\CommodityPlan;
+use App\UniqueCommodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
@@ -49,6 +51,29 @@ class PendingCommoditiesTest extends FeatureTestCase
             'SKU' => $sku2,
         ]);
 
+        // 创建重复但是已经创建处理计划的商品
+        $sku3 = 'SKU' . $this->user->id . '03';
+        $uniqueCommodity3 = factory(UniqueCommodity::class)->create();
+        $commodity3 = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku3,
+            'barCode' => $this->user->id . '01',
+        ]);
+
+        $bulkCommodity3 = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku3,
+        ]);
+
+        factory(CommodityPlan::class)->create([
+            'from_commodity_id' => $commodity3->id,
+            'to_commodity_id' => $uniqueCommodity3->id,
+        ]);
+
+        factory(CommodityPlan::class)->create([
+            'from_commodity_id' => $bulkCommodity3->id,
+            'to_commodity_id' => $uniqueCommodity3->id,
+        ]);
         $resposne = $this->adminSignIn()->get(route('admin.commodities-merge-preprocess.pending-commodities'));
         $resposne->assertOk();
 
@@ -57,6 +82,9 @@ class PendingCommoditiesTest extends FeatureTestCase
 
         // SKU 不重复的商品不应该出现在查询结果
         $resposne->assertDontSee($sku2);
+
+        // 已创建计划的SKU重复商品不应出现在查询结果
+        $resposne->assertDontSee($sku3);
 
         // 测试查询条件
         $resposne1 = $this->adminSignIn()->get(route('admin.commodities-merge-preprocess.pending-commodities', [

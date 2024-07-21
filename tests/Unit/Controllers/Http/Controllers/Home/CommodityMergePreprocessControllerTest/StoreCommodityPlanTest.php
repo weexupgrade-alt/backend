@@ -44,6 +44,13 @@ class StoreCommodityPlanTest extends FeatureTestCase
             'SKU' => $sku1,
         ]);
 
+        // 创建一个 SKU1 的已删除的唯一产品，不会提示 SKU、barCode 重复
+        factory(UniqueCommodity::class)->create([
+            'SKU' => $sku1,
+            'barCode' => $commodity->barCode,
+            'deleted_at' => now(),
+        ]);
+
         $resposne = $this->signIn($this->user)->post(route('home.commodities-merge-preprocess.commodity-plans.store', [
             'fromCommodityIds' => [
                 $commodity->id,
@@ -51,8 +58,8 @@ class StoreCommodityPlanTest extends FeatureTestCase
             ],
             'planType' => CommodityPlan::PLAN_TYPE_MERGE,
             'toCommodity' => [
-                "SKU" => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
-                "barCode" => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
+                "SKU" => $sku1,
+                "barCode" => $commodity->barCode,
                 'declareEnglishName' => $this->faker->realText(20),
                 'declareChineseName' => $this->faker->realText(20),
                 'description' => $this->faker->realText(20),
@@ -306,10 +313,10 @@ class StoreCommodityPlanTest extends FeatureTestCase
             'state' => CommodityPlan::STATE_DRAFT,
         ])->count());
 
-        // 断言没有生成「唯一产品」
-        $this->assertEquals(0, UniqueCommodity::query()->where([
+        // 断言有没有生成「唯一产品」
+        $this->assertEquals(1, UniqueCommodity::query()->where([
             'user_id' => $this->user->id,
-            'platformSKUs' => $commodity->SKU,
+            'SKU' => $commodity->SKU,
         ])->count());
     }
 

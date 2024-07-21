@@ -36,6 +36,7 @@ class CommodityMergePreprocessController extends BaseController
                 GROUP BY user_id, "SKU"
                 HAVING COUNT(*) > 1
             )')
+            ->whereDoesntHave('commodityPlan')
             ->where('user_id', \auth()->id());
 
         if ($barCode) {
@@ -141,7 +142,7 @@ class CommodityMergePreprocessController extends BaseController
             });
         }
 
-        $commodityPlans = $query->orderBy('id')
+        $commodityPlans = $query->orderBy('id', 'desc')
             ->paginate(50);
 
         return $this->response($commodityPlans);
@@ -163,10 +164,12 @@ class CommodityMergePreprocessController extends BaseController
                 // 删除
                 // 软删，不用创建唯一产品
                 foreach ($fromCommodities as $fromCommodity) {
+                    $uniqueCommodity = UniqueCommodity::create($fromCommodity->toArray());
                     $commodityPlans[] = CommodityPlan::create([
                         'plan_type'         => $planType,
                         'user_id'           => \auth()->id(),
                         'from_commodity_id' => $fromCommodity->id,
+                        'to_commodity_id'   => $uniqueCommodity->id,
                     ]);
                 }
                 break;
@@ -255,7 +258,15 @@ class CommodityMergePreprocessController extends BaseController
     public function cancelCommodityPlan(CancelCommodityPlanRequest $request)
     {
         $commodityPlan = $request->input('commodityPlan');
-        $commodityPlan->cancel();
+        // 查询目标产品的所有处理计划进行作废
+        $commodityPlans = CommodityPlan::query()
+            ->where('user_id', \auth()->id())
+            ->where('to_commodity_id', $commodityPlan->to_commodity_id)
+            ->get();
+
+        foreach ($commodityPlans as $commodityPlan) {
+            $commodityPlan->cancel();
+        }
 
         return $this->response([], "操作成功");
     }
