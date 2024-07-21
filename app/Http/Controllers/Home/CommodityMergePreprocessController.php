@@ -36,6 +36,7 @@ class CommodityMergePreprocessController extends BaseController
                 GROUP BY user_id, "SKU"
                 HAVING COUNT(*) > 1
             )')
+            ->whereDoesntHave('commodityPlan')
             ->where('user_id', \auth()->id());
 
         if ($barCode) {

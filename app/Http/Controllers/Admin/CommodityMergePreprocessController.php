@@ -36,7 +36,8 @@ class CommodityMergePreprocessController extends BaseController
                 WHERE deleted_at IS NULL
                 GROUP BY user_id, "SKU"
                 HAVING COUNT(*) > 1
-            )');
+            )')
+            ->whereDoesntHave('commodityPlan');
 
         if ($barCode) {
             $queryBarCode = explode(',', $barCode);
