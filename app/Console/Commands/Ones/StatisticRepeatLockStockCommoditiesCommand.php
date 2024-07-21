@@ -148,7 +148,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         Helper::WriteLog($this->logFile, '订单所需数量:' . $needCount);
 
         $sortingCount = $commodityWarehouse->sorting_count;
-        if ($sortingCount > $needCount) {
+        if ($sortingCount != $needCount) {
             // 从获取 $commodityWarehouse 时，到此刻也许已经有其他进程释放了库存，获取最新的 sorting_count
             $sortingCount = $commodityWarehouse->refresh()->sorting_count;
         }
