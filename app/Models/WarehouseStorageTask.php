@@ -16,6 +16,7 @@ use App\MessageHelper;
 use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -389,8 +390,13 @@ class WarehouseStorageTask extends Model implements Auditable
         $storageClass = $this->isBulkSource() ? BulkWarehouseStorage::class : WarehousesStorage::class;
         $commodityClass = $this->isBulkSource() ? BulkCommodity::class : Commodity::class;
         /** @var WarehousesStorage|BulkWarehouseStorage $fromContainer */
-        $fromContainer = $storageClass::find($this->log->meta['from_container_id']);
+        $fromContainer = $storageClass::query()
+                ->withoutGlobalScope(DataTypeScope::class)
+                ->find($this->log->meta['from_container_id']);
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
+            // 先切换数据类型
+            $targetContainer->data_type = $commodityClass == BulkCommodity::class ? 'bulk_commodity' : 'commodity';
+            $targetContainer->save();
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
             if ($targetContainer->maxcount == 0) {
                 $targetContainer->maxcount = $fromContainer->maxcount;
@@ -488,8 +494,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
                 $commodityClass::updateOutboundAreaStatic($this->commodity_id, $this->warehouse_id, $orderArea);
             }
-            // 设置储位类型
-            $targetContainer->data_type = $commodity->data_type;
+            $targetContainer->user_id = $commodity->user_id;
             $targetContainer->commodity_id = $this->commodity_id;
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;
