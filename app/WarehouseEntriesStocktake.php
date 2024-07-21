@@ -15,6 +15,7 @@ use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -30,6 +31,7 @@ class WarehouseEntriesStocktake extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use StateMachine;
+    use SoftDeletes;
 
     protected $table = 'warehouse_entries_stocktake';
 
@@ -48,6 +50,15 @@ class WarehouseEntriesStocktake extends Model implements Auditable
     public const STATUS_FINISHED = 'finished'; // 已上架
     public const STATUS_CANCELED = 'canceled'; // 已取消
     public const STATUS_REJECTED = 'rejected'; // 已取消
+
+    public static function canDeleteState()
+    {
+        return [
+            self::STATUS_WAIT_PUT,
+            self::STATUS_WAIT_PRINT,
+            self::STATUS_PRINTED,
+        ];
+    }
 
     public function __construct(array $attributes = [])
     {

@@ -38,6 +38,7 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse20240719;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\BulkStorage3UpdateOldTableName;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\InventoryLogs\OneMergeInventoryLogsTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\InventoryLogs\TwoUnifyAllInventoryLogsData;
@@ -302,6 +303,7 @@ class Kernel extends ConsoleKernel
         AddPermissionsToRoleNewBulkWarehouse304::class,
         AddPermissionsToRoleNewBulkWarehouse305::class,
         AddPermissionsToRoleNewBulkWarehouse306::class,
+        AddPermissionsToRoleNewBulkWarehouse20240719::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致

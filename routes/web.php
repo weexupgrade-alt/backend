@@ -384,6 +384,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('return-plan-entry-errors/change-barcode-put-away', 'ReturnPlanEntryErrorsController@changeBarcodePutAway')->name('admin.return-plan-entry-errors.charge-barcode-put-away');
     //大宗异常货物认领
     Route::post('return-plan-entry-errors/claim-barcode-put-away', 'ReturnPlanEntryErrorsController@claimBarcodePutAway')->name('admin.return-plan-entry-errors.claim-barcode-put-away');
+    // 删除清点单
+    Route::delete('warehouse-storage/delete/{id}', 'WarehouseStorageController@deleteStockTake')->name('admin.warehouse-storage.delete');
     /**
      * 储位3.0新增接口 结束
      */
