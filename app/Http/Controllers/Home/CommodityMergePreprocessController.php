@@ -141,7 +141,7 @@ class CommodityMergePreprocessController extends BaseController
             });
         }
 
-        $commodityPlans = $query->orderBy('id')
+        $commodityPlans = $query->orderBy('id', 'desc')
             ->paginate(50);
 
         return $this->response($commodityPlans);
