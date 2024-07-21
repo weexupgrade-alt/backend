@@ -313,10 +313,10 @@ class StoreCommodityPlanTest extends FeatureTestCase
             'state' => CommodityPlan::STATE_DRAFT,
         ])->count());
 
-        // 断言没有生成「唯一产品」
-        $this->assertEquals(0, UniqueCommodity::query()->where([
+        // 断言有没有生成「唯一产品」
+        $this->assertEquals(1, UniqueCommodity::query()->where([
             'user_id' => $this->user->id,
-            'platformSKUs' => $commodity->SKU,
+            'SKU' => $commodity->SKU,
         ])->count());
     }
 

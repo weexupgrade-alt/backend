@@ -172,10 +172,12 @@ class CommodityMergePreprocessController extends BaseController
                 // 删除
                 // 软删，不用创建唯一产品
                 foreach ($fromCommodities as $fromCommodity) {
+                    $uniqueCommodity = UniqueCommodity::create($fromCommodity->toArray());
                     $commodityPlans[] = CommodityPlan::create([
                         'plan_type'         => $planType,
                         'user_id'           => $userId,
                         'from_commodity_id' => $fromCommodity->id,
+                        'to_commodity_id'   => $uniqueCommodity->id,
                     ]);
                 }
                 break;
