@@ -95,6 +95,79 @@ class StoreCommodityPlanTest extends FeatureTestCase
         ])->count());
     }
 
+        /**
+     * storeCommodityPlanMergeType - 创建「合并」类型产品处理计划 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testStoreCommodityPlanMergeTypeMuiltBulkSuccess()
+    {
+        // 创建 SKU 重复产品
+        $sku1 = 'SKU' . $this->user->id . '01';
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku1,
+        ]);
+
+        $bulkCommodity1 = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku1,
+        ]);
+        $bulkCommodity1->addWarehouseMountedCount(10, $this->user->default_warehouse);
+
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $bulkCommodity->id,
+                $bulkCommodity1->id,
+            ],
+            'userId' => $this->user->id,
+            'planType' => CommodityPlan::PLAN_TYPE_MERGE,
+            'toCommodity' => [
+                "SKU" => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
+                "barCode" => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
+                'declareEnglishName' => $this->faker->realText(20),
+                'declareChineseName' => $this->faker->realText(20),
+                'description' => $this->faker->realText(20),
+                'declareValue' => $this->faker->numerify('##'),
+                'weight' => $this->faker->numberBetween(1, 100),
+                'length' => $this->faker->numberBetween(1, 100),
+                'width' => $this->faker->numberBetween(1, 1000),
+                'height' => $this->faker->numberBetween(1, 1000),
+                'platformSKU' => $this->faker->numberBetween(1, 1000),
+                'hsCode' => $this->faker->numberBetween(1, 1000),
+                'provenance' => $this->faker->numberBetween(1, 1000),
+                'hasBattery' => $this->faker->boolean(),
+                'state' => 'enabled',
+                'image' => 'image',
+                'url' => 'url',
+                'category_id' => $this->faker->numberBetween(1, 100),
+                'sorting_count' => $this->faker->numberBetween(1, 100),
+                'deprecated_storage_count' => $this->faker->numberBetween(1, 100),
+                'lower_than' => $this->faker->numberBetween(1, 100),
+                'return_scan' => $this->faker->numberBetween(1, 100),
+                'shopify_id' => $this->faker->numberBetween(1, 100),
+                'merged_at' => now(),
+                'merged_commodity_id' => $this->faker->numberBetween(1, 100),
+            ],
+        ]));
+        $resposne->assertOk();
+
+        // 断言是否生成「产品处理计划」
+        $this->assertEquals(2, CommodityPlan::query()->where([
+            'user_id' => $this->user->id,
+            'plan_type' => CommodityPlan::PLAN_TYPE_MERGE,
+            'state' => CommodityPlan::STATE_DRAFT,
+        ])->count());
+
+        // 断言是否生成「唯一产品」
+        $this->assertEquals(1, UniqueCommodity::query()->where([
+            'user_id' => $this->user->id,
+            'platformSKUs' => $bulkCommodity->SKU . ',' . $bulkCommodity1->SKU,
+            'platformBarCodes' => $bulkCommodity->barCode . ',' . $bulkCommodity1->barCode,
+            'barCode' => $bulkCommodity1->barCode,
+        ])->count());
+    }
+
     /**
      * storeCommodityPlanModifyType - 创建「修改」类型产品处理计划 - 成功
      * @test
@@ -207,7 +280,7 @@ class StoreCommodityPlanTest extends FeatureTestCase
     }
 
     /**
-     * storeCommodityPlanDeleteType - 创建「保留」类型产品处理计划 - 成功
+     * storeCommodityPlanDeleteType - 创建「删除」类型产品处理计划 - 成功
      * @test
      * @group Unit/Controllers
      */
