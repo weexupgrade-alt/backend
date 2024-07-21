@@ -264,7 +264,14 @@ class CommodityMergePreprocessController extends BaseController
     public function cancelCommodityPlan(CancelCommodityPlanRequest $request)
     {
         $commodityPlan = $request->input('commodityPlan');
-        $commodityPlan->cancel();
+        // 查询目标产品的所有处理计划进行作废
+        $commodityPlans = CommodityPlan::query()
+            ->where('to_commodity_id', $commodityPlan->to_commodity_id)
+            ->get();
+
+        foreach ($commodityPlans as $commodityPlan) {
+            $commodityPlan->cancel();
+        }
 
         return $this->response([], "操作成功");
     }

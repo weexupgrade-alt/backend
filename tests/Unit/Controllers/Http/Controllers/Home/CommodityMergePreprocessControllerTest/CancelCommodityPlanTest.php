@@ -3,6 +3,7 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Home\CommodityMergePreprocess;
 
 use App\CommodityPlan;
+use App\UniqueCommodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
@@ -28,11 +29,20 @@ class CancelCommodityPlanTest extends FeatureTestCase
      */
     public function testCancelCommodityPlanSuccess()
     {
-        $commodityPlan = factory(CommodityPlan::class)->create();
+        $uniqueCommodity = factory(UniqueCommodity::class)->create();
+        $commodityPlan = factory(CommodityPlan::class)->create([
+            'to_commodity_id' => $uniqueCommodity->id
+        ]);
+
+        $commodityPlan1 = factory(CommodityPlan::class)->create([
+            'to_commodity_id' => $uniqueCommodity->id
+        ]);
 
         // 目标产品是否存在
         $this->assertNotNull($commodityPlan->toCommodity);
+        $this->assertNotNull($commodityPlan1->toCommodity);
 
+        // 作废一个计划时，该计划目标产品关联的其他计划也进行作废
         $resposne = $this->signIn($this->user)->patch(route('home.commodities-merge-preprocess.commodity-plans.cancel', [
             'id' => $commodityPlan->id,
         ]));
@@ -40,11 +50,15 @@ class CancelCommodityPlanTest extends FeatureTestCase
 
         // 断言计划是否被删除
         $commodityPlan->refresh();
+        $commodityPlan1->refresh();
         $this->assertEquals(CommodityPlan::STATE_DELETED, $commodityPlan->state);
+        $this->assertEquals(CommodityPlan::STATE_DELETED, $commodityPlan1->state);
         $this->assertNotNull($commodityPlan->deleted_at);
+        $this->assertNotNull($commodityPlan1->deleted_at);
 
         // 目标产品是否被删除
         $this->assertNull($commodityPlan->toCommodity);
+        $this->assertNull($commodityPlan1->toCommodity);
     }
 
     /**
