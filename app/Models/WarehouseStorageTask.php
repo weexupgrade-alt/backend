@@ -31,6 +31,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -362,8 +363,14 @@ class WarehouseStorageTask extends Model implements Auditable
                     $backlog->runEvent('finish');
                 }
 
-                // 如果是订单补货，则补货完成后，检查是否有订单可以从 补货状态，变为有货状态
+                // 如果是补货，则补货完成后，检查是否有订单可以从 补货状态，变为有货状态
                 if (in_array($this->source_type, self::transferSource())) {
+                    // 已经补货，删除需要补货标记
+                    $field = "{$this->commodity_id}-{$this->warehouse_id}";
+                    if (Redis::hexists("container_supply", $field)) {
+                        Redis::hdel("container_supply", [$field]);
+                    }
+
                     BusinessEventsInventory::availableIncreaseEvent(
                         $this->commodity->user_id,
                         $this->warehouse_id,
