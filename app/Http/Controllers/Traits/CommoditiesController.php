@@ -194,6 +194,8 @@ trait CommoditiesController
         }
 
         $data['user_id'] = \auth()->id();
+        // 移除 中文名称中换行符的存在ps:如果字符串中包含多种换行符（如\n、\r、\r\n、特殊符号等）
+        $data['declareChineseName'] = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $data['declareChineseName']);
         $commodity = $this->createCommodity($data);
 
         // 异常货物认领
