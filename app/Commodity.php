@@ -682,6 +682,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
     protected static function booted()
     {
         static::addGlobalScope(new DataTypeScope());
+        static::creating(function ($model) {
+            $model->declareChineseName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareEnglishName);
+        });
     }
 
     /**
