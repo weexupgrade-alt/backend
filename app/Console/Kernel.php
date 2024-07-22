@@ -499,7 +499,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(PgStatStatementsCheck::class)->dailyAt('07:10');
 
         $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
-        $schedule->command(CheckContainerSupplyCommand::class)->everyTwoMinutes();
+        $schedule->command(CheckContainerSupplyCommand::class)->everyTwoHours();
     }
 
     /**
