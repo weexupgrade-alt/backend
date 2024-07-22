@@ -6,9 +6,6 @@ use App\AdminUser;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
-use Carbon\Carbon;
-use App\OrderItem;
-use App\OutboundOrder;
 use Tests\FeatureTestCase;
 use App\Models\RobotToteBin;
 use App\Models\RobotOrderJob;
@@ -46,7 +43,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         $job = RobotOrderJob::find($task->job_id);
         $job->single_unit = true;
         $job->save();
-        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
         $order->state = BulkOutboundOrder::STATE_SORTED;
         $order->save();
@@ -94,7 +91,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         $job = RobotOrderJob::find($task->job_id);
         $job->single_unit = true;
         $job->save();
-        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
         $order = BulkOutboundOrder::find($task->orderable_id);
         $order->state = BulkOutboundOrder::STATE_SORTED;
@@ -141,7 +138,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
                 'order_id' => $order->id
             ]),
         ]);
-        $task->state = RobotOrderJobTask::STATE_COMPLETED;
+        $task->state = RobotOrderJobTask::STATE_SORTED;
         $task->save();
         $order->state = BulkOutboundOrder::STATE_SORTED;
         $order->save();

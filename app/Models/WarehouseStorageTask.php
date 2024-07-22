@@ -488,6 +488,8 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
                 $commodityClass::updateOutboundAreaStatic($this->commodity_id, $this->warehouse_id, $orderArea);
             }
+            // 设置储位类型
+            $targetContainer->data_type = $commodity->data_type;
             $targetContainer->commodity_id = $this->commodity_id;
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;

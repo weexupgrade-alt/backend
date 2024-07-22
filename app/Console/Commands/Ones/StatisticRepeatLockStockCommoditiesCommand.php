@@ -124,6 +124,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                     BulkOutboundOrder::STATE_CONFIRMING,
                     BulkOutboundOrder::STATE_WAITING_FOR_SORT,
                     BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
+                    BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
                     BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
                     BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
                     BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
@@ -153,7 +154,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         }
         Helper::WriteLog($this->logFile, 'sorting_count:' . $sortingCount . '-commodity_id:' . $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId);
         $releaseCount = $sortingCount - $needCount;
-        if ($releaseCount > 0) {
+        if ($releaseCount != 0) {
             $releaseStock = [
                 'warehouse_id' => $warehouseId,
                 'commodity_id' => $commodityWarehouse->commodity_id,
@@ -184,11 +185,12 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 }
             }
 
-            Feishu::sendNotifyText("发现需要重复释放的库存: " . 'sorting_count:' . $sortingCount . '-commodity_id:' .
-                $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId . "-need_count: $needCount", Feishu::LEVEL_WARN, [
+            $message = "发现sorting count 和 订单需求不一致: " . 'sorting_count:' . $sortingCount . '-commodity_id:' .
+                $commodityWarehouse->commodity_id . '-warehouse_id:' . $warehouseId . "-need_count: $needCount";
+            Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [
                 Feishu::TAG_STORAGE
             ]);
-            Helper::WriteLog($this->logFile, '需要释放重复锁定的库存:' . $releaseCount);
+            Helper::WriteLog($this->logFile, $message);
         }
     }
 

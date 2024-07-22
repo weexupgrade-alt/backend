@@ -20,6 +20,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -983,5 +984,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         $warehouse = $this->commodityWarehouse($warehouseId);
         return $warehouse->total_mounted_count ?? 0;
+    }
+
+    /**
+     * commodityPlan
+     * @return HasOne
+     */
+    public function commodityPlan()
+    {
+        return  $this->hasOne(CommodityPlan::class, 'from_commodity_id', 'id');
     }
 }

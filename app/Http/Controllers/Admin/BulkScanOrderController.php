@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use App\Exceptions\UserStatementException;
 use App\Exceptions\LogicException;
 use App\Exceptions\ChargeException;
+use App\Models\RobotOrderJobTask;
 
 class BulkScanOrderController extends BaseController
 {
@@ -179,6 +180,8 @@ class BulkScanOrderController extends BaseController
         \DB::transaction(function () use (&$order) {
             $order->scan_order_at  = \Carbon\Carbon::now();
             $order->save();
+            // 标记对应机器人作业已出库
+            RobotOrderJobTask::orderOutbound($order->id, BulkOutboundOrder::class);
 
             if ($order->canRunEvent('check_finish')) {
                 $order->runEvent('check_finish');

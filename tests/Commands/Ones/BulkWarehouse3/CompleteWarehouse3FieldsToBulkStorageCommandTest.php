@@ -45,6 +45,7 @@ class CompleteWarehouse3FieldsToBulkStorageCommandTest extends FeatureTestCase
                 'source' => BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
                 'storage_area' => null,
                 'commodity_id' => null,
+                'maxcount' => null,
             ]);
             $box = factory(BulkStorageBox::class)->create([
                 'container_id' => $container->id,
@@ -59,15 +60,23 @@ class CompleteWarehouse3FieldsToBulkStorageCommandTest extends FeatureTestCase
                     'warehouse_id' => 1
                 ])->id,
                 'deleted_at' => null,
+                'released_at' => null,
                 'storage_area' => null,
                 'container_id' => null,
                 'source' => null,
                 'source_id' => null,
+                'user_id' => null,
             ]);
         }
 
         // 执行补全脚本
         $this->artisan('ones:bulkWarehouse3:complete-fields-to-bulk')->assertSuccessful();
+
+        // 补全 maxcount
+        $this->artisan('ones:bulkWarehouse3:complete-maxcount-to-bulk')->assertSuccessful();
+
+        // 回滚 maxcount
+        $this->artisan('ones:bulkWarehouse3:complete-maxcount-to-bulk --rollback=1')->assertSuccessful();
 
         // 测试回滚
         $this->artisan('ones:bulkWarehouse3:complete-fields-to-bulk --rollback=1')->assertSuccessful();

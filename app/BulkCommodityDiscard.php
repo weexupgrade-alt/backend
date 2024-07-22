@@ -203,7 +203,7 @@ class BulkCommodityDiscard extends AppModel implements Auditable
     {
         return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'source_id', 'id')
             ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD)
-            ->where('commodity_id', $this->commodity_id)
+            ->whereColumn('commodity_id', 'commodity_id')
             ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
     }
 

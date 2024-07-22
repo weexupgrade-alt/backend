@@ -23,6 +23,7 @@ use APp\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
@@ -494,6 +495,30 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         );
         $response->assertStatus(200);
     }
+    /**
+     * 测试小包创建分拣出库失败 - 提交机器人拣货失败的订单
+     */
+    public function testStoreRobotBatchOrderFail()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $commodity->user_id,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+            'robot_pick_failed_at' => Carbon::now()
+        ]);
+        $outboundOrder->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.bulk-store"),
+            ['ids' => [$outboundOrder->id], 'sortWith' => BatchOutboundOrder::SORT_WITH_ROBOT]
+        )->assertStatus(422)
+        //批次订单为机器人拣货失败订单 无法创建
+        ->assertSee('\u6279\u6b21\u8ba2\u5355\u4e3a\u673a\u5668\u4eba\u62e3\u8d27\u5931\u8d25\u8ba2\u5355 \u65e0\u6cd5\u521b\u5efa');
+    }
 
     /**
      * 测试大宗创建分拣出库(人工)
@@ -594,5 +619,29 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'state' => BulkOutboundOrder::STATE_SORTING,
             'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT
         ]);
+    }
+    /**
+     * 测试大宗创建分拣出库失败
+     */
+    public function testBulkStoreRobotBatchOrderFail()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $bulkOutbound = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+            'robot_pick_failed_at' => Carbon::now()
+        ]);
+        $bulkOutbound->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
+
+        $this->adminSignIn()->post(
+            route("admin.batch-outbound-orders.bulk-store"),
+            ['ids' => [$bulkOutbound->id], 'sortWith' => BatchOutboundOrder::SORT_WITH_ROBOT]
+        )->assertStatus(422)
+        //批次订单为机器人拣货失败订单 无法创建
+        ->assertSee('\u6279\u6b21\u8ba2\u5355\u4e3a\u673a\u5668\u4eba\u62e3\u8d27\u5931\u8d25\u8ba2\u5355 \u65e0\u6cd5\u521b\u5efa');
     }
 }

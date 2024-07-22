@@ -222,7 +222,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $this->setPrivateValue($manager, 'today', Carbon::now());
         $manager->setMeta(['warehouse_id' => 1]);
         $charge = $manager->getStorageCharge();
-        $this->assertEquals(9.45, $charge->price());
+        $this->assertEquals(17.55, $charge->price());
     }
     /**
      * @group Unit/Services/Charge/Manager
@@ -283,7 +283,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $this->setPrivateValue($manager, 'today', Carbon::now());
         $manager->setMeta(['warehouse_id' => $warehouse->id]);
         $charge = $manager->getStorageCharge();
-        $this->assertEquals(0.31, $charge->price());
+        $this->assertEquals(0.63, $charge->price());
     }
     /**
      * @group Unit/Services/Charge/Manager
@@ -377,5 +377,62 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $manager->setMeta(['warehouse_id' => 1]);
         $charge = $manager->getStorageCharge();
         $this->assertEquals(0, $charge->price());
+    }
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试获取旺季附加费
+     */
+    public function testExtraCharge()
+    {
+        $commodity = factory(BulkCommodity::class)->create([
+            'height' => 100,
+            'width' => 100,
+            'length' => 100,
+        ]);
+        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $commodity->user_id,
+            'is_transport' => false,
+        ]);
+        $bulkStorageBox = factory(BulkStorageBox::class)->create([
+            'container_id' => $bulkWarehouseStorage->id,
+        ]);
+        // 创建大宗批次
+        $bulkPutBatch = factory(BulkWarehousesPutStorageBatch::class)->create([
+            'source' => BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
+        ]);
+        $bulkPutCommodityBatch = factory(BulkWarehousesPutCommodityBatch::class)->create([
+           'parent_batch_id' => $bulkPutBatch->id,
+           'commodity_id' => $commodity->id,
+        ]);
+        factory(BulkStorageBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $bulkStorageBox->id,
+            'mounted_count' => 1,
+            'storage_batch_id' => $bulkPutBatch->id,
+            'container_id' => $bulkWarehouseStorage->container_id,
+            'warehouse_id' => $bulkWarehouseStorage->warehouse_id,
+            'storage_area' => $bulkWarehouseStorage->storage_area,
+            'put_on_at' => Carbon::now()->subDays(400),
+        ]);
+        factory(BulkStorageHistory::class)->create([
+            'container_id' => $bulkWarehouseStorage->id,
+            'user_id' => $commodity->user_id,
+            'released_at' => null,
+            'last_executed_at' => null,
+            'type' => 'box',
+        ]);
+        $schedule = Mockery::mock(ScheduleReturnBulkStorageHistory::class)->makePartial();
+        $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
+
+        $manager = new ReturnBulkStorageHistoryManager($bulkPutCommodityBatch);
+        // 设置旺季附加费收费时间
+        $this->setPrivateValue($manager, 'busyTime', [Carbon::now()->subDay(), Carbon::now()->addDay()]);
+        $this->setPrivateValue($manager, 'scheduleService', $schedule);
+        $this->setPrivateValue($manager, 'today', Carbon::now());
+        $manager->setMeta(['warehouse_id' => 1]);
+        $charge = $manager->extraCharge();
+        $this->assertEquals(0.1, $charge->price());
     }
 }

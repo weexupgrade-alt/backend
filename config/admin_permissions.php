@@ -253,6 +253,13 @@ return [
                 ],
             ],
             [
+                'key' => 'warehouse-storage-delete',
+                'name' => '删除清点单',
+                'values' => [
+                    'admin.warehouse-storage.delete'
+                ],
+            ],
+            [
                 'key' => 'storage-task-list',
                 'name' => '下架任务列表',
                 'values' => [
@@ -272,9 +279,15 @@ return [
                 ],
             ],[
                 'key' => 'storage-task-finish-bulk-commodity',
-                'name' => '小转大/小转大完成',
+                'name' => '大转小/大转小完成',
                 'values' => [
                     'admin.storage-task.finish-bulk-commodity'
+                ],
+            ],[
+                'key' => 'storage-task-finish-commodity',
+                'name' => '小转大/小转大完成',
+                'values' => [
+                    'admin.storage-task.finish-commodity'
                 ],
             ],[
                 'key' => 'storage-task-show',
@@ -636,7 +649,7 @@ return [
                 ],
             ],
             [
-                'key' => 'admin-commodity-discard-cancel',
+                'key' => 'commodity-discard-cancel',
                 'name' => '作废',
                 'values' => [
                     'admin.commodity-discard.cancel'
@@ -1061,6 +1074,13 @@ return [
                 'name' => '修改清点单打印',
                 'values' => [
                     'admin.warehouse-storage.stock-take-print'
+                ],
+            ],
+            [
+                'key' => 'bulk-warehouse-storage-delete',
+                'name' => '删除清点单',
+                'values' => [
+                    'admin.warehouse-storage.delete'
                 ],
             ],
             [
@@ -1973,16 +1993,10 @@ return [
                 ],
             ],
             [
-                'key' => 'Mmanifests-index',
-                'name' => 'Manifests列表',
-                'values' => [
-                    'admin.manifests.index'
-                ],
-            ],
-            [
                 'key' => 'manifests-create',
                 'name' => '生成当前Manifests',
                 'values' => [
+                    'admin.manifests.index',
                     'admin.manifests.create',
                     'admin.manifests.store',
                     'admin.manifests.edit',
@@ -2132,5 +2146,46 @@ return [
                 ],
             ]
         ],
-    ]
+    ],
+    [
+        'key' => 'commodity-merge-preprocess',
+        'name' => '产品合并预处理',
+        'children' => [
+            [
+                'key' => 'commodities-merge-preprocess-pending-commodities',
+                'name' => '待处理产品',
+                'values' => [
+                    'admin.commodities-merge-preprocess.pending-commodities',
+                ],
+            ],
+            [
+                'key' => 'commodities-merge-preprocess-commodity-plans',
+                'name' => '产品处理计划列表',
+                'values' => [
+                    'admin.commodities-merge-preprocess.commodity-plans',
+                ],
+            ],
+            [
+                'key' => 'commodities-merge-preprocess-commodity-plans-store',
+                'name' => '创建产品处理计划',
+                'values' => [
+                    'admin.commodities-merge-preprocess.commodity-plans.store',
+                ],
+            ],
+            [
+                'key' => 'commodities-merge-preprocess-commodity-plans-confirm',
+                'name' => '确认产品处理计划',
+                'values' => [
+                    'admin.commodities-merge-preprocess.commodity-plans.confirm',
+                ],
+            ],
+            [
+                'key' => 'commodities-merge-preprocess-commodity-plans-cancel',
+                'name' => '作废产品处理计划',
+                'values' => [
+                    'admin.commodities-merge-preprocess.commodity-plans.cancel',
+                ],
+            ]
+        ]
+    ],
 ];

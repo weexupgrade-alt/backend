@@ -481,8 +481,8 @@ class BulkWarehouseStorage extends Storage implements Auditable
                 'v2_warehouses_storage_boxes.tracking_no as box_tracking_no'
             )
             ->where('v2_warehouses_storages.warehouse_id', $warehouseId)
-            ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId)
-            ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
+            ->where('v2_warehouses_storage_box_commodities.commodity_id', $commodityId);
+//            ->orderBy('v2_warehouses_storages.numeric_container_id', 'asc');
 
         if ($ignoreMountedEmpty === false) {
             // 默认只从该产品还有库存的储位批次中，按先进先出原则取
@@ -1250,14 +1250,18 @@ class BulkWarehouseStorage extends Storage implements Auditable
             // 如果是跨区域转移到流通区，那么先看该商品有无占据流通区储位
             if ($type == WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER) {
                 $container = self::where('warehouse_id', $warehouseId)
+                    ->withoutGlobalScope(DataTypeScope::class)->withoutGlobalScope(DataTypeScope::class)
                     ->where('storage_area', Warehouse::AREA_RACK)
                     ->where('commodity_id', $commodityId)
+                    ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                     ->orderBy('container_id', 'asc')
                     ->first();
             }
             if (!$container) {
                 $container = self::where('warehouse_id', $warehouseId)
+                    ->withoutGlobalScope(DataTypeScope::class)
                     ->where('storage_area', Warehouse::AREA_RACK)
+                    ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                     ->where('commodity_id', null)
                     ->orderBy('container_id', 'asc')
                     ->first();
@@ -1271,8 +1275,10 @@ class BulkWarehouseStorage extends Storage implements Auditable
         } elseif ($storageArea == Warehouse::AREA_STACK) {
             // 先找这个商品当前占据的密集区储位，把能够放下的储位都找出来
             $stackContainers = self::where('warehouse_id', $warehouseId)
+                ->withoutGlobalScope(DataTypeScope::class)
                 ->where('storage_area', Warehouse::AREA_STACK)
                 ->where('commodity_id', $commodityId)
+                ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                 ->where('id', '!=', $fromContainer->id) //排除自身
                 ->orderBy('maxcount', 'desc') // 按照容量排序
                 ->get();
@@ -1286,7 +1292,9 @@ class BulkWarehouseStorage extends Storage implements Auditable
             Helper::writeLog('bulktransfer', $recommendContainers);
             if (count($recommendContainers) == 0) { // 如果已有储位放不下，则推荐一个空储位
                 $container = self::where('warehouse_id', $warehouseId)
+                    ->withoutGlobalScope(DataTypeScope::class)
                     ->where('storage_area', Warehouse::AREA_STACK)
+                    ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                     ->where('commodity_id', null)
                     ->orderBy('id', 'asc')
                     ->first();

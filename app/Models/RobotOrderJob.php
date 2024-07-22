@@ -10,6 +10,7 @@ use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
 use App\Warehouse;
+use Carbon\Carbon;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -58,6 +59,9 @@ class RobotOrderJob extends Model implements Auditable
     public const STATE_CANCELING_FROM_PROCESSING = 'CANCELING_FROM_PROCESSING'; // 从 PROCESSING 取消中
     public const STATE_CANCELED = 'CANCELED'; // 已取消
     public const STATE_UPDATING = 'UPDATING'; // 更新中
+    public const STATE_SORTED = 'SORTED'; // 已拣货
+    public const STATE_SCANNED = 'SCANNED'; // 已扫描
+    public const STATE_OUTBOUND = 'OUTBOUND'; // 已出库
     public const STATE_COMPLETED = 'COMPLETED'; // 已完成
     public const STATE_FAILED = 'FAILED'; // 失败
     public const STATE_DELETED = 'DELETED'; // 已删除
@@ -71,6 +75,8 @@ class RobotOrderJob extends Model implements Auditable
     public const MAX_RACK_CONTAINER_ID = 7000; // 机器人支持的最大储位流通区id
     public const MAX_STACK_CONTAINER_ID = 4000; // 机器人支持的最大密集区储位id
 
+    // 因逻辑变动，不再使用下面的 REDIS KEY 锁
+    // https://github.com/zipto/backend-app/issues/2800
     public const ROBOT_SCAN_ORDER_LOCK_CACHE_KEY = 'ROBOT_SCAN_OUTBOUNDORDER_'; // 机器人拣货扫描出库的锁
     public const ROBOT_SCAN_ORDER_LOCK_TTL = 604800; // 设置锁为7天锁定时间，方便排查已经锁了多久 7 * 24 * 60 * 60 = 604800
 
@@ -133,13 +139,19 @@ class RobotOrderJob extends Model implements Auditable
             self::STATE_HOLDING,
             self::STATE_HOLD,
             self::STATE_HELD_RELEASING,
+            self::STATE_SORTED,
+            self::STATE_SCANNED,
+            self::STATE_OUTBOUND,
             self::STATE_COMPLETED,
             self::STATE_FAILED,
             self::STATE_CANCELING_FROM_ACCEPT,
             self::STATE_CANCELING_FROM_HOLD,
             self::STATE_CANCELING_FROM_PROCESSING,
             self::STATE_CANCELED,
-            self::STATE_UPDATING
+            self::STATE_UPDATING,
+            self::STATE_DELETED,
+            self::STATE_MANUAL_SORTED,
+            self::STATE_DESTROYED,
         ];
     }
     public static function getJobMethods()
@@ -763,6 +775,13 @@ class RobotOrderJob extends Model implements Auditable
                             if (RobotOrderJobTask::EXCEPTION_CODE_TOTEFULL != $task['ExceptionCode']) {
                                 $robotOrderJobTask->state = RobotOrderJobTask::STATE_FAILED;
                             }
+                            // SHORT 标记对应的出库单拣货失败
+                            if (RobotOrderJobTask::EXCEPTION_CODE_SHORT == $task['ExceptionCode']) {
+                                /** @var OutboundOrder|BulkOutboundOrder $outboundOrder */
+                                $outboundOrder = $robotOrderJobTask->orderable;
+                                $outboundOrder->robot_pick_failed_at = Carbon::now();
+                                $outboundOrder->save();
+                            }
                         }
 
                         $robotOrderJobTask->save();
@@ -822,7 +841,7 @@ class RobotOrderJob extends Model implements Auditable
                             } else {
                                 // 检查 task 数量是否拣够
                                 if ($robotOrderJobTask->task_qty == $robotOrderJobTask->exec_qty) {
-                                    $robotOrderJobTask->state = RobotOrderJobTask::STATE_COMPLETED;
+                                    $robotOrderJobTask->state = RobotOrderJobTask::STATE_SORTED;
                                 } else {
                                     Feishu::sendNotifyText(
                                         '机器人 orderJobResult 回调异常：'
@@ -845,10 +864,10 @@ class RobotOrderJob extends Model implements Auditable
                         // 作业下属子任务是否全部完成
                         if (
                             0 == $orderJob->tasks()
-                                ->where('state', '<>', RobotOrderJobTask::STATE_COMPLETED)
+                                ->where('state', '<>', RobotOrderJobTask::STATE_SORTED)
                                 ->count()
                         ) {
-                            $orderJob->state = RobotOrderJob::STATE_COMPLETED;
+                            $orderJob->state = RobotOrderJob::STATE_SORTED;
 
                             // 订单完成拣货
                             self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
@@ -940,7 +959,37 @@ class RobotOrderJob extends Model implements Auditable
             $this->bin->save();
         }
     }
-
+    /**
+     * 检查作业所属批次的拣货任务是否全部符合状态，并切换作业自身状态
+     */
+    private function checkTaskStateAndSave($subState, $selfState)
+    {
+        if (0 == $this->tasks()->where('state', '<>', $subState)->count()) {
+            $this->state = $selfState;
+            $this->save();
+        }
+    }
+    /**
+     * 检查作业所属批次的拣货任务是否全部扫描完成
+     */
+    public function checkTaskScaned()
+    {
+        $this->checkTaskStateAndSave(RobotOrderJobTask::STATE_SCANNED, self::STATE_SCANNED);
+    }
+    /**
+     * 检查作业所属批次的拣货任务是否全部出库完成
+     */
+    public function checkTaskOutbounded()
+    {
+        $this->checkTaskStateAndSave(RobotOrderJobTask::STATE_OUTBOUND, self::STATE_OUTBOUND);
+    }
+    /**
+     * 检查作业所属批次的拣货任务是否全部完成
+     */
+    public function checkTaskCompleted()
+    {
+        $this->checkTaskStateAndSave(RobotOrderJobTask::STATE_COMPLETED, self::STATE_COMPLETED);
+    }
 
     /**
      * pickcomplete 以后订单后续处理逻辑

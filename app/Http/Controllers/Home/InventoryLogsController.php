@@ -10,7 +10,7 @@ use App\Services\ExcelWriter\InventoryLogWriter;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Auth;
+use Illuminate\Support\Facades\Auth;
 use Excel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -35,18 +35,19 @@ class InventoryLogsController extends BaseController
 
         $logsQuery = WarehouseInventoryLog::query()->select($fields)->with('commodity')
             ->where('warehouse_id', $warehouseId)
+            ->where('user_id', Auth::user()->id)
             ->orderBy('id', 'desc')
-            ->hideAutoOperation()
-            ->whereHas('commodity', function (Builder $query) use ($multiSkuOrBarCode) {
-                $query->where('user_id', Auth::user()->id);
-                if ($multiSkuOrBarCode) {
-                    $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
-                    $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
-                        $query->whereIn('barCode', $multiSkuOrBarCode)
-                            ->orWhereIn('SKU', $multiSkuOrBarCode);
-                    });
-                }
+            ->hideAutoOperation();
+
+        if ($multiSkuOrBarCode) {
+            $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
+            $logsQuery->whereHas('commodity', function (Builder $query) use ($multiSkuOrBarCode) {
+                $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
+                    $query->whereIn('barCode', $multiSkuOrBarCode)
+                        ->orWhereIn('SKU', $multiSkuOrBarCode);
+                });
             });
+        }
 
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);

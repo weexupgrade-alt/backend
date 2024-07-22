@@ -1956,6 +1956,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     ]);
                 })
                 ->whereNotIn('state', [
+                    RobotOrderJob::STATE_SORTED,
+                    RobotOrderJob::STATE_SCANNED,
+                    RobotOrderJob::STATE_OUTBOUND,
                     RobotOrderJob::STATE_COMPLETED,
                     RobotOrderJob::STATE_FAILED,
                     RobotOrderJob::STATE_CANCELED,
@@ -2012,12 +2015,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function markRobotOrderJobTasks()
     {
-        $query = RobotOrderJobTask::where('order_completed', false)
-                    ->where('orderable_id', $this->id)
-                    ->where('orderable_type', self::class);
-        if ($query->count() > 0) {
-            $query->update(['order_completed' => true]);
-        }
+        RobotOrderJobTask::orderComplete($this->id, self::class);
     }
 
     /**

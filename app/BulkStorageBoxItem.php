@@ -44,6 +44,7 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
         'source',
         'box_id',
         'storage_batch_id',
+        'user_id',
     ];
 
     public function box()
@@ -68,7 +69,7 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
 
     public function currentContainer()
     {
-        if (!$this->box || !$this->box->container) {
+        if (!$this->box || !$this->box->container) { /** @phpstan-ignore-line */
             return null;
         }
         return $this->box->container->currentHistory();
@@ -76,7 +77,7 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
 
     public function getContainerIdAttribute()
     {
-        if (!$this->box) {
+        if (!$this->box) { /** @phpstan-ignore-line */
             return null;
         }
 
