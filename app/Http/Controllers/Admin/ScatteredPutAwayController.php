@@ -44,6 +44,8 @@ class ScatteredPutAwayController extends BaseController
             if (!$commodity) {
                 return $this->response([], '条码对应商品不存在', 422);
             }
+
+            $commodity['sum_mounted_count'] = $commodity->warehouseMountedCountRealTime($warehouseId);
         }
 
         return $this->response(compact(

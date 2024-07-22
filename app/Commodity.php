@@ -999,4 +999,15 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         return  $this->hasOne(CommodityPlan::class, 'from_commodity_id', 'id');
     }
+    /**
+     * 从占据储位的storageCommodity实时累加出来的库存总数
+     */
+    public function warehouseMountedCountRealTime($warehouseId)
+    {
+        return WarehousesStorageCommodity::query()
+            ->whereNull('released_at')
+            ->where('warehouse_id', $warehouseId)
+            ->where('commodity_id', $this->id)
+            ->sum('mounted_count');
+    }
 }

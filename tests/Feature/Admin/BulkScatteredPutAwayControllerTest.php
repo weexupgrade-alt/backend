@@ -113,10 +113,29 @@ class BulkScatteredPutAwayControllerTest extends FeatureTestCase
             'mounted_count' => 100,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $bulkWarehouseStorage2 = factory(BulkWarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        $bulkStorageBox2 = factory(BulkStorageBox::class)->create([
+            'container_id' => $bulkWarehouseStorage2->id,
+        ]);
+        factory(BulkStorageBoxItem::class)->create([
+            'container_id' => $bulkWarehouseStorage2->container_id,
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $bulkStorageBox2->id,
+            'mounted_count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
         $response = $this->adminSignIn()->get(route('admin.bulk-scattered.query', [
             'warehouseId' => 1,
             'barCode' => $bulkCommodity->barCode,
         ]));
         $response->assertOk();
+        // 看到库存总量
+        $this->assertEquals(200, $response->json('data.commodity.sum_mounted_count'));
     }
 }
