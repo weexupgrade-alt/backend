@@ -15,7 +15,7 @@ class AddRobotPickFailedAtToBulkOutboundOrders extends Migration
     public function up()
     {
         Schema::table('bulk_outbound_orders', function (Blueprint $table) {
-            $table->timestampTz('robot_pick_failed_at')->index()->nullable()->comment('机器人拣货失败时间');
+            $table->timestamp('robot_pick_failed_at')->index()->nullable()->comment('机器人拣货失败时间');
         });
     }
 
@@ -30,4 +30,9 @@ class AddRobotPickFailedAtToBulkOutboundOrders extends Migration
             $table->dropColumn('robot_pick_failed_at');
         });
     }
+    /**
+     * 目前系统内所有的时间字段都不带时区
+      SET statement_timeout=0;
+      ALTER TABLE bulk_outbound_orders ALTER robot_pick_failed_at TYPE timestamp ;
+     */
 }
