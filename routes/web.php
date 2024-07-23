@@ -510,7 +510,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 管理员管理
     Route::get('admin-users/user-manager', 'AdminUsersController@userManager')->name('admin.admin-users.user-manager');
     Route::get('admin-users/assigned-users/{id}', 'AdminUsersController@assignedUsers')->name('admin.admin-users.assigned-users');
-    Route::get('admin-users/assign-user/{id}', 'AdminUsersController@assignUser')->name('admin.admin-users.assign-user');
+    Route::put('admin-users/assign-user/{id}', 'AdminUsersController@assignUser')->name('admin.admin-users.assign-user');
 
     Route::resource('admin-users', 'AdminUsersController', ['as' => 'admin']);
     Route::patch('admin-users/{id}/sync-permissions', 'AdminUsersController@syncPermissions')->name('admin.admin-users.sync-permissions');

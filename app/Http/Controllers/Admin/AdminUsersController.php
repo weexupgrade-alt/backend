@@ -44,7 +44,7 @@ class AdminUsersController extends BaseController
         $admin = $request->input('admin');
         if ($request->input('batchAssign', false)) {
             $checkedIds = $request->input('checkedIds', null);
-            $uncheckedIds = $request->input('unckeckedIds', null);
+            $uncheckedIds = $request->input('uncheckedIds', null);
 
             if ($checkedIds) {
                 $checkedIds = explode(',', $checkedIds);
