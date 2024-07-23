@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Api\V2\ApiController;
 use App\OutboundOrder;
+use App\UniqueCommodity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,10 @@ class CommoditiesController extends ApiController
                         'user_id' => Auth::user()->id,
                     ]);
                     $commodity->save();
+                    // 往「唯一产品」表插入一份
+                    $uniqueCommodity = new UniqueCommodity($commodity->toArray());
+                    $uniqueCommodity->id = $commodity->id;
+                    $uniqueCommodity->save();
                 }
             }, 1);
         } catch (\Exception $exception) {
