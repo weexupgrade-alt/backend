@@ -150,15 +150,10 @@ class WarehouseEntryManager extends InventoryManager
             foreach ($entry->items as $item) {
                 if ($item->commodity_id == $this->inventoryable->id) {
                     try {
-                        DB::beginTransaction();
                         $affected = WarehouseEntryBoxItem::query()->where('id', $item->id)->lockForUpdate()->first();
                         $affected->real_count += $this->inventoryChangeCount;
-                        if ($affected->save()){
-                            DB::commit();
-                        }else{
-                            DB::rollBack();
-                            throw new LogicException('头程单更新数量数据异常，请稍后重试');
-                        }
+                        $affected->save();
+                        break;
                     } catch (QueryException $e) {
                         DB::rollBack();
                         throw new LogicException('头程单更新数量数据异常，请稍后重试');
