@@ -155,7 +155,6 @@ class WarehouseEntryManager extends InventoryManager
                         $affected->save();
                         break;
                     } catch (QueryException $e) {
-                        DB::rollBack();
                         throw new LogicException('头程单更新数量数据异常，请稍后重试');
                     }
                 }
