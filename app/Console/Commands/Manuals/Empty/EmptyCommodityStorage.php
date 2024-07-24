@@ -87,6 +87,7 @@ class EmptyCommodityStorage extends Command
                         $commodityId = $commodity->id;
                         $storages = \App\WarehousesStorageCommodity::where('warehouse_id', $warehouseId)
                             ->where('commodity_id', $commodityId)
+                            ->where('mounted_count', '>', 0)
                             ->get();
                         $this->line($commodityId . '[' . $warehouseId . ']' . ' find ' . count($storages) . '...');
 
