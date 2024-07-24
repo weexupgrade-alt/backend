@@ -145,15 +145,6 @@ class WarehouseEntryManager extends InventoryManager
             $stockTakeItem->put_item_count += $this->inventoryChangeCount;
             $stockTakeItem->save();
 
-            // 把上架数量回写到 头程items 表里面
-            /** @psalm-suppress InaccessibleProperty */
-            foreach ($entry->items as $item) {
-                if ($item->commodity_id == $this->inventoryable->id) {
-                    $item->real_count += $this->inventoryChangeCount;
-                    $item->save();
-                    break;
-                }
-            }
             // 使用悲观锁更新头程items表中的上架数量
             /** @psalm-suppress InaccessibleProperty */
             foreach ($entry->items as $item) {
