@@ -8,7 +8,9 @@ use Illuminate\Queue\SerializesModels;
 
 class StateMachineBeforeEvent
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
+    use Dispatchable;
+    use InteractsWithSockets;
+    use SerializesModels;
 
     // 模型数据
     public $model;

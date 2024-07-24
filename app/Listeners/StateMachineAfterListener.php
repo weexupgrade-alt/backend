@@ -2,7 +2,7 @@
 
 namespace App\Listeners;
 
-use App\Events\StateMachineBeforeEvent;
+use App\Events\StateMachineAfterEvent;
 
 class StateMachineAfterListener
 {
@@ -13,10 +13,10 @@ class StateMachineAfterListener
 
     /**
      * 处理监听事件
-     * @param StateMachineBeforeEvent $event
+     * @param StateMachineAfterEvent $event
      * @return void
      */
-    public function handle(StateMachineBeforeEvent $event)
+    public function handle(StateMachineAfterEvent $event)
     {
         // pass
     }

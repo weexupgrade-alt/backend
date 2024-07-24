@@ -58,7 +58,7 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
      */
     public function commodity()
     {
-        return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+        return $this->belongsTo(BulkCommodity::class, 'commodity_id')->withTrashed();
     }
 
     public function batch()
@@ -86,7 +86,7 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
 
     public function getUserIdAttribute()
     {
-        return $this->batch->user_id;
+        return $this->commodity->user_id;
     }
 
 

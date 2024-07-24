@@ -28,7 +28,10 @@ class StateAfterListener
 
         // 查看当前业务变动结果状态，是否符合业务完成
         /** @var array $nowBuNode */
-        $nowBuNode = BaseData::buStateNode()[$modelName]['finish'];
+        $nowBuNode = BaseData::buStateNode()[$modelName]['finish'] ?? null;
+        if (is_null($nowBuNode)) {
+            return;
+        }
         if (in_array($toState, $nowBuNode)) {
             $commodityIds = BaseData::getBuCommodityIds($modelName, $model->id);
             // 查看产品合并表，找到有需要合并的产品来进行最终合并

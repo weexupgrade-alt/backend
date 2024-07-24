@@ -55,7 +55,7 @@ class CommodityMergeBuCreatedObserver
     }
 
     // 监听删除
-    public function deleted ($model)
+    public function deleted($model)
     {
         $className = get_class($model);
         switch ($className) {
