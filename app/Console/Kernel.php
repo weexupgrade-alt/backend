@@ -490,6 +490,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('manuals:warehouse3:check-warehouses-storage-occupy-release --sendType=feiShu')->everyTwoHours();
         $schedule->command('sys:check-warehouse-storage-rack')->everyTwoHours();
         $schedule->command('sys:check-warehouse3-storage-commodity')->everyThirtyMinutes();
+        //检查储位相关各表的关联关系是否有异常
+        $schedule->command('sys:check-storage-relation-check --sendType=feiShu')->everyThreeHours()->unlessBetween($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
         // 扣费完成后,机器人自动重试上架任务
         $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
         $schedule->command(CheckTimeoutJobs::class)->dailyAt($scheduleCheckEnd);
