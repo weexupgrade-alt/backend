@@ -32,6 +32,10 @@ class InsertUniqueCommoditiesTest extends FeatureTestCase
             'user_id' => $this->user->id
         ]);
 
+        $deletedCommodities = factory(BulkCommodity::class, 10)->create([
+            'user_id' => $this->user->id
+        ]);
+
         // Run the artisan command
         $this->artisan('ones:commodityMergePreprocess:insert-unique-commodities')
              ->expectsOutput('Unique commodities and corresponding plans have been inserted successfully.')
@@ -45,11 +49,27 @@ class InsertUniqueCommoditiesTest extends FeatureTestCase
             'id' => $commodities[0]->id,
             'user_id' => $this->user->id
         ]);
-
         // Assert commodity_plans table has the expected data
         $this->assertDatabaseHas('commodity_plans', [
             'from_commodity_id' => $commodities[0]->id,
             'to_commodity_id' => $commodities[0]->id,
+            'plan_type' => 'preserve',
+            'user_id' => $this->user->id,
+            'state' => 'processed'
+        ]);
+
+
+        // 已删除的商品也应该插入到唯一商品表
+        $this->assertDatabaseHas('unique_commodities', [
+            'SKU' => $deletedCommodities[0]->SKU,
+            'barCode' => $deletedCommodities[0]->barCode,
+            'id' => $deletedCommodities[0]->id,
+            'user_id' => $this->user->id
+        ]);
+        // Assert commodity_plans table has the expected data
+        $this->assertDatabaseHas('commodity_plans', [
+            'from_commodity_id' => $deletedCommodities[0]->id,
+            'to_commodity_id' => $deletedCommodities[0]->id,
             'plan_type' => 'preserve',
             'user_id' => $this->user->id,
             'state' => 'processed'

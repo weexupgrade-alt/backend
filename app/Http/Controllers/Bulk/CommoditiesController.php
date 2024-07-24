@@ -18,6 +18,7 @@ use App\ModelLog;
 use App\Models\WarehouseStorageTask;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\UniqueCommodity;
 use App\User;
 use App\UserBill;
 use App\Warehouse;
@@ -100,6 +101,11 @@ class CommoditiesController extends BaseController
 
             $commonCommodity = new Commodity($data);
             $commonCommodity->save();
+
+            // 往「唯一产品」表插入一份
+            $uniqueCommodity = new UniqueCommodity($commonCommodity->toArray());
+            $uniqueCommodity->id = $commonCommodity->id;
+            $uniqueCommodity->save();
         }
 
         // 到这里就行，创建一个任务就结束
@@ -130,6 +136,10 @@ class CommoditiesController extends BaseController
             $data['barCode'] = trim($barcode);
             $newCommodity = new BulkCommodity($data);
             $newCommodity->save();
+            // 往「唯一产品」表插入一份
+            $uniqueCommodity = new UniqueCommodity($newCommodity->toArray());
+            $uniqueCommodity->id = $newCommodity->id;
+            $uniqueCommodity->save();
         }
 
         return $this->response();

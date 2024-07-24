@@ -7,6 +7,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\UniqueCommodity;
 use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -314,6 +315,9 @@ class CommoditiesControllerTest extends FeatureTestCase
             $response = $this->json('POST', 'home/commodities', $body);
             $response->assertStatus(200);
         }
+
+        // 断言是否往「唯一产品表」添加了商品
+        $this->assertTrue(UniqueCommodity::query()->where('SKU', $bodyList[0]['SKU'])->exists());
     }
 
     /**

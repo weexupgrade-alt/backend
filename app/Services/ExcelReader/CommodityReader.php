@@ -4,6 +4,7 @@ namespace App\Services\ExcelReader;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\UniqueCommodity;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Row;
@@ -94,6 +95,11 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
 
         $this->commodity = new Commodity($row);
         $this->commodity->save();
+
+        // 往「唯一产品」表插入一份
+        $uniqueCommodity = new UniqueCommodity($this->commodity->toArray());
+        $uniqueCommodity->id = $this->commodity->id;
+        $uniqueCommodity->save();
     }
 
     public function rules(): array

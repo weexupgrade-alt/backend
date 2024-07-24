@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ApiController;
 use App\OrderAddress;
 use App\OrderItem;
 use App\ReturnOrder;
+use App\UniqueCommodity;
 use Auth;
 use Exception;
 use Illuminate\Http\Request;
@@ -126,6 +127,10 @@ class ReturnOrdersController extends ApiController
                         'width' => 2.54,
                         'user_id' => Auth::user()->id,
                     ]);
+                    // 往「唯一产品」表插入一份
+                    $uniqueCommodity = new UniqueCommodity($commodity->toArray());
+                    $uniqueCommodity->id = $commodity->id;
+                    $uniqueCommodity->save();
                 }
 
                 $orderItem = new OrderItem();
