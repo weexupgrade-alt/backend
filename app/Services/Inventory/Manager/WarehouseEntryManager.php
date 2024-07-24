@@ -13,6 +13,9 @@ use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+
 
 class WarehouseEntryManager extends InventoryManager
 {
@@ -149,6 +152,26 @@ class WarehouseEntryManager extends InventoryManager
                     $item->real_count += $this->inventoryChangeCount;
                     $item->save();
                     break;
+                }
+            }
+            // 使用悲观锁更新头程items表中的上架数量
+            /** @psalm-suppress InaccessibleProperty */
+            foreach ($entry->items as $item) {
+                if ($item->commodity_id == $this->inventoryable->id) {
+                    try {
+                        DB::beginTransaction();
+                        $affected = $item->lockForUpdate()->where('id', $item->id)->update(['real_count' => $item->real_count + $this->inventoryChangeCount]);
+                        if ($affected) {
+                            DB::commit();
+                            break;
+                        } else {
+                            DB::rollBack();
+                            throw new LogicException('头程单更新数量数据异常，请稍后重试');
+                        }
+                    } catch (QueryException $e) {
+                        DB::rollBack();
+                        throw new LogicException('头程单更新数量数据异常，请稍后重试');
+                    }
                 }
             }
         }
