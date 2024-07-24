@@ -2,7 +2,10 @@
 
 namespace App\Services\CommodityMerge\Listeners;
 
+use App\CommodityPlan;
 use App\Events\StateMachineAfterEvent;
+use App\Services\CommodityMerge\BaseData;
+use App\Services\CommodityMerge\MergeCommodity;
 
 class StateAfterListener
 {
@@ -22,5 +25,25 @@ class StateAfterListener
         $modelName = $event->modelName;
         $fromState = $event->fromState;
         $toState = $event->toState;
+
+        // 查看当前业务变动结果状态，是否符合业务完成
+        /** @var array $nowBuNode */
+        $nowBuNode = BaseData::buStateNode()[$modelName]['finish'];
+        if (in_array($toState, $nowBuNode)) {
+            $commodityIds = BaseData::getBuCommodityIds($modelName, $model->id);
+            // 查看产品合并表，找到有需要合并的产品来进行最终合并
+            CommodityPlan::query()
+                ->whereIn('from_commodity_id', $commodityIds)
+                ->whereIn('state', [CommodityPlan::STATE_PROCESSING, CommodityPlan::STATE_WAITING_FOR_BUSINESS_END])
+                ->get()
+                ->each(function ($item) use ($commodityIds) {
+                    // 查看现在待处理的产品 有没有现在业务完成的。
+                    $toCommodityId = $item->from_commodity_id;
+                    if (in_array($toCommodityId, $commodityIds)) {
+                        $mergeManager = new MergeCommodity($item->id, $item);
+                        $mergeManager->merge();
+                    }
+                });
+        }
     }
 }

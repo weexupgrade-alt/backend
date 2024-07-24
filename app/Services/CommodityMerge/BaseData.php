@@ -38,6 +38,9 @@ class BaseData
     public const MODEL_RETURN_ORDER = 'return-order';
     public const MODEL_RETURN_PLAN_ENTRY_ERRORS = 'return-plan-entry-errors';
 
+    // 产品开始进行合并时，加一个锁，此锁表明此产品不能进行业务
+    public const COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID = 'commodity-merge-lock-';
+
     /**
      * 主要用于标识
      * @return array
@@ -57,8 +60,8 @@ class BaseData
     }
 
     /**
-     * 获取业务的开始喝完成状态节点
-     * start 如果变更前的状态在 start 列表内容内，说明业务要开始了
+     * 获取业务的开始和完成状态节点
+     * 补充，业务的开始节点提前了，从业务开始创建就算业务开始，包括草稿状态，此函数只返回业务完成状态
      * finish 如果变更后的状态 在 finish 列表内容内，说明业务结束了
      * @return array
      * @return void
@@ -67,39 +70,47 @@ class BaseData
     {
         return [
             WarehouseEntry::class => [
-                'start' => [
-                    WarehouseEntry::STATE_DRAFT,
-                ],
                 'finish' => [
                     WarehouseEntry::STATE_ON_SHELVES,
+                    WarehouseEntry::SHOW_STATE_DELETED,
                 ],
             ],
             BulkWarehouseEntry::class => [
-                'start' => [
-                    BulkWarehouseEntry::STATE_DRAFT,
-                ],
                 'finish' => [
                     BulkWarehouseEntry::STATE_ON_SHELVES,
+                    BulkWarehouseEntry::SHOW_STATE_DELETED,
                 ],
             ],
             OutboundOrder::class => [
-                'start' => [
-                    OutboundOrder::STATE_CONFIRMING,
-                ],
                 'finish' => [
                     OutboundOrder::STATE_FINISHED,
                 ],
             ],
             BulkOutboundOrder::class => [
-                'start' => [
-                    BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY,
-                    BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-                    BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
-                    BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-                ],
                 'finish' => [
                     BulkOutboundOrder::STATE_FINISHED,
                 ],
+            ],
+            WarehouseStorageTask::class => [
+                'finish' => [
+                    WarehouseStorageTask::STATUS_FINISHED,
+                    WarehouseStorageTask::STATUS_CANCELED,
+                    WarehouseStorageTask::STATUS_REJECTED,
+                ],
+            ],
+            ReturnPlanEntry::class => [
+                'finish' => [
+                    ReturnPlanEntry::STATE_CHECKED,
+                ],
+            ],
+            ReturnOrder::class => [
+                'finish' => [
+                    ReturnOrder::STATE_FINISHED,
+                ],
+            ],
+            ReturnPlanEntryError::class => [
+                ReturnPlanEntryError::STATE_BARCODE_CLAIMED,
+                ReturnPlanEntryError::STATE_DISCARDED,
             ],
         ];
     }
@@ -267,7 +278,7 @@ class BaseData
                     // 查询小包头程单， 产品是否被业务占用
                     WarehouseEntry::query()
                         ->with('items')
-                        ->whereNotIn('state', [WarehouseEntry::STATE_DRAFT, WarehouseEntry::SHOW_STATE_DELETED])
+                        ->whereNotIn('state', [WarehouseEntry::SHOW_STATE_DELETED])
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
@@ -304,7 +315,7 @@ class BaseData
                     // 查询小包头程单， 产品是否被业务占用
                     BulkWarehouseEntry::query()
                         ->with('items')
-                        ->whereNotIn('state', [WarehouseEntry::STATE_DRAFT, WarehouseEntry::SHOW_STATE_DELETED])
+                        ->whereNotIn('state', [WarehouseEntry::SHOW_STATE_DELETED])
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
@@ -340,7 +351,7 @@ class BaseData
                     $result = [];
                     // 查询小包出库单， 产品是否被业务占用
                     OutboundOrder::query()
-                        ->whereNotIn('state', [OutboundOrder::STATE_DRAFT, OutboundOrder::STATE_FINISHED])
+                        ->whereNotIn('state', [OutboundOrder::STATE_FINISHED])
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
@@ -360,7 +371,7 @@ class BaseData
                     $result = [];
                     // 查询大宗出库单， 产品是否被业务占用
                     BulkOutboundOrder::query()
-                        ->whereNotIn('state', [BulkOutboundOrder::STATE_DRAFT, BulkOutboundOrder::STATE_FINISHED])
+                        ->whereNotIn('state', [BulkOutboundOrder::STATE_FINISHED])
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
@@ -380,7 +391,7 @@ class BaseData
                     $result = [];
                     WarehouseStorageTask::query()
                         ->where('commodity_id', $commodityId)
-                        ->whereNotIn('status', [WarehouseStorageTask::STATUS_DRAFT, WarehouseStorageTask::STATUS_CANCELED, WarehouseStorageTask::STATUS_REJECTED])
+                        ->whereNotIn('status', [WarehouseStorageTask::STATUS_CANCELED, WarehouseStorageTask::STATUS_REJECTED])
                         ->get()
                         ->each(function ($task) use (&$result) {
                             $result[] = [
@@ -397,7 +408,7 @@ class BaseData
                     $result = [];
                     // 查询大宗退仓订单， 产品是否被业务占用
                     ReturnPlanEntry::query()
-                        ->whereNotIn('state', [ReturnPlanEntry::STATE_DRAFT, ReturnPlanEntry::STATE_CHECKED, ReturnPlanEntry::SHOW_STATE_DELETED])
+                        ->whereNotIn('state', [ReturnPlanEntry::STATE_CHECKED, ReturnPlanEntry::SHOW_STATE_DELETED])
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
@@ -417,7 +428,7 @@ class BaseData
                     $result = [];
                     // 查询小包退件订单， 产品是否被业务占用
                     ReturnOrder::query()
-                        ->whereNotIn('state', [ReturnOrder::STATE_DRAFT, ReturnOrder::SHOW_STATE_DELETED, ReturnOrder::STATE_FINISHED])
+                        ->whereNotIn('state', [ReturnOrder::SHOW_STATE_DELETED, ReturnOrder::STATE_FINISHED])
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
@@ -435,9 +446,11 @@ class BaseData
             self::MODEL_RETURN_PLAN_ENTRY_ERRORS => [
                 'func' => function () use ($commodityId) {
                     $result = [];
-                    // 查询小包退件订单， 产品是否被业务占用
                     ReturnPlanEntryError::query()
-//                        ->whereNotIn('state', [ReturnPlanEntry::STATE_DRAFT, ReturnPlanEntry::SHOW_STATE_DELETED, ReturnPlanEntry::STATE_FINISHED])
+                        ->whereNotIn('state', [
+                            ReturnPlanEntryError::STATE_BARCODE_CLAIMED,
+                            ReturnPlanEntryError::STATE_DISCARDED,
+                        ])
                         ->whereHas('entryBox', function ($query) use ($commodityId) {
                             return $query->whereHas('items', function ($query2) use ($commodityId) {
                                 return $query2->where('commodity_id', $commodityId);

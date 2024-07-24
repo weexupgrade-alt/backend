@@ -8,6 +8,7 @@ use App\Exceptions\UserStatementException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
@@ -270,6 +271,8 @@ class ReturnPlanEntryError extends Model implements Auditable
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        // 业务删除时，标明业务结束
+        self::observe(CommodityMergeBuCreatedObserver::class);
         self::observe(UserDisableObserver::class);
     }
 }

@@ -27,7 +27,7 @@ class CheckBuCommodityStatus
     private string $publishKey;
     private bool $isSendFeiShu = true;
     // 查询订单数量过多，是否使用异步查询
-    private bool $async = true;
+    private bool $async = false;
 
     public function __construct($commodityId)
     {
