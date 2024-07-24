@@ -60,8 +60,6 @@ class InsertUniqueCommodities extends Command
                         COUNT(*) OVER (PARTITION BY user_id, "SKU") AS sku_count
                     FROM
                         public.v2_commodities
-                    WHERE
-                        deleted_at IS NULL
                 ),
                 inserted_commodities AS (
                     INSERT INTO public.unique_commodities (

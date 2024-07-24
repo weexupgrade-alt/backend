@@ -39,8 +39,8 @@ class CancelCommodityPlanTest extends FeatureTestCase
         ]);
 
         // 目标产品是否存在
-        $this->assertNotNull($commodityPlan->toCommodity);
-        $this->assertNotNull($commodityPlan1->toCommodity);
+        $this->assertNull($commodityPlan->toCommodity()->withTrashed()->first()->deleted_at);
+        $this->assertNull($commodityPlan1->toCommodity()->withTrashed()->first()->deleted_at);
 
         $resposne = $this->adminSignIn()->patch(route('admin.commodities-merge-preprocess.commodity-plans.cancel', [
             'id' => $commodityPlan->id,
@@ -56,8 +56,8 @@ class CancelCommodityPlanTest extends FeatureTestCase
         $this->assertNotNull($commodityPlan1->deleted_at);
 
         // 目标产品是否被删除
-        $this->assertNull($commodityPlan->toCommodity);
-        $this->assertNull($commodityPlan1->toCommodity);
+        $this->assertNotNull($commodityPlan->toCommodity()->withTrashed()->first()->deleted_at);
+        $this->assertNotNull($commodityPlan1->toCommodity()->withTrashed()->first()->deleted_at);
     }
 
     /**

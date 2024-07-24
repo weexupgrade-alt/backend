@@ -11,6 +11,7 @@ use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\CommodityWriter;
+use App\UniqueCommodity;
 use App\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -307,7 +308,13 @@ trait CommoditiesController
 
     protected function createCommodity($data)
     {
-        return $this->getResourceModel()->create($data);
+        $commodity = $this->getResourceModel()->create($data);
+
+        // 往「唯一产品」表插入一份
+        $uniqueCommodity = new UniqueCommodity($commodity->toArray());
+        $uniqueCommodity->id = $commodity->id;
+        $uniqueCommodity->save();
+        return $commodity;
     }
 
     protected function chainResourceQuery($query)

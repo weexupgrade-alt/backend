@@ -8,6 +8,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\MessageHelper;
+use App\UniqueCommodity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -62,6 +63,10 @@ class CommoditiesController extends BaseController
                 $bulkCommodity = new BulkCommodity($data);
                 $bulkCommodity->barCode = $newBarCode;
                 $bulkCommodity->save();
+                // 往「唯一产品」表插入一份
+                $uniqueCommodity = new UniqueCommodity($bulkCommodity->toArray());
+                $uniqueCommodity->id = $bulkCommodity->id;
+                $uniqueCommodity->save();
             }
 
             try {
