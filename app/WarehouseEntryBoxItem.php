@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\SingletonPool\PoolIsFirstEntry;
@@ -34,6 +35,8 @@ class WarehouseEntryBoxItem extends Model implements Auditable
         if (get_called_class() == __CLASS__) {
             self::observe(CreateDataTypeObserver::class);
         }
+        // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
+        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 
     protected static function booted()
@@ -46,7 +49,7 @@ class WarehouseEntryBoxItem extends Model implements Auditable
 
     public function commodity()
     {
-        return $this->belongsTo(Commodity::class);
+        return $this->belongsTo(Commodity::class)->withTrashed();
     }
 
     public function entry()

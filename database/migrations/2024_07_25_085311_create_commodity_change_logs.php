@@ -1,4 +1,5 @@
 <?php
+// phpcs:ignoreFile
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -15,11 +16,11 @@ class CreateCommodityChangeLogs extends Migration
     {
         Schema::create('commodity_change_logs', function (Blueprint $table) {
             $table->id();
-            $table->string('data_type', 50)->comment('类型:小包/commodity,大宗/bulk_commodity');
-            $table->bigInteger('commodity_id')->comment('产品id');
+            $table->string('data_type', 50)->comment('类型:小包/commodity,大宗/bulk_commodity')->index();
+            $table->bigInteger('commodity_id')->comment('产品id')->index();
             $table->string('user_type')->nullable();
             $table->unsignedBigInteger('user_id')->nullable();
-            $table->text('url')->nullable();
+            $table->text('url')->nullable()->index();
             $table->ipAddress('ip_address')->nullable();
             $table->string('user_agent')->nullable();
             $table->string('old_SKU')->nullable()->comment('old SKU');

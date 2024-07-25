@@ -72,7 +72,7 @@ class CommodityTest extends FeatureTestCase
      */
     public function testCommodityUpdateCustomAuditorSuccess()
     {
-        // 在这里临时开启了审计功能，但是还是不会走审计，所有暂时去掉这里的测试断言（实际在 phpunit.xml 设置 AUDIT_CONSOLE=true 是可以走审计的。）
+        // 在这里临时开启了审计功能，但是还是不会走审计，所以暂时去掉这里的测试断言（实际在 phpunit.xml 设置 AUDIT_CONSOLE=true 是可以走审计的。）
         // config()->set('audit.console', true);
         // config()->set('audit.enabled', true);
 
