@@ -12,7 +12,9 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
+use App\WarehouseEntriesStocktake;
 use App\WarehouseEntry;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
 /**
@@ -112,6 +114,11 @@ class BaseData
                 ReturnPlanEntryError::STATE_BARCODE_CLAIMED,
                 ReturnPlanEntryError::STATE_DISCARDED,
             ],
+            WarehouseEntriesStocktake::class => [
+                WarehouseEntriesStocktake::STATUS_CANCELED,
+                WarehouseEntriesStocktake::STATUS_REJECTED,
+                WarehouseEntriesStocktake::STATUS_FINISHED,
+            ],
         ];
     }
 
@@ -186,43 +193,22 @@ class BaseData
      */
     public static function getBuCommodityIds($modelName, $modelId)
     {
-        if (!in_array($modelName, array_keys(self::getModelList()))) {
-            throw new LogicException('不支持的模型：' . $modelName);
-        }
         switch ($modelName) {
             case WarehouseEntry::class:
-                return WarehouseEntry::query()
-                    ->with(['items'])
-                    ->where('id', $modelId)
-                    ->first()
-                    ->items
-                    ->pluck('commodity_id')
-                    ->unique()
-                    ->toArray();
             case BulkWarehouseEntry::class:
-                return BulkWarehouseEntry::query()
-                    ->with(['items'])
-                    ->where('id', $modelId)
-                    ->first()
-                    ->items
-                    ->pluck('commodity_id')
-                    ->unique()
-                    ->toArray();
             case OutboundOrder::class:
-                return OutboundOrder::query()
-                    ->with(['items'])
-                    ->where('id', $modelId)
-                    ->first()
-                    ->items
-                    ->pluck('commodity_id')
-                    ->unique()
-                    ->toArray();
             case BulkOutboundOrder::class:
-                return BulkOutboundOrder::query()
+            case ReturnOrder::class:
+            case ReturnPlanEntry::class:
+            case WarehouseEntriesStocktake::class:
+                $query = $modelName::query()
                     ->with(['items'])
                     ->where('id', $modelId)
-                    ->first()
-                    ->items
+                    ->first();
+                if (empty($query->items)) {
+                    return [];
+                }
+                return $query->items
                     ->pluck('commodity_id')
                     ->unique()
                     ->toArray();
@@ -232,24 +218,6 @@ class BaseData
                     ->first()
                     ->commodity_id;
                 return [$commodityId];
-            case ReturnOrder::class:
-                return ReturnOrder::query()
-                    ->with(['items'])
-                    ->where('id', $modelId)
-                    ->first()
-                    ->items
-                    ->pluck('commodity_id')
-                    ->unique()
-                    ->toArray();
-            case ReturnPlanEntry::class:
-                return ReturnPlanEntry::query()
-                    ->with(['items'])
-                    ->where('id', $modelId)
-                    ->first()
-                    ->items
-                    ->pluck('commodity_id')
-                    ->unique()
-                    ->toArray();
             case ReturnPlanEntryError::class:
                 return ReturnPlanEntryError::query()
                     ->with(['entryBox.items'])
@@ -261,7 +229,7 @@ class BaseData
                     ->unique()
                     ->toArray();
             default:
-                throw new LogicException('不支持的模型：' . $modelName);
+                return [];
         }
     }
 
@@ -296,7 +264,7 @@ class BaseData
                                 $commodityItem = $entry->items->filter(function ($item) use ($commodityId) {
                                     return $item->commodity_id == $commodityId;
                                 });
-                                if ($commodityItem->sum('count') > $commodityItem->sum('mounted_count')) {
+                                if ($commodityItem->sum('real_count') >= ($commodityItem->sum('count') * 0.8)) {
                                     // 计划数量和上架数量不一致，这种情况也记录下来
                                     $result[] = [
                                         'modelName' => self::MODEL_WAREHOUSE_ENTRY,
@@ -333,7 +301,7 @@ class BaseData
                                 $commodityItem = $entry->items->filter(function ($item) use ($commodityId) {
                                     return $item->commodity_id == $commodityId;
                                 });
-                                if ($commodityItem->sum('count') > $commodityItem->sum('real_count')) {
+                                if ($commodityItem->sum('mounted_count') >= ($commodityItem->sum('count') * 0.8)) {
                                     // 计划数量和上架数量不一致，这种情况也记录下来
                                     $result[] = [
                                         'modelName' => self::MODEL_BULK_WAREHOUSE_ENTRY,
@@ -391,7 +359,7 @@ class BaseData
                     $result = [];
                     WarehouseStorageTask::query()
                         ->where('commodity_id', $commodityId)
-                        ->whereNotIn('status', [WarehouseStorageTask::STATUS_CANCELED, WarehouseStorageTask::STATUS_REJECTED])
+                        ->whereNotIn('status', [WarehouseStorageTask::STATUS_CANCELED, WarehouseStorageTask::STATUS_REJECTED, WarehouseStorageTask::STATUS_FINISHED])
                         ->get()
                         ->each(function ($task) use (&$result) {
                             $result[] = [

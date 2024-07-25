@@ -71,6 +71,12 @@ class CheckBuCommodityStatus
             // 同步查询
             $this->result = BaseData::queryData($modelList, $this->commodityId);
         }
+        // 清楚查询为空的数据
+        foreach ($this->result as $modelName => $result) {
+            if (count($result) == 0) {
+                unset($this->result[$modelName]);
+            }
+        }
         // 整理日志
         $this->keepLog();
         return count($this->result) != 0;
