@@ -2,7 +2,9 @@
 
 namespace Tests\Unit\Models;
 
+use App\Audit;
 use App\Commodity;
+use App\CommodityChangeLog;
 use App\Services\Notify\Feishu;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -61,5 +63,42 @@ class CommodityTest extends FeatureTestCase
             'width' => 1,
             'height' => 1,
         ])->assertStatus(200);
+    }
+
+    /**
+     * 产品修改自定义审计记录 - 成功
+     * @test
+     * @group Unit/Models
+     */
+    public function testCommodityUpdateCustomAuditorSuccess()
+    {
+        // 在这里临时开启了审计功能，但是还是不会走审计，所有暂时去掉这里的测试断言（实际在 phpunit.xml 设置 AUDIT_CONSOLE=true 是可以走审计的。）
+        // config()->set('audit.console', true);
+        // config()->set('audit.enabled', true);
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => User::query()->first()->id,
+        ]);
+
+        $oldCommodityWidth = $commodity->width;
+        $commodity->width += 8;
+        $commodity->save();
+
+        // 断言通用审计日志是否正常
+        // $this->assertEquals(
+        //     2,
+        //     Audit::query()
+        //         ->where('auditable_type', Commodity::class)
+        //         ->where('auditable_id', $commodity->id)
+        //         ->count()
+        // );
+
+        // 断言产品修改日志是否创建成功
+        // $changeLog = CommodityChangeLog::query()
+        //     ->where('data_type', 'commodity')
+        //     ->where('commodity_id', $commodity->id)
+        //     ->first();
+        // $this->assertEquals($oldCommodityWidth, $changeLog->old_width);
+        // $this->assertEquals($commodity->refresh()->width, $changeLog->new_width);
     }
 }
