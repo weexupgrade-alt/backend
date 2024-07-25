@@ -532,7 +532,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $logs = BulkWarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
-            ->latest()
+            ->orderBy('id','desc')
             ->get();
         $this->assertEquals(2, $logs->count());
 

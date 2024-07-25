@@ -248,6 +248,8 @@ class RobotOrderJob extends Model implements Auditable
             })
             ->where('originator', 'LOCUS')
             ->orderByDesc('created_at')
+            //解决同时间排序问题，所以加上id字段
+            ->orderByDesc('id')
             ->first();
 
         return $robotEventLog->event_result ?? '';

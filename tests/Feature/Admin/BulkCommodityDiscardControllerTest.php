@@ -254,7 +254,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         $logs = BulkWarehouseInventoryLog::query()
             ->where('commodity_id', $bulkCommodity->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD)
-            ->latest()
+            ->orderBy('id','desc')
             ->get();
 
         $this->assertEquals(2, $logs->count());
@@ -265,13 +265,13 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                 $this->assertEquals(1, $log->deduce_quantity);
                 $this->assertEquals(1, $log->before_quantity);
                 $this->assertEquals(0, $log->after_quantity);
-                $this->assertEquals($container->id, $log->container_id);
+                $this->assertEquals($containerRack->id, $log->container_id);
                 // @cjm note 上一阶段大宗日志是通过 储位 id 关联的，目前调整以后变成储位编号了，需要讨论怎么统一以及历史数据处理，暂时按储位编号断言
             } else {
                 $this->assertEquals(1, $log->deduce_quantity);
                 $this->assertEquals(2, $log->before_quantity);
                 $this->assertEquals(1, $log->after_quantity);
-                $this->assertEquals($containerRack->id, $log->container_id);
+                $this->assertEquals($container->id, $log->container_id);
             }
         }
 
