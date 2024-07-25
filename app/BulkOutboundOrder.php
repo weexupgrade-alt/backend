@@ -14,6 +14,7 @@ use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\IChargeable;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Notify\Feishu;
@@ -3134,6 +3135,8 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
         parent::boot();
         self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        // 业务删除时，标明业务结束
+        self::observe(CommodityMergeBuCreatedObserver::class);
 
         self::creating(
             function (BulkOutboundOrder $model) {

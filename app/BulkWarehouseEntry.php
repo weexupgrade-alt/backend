@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingPartlyManager;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\AssignWarehouse;
@@ -628,6 +629,8 @@ class BulkWarehouseEntry extends WarehouseEntry implements Auditable
     {
         parent::boot();
         self::currencyBoot();
+        // 业务删除时，标明业务结束
+        self::observe(CommodityMergeBuCreatedObserver::class);
         self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
     }

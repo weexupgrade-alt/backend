@@ -20,6 +20,18 @@ class EventServiceProvider extends ServiceProvider
         'Illuminate\Database\Events\QueryExecuted' => [
             'App\Listeners\DbQueryListener',
         ],
+        // 监听系统内状态机的变化，状态变化之前
+        'App\Events\StateMachineBeforeEvent' => [
+            'App\Listeners\StateMachineBeforeListener',
+            // 关于产品合并的事件监听在单独的监听器内完成
+            'App\Services\CommodityMerge\Listeners\StateBeforeListener',
+        ],
+        // 监听系统内状态机的变化，状态变化之后
+        'App\Events\StateMachineAfterEvent' => [
+            'App\Listeners\StateMachineAfterListener',
+            // 关于产品合并的事件监听在单独的监听器内完成
+            'App\Services\CommodityMerge\Listeners\StateAfterListener',
+        ],
     ];
 
     /**

@@ -16,6 +16,7 @@ use App\MessageHelper;
 use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -942,12 +943,12 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function commodity()
     {
-        return $this->belongsTo(Commodity::class);
+        return $this->belongsTo(Commodity::class)->withTrashed();
     }
 
     public function bulkCommodity()
     {
-        return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+        return $this->belongsTo(BulkCommodity::class, 'commodity_id')->withTrashed();
     }
 
     public static function getChangeTypeName($type)
@@ -1146,5 +1147,13 @@ class WarehouseStorageTask extends Model implements Auditable
             }
         }
         return '-';
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+
+        // 进行创建和删除时，查看准备创建的业务内是否存在准备合并的产品
+        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 }

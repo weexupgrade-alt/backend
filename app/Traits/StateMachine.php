@@ -2,6 +2,8 @@
 
 namespace App\Traits;
 
+use App\Events\StateMachineAfterEvent;
+use App\Events\StateMachineBeforeEvent;
 use App\Exceptions\LogicException;
 use App\Exceptions\StateMachineException;
 use App\StateMachineLog;
@@ -78,7 +80,11 @@ trait StateMachine
         }
 
         $event = $this->findEvent($name);
+        $from = $event['from'];
         $to = $event['to'];
+
+        // 在状态变动之前注册一个事件来进行一些相对应的控制
+        event(new StateMachineBeforeEvent($this, static::class, $from, $to));
 
         if (isset($event['before']) && $runCallBack) {
             call_user_func($event['before']);
@@ -89,6 +95,9 @@ trait StateMachine
         if (isset($event['after']) && $runCallBack) {
             call_user_func($event['after']);
         }
+
+        // 在状态变动之后注册一个事件来进行一些相对于的控制
+        event(new StateMachineAfterEvent($this, static::class, $from, $to));
     }
 
     public function canRunEvent($name)
