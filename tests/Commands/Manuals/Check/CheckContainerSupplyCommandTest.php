@@ -46,7 +46,7 @@ class CheckContainerSupplyCommandTest extends FeatureTestCase
         ]);
 
         Redis::hmset("container_supply", [
-            "{$commodity1->id}-1" => time() - 1, // 这个记录，应该发出推送
+            "{$commodity1->id}-1" => time() - 86400, // 这个记录，应该发出推送
             "2-1" => time() + 100, // 这条记录，不应该发出推送
             "{$commodity2->id}-1" => time() - 100, // 这条记录，本应该发出推送，但没有流通区储位，则不推送
         ]);
@@ -55,7 +55,7 @@ class CheckContainerSupplyCommandTest extends FeatureTestCase
 
         // 校验日志
         $this->assertStringContainsString(
-            "商品 {$commodity1->id} 在仓库 1 的流通区储位在24小时内没有补货",
+            "商品{$commodity1->barCode} 在仓库 1 自从转密集区发货后，已经有 24 小时还没有补货",
             file_get_contents(storage_path('logs/check-container-supply.log'))
         );
 
@@ -68,8 +68,8 @@ class CheckContainerSupplyCommandTest extends FeatureTestCase
             file_get_contents(storage_path('logs/check-container-supply.log'))
         );
 
-        $this->assertEquals(0, Redis::hexists("container_supply", "{$commodity1->id}-1"));
+        $this->assertEquals(1, Redis::hexists("container_supply", "{$commodity1->id}-1"));
         $this->assertEquals(0, Redis::hexists("container_supply", "{$commodity2->id}-1"));
-        $this->assertEquals(1, Redis::hexists("container_supply", "2-1"));
+        $this->assertEquals(0, Redis::hexists("container_supply", "2-1"));
     }
 }
