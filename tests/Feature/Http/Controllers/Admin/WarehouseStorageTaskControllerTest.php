@@ -1097,6 +1097,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'release_at' => null,
             'maxcount' => 500,
+            'container_id' => $this->faker->numerify('####'),
         ];
         $commonBatchData = [
             'user_id' => $this->user->id,

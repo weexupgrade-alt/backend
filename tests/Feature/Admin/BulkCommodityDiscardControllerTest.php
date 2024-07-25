@@ -11,6 +11,7 @@ use App\InventoryLog;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
@@ -31,6 +32,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
     use SignIn;
+    use WithFaker;
 
     private $user = null;
 
@@ -64,6 +66,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'maxcount' => 1000,
             'is_transport' => false,
+            'container_id' => mt_rand(10000,50000),
         ]);
 
         factory(BulkStorageHistory::class)->create([
