@@ -427,7 +427,18 @@ class BulkCommodity extends Commodity implements Auditable
 
     protected static function booted()
     {
+        parent::boot();
+
         static::addGlobalScope(new DataTypeScope());
+
+        static::creating(function ($model) {
+            $model->declareChineseName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareEnglishName);
+        });
+        static::updating(function ($model) {
+            $model->declareChineseName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareEnglishName);
+        });
     }
     /**
      * 获取换标费（大转小）折扣
