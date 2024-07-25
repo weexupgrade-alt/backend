@@ -19,7 +19,7 @@ jobs:
       matrix:
         php-version: [ '8.0' ]
         postgres-version: [ '15.3' ]
-        testsuite: [ Api, Feature, Feature-Http, Commands, Unit-Models, Unit-Services ]
+        testsuite: [ Api, Feature, Feature-Http, Commands, Unit-Models-Default, Unit-Models-HttpControllers-Default, Unit-Models-HttpControllers-Admin, Unit-Services ]
 
     name: "Zipto Unit Test"
     runs-on: ubuntu-latest
@@ -113,7 +113,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: results
+          name: results-${{ matrix.testsuite }}
           path: results
 
   ###########################
@@ -131,10 +131,11 @@ jobs:
           fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
 
       - name: Download results
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           path: results
-          name: results
+          pattern: results-*
+          merge-multiple: true
 
       # Yarn
       - name: Setup Node.js
