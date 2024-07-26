@@ -655,6 +655,7 @@ class BatchOutboundOrdersController extends BaseController
                 $order->runEvent('sort'); // 会检测库存是否充足
                 // 删除掉多余属性
                 unset($order->items);
+                /** @psalm-suppress UndefinedMagicPropertyFetch   */
                 unset($order->sufficiency);
             }
             if (0 != $areaRack && 0 == $areaStack) {

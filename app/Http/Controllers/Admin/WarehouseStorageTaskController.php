@@ -355,6 +355,7 @@ class WarehouseStorageTaskController extends BaseController
                 if (!$task) {
                     // 如果该储位有其他未完成的下架任务，不能发起补货
                     if ($container->backlogs()->sum('count') > 0) {
+                        /** @psalm-suppress UndefinedMagicPropertyFetch */
                         throw new LogicException($container->backlogTypeAndCountToMsg($commodity->barCode));
                     }
 

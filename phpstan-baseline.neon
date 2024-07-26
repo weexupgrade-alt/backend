@@ -1867,11 +1867,6 @@ parameters:
 			path: app/ReturnPlanEntryBox.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntryError\\:\\:\\$entry\\.$#"
-			count: 1
-			path: app/ReturnPlanEntryError.php
-
-		-
 			message: "#^Access to an undefined property object\\:\\:\\$currency\\.$#"
 			count: 4
 			path: app/Services/Charge/Manager/ReturnPlanEntryErrorManager.php
@@ -2691,3 +2686,33 @@ parameters:
 			message: "#^Variable \\$beforeMaxCount on left side of \\?\\? always exists and is not nullable.$#"
 			count: 1
 			path: app/Services/Inventory/WarehouseManager.php
+
+		-
+			message: "#^Anonymous function has an unused use \\$backendTaskId\\.$#"
+			count: 2
+			path: app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodesTimeout.php
+
+		-
+			message: "#^Anonymous function has an unused use \\$log\\.$#"
+			count: 1
+			path: app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodesTimeout.php
+
+		-
+			message: "#^Variable \\$entry in isset\\(\\) always exists and is not nullable.$#"
+			count: 1
+			path: app/ReturnPlanEntryError.php
+
+		-
+			message: "#^Call to an undefined method Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:boxes\\(\\)\\.$#"
+			count: 1
+			path: app/Services/Inventory/StorageManager/StorageManager.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehouseEntriesStocktake\\:\\:\\$state\\.$#"
+			count: 1
+			path: app/Services/Inventory/StorageManager/StorageManager.php
+
+		-
+			message: "#^Access to an undefined property Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:\\$total_mounted_count\\.$#"
+			count: 1
+			path: app/Services/Inventory/StorageManager/StorageManager.php
