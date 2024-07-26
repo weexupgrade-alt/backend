@@ -163,14 +163,13 @@ class CommodityMergePreprocessController extends BaseController
         $fromCommodities = $request->input('fromCommodities');
         $planType = $request->input('planType');
         $toCommodity = $request->input('toCommodity');
-        $warehouseId = Commodity::currentWarehouse();
         $userId = $request->input('userId');
 
         $commodityPlans = [];
         switch ($planType) {
             case CommodityPlan::PLAN_TYPE_DELETE:
                 // 删除
-                // 软删，不用创建唯一产品
+                // 软删
                 foreach ($fromCommodities as $fromCommodity) {
                     $uniqueCommodity = UniqueCommodity::create($fromCommodity->toArray());
                     $commodityPlans[] = CommodityPlan::create([
@@ -186,7 +185,7 @@ class CommodityMergePreprocessController extends BaseController
             case CommodityPlan::PLAN_TYPE_MODIFY:
                 // 保留、修改、合并
                 // 创建唯一产品
-                DB::transaction(function () use ($fromCommodities, $planType, $toCommodity, $userId, $warehouseId) {
+                DB::transaction(function () use ($fromCommodities, $planType, $toCommodity, $userId) {
                     $uniqueCommodity = UniqueCommodity::create($toCommodity);
                     $platformSKUs = [];
                     $platformBarCodes = [];
@@ -194,19 +193,20 @@ class CommodityMergePreprocessController extends BaseController
                     // 按大宗、小包统计来源产品
                     $commodities = [];
                     $bulkCommodities = [];
+
                     foreach ($fromCommodities as $fromCommodity) {
                         // 统计来源商品类型及库存
                         if ('bulk_commodity' == $fromCommodity->data_type) {
                             $bulkCommodity = BulkCommodity::query()->find($fromCommodity->id);
                             $bulkCommodities[$fromCommodity->id] = [
                                 'barCode' => $fromCommodity->barCode,
-                                'total_mounted_count' => $bulkCommodity->warehouseMountedCount($warehouseId),
+                                'total_mounted_count' => $bulkCommodity->warehouses()->sum('total_mounted_count'),
                             ];
                         } else {
                             $commodity = Commodity::query()->find($fromCommodity->id);
                             $commodities[$fromCommodity->id] = [
                                 'barCode' => $fromCommodity->barCode,
-                                'total_mounted_count' => $commodity->warehouseMountedCount($warehouseId),
+                                'total_mounted_count' => $commodity->warehouses()->sum('total_mounted_count'),
                             ];
                         }
 

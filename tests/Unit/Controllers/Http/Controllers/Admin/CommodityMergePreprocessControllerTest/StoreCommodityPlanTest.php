@@ -366,5 +366,27 @@ class StoreCommodityPlanTest extends FeatureTestCase
             'message' => '来源产品不存在',
             'code' => 400,
         ]);
+
+        // 创建 SKU 重复产品
+        $sku2 = 'SKU' . $this->user->id . '02';
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku2,
+            'barCode' => $this->user->id . '02',
+        ]);
+        $commodity2->addWarehouseMountedCount(10, $this->user->default_warehouse);
+
+        // 产品有库存不支持删除
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity2->id
+            ],
+            'userId' => $this->user->id,
+            'planType' => CommodityPlan::PLAN_TYPE_DELETE,
+        ]));
+        $resposne->assertExactJson([
+            'message' => '来源产品 - ' . $commodity2->SKU . ' - 仓库 IL1 - 库存数为：10 - 不支持删除',
+            'code' => 400,
+        ]);
     }
 }
