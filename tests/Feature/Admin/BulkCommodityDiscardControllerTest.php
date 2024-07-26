@@ -110,11 +110,18 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
 
-        factory(BulkCommodityWarehouse::class)->create([
+        $bulkCommodityWarehouse = BulkCommodityWarehouse::query()->where([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
-            'sorting_count' => 0
-        ]);
+        ])->exists();
+        if (!$bulkCommodityWarehouse) {
+            factory(BulkCommodityWarehouse::class)->create([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => $warehouseId,
+                'sorting_count' => 0,
+                'total_mounted_count' => 0,
+            ]);
+        }
 
         $areaExists = WarehouseCommoditiesArea::query()->where([
             'commodity_id' => $commodity->id,
