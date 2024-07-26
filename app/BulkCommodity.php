@@ -416,10 +416,16 @@ class BulkCommodity extends Commodity implements Auditable
         parent::boot();
         self::creating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+
+            $model->declareChineseName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareEnglishName);
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
             self::watchPropertyChange($model);
+
+            $model->declareChineseName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareEnglishName);
         });
         self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
@@ -427,18 +433,7 @@ class BulkCommodity extends Commodity implements Auditable
 
     protected static function booted()
     {
-        parent::boot();
-
         static::addGlobalScope(new DataTypeScope());
-
-        static::creating(function ($model) {
-            $model->declareChineseName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareChineseName);
-            $model->declareEnglishName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareEnglishName);
-        });
-        static::updating(function ($model) {
-            $model->declareChineseName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareChineseName);
-            $model->declareEnglishName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareEnglishName);
-        });
     }
     /**
      * 获取换标费（大转小）折扣
