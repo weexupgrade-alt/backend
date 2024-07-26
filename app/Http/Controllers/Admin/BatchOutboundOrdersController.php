@@ -477,6 +477,7 @@ class BatchOutboundOrdersController extends BaseController
         if ($ordersQuery->count() == 0) {
             throw new LogicException('批次订单为机器人拣货失败订单 无法创建');
         }
+        /** @var OutboundOrder $orders */
         $orders = $ordersQuery->get();
 
         DB::transaction(function () use ($orders, $sortWith) {

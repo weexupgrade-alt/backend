@@ -24,6 +24,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property Collection $boxes
  * @property string $container_standard
  * @property bool $has_live_unloading_charge
+ * @property string $status
  * @property ReturnPlanEntryBox $returnBox
  */
 class WarehouseEntriesStocktake extends Model implements Auditable

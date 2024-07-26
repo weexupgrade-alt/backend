@@ -341,6 +341,7 @@ class WarehouseStorageTaskController extends BaseController
         /** @var WarehousesStorage|BulkWarehouseStorage $storageClass */
         $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
 
+        /** @var WarehousesStorage|BulkWarehouseStorage $containers */
         $containers = $storageClass::whereIn('id', explode(',', $ids))->get();
         $tasks = [];
         \DB::transaction(function () use ($containers, &$tasks, $isBulk) {

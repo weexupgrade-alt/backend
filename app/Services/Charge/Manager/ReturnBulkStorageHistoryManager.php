@@ -177,6 +177,7 @@ class ReturnBulkStorageHistoryManager extends BulkPutCommodityBatchManager
         $priceTableFilePath = $filePath;
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
         // 价格表用户单独配置文件
+        /** @var string $userPath */
         $userPath = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => config_path() . "/storage/price_table/{$userId}/return_plan.csv",
             Warehouse::CURRENCY_CAD => config_path() . "/storage/price_table/{$userId}/return_plan_cad.csv",

@@ -230,6 +230,7 @@ class ReturnPlanEntriesController extends BaseController
                     }
                     $index3 = 0;
                     foreach ($stockTakeItemsArray as $key => $stockTakeItem) {
+                        /** @psalm-suppress ParadoxicalCondition  */
                         if ($putCount == 0) {
                             break;
                         }
@@ -387,7 +388,7 @@ class ReturnPlanEntriesController extends BaseController
         $returnBox = $stockTake->items->first()->returnBox;
 
         // 拿取退仓计划
-        /** @var ReturnPlanEntry|null $entry */
+        /** @var ReturnPlanEntry $entry */
         $entry = $returnBox->entry;
         $warehouseId = $entry->warehouse_id;
 
@@ -487,175 +488,6 @@ class ReturnPlanEntriesController extends BaseController
         });
 
         return $this->response($res);
-    }
-
-    /**
-     * @description 已启用，随后删除。
-     * 退仓计划根据清点来上架
-     */
-    public function doPutAway(Request $request)
-    {
-        $id = $request->json('id'); // 清点的 id
-        /** @var WarehouseEntriesStocktake $stockTake */
-        $stockTake = WarehouseEntriesStocktake::findOrFail($id);
-
-        if ($stockTake->status != WarehouseEntriesStocktake::STATUS_WAIT_PUT) {
-            throw new LogicException('该清点记录不是等待上架状态');
-        }
-
-        $barcodes = $stockTake->items->map(function ($item) {
-            /** @var BulkCommodity $bulkCommodity */
-            $bulkCommodity = BulkCommodity::find($item->commodity_id);
-            return [
-                'barcode' => $bulkCommodity->barCode,
-                'count' => $item->count,
-            ];
-        });
-
-        $isTruck = $request->json('isTruck');
-        $isInboundFirst = $request->json('isInboundFirst', false);
-
-        $warehouseId = BulkCommodity::currentWarehouse();
-
-        $returnBox = $stockTake->items->first()->returnBox;
-
-
-        $entry = $returnBox->entry;
-
-        $warehouseBox = BulkWarehouseBox::build(
-            $barcodes,
-            $warehouseId,
-            BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
-            $returnBox->trackingNumber,
-            [],
-            $isTruck,
-        );
-
-        DB::transaction(function () use ($stockTake, $entry, &$container, $returnBox, $warehouseBox, $isInboundFirst) {
-            //创建上架批次记录
-            $storageBatch = $this->createStorageBatch($warehouseBox, $entry);
-            $warehouseBox->setMeta('storageBatch', $storageBatch);
-
-            $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
-            $manager->setMeta([
-                'entry_no' => $entry->entryId,
-                'entry_id' => $entry->id,
-            ]);
-            $manager->doInventory();
-            $container = $manager->result;
-
-            $returnBox->is_inbound_first = $isInboundFirst;
-
-            $returnBox->save();
-            $returnBox->performCheck($container->id);
-            $returnBox->charge();
-
-            $stockTake->runEvent("finished");
-        });
-
-        return $this->response($container);
-    }
-
-    /**
-     * 退仓计划入库.
-     *
-     * @return \Illuminate\Http\JsonResponse
-     */
-    public function warehousePlan(Request $request)
-    {
-
-        return $this->doPutAway($request);
-
-//        $tracking = $request->json('tracking');
-//        $unExistBarcodes = $request->json('unExistBarcodes', []);
-//        $barcodes = $request->json('barcodes', []);
-//        $isTruck = $request->json('isTruck');
-//        $isInboundFirst = $request->json('isInboundFirst');
-//
-//        $container = new stdClass();
-//
-//        $warehouseId = BulkCommodity::currentWarehouse();
-//
-//        $warehouseBox = BulkWarehouseBox::build(
-//            $barcodes,
-//            $warehouseId,
-//            BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
-//            $tracking,
-//            $unExistBarcodes,
-//            $isTruck
-//        );
-//
-//        // 检查是否存在用户自建的退仓计划
-//        $entryBox = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
-//
-//        if ($entryBox) {
-//            DB::transaction(function () use (&$container, $entryBox, $warehouseBox, $isInboundFirst) {
-//                //创建上架批次记录
-//                $storageBatch = $this->createStorageBatch($warehouseBox, $entryBox->entry);
-//                $warehouseBox->setMeta('storageBatch', $storageBatch);
-//
-//                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
-//                $manager->setMeta([
-//                    'entry_no' => $entryBox->entry->entryId,
-//                    'entry_id' => $entryBox->entry->id,
-//                ]);
-//                $manager->doInventory();
-//                $container = $manager->result;
-//
-//                $entryBox->is_inbound_first = $isInboundFirst;
-//                $entryBox->save();
-//                $entryBox->performCheck($container->id);
-//                $entryBox->charge();
-//            });
-//        } else {
-//            DB::transaction(function () use (&$container, $isTruck, $isInboundFirst, $tracking, $barcodes, $warehouseBox) {
-//                //先创建上架批次记录，后面再给source Id 赋值。
-//                $storageBatch = $this->createStorageBatch($warehouseBox, null);
-//                $warehouseBox->setMeta('storageBatch', $storageBatch);
-//
-//                $entryAttributes = [
-//                    'is_truck' => (bool)$isTruck,
-//                    'is_inbound_first' => (bool)$isInboundFirst,
-//                    'user_id' => $warehouseBox->userId(),
-//                    'boxes_count' => 1,
-//                ];
-//                $entry = new ReturnPlanEntry($entryAttributes);
-//                $entry->save();
-//
-//                $manager = $warehouseBox->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
-//                $manager->setMeta([
-//                    'entry_no' => $entry->entryId,
-//                    'entry_id' => $entry->id,
-//                ]);
-//                $manager->doInventory();
-//                $container = $manager->result;
-//
-//                $boxAttributes = [
-//                    'boxId' => 1,
-//                    'trackingNumber' => $tracking,
-//                    'container_id' => $container->id,
-//                ];
-//                $entry = ReturnPlanEntry::build($entry, $boxAttributes, $barcodes);
-//
-//                //给上架批次保存source id
-//                $storageBatch->source_id = $entry->id;
-//                $storageBatch->save();
-//
-//                $box = $entry->boxes()->first();
-//                $box->is_inbound_first = $isInboundFirst;
-//                $box->save();
-//                $box->charge();
-//            });
-//        }
-//
-//        ReturnPlanEntryError::build($unExistBarcodes, $warehouseBox->userId(), $tracking, $warehouseId);
-//
-//        $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
-//        $newContainer = Redis::get('new_container_' . $box->entry->user_id);
-//
-//        $container->tracking = $tracking;
-//
-//        return $this->response($container);
     }
 
     protected function createStorageBatch(BulkWarehouseBox $warehouseBox, $entry = null)
