@@ -9,35 +9,28 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkCommodity;
 use App\BulkStorageBox;
-use App\BulkWarehouseEntry;
+use App\BulkWarehouseBox;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
-use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\OrderItem\PutAwayShelvesRequest;
+use App\InventoryLog;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\ReturnPlanEntryError;
-use App\BulkWarehouseBox;
-use App\BulkCommodity;
+use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\WeChatService;
 use App\Traits\ImagesToPdf;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehousesStorage;
-use App\WxUser;
-use App\InventoryLog;
-use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
-use stdClass;
 
 class ReturnPlanEntriesController extends BaseController
 {
@@ -211,7 +204,7 @@ class ReturnPlanEntriesController extends BaseController
             // 每个循环的count就是可上架的数量，执行上架之后，减少count
             $index = 0;
             foreach ($shelvesData as $data) {
-                $index ++;
+                $index++;
                 Helper::writeLog('return-plan-batch-putaway', '第' . $index . '轮上架数据循环，上架data数据：' . json_encode($data));
                 // 查看下要上架哪个产品
                 $commodityId = $data['commodity_id'];
@@ -230,7 +223,7 @@ class ReturnPlanEntriesController extends BaseController
                     }
                     $index3 = 0;
                     foreach ($stockTakeItemsArray as $key => $stockTakeItem) {
-                        /** @psalm-suppress ParadoxicalCondition  */
+                        /** @psalm-suppress ParadoxicalCondition */
                         if ($putCount == 0) {
                             break;
                         }

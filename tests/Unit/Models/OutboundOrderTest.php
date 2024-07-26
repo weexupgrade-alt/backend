@@ -995,7 +995,7 @@ class OutboundOrderTest extends FeatureTestCase
 
         // 此时库存充足，stock_sufficiency 为 true ，且生成了下架方案
         $this->assertEquals(true, $order->stock_sufficiency);
-        $this->assertTrue($item->backlogs()->isNotEmpty());;
+        $this->assertTrue($item->backlogs()->isNotEmpty());
 
         // 删除订单，那么订单的库存充足状态应该为 false， 且下架方案应该被删除
         $order->delete();

@@ -178,7 +178,7 @@ class ReturnPlanEntryErrorsController extends BaseController
                         'storageBatch' => $storageBatch,
                         'warehouse_id' => $warehouseId,
                         'now' => $now,
-                        'count '=> $shelves['count']
+                        'count ' => $shelves['count']
                     ]));
                     $manager->setStorageArea($storageArea); // 设置区域
                     $manager->setMaxcount($maxcount);  // 最大发货数量
