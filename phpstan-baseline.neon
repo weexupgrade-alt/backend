@@ -2723,3 +2723,8 @@ parameters:
 			message: "#^If condition is always true\\.$#"
 			count: 2
 			path: app/WarehouseEntryBox.php
+
+		-
+			message: "#^If condition is always true\\.$#"
+			count: 2
+			path: app/WarehouseEntryBoxItem.php
