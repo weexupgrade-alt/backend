@@ -48,7 +48,6 @@ class CheckChargeResults extends Command
     /**
      * Execute the console command.
      * @return mixed
-     * @throws
      */
     public function handle()
     {

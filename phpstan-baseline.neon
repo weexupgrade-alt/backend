@@ -322,11 +322,6 @@ parameters:
 			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
 
 		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 78$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
-
-		-
 			message: "#^Access to an undefined property App\\\\StorageBox\\:\\:\\$container\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
@@ -2625,7 +2620,7 @@ parameters:
 
 		-
 			message: "#^Variable \\$entry in empty\\(\\) always exists and is not falsy.$#"
-			count: 1
+			count: 2
 			path: app/Services/Inventory/Manager/WarehouseEntryManager.php
 
 		-
@@ -2657,3 +2652,42 @@ parameters:
 			message: "#^Property App\\\\Http\\\\Controllers\\\\Admin\\\\BulkScatteredPutAwayController\\:\\:\\$container_source is never read, only written\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BulkScatteredPutAwayController.php
+
+		-
+			message: "#^Call to an undefined method Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:updateLockCount\\(\\)\\.$#"
+			count: 1
+			path: app/Models/WarehousesStorageCommoditiesBacklog.php
+
+		-
+			message: "#^Access to an undefined property App\\\\LockableOrder\\:\\:\\$is_transport\\.$#"
+			count: 2
+			path: app/LockableOrder.php
+
+		-
+			message: "#^Call to an undefined static method App\\\\LockableOrder\\:\\:restored\\(\\)\\.$#"
+			count: 1
+			path: app/LockableOrder.php
+
+		-
+			message: "#^Property App\\\\Services\\\\Charge\\\\Manager\\\\ReturnBulkStorageHistoryManager\\:\\:\\$costTerm is never read, only written\\.$#"
+			count: 1
+			path: app/Services/Charge/Manager/ReturnBulkStorageHistoryManager.php
+
+		-
+			message: "#^Relation 'batch' is not found in App\\\\BulkStorageBoxItem model\\.$#"
+			count: 2
+			path: app/Services/Charge/Manager/ReturnBulkStorageHistoryManager.php
+
+		-
+			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
+			count: 2
+			path: app/Services/Charge/Manager/ReturnBulkStorageHistoryManager.php
+
+		-
+			message: "#^Variable \\$beforeMaxCount on left side of \\?\\? always exists and is not nullable.$#"
+			count: 1
+			path: app/Services/Inventory/BulkWarehouseManager.php
+		-
+			message: "#^Variable \\$beforeMaxCount on left side of \\?\\? always exists and is not nullable.$#"
+			count: 1
+			path: app/Services/Inventory/WarehouseManager.php

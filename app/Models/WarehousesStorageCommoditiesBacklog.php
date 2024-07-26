@@ -379,6 +379,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     public function cancel()
     {
         Helper::writeLog('backlog', 'cancel a backlog:' . json_encode($this->getAttributes()));
+        /** @var WarehousesStorage|null $container */
         $container = $this->container()->first();
         if ($container->take_batch_time == null || $container->take_batch_time > $this->put_on_at) {
             Helper::writeLog(

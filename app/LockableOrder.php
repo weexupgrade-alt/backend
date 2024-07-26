@@ -506,7 +506,6 @@ class LockableOrder extends AppModel
     }
 
     /**
-     * @param mixed $item
      * 获得某个商品的流通区储位
      * 返回单个储位
      */
@@ -525,7 +524,6 @@ class LockableOrder extends AppModel
     }
 
     /**
-     * @param mixed $item
      * 获得某个商品的 密集区储位，返回集合
      */
     public function getContainerStacks($commodityId)

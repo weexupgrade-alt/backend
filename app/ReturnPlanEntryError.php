@@ -14,6 +14,10 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property ReturnPlanEntry|null $entry
+ * @property ReturnPlanEntryBox|null $entryBox
+ */
 class ReturnPlanEntryError extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

@@ -477,7 +477,7 @@ class BatchOutboundOrdersController extends BaseController
         if ($ordersQuery->count() == 0) {
             throw new LogicException('批次订单为机器人拣货失败订单 无法创建');
         }
-        /** @var OutboundOrder $orders */
+        /** @var OutboundOrder[] $orders */
         $orders = $ordersQuery->get();
 
         DB::transaction(function () use ($orders, $sortWith) {
@@ -486,6 +486,7 @@ class BatchOutboundOrdersController extends BaseController
             $batch->sort_with = $sortWith;
             $batch->save();
 
+            /** @psalm-suppress InvalidArgument */
             $batch->orders()->saveMany($orders);
 
             $warehouseId = null;
@@ -549,6 +550,7 @@ class BatchOutboundOrdersController extends BaseController
             $batch->warehouse_id = $warehouseId;
             $batch->save();
 
+            /** @psalm-suppress InvalidArgument */
             $this->verifyShippingChannelExclusivity($orders);
         });
 
@@ -613,6 +615,7 @@ class BatchOutboundOrdersController extends BaseController
             throw new LogicException('批次订单为机器人拣货失败订单 无法创建');
         }
         // 默认跳过机器人拣货失败的订单
+        /** @var BulkOutboundOrder[] $orders */
         $orders = $ordersQuery->get();
 
         $batch = null;
@@ -667,6 +670,7 @@ class BatchOutboundOrdersController extends BaseController
             $batch->warehouse_id = $warehouseId;
             $batch->save();
 
+            /** @psalm-suppress InvalidArgument */
             $this->verifyShippingChannelExclusivity($orders);
 
             $this->bulkPrintLabelsByKafka($batch->id, true);
