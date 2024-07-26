@@ -41,7 +41,7 @@ class BaseData
     public const MODEL_RETURN_PLAN_ENTRY_ERRORS = 'return-plan-entry-errors';
 
     // 产品开始进行合并时，加一个锁，此锁表明此产品不能进行业务
-    public const COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID = 'commodity-merge-lock-';
+    public const COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID = 'commodity-merge-lock-%s';
 
     /**
      * 主要用于标识

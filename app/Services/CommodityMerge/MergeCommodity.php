@@ -64,7 +64,7 @@ class MergeCommodity
                 // 没有业务占据，那么开始走合并流程，首先锁定产品
                 $allCommodityPlan->pluck('from_commodity_id')->each(function ($commodityId) {
                     $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$commodityId]);
-                    Cache::forever($key, 1);
+                    Cache::forever($key, now());
                 });
 
                 // 拿取其中一个方案开始合并

@@ -6,6 +6,7 @@ use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
 use App\Console\Commands\Manuals\CommodityMerge\CheckBuCommodityStateCommand;
+use App\Console\Commands\Manuals\CommodityMerge\DeleteDeadLockCommand;
 use App\Console\Commands\Manuals\CommodityMerge\RunCommodityPlanCommand;
 use App\Console\Commands\Manuals\Init\AddTotalMountedCountedForCommodityCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
@@ -129,6 +130,7 @@ use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Check\StorageRelationCheck;
+use App\Console\Commands\Sys\CommodityMerge\CheckDeadLock;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
@@ -410,6 +412,8 @@ class Kernel extends ConsoleKernel
         // 产品合并脚本
         CheckBuCommodityStateCommand::class, // 辅助查询产品合并当中是否碰到了业务阻碍
         RunCommodityPlanCommand::class,  // 脚本指定某个合并计划开始进行合并
+        CheckDeadLock::class, // 检查储位合并死锁的情况
+        DeleteDeadLockCommand::class, // 删除可能的原因造成的死锁
     ];
 
     /**
@@ -507,6 +511,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(PgStatStatementsCheck::class)->dailyAt('07:10');
 
         $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
+        // 检查产品合并的死锁情况
+        $schedule->command('sys:commodity-merge:check-deal-lock')->everyThirtyMinutes()->runInBackground();
     }
 
     /**
