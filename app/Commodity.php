@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Auditors\CommodityAuditor;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Interfaces\PrintAble;
@@ -67,6 +68,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'warehouse_id',
     ];
 
+    // 自定义审计器
+    protected $auditDriver = CommodityAuditor::class;
 
     public static $rules = [
         /**
