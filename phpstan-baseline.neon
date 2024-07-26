@@ -2526,14 +2526,6 @@ parameters:
 			path: app/Warehouse.php
 
 		-
-			message: """
-				#^PHPDoc tag @return has invalid value \\(\\$entries
-				批量获取首次上架时间\\)\\: Unexpected token "\\$entries", expected type at offset 42$#
-			"""
-			count: 1
-			path: app/WarehouseEntry.php
-
-		-
 			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$stockTake\\.$#"
 			count: 1
 			path: app/WarehouseEntry.php
@@ -2716,3 +2708,18 @@ parameters:
 			message: "#^Access to an undefined property Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:\\$total_mounted_count\\.$#"
 			count: 1
 			path: app/Services/Inventory/StorageManager/StorageManager.php
+
+		-
+			message: "#^Cannot call method getName\\(\\) on object\\|string\\.$#"
+			count: 1
+			path: app/Http/Controllers/Controller.php
+
+		-
+			message: "#^If condition is always true\\.$#"
+			count: 2
+			path: app/WarehouseEntry.php
+
+		-
+			message: "#^If condition is always true\\.$#"
+			count: 2
+			path: app/WarehouseEntryBox.php
