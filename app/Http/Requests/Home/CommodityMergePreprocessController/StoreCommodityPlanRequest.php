@@ -5,6 +5,7 @@ namespace App\Http\Requests\Home\CommodityMergePreprocessController;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Services\DataType\Scopes\DataTypeScope;
+use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Validation\Rule;
@@ -35,9 +36,20 @@ class StoreCommodityPlanRequest extends FormRequest
                         return $fail($this->attributes()[$attribute] . '不存在');
                     }
 
+                    $warehouses = Warehouse::getActiveWarehouses();
                     foreach ($fromCommodities as $commodity) {
                         if (\auth()->id() != $commodity->user_id) {
                             return $fail($this->attributes()[$attribute] . ' - ' . $commodity->SKU . ' - 不属于当前客户');
+                        }
+
+                        // 如果是 delete 类型，判断商品是否有库存
+                        if (CommodityPlan::PLAN_TYPE_DELETE == $this->planType) {
+                            foreach ($warehouses as $warehouse) {
+                                $totalMountedCount = $commodity->warehouseMountedCount($warehouse->id);
+                                if ($totalMountedCount > 0) {
+                                    return $fail($this->attributes()[$attribute] . ' - ' . $commodity->SKU . ' - 仓库 ' . $warehouse->code . ' - 库存数为：' . $totalMountedCount . ' - 不支持删除');
+                                }
+                            }
                         }
                     }
 
