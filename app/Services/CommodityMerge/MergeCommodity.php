@@ -37,9 +37,10 @@ class MergeCommodity
         $allCommodityPlan = CommodityPlan::query()
             ->where('to_commodity_id', $this->commodityPlan->to_commodity_id)
             ->get();
+        $nowCommodityPlan = $this->commodityPlan;
         // 推个队列异步任务出去
-        dispatch(function () use ($allCommodityPlan) {
-            DB::transaction(function () use ($allCommodityPlan) {
+        dispatch(function () use ($allCommodityPlan, $nowCommodityPlan) {
+            DB::transaction(function () use ($allCommodityPlan, $nowCommodityPlan) {
                 $allCheck = true;
                 // 合并计划可能是多个为一组，如果要进行合并那么要查出来所有的组来进行产品的业务检测
                 $allCommodityPlan->each(function ($item) use (&$allCheck) {
@@ -56,14 +57,14 @@ class MergeCommodity
 
                 if (!$allCheck) {
                     // 有业务占据, 等待业务结束
-                    $this->commodityPlan->state = CommodityPlan::STATE_WAITING_FOR_BUSINESS_END;
-                    $this->commodityPlan->save();
+                    $nowCommodityPlan->state = CommodityPlan::STATE_WAITING_FOR_BUSINESS_END;
+                    $nowCommodityPlan->save();
                     return;
                 }
                 // 没有业务占据，那么开始走合并流程，首先锁定产品
                 $allCommodityPlan->pluck('from_commodity_id')->each(function ($commodityId) {
                     $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$commodityId]);
-                    Cache::forever($key, 1);
+                    Cache::forever($key, now());
                 });
 
                 // 拿取其中一个方案开始合并
