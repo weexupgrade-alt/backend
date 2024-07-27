@@ -644,6 +644,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(92000, 93000),
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -738,6 +739,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(92000, 93000),
         ]);
         $existBacklog = new WarehousesStorageCommoditiesBacklog([
             'source_id' => $order->id,
@@ -910,6 +912,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(93000, 94000),
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -976,6 +979,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(91000, 92000),
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
