@@ -87,7 +87,7 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
             'id' => $targetId,
             'state' => CommodityDiscard::STATE_FINISHED
         ])
-        ->count();
+            ->count();
         $this->assertEquals(1, $count);
     }
 
@@ -113,7 +113,7 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
                 'warehouse_id' => $warehouseId,
             ])->first();
         }
-        if(!$container) {
+        if (!$container) {
             $container = factory(WarehousesStorage::class)->create([
                 'commodity_id' => $commodity->id,
                 'storage_area' => $storageArea,
@@ -156,9 +156,10 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
             'storage_area' => $storageArea,
         ]);
 
-        return [$container,$batch];
+        return [$container, $batch];
     }
 }
+
 // @codingStandardsIgnoreStart
 class FakeClassCommodityDiscardFinish extends BTaskAdminCommodityDiscardFinish
 {
@@ -166,6 +167,7 @@ class FakeClassCommodityDiscardFinish extends BTaskAdminCommodityDiscardFinish
     {
         parent::__construct([]);
     }
+
     public function doJobTest($targetId, $target)
     {
         return parent::doJob($targetId, $target);
