@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Tests\Commands\Sys\Charge;
 
 use App\BulkOutboundOrder;
@@ -159,5 +158,4 @@ class CheckChargeOnceModeInvoicesTest extends FeatureTestCase
         $detail->save();
         $this->checkTestInvoices($order);
     }
-
 }
