@@ -120,6 +120,55 @@ trait AdminCommoditiesController
             }
 
             $commoditiesQuery = $commoditiesQuery->where($field, $search);
+
+            // 大宗商品查询，条码查询未查询到对应的商品，从产品修改记录查询是否有对应条码的修改记录，有则返回对应的商品
+            if (
+                'barCode' == $field
+                && $this->getResourceModelName() == BulkCommodity::class
+                && 0 == $commoditiesQuery->count()
+            ) {
+                // 查询是否有对应条码或SKU的修改记录
+                $commodityIds = CommodityChangeLog::query()
+                    ->where('data_type', 'bulk_commodity')
+                    ->where(function (Builder $query) use ($search) {
+                        $query->where('old_SKU', $search)
+                            ->orWhere('old_barCode', $search);
+                    })
+                    ->pluck('commodity_id')
+                    ->toArray();
+
+                // 有修改记录则查出对应的商品
+                if (!empty($commodityIds)) {
+                    $commodities = BulkCommodity::query()
+                        ->select(DB::raw("*,
+                            (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
+                            where v2_commodity_warehouses.commodity_id = v2_commodities.id
+                            and v2_commodity_warehouses.deleted_at IS NULL
+                            and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"))
+                        ->whereIn('id', $commodityIds)
+                        ->paginate(request('perPage', 50));
+
+                    // 在商品中返回旧的条码或SKU以及修改记录
+                    /** @psalm-suppress UndefinedInterfaceMethod  */
+                    $collect = $commodities->getCollection()->transform(function ($commodity) use ($search) {
+                        $commodity->oldBarCodeOrSKU = $search;
+                        $commodity->barCodeOrSKUChangeLog = CommodityChangeLog::query()
+                        ->where('data_type', 'bulk_commodity')
+                        ->where('commodity_id', $commodity->id)
+                        ->where(function (Builder $query) use ($search) {
+                            $query->where('old_SKU', $search)
+                                ->orWhere('old_barCode', $search);
+                        })
+                        ->orderByDesc('id')
+                        ->first();
+                        return $commodity;
+                    });
+
+                    /** @psalm-suppress UndefinedInterfaceMethod  */
+                    $commodities->setCollection($collect->values());
+                    return $this->response($commodities);
+                }
+            }
         }
 
         if ($isEnabled == 'true') {
@@ -165,56 +214,6 @@ trait AdminCommoditiesController
                 ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
                 $warehouse->code . '-' . \auth()->id() . '-产品列表.csv'
             ))->download();
-        }
-
-        // 大宗商品查询，条码查询未查询到对应的商品，从产品修改记录查询是否有对应条码的修改记录，有则返回对应的商品
-        if (
-            $barCode
-            && $this->getResourceModelName() == BulkCommodity::class
-            && 0 == $commoditiesQuery->count()
-        ) {
-            // 查询是否有对应条码或SKU的修改记录
-            $queryBarCode = explode(',', $barCode);
-            $commodityIds = CommodityChangeLog::query()
-                ->where('data_type', 'bulk_commodity')
-                ->where(function (Builder $query) use ($queryBarCode) {
-                    $query->whereIn('old_SKU', $queryBarCode)
-                        ->orWhere('old_barCode', $queryBarCode);
-                })
-                ->pluck('commodity_id')
-                ->toArray();
-
-            // 有修改记录则查出对应的商品
-            if (!empty($commodityIds)) {
-                $commodities = BulkCommodity::query()
-                    ->select(DB::raw("*,
-                        (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-                        where v2_commodity_warehouses.commodity_id = v2_commodities.id
-                        and v2_commodity_warehouses.deleted_at IS NULL
-                        and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"))
-                    ->whereIn('id', $commodityIds)
-                    ->paginate(request('perPage', 50));
-
-                // 在商品中返回旧的条码或SKU以及修改记录
-                /** @psalm-suppress UndefinedInterfaceMethod  */
-                $collect = $commodities->getCollection()->transform(function ($commodity) use ($barCode, $queryBarCode) {
-                    $commodity->oldBarCodeOrSKU = $barCode;
-                    $commodity->barCodeOrSKUChangeLog = CommodityChangeLog::query()
-                    ->where('data_type', 'bulk_commodity')
-                    ->where('commodity_id', $commodity->id)
-                    ->where(function (Builder $query) use ($queryBarCode) {
-                        $query->where('old_SKU', $queryBarCode)
-                            ->orWhere('old_barCode', $queryBarCode);
-                    })
-                    ->latest()
-                    ->first();
-                    return $commodity;
-                });
-
-                /** @psalm-suppress UndefinedInterfaceMethod  */
-                $commodities->setCollection($collect->values());
-                return $this->response($commodities);
-            }
         }
 
         $commodities = $commoditiesQuery->paginate(request('perPage', 50));
