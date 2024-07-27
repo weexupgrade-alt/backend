@@ -53,6 +53,7 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
     private array $errorsMsg = [];
     private array $errorsAll = [];
 
+    /*
     private array $onceCheckChargeable = [
         //出库单
         BulkOutboundOrder::class,
@@ -70,6 +71,7 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
         //异常货物
         ReturnPlanEntryError::class
     ];
+    */
 
     public function handle(): void
     {
@@ -87,6 +89,7 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
         $identifiers = $this->option('identifier');
         $identifierType = $this->option('identifier_type');
         if ($identifiers && $identifierType) {
+            /** @psalm-suppress InvalidScalarArgument */
             $this->identifiers = explode(',', $identifiers);
             $this->identifierType = $identifierType;
         }
@@ -299,7 +302,7 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
             // 整理下数据进行返回
             $collection = collect($response['data']);
             return $collection->groupBy('identifier')->toArray();
-        } catch (LogicException|GuzzleException $e) {
+        } catch (LogicException | GuzzleException $e) {
             $this->errorsMsg[] = '订单类型：' . $queryData['identifier_type'] . '，请求用户面板出错，错误信息：' . $e->getMessage();
             return null;
         }
@@ -342,5 +345,4 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
         $this->errorsMsg = [];
         \Helper::writeLog('check-charge-once-mode-invoices', $message);
     }
-
 }
