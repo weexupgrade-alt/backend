@@ -87,6 +87,7 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(82000, 92000),
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'warehouse_id' => $warehouseId,

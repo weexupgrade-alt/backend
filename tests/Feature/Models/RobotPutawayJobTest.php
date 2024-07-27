@@ -253,6 +253,7 @@ class RobotPutawayJobTest extends FeatureTestCase
             'warehouse_id' => $entry->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
+            'container_id' => mt_rand(81000, 91000),
         ]);
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
