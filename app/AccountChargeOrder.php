@@ -6,6 +6,9 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property string $pay_state
+ */
 class AccountChargeOrder extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
