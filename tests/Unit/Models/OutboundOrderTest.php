@@ -549,6 +549,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(76000, 86000),
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
