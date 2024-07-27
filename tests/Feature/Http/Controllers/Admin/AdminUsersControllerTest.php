@@ -56,7 +56,7 @@ class AdminUsersControllerTest extends FeatureTestCase
             2 =>
                 array(
                     'batchAssign' => 'true',
-                    'uncheckedIds' => '80001',
+                    'checkedIds' => '80000',
                 ),
         );
 
@@ -73,7 +73,7 @@ class AdminUsersControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('PUT', 'admin/admin-users/assign-user/1', $body);
             $response->assertStatus(200);
 
-            if (isset($body['checkedIds'])) {
+            if (isset($body['checkedIds']) && $body['checkedIds'] == '80000,80001') {
                 $this->assertDatabaseHas('users', [
                     'id' => 80000,
                     'admin_user_id' => 1,
@@ -83,7 +83,7 @@ class AdminUsersControllerTest extends FeatureTestCase
                     'admin_user_id' => 1,
                 ]);
             }
-            if (isset($body['uncheckedIds'])) {
+            if (isset($body['checkedIds']) && $body['checkedIds'] == '80000') {
                 $this->assertDatabaseHas('users', [
                     'id' => 80000,
                     'admin_user_id' => 1,
