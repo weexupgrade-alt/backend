@@ -537,7 +537,7 @@ class WarehouseStorageTask extends Model implements Auditable
             ->get()
             ->each(function ($item) use (&$bulkCommodity, &$mountedCount) {
                 // 小转大 往库存最多的产品上面转移
-                $mountedCountReal = $item->warehouseMountedCountRealTime();
+                $mountedCountReal = $item->warehouseMountedCountRealTime($this->warehouse_id);
                 if ($mountedCountReal >= $mountedCount) {
                     $mountedCount = $mountedCountReal;
                     $bulkCommodity = $item;

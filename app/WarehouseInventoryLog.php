@@ -93,7 +93,7 @@ class WarehouseInventoryLog extends InventoryLog
 
     public function commodity(): BelongsTo
     {
-        return $this->belongsTo(Commodity::class, 'commodity_id');
+        return $this->belongsTo(Commodity::class, 'commodity_id')->withTrashed();
     }
 
     /**

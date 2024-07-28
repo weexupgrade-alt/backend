@@ -9,6 +9,7 @@ use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
+use App\Services\SnowflakeService;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -221,6 +222,82 @@ class CommodityPlan extends AppModel implements Auditable
         $newBulkCommodity = new BulkCommodity($toCommodity->toArray());
         $newBulkCommodity->data_type = 'bulk_commodity';
         $newBulkCommodity->save();
+
+        // 处理出入库日志
+        foreach ($bulkCommodityIds as $bulkCommodityId) {
+            // 两个出入库日志文件，要单独处理一下
+            // 先从最近的开始找
+            $currentLogs = DB::table('v2_warehouse_inventory_logs')
+                ->select(DB::raw('DISTINCT ON (container_id) *'))
+                ->where('commodity_id', $bulkCommodityId)
+                ->orderBy('container_id')
+                ->orderByDesc('created_at')
+                ->get()
+                ->except('container_type');
+            $historyLogs = DB::table('v2_warehouse_inventory_log_histories')
+                ->select(DB::raw('DISTINCT ON (container_id) *'))
+                ->where('commodity_id', $bulkCommodityId)
+                ->orderBy('container_id')
+                ->orderByDesc('created_at')
+                ->get();
+
+            $allLogs = $currentLogs->merge($historyLogs);
+            // 去重 container_id
+            $allLogs = $allLogs->unique('container_id');
+
+            foreach ($allLogs as $item) {
+                if ($item->after_quantity <= 0) {
+                    continue;
+                }
+                // 创建下架的出入库日志
+                $log = new BulkWarehouseInventoryLog();
+                $log->storage_area = $item->storage_area;
+                $log->container_type = 'default';
+                $log->container_id = $item->container_id; //储位的id字;
+                $log->container = $item->container; // 储位的编号字;
+                $log->commodity_id = $item->commodity_id;
+                $log->user_id = $item->user_id;
+                $log->warehouse_id = $item->warehouse_id;
+                $log->before_quantity = $item->after_quantity;
+                $log->after_quantity = 0;
+                $log->add_quantity = 0;
+                $log->deduce_quantity = $item->after_quantity;
+                $log->remark = "产品合并：{$bulkCommodityId} 合并到 {$newBulkCommodity->id} 处理库存";
+                $log->total_quantity = 0;
+                $log->before_maxcount = $item->after_maxcount;
+                $log->after_maxcount = $item->after_maxcount;
+                $log->data_type = 'bulk_commodity';
+                $log->event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
+                $log->change_method = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
+                $log->request_id = SnowflakeService::getInstance()->getRequestId();;
+                $log->meta = [];
+                $log->save();
+
+                // 对应的下架之后，要在进行上架，使用新产品上架，
+                $log = new BulkWarehouseInventoryLog();
+                $log->storage_area = $item->storage_area;
+                $log->container_type = 'default';
+                $log->container_id = $item->container_id; //储位的id字;
+                $log->container = $item->container; // 储位的编号字;
+                $log->commodity_id = $newBulkCommodity->id;
+                $log->user_id = $item->user_id;
+                $log->warehouse_id = $item->warehouse_id;
+                $log->before_quantity = 0;
+                $log->after_quantity = $item->after_quantity;
+                $log->add_quantity = $item->after_quantity;
+                $log->deduce_quantity = 0;
+                $log->remark = "产品合并：SKU：{$newBulkCommodity->SKU} 整理合并库存";
+                $log->total_quantity = $item->after_quantity;
+                $log->before_maxcount = 0;
+                $log->after_maxcount = $item->after_maxcount;
+                $log->data_type = 'bulk_commodity';
+                $log->event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
+                $log->change_method = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
+                $log->request_id = SnowflakeService::getInstance()->getRequestId();;
+                $log->meta = [];
+                $log->save();
+            }
+        }
 
         foreach ($bulkCommodityIds as $bulkCommodityId) {
             $thisPlanId = $this->id;
