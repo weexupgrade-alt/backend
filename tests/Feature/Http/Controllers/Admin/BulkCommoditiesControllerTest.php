@@ -360,7 +360,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
         $commodity->save();
 
         $response = $this->adminSignIn()->json('GET', 'admin/bulk-commodities', [
-            'barCode' => $oldCommoditySKU
+            'q' => 'barCode|' . $oldCommoditySKU
         ]);
 
         $response->assertStatus(200);
@@ -378,7 +378,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
     public function testIndexBarCodeDontExistSuccess()
     {
         $response = $this->adminSignIn()->json('GET', 'admin/bulk-commodities', [
-            'barCode' => '23432dsfdsfdsfdsippoi'
+            'q' => 'barCode|23432dsfdsfdsfdsippoi'
         ]);
 
         $response->assertStatus(200);
