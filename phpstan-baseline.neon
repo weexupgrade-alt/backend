@@ -163,7 +163,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageHistory\\:\\:\\$container\\.$#"
-			count: 3
+			count: 2
 			path: app/BulkStorageHistory.php
 
 		-
