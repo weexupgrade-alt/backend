@@ -6,6 +6,7 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBoxItem;
+use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
 use App\Models\WarehouseStorageTask;
@@ -17,6 +18,7 @@ use App\ReturnPlanEntryBoxItem;
 use App\ReturnPlanEntryError;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntry;
 use App\WarehouseEntryBoxItem;
@@ -33,8 +35,8 @@ class CommodityMergeBuCreatedObserver
         // 根据创建的产品拿取对应的产品合并锁，查看当前产品是否正在合并
         $lock = Cache::get($cacheKey);
         if ($lock) {
-            $commodity = json_decode($lock, true);
-            throw new LogicException("产品SKU：{$commodity['SKU']}，正在进行合并，在此期间暂时不能进行业务操作");
+            $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->find($commodityId);
+            throw new LogicException("产品SKU：{$commodity->SKU}，正在进行合并，在此期间暂时不能进行业务操作");
         }
     }
 

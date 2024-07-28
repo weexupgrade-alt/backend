@@ -16,6 +16,7 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Models\WarehouseStorageTask;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\UniqueCommodity;
@@ -72,6 +73,9 @@ class CommoditiesController extends BaseController
         }
 
         $bulkCommodity = $this->findResourceById($id);
+
+        // 如果产品正处于合并期间，则不允许操作小转大
+        CommodityMergeBuCreatedObserver::isCommodityExits($bulkCommodity->id);
 
         if (!$changeCount) {
             return $this->response([], '转换失败, 转换数量必须大于0. ', 400);

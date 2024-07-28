@@ -204,6 +204,7 @@ class BaseData
                 $query = $modelName::query()
                     ->with(['items'])
                     ->where('id', $modelId)
+                    ->withTrashed()
                     ->first();
                 if (empty($query->items)) {
                     return [];
@@ -222,6 +223,7 @@ class BaseData
                 return ReturnPlanEntryError::query()
                     ->with(['entryBox.items'])
                     ->where('id', $modelId)
+                    ->withTrashed()
                     ->first()
                     ->entryBox
                     ->items
@@ -264,7 +266,7 @@ class BaseData
                                 $commodityItem = $entry->items->filter(function ($item) use ($commodityId) {
                                     return $item->commodity_id == $commodityId;
                                 });
-                                if ($commodityItem->sum('real_count') >= ($commodityItem->sum('count') * 0.8)) {
+                                if ($commodityItem->sum('real_count') < ($commodityItem->sum('count') * 0.8)) {
                                     // 计划数量和上架数量不一致，这种情况也记录下来
                                     $result[] = [
                                         'modelName' => self::MODEL_WAREHOUSE_ENTRY,
@@ -301,7 +303,7 @@ class BaseData
                                 $commodityItem = $entry->items->filter(function ($item) use ($commodityId) {
                                     return $item->commodity_id == $commodityId;
                                 });
-                                if ($commodityItem->sum('mounted_count') >= ($commodityItem->sum('count') * 0.8)) {
+                                if ($commodityItem->sum('mounted_count') < ($commodityItem->sum('count') * 0.8)) {
                                     // 计划数量和上架数量不一致，这种情况也记录下来
                                     $result[] = [
                                         'modelName' => self::MODEL_BULK_WAREHOUSE_ENTRY,
