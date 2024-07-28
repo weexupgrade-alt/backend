@@ -4,6 +4,7 @@ namespace App\Services\CommodityMerge;
 
 use App\CommodityPlan;
 use App\Helper;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Notify\Feishu;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,8 @@ class MergeCommodity
         $nowCommodityPlan = $this->commodityPlan;
         // 推个队列异步任务出去
         dispatch(function () use ($allCommodityPlan, $nowCommodityPlan) {
+            // 这里要看下，可能会出现的并发问题，如果当前产品已经被锁了， 说明正在处理
+            CommodityMergeBuCreatedObserver::isCommodityExits($nowCommodityPlan->to_commodity_id);
             DB::transaction(function () use ($allCommodityPlan, $nowCommodityPlan) {
                 $allCheck = true;
                 // 合并计划可能是多个为一组，如果要进行合并那么要查出来所有的组来进行产品的业务检测

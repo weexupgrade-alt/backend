@@ -4,6 +4,7 @@ namespace CommodityMerge;
 
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
+use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\CommodityPlan;
 use App\UniqueCommodity;
@@ -123,10 +124,32 @@ class OneToManyMerge extends UnitTestCase
             $item->delete();
         });
 
+        // 合并之前，整理一些出入库日志的数据
+        factory(BulkWarehouseInventoryLog::class)->create([
+            'commodity_id' => $bulkCommodity1->id,
+            'after_quantity' => 10,
+            'container_id' => '123456',
+            'container' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        factory(BulkWarehouseInventoryLog::class)->create([
+            'commodity_id' => $bulkCommodity2->id,
+            'after_quantity' => 10,
+            'container_id' => '789456',
+            'container' => 2,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+
         $plan1->oneToManyMerge();
 
         $newBigCommodity = BulkCommodity::query()->where('SKU', $sku)->get();
         $this->assertCount(1, $newBigCommodity);
+
+        $newLog = BulkWarehouseInventoryLog::query()
+            ->where('commodity_id', $newBigCommodity[0]->id)
+            ->orderByDesc('id')
+            ->get();
+        $this->assertCount(6, $newLog);
 
         $areas = WarehouseCommoditiesArea::query()->get();
         $this->assertCount(2, $areas);
