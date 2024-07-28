@@ -66,6 +66,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
+        'need_measure',
     ];
 
     // 自定义审计器
@@ -915,6 +916,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 'update_size_and_weight',
                 `商品ID:{$this->id},BarCode:{$this->barCode},原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
             );
+            // 尺寸重量修正以后，将是否需要测量设置为 false
+            $this->need_measure = false;
             $this->save();
         }
     }

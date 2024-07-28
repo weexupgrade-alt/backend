@@ -486,6 +486,7 @@ class StockTakeTest extends TestCase
             'width' => 22,
             'height' => 11,
             'weight' => 100,
+            'need_measure' => true
         ]);
         $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
@@ -525,5 +526,58 @@ class StockTakeTest extends TestCase
         $this->assertEquals(22, $commodity1->width);
         $this->assertEquals(22, $commodity1->height);
         $this->assertEquals(100, $commodity1->weight);
+
+        // 断言产品尺寸重量修正以后，need_measure 变为 false
+        $this->assertEquals(false, $commodity1->need_measure);
+    }
+
+    /**
+     * 头程上架需要重新测量尺寸重量
+     * @group test-stock-take-manager-ok
+     */
+    public function testEntryStockTakeNeedMeasureSuccess()
+    {
+        // 整理头程数据
+        $commodity1 = factory(Commodity::class)->create([
+            'length' => 33,
+            'width' => 22,
+            'height' => 11,
+            'weight' => 100,
+            'need_measure' => true,
+        ]);
+        $entry = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'boxId' => 1,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity1->id,
+            'box_id' => $entryBox->id,
+        ]);
+        $requestData = [
+            'source_id' => $entry->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'container_standard' => '规格数据',
+            'has_live_unloading_charge' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => 1,
+                    'unqualified_count' => 0,
+                    'box_id' => $entryBox->boxId,
+                    'confirmed_change' => true
+                ]
+            ],
+        ];
+        $response = $this->adminSignIn()
+            ->post(route('admin.warehouse-storage.stock-take'), $requestData);
+
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'message' => '产品尺寸重量发生变化，需要重新测量输入尺寸重量',
+            'code' => 0,
+        ]);
     }
 }

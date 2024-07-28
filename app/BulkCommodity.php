@@ -57,6 +57,7 @@ class BulkCommodity extends Commodity implements Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
+        'need_measure',
     ];
 
     // 自定义审计器
