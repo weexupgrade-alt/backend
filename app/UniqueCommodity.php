@@ -49,6 +49,7 @@ class UniqueCommodity extends AppModel implements Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
+        'need_measure',
     ];
 
     public function scopeBySKU(Builder $query, $SKU)
