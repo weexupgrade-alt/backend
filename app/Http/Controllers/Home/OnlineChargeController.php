@@ -240,7 +240,7 @@ class OnlineChargeController extends Controller
             }
 
             return redirect()->to($url . route('home.online-charge.index', ['message' => '充值成功'], false));
-        } catch (PayPalConnectionException|\Throwable $exception) {
+        } catch (PayPalConnectionException | \Throwable $exception) {
             $message = $exception->getMessage();
             $data = $exception instanceof PayPalConnectionException ? $exception->getData() : "";
             Helper::writeLog('paypal', 'paypal exception: data: ' . $data . 'message:' . $message . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
