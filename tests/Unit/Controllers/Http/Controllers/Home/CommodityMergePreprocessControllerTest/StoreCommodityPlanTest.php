@@ -316,6 +316,7 @@ class StoreCommodityPlanTest extends FeatureTestCase
 
         // 断言有没有生成「唯一产品」
         $this->assertEquals(1, UniqueCommodity::query()->where([
+            'id' => $commodity->id,
             'user_id' => $this->user->id,
             'SKU' => $commodity->SKU,
         ])->count());
