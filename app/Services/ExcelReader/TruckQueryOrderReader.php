@@ -7,6 +7,7 @@ use App\Services\GoogleGeoService;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithColumnLimit;
 use Maatwebsite\Excel\Concerns\WithValidation;
 use Maatwebsite\Excel\Concerns\SkipsEmptyRows;
 use Maatwebsite\Excel\Concerns\ToCollection;
@@ -14,7 +15,7 @@ use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 
-class TruckQueryOrderReader extends DefaultValueBinder implements ToCollection, WithHeadingRow, WithCustomValueBinder, WithValidation, SkipsEmptyRows
+class TruckQueryOrderReader extends DefaultValueBinder implements WithColumnLimit, ToCollection, WithHeadingRow, WithCustomValueBinder, WithValidation, SkipsEmptyRows
 {
     private $sheetData = [];
 
@@ -35,14 +36,27 @@ class TruckQueryOrderReader extends DefaultValueBinder implements ToCollection, 
             return $map[$value] ?? null;
         });
     }
+
+    /**
+     * 限制读取的最大列，优化导入速度
+     * @link https://github.com/zipto/backend-app/issues/2853
+     * @return string
+     */
+    public function endColumn(): string
+    {
+        return 'Z';
+    }
+
     public function headingRow(): int
     {
         return 3;
     }
+
     public function bindValue(Cell $cell, $value)
     {
         return parent::bindValue($cell, $value);
     }
+
     public function collection(Collection $collection)
     {
         foreach ($collection->toArray() as $row) {
@@ -68,6 +82,7 @@ class TruckQueryOrderReader extends DefaultValueBinder implements ToCollection, 
             'predictedDeliveryStart' => 'nullable|date|after_or_equal:now',
         ];
     }
+
     public function customValidationMessages(): array
     {
         return [
@@ -76,11 +91,13 @@ class TruckQueryOrderReader extends DefaultValueBinder implements ToCollection, 
             'predictedDeliveryStart' => '预计到港时间必须晚于当前时间',
         ];
     }
+
     public function isEmptyWhen(array $row): bool
     {
         // 使用 toModel 模式会跳过此方法
         return (empty($row['dock']) || starts_with($row['dock'], '#'));
     }
+
     public function getSheetData(): array
     {
         return $this->sheetData;
