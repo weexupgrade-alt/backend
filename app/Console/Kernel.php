@@ -114,6 +114,7 @@ use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
+use App\Console\Commands\Sys\Charge\CheckChargeOnceModeInvoices;
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
@@ -224,6 +225,9 @@ class Kernel extends ConsoleKernel
         CompareNoSchedules::class,
         ForeseeAllChargeables::class,
         CheckChargeResults::class,
+
+        //once扣费项流水检查
+        CheckChargeOnceModeInvoices::class,
 
         // 库存相关
         ReLockStockOutboundOrder::class,
@@ -442,6 +446,9 @@ class Kernel extends ConsoleKernel
 
         // 检测每日扣费币种是否前后一致
         $schedule->command(CheckCurrencyConsistenceCommand::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('23:50')->runInBackground()->onOneServer();
+
+        // 检测每个单次once扣费名目对应的流水是否存在有多次扣费
+        $schedule->command(CheckChargeOnceModeInvoices::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('00:10')->runInBackground()->onOneServer();
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
