@@ -448,7 +448,7 @@ class LockableOrder extends AppModel
 
             $field = "{$item->commodity_id}-{$this->warehouse_id}";
             if (!Redis::hexists("container_supply", $field)) {
-                Redis::hset("container_supply", $field, now()->addDay()->timestamp); // 这个时间戳之前，应该要补货；
+                Redis::hset("container_supply", $field, now()->timestamp); // 记录第一次转密集区补货的时间
             }
             $this->backlogByStack($item);
         } elseif ($containerRack->maxcount < $item['count']) { // 超过储位上线
