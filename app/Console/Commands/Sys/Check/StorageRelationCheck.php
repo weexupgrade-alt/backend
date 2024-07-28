@@ -135,7 +135,7 @@ class StorageRelationCheck extends Command
         $allCheck = array_merge($allCheck, $check);
 
         //-- 检查储位表和箱子表关联是否有异常
-        $this->checkStorageBox($dataType);
+        $check = $this->checkStorageBox($dataType);
         $allCheck = array_merge($allCheck, $check);
 
         //检查上架批次和储位箱子物品表关联是否有异常
