@@ -11,15 +11,17 @@ use App\Models\WarehouseBindChannel;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithColumnLimit;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithCustomValueBinder
+class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
     private $order = null;
     private $rowsCount = 0;
+
     private $map = [
         '订单号' => 'ref_no',
         '仓库代码' => 'warehouse_id',
@@ -48,6 +50,16 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
         });
     }
 
+    /**
+     * 限制读取的最大列，优化导入速度
+     * @link https://github.com/zipto/backend-app/issues/2853
+     * @return string
+     */
+    public function endColumn(): string
+    {
+        return 'Z';
+    }
+
     public function newOrder()
     {
         return OutboundOrder::class;
@@ -71,9 +83,8 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
     public function onRow(Row $row)
     {
         ++$this->rowsCount;
-
         $rowIndex = $row->getIndex();
-        $originalRow = $row->toArray();
+        $originalRow = $row->toArray(null, false, true, $this->endColumn());
 
         $row = [];
         array_walk($originalRow, function ($value, $key) use (&$row) {
@@ -86,7 +97,6 @@ class OutboundOrderReader extends DefaultValueBinder implements OnEachRow, WithH
 
         $userId = \Auth::user()->id;
         $warehouseId = \Auth::user()->default_warehouse;
-
         if (!empty($row['street1'])) {
             if (!isset($row['warehouse_id'])) {
                 throw new LogicException("Line: $rowIndex 仓库编号必填，如IL1");

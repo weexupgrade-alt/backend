@@ -9,13 +9,14 @@ use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithColumnLimit;
 use Maatwebsite\Excel\Concerns\WithValidation;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithValidation, WithCustomValueBinder
+class CommodityReader extends DefaultValueBinder implements WithColumnLimit, OnEachRow, WithHeadingRow, WithValidation, WithCustomValueBinder
 {
     private $commodity = null;
     private $rowsCount = 0;
@@ -43,6 +44,16 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
         });
     }
 
+    /**
+     * 限制读取的最大列，优化导入速度
+     * @link https://github.com/zipto/backend-app/issues/2853
+     * @return string
+     */
+    public function endColumn(): string
+    {
+        return 'Z';
+    }
+
     public function bindValue(Cell $cell, $value)
     {
         return parent::bindValue($cell, $value);
@@ -53,7 +64,7 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
         ++$this->rowsCount;
 
         $rowIndex = $row->getIndex();
-        $row = $row->toArray();
+        $row = $row->toArray(null, false, true, $this->endColumn());
 
         \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
