@@ -327,6 +327,10 @@ class BulkOutboundOrdersController extends BaseController
 
                 $storageItems = "";
                 foreach ($item->commodity->storageItems as $storageItem) {
+                    // 如果箱子物品的 mounted_count 为 0时，代表箱子已经被释放
+                    if ($storageItem->mounted_count == 0) {
+                        continue;
+                    }
                     $box = $storageItem->box;
                     $container = $box->container;
 

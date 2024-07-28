@@ -110,10 +110,12 @@ use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions0229;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
+use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
+use App\Console\Commands\Sys\Charge\CheckChargeOnceModeInvoices;
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
@@ -225,6 +227,9 @@ class Kernel extends ConsoleKernel
         ForeseeAllChargeables::class,
         CheckChargeResults::class,
 
+        //once扣费项流水检查
+        CheckChargeOnceModeInvoices::class,
+
         // 库存相关
         ReLockStockOutboundOrder::class,
 
@@ -310,6 +315,7 @@ class Kernel extends ConsoleKernel
         AddAdminPermissions1222::class,  // 临时处理新增菜单的权限
         TempHandleWarehouseEntryCountData::class, // 临时处理仓库入库单新增字段数据
         TempHandleBulkWarehouseEntryCountData::class, // 临时处理大宗 仓库入库单新增字段数据
+        UpdateChargeOrdersUnpaid::class,
 
 
         // 库存连续性校验
@@ -442,6 +448,9 @@ class Kernel extends ConsoleKernel
 
         // 检测每日扣费币种是否前后一致
         $schedule->command(CheckCurrencyConsistenceCommand::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('23:50')->runInBackground()->onOneServer();
+
+        // 检测每个单次once扣费名目对应的流水是否存在有多次扣费
+        $schedule->command(CheckChargeOnceModeInvoices::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('00:10')->runInBackground()->onOneServer();
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
