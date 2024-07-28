@@ -110,6 +110,7 @@ use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions0229;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
+use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
@@ -314,6 +315,7 @@ class Kernel extends ConsoleKernel
         AddAdminPermissions1222::class,  // 临时处理新增菜单的权限
         TempHandleWarehouseEntryCountData::class, // 临时处理仓库入库单新增字段数据
         TempHandleBulkWarehouseEntryCountData::class, // 临时处理大宗 仓库入库单新增字段数据
+        UpdateChargeOrdersUnpaid::class,
 
 
         // 库存连续性校验
