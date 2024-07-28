@@ -10,6 +10,12 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property integer $id
  * @property String $barCode
+ * @property String $weight
+ * @property String $length
+ * @property String $width
+ * @property String $height
+ * @property Bool $need_measure
+ * @property String $barCode
  * @property String $platformSKUs
  * @property String $platformBarCodes
  */

@@ -186,6 +186,12 @@ class CommodityMergePreprocessController extends BaseController
                     $commodities = [];
                     $bulkCommodities = [];
 
+                    // 统计来源商品和目标商品尺寸、重量
+                    $weights = []; // 重量
+                    $lengths = []; // 长
+                    $widths  = []; // 宽
+                    $heights = []; // 高
+
                     foreach ($fromCommodities as $fromCommodity) {
                         // 统计来源商品类型及库存
                         if ('bulk_commodity' == $fromCommodity->data_type) {
@@ -210,9 +216,53 @@ class CommodityMergePreprocessController extends BaseController
                         ]);
                         $platformSKUs[] = $fromCommodity->SKU;
                         $platformBarCodes[] = $fromCommodity->barCode;
+
+                        // 统计来源商品尺寸
+                        $weights[] = $fromCommodity->weight;
+                        $lengths[] = $fromCommodity->length;
+                        $widths[]  = $fromCommodity->width;
+                        $heights[] = $fromCommodity->height;
                     }
                     $uniqueCommodity->platformSKUs = implode(',', $platformSKUs);
                     $uniqueCommodity->platformBarCodes = implode(',', $platformBarCodes);
+
+                    // 目标商品尺寸
+                    $weights[] = $uniqueCommodity->weight;
+                    $lengths[] = $uniqueCommodity->length;
+                    $widths[]  = $uniqueCommodity->width;
+                    $heights[] = $uniqueCommodity->height;
+
+                    // 转换为保留两位小数
+                    $weights = array_map(function ($value) {
+                        return number_format((float)$value, 2, '.', '');
+                    }, $weights);
+                    $lengths = array_map(function ($value) {
+                        return number_format((float)$value, 2, '.', '');
+                    }, $lengths);
+                    $widths = array_map(function ($value) {
+                        return number_format((float)$value, 2, '.', '');
+                    }, $widths);
+                    $heights = array_map(function ($value) {
+                        return number_format((float)$value, 2, '.', '');
+                    }, $weights);
+
+                    // 尺寸、重量去重
+                    $weights = array_unique($weights);
+                    $lengths = array_unique($lengths);
+                    $widths = array_unique($widths);
+                    $heights = array_unique($heights);
+
+                    // 去重以后总数为 1 说明是一致的，否则不一致,不一致时需要重新测量
+                    if (
+                        1 == count($weights)
+                        && 1 == count($lengths)
+                        && 1 == count($widths)
+                        && 1 == count($heights)
+                    ) {
+                        $uniqueCommodity->need_measure = false;
+                    } else {
+                        $uniqueCommodity->need_measure = true;
+                    }
 
                     // 判断保留哪个条码
                     if (empty($commodities) && !empty($bulkCommodities)) {

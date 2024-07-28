@@ -25,7 +25,7 @@ class StoreCommodityPlanTest extends FeatureTestCase
     }
 
     /**
-     * storeCommodityPlanMergeType - 创建「合并」类型产品处理计划 - 成功
+     * storeCommodityPlanMergeType - 创建「合并」类型产品处理计划 - 尺寸、重量有变化 - 成功
      * @test
      * @group Unit/Controllers
      */
@@ -99,10 +99,11 @@ class StoreCommodityPlanTest extends FeatureTestCase
         $this->assertEquals(1, UniqueCommodity::query()->where([
             'user_id' => $this->user->id,
             'platformSKUs' => $commodity->SKU . ',' . $bulkCommodity->SKU,
+            'need_measure' => true,
         ])->count());
     }
 
-        /**
+    /**
      * storeCommodityPlanMergeType - 创建「合并」类型产品处理计划 - 成功
      * @test
      * @group Unit/Controllers
@@ -388,5 +389,88 @@ class StoreCommodityPlanTest extends FeatureTestCase
             'message' => '来源产品 - ' . $commodity2->SKU . ' - 仓库 IL1 - 库存数为：10 - 不支持删除',
             'code' => 400,
         ]);
+    }
+
+    /**
+     * storeCommodityPlanMergeType - 创建「合并」类型产品处理计划 - 尺寸重量没变化 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testStoreCommodityPlanMergeTypeDimensionNotChangeSuccess()
+    {
+        // 创建 SKU 重复产品
+        $sku1 = 'SKU' . $this->user->id . '01';
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku1,
+            'barCode' => $this->user->id . '01',
+        ]);
+
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id'   => $this->user->id,
+            'SKU'       => $sku1,
+            'weight'    => $commodity->weight,
+            'length'    => $commodity->length,
+            'width'     => $commodity->width,
+            'height'    => $commodity->height,
+        ]);
+
+        // 创建一个 SKU1 的已删除的唯一产品，不会提示 SKU、barCode 重复
+        factory(UniqueCommodity::class)->create([
+            'SKU' => $sku1,
+            'barCode' => $commodity->barCode,
+            'deleted_at' => now(),
+        ]);
+
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity->id,
+                $bulkCommodity->id,
+            ],
+            'userId' => $this->user->id,
+            'planType' => CommodityPlan::PLAN_TYPE_MERGE,
+            'toCommodity' => [
+                "SKU" => $sku1,
+                "barCode" => $commodity->barCode,
+                'declareEnglishName' => $this->faker->realText(20),
+                'declareChineseName' => $this->faker->realText(20),
+                'description' => $this->faker->realText(20),
+                'declareValue' => $this->faker->numerify('##'),
+                'weight' => $commodity->weight,
+                'length' => $commodity->length,
+                'width' => $commodity->width,
+                'height' => $commodity->height,
+                'platformSKU' => $this->faker->numberBetween(1, 1000),
+                'hsCode' => $this->faker->numberBetween(1, 1000),
+                'provenance' => $this->faker->numberBetween(1, 1000),
+                'hasBattery' => $this->faker->boolean(),
+                'state' => 'enabled',
+                'image' => 'image',
+                'url' => 'url',
+                'category_id' => $this->faker->numberBetween(1, 100),
+                'sorting_count' => $this->faker->numberBetween(1, 100),
+                'deprecated_storage_count' => $this->faker->numberBetween(1, 100),
+                'lower_than' => $this->faker->numberBetween(1, 100),
+                'return_scan' => $this->faker->numberBetween(1, 100),
+                'shopify_id' => $this->faker->numberBetween(1, 100),
+                'merged_at' => now(),
+                'merged_commodity_id' => $this->faker->numberBetween(1, 100),
+            ],
+        ]));
+        $resposne->assertOk();
+
+        // 断言是否生成「产品处理计划」
+        $this->assertEquals(2, CommodityPlan::query()->where([
+            'user_id' => $this->user->id,
+            'plan_type' => CommodityPlan::PLAN_TYPE_MERGE,
+            'state' => CommodityPlan::STATE_DRAFT,
+        ])->count());
+
+        // 断言是否生成「唯一产品」
+        $this->assertEquals(1, UniqueCommodity::query()->where([
+            'user_id' => $this->user->id,
+            'platformSKUs' => $commodity->SKU . ',' . $bulkCommodity->SKU,
+            'need_measure' => false,
+        ])->count());
     }
 }
