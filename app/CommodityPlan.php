@@ -321,7 +321,8 @@ class CommodityPlan extends AppModel implements Auditable
             // 开始推送队列出去处理
             Helper::writeLog('commodity-run-merge', "推送队列处理大宗批量替换产品id，bulkCommodityId：{$bulkCommodityId}，newBulkCommodity：{$newBulkCommodity->id}，thisPlanId：{$thisPlanId}");
             // 推送队列出去处理
-            dispatch(function () use ($bulkCommodityId, $newBulkCommodity, $allCommodityPlan, $thisPlanId) { /** @phpstan-ignore-line */
+            /** @phpstan-ignore-next-line */
+            dispatch(function () use ($bulkCommodityId, $newBulkCommodity, $allCommodityPlan, $thisPlanId) {
                 DB::transaction(function () use ($bulkCommodityId, $newBulkCommodity, $allCommodityPlan, $thisPlanId) {
                     // 解除超时限制
                     DB::statement("set statement_timeout=0;");

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Traits;
 use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityChangeLog;
+use App\CommodityPlan;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
@@ -136,6 +137,22 @@ trait AdminCommoditiesController
                     })
                     ->pluck('commodity_id')
                     ->toArray();
+
+                // 没有修改记录时，查询条码或SKU是否在产品处理计划中，在则查询目标产品的条码或者SKU对应的产品
+                if (empty($commodityIds)) {
+                    $commodityPlans = CommodityPlan::query()
+                        ->with('toCommodity')
+                        ->where(function (Builder $query) use ($search) {
+                            $query->where('from_SKU', $search)
+                                ->orWhere('from_barCode', $search);
+                        })
+                        ->get();
+                    $toCommodityBarCodes = $commodityPlans->pluck('toCommodity.barCode')->toArray();
+                    $commodityIds = BulkCommodity::query()
+                        ->whereIn('barCode', $toCommodityBarCodes)
+                        ->pluck('id')
+                        ->toArray();
+                }
 
                 // 有修改记录则查出对应的商品
                 if (!empty($commodityIds)) {

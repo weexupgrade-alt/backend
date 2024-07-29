@@ -5,6 +5,8 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkWarehouseStorage;
+use App\CommodityPlan;
+use App\UniqueCommodity;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -384,5 +386,46 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $response->assertDontSee('oldBarCodeOrSKU');
         $response->assertDontSee('barCodeOrSKUChangeLog');
+    }
+
+    /**
+     * 大宗商品查询， barCode 对应的产品在产品合并时被删除，查询成功，并标记
+     * @test
+     * @group Unit/Feature
+     */
+    public function testIndexBarCodeCommodityDeletedSuccess()
+    {
+        $commodity = factory(BulkCommodity::class)->create([
+            'user_id' => User::query()->first()->id,
+        ]);
+
+        $oldCommodityBarcode = $commodity->barCode;
+        $commodity1 = factory(UniqueCommodity::class)->create([
+            'user_id' => User::query()->first()->id,
+        ]);
+
+        $bulkCommodity = factory(BulkCommodity::class)->create($commodity1->toArray());
+        $bulkCommodity->id = $commodity1->id;
+        $bulkCommodity->save();
+
+        factory(CommodityPlan::class)->create([
+            'user_id' => $commodity->user_id,
+            'from_commodity_id' => $commodity->id,
+            'to_commodity_id' => $commodity1->id,
+            'from_SKU' => $commodity->SKU,
+            'from_barCode' => $commodity->barCode,
+        ]);
+        $commodity->delete();
+
+        $response = $this->adminSignIn()->json('GET', 'admin/bulk-commodities', [
+            'q' => 'barCode|' .  $oldCommodityBarcode
+        ]);
+
+        $response->assertStatus(200);
+        // 自定义审计器在测试环境没办法单独开启，先注释掉断言
+        $response->assertSee($oldCommodityBarcode);
+        $response->assertSee($commodity1->barCode);
+        $response->assertSee('oldBarCodeOrSKU');
+        $response->assertSee('barCodeOrSKUChangeLog');
     }
 }
