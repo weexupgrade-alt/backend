@@ -33,6 +33,8 @@ class CommodityPlan extends AppModel implements Auditable
         'from_commodity_id',
         'to_commodity_id',
         'state',
+        'from_SKU',
+        'from_barCode',
     ];
 
     /**
@@ -98,21 +100,6 @@ class CommodityPlan extends AppModel implements Auditable
     {
         $mergeManager = new MergeCommodity($this->id, $this);
         $mergeManager->merge();
-
-        // 判断是否有未完成的业务
-//        $hasProcessinigBusiness = true;
-//
-//        if (!$hasProcessinigBusiness) { /** @phpstan-ignore-line */
-//            // 没有未完成的业务开始处理
-//            $this->state = self::STATE_PROCESSING;
-//            $this->save();
-//
-//            // 分发异步任务进行处理
-//        } else {
-//            // 有完成的任务状态变为等待业务完成
-//            $this->state = self::STATE_WAITING_FOR_BUSINESS_END;
-//            $this->save();
-//        }
     }
 
     /**
@@ -259,13 +246,13 @@ class CommodityPlan extends AppModel implements Auditable
                 $log->add_quantity = 0;
                 $log->deduce_quantity = $item->after_quantity;
                 $log->remark = "产品合并：{$bulkCommodityId} 合并到 {$newBulkCommodity->id} 处理库存";
-                $log->total_quantity = 0;
+                $log->total_quantity = 0; /** @phpstan-ignore-line */
                 $log->before_maxcount = $item->after_maxcount;
                 $log->after_maxcount = $item->after_maxcount;
                 $log->data_type = 'bulk_commodity';
                 $log->event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
                 $log->change_method = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
-                $log->request_id = SnowflakeService::getInstance()->getRequestId();;
+                $log->request_id = SnowflakeService::getInstance()->getRequestId();
                 $log->meta = [];
                 $log->save();
 
@@ -289,7 +276,7 @@ class CommodityPlan extends AppModel implements Auditable
                 $log->data_type = 'bulk_commodity';
                 $log->event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
                 $log->change_method = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
-                $log->request_id = SnowflakeService::getInstance()->getRequestId();;
+                $log->request_id = SnowflakeService::getInstance()->getRequestId();
                 $log->meta = [];
                 $log->save();
             }
@@ -300,7 +287,7 @@ class CommodityPlan extends AppModel implements Auditable
             // 开始推送队列出去处理
             Helper::writeLog('commodity-run-merge', "推送队列处理大宗批量替换产品id，bulkCommodityId：{$bulkCommodityId}，newBulkCommodity：{$newBulkCommodity->id}，thisPlanId：{$thisPlanId}");
             // 推送队列出去处理
-            dispatch(function () use ($bulkCommodityId, $newBulkCommodity, $allCommodityPlan, $thisPlanId) {
+            dispatch(function () use ($bulkCommodityId, $newBulkCommodity, $allCommodityPlan, $thisPlanId) { /** @phpstan-ignore-line */
                 DB::transaction(function () use ($bulkCommodityId, $newBulkCommodity, $allCommodityPlan, $thisPlanId) {
                     // 解除超时限制
                     DB::statement("set statement_timeout=0;");

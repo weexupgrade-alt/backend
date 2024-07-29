@@ -89,7 +89,17 @@ class StoreCommodityPlanTest extends FeatureTestCase
         $resposne->assertOk();
 
         // 断言是否生成「产品处理计划」
-        $this->assertEquals(2, CommodityPlan::query()->where([
+        $this->assertEquals(1, CommodityPlan::query()->where([
+            'from_SKU' => $commodity->SKU,
+            'from_barCode' => $commodity->barCode,
+            'user_id' => $this->user->id,
+            'plan_type' => CommodityPlan::PLAN_TYPE_MERGE,
+            'state' => CommodityPlan::STATE_DRAFT,
+        ])->count());
+
+        $this->assertEquals(1, CommodityPlan::query()->where([
+            'from_SKU' => $bulkCommodity->SKU,
+            'from_barCode' => $bulkCommodity->barCode,
             'user_id' => $this->user->id,
             'plan_type' => CommodityPlan::PLAN_TYPE_MERGE,
             'state' => CommodityPlan::STATE_DRAFT,
@@ -161,7 +171,17 @@ class StoreCommodityPlanTest extends FeatureTestCase
         $resposne->assertOk();
 
         // 断言是否生成「产品处理计划」
-        $this->assertEquals(2, CommodityPlan::query()->where([
+        $this->assertEquals(1, CommodityPlan::query()->where([
+            'from_SKU' => $bulkCommodity1->SKU,
+            'from_barCode' => $bulkCommodity1->barCode,
+            'user_id' => $this->user->id,
+            'plan_type' => CommodityPlan::PLAN_TYPE_MERGE,
+            'state' => CommodityPlan::STATE_DRAFT,
+        ])->count());
+
+        $this->assertEquals(1, CommodityPlan::query()->where([
+            'from_SKU' => $bulkCommodity->SKU,
+            'from_barCode' => $bulkCommodity->barCode,
             'user_id' => $this->user->id,
             'plan_type' => CommodityPlan::PLAN_TYPE_MERGE,
             'state' => CommodityPlan::STATE_DRAFT,
