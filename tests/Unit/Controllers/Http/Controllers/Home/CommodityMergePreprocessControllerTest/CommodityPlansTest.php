@@ -28,7 +28,9 @@ class CommodityPlansTest extends FeatureTestCase
      */
     public function testCommodityPlansSuccess()
     {
-        $commodityPlan = factory(CommodityPlan::class)->create();
+        $commodityPlan = factory(CommodityPlan::class)->create([
+            'from_SKU' => null,
+        ]);
 
 
         $resposne = $this->signIn($this->user)->get(route('home.commodities-merge-preprocess.commodity-plans', [

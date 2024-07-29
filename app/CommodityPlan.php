@@ -708,4 +708,20 @@ class CommodityPlan extends AppModel implements Auditable
                 break;
         }
     }
+
+    public function getFromSKUAttribute($value)
+    {
+        if (!$value) {
+            return $this->fromCommodity->SKU;
+        }
+        return $value;
+    }
+
+    public function getFromBarCodeAttribute($value)
+    {
+        if (!$value) {
+            return $this->fromCommodity->barCode;
+        }
+        return $value;
+    }
 }
