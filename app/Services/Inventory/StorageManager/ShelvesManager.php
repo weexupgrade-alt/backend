@@ -3,6 +3,8 @@
 namespace App\Services\Inventory\StorageManager;
 
 use App\AdminUser;
+use App\BulkCommodity;
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -203,6 +205,7 @@ class ShelvesManager
 
             // 查询数据，查看里面，首次上架的储位是否存在已经被占用的情况，如果有，那么还是要重新组织数据
             $storageIds = collect($redisCacheData)->pluck('id')->toArray();
+            /** @var WarehousesStorage[]|BulkWarehouseStorage[] $storageList */
             $storageList = $this->modelWarehousesStorageQuery()->withoutGlobalScope(DataTypeScope::class)->whereIn('id', $storageIds)->get();
             foreach ($storageList as $item) {
                 // 如果储位被占据，并且占据的不是当前商品，那么重新拿取数据
@@ -274,6 +277,7 @@ class ShelvesManager
         // 处理序列化时间相关事宜
         if ($isNewOrRefreshCache) {
             $storageIds = collect($returnData)->pluck('id')->toArray();
+            /** @var WarehousesStorage[]|BulkWarehouseStorage[] $storageList */
             $storageList = $this->modelWarehousesStorageQuery()->withoutGlobalScope(DataTypeScope::class)->whereIn('id', $storageIds)->get();
             foreach ($storageList as $data) {
                 // 初始化有序集合工具
@@ -457,8 +461,10 @@ class ShelvesManager
     public function getNewStorage($warehouseId, $warehouseArea, $withoutGlobalScopes = [], $containerIsNullException = true)
     {
         if (!$this->isTransport) {
+            /** @var Commodity|BulkCommodity|null $commodity */
             $commodity = $this->modelCommodityQuery()->find($this->commodityId);
             if (empty($commodity)) { //大转小，这里还拿不到 $commodity , 所以从任务中取用户
+                /** @var WarehouseStorageTask $task */
                 $task = WarehouseStorageTask::query()->find($this->sourceId);
                 $userId = $task->user_id;
             } else {
@@ -467,6 +473,7 @@ class ShelvesManager
         } else {
             $userId = $this->sourceUserId;
         }
+        /** @var Builder|Model|object|null $newStorage */
         $newStorage = $this->storageManage->getNewStorage($warehouseId, $warehouseArea, ShelvesManager::$exitesStorageIds, $userId, $withoutGlobalScopes, $containerIsNullException);
         if (!is_null($newStorage)) {
             // 推荐过的储位，不重复推荐

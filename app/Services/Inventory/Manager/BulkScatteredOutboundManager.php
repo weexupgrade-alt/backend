@@ -13,7 +13,7 @@ class BulkScatteredOutboundManager extends InventoryManager
     public function __construct(BulkWarehouseBox $box)
     {
         $this->inventoryable = $box;
-        $this->loggerBuilder = new BulkWarehouseOutboundLogBuilder('commodity', InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, InventoryLog::EVENT_BULK_SCATTERED_CHANGE, InventoryLog::EVENT_BULK_SCATTERED_CHANGE);
+        $this->loggerBuilder = new BulkWarehouseOutboundLogBuilder();
     }
 
     public function saveInventoryLog()
@@ -29,8 +29,8 @@ class BulkScatteredOutboundManager extends InventoryManager
         /** @var BulkWarehouseBox $bulkWarehouseBox */
         $bulkWarehouseBox = $this->inventoryable;
 
-        $inventoryManager = new BulkWarehouseManager($bulkWarehouseBox);
-        $inventoryManager->setLogBuilder($this->loggerBuilder);
+        $inventoryManager = new BulkWarehouseManager();
+        //$inventoryManager->setLogBuilder($this->loggerBuilder);
         return $inventoryManager->outbound();
     }
 }

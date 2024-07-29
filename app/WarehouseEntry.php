@@ -302,7 +302,6 @@ class WarehouseEntry extends AppModel implements Auditable
 
     /**
      * 获取首次上架时间
-     * @return mixed
      */
     public function getFirstPutOnTime($id)
     {
@@ -319,7 +318,6 @@ class WarehouseEntry extends AppModel implements Auditable
 
     /**
      * @param $entries
-     * @return $entries
      * 批量获取首次上架时间
      */
     public static function getFirstPutOnTimeBatch($entries)

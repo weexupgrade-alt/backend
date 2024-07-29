@@ -423,7 +423,7 @@ class LockableOrder extends AppModel
      * @throws Exceptions\InventoryException
      * @throws LogicException
      */
-    function backlogByRack(mixed $item)
+    public function backlogByRack(mixed $item)
     {
         Helper::writeLog('item_lock', 'sku 为流通区发货的情况');
         $containerRack = $this->getContainerRack($item->commodity_id);
@@ -485,7 +485,7 @@ class LockableOrder extends AppModel
      * @throws Exceptions\InventoryException
      * @throws LogicException
      */
-    function backlogByStack(mixed $item)
+    public function backlogByStack(mixed $item)
     {
         $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
         Helper::writeLog('item_lock', $item->lock_status);
@@ -506,7 +506,6 @@ class LockableOrder extends AppModel
     }
 
     /**
-     * @param mixed $item
      * 获得某个商品的流通区储位
      * 返回单个储位
      */
@@ -525,7 +524,6 @@ class LockableOrder extends AppModel
     }
 
     /**
-     * @param mixed $item
      * 获得某个商品的 密集区储位，返回集合
      */
     public function getContainerStacks($commodityId)

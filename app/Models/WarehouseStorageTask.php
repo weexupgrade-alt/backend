@@ -38,6 +38,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property WarehouseStorageTaskLog $log
  * @property Commodity $commodity
  * @property BulkCommodity $bulkCommodity
+ * @property int $user_id
  */
 class WarehouseStorageTask extends Model implements Auditable
 {
