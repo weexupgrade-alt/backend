@@ -33,6 +33,8 @@ class CommodityPlan extends AppModel implements Auditable
         'from_commodity_id',
         'to_commodity_id',
         'state',
+        'from_SKU',
+        'from_barCode',
     ];
 
     /**
@@ -99,20 +101,39 @@ class CommodityPlan extends AppModel implements Auditable
         $mergeManager = new MergeCommodity($this->id, $this);
         $mergeManager->merge();
 
-        // 判断是否有未完成的业务
-//        $hasProcessinigBusiness = true;
-//
-//        if (!$hasProcessinigBusiness) { /** @phpstan-ignore-line */
-//            // 没有未完成的业务开始处理
-//            $this->state = self::STATE_PROCESSING;
-//            $this->save();
-//
-//            // 分发异步任务进行处理
-//        } else {
-//            // 有完成的任务状态变为等待业务完成
-//            $this->state = self::STATE_WAITING_FOR_BUSINESS_END;
-//            $this->save();
-//        }
+        // 计划确认以后，把除了计划中的来源商品以外的其他商品，按照「保留」类型的计划进行处理
+        if (self::STATE_DRAFT != $this->refresh()->state) {
+            $fromCommodityIds = CommodityPlan::query()
+                ->where('to_commodity_id', $this->to_commodity_id)
+                ->pluck('from_commodity_id')
+                ->toArray();
+
+            $uniqueCommoditiesAfterProcess = Commodity::query()
+                ->withoutGlobalScope(DataTypeScope::class)
+                ->where('user_id', $this->user_id)
+                ->where('SKU', $this->from_SKU)
+                ->whereNotIn('id', $fromCommodityIds)
+                ->get();
+
+            // 实际情况应该只有一个，如果还有多个不做处理（采用其他类型继续进行处理）
+            if (1 == $uniqueCommoditiesAfterProcess->count()) {
+                $uniqueCommodityAfterProcess = $uniqueCommoditiesAfterProcess->first();
+                $uniqueCommodity = UniqueCommodity::create($uniqueCommodityAfterProcess->toArray());
+                // 删除这里应该插入原商品的 id
+                $uniqueCommodity->id = $uniqueCommodityAfterProcess->id;
+                $uniqueCommodity->save();
+
+                CommodityPlan::create([
+                    'plan_type'         => self::PLAN_TYPE_PRESERVE,
+                    'state'             => self::STATE_PROCESSED,
+                    'user_id'           => $this->user_id,
+                    'from_commodity_id' => $uniqueCommodityAfterProcess->id,
+                    'to_commodity_id'   => $uniqueCommodity->id,
+                    'from_SKU'          => $uniqueCommodityAfterProcess->SKU,
+                    'from_barCode'      => $uniqueCommodityAfterProcess->barCode,
+                ]);
+            }
+        }
     }
 
     /**
@@ -259,13 +280,13 @@ class CommodityPlan extends AppModel implements Auditable
                 $log->add_quantity = 0;
                 $log->deduce_quantity = $item->after_quantity;
                 $log->remark = "产品合并：{$bulkCommodityId} 合并到 {$newBulkCommodity->id} 处理库存";
-                $log->total_quantity = 0;
+                $log->total_quantity = 0; /** @phpstan-ignore-line */
                 $log->before_maxcount = $item->after_maxcount;
                 $log->after_maxcount = $item->after_maxcount;
                 $log->data_type = 'bulk_commodity';
                 $log->event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
                 $log->change_method = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
-                $log->request_id = SnowflakeService::getInstance()->getRequestId();;
+                $log->request_id = SnowflakeService::getInstance()->getRequestId();
                 $log->meta = [];
                 $log->save();
 
@@ -289,7 +310,7 @@ class CommodityPlan extends AppModel implements Auditable
                 $log->data_type = 'bulk_commodity';
                 $log->event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
                 $log->change_method = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
-                $log->request_id = SnowflakeService::getInstance()->getRequestId();;
+                $log->request_id = SnowflakeService::getInstance()->getRequestId();
                 $log->meta = [];
                 $log->save();
             }
@@ -300,6 +321,7 @@ class CommodityPlan extends AppModel implements Auditable
             // 开始推送队列出去处理
             Helper::writeLog('commodity-run-merge', "推送队列处理大宗批量替换产品id，bulkCommodityId：{$bulkCommodityId}，newBulkCommodity：{$newBulkCommodity->id}，thisPlanId：{$thisPlanId}");
             // 推送队列出去处理
+            /** @phpstan-ignore-next-line */
             dispatch(function () use ($bulkCommodityId, $newBulkCommodity, $allCommodityPlan, $thisPlanId) {
                 DB::transaction(function () use ($bulkCommodityId, $newBulkCommodity, $allCommodityPlan, $thisPlanId) {
                     // 解除超时限制
@@ -686,5 +708,21 @@ class CommodityPlan extends AppModel implements Auditable
                 }
                 break;
         }
+    }
+
+    public function getFromSKUAttribute($value)
+    {
+        if (!$value) {
+            return $this->fromCommodity->SKU;
+        }
+        return $value;
+    }
+
+    public function getFromBarCodeAttribute($value)
+    {
+        if (!$value) {
+            return $this->fromCommodity->barCode;
+        }
+        return $value;
     }
 }

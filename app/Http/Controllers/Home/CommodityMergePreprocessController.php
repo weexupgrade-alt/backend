@@ -98,22 +98,20 @@ class CommodityMergePreprocessController extends BaseController
             $queryBarCode = explode(',', $barCode);
             if (count($queryBarCode) > 1) {
                 $query = $query->where(function (Builder $query) use ($queryBarCode) {
-                    $query->whereHas('fromCommodity', function (Builder $query) use ($queryBarCode) {
-                        $query = $query->bySKU($queryBarCode); /** @phpstan-ignore-line */
-                    })
-                    ->orWhereHas('toCommodity', function (Builder $query) use ($queryBarCode) {
-                        $query->bySKU($queryBarCode); /** @phpstan-ignore-line */
-                    });
+                    $query->whereIn('from_SKU', $queryBarCode)
+                        ->orWhereIn('from_barCode', $queryBarCode)
+                        ->orWhereHas('toCommodity', function (Builder $query) use ($queryBarCode) {
+                            $query->bySKU($queryBarCode); /** @phpstan-ignore-line */
+                        });
                 });
             } else {
                 $qBarCode = array_pop($queryBarCode);
                 $query = $query->where(function (Builder $query) use ($qBarCode) {
-                    $query->whereHas('fromCommodity', function (Builder $query) use ($qBarCode) {
-                        $query->bySKU($qBarCode); /** @phpstan-ignore-line */
-                    })
-                    ->orWhereHas('toCommodity', function (Builder $query) use ($qBarCode) {
-                        $query->bySKU($qBarCode); /** @phpstan-ignore-line */
-                    });
+                    $query->where('from_SKU', $qBarCode)
+                        ->orWhere('from_barCode', $qBarCode)
+                        ->orWhereHas('toCommodity', function (Builder $query) use ($qBarCode) {
+                            $query->bySKU($qBarCode); /** @phpstan-ignore-line */
+                        });
                 });
             }
         }
@@ -172,6 +170,8 @@ class CommodityMergePreprocessController extends BaseController
                         'user_id'           => \auth()->id(),
                         'from_commodity_id' => $fromCommodity->id,
                         'to_commodity_id'   => $uniqueCommodity->id,
+                        'from_SKU'   => $fromCommodity->SKU,
+                        'from_barCode'   => $fromCommodity->barCode,
                     ]);
                 }
                 break;
@@ -216,6 +216,8 @@ class CommodityMergePreprocessController extends BaseController
                             'user_id'           => \auth()->id(),
                             'from_commodity_id' => $fromCommodity->id,
                             'to_commodity_id'   => $uniqueCommodity->id,
+                            'from_SKU'   => $fromCommodity->SKU,
+                            'from_barCode'   => $fromCommodity->barCode,
                         ]);
                         $platformSKUs[] = $fromCommodity->SKU;
                         $platformBarCodes[] = $fromCommodity->barCode;
