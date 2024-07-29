@@ -100,6 +100,40 @@ class CommodityPlan extends AppModel implements Auditable
     {
         $mergeManager = new MergeCommodity($this->id, $this);
         $mergeManager->merge();
+
+        // 计划确认以后，把除了计划中的来源商品以外的其他商品，按照「保留」类型的计划进行处理
+        if (self::STATE_DRAFT != $this->refresh()->state) {
+            $fromCommodityIds = CommodityPlan::query()
+                ->where('to_commodity_id', $this->to_commodity_id)
+                ->pluck('from_commodity_id')
+                ->toArray();
+
+            $uniqueCommoditiesAfterProcess = Commodity::query()
+                ->withoutGlobalScope(DataTypeScope::class)
+                ->where('user_id', $this->user_id)
+                ->where('SKU', $this->from_SKU)
+                ->whereNotIn('id', $fromCommodityIds)
+                ->get();
+
+            // 实际情况应该只有一个，如果还有多个不做处理（采用其他类型继续进行处理）
+            if (1 == $uniqueCommoditiesAfterProcess->count()) {
+                $uniqueCommodityAfterProcess = $uniqueCommoditiesAfterProcess->first();
+                $uniqueCommodity = UniqueCommodity::create($uniqueCommodityAfterProcess->toArray());
+                // 删除这里应该插入原商品的 id
+                $uniqueCommodity->id = $uniqueCommodityAfterProcess->id;
+                $uniqueCommodity->save();
+
+                CommodityPlan::create([
+                    'plan_type'         => self::PLAN_TYPE_PRESERVE,
+                    'state'             => self::STATE_PROCESSED,
+                    'user_id'           => $this->user_id,
+                    'from_commodity_id' => $uniqueCommodityAfterProcess->id,
+                    'to_commodity_id'   => $uniqueCommodity->id,
+                    'from_SKU'          => $uniqueCommodityAfterProcess->SKU,
+                    'from_barCode'      => $uniqueCommodityAfterProcess->barCode,
+                ]);
+            }
+        }
     }
 
     /**
