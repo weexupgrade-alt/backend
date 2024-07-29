@@ -49,11 +49,15 @@ class CheckContainerSupplyCommand extends Command
         // 只推送最早的30 条， 避免消息过长
         $data = array_slice($data, 0, 30);
 
-        foreach ($data as $item) {
-            $hours = Carbon::createFromTimestamp($item['timestamp'])->diffInHours();
-            $msg = "商品{$item['barcode']} 在仓库 {$item['warehouse']} 自从转密集区发货后，已经有 {$hours} 小时还没有补货";
-            Helper::writeLog('check-container-supply', $msg);
-            Feishu::sendNotifyText($msg);
+        if (!empty($data)) {
+            $messages = [];
+            foreach ($data as $item) {
+                $hours = Carbon::createFromTimestamp($item['timestamp'])->diffInHours();
+                $message = "商品{$item['barcode']} 在仓库 {$item['warehouse']} 自从转密集区发货后，已经有 {$hours} 小时还没有补货";
+                $messages[] = $message;
+                Helper::writeLog('check-container-supply', $messages);
+            }
+            Feishu::sendNotifyText(implode("\n", $messages));
         }
     }
 }
