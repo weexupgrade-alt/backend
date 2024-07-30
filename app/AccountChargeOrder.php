@@ -20,6 +20,7 @@ class AccountChargeOrder extends Model implements Auditable
 
     protected $fillable = [
         'amount',
+        'req_payment_amount',
         'currency',
         'exchange_rate',
         'payment',
@@ -28,6 +29,7 @@ class AccountChargeOrder extends Model implements Auditable
         'meta',
         'charge_order_id',
         'charge_at',
+        'sub_payment_name',
     ];
 
     public function user()
