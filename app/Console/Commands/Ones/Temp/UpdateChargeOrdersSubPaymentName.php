@@ -52,9 +52,7 @@ class UpdateChargeOrdersSubPaymentName extends Command
                     $val->save();
 
                     echo PHP_EOL;
-                    if ($subPaymentName) {
-                        $this->info("id=" . $val->id . ',created_at=' . $val->created_at . ',charge_order_id=' . $val->charge_order_id . ' 修改成功sub_payment_name=' . $subPaymentName);
-                    }
+                    $this->info("id=" . $val->id . ',created_at=' . $val->created_at . ',charge_order_id=' . $val->charge_order_id . ' 修改成功sub_payment_name=' . $subPaymentName);
                     echo PHP_EOL;
                     if ($reqPaymentAmount) {
                         $this->info("id=" . $val->id . ',created_at=' . $val->created_at . ',charge_order_id=' . $val->charge_order_id . ' 修改成功req_payment_amount=' . $reqPaymentAmount);

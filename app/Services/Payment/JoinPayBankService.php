@@ -117,6 +117,7 @@ class JoinPayBankService
 
         try {
             $res = RequestUtil::doRequest($url, $request, $secretKey, true);
+            /** @psalm-suppress InvalidScalarArgument */
             $dataBody = json_decode($res, true);
             //"resp_code" => "SUCCESS"
             if (!isset($dataBody['resp_code']) || (isset($dataBody['resp_code']) && $dataBody['resp_code'] != 'SUCCESS')) {

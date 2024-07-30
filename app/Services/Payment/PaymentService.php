@@ -21,7 +21,7 @@ class PaymentService
     //支付状态
     const PAY_STATE_UNPAID = "unpaid";
     const PAY_STATE_PAID = "paid";
-    const PAY_STATE_PAID_FAIlED = "paid_failed";
+    const PAY_STATE_PAID_FAILED = "paid_failed";
 
     private $payment;
     private string|null $subPaymentName;
@@ -128,7 +128,7 @@ class PaymentService
                 throw new \Exception("未支付状态的充值记录不存在");
             }
 
-            $orderCharge->pay_state = self::PAY_STATE_PAID_FAIlED;
+            $orderCharge->pay_state = self::PAY_STATE_PAID_FAILED;
             $orderCharge->payment_id = $paymentId;
             $orderCharge->meta = $meta;
             $orderCharge->save();
@@ -221,7 +221,7 @@ class PaymentService
                                 } else {
                                     //其它全部当做失败
                                     $resData['order_status'] = false;
-                                    $resData['pay_state'] = PaymentService::PAY_STATE_PAID_FAIlED;
+                                    $resData['pay_state'] = PaymentService::PAY_STATE_PAID_FAILED;
                                 }
                                 $resData['pay_time'] = $bodyData['pay_success_time'];
                                 $resData['payment_data'] = $bodyData;
@@ -270,7 +270,7 @@ class PaymentService
                                 } elseif ($bodyData['ra_Status'] == '101') {
                                     //101:失败
                                     $resData['order_status'] = false;
-                                    $resData['pay_state'] = PaymentService::PAY_STATE_PAID_FAIlED;
+                                    $resData['pay_state'] = PaymentService::PAY_STATE_PAID_FAILED;
                                 } else {
                                     //102:已创建 或其它全部为支付中
                                     $resData['order_status'] = false;

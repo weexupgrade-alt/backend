@@ -159,7 +159,7 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
             $accountChargeOrder->refresh();
             switch ($accountChargeOrder->pay_state) {
                 case PaymentService::PAY_STATE_UNPAID:
-                    if ($paymentRes['data']['pay_state'] == PaymentService::PAY_STATE_PAID_FAIlED) {
+                    if ($paymentRes['data']['pay_state'] == PaymentService::PAY_STATE_PAID_FAILED) {
                         //支付平台返回支付失败，则把充值记录标识失败
                         $meta = $paymentRes['data']['payment_data'];
                         $paymentService->callbackChargeFailed($accountChargeOrder->charge_order_id, "", $meta);
@@ -180,7 +180,7 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
                         $errors[] = $info . ",本地pay_state:" . $accountChargeOrder->pay_state . ",支付平台状态：" . $paymentRes['data']['payment_order_status'] . '|' . $paymentRes['data']['pay_state'] . "【已支付状态不正常】";
                     }
                     break;
-                case PaymentService::PAY_STATE_PAID_FAIlED:
+                case PaymentService::PAY_STATE_PAID_FAILED:
                     if ($paymentRes['data']['pay_state'] != $accountChargeOrder->pay_state) {
                         //记录异常，状态不正常
                         $errors[] = $info . ",本地pay_state:" . $accountChargeOrder->pay_state . ",支付平台状态：" . $paymentRes['data']['payment_order_status'] . '|' . $paymentRes['data']['pay_state'] . "【支付失败状态不正常】";
