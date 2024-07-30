@@ -63,11 +63,13 @@ class StorageRelationCheck extends Command
         $notifyText = "储位关联性数据检查 \n";
         $allCheck = array_merge($bulkCommodityCheck, $commodityCheck);
         //检查是否有异常
+        $errNum = 0;
         foreach ($allCheck as $check) {
             //存在异常
             if ($check['error']) {
+                $errNum += 1;
                 $haveError[] = $check;
-                $notifyText .= $check['msg'] . "\n";
+                $notifyText .= $errNum . ". " . $check['msg'] . ";\n";
             }
         }
         if (!empty($haveError)) {
