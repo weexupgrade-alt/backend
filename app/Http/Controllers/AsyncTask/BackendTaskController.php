@@ -45,7 +45,6 @@ class BackendTaskController extends BaseController
             'download_url.url'      => 'The download_url field must be a valid URL.',
             'id.required'           => 'The id field is required.',
         ]);
-        var_dump($params['identifying'],config('backend_task.asyncTaskIdentifying'));
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
             Helper::writeLog('asyncExcelWriterCallback', '异步任务回调异常请求');
             return false;
