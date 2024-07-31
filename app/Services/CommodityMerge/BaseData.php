@@ -67,7 +67,6 @@ class BaseData
      * 补充，业务的开始节点提前了，从业务开始创建就算业务开始，包括草稿状态，此函数只返回业务完成状态
      * finish 如果变更后的状态 在 finish 列表内容内，说明业务结束了
      * @return array
-     * @return void
      */
     public static function buStateNode()
     {
@@ -162,7 +161,7 @@ class BaseData
                 }
             });
         } catch (PublishCancelException $e) {
-            // pass
+            // 进行跳出监听，
         }
 
         // 异步查询失败的在重新进行查询

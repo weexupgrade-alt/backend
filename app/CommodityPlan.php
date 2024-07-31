@@ -302,7 +302,7 @@ class CommodityPlan extends AppModel implements Auditable
                     $log = new BulkWarehouseInventoryLog();
                     $log->storage_area = $commodityItem->storage_area;
                     $log->container_type = $storage->container_type;
-                    $log->container_id = $storage->id; //储位的id字;
+                    $log->container_id = strval($storage->id); //储位的id字;
                     $log->container = $commodityItem->container_id; // 储位的编号字;
                     // 老的大宗id
                     $log->commodity_id = $bulkCommodityId;
@@ -313,7 +313,7 @@ class CommodityPlan extends AppModel implements Auditable
                     $log->add_quantity = 0;
                     $log->deduce_quantity = $commodityItem->mounted_count;
                     $log->remark = $delintingRemark;
-                    $log->total_quantity = 0;
+                    $log->total_quantity = "0";
                     $log->before_maxcount = $storage->maxcount;
                     $log->after_maxcount = $storage->maxcount;
                     $log->data_type = 'bulk_commodity';
@@ -339,7 +339,7 @@ class CommodityPlan extends AppModel implements Auditable
                     $log = new BulkWarehouseInventoryLog();
                     $log->storage_area = $commodityItem->storage_area;
                     $log->container_type = $storage->container_type;
-                    $log->container_id = $storage->id; //储位的id字;
+                    $log->container_id = strval($storage->id); //储位的id字;
                     $log->container = $commodityItem->container_id; // 储位的编号字;
                     $log->commodity_id = $newBulkCommodity->id;
                     $log->user_id = $newBulkCommodity->user_id;
@@ -351,7 +351,7 @@ class CommodityPlan extends AppModel implements Auditable
                     $log->add_quantity = $commodityItem->mounted_count;
                     $log->deduce_quantity = 0;
                     $log->remark = $listingRemark;
-                    $log->total_quantity = $afterQuantity;
+                    $log->total_quantity = strval($afterQuantity);
                     $log->before_maxcount = $storage->maxcount;
                     $log->after_maxcount = $storage->maxcount;
                     $log->data_type = 'bulk_commodity';

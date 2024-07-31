@@ -19,6 +19,7 @@ class RunCommodityPlanCommand extends Command
     {
         $planId = $this->option('commodityPlan');
         // 合并计划不存在则报错
+        /** @var CommodityPlan|null $commodityPlan */
         $commodityPlan = CommodityPlan::query()->findOrFail($planId);
         // 清除关联的锁，重新运行
         $this->info('清除关联的锁，重新运行合并');
