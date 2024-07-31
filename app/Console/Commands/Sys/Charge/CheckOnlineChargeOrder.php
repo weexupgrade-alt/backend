@@ -88,7 +88,7 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
             }
         });
 
-        //超10天未支付记录，强制标识为支付失败状态
+        //超10天未支付记录且状态为未支付，强制标识为支付失败状态
         $this->updateOldUnpaidToPaidFailed();
 
         //发送告警消息
@@ -172,6 +172,19 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
                             //记录异常，状态不正常
                             $errors[] = $info . ",本地pay_state:" . $accountChargeOrder->pay_state . ",支付平台状态：" . $paymentRes['data']['payment_order_status'] . '|' . $paymentRes['data']['pay_state'] . "【未支付状态不正常】";
                         }
+                    } elseif ($paymentRes['data']['pay_state'] == PaymentService::PAY_STATE_UNPAID) {
+                        //超10天检查到支付平台还是未支付状态，则直接改为支付失败
+                        if (Carbon::now()->diffInDays($accountChargeOrder->created_at) > 10) {
+                            $meta = [
+                                'console' => true,
+                                'payment' => $paymentRes
+                            ];
+                            $paymentService = new PaymentService($accountChargeOrder->payment, $accountChargeOrder->sub_payment_name);
+                            $paymentService->callbackChargeFailed($accountChargeOrder->charge_order_id, "", $meta);
+
+                            $log = $info . "【超10天unpaid状态变更成paid_failed】";
+                            Helper::writeLog("payment", "console-CheckOnlineChargeOrder timeout-update-paid_failed" . $log);
+                        }
                     }
                     break;
                 case PaymentService::PAY_STATE_PAID:
@@ -186,11 +199,10 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
                         $errors[] = $info . ",本地pay_state:" . $accountChargeOrder->pay_state . ",支付平台状态：" . $paymentRes['data']['payment_order_status'] . '|' . $paymentRes['data']['pay_state'] . "【支付失败状态不正常】";
                     }
                     break;
-                /** @psalm-suppress ParadoxicalCondition */
-                default:
+                /*default:
                     //状态不正常
                     $errors[] = $info . ",本地pay_state:" . $accountChargeOrder->pay_state . "【pay_state状态不正常】";
-                    break;
+                    break;*/
             }
         }
         if (!empty($errors)) {
@@ -213,22 +225,24 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
      */
     public function updateOldUnpaidToPaidFailed()
     {
-        //10天前的未支付记录直接充值失败
+        //10天前的未支付记录直接再次检查，且支付平台还为充值中的也改为充值失败
         $query = AccountChargeOrder::query()->where([
             'payment' => 'joinpay',
             'pay_state' => PaymentService::PAY_STATE_UNPAID,
         ])->where('created_at', '<', Carbon::now()->subDays(10));
         $query->chunkById(500, function ($rows) {
             foreach ($rows as $row) {
-                $meta = [
-                    'console' => true,
-                ];
-                $paymentService = new PaymentService($row->payment, $row->sub_payment_name);
-                $paymentService->callbackChargeFailed($row->charge_order_id, "", $meta);
-
-                $info = "订单号:" . $row->charge_order_id . ',用户id:' . $row->user_id . ",充值记录id:" . $row->id . ',创建时间：' . $row->created_at;
-                $log = $info . "【超10天unpaid状态变更成paid_failed】";
-                Helper::writeLog("payment", "console-CheckOnlineChargeOrder timeout-update-paid_failed" . $log);
+                try {
+                    $paymentService = new PaymentService($row->payment, $row->sub_payment_name);
+                    $res = $paymentService->orderQueryStrategy($row);
+                    $this->checkPaymentPayStateResponse($paymentService, $row, $res);
+                } catch (\Throwable $e) {
+                    $info = "订单号:" . $row->charge_order_id . ',用户id:' . $row->user_id . ",充值记录id:" . $row->id . ',创建时间：' . $row->created_at;
+                    $errors = $info . "【程序异常：" . $e->getMessage() . "】";
+                    $this->errorsMsg[] = $errors;
+                    $this->error($errors);
+                    Helper::writeLog("payment", "console-CheckOnlineChargeOrder exception " . $errors . ',trace:' . $e->getTraceAsString());
+                }
             }
         });
     }
