@@ -31,6 +31,7 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
     private array $identifiers = [];
 
     public array $errorsMsg = [];
+    public array $checkErrors = [];
 
 
     public function handle(): void
@@ -82,6 +83,12 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
                     $info = "订单号:" . $row->charge_order_id . ',用户id:' . $row->user_id . ",充值记录id:" . $row->id . ',创建时间：' . $row->created_at;
                     $errors = $info . "【程序异常：" . $e->getMessage() . "】";
                     $this->errorsMsg[] = $errors;
+                    $this->checkErrors[] = [
+                        'type' => 'try',
+                        'db_data' => $row->toArray(),
+                        'payment_data' => [],
+                        'title' => '程序异常：' . $e->getMessage(),
+                    ];
                     $this->error($errors);
                     Helper::writeLog("payment", "console-CheckOnlineChargeOrder exception " . $errors . ',trace:' . $e->getTraceAsString());
                 }
@@ -124,6 +131,12 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
         //支付金额不相等
         if ($accountChargeOrder->req_payment_amount != $paymentRes['data']['amount']) {
             $errors[] = $info . ",本地req_payment_amount:" . $accountChargeOrder->req_payment_amount . ",支付平台amount：" . $paymentRes['data']['amount'] . "【支付金额不相等】";
+            $this->checkErrors[] = [
+                'type' => 'amount',
+                'db_data' => $accountChargeOrder->toArray(),
+                'payment_data' => $paymentRes['data'],
+                'title' => '支付金额不相等',
+            ];
         }
         if (!empty($errors)) {
             $this->errorsMsg = array_merge($this->errorsMsg, $errors);
@@ -171,6 +184,12 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
                         if (Carbon::now()->diffInHours($accountChargeOrder->created_at) > 2) {
                             //记录异常，状态不正常
                             $errors[] = $info . ",本地pay_state:" . $accountChargeOrder->pay_state . ",支付平台状态：" . $paymentRes['data']['payment_order_status'] . '|' . $paymentRes['data']['pay_state'] . "【未支付状态不正常】";
+                            $this->checkErrors[] = [
+                                'type' => 'state',
+                                'db_data' => $accountChargeOrder->toArray(),
+                                'payment_data' => $paymentRes['data'],
+                                'title' => '未支付状态不正常',
+                            ];
                         }
                     } elseif ($paymentRes['data']['pay_state'] == PaymentService::PAY_STATE_UNPAID) {
                         //超10天检查到支付平台还是未支付状态，则直接改为支付失败
@@ -191,6 +210,12 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
                     if ($paymentRes['data']['pay_state'] != $accountChargeOrder->pay_state) {
                         //记录异常，状态不正常
                         $errors[] = $info . ",本地pay_state:" . $accountChargeOrder->pay_state . ",支付平台状态：" . $paymentRes['data']['payment_order_status'] . '|' . $paymentRes['data']['pay_state'] . "【已支付状态不正常】";
+                        $this->checkErrors[] = [
+                            'type' => 'state',
+                            'db_data' => $accountChargeOrder->toArray(),
+                            'payment_data' => $paymentRes['data'],
+                            'title' => '已支付状态不正常',
+                        ];
                     }
                     break;
                 case PaymentService::PAY_STATE_PAID_FAILED:
@@ -199,6 +224,12 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
                         if (Carbon::now()->diffInDays($accountChargeOrder->created_at) <= 10) {
                             //记录异常，状态不正常
                             $errors[] = $info . ",本地pay_state:" . $accountChargeOrder->pay_state . ",支付平台状态：" . $paymentRes['data']['payment_order_status'] . '|' . $paymentRes['data']['pay_state'] . "【支付失败状态不正常】";
+                            $this->checkErrors[] = [
+                                'type' => 'state',
+                                'db_data' => $accountChargeOrder->toArray(),
+                                'payment_data' => $paymentRes['data'],
+                                'title' => '支付失败状态不正常',
+                            ];
                         }
                     }
                     break;
@@ -243,6 +274,12 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
                     $info = "订单号:" . $row->charge_order_id . ',用户id:' . $row->user_id . ",充值记录id:" . $row->id . ',创建时间：' . $row->created_at;
                     $errors = $info . "【程序异常：" . $e->getMessage() . "】";
                     $this->errorsMsg[] = $errors;
+                    $this->checkErrors[] = [
+                        'type' => 'try',
+                        'db_data' => $row->toArray(),
+                        'payment_data' => [],
+                        'title' => '程序异常：' . $e->getMessage(),
+                    ];
                     $this->error($errors);
                     Helper::writeLog("payment", "console-CheckOnlineChargeOrder exception " . $errors . ',trace:' . $e->getTraceAsString());
                 }
@@ -256,7 +293,27 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
      */
     public function sendErrorMessage($count): void
     {
-        $message = '[' . $this->symbol . ']' . PHP_EOL;
+        $checkMessage = '【{' . $this->symbol . '} - 检测在线充值记录状态（' . $count . '）】' . PHP_EOL;
+        $message = $checkMessage;
+        if (empty($this->checkErrors)) {
+            $checkMessage .= '---------------------------' . PHP_EOL;
+            $checkMessage .= '检测结果：正常' . PHP_EOL;
+        } else {
+            $checkMessage .= '---------------------------' . PHP_EOL;
+            $checkMessage .= '检测结果：异常（' . count($this->checkErrors) . '）' . PHP_EOL;
+            foreach ($this->checkErrors as $error) {
+                $checkMessage .= '===> ' . $error["title"] . "，charge_order_id：" . $error['db_data']['charge_order_id'] . "\n";
+                if ($error['type'] == 'state') {
+                    $checkMessage .= "db状态：" . $error['db_data']['pay_state'] . PHP_EOL;
+                    $checkMessage .= "支付平台状态：" . $error['payment_data']['pay_state'] . PHP_EOL;
+                } else {
+                    $checkMessage .= "db支付金额：" . $error['db_data']['req_payment_amount'] . PHP_EOL;
+                    $checkMessage .= "支付平台金额：" . $error['payment_data']['amount'] . PHP_EOL;
+                }
+                $checkMessage .= PHP_EOL;
+            }
+        }
+
         if ($this->option('sendType') == 'print') {
             // 打印到屏幕上
             $message .= '检测在线充值记录状态（' . $count . '），检测结果：' . PHP_EOL;
@@ -268,6 +325,8 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
             }
             $message .= PHP_EOL;
             print_r($message);
+            echo PHP_EOL;
+            echo $checkMessage;
         } else {
             // 推送飞书
             $msg = '正常';
@@ -279,7 +338,7 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
             $title = "检测在线充值记录状态（'.$count.'），检测结果：" . "\n";
             $title .= "---------------------------" . "\n";
             $msg = $title . $msg;
-            Feishu::sendNotifyText($msg, $level, [
+            Feishu::sendNotifyText($checkMessage, $level, [
                 Feishu::TAG_CHARGE,
             ]);
             $message .= $msg;

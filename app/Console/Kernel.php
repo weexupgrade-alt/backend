@@ -457,6 +457,8 @@ class Kernel extends ConsoleKernel
 
         // 检测每个单次once扣费名目对应的流水是否存在有多次扣费
         $schedule->command(CheckChargeOnceModeInvoices::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('00:10')->runInBackground()->onOneServer();
+        // 每天9点10分检测所有充值记录核对状态和金额
+        $schedule->command(CheckOnlineChargeOrder::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('09:10')->runInBackground()->onOneServer();
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
